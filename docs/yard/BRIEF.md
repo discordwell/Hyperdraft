@@ -159,6 +159,20 @@ Card design:
   Playing a card shows the character attacking. Enemies have a couple of attack
   frames.
 
+### 1.7 A manual and a wiki for every game (owner, 2026-12-02)
+
+- Every HYPERDRAFT game comes with a manual and a wiki. Being able to read up
+  on what to expect is part of what makes HYPERDRAFT the owner's dream game.
+- The wiki is hosted. It need not be editable. A web page with wiki-like
+  structure is enough.
+- It shows what the cards are, what the enemies are, and what the enemies do.
+- It explains the main mechanics and exactly how they work. Strategy advice is
+  not needed.
+- It doubles as end-to-end testing. A problem with the original HYPERDRAFT was
+  that many mechanics, once built, did not work as promised.
+- The engine and state representation are the maintainer's choice, and the
+  choice should make mechanics likely to work as described.
+
 ## 2. What scouting found (2026-12-02)
 
 - **Codex image generation works headless, on one route only.** Measured:
@@ -201,6 +215,15 @@ Card design:
 - **Enemies use telegraphed intents, not decks.** The case track already asks
   the player to plan across two fronts. Visible intents make that planning
   possible, and scripted action tables are far easier to balance and evaluate.
+- **Card effects are data, and the words come from the same data.** An effect
+  is a structure the core executes. Card text, enemy intent text, and every
+  wiki entry are rendered from that structure, so a card cannot say one thing
+  and do another. Anything too unusual for the vocabulary is written as code
+  with hand-written text, and each such case must carry an executable example.
+- **The manual is executable.** Every rule the wiki states comes with a worked
+  example that is a real scripted play through the core. The build runs each
+  example and fails if the outcome differs from what the page says. The wiki
+  shows those same examples to the reader.
 - **Evals gate everything.** Section 4 lists the tiers.
 
 ## 4. Workflow
@@ -219,7 +242,9 @@ on the answers in section 5.
    candidates generated with Codex, shown side by side.
 3. **Core and text game.** Data shapes first, then the deterministic core, a
    content schema, and an agent protocol. The whole game is playable in text
-   before any art exists. Mechanic forks are settled by simulation here.
+   before any art exists. Mechanic forks are settled by simulation here. The
+   wiki generator and the executable examples start in this phase, so every
+   mechanic is documented and checked from the day it exists.
 4. **Content and the eval loop.** Cards, relics, enemies, encounters, and leads
    for all three acts, tuned by four tiers:
    - Tier 0, invariants. Fuzzing with random legal actions, every card fires,
@@ -240,6 +265,9 @@ on the answers in section 5.
    audio, and UI.
 6. **Validation.** Model players complete runs in the real client through
    browser automation. Screenshot review, performance, and a human playtest.
+   The wiki is checked end to end: every card, enemy, relic and mechanic page
+   exists, every example passes, and a model player that has read only the
+   wiki reports each case where the game surprised it.
 7. **Extract the harness.** The steps above become a skill and workflow
    scripts. A second game on a different theme proves the motion repeats.
 
@@ -251,6 +279,12 @@ on the answers in section 5.
   leads come from an authored pool so repeat runs differ.
 - **Difficulty: about one win in four** for a competent first-time player on
   the default tier. **(owner)** This is the number the playtests tune toward.
+- **Skill must pay off. (owner, 2026-12-02)** If a first-timer wins one in
+  four, a player who knows the game should be able to streak. A strong model
+  player with the strategy built in should win much of the time on the regular
+  setting. Expect the balance to be rough at first. Once it is dialed in, add
+  ascension-style difficulty, even if that is only two settings: regular and
+  hard.
 - **Size: standard, with a larger card and relic pool allowed. (owner)** Three
   acts, a 60 to 90 minute run. About 35 authored encounters plus a small random
   pool, 25 enemy types, 3 bosses. The card and relic pools may go past the
@@ -273,6 +307,10 @@ What the answers change:
   times and Act 3 perhaps once or twice. Act 1 therefore gets the largest
   share of variant leads and encounters, and the "pre-programmed story" becomes
   a fixed spine per act with a pool of variant leads around it.
-- "A competent first-time player" needs a measurable stand-in. The working
-  definition is a strong model player on its first run with no strategy notes
-  from earlier runs. The research phase checks that definition.
+- Difficulty is measured with two players, not one. The **newcomer** is a
+  strong model on its first run that has read the wiki and has no strategy
+  notes. The **expert** is the same model with the full strategy document
+  built up over earlier runs. Proposed targets on regular **(decision)**: the
+  newcomer wins about 25% and the expert wins 75% or more. On hard the expert
+  drops to roughly 40 to 50%. The gap between the two is itself a quality
+  measure. A small gap means the game is luck, with nothing to learn.
