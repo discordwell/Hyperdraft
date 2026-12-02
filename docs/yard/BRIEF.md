@@ -311,6 +311,12 @@ What the answers change:
   strong model on its first run that has read the wiki and has no strategy
   notes. The **expert** is the same model with the full strategy document
   built up over earlier runs. Proposed targets on regular **(decision)**: the
-  newcomer wins about 25% and the expert wins 75% or more. On hard the expert
-  drops to roughly 40 to 50%. The gap between the two is itself a quality
-  measure. A small gap means the game is luck, with nothing to learn.
+  newcomer wins about 25% and the expert wins 75% or more. The gap between
+  the two is itself a quality measure. A small gap means the game is luck,
+  with nothing to learn.
+- **Hard: the model expert wins about 25%. (owner, 2026-12-02)** That is the
+  expert at its best: optimized strategy, full notes, the full playing
+  harness, measured after the harness's own kinks are worked out. The owner
+  expects a human expert to beat the model expert by a wide margin, so hard
+  has to be hard for the model to be interesting for the owner. The owner will
+  confirm by playing.
