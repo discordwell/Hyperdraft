@@ -1,0 +1,278 @@
+# HYPERDRAFT YARD — brief
+
+YARD stands for Yet Another Roguelike Deck Builder. It is an offshoot of
+HYPERDRAFT in the same repository: a harness that lets coding models build
+complete roguelike deckbuilders, proven first on one game.
+
+This file records what the owner asked for on 2026-12-02, what scouting found,
+and the workflow that turns the asks into a game. Items marked **(owner)** are
+the owner's own design details and stay as written until the owner changes
+them. Items marked **(decision)** are the maintainer's calls and can change.
+
+## 1. Asks
+
+### 1.1 How to work
+
+- Write the asks down, design the workflow, ask questions, then execute. The
+  expected shape is research, plan, build, validate.
+- HYPERDRAFT was written for models behind the frontier. Its design decisions
+  are not binding. Refactor or rebuild where that produces a better project.
+  Write for the codebase that should exist, not as a continuation of the one
+  that does.
+- Quality comes first. Token cost and wall-clock time are not constraints.
+  "Works and is fun to play on the first try" is the bar.
+- The owner will not have time for much playtesting. Automated play is
+  fundamental, and it has to be efficient.
+- Think hard about design before writing a lot of code.
+- Do web research on best practices for training and running game-playing
+  agents.
+
+### 1.2 What to build
+
+- First one roguelike deckbuilder. Then turn the motion into a repeatable,
+  automatable harness for making more of them.
+- Slay the Spire is the main reference. Use other deckbuilders as references
+  too. One card pool is enough. Multiple classes are not required.
+- The premise: a world map, movement through it, encounters, and a card reward
+  after encounters. The default reward is a choice of 3 to 4 cards.
+- Health persists across encounters, so one unlucky encounter does not end a
+  run. The player aims to take no damage in a given encounter, and can
+  face-tank a few rounds when truly unlucky. Games that reset health per battle
+  use hearts or candles as the persistent resource instead.
+- Open question the owner raised: do enemies play cards from their own decks,
+  or pick from a set of actions as in Spire?
+- Upgrades are a major fun factor, and games usually run a few complementary
+  systems. Spire has deck building, card upgrades, and relics. FTL has ship
+  systems, crew skills, and weapons.
+- Design is evals-based. Build the game and an agent that plays it. Run the
+  auto-playtest through subagents or by calling Codex.
+
+### 1.3 Story and theme come first
+
+- These are fully illustrated and animated games. Story and aesthetics are
+  decided before mechanics, because they constrain art style and level
+  structure.
+- Roguelike stories go light on essential beats (Doom: marine, Mars, demons).
+  Individual encounters carry the texture, and some of them link together.
+- "Cheat a little": these games are played only a few times and figured out as
+  the player goes. So story beats can be pre-programmed. Use a smaller pool of
+  one-off random encounters around a more traditional authored main story.
+
+### 1.4 The first game: a film noir detective (owner)
+
+Structure, traditional version: three cases against three corrupt groups, one
+after the other.
+
+1. Act 1, street crime. Prostitutes, thieves, muggers, hoodlums, hobos.
+2. Act 2, Prohibition gangs and corrupt unions. An organized mob.
+3. Act 3, it turns weird. The elite and powerful belong to an occult secret
+   society. The wizard mayor, summons from beyond, cult minions.
+
+Defining mechanic, cracking the case:
+
+- Cards are the detective's kit. Encounters mix fisticuffs with detective work.
+- Enemies keep coming until the mystery is resolved. To move on, the player
+  cracks the case by matching symbols.
+- Symbols: a boot (brute strength), a magnifying glass (investigation), lips
+  (talking to people), a key (gaining access), a book or brain (knowledge).
+- Cards are all dual-use. The player has to produce a certain number of symbols
+  in the right order to resolve the case.
+- Example: a terrified maid in a wine cellar. First talk to her, to learn she
+  was sent to fetch a particular bottle. Then two Investigation or Knowledge
+  (either works) to find the wine. Upstairs the door is locked, so two keys to
+  get out. Then a boot to drag the girl, or another talk to get her to follow.
+  Three hostile rats at the start, and 1 to 2 more arrive every turn.
+- Elite encounters: defeat the elite and also resolve the symbols.
+- Every encounter can have its own mechanism. Sometimes no new enemies arrive.
+  Sometimes defeating the enemies ends the encounter, and doing the symbols
+  first means the enemies need not be defeated. Sometimes there are no enemies
+  and a clock instead: a burning building that deals damage until the symbols
+  are done.
+- The map shows whether an encounter is elite, mainly investigative, or mainly
+  combat. Even a themed deck needs symbol balance. A relic that turns a brain
+  into any other symbol lets a player go all-in on knowledge.
+
+Leads instead of a branching map:
+
+- Each day the player decides which leads to follow. Wait too long and a lead
+  goes cold. The player cannot chase everything.
+- A lead does not show its encounter type outright. Its text hints at what it
+  needs. From the maid: the man she owes money to has been extorting her to
+  steal a letter from her employer. Go to the docks and beat it out of him, or
+  sneak into the house and go through the owner's things. One is combat-heavy
+  and one is investigation-heavy.
+- So the player can lean into an archetype and choose leads that suit the deck.
+- The reason for paths in other games is encounter economy. Free roam rewards
+  taking every encounter. Leads going cold does the same job here.
+- Non-encounter actions: a fixed number per act, about four. Upgrade a card,
+  regain health, or shop. The player picks when. Each costs the opportunity of
+  an encounter. The timing is a real decision: upgrade early for a power spike,
+  or shop late with more money, or shop early to steer the build.
+
+Core mechanics:
+
+- A few archetypes the deck can be built around, as with the Silent's poison,
+  shivs, and discard. With one card pool there is no need to keep classes
+  distinct.
+- Scry as a preparation theme, and it stacks. Scry 3 then scry 1 means: order
+  the first three, then see the fourth and place it anywhere among them.
+- Some cards benefit from adjacency in hand.
+- A variety of buffs and debuffs.
+- A mechanism that explicitly rewards variety, because relics tend to push one
+  buff type.
+- Alcohol. There is an energy system, and cards that grant energy are drinks.
+  They are stronger than ordinary energy cards because drunkenness limits them.
+  The player burns off one drink per turn. Past two drinks, something bad
+  happens, for example a stacking 10% damage penalty, though the final rule
+  should be more interesting than that. Relics boost the upside of being drunk
+  and soften the downside, so a player who finds them wants more booze.
+- The owner's own caution: this may be overcomplex. Find out by testing.
+
+Card design:
+
+- Some imbalance is fine. What is not fine is many cards that are a 100% pick
+  regardless of context.
+- The old failure: cards were too samey and not game-changing enough. A
+  mechanic is more than a keyword. It needs cards that work well with it
+  without naming it. Twin Strike scales with Strength and never mentions it.
+
+### 1.5 Playtest agents
+
+- Build a whole playing harness. One idea: Haiku plays individual turns with
+  guidance while an Opus driver makes the run decisions. Another: start with
+  many model-driven decisions and play them out.
+- An agent can do what a human cannot: run a set of decks against one encounter
+  and develop an encounter-specific strategy.
+- HYPERDRAFT's earlier split was deck-specific, hand-and-position-specific, and
+  enemy-specific strategy.
+
+### 1.6 Art, audio, UI
+
+- The game needs art, audio, and UI. Once mechanics are pinned, balance and art
+  run in parallel.
+- Use ChatGPT image generation. Try launching Codex sessions on subrouter to
+  generate images.
+- Mix image generation with procedural drawing, which Claude does well.
+- Reference: Claude Commander (the ClawedCommand repo). Sprite sheets, one
+  style per faction and for the world. This approach can stay consistent across
+  YARD games: paper-doll animation where each sprite does only a few things.
+  Playing a card shows the character attacking. Enemies have a couple of attack
+  frames.
+
+## 2. What scouting found (2026-12-02)
+
+- **Codex image generation works headless, on one route only.** Measured:
+  `codex local exec` (the shim's own-login route, provider `openai`) generated
+  a 1024x1536 PNG in about a minute with the built-in `image_gen` tool. On the
+  subrouter pool route (provider `subrouter`) the same session has no image
+  tool. Two probes returned none, one of them with
+  `--enable image_generation`. A session from 2026-11-22 shows the own-login
+  route also accepts reference images and produced six images in one run.
+- **ClawedCommand has a full sprite pipeline** at
+  `~/Projects/clawed-command/tools/asset_pipeline/`: a master style reference
+  uploaded with every request, an asset catalog with a status flow, per-category
+  prompt templates, palette normalization, grid checks, and sheet slicing. It
+  drove ChatGPT through the browser.
+- **HYPERDRAFT today** is a Python event and interceptor engine built around
+  two-player TCG rules (zones, stack, priority, combat), a FastAPI and
+  Socket.IO server, and a React client. About 474k lines of Python, most of it
+  card files. The harness lives in `.claude/commands/` (`/new-game`,
+  `/new-set`, `/ultra-loop`, `/test-interceptors`, `/card-fire-debug`).
+- **Lessons already paid for** in this repo's `CLAUDE.md`: a mechanic can be
+  dead at the effect, mechanism, or AI level, and each needs its own check. A
+  card is done when the AI fires it in self-play. Disprove a balance hypothesis
+  with a cheap probe before a broad rebalance. Winrate deltas under about 15
+  points were noise at the sample sizes used.
+
+## 3. Decisions the maintainer is making (decision)
+
+- **YARD is a new package, not a mode of the Python engine.** A single-player
+  roguelike needs none of the TCG engine's stack, priority, or two-seat
+  machinery, and it needs things that engine lacks: a run layer, deterministic
+  seeded replay, and a simulator fast enough for tens of thousands of runs.
+- **One deterministic game core in TypeScript**, a pure function from state and
+  action to state and events, with seeded randomness and serializable state.
+  The browser client and the headless simulator both run this same code, so the
+  game the agents test is the game the player plays. No server is needed to
+  play.
+- **A game is data plus a theme.** Cards, enemies, relics, encounters, and
+  leads are typed content. The defining mechanic is a module. The harness
+  produces content packs, not engines.
+- **Enemies use telegraphed intents, not decks.** The case track already asks
+  the player to plan across two fronts. Visible intents make that planning
+  possible, and scripted action tables are far easier to balance and evaluate.
+- **Evals gate everything.** Section 4 lists the tiers.
+
+## 4. Workflow
+
+Each phase ends in a check on a real artifact. The owner's checkpoints depend
+on the answers in section 5.
+
+1. **Research.** Parallel readers, each returning a short cited brief:
+   deckbuilder design teardowns (Spire, Monster Train, Griftlands, Arkham
+   Horror LCG, Balatro, Inscryption, Cobalt Core, FTL events), agent
+   playtesting and automated balance, art and animation pipelines, audio
+   options, and a teardown of what HYPERDRAFT's harness got right and wrong.
+2. **Design bible.** Story and tone, the case-track rules, the card system,
+   progression, the lead structure, and the content budget. Contested choices
+   get competing drafts. Art direction gets three or four style-sheet
+   candidates generated with Codex, shown side by side.
+3. **Core and text game.** Data shapes first, then the deterministic core, a
+   content schema, and an agent protocol. The whole game is playable in text
+   before any art exists. Mechanic forks are settled by simulation here.
+4. **Content and the eval loop.** Cards, relics, enemies, encounters, and leads
+   for all three acts, tuned by four tiers:
+   - Tier 0, invariants. Fuzzing with random legal actions, every card fires,
+     every encounter is completable, every seed replays identically.
+   - Tier 1, search bots at volume. Win rate and damage taken per encounter,
+     pick rate and win delta per card, always-pick and never-pick detection,
+     and archetype viability from bots forced into each archetype.
+   - Tier 2, model players. A cheap model plays turns from strategy notes. A
+     strong model drives drafting, leads, and shop timing. Codex plays as an
+     independent second opinion. Each run returns a structured report:
+     confusion, boredom, dominant lines, and moments that landed.
+   - Tier 3, designer loop. Agents read the numbers and reports, propose
+     changes, and keep a change only when a rerun on held-out seeds confirms it.
+5. **Presentation**, in parallel with phase 4 once mechanics are pinned. An
+   asset manifest is generated from the content data. Codex generates
+   characters, card art, and backgrounds against a master style reference.
+   Frames, icons, VFX, and UI are drawn procedurally. Then the animation rig,
+   audio, and UI.
+6. **Validation.** Model players complete runs in the real client through
+   browser automation. Screenshot review, performance, and a human playtest.
+7. **Extract the harness.** The steps above become a skill and workflow
+   scripts. A second game on a different theme proves the motion repeats.
+
+## 5. Owner's answers (2026-12-02)
+
+- **Dual-use cards: choose one. (owner)** A card is played for its effect or
+  spent for its symbols. A few premium cards do both.
+- **Death restarts the whole run. (owner)** Pure roguelike. Story beats and
+  leads come from an authored pool so repeat runs differ.
+- **Difficulty: about one win in four** for a competent first-time player on
+  the default tier. **(owner)** This is the number the playtests tune toward.
+- **Size: standard, with a larger card and relic pool allowed. (owner)** Three
+  acts, a 60 to 90 minute run. About 35 authored encounters plus a small random
+  pool, 25 enemy types, 3 bosses. The card and relic pools may go past the
+  standard 80 and 30 where the design earns it. The research phase proposes
+  the numbers.
+- **Three review stops. (owner)** The design bible with a side-by-side art
+  style pick, then a playable Act 1 with real art and animation, then the
+  finished game.
+- **Images on the owner's own ChatGPT login. (owner)** The owner has a lot of
+  unused ChatGPT capacity. Lean on Codex as a playtesting model and for more of
+  the UI design as well.
+- **Audio: synthesized sound effects and CC0 music. (owner)**
+- **Standing go-ahead for subagents and workflows on YARD. (owner)** Opus for
+  workers, Fable for hard judgment, Haiku for high-volume turn play. Deploys
+  and irreversible actions still get confirmed.
+
+What the answers change:
+
+- Full restart at a one-in-four win rate means a player sees Act 1 four or more
+  times and Act 3 perhaps once or twice. Act 1 therefore gets the largest
+  share of variant leads and encounters, and the "pre-programmed story" becomes
+  a fixed spine per act with a pool of variant leads around it.
+- "A competent first-time player" needs a measurable stand-in. The working
+  definition is a strong model player on its first run with no strategy notes
+  from earlier runs. The research phase checks that definition.
