@@ -172,6 +172,16 @@ Card design:
   that many mechanics, once built, did not work as promised.
 - The engine and state representation are the maintainer's choice, and the
   choice should make mechanics likely to work as described.
+- The wiki is for understanding. It is precise where precision changes a
+  plan, and plain everywhere else. **(owner, 2026-12-02)**
+  - Odds may be approximate. "About 30%, never repeats" is fine even when the
+    no-repeat rule makes the true figure 20%, as long as that rule is explained
+    somewhere. A player plans for the move sometimes either way.
+  - Fixed behaviour must be exact: "always does this first", "does this on
+    turn 3", and timing and ordering rules such as whether an enemy's damage
+    over time triggers before or after its turn.
+  - Presentation is the maintainer's choice, and it must not be complicated.
+    No state-machine diagrams or exact next-move tables for the reader.
 
 ## 2. What scouting found (2026-12-02)
 
