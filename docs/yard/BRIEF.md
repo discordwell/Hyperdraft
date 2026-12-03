@@ -339,6 +339,11 @@ What the answers change:
   B's saturated hot light and cold shadows and loses its clutter: fewer things
   in a background, quieter brushwork, a calm band where the figures stand, and
   a flat interface. The original sheet is `art-runs/yard-noir/style/B/style.md`.
+  Shown the cleared version the same day, the owner said: "that's fine. maybe a
+  bit less orange--for whatever reason all of your designs are primarily
+  orange/black. Go for authentic pupl novel cover". So the layout stands, and
+  the colour is to be that of a real pulp cover of the period, matched against
+  real covers, with no one hue carrying both the light and the cast's clothes.
 - **Drinking is play now, pay later. (owner, 2026-12-03)** In the owner's
   words: "drinking can have multiple costs, accumulating. the idea is that it
   affects you on the next turn (and you drop one drink/turn) so it's a 'play
