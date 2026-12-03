@@ -36,7 +36,8 @@
         152,
         160,
         162,
-        164
+        164,
+        173
       ]
     },
     {
@@ -134,7 +135,16 @@
         81,
         82,
         83,
-        84
+        84,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        174
       ]
     },
     {
@@ -364,10 +374,14 @@
     {
       "n": 13,
       "section": "2.2",
-      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
+      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read for your bill (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for Blur as it joins your hand (rule 166), you are rolled for Reeling (rule 169), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        165,
+        166,
+        169
+      ]
     },
     {
       "n": 14,
@@ -444,12 +458,10 @@
     {
       "n": 23,
       "section": "2.3",
-      "text": "Your spend limit is 2, plus any increases, minus any Drunk penalty (rule 84), and never below 0.",
+      "text": "Your spend limit is 2, plus any increases and minus any decreases, and never below 0.",
       "order": false,
       "terms": [],
-      "cites": [
-        84
-      ]
+      "cites": []
     },
     {
       "n": 24,
@@ -920,10 +932,15 @@
     {
       "n": 78,
       "section": "2.6",
-      "text": "The statuses are Grit, Exposed, Shaken and Bleeding (Block and Drunk are not statuses), and statuses of the same name add their stacks together.",
+      "text": "The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72), Drunk (rule 80), Blurred (rule 166) and Reeling (rule 169) are not statuses.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        72,
+        80,
+        166,
+        169
+      ]
     },
     {
       "n": 79,
@@ -954,7 +971,7 @@
     {
       "n": 82,
       "section": "2.7",
-      "text": "Your Drunk drops by 1 at the start of your turn (rule 13).",
+      "text": "Your Drunk drops by 1 at the start of your turn, just after your bill has read it (rule 13).",
       "order": false,
       "terms": [],
       "cites": [
@@ -964,7 +981,7 @@
     {
       "n": 83,
       "section": "2.7",
-      "text": "Your Drunk resets to 0 when an encounter ends.",
+      "text": "Your Drunk resets to 0 when an encounter ends, so Drunk you have not paid for by then is never paid.",
       "order": false,
       "terms": [],
       "cites": []
@@ -972,10 +989,19 @@
     {
       "n": 84,
       "section": "2.7",
-      "text": "Your spend limit is lower by your Drunk minus 2, never by less than 0, and an effect that raises that 2, such as Iron Liver's 3, replaces it, the largest such number counting.",
+      "text": "(Retired; see rules 165 to 172.)",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172
+      ]
     },
     {
       "n": 85,
@@ -1358,7 +1384,7 @@
     {
       "n": 129,
       "section": "2.13",
-      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day), so a choice you make never changes how an unrelated roll falls.",
+      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and card, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1474,7 +1500,7 @@
     {
       "n": 143,
       "section": "2.15",
-      "text": "Some enemy intents add Drunk to you, never taking it above 4.",
+      "text": "Some enemy intents add Drunk to you, never taking it above 4, and your next bill reads it like any other Drunk.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1664,6 +1690,110 @@
       "order": false,
       "terms": [],
       "cites": []
+    },
+    {
+      "n": 165,
+      "section": "2.7",
+      "text": "**Bill:** your bill is your Drunk as your turn starts, read before it drops (rule 13), minus 2 and never below 0, so it is 1 at Drunk 3 and 2 at Drunk 4.",
+      "order": false,
+      "terms": [
+        "Bill"
+      ],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 166,
+      "section": "2.7",
+      "text": "**Blurred:** each card other than Junk that you draw in rule 13's draw comes up Blurred on a chance of 20% for each point of your bill, each card rolled on its own.",
+      "order": false,
+      "terms": [
+        "Blurred"
+      ],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 167,
+      "section": "2.7",
+      "text": "A Blurred card cannot be played or spent, and its Blur ends when your turn has ended (after rule 21) or when it leaves your hand.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        21
+      ]
+    },
+    {
+      "n": 168,
+      "section": "2.7",
+      "text": "Only rule 13's draw is rolled for Blur, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn are never Blurred.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 169,
+      "section": "2.7",
+      "text": "**Reeling:** as your turn starts you are Reeling on a chance of 25% for each point of your bill, and while you are Reeling the first Attack card you play **misses**.",
+      "order": false,
+      "terms": [
+        "Reeling",
+        "misses"
+      ],
+      "cites": []
+    },
+    {
+      "n": 170,
+      "section": "2.7",
+      "text": "A card that misses deals no damage, does the rest of its text and still counts as a played card, and your Reeling ends once a card has missed, an effect ends it, or your turn has ended.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 171,
+      "section": "2.7",
+      "text": "Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, so playing a card never rolls anything, and while you are Reeling each Attack card in your hand says it will miss.",
+      "order": true,
+      "terms": [],
+      "cites": [
+        129
+      ]
+    },
+    {
+      "n": 172,
+      "section": "2.7",
+      "text": "Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as \"Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1\", warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        47,
+        154
+      ]
+    },
+    {
+      "n": 173,
+      "section": "2.2",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk and, while you are Reeling, misses before Hair of the Dog can end your Reeling.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        16
+      ]
+    },
+    {
+      "n": 174,
+      "section": "2.7",
+      "text": "A Blurred card is otherwise a card in your hand like any other: it keeps its symbols and its pair (rule 91), it counts wherever your hand is counted or read, such as by Theory, and an effect may move it out of your hand.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        91
+      ]
     }
   ]
 }

@@ -10,7 +10,7 @@ import { ONE_RAT, TWO_RATS, WINE_CELLAR } from "../act1/wine-cellar.ts";
 export const wineCellarExample: Example = {
   id: "wine-cellar",
   title: "Down in the Wine Cellar",
-  teaches: [10, 13, 16, 19, 21, 26, 27, 28, 31, 33, 39, 40, 47, 51, 53, 54, 65, 70, 76, 84, 91, 95, 96, 98],
+  teaches: [10, 13, 16, 19, 21, 26, 27, 28, 31, 33, 39, 40, 47, 51, 53, 54, 65, 70, 76, 91, 95, 96, 98, 165],
   setup: {
     case: WINE_CELLAR,
     difficulty: "regular",
@@ -89,9 +89,9 @@ export const wineCellarExample: Example = {
     // Case File: the discard pile is shuffled [16, 19]; Shot lands right of Sweet Talk and both are Paired [91].
     { act: { do: "play", card: "CaseFile", target: null } },
     { expect: [{ check: "energy", is: 2 }, { check: "paired", are: ["SweetTalk", "Shot"] }, { check: "hand", is: ["DuckB", "JabB", "Gumshoe", "SweetTalk", "Shot", "DuckA"] }] },
-    // Shot: energy 3, Drunk 1, which is free [84].
+    // Shot: energy 3, Drunk 1, which is not above 2, so it will be no bill [165] (2026-12-03: the bill replaced rule 84).
     { act: { do: "play", card: "Shot", target: null } },
-    { expect: [{ check: "energy", is: 3 }, { check: "drunk", is: 1 }] },
+    { expect: [{ check: "energy", is: 3 }, { check: "drunk", is: 1 }, { check: "nextBill", is: null }] },
     { act: { do: "play", card: "JabB", target: "R3" } },
     { expect: [{ check: "energy", is: 2 }, { check: "enemies", are: ["R4"] }] },
     { act: { do: "play", card: "DuckA", target: null } },
@@ -110,12 +110,14 @@ export const wineCellarExample: Example = {
         { check: "status", unit: "R4", status: "shaken", is: 1 },
       ],
     },
-    // Turn 3: Block removed, Drunk drops to 0; Snoop, Jab A, Rough Up, then the shuffle, then Sweet Talk and Duck B [19]. Rough Up and Jab A share boot [91].
+    // Turn 3: Block removed, the bill reads Drunk 1, no bill, so nothing is rolled [165], and Drunk drops to 0; Snoop, Jab A, Rough Up, then the shuffle, then Sweet Talk and Duck B [19]. Rough Up and Jab A share boot [91].
     {
       expect: [
         { check: "turn", is: 3 },
         { check: "block", is: 0 },
         { check: "drunk", is: 0 },
+        { check: "blurred", are: [] },
+        { check: "reeling", is: false },
         { check: "hand", is: ["Snoop", "JabA", "RoughUp", "SweetTalk", "DuckB"] },
         { check: "paired", are: ["JabA", "RoughUp"] },
         { check: "intent", actor: "R4", is: "Bite 1" },
