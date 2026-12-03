@@ -7,7 +7,7 @@ import type { Sym } from "../symbols.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { OpenLead, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { rollBelow, rollIndex } from "../rng.ts";
+import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { caseEffects, enemiesOfCase, opsIn } from "../query.ts";
@@ -267,19 +267,22 @@ export function leadsGoCold(sim: Sim): void {
 /**
  * Rule 149: a lead from the act's pool not yet offered (and whose case can
  * still be played, rule 122), else a street lead not already on the board.
- * `roll(bound)` is the keyed roll. Null when nothing is left.
+ * `draw` is the keyed draw (rng.ts drawFrom, rule 129), so a lead offered or
+ * closed earlier changes the day's lead only when it is the one drawn. Null
+ * when nothing is left.
  */
-function drawLead(game: Game, run: RunState, roll: (bound: number) => number): LeadDef | null {
+function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) => LeadDef | undefined): LeadDef | null {
   const act = actDef(game, run);
   const pool = act.pool
     .filter((id) => !run.offered.includes(id))
     .map((id) => leadDef(game.content, id))
     .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
-  if (pool.length > 0) return pool[roll(pool.length)]!;
-  const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id));
-  if (street.length === 0) return null;
-  return leadDef(game.content, street[roll(street.length)]!);
+  if (pool.length > 0) return draw(pool) ?? null;
+  const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id)).map((id) => leadDef(game.content, id));
+  return draw(street) ?? null;
 }
+
+const leadIdOf = (l: LeadDef): string => l.id;
 
 /** Rules 116 and 117: follow-ups do not count toward the cap of 4. */
 export function capped(game: Game, run: RunState): OpenLead[] {
@@ -332,7 +335,7 @@ export function newLeadArrives(sim: Sim): void {
     lead =
       elite !== -1
         ? leadDef(game.content, actElites(game, run)[elite]!)
-        : drawLead(game, run, (bound) => rollIndex(run, rngKeys.lead(run.act, day), bound));
+        : drawLead(game, run, (pool) => rollFrom(run, rngKeys.lead(run.act, day), pool, leadIdOf));
   }
   if (lead === null) return;
   if (capped(game, run).length >= game.content.economy.leadCap) {
@@ -359,7 +362,7 @@ export function openingLeads(sim: Sim): void {
   });
   const key = rngKeys.openingLeads(run.act);
   for (let n = 0; added < game.content.economy.leadsOnDay2; n++) {
-    const lead = drawLead(game, run, (bound) => rollBelow(run.seed, key, n, bound));
+    const lead = drawLead(game, run, (pool) => drawFrom(run.seed, key, n, pool, leadIdOf));
     if (lead === null) break;
     add(lead);
   }

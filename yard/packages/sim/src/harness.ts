@@ -235,12 +235,14 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
         case "heat":
           if (enc !== null) enc.heat++;
           break;
+        // R10: a lead is offered once and ends once. Souring (rule 118) puts the same lead back on the board, so its
+        // soured arrival is no new offer and its souring no end; it ends when it is followed, pushed out or lost cold.
         case "leadArrived":
-          leadStat(stats, e.lead).offered++;
+          if (!e.soured) leadStat(stats, e.lead).offered++;
           break;
         case "leadGone":
           if (e.why === "followed") leadStat(stats, e.lead).followed++;
-          else if (e.why !== "closedRoute") leadStat(stats, e.lead).cold++;
+          else if (e.why !== "closedRoute" && e.why !== "sour") leadStat(stats, e.lead).cold++;
           break;
         default:
           break;

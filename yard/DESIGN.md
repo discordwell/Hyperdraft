@@ -302,6 +302,14 @@ A roll is `hash32(seed, key, n)`: a pure function of the run seed, a key and a
 counter, with no stream state to save. Keys come only from `rngKeys`
 (shuffle by encounter and count, intent by encounter, actor and turn, offer,
 Fence, lead, and the others rule 129 names), so lint 7 holds by construction.
+A shuffle or a draw from a pool that choices change gives each card or
+candidate a roll of its own, `itemRoll(seed, key, n, id)`: `rollShuffle`
+orders the cards by theirs (by uid), and `drawFrom` (`rollFrom` for a
+single-roll key) takes the lowest candidate, one draw per counter for a
+multi-card offer. So the order cards reached a pile never changes a deal, and
+a lead, relic or card leaving a pool changes a draw only where it was drawn
+(review R3, R42). Leads, the Fence's cards and relics, card offers, elite,
+bonus and boss relics and rule 146's cast names draw this way.
 The Scene's arrival rolls are its intent rolls. An encounter's key is its case
 id, plus act and day for a street case (rule 122).
 
@@ -715,9 +723,9 @@ are now measured rather than guessed. Details and every run are in
   T2, then the act's boss case is played from there as a probe of the deck.
   The value is the HP left, or -100 for a death. The cheap scorer still makes
   the choices inside a rollout and picks which Fence removals get one.
-  Engine shuffles are position-keyed Fisher-Yates (`rng.ts`), so a card added
-  last moves one other card in the encounter's first shuffle: rollouts of two
-  options stay well paired.
+  Engine shuffles order the cards by their own keyed rolls (`rng.ts`, rule
+  129), so a card added moves no other card's place among the rest in the
+  encounter's first shuffle: rollouts of two options stay well paired.
 - **RUN_WEIGHTS** are fitted to P4's labels (`sim/bin/run-labels.ts`: label,
   agree, fit), for the least value lost against the lookahead's best. A
   choice whose options are equal on every sample (the reward after the act's

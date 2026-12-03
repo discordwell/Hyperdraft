@@ -8,7 +8,8 @@
 // Exposed and Shaken dropping), then Heat, each actor left to right, the
 // Scene, and Stalling. It keeps a copy of the encounter as each actor comes to
 // act, so an intent's number is read from the state its hits land in, and it
-// records the hits that land.
+// records the hits that land. An actor that never acts there (it flees or
+// falls first, or the case closes first) does nothing, so shows no intent.
 //
 // Rule 172 reads the same copy for the bill: the Drunk your next turn starts
 // with (after your end-of-turn effects, such as Breath Mints, and the Drunk
@@ -61,7 +62,7 @@ export function arriving(es: EncSim, op: SummonOp): number {
 /** One actor in the forecast. */
 export type ActorForecast = {
   readonly actor: IntentActor;
-  /** The intent it comes to act with (an end-of-turn swap applied), or its intent now when it never comes to act. */
+  /** The intent it comes to act with (an end-of-turn swap applied), or its intent now when it never comes to act (then not shown, rule 155). */
   readonly intent: ShownIntent | null;
   /** The encounter as it comes to act, or now when it never does: its intent's numbers are read here (rule 47). */
   readonly at: EncSim;
@@ -131,7 +132,9 @@ function walk(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null
 /** The enemy turn that follows if you end your turn now with no further spend. Changes nothing in `es`. */
 export function forecastTurn(es: EncSim): TurnForecast {
   const hidden = hasStatic(es, "hideIntents");
-  // An actor that never comes to act is read as it stands now (rule 155 from its effect alone).
+  // Whether the copy plays the coming enemy turn: on your turn, the encounter going on.
+  const plays = es.enc.phase === "player" && es.enc.outcome === null;
+  // An actor that never comes to act keeps its intent as it stands now.
   const now = (actor: IntentActor, intent: ShownIntent | null) => ({ actor, intent, at: es, ran: false, didNothing: false });
   type Entry = ReturnType<typeof now>;
   const enemies = new Map<EnemyUid, Entry>(es.enc.enemies.map((e) => [e.uid, now({ actor: "enemy", uid: e.uid }, e.intent)]));
@@ -141,7 +144,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let stalling = 0;
   let drunk: TurnForecast["drunk"] = null;
 
-  if (es.enc.phase === "player" && es.enc.outcome === null) {
+  if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
@@ -197,10 +200,10 @@ export function forecastTurn(es: EncSim): TurnForecast {
   const shown = (x: Entry): ActorForecast => {
     // Hesitate (rule 57) shows though it does nothing, whether a card changed the intent or a swap made it the action.
     const hesitates = x.intent !== null && (x.intent.hesitate || x.intent.action === HESITATE.id);
-    const visible =
-      x.intent !== null &&
-      !(hidden && x.actor.actor === "enemy") &&
-      (hesitates || (x.ran ? !x.didNothing : intentNumbers(x.at, x.actor, x.intent).acts));
+    // Rules 47 and 155: an actor the copy's enemy turn never runs (its enemy leaves or dies first, or the case
+    // closes first) does nothing if you end your turn now, so it shows no intent; with no copy, its effect decides.
+    const acts = x.ran ? !x.didNothing : !plays && x.intent !== null && intentNumbers(x.at, x.actor, x.intent).acts;
+    const visible = x.intent !== null && !(hidden && x.actor.actor === "enemy") && (hesitates || acts);
     return { actor: x.actor, intent: x.intent, at: x.at, shown: visible };
   };
   return {

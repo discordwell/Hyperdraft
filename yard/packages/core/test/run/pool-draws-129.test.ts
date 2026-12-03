@@ -1,20 +1,25 @@
-// Rule 129 for rolls drawn from a pool that earlier choices shrink: a new
-// lead (leads already offered or closed leave the pool), the Fence's relics,
-// an elite's relic and a bonus relic (owned relics leave the pool). "A choice
-// you make never changes how an unrelated roll falls": when the member a
-// choice removed is not the one the roll would land on, the roll must land on
-// the same member. Unit: run layer (U5). Review finding R42.
+// Rule 129 for rolls drawn from a pool that earlier choices change: a new
+// lead and day 2's leads (leads already offered or closed leave the pool),
+// the Fence's cards and relics, an elite's relic, a bonus relic and a boss
+// relic choice (owned relics leave the pool), and a card offer (a card
+// missing from the content; rule 124's rarity is rolled apart). A cast name
+// drawn from closed cases is in engine/cast-129.test.ts. "A choice you make never changes how an
+// unrelated roll falls": a candidate leaving the pool changes the draw only
+// where it would have been drawn. Unit: run layer (U5). Review finding R42.
 //
 // The real rng runs here (no rng fake), so the draws are the engine's own.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { RelicId } from "../../src/index.ts";
+import type { CardId, Game, RelicId } from "../../src/index.ts";
 import { leadId, relicId, seed } from "../../src/ids.ts";
+import { encounterKey, rngKeys } from "../../src/rng-keys.ts";
 import { encSim } from "../../src/engine/lookup.ts";
 import { rollFenceStock } from "../../src/run/fence.ts";
-import { newLeadArrives, playCase } from "../../src/run/leads.ts";
+import { newLeadArrives, openingLeads, playCase } from "../../src/run/leads.ts";
+import { rollCardOffer } from "../../src/run/rewards.ts";
+import { overSeeds, expectStable } from "../stable-draw.ts";
 import { resetFakes } from "./fakes.ts";
-import { C, mkCase, poolWorld, sim, win, world } from "./world.ts";
+import { C, cards, mkCase, poolWorld, sim, win, world } from "./world.ts";
 
 vi.mock("../../src/engine/encounter.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).encounterFakes }));
 vi.mock("../../src/engine/damage.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).damageFakes }));
@@ -23,79 +28,143 @@ vi.mock("../../src/engine/interpreter.ts", async (orig) => ({ ...(await orig<obj
 
 beforeEach(resetFakes);
 
-const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
-/** The non-boss relics of the test world: the elite, bonus and Fence pools. */
+/** The non-boss relics of the test world: the elite and bonus pools, and with rf1 the Fence's. */
 const RELICS = ["rc1", "rc2", "ru1", "rr1"].map(relicId);
+const FENCE_RELICS = [...RELICS, relicId("rf1")];
+const BOSS_RELICS = ["rb1", "rb2", "rb3", "rb4"].map(relicId);
+const POOL = ["p1", "p2", "p3", "p4", "p5", "p6"].map(leadId);
+/** The cards a reward or the Fence offers: every common, uncommon and rare. */
+const OFFERED = cards.filter((c) => c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare").map((c) => c.id);
 
-describe("rule 129: a roll from a shrinking pool lands where it would have", () => {
-  it.fails("R42: a lead already offered, other than the one the day's roll lands on, does not change which lead arrives", () => {
+/** The game without one card in its content, so no offer can draw it. */
+function withoutCard(game: Game, card: CardId | null): Game {
+  if (card === null) return game;
+  const rest = Object.fromEntries(Object.entries(game.content.cards).filter(([id]) => id !== card));
+  return { ...game, content: { ...game.content, cards: rest as Game["content"]["cards"] } };
+}
+
+describe("rule 129: a draw from a pool lands where it would have when another candidate leaves", () => {
+  it("R42: a lead already offered changes the day's new lead only when it is the one drawn", () => {
     const game = poolWorld([4, 4, 4, 4, 4, 4]);
-    const pool = ["p1", "p2", "p3", "p4", "p5", "p6"].map(leadId);
-    let compared = 0;
-    for (const n of SEEDS) {
-      const arrives = (offered: readonly string[]) => {
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, POOL, (gone) => {
         const s = sim(game, { seed: seed(n) });
-        s.state.run.day = 3;
-        s.state.run.offered = offered.map(leadId);
+        // Day 10 never brings an elite on Regular (rule 121), so the day's lead is drawn from the pool.
+        s.state.run.day = 10;
+        s.state.run.offered = gone === null ? [] : [gone];
         newLeadArrives(s);
-        return s.state.run.leads.at(-1)?.lead;
-      };
-      const a = arrives([]);
-      if (a === undefined || !pool.includes(a)) continue; // day 3 brought an elite on this seed
-      const other = pool.find((l) => l !== a)!;
-      expect(arrives([other]), `seed ${n}: ${other} offered before`).toBe(a);
-      compared++;
-    }
-    expect(compared).toBeGreaterThan(10);
+        return s.state.run.leads.map((l) => l.lead);
+      }),
+    );
   });
 
-  it.fails("R42: owning a relic the Fence would not have stocked does not change the Fence's relics", () => {
+  it("R42: a lead already offered changes day 2's leads only where it would have been drawn", () => {
+    const game = poolWorld([4, 4, 4, 4, 4, 4]);
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, POOL, (gone) => {
+        const s = sim(game, { seed: seed(n) });
+        s.state.run.day = 2;
+        s.state.run.offered = gone === null ? [] : [gone];
+        openingLeads(s);
+        return s.state.run.leads.map((l) => l.lead).filter((l) => POOL.includes(l));
+      }),
+    );
+  });
+
+  it("R42: an owned relic changes the Fence's relics only where it would have been stocked", () => {
     const game = world();
-    for (const n of SEEDS) {
-      const stock = (relics: readonly RelicId[]) => {
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, FENCE_RELICS, (gone) => {
         const run = sim(game, { seed: seed(n) }).state.run;
-        run.relics = [...relics];
+        run.relics = gone === null ? [] : [gone];
         run.fenceVisits = 1;
         return rollFenceStock(game, run).relics.map((r) => r.relic);
-      };
-      const a = stock([]);
-      const other = RELICS.find((r) => !a.includes(r))!;
-      expect(stock([other]), `seed ${n}: holding ${other}`).toEqual(a);
-    }
+      }),
+    );
   });
 
-  it.fails("R42: owning a relic other than the one an elite case pays does not change the elite's relic", () => {
+  it("R42: a card missing from the pool changes the Fence's cards only where it would have been stocked", () => {
+    const game = world();
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, OFFERED, (gone) => {
+        const g = withoutCard(game, gone);
+        const run = sim(g, { seed: seed(n) }).state.run;
+        run.fenceVisits = 1;
+        return rollFenceStock(g, run).cards.map((c) => c.offer.card);
+      }),
+    );
+  });
+
+  it("R42: an owned relic changes an elite's relic only when it is the one drawn", () => {
     const game = world({ cases: [mkCase("sal", { tier: "elite" })] });
-    for (const n of SEEDS) {
-      const paid = (relics: readonly RelicId[]) => {
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, RELICS, (gone) => {
         const s = sim(game, { seed: seed(n) });
-        s.state.run.relics = [...relics];
+        const held: RelicId[] = gone === null ? [] : [gone];
+        s.state.run.relics = [...held];
         s.state.run.day = 5;
         playCase(s, C("sal"), false);
         win(s);
-        return s.state.run.relics.filter((r) => !relics.includes(r));
-      };
-      const a = paid([]);
-      const other = RELICS.find((r) => !a.includes(r))!;
-      expect(paid([other]), `seed ${n}: holding ${other}`).toEqual(a);
-    }
+        return s.state.run.relics.filter((r) => !held.includes(r));
+      }),
+    );
   });
 
-  it.fails("R42: owning a relic other than the one a bonus relic grant gives does not change the bonus relic", () => {
+  it("R42: an owned relic changes a bonus relic only when it is the one drawn", () => {
     const game = world({ cases: [mkCase("x")] });
-    for (const n of SEEDS) {
-      const paid = (relics: readonly RelicId[]) => {
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, RELICS, (gone) => {
         const s = sim(game, { seed: seed(n) });
-        s.state.run.relics = [...relics];
+        const held: RelicId[] = gone === null ? [] : [gone];
+        s.state.run.relics = [...held];
         s.state.run.day = 5;
         playCase(s, C("x"), false);
         encSim(s).enc.bonusRewards.push({ grant: "relic", tier: "normal" });
         win(s);
-        return s.state.run.relics.filter((r) => !relics.includes(r));
-      };
-      const a = paid([]);
-      const other = RELICS.find((r) => !a.includes(r))!;
-      expect(paid([other]), `seed ${n}: holding ${other}`).toEqual(a);
+        return s.state.run.relics.filter((r) => !held.includes(r));
+      }),
+    );
+  });
+
+  it("R42: an owned boss relic changes the boss relic choice only where it would have been offered", () => {
+    const game = world();
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, BOSS_RELICS, (gone) => {
+        const s = sim(game, { seed: seed(n) });
+        s.state.run.relics = gone === null ? [] : [gone];
+        s.state.run.day = 12;
+        playCase(s, C("boss"), false);
+        win(s);
+        const screen = s.state.screen;
+        if (screen.screen !== "reward" || screen.queue[0]?.choice !== "bossRelic") throw new Error("no boss relic choice on screen");
+        return screen.queue[0].options;
+      }),
+    );
+  });
+
+  it("R42: a card missing from the pool changes a card offer only where it would have been offered", () => {
+    const game = world();
+    const key = rngKeys.offer(encounterKey(C("x"), null));
+    overSeeds((n) =>
+      expectStable(`seed ${n}`, OFFERED, (gone) => {
+        const g = withoutCard(game, gone);
+        return rollCardOffer(g, sim(g, { seed: seed(n) }).state.run, key, "elite").map((o) => o.card);
+      }),
+    );
+  });
+
+  it("the draws are fair: over many seeds each candidate is drawn about as often", () => {
+    const game = poolWorld([4, 4, 4, 4, 4, 4]);
+    const count = new Map<string, number>();
+    const runs = 6000;
+    for (let n = 1; n <= runs; n++) {
+      const s = sim(game, { seed: seed(n) });
+      s.state.run.day = 10;
+      newLeadArrives(s);
+      const lead = s.state.run.leads[0]!.lead;
+      count.set(lead, (count.get(lead) ?? 0) + 1);
     }
+    // 1000 expected each; 4.5 standard deviations is about 130.
+    for (const id of POOL) expect(Math.abs((count.get(id) ?? 0) - runs / POOL.length), id).toBeLessThan(130);
   });
 });

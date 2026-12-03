@@ -104,16 +104,18 @@ describe("the harness books each fight", () => {
 
 describe("the lead table", () => {
   // R10: a lead that sours arrives again as its soured version (leadArrived
-  // with soured: true), and harness.ts counts every leadArrived as an offer
-  // and every leadGone that is not followed as cold.
-  it.fails("R10: a lead that sours is offered once in a run and goes cold at most once", () => {
+  // with soured: true). harness.ts counted every leadArrived as an offer and
+  // every leadGone that is not followed as cold, so a lead that soured was
+  // offered twice and could go cold twice. Now a lead is offered once and
+  // ends once: followed, or lost for good.
+  it("R10: a lead that sours is offered once in a run and ends once, followed or cold", () => {
     let soured = 0;
     for (const runSeed of [1_000_003, 1_000_010]) {
       const { stats, steps } = playOne(runSeed, new SteerBot());
       soured += steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "leadArrived" && e.soured === true).length;
       for (const [id, l] of Object.entries(stats.leads)) {
         expect(l.offered, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(1);
-        expect(l.cold, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(1);
+        expect(l.followed + l.cold, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(l.offered);
       }
     }
     expect(soured).toBeGreaterThan(0);

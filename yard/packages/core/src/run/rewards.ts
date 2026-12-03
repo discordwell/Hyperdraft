@@ -8,7 +8,7 @@ import type { EncSim, Game, Sim } from "../rules.ts";
 import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { rollBelow } from "../rng.ts";
+import { drawFrom, rollBelow } from "../rng.ts";
 import { caseDef, createCard } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
@@ -98,7 +98,7 @@ function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rar
       tier === "rare" || tier === "boss" ? "rare" : rollRarity(eco.offerOdds[tier], run.rarePity, rollBelow(run.seed, key, n, 10000));
     const ofRarity = left.filter((c) => c.rarity === wanted);
     const from = ofRarity.length > 0 ? ofRarity : left;
-    const card = from[rollBelow(run.seed, key, n + 1, from.length)]!;
+    const card = drawFrom(run.seed, key, n + 1, from, (c) => c.id)!;
     if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
     if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
     const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
@@ -112,10 +112,19 @@ export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: Case
   return rollOffer(game, run, key, tier, 0);
 }
 
-/** Up to `count` different relics from the pool, rolled from `start` on the key's stream. */
+/**
+ * Up to `count` different relics from the pool, drawn from `start` on the
+ * key's stream (rng.ts drawFrom), so an owned relic changes the draw only
+ * where it would have been drawn (rule 129).
+ */
 function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
   const out: RelicId[] = [];
-  for (let i = 0; i < count && pool.length > 0; i++) out.push(pool.splice(rollBelow(run.seed, key, start + i, pool.length), 1)[0]!);
+  for (let i = 0; i < count; i++) {
+    const relic = drawFrom(run.seed, key, start + i, pool, (r) => r);
+    if (relic === undefined) break;
+    pool.splice(pool.indexOf(relic), 1);
+    out.push(relic);
+  }
   return out;
 }
 

@@ -9,7 +9,7 @@ import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
-import { rollIndex } from "../rng.ts";
+import { rollFrom } from "../rng.ts";
 import { noStatuses } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
@@ -41,7 +41,8 @@ export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string |
   if (cast.cast === "fixed") return cast.name;
   const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case));
   if (closed.length === 0) return cast.fallback;
-  const chosen = closed[rollIndex(sim.state.run, roll, closed.length)];
+  // Rule 129: closing another case changes the name only when one of its names is the one drawn. A case may give several.
+  const chosen = rollFrom(sim.state.run, roll, closed, (c) => `${c.case}/${c.name}`);
   if (chosen === undefined) throw new Error("unreachable: cast roll out of range");
   return chosen.name;
 }

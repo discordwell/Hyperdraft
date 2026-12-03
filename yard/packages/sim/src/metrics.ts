@@ -69,6 +69,14 @@ export type CardStat = {
  */
 export type RelicStat = { offered: number; taken: number; stocked: number; bought: number; held: number; wonHeld: number; passed: number; wonPassed: number };
 
+/**
+ * What became of each lead offered: `offered` counts its arrivals (a soured
+ * lead is the same lead again, rule 118, so not a new one), `followed` the
+ * times it was followed, soured or not, and `cold` the times it left unfollowed
+ * for good (went cold without souring, a soured version going cold, or pushed
+ * out, rule 116). A lead whose case closed through another lead (rule 122) is
+ * in neither.
+ */
 export type LeadStat = { offered: number; followed: number; cold: number };
 
 export type TurnStat = {

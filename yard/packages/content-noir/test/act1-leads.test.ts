@@ -328,7 +328,9 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     s = go(s, { t: "follow", lead: L.A1_8, route: null });
     for (let t = 0; t < passes; t++) s = pass(s);
     for (let i = 0; i < 10 && s.screen.screen === "encounter" && enc(s).caseId === C.SORKIN; i++) {
-      s = go(s, { t: "endTurn", spend: enc(s).piles.hand.slice(0, 2).map((h) => h.uid), optionalFirst: false });
+      // Two of the book cards in hand: a Junk card the case adds is never spent (rule 9).
+      const books = enc(s).piles.hand.filter((h) => s.run.deck[h.uid]?.card === plain("book"));
+      s = go(s, { t: "endTurn", spend: books.slice(0, 2).map((h) => h.uid), optionalFirst: false });
     }
     const flags = [...s.run.flags];
     s = go(s, { t: "skipCard" });

@@ -103,13 +103,15 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
     expect(endTurn(s).hits).toEqual([3, 2]);
   });
 
-  it("rule 154: Incoming leaves out an enemy that Bleeding will kill before it acts", () => {
+  it("rule 154: Incoming leaves out an enemy that Bleeding will kill before it acts, and rule 155 shows it no intent", () => {
     const s = edit(start(g, { case: "f_biter", deck: DUCKS }), (x) => {
       const e = enc(x).enemies[0]!;
       e.hp = 3;
       e.statuses.bleeding = 3;
     });
-    expect(intents(s)).toEqual(["Bite 3"]);
+    // It will not live to act, so its Bite would do nothing if you end your turn now (rules 47, 155): no intent, the action named.
+    expect(intents(s)).toEqual([undefined]);
+    expect(screen(s).enemies[0]!.idle).toBe("Bite 3");
     expect(screen(s).incoming.total).toBe(0);
     expect(endTurn(s).hits).toEqual([]);
   });

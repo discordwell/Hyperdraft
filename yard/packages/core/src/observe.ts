@@ -211,7 +211,9 @@ export type EncounterView = {
   /**
    * Rule 154: what the coming enemy turn will do to you if you end your turn
    * now: the shown hits of the enemies that live to act and of the Scene, plus
-   * Stalling; `afterBlock` lets current Block absorb the hits, never Stalling.
+   * Stalling; `afterBlock` lets your Block, as it stands when each hit lands,
+   * absorb the hits (Block gained at the end of your turn or during the enemy
+   * turn counts), never Stalling.
    */
   readonly incoming: { readonly total: number; readonly afterBlock: number };
 };
@@ -352,8 +354,9 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
  * An intent as shown, its numbers read as the actor comes to act. An action
  * that does nothing shows as no intent (rule 155), as a Scene without a
  * pattern does: the Ragman's Foreclose with no Debtor, Call in a Debt with
- * both Debtors standing, an Advance on a full meter. Hesitate is the
- * exception, an intent rule 57 names.
+ * both Debtors standing, an Advance on a full meter, and any action of an
+ * enemy that will not live to act or that the case's close comes before.
+ * Hesitate is the exception, an intent rule 57 names.
  */
 function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
