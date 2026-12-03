@@ -136,7 +136,7 @@ type Trace = {
   cards: Map<number, string>;
   /** `${case}|${day or ''}|${enemy uid}` to where the enemy came from. */
   enemies: Map<string, string>;
-  /** `${encounter key}|${the engine's origin for the enemy}` to where the probe saw it come from. */
+  /** `${encounter key}|${a name the engine may give the enemy: its origin, or its uid}` to where the probe saw it come from. */
   origins: Map<string, string>;
   forkedAt: string | null;
   forkStep: number;
@@ -147,13 +147,15 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
   const bot = new ForkBot(kind, at, skip);
   bot.reset();
   const t: Trace = { rolls: [], cards: new Map(), enemies: new Map(), origins: new Map(), forkedAt: null, forkStep: -1, decisions: 0 };
-  // The engine's name for each enemy on the board, read after every step, tied to the probe's own name for it.
+  // The names the engine could give each enemy on the board (its origin, or its uid as the keys once read it),
+  // read after every step and tied to the probe's own name for it, so a key by either is matched.
   const seeOrigins = (s: GameState) => {
     if (s.screen.screen !== "encounter") return;
     const enc = s.screen.enc;
     for (const e of enc.enemies) {
       const name = t.enemies.get(`${enc.caseId}|${s.run.day}|${e.uid}`);
-      if (name !== undefined) t.origins.set(`${enc.key}|${e.origin}`, name);
+      if (name === undefined) continue;
+      for (const engineName of [e.origin, `e${e.uid}`, `${e.uid}`]) t.origins.set(`${enc.key}|${engineName}`, name);
     }
   };
   const counts = new Map<string, number>();
@@ -213,10 +215,10 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
 }
 
 /**
- * The roll's key with the engine's name for an enemy (its origin) replaced by
- * the probe's own name for it, so two runs' rolls are matched by where the
- * probe saw the enemy come from, whatever the engine calls it. Null for an
- * enemy never seen on the board after a step.
+ * The roll's key with the engine's name for an enemy (its origin, or a uid)
+ * replaced by the probe's own name for it, so two runs' rolls are matched by
+ * where the probe saw the enemy come from, whatever the engine calls it. Null
+ * for an enemy never seen on the board after a step.
  */
 function semKey(t: Trace, key: string): string | null {
   const intent = /^intent\/([^/]+)\/(.+)\/(\d+)$/.exec(key);
@@ -373,6 +375,8 @@ describe("rule 129 on whole runs: a choice moves no unrelated roll", () => {
   // gave every later Goon another uid and so other punches and grabs. An
   // enemy's rolls now read its origin (engine/encounter.ts arrivalOrigin).
   it("an enemy's intents do not depend on how many enemies arrived before it", { timeout: 0 }, () => {
+    // Every enemy's roll is matched to an enemy the probe named, so none passes unchecked.
+    expect(get().totals["unmapped"]).toBe(0);
     expect(get().findings.filter((f) => f.kind.startsWith("pick"))).toEqual([]);
   });
 });
