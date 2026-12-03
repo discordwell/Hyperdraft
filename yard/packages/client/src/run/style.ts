@@ -62,7 +62,10 @@ export const RUN_CSS = `
 .lead-body[data-soured="true"] { clip-path: var(--torn-edge); padding-bottom: 22px; }
 .lead-head { display: flex; align-items: flex-start; gap: 10px; }
 .lead-title { position: relative; flex: 1; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
-.pencil { position: absolute; left: -16px; top: -10px; width: calc(100% + 30px); height: calc(100% + 18px); overflow: visible; pointer-events: none; }
+/* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
+   and the ring's left arc stands in the margin it leaves. */
+.lead-title[data-pencil="true"] { padding-left: 10px; }
+.pencil { position: absolute; left: -14px; top: -10px; width: calc(100% + 26px); height: calc(100% + 18px); overflow: visible; pointer-events: none; }
 .hint { flex: none; display: flex; gap: 4px; }
 .hint-disc { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke-hair) solid var(--ink); }
 .lead-marks { display: flex; gap: 8px; align-items: center; min-height: 0; flex-wrap: wrap; }

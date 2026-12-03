@@ -43,8 +43,23 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   });
   let settings = store.getSnapshot().settings;
   let rate = 1;
+  let staged = store.getSnapshot().staging.spend;
+  let revision = store.getSnapshot().revision;
   const follow = () => {
     const s = store.getSnapshot();
+    // Staging is the client's own (SPEC §6.3): a card clipped in snaps with a paper clip, one taken out taps, one the
+    // spend limit sends back locks. A new step's staging change is the game's, and its own cues sound it.
+    // Regression (2026-12-03, VERIFY-client defect 14): staging and unstaging made no sound.
+    if (s.staging.spend !== staged) {
+      const more = s.staging.spend.length > staged.length;
+      const fewer = s.staging.spend.length < staged.length;
+      if (s.revision === revision && s.settings.speed !== "instant") {
+        if (more) engine.playUi("card.pin", "stage");
+        else if (fewer) engine.playUi("card.tap", "unstage");
+      } else if (s.revision !== revision && fewer && /returned: spend limit/.test(s.status ?? "")) engine.playUi("ui.lock", "returned");
+      staged = s.staging.spend;
+    }
+    revision = s.revision;
     if (s.settings !== settings) {
       settings = s.settings;
       engine.setSettings(settings);

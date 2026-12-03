@@ -58,7 +58,9 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
       </div>
       <div className="row" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8 }}>
         <span className="display" data-incoming={inc.total} style={{ fontSize: size, whiteSpace: "nowrap" }}>
-          {enc.intentsHidden ? "SHOWN THREATS ONLY · " : ""}INCOMING {inc.total} · {inc.afterBlock} PAST BLOCK
+          {/* A zero is not drawn (SPEC §4.2). */}
+          {enc.intentsHidden ? "SHOWN THREATS ONLY · " : ""}
+          {inc.total === 0 ? "NOTHING INCOMING" : inc.afterBlock === 0 ? `INCOMING ${inc.total} · ALL BLOCKED` : `INCOMING ${inc.total} · ${inc.afterBlock} PAST BLOCK`}
         </span>
         <Chips statuses={pv.statuses} />
       </div>

@@ -12,7 +12,8 @@ export const DAYS_PER_ACT = 12;
 export function RunBar(props: { readonly hideHp?: boolean; readonly style?: CSSProperties }) {
   const store = useStore();
   const snap = useSnap();
-  const obs = snap.obs;
+  // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it.
+  const obs = snap.shown ?? snap.obs;
   if (obs === null) return null;
   const run = obs.run;
   const view = snap.view;
@@ -49,7 +50,7 @@ export function RunBar(props: { readonly hideHp?: boolean; readonly style?: CSSP
         DECK {view?.deck.length ?? run.deck.length}
       </button>
       <button type="button" style={bar} onClick={() => store.openDrawer("casebook")}>
-        CASEBOOK {run.flags.length}
+        CASEBOOK{run.flags.length > 0 ? ` ${run.flags.length}` : ""}
       </button>
       <button type="button" style={bar} onClick={() => store.openDrawer("log")}>
         LOG

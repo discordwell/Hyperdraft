@@ -1,8 +1,9 @@
 // A test hook's gallery (SPEC §14.2, `__yard.gallery`): every card in the
 // content, plain and upgraded, drawn by the client's own Card at the sizes the
-// game uses, over the page, so an e2e check can measure every face for cut
-// text. The faces come from core's observe on a run that holds every card;
-// nothing here is a rule.
+// game uses, and every lead, plain and soured, as a LeadCard at the sizes a
+// board gives it, over the page, so an e2e check can measure each for cut
+// text. The faces come from core's observe on a run that holds every card and
+// lead; nothing here is a rule.
 
 import { createRoot } from "react-dom/client";
 import type { GameState } from "@yard/core";
@@ -10,11 +11,12 @@ import { newRun, observe, seed } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import { StoreContext } from "../app/context.tsx";
 import { Card } from "../ui/card/Card.tsx";
+import { LeadCard } from "../../run/LeadCard.tsx";
 
 export type GallerySize = { readonly w: number; readonly h: number };
 
 /** Mounts the gallery over the page; resolves once it has drawn and every face has had frames to fit. */
-export async function mountGallery(store: Store, sizes: readonly GallerySize[]): Promise<void> {
+export async function mountGallery(store: Store, sizes: readonly GallerySize[], leadSizes: readonly GallerySize[] = []): Promise<void> {
   const game = store.game;
   const base = newRun(game, { seed: seed(1), difficulty: "regular" });
   const deck: Record<number, GameState["run"]["deck"][keyof GameState["run"]["deck"]]> = {};
@@ -25,8 +27,12 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[]):
       uid++;
     }
   }
-  const state = { ...base, run: { ...base.run, deck, nextCardUid: uid }, screen: { screen: "board" } } as unknown as GameState;
-  const faces = observe(game, state).run.deck;
+  const leadIds = Object.keys(game.content.leads);
+  const leads = [false, true].flatMap((soured) => leadIds.map((lead) => ({ lead, lastDay: 12, soured })));
+  const state = { ...base, run: { ...base.run, deck, nextCardUid: uid, leads }, screen: { screen: "board" } } as unknown as GameState;
+  const obs = observe(game, state);
+  const faces = obs.run.deck;
+  const boardLeads = obs.screen.view === "board" ? obs.screen.leads : [];
   document.getElementById("yard-gallery")?.remove();
   const host = document.createElement("div");
   host.id = "yard-gallery";
@@ -39,6 +45,15 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[]):
           {faces.map((f) => (
             <div key={f.uid} data-gallery-card={`${f.card}${f.upgraded ? "+" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
               <Card face={f} act={1} w={s.w} h={s.h} />
+            </div>
+          ))}
+        </div>
+      ))}
+      {leadSizes.map((s) => (
+        <div key={`lead${s.w}x${s.h}`} data-gallery-leads={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+          {boardLeads.map((l, i) => (
+            <div key={i} data-gallery-lead={`${l.lead}${l.soured ? "-soured" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
+              <LeadCard lead={l} letter="A" obs={obs} must={false} arrived={false} lifting={false} onFollow={() => {}} style={{ left: 0, top: 0, width: s.w, height: s.h }} />
             </div>
           ))}
         </div>

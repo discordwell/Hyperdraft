@@ -65,3 +65,28 @@ test("at 1280 by 720 the player plate's rows and the Fence's six cards fit", asy
   for (const buy of await page.locator("[data-region=fence-cards] [data-offer] button").all()) await expect(buy).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });
+
+// Regression (2026-12-03, VERIFY-client defect 14): on a six-lead board at 1440 the cards are 221 px wide, and seven lead
+// texts overflowed even at 11 px. Every lead, plain and soured, fits at the board's narrowest card at each size.
+for (const size of [
+  { width: 1440, height: 900, lead: { w: 221, h: 548 } },
+  { width: 1024, height: 768, lead: { w: 238, h: 496 } },
+]) {
+  test(`every lead's text fits a ${size.lead.w} px card at ${size.width}`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), size.lead);
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("[data-gallery-lead]")].flatMap((c) => {
+        const text = c.querySelector<HTMLElement>(".lead-text")!;
+        const body = c.querySelector<HTMLElement>(".lead-body")!;
+        return text.scrollHeight > text.clientHeight + 1 || body.scrollHeight > body.clientHeight + 1 ? [c.dataset["galleryLead"]] : [];
+      }),
+    );
+    expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(20);
+    expect(cut).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}

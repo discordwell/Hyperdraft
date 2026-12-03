@@ -146,6 +146,8 @@ export class Store {
   private appScreen: "title" | "newRun" | "game" = "title";
   private presentedScreen: ScreenKind = "title";
   private before: Observation | null = null;
+  /** The observation the presented screen draws from (§3.4): the step's first until a cut, then the newest. */
+  private shownObs: Observation | null = null;
   private lastEncounterObs: EncounterView | null = null;
   private still: NonNullable<View["encounter"]> | null = null;
   private intents = new Map<string, IntentView | null>();
@@ -214,7 +216,7 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const encounter = obs !== null && obs.screen.view === "encounter" ? obs.screen : this.lastEncounterObs;
     const presented = this.session === null ? null : this.timeline.view();
-    const shown = obs === null || obs.screen.view === this.presentedScreen || this.before?.screen.view !== this.presentedScreen ? obs : this.before;
+    const shown = this.shownObs ?? obs;
     return {
       screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.presentedScreen) : this.appScreen,
       obs,
@@ -313,6 +315,7 @@ export class Store {
     this.known = new Map();
     this.learnEnemies(session.obs());
     this.before = session.obs();
+    this.shownObs = session.obs();
     this.lastEncounterObs = session.obs().screen.view === "encounter" ? (session.obs().screen as EncounterView) : null;
     this.intents = intentsOf(session.obs());
     this.presentedScreen = screenOf(session.obs().screen);
@@ -357,6 +360,7 @@ export class Store {
     this.appScreen = "title";
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.game);
     this.session = null;
+    this.shownObs = null;
     this.clearUi();
     this.emit();
   }
@@ -405,6 +409,7 @@ export class Store {
   private afterCommit(r: Committed): void {
     this.learnEnemies(r.before, r.after);
     this.before = r.before;
+    this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
     this.status = r.leftScript ? "You are off the notes now. The rats keep coming." : null;
@@ -442,8 +447,10 @@ export class Store {
         this.intro = null;
         this.presentedScreen = "encounter";
         this.still = null;
+        this.shownObs = obs;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
         this.presentedScreen = "board";
+        this.shownObs = obs;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
@@ -460,6 +467,7 @@ export class Store {
     if (s === null) return;
     const obs = s.obs();
     this.before = obs;
+    this.shownObs = obs;
     this.intents = intentsOf(obs);
     this.intro = null;
     this.resting = false;
@@ -624,6 +632,7 @@ export class Store {
   undo(): boolean {
     const s = this.session;
     if (s === null || !s.undo()) return false;
+    this.shownObs = s.obs();
     this.timeline.reset(s.view());
     this.intents = intentsOf(s.obs());
     this.presentedScreen = screenOf(s.obs().screen);

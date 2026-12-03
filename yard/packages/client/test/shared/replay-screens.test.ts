@@ -52,4 +52,27 @@ describe("a step that leaves a screen", () => {
       clock.advance(50);
     }
   });
+
+  // Regression (2026-12-03, VERIFY-client defect 14): Rest's morgue played over a board that already showed the next
+  // day and full HP. SPEC §7.6: the heal rising in the run bar, then the day turning.
+  it("plays Rest's heal over today's board, and turns the day after it", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(exampleSession(noir, "rest-and-walk-the-beat", "start"));
+    clock.advance(400);
+    const o = store.getSnapshot().obs!;
+    const rest = legalOf(o, "offDuty").find((l) => l.action.what === "rest");
+    expect(rest).toBeDefined();
+    const day = o.run.day;
+    store.setSettings({ speed: "normal" });
+    store.press(rest!.key);
+    const restingDays = new Set<number>();
+    for (let t = 0; t < 4000 && store.getSnapshot().busy; t += 50) {
+      const snap = store.getSnapshot();
+      if (snap.resting) restingDays.add(snap.shown!.run.day);
+      clock.advance(50);
+    }
+    expect([...restingDays]).toEqual([day]);
+    expect(store.getSnapshot().shown!.run.day).toBe(day + 1);
+  });
 });
