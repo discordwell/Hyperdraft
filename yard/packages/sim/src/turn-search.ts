@@ -13,8 +13,9 @@
 // A play that meets hidden information (a draw or scry from the unseen pile,
 // a shuffle, an arrival) is a chance node: its value is the mean over
 // `chanceSamples` re-drawn samples of a small search from there, and the main
-// tree does not expand it. T2 plays a plan until it reaches such a node or
-// the real state stops matching, and then searches again.
+// tree does not expand it. T2 plays a plan until it reaches such a node or a
+// play reveals something the plan did not expect (bots.ts), and then searches
+// again.
 //
 // Scry placement is never in the tree: each revealed card goes where the
 // window-value term (eval.ts windowValue) is highest, one card at a time.
@@ -264,8 +265,6 @@ export type Plan = {
   readonly end: SpendChoice | null;
   readonly value: number;
   readonly chance: boolean;
-  /** nodeKey of the sample after each play, so a caller can tell when reality stops matching. */
-  readonly keys: readonly string[];
   /** outcomeKey of where the plan leaves the encounter (after the enemy turn, or where a play ended it): plans with one key are one plan. */
   readonly kind: string;
 };
@@ -284,14 +283,13 @@ export type SearchResult = {
 type Node = {
   readonly state: GameState;
   readonly plays: readonly Action[];
-  readonly keys: readonly string[];
   readonly leaf: Leaf;
   bestChild: Node | null;
   bestChildValue: number;
 };
 
 function endPlan(node: Node): Plan {
-  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, keys: node.keys, kind: node.leaf.kind };
+  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, kind: node.leaf.kind };
 }
 
 /**
@@ -332,7 +330,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
-  const rootNode: Node = { state: root, plays: [], keys: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true), bestChild: null, bestChildValue: -Infinity };
+  const rootNode: Node = { state: root, plays: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true), bestChild: null, bestChildValue: -Infinity };
   const plans: Plan[] = [endPlan(rootNode)];
   let level: Node[] = [rootNode];
   let expanded = 0;
@@ -358,17 +356,17 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
         let value: number;
         if (ces.enc.outcome !== null) {
           value = evaluate(ces, w);
-          plans.push({ plays, end: null, value, chance: false, keys: [...node.keys, nodeKey(ces)], kind: outcomeKey(ces) });
+          plans.push({ plays, end: null, value, chance: false, kind: outcomeKey(ces) });
         } else if (params.chanceSamples > 0 && metChance(mark, ces)) {
           const c = chanceValue(game, node.state, play, params, counter, mix(salt, plays.length, plans.length));
           value = c.value;
-          plans.push({ plays, end: null, value, chance: true, keys: [...node.keys, nodeKey(ces)], kind: c.kind });
+          plans.push({ plays, end: null, value, chance: true, kind: c.kind });
         } else {
           const key = nodeKey(ces);
           if (seen.has(key)) continue;
           seen.add(key);
           const leaf = leafValue(game, child, w, counter, params.fullSpends === true);
-          const childNode: Node = { state: child, plays, keys: [...node.keys, key], leaf, bestChild: null, bestChildValue: -Infinity };
+          const childNode: Node = { state: child, plays, leaf, bestChild: null, bestChildValue: -Infinity };
           plans.push(endPlan(childNode));
           next.push(childNode);
           value = leaf.value;

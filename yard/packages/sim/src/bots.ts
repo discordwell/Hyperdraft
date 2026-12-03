@@ -3,14 +3,14 @@
 // Observation and a PublicModel (model.ts) and nothing else, so it cannot read
 // the seed or any hidden state.
 
-import type { Action, ActionKey, Game, LegalAction, Observation } from "@yard/core";
+import type { Action, ActionKey, Game, GameState, LegalAction, Observation } from "@yard/core";
 import { actionKey } from "@yard/core";
 import type { PublicModel } from "./model.ts";
-import { mix, nodeKey, simIn, unit } from "./model.ts";
+import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
 import type { RunVariant, RunWeights, Scored } from "./run-policy.ts";
 import { NO_VARIANT, RUN_WEIGHTS, runChoice } from "./run-policy.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
-import { T2_DEFAULTS, pendingChoice, searchTurn } from "./turn-search.ts";
+import { T2_DEFAULTS, pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
 
 /** What a search decision reports for the per-turn metrics (auto-balance rec 8). */
 export type SearchInfo = {
@@ -105,17 +105,46 @@ export class RandomBot implements Bot {
 // ---------------------------------------------------------------------------
 // T2 and G1
 
-type CachedPlan = { readonly actions: readonly Action[]; readonly keys: readonly string[]; next: number };
+/** An action of a plan still to play, with planKey of the state the plan expects it to be played on. */
+export type PlanStep = { readonly key: string; readonly action: Action };
 
 /**
- * T2: searches the turn, then plays the plan while the real state matches
- * what the search expected, and searches again after a chance play. With
- * `greedy`, it is G1: one play at a time, each the best next state by the
- * same leaf value (a search that expands only the root).
+ * The rest of a plan chosen on `sample`, whose first action is being played:
+ * the plan is played on a copy of the sample (choices by the search's
+ * policies, as the search played it) and each later action keyed by the
+ * state it is to be played on.
+ */
+export function planRest(game: Game, sample: GameState, actions: readonly Action[], counter: SearchCounter): PlanStep[] {
+  const es = simOf(game, sample);
+  const rest: PlanStep[] = [];
+  for (let i = 1; i < actions.length; i++) {
+    applyInPlace(es, actions[i - 1]!);
+    counter.steps++;
+    resolvePending(es, counter);
+    rest.push({ key: planKey(game, es.state), action: actions[i]! });
+  }
+  return rest;
+}
+
+/** Takes the plan's next action when `sample`, a sample of the real state, shows what the plan expected; null (and the plan dropped) otherwise. */
+export function followPlan(rest: PlanStep[], game: Game, sample: GameState): Action | null {
+  const step = rest.shift();
+  if (step === undefined) return null;
+  if (step.key === planKey(game, sample)) return step.action;
+  rest.length = 0;
+  return null;
+}
+
+/**
+ * T2: searches the turn, then plays the plan while the real state shows what
+ * the search expected, and searches again once a play reveals something else
+ * (planKey) or the plan reaches its chance play. With `greedy`, it is G1:
+ * one play at a time, each the best next state by the same leaf value (a
+ * search that expands only the root).
  */
 export class SearchBot implements Bot {
   readonly name: string;
-  private plan: CachedPlan | null = null;
+  private rest: PlanStep[] = [];
   private readonly params: T2Params;
   private readonly game: Game;
   private readonly o: BotOptions;
@@ -129,29 +158,25 @@ export class SearchBot implements Bot {
   }
 
   reset(): void {
-    this.plan = null;
+    this.rest = [];
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
-      this.plan = null;
+      this.rest = [];
       return runDecision(this.game, obs, this.o);
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
     if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es, this.params.exactScry === true)).key, steps: 0, search: null };
-    const plan = this.plan;
-    if (plan !== null && plan.next < plan.actions.length && plan.keys[plan.next] === nodeKey(es)) {
-      const action = plan.actions[plan.next]!;
-      plan.next++;
-      return { key: legalFor(obs, action).key, steps: 0, search: null };
-    }
+    const next = followPlan(this.rest, this.game, sample);
+    if (next !== null) return { key: legalFor(obs, next).key, steps: 0, search: null };
     const counter: SearchCounter = { steps: 0 };
     const result = searchTurn(this.game, sample, this.params, counter);
     const chosen = pickNear(result.plans, (p) => p.value, this.o.fallible, model.key);
     const actions = planActions(chosen);
     // G1 looks again after every play; T2 keeps its plan.
-    this.plan = this.greedy ? null : { actions, keys: [nodeKey(es), ...chosen.keys], next: 1 };
+    if (!this.greedy) this.rest = planRest(this.game, sample, actions, counter);
     return { key: legalFor(obs, actions[0]!).key, steps: counter.steps, search: searchInfo(result, es.enc.turnState.played === 0) };
   }
 }

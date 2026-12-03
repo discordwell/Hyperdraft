@@ -143,7 +143,8 @@ export function metChance(before: ChanceMark, es: EncSim): boolean {
  * what the rest of the turn does. The unseen and discard orders are in it:
  * with chance plays searched like any other (`chanceSamples: 0`), two orders
  * of plays can shuffle the discard (rule 18) in different orders and so draw
- * different cards.
+ * different cards. It reads hidden parts, so it only compares states of one
+ * sample; planKey compares a sample with the real state.
  */
 export function nodeKey(es: EncSim): string {
   const enc = es.enc;
@@ -165,6 +166,20 @@ export function nodeKey(es: EncSim): string {
   // The bill's marks (2026-12-03): Reeling and the drinks played change what the rest of the turn does.
   k += `|${ts.reeling ? "r" : ""}${ts.drinksPlayed}`;
   return k;
+}
+
+/** The key of the one sample every planKey is read on. */
+const PLAN_SAMPLE = 0x91a7;
+
+/**
+ * The plan cache's key: nodeKey of the state with every hidden part drawn
+ * again from one fixed key (determinize), so it reads only what the player
+ * can see. States that differ only in hidden parts (the seed, the unseen
+ * order, a hidden pick) get one key, so a plan's expected state matches the
+ * real one until a play reveals something the plan did not expect.
+ */
+export function planKey(game: Game, state: GameState): string {
+  return nodeKey(simIn(game, determinize(game, state, PLAN_SAMPLE)));
 }
 
 function statusKey(s: Statuses): string {

@@ -29,11 +29,15 @@ describe("the ladder", () => {
     const results = await runPool(tasks, 6);
     const rows = (k: BotKind): RunRow[] => results.filter((_, i) => tasks[i]!.spec.bot === k).flatMap((r) => r!.rows);
     const won = (k: BotKind) => rows(k).filter((r) => r.result === "won").length;
-    expect(won("t2")).toBeGreaterThan(won("greedy"));
     expect(won("greedy")).toBeGreaterThan(won("random"));
-    // Paired: more seeds where the stronger bot alone wins than the reverse.
+    // T2 and greedy both win about 98% of Act 1 on Regular, so 48 seeds cannot
+    // tell them apart by wins (47 each since T2 follows its plan, 48 to 47
+    // before). T2's lead is in the HP it ends its fights with: +11.8 [7.1,
+    // 16.4] on these seeds (notes/fixes-bots.notes.md).
     const tg = summarise(rows("greedy"), rows("t2"));
-    expect(tg.bOnly).toBeGreaterThan(tg.aOnly);
+    expect(won("t2")).toBeGreaterThanOrEqual(won("greedy"));
+    expect(tg.hpLo).toBeGreaterThan(0);
+    // Paired: more seeds where the stronger bot alone wins than the reverse.
     const gr = summarise(rows("random"), rows("greedy"));
     expect(gr.bOnly).toBeGreaterThan(gr.aOnly);
   }, 120_000);

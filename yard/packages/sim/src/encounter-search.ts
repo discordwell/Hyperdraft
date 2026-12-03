@@ -1,18 +1,20 @@
 // C3, the encounter-search bot for audits (auto-balance rec 2; gap-search-bot-
 // cost rec 5). At each point where T2 would search, it takes T2's best plans
 // that start differently and plays each forward across turns on re-drawn
-// samples: the plan, then the rest of the encounter (up to `horizon` turns)
-// with a small T2 as the rollout policy, each turn drawing from the sample's
-// own unseen order. The candidate with the best mean final value is played.
-// `rollouts` per candidate is the skill dial; it may be slow.
+// samples: the plan, then the rest of the encounter with a small T2 as the
+// rollout policy, each turn drawing from the sample's own unseen order, until
+// `horizon` turns after this one have ended. The candidate with the best mean
+// final value is played, and followed like T2's plan. `rollouts` per
+// candidate is the skill dial; it may be slow.
 
 import type { Action, ActionKey, Game, Observation } from "@yard/core";
 import { actionKey, endTurn } from "@yard/core";
 import type { Bot, BotOptions, Decision } from "./bots.ts";
-import { BOT_DEFAULTS, planActions, runDecision, searchInfo } from "./bots.ts";
+import type { PlanStep } from "./bots.ts";
+import { BOT_DEFAULTS, followPlan, planActions, planRest, runDecision, searchInfo } from "./bots.ts";
 import { evaluate } from "./eval.ts";
 import type { PublicModel } from "./model.ts";
-import { applyInPlace, nodeKey, simIn } from "./model.ts";
+import { applyInPlace, simIn } from "./model.ts";
 import type { Plan, SearchCounter, T2Params } from "./turn-search.ts";
 import { pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
 import type { EncSim, GameState } from "@yard/core";
@@ -22,7 +24,7 @@ export type C3Params = {
   readonly width: number;
   /** Rollouts per candidate: the skill dial. */
   readonly rollouts: number;
-  /** Turns a rollout plays past the candidate before it is valued. */
+  /** Turns after the decision's own that end before a rollout is valued, whether its candidate ends the turn or stops at a chance play. */
   readonly horizon: number;
   /** The rollout policy's search. */
   readonly rollout: T2Params;
@@ -48,10 +50,15 @@ function playPlan(es: EncSim, plan: Plan, counter: SearchCounter): void {
   counter.steps++;
 }
 
-/** Plays the encounter on from a player-phase sample with the rollout policy for up to `turns` ends of turn. */
-function rollout(game: Game, state: GameState, p: C3Params, counter: SearchCounter): number {
+/**
+ * Plays the encounter on from a player-phase sample with the rollout policy
+ * until turn `until` starts or the encounter ends, and values it there. A
+ * candidate cut at a chance play is still in its turn, so its first rollout
+ * turn finishes that turn: every candidate is valued as the same turn starts.
+ */
+function rollout(game: Game, state: GameState, until: number, p: C3Params, counter: SearchCounter): number {
   const es = simIn(game, state);
-  for (let t = 0; t < p.horizon && es.enc.outcome === null; t++) {
+  while (es.enc.outcome === null && es.enc.turn < until) {
     resolvePending(es, counter);
     if (es.enc.outcome !== null) break;
     // The rollout search has no chance nodes, so every plan ends the turn or the encounter.
@@ -62,7 +69,7 @@ function rollout(game: Game, state: GameState, p: C3Params, counter: SearchCount
 
 export class EncounterSearchBot implements Bot {
   readonly name = "c3";
-  private plan: { readonly actions: readonly Action[]; readonly keys: readonly string[]; next: number } | null = null;
+  private rest: PlanStep[] = [];
   private readonly game: Game;
   private readonly o: BotOptions;
   private readonly p: C3Params;
@@ -73,12 +80,12 @@ export class EncounterSearchBot implements Bot {
   }
 
   reset(): void {
-    this.plan = null;
+    this.rest = [];
   }
 
   decide(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
-      this.plan = null;
+      this.rest = [];
       return runDecision(this.game, obs, this.o);
     }
     const legal = (a: Action): ActionKey => {
@@ -89,10 +96,8 @@ export class EncounterSearchBot implements Bot {
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
     if (es.enc.pending !== null) return { key: legal(pendingChoice(es)), steps: 0, search: null };
-    const cached = this.plan;
-    if (cached !== null && cached.next < cached.actions.length && cached.keys[cached.next] === nodeKey(es)) {
-      return { key: legal(cached.actions[cached.next++]!), steps: 0, search: null };
-    }
+    const next = followPlan(this.rest, this.game, sample);
+    if (next !== null) return { key: legal(next), steps: 0, search: null };
     const counter: SearchCounter = { steps: 0 };
     const result = searchTurn(this.game, sample, this.o.t2, counter);
     const candidates: Plan[] = [];
@@ -104,6 +109,7 @@ export class EncounterSearchBot implements Bot {
       candidates.push(plan);
       if (candidates.length >= this.p.width) break;
     }
+    const until = es.enc.turn + 1 + this.p.horizon;
     let best: { plan: Plan; value: number } | null = null;
     for (const plan of candidates) {
       let total = 0;
@@ -111,14 +117,14 @@ export class EncounterSearchBot implements Bot {
         const s = model.sample(r);
         const ses = simIn(this.game, s);
         playPlan(ses, plan, counter);
-        total += ses.enc.outcome !== null ? evaluate(ses, this.p.rollout.weights) : rollout(this.game, s, this.p, counter);
+        total += rollout(this.game, s, until, this.p, counter);
       }
       const value = total / this.p.rollouts;
       if (best === null || value > best.value) best = { plan, value };
     }
     const chosen = best!.plan;
     const actions = planActions(chosen);
-    this.plan = { actions, keys: [nodeKey(es), ...chosen.keys], next: 1 };
+    this.rest = planRest(this.game, sample, actions, counter);
     return { key: legal(actions[0]!), steps: counter.steps, search: searchInfo(result, es.enc.turnState.played === 0) };
   }
 }

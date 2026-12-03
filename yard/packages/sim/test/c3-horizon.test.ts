@@ -31,10 +31,11 @@ function spy(game: typeof noir, truth: GameState): { model: PublicModel; rollout
 
 describe("C3's rollouts", () => {
   // R29: playPlan ends the turn only for a plan that does not stop at a chance
-  // play, and rollout() then plays `horizon` ends of turn from there. A chance
-  // candidate's first rollout turn only finishes the current turn, so it is
-  // valued one turn earlier than a candidate that ends the turn.
-  it.fails("R29: every candidate's rollouts that are still in the fight end on the same turn", () => {
+  // play, and rollout() then played `horizon` ends of turn from there. A
+  // chance candidate's first rollout turn only finishes the current turn, so
+  // it was valued one turn earlier than a candidate that ends the turn. The
+  // rollout now plays until the same turn starts for every candidate.
+  it("R29: every candidate's rollouts that are still in the fight end on the same turn", () => {
     const p = { ...C3_DEFAULTS(BOT_DEFAULTS.t2), width: 4, rollouts: 2, horizon: 2 };
     const bot = new EncounterSearchBot(noir, BOT_DEFAULTS, p);
     let compared = 0;
@@ -58,5 +59,5 @@ describe("C3's rollouts", () => {
     }
     expect(compared).toBeGreaterThan(10);
     expect(uneven).toEqual([]);
-  });
+  }, 60_000);
 });
