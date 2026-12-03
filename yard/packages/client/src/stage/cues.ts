@@ -1,32 +1,52 @@
-// The stage's cue table (SPEC §8.5, §12): what each event does on the stage,
-// typed over core's event kinds so a new kind fails to compile until the
-// stage writes its cue (null for nothing).
+// The stage's cue table (SPEC §8.4, §8.5, §12): what each event and block does
+// on the stage, typed over core's kinds so a new kind fails to compile until
+// the stage writes its cue (null for nothing). Each entry returns the beat to
+// schedule; `t` is the cue's start and `dur` its window, both in stage ms.
 
-import type { BlockCueTable, EventCueTable } from "../shared/timeline/cue.ts";
-import type { StageApp } from "./app.ts";
+import type { UnitRef } from "@yard/core";
+import type { BlockCueTable, Delivered, EventCueTable } from "../shared/timeline/cue.ts";
+import type { Director, Who } from "./director.ts";
 
-export type StageCue = (app: StageApp) => void;
+export type StageCue = (dir: Director, t: number, dur: number) => void;
+
+function unit(u: UnitRef): Who {
+  return u.unit === "player" ? "augie" : u.uid;
+}
+
+/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger, Heat). */
+function attackerOf(d: Delivered): Who | null {
+  if (d.cue.t !== "event") return null;
+  if (d.cue.within.includes("enemyAct")) return typeof d.cue.actor === "number" ? d.cue.actor : null;
+  if (d.cue.within.includes("play")) return "augie";
+  return null;
+}
 
 export const stageEventCues: EventCueTable<StageCue | null> = {
-  cardMoved: (e, d) => (e.from === "hand" && e.to === "resolving" ? (app) => app.playPose(e.card, d.at) : null),
+  // A card leaving the hand to resolve: Augie takes its pose (§8.2). Card flights are the effects overlay's.
+  cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
   shuffled: null,
   paired: null,
   handFull: null,
   cardGained: null,
   cardRemoved: null,
   cardUpgraded: null,
-  hit: (e, d) => (app) => app.hit(e.target.unit === "player" ? "augie" : e.target.uid, e.amount - e.absorbed > 0, d.at),
-  hp: null,
-  block: null,
-  status: null,
+  hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur),
+  hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),
+  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.after, t),
+  status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
   energy: null,
   drunk: null,
   spendLimit: null,
-  arrived: (e, d) => (app) => app.arrive(e.enemy, d.at),
-  defeated: (e, d) => (app) => app.defeat(e.enemy, e.how, d.at),
-  triggered: null,
+  arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.def, t),
+  defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t),
+  // A relic or Habit flashes on the shelf or the rail; an enemy's trigger twitches its figure.
+  triggered: (e) => {
+    if (e.by.src !== "enemy") return null;
+    const enemy = e.by.enemy;
+    return (dir, t) => dir.triggered(enemy, t);
+  },
   intent: null,
-  spent: null,
+  spent: (e) => (dir, t) => dir.spent(e.cards, t),
   hunch: null,
   floor: null,
   placed: null,
@@ -39,7 +59,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   encounterStarted: null,
   turnStarted: null,
   heat: null,
-  encounterEnded: (e) => (e.result === "loss" ? (app) => app.pose("augie", "hurt") : null),
+  encounterEnded: (e) => (dir, t) => dir.encounterEnded(e.result, t),
   gold: null,
   flag: null,
   relic: null,
@@ -50,14 +70,19 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
 };
 
 export const stageBlockCues: BlockCueTable<StageCue | null> = {
-  play: (c) => (c.edge === "end" ? (app) => app.pose("augie", "idle") : null),
+  play: (c) => (c.edge === "end" ? (dir, t) => dir.playEnd(t) : null),
   trigger: null,
-  turnStart: null,
+  // The player's turn: the lamp comes back to Augie.
+  turnStart: (c) => (c.edge === "start" ? (dir, t) => dir.turnStart(t) : null),
   endTurn: null,
-  spend: (c) => (c.edge === "start" ? (app) => app.pose("augie", "book") : (app) => app.pose("augie", "idle")),
-  enemyTurn: null,
-  enemyAct: (c, d) => (typeof c.actor === "number" ? (app) => (c.edge === "start" ? app.lunge(c.actor as number, d.at) : app.pose(c.actor as number, "idle")) : null),
-  sceneAct: null,
+  spend: (c) => (c.edge === "end" ? (dir, t) => dir.spendEnd(t) : null),
+  enemyTurn: (c) => (c.edge === "start" ? (dir, t) => dir.enemyTurn(t) : null),
+  enemyAct: (c) => {
+    const actor = c.actor;
+    if (typeof actor !== "number") return null;
+    return c.edge === "start" ? (dir, t) => dir.actStart(actor, t) : (dir, t) => dir.actEnd(actor, t);
+  },
+  sceneAct: (c) => (c.edge === "start" ? (dir, t) => dir.sceneAct(t) : null),
   deaths: null,
   caseStep: null,
   encounterStart: null,

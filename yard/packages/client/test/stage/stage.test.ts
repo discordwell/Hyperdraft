@@ -1,0 +1,158 @@
+// The stage's beats (SPEC §8.1-8.6), checked on the director's rigs while the
+// real store replays real steps: an enemy's hit reads as wind-up, strike,
+// impact and return; an arrival walks in; a skip, Fast and reduced motion do
+// what §8.1 says; and every replay of random runs leaves the stage at rest.
+
+import { describe, expect, it } from "vitest";
+import { legalOf } from "../../src/shared/app/legal.ts";
+import { randomPolicy, rand } from "@yard/sim";
+import type { Delivered } from "../../src/shared/timeline/cue.ts";
+import { beat } from "../../src/stage/director.ts";
+import { endTurnEmpty, firstEncounter, mount } from "./stage-harness.ts";
+
+const isHit = (d: Delivered) => d.cue.t === "event" && d.cue.event.e === "hit";
+const isArrival = (d: Delivered) => d.cue.t === "event" && d.cue.event.e === "arrived";
+
+describe("the stage", () => {
+  it("plays an enemy's hit as wind-up, strike, impact with hit-stop, and return (S12)", () => {
+    const m = firstEncounter();
+    const slot = m.look(1, m.now())!.x;
+    const augieAt = m.look("augie", m.now())!.x;
+    endTurnEmpty(m);
+    m.settle();
+    const hit = m.cues.find((c) => isHit(c.d));
+    expect(hit, "the Ragpicker's hit").toBeDefined();
+    const t = hit!.t;
+    // Wind-up: in the 100 ms before the hit the Ragpicker pulls back, away from Augie, still in its idle pose.
+    const windUp = m.look(1, t - 10)!;
+    expect(windUp.x).toBeGreaterThan(slot);
+    expect(windUp.pose).toBe("idle");
+    // S12, 40 ms after the hit starts: the attack pose at full lunge; Augie in his hurt pose, flashing paper, knocked back.
+    const enemy = m.look(1, t + 40)!;
+    const augie = m.look("augie", t + 40)!;
+    expect(enemy.pose).toBe("attack");
+    expect(slot - enemy.x).toBeGreaterThan(60);
+    expect(augie.pose).toBe("hurt");
+    expect(augie.flash).toBe(true);
+    expect(augieAt - augie.x).toBeGreaterThan(10);
+    // Hit-stop: the attacker holds its lunge until the stop ends.
+    expect(m.look(1, t + beat.strike + 60)!.x).toBe(enemy.x);
+    // Return: back in its slot, idle, by the end of its act; Augie stands where he stood.
+    const end = m.cues.find((c) => c.d.cue.t === "block" && c.d.cue.block === "enemyAct" && c.d.cue.edge === "end")!.t;
+    const after = m.look(1, end + beat.ret + 10)!;
+    expect(after.pose).toBe("idle");
+    expect(Math.abs(after.x - slot)).toBeLessThan(1);
+    expect(Math.abs(m.look("augie", end + 400)!.x - augieAt)).toBeLessThan(1);
+    expect(m.look("augie", end + 400)!.pose).toBe("idle");
+  });
+
+  // Regression (2026-12-03): the `arrived` cue runs before React places the new enemy, so the skeleton's arrive() found no figure and arrivals never moved.
+  it("walks an arriving enemy in from the right edge, out of the dark", () => {
+    const m = firstEncounter();
+    endTurnEmpty(m);
+    m.settle();
+    const arrival = m.cues.find((c) => isArrival(c.d));
+    expect(arrival, "the Scene's second Ragpicker").toBeDefined();
+    const uid = (arrival!.d.cue as { event: { enemy: number } }).event.enemy;
+    const landed = m.look(uid, arrival!.t + beat.walk + 50)!;
+    const walking = m.look(uid, arrival!.t + 60)!;
+    expect(walking.x).toBeGreaterThan(landed.x + 100);
+    expect(walking.ink).toBe(true);
+    expect(landed.ink).toBe(false);
+    expect(m.driver()!.director.rigs.get(uid)!.id).toBe("ragpicker");
+  });
+
+  // Regression (2026-12-03): a skip delivers the rest of the replay as snaps, and the skeleton ignored snaps, so the enemyAct end that resets the pose never ran.
+  it("leaves no one mid-move after a skip", () => {
+    const m = firstEncounter();
+    endTurnEmpty(m);
+    // Into the Ragpicker's act, past its hit.
+    for (let i = 0; i < 200 && !m.cues.some((c) => isHit(c.d)); i++) m.run(16);
+    m.run(40);
+    expect(m.look(1, m.now())!.pose).toBe("attack");
+    m.store.skip();
+    m.store.skip();
+    m.run(16);
+    expect(m.store.getSnapshot().busy).toBe(false);
+    const t = m.now();
+    for (const [who, r] of m.driver()!.director.rigs) {
+      const s = m.look(who, t)!;
+      expect(s.pose, String(who)).toBe("idle");
+      expect(s.x, String(who)).toBeCloseTo(r.slot.final(), 5);
+      expect(s.ink).toBe(false);
+    }
+  });
+
+  // Regression (2026-12-03): the skeleton timed motion on the client's clock, so Fast and a skip's 4 times speed left the stage behind the replay.
+  it("runs the stage at the replay's speed: Fast doubles it, a skip quadruples it", () => {
+    const m = firstEncounter({ speed: "fast" });
+    endTurnEmpty(m);
+    m.run(16);
+    const a = m.now();
+    m.run(96);
+    expect(m.now() - a).toBeCloseTo(192, 0);
+    m.store.skip();
+    const b = m.now();
+    m.run(48);
+    expect(m.now() - b).toBeCloseTo(48 * 4 * 2, 0);
+  });
+
+  it("keeps every cut and drops every move under reduced motion (SPEC §8.1)", () => {
+    const m = firstEncounter({ reduced: true });
+    const slot = m.look(1, m.now())!.x;
+    const augieAt = m.look("augie", m.now())!.x;
+    endTurnEmpty(m);
+    for (let i = 0; i < 300 && !m.cues.some((c) => isHit(c.d)); i++) m.run(8);
+    m.run(40);
+    const enemy = m.look(1, m.now())!;
+    const augie = m.look("augie", m.now())!;
+    expect(enemy.pose).toBe("attack");
+    expect(enemy.x).toBe(slot);
+    expect(augie.pose).toBe("hurt");
+    expect(augie.x).toBe(augieAt);
+    expect(augie.flash).toBe(false);
+    expect(augie.rotation).toBe(0);
+  });
+
+  it("ends every replay of random runs with each figure at rest and the lamp on Augie", () => {
+    let checked = 0;
+    for (const seed of [2, 5, 8, 11, 14]) {
+      const m = mount({ prune: true });
+      m.store.newRun("regular", { seed, mode: "fixture" });
+      m.settle();
+      m.run(400);
+      const r = rand(seed * 977);
+      for (let i = 0; i < 90; i++) {
+        const snap = m.store.getSnapshot();
+        if (snap.screen === "room9") m.store.dismissRoom9();
+        const obs = m.store.getSnapshot().obs;
+        if (obs === null || obs.screen.view === "over") break;
+        // Mostly end the turn, so enemy turns come often.
+        const ends = legalOf(obs, "endTurn");
+        const key = ends.length > 0 && r.below(2) === 0 ? ends[ends.length - 1]!.key : randomPolicy(r, obs.legal).key;
+        expect(m.store.press(key)).toBeNull();
+        m.settle();
+        m.run(1200);
+        const d = m.driver();
+        if (d === null || m.store.getSnapshot().screen !== "encounter") continue;
+        const t = m.now();
+        expect(d.director.lampHolder(), `seed ${seed} step ${i}`).toBe("augie");
+        for (const [who, rig] of d.director.rigs) {
+          const s = m.look(who, t)!;
+          const at = `seed ${seed} step ${i} ${String(who)}`;
+          expect(rig.leaveAt, at).toBeNull();
+          expect(s.pose, at).toBe("idle");
+          expect(s.x, at).toBeCloseTo(rig.slot.final(), 3);
+          expect(s.y, at).toBeCloseTo(rig.feetY, 3);
+          expect(s.ink, at).toBe(false);
+          expect(s.drain, at).toBe(0);
+          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : 0, 3);
+        }
+        expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
+        checked++;
+        m.run(400);
+      }
+    }
+    expect(checked).toBeGreaterThan(60);
+  });
+});

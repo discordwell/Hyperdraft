@@ -3,11 +3,54 @@
 // runs only on the encounter screen; without WebGL the DOM fallback draws.
 
 import { useEffect, useRef, useState } from "react";
+import type { CardFaceView, CardId } from "@yard/core";
+import { needsTarget } from "@yard/core";
+import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
+import type { AugiePose } from "../shared/theme/poses.ts";
+import { playPose, spendPose } from "../shared/theme/poses.ts";
 import { StageApp } from "./app.ts";
+import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
 import type { StageScene } from "./scene.ts";
+
+/** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
+function faceOf(store: Store, uid: number): CardFaceView | null {
+  const s = store.getSnapshot();
+  const deck = s.obs?.run.deck.find((c) => c.uid === uid);
+  if (deck !== undefined) return deck;
+  const enc = s.encounter;
+  if (enc === null) return null;
+  for (const c of [...enc.hand, ...enc.discard, ...enc.exhausted, ...enc.habits, ...enc.window]) if (c.uid === uid) return c;
+  return null;
+}
+
+/** What the director reads from the game: the poses of §8.2 and whether an act is an attack. */
+export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
+  return {
+    playPose(card): AugiePose {
+      const face = faceOf(store, card);
+      const def = face === null ? undefined : store.game.content.cards[face.card as CardId];
+      if (def === undefined) return "book";
+      const aimed = def.type !== "junk" && needsTarget(face?.upgraded === true ? def.upgraded : def.base);
+      return playPose(def, aimed);
+    },
+    spendPose(card): AugiePose {
+      return spendPose(faceOf(store, card)?.symbols[0]);
+    },
+    attacks(uid): boolean | null {
+      const intent = store.getSnapshot().intents.get(`e${uid}`);
+      if (intent === undefined || intent === null) return null;
+      return intent.attack !== null && !intent.hesitate;
+    },
+  };
+}
+
+/** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
+function hooked(): boolean {
+  return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
+}
 
 export function StageCanvas(props: { readonly rect: Rect; readonly scale: number; readonly scene: StageScene }) {
   const store = useStore();
@@ -22,7 +65,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     if (failed || canvas.current === null) return;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, store.clock).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -32,6 +75,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
+      if (hooked()) (globalThis as { __yardStage?: unknown }).__yardStage = { probe: () => a.probe() };
       a.update(scene.current);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
     });

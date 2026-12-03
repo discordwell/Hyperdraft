@@ -1,0 +1,123 @@
+// Runs the stage's driver against the real store and timeline in Node, as the
+// page does but without Pixi: the driver subscribes after the store (as the
+// stage canvas does), and the scene is re-placed after every clock step, as
+// React renders between frames. Tests read the director's rigs at any time.
+
+import type { Delivered } from "../../src/shared/timeline/cue.ts";
+import { noir } from "@yard/content-noir";
+import { legalOf } from "../../src/shared/app/legal.ts";
+import type { Store } from "../../src/shared/app/store.ts";
+import { encounterLayout } from "../../src/shared/layout/encounter.ts";
+import { frameFor } from "../../src/shared/layout/screens.ts";
+import type { ManualClock } from "../../src/shared/timeline/clock.ts";
+import type { Who } from "../../src/stage/director.ts";
+import { StageDriver } from "../../src/stage/driver.ts";
+import type { Sample } from "../../src/stage/rig.ts";
+import { sample } from "../../src/stage/rig.ts";
+import type { StageScene } from "../../src/stage/scene.ts";
+import { sceneOf } from "../../src/stage/scene.ts";
+import { stageEnv } from "../../src/stage/StageCanvas.tsx";
+import { testStore } from "../shared/store-runs.ts";
+
+export const S1 = { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" } as const;
+
+/** The scene the encounter screen would hand the stage now, at 1440 by 900. */
+export function sceneNow(store: Store, reduced = false): StageScene | null {
+  const snap = store.getSnapshot();
+  const presented = snap.view?.encounter ?? null;
+  if (snap.screen !== "encounter" || presented === null || snap.encounter === null || snap.obs === null) return null;
+  const fit = frameFor({ w: 1440, h: 900 });
+  if (!fit.ok) return null;
+  const layout = encounterLayout(fit.frame, { enemies: presented.enemies.length, steps: presented.steps.length, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 });
+  return sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced);
+}
+
+export type Mounted = {
+  readonly store: Store;
+  readonly clock: ManualClock;
+  /** The stage while the encounter screen is up, or null. */
+  driver(): StageDriver | null;
+  /** Every cue the stage was handed, with its stage start. */
+  readonly cues: { readonly d: Delivered; readonly t: number }[];
+  /** Advances the clock in frames, re-placing the scene after each. */
+  run(ms: number, frame?: number): void;
+  /** Runs frames until the replay ends. */
+  settle(maxMs?: number): void;
+  /** A figure's look at stage time `t` (breathing and sway left out). */
+  look(who: Who, t: number): Sample | null;
+  now(): number;
+};
+
+/**
+ * `prune`: forget what has ended after every frame, as the page's draw loop does.
+ * Leave it off to read the rigs at past times.
+ */
+export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean; readonly prune?: boolean } = {}): Mounted {
+  const { store, clock } = testStore();
+  store.setSettings({ speed: opts.speed ?? "normal" });
+  let driver: StageDriver | null = null;
+  let unsubscribe = () => {};
+  const cues: { d: Delivered; t: number }[] = [];
+  const reduced = opts.reduced === true;
+  const sync = (): void => {
+    const scene = sceneNow(store, reduced);
+    if (scene === null) {
+      if (driver !== null) {
+        unsubscribe();
+        driver = null;
+      }
+      return;
+    }
+    if (driver === null) {
+      const d = new StageDriver(clock, store.timeline, { ...stageEnv(store), hasArt: () => false });
+      driver = d;
+      unsubscribe = store.timeline.subscribe((cue) => {
+        d.onCue(cue);
+        if (!cue.snap) cues.push({ d: cue, t: d.time.of(cue).t });
+      });
+    }
+    driver.place(scene);
+    if (opts.prune === true) driver.director.prune(driver.time.now());
+  };
+  const m: Mounted = {
+    store,
+    clock,
+    driver: () => driver,
+    cues,
+    run(ms, frame = 16) {
+      for (let t = 0; t < ms; t += frame) {
+        clock.advance(Math.min(frame, ms - t));
+        sync();
+      }
+    },
+    settle(maxMs = 20000) {
+      for (let t = 0; t < maxMs && store.getSnapshot().busy; t += 16) m.run(16);
+      m.run(16);
+    },
+    look(who, t) {
+      const r = driver?.director.rigs.get(who);
+      return r === undefined ? null : sample(r, t, { now: 0, reduced, drunk: 0 });
+    },
+    now() {
+      return driver?.time.now() ?? 0;
+    },
+  };
+  sync();
+  return m;
+}
+
+/** The S1 fixture on screen and idle, past the 300 ms in which commit buttons wait. */
+export function firstEncounter(opts: { readonly speed?: "normal" | "fast"; readonly reduced?: boolean } = {}): Mounted {
+  const m = mount(opts);
+  m.store.newRun("regular", S1);
+  m.settle();
+  m.run(400);
+  return m;
+}
+
+export function endTurnEmpty(m: Mounted): void {
+  const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => l.action.spend.length === 0);
+  if (end === undefined) throw new Error("no empty end of turn");
+  const r = m.store.press(end.key);
+  if (r !== null) throw new Error(`end turn refused: ${r}`);
+}

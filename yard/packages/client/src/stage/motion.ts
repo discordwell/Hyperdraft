@@ -1,0 +1,131 @@
+// Keyframed values on the stage's clock (SPEC §8.1): every move on the stage is
+// a Channel, a number that tweens from wherever it is to a target, and every
+// pose is a Steps value that cuts. Segments may be scheduled ahead of time, so
+// a wind-up can queue its lunge to land exactly when the hit's cue starts. A
+// new segment replaces every segment that starts at or after it, so the latest
+// beat always wins and a skip can clear a whole queue at once.
+
+export type Ease = (u: number) => number;
+
+export const ease = {
+  linear: (u: number) => u,
+  /** Fast start, soft landing: pull-backs, returns, slides. */
+  out: (u: number) => 1 - (1 - u) ** 3,
+  /** Slow start, hard landing: the lunge that ends in a hit. */
+  in: (u: number) => u ** 3,
+  inOut: (u: number) => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2),
+  /** A small overshoot for things that slam into place (SPEC §9.6 --ease-snap). */
+  snap: (u: number) => {
+    const c = 1.7;
+    return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
+  },
+} as const satisfies Record<string, Ease>;
+
+type Seg = { readonly t0: number; readonly t1: number; readonly from: number; readonly to: number; readonly ease: Ease };
+
+export class Channel {
+  private segs: Seg[] = [];
+  private readonly rest: number;
+
+  constructor(rest = 0) {
+    this.rest = rest;
+  }
+
+  /** The value at time `t`. */
+  at(t: number): number {
+    let v = this.rest;
+    for (const s of this.segs) {
+      if (s.t0 > t) break;
+      if (t >= s.t1) v = s.to;
+      else v = s.from + (s.to - s.from) * s.ease((t - s.t0) / (s.t1 - s.t0));
+    }
+    return v;
+  }
+
+  /** Where the channel ends once every queued segment has run. */
+  final(): number {
+    return this.segs.length === 0 ? this.rest : this.segs[this.segs.length - 1]!.to;
+  }
+
+  /** Tweens from the value at `t0` to `to` over `ms`. Drops every segment that starts at or after `t0`. */
+  to(t0: number, ms: number, to: number, e: Ease = ease.out): this {
+    const from = this.at(t0);
+    this.segs = this.segs.filter((s) => s.t0 < t0);
+    this.segs.push({ t0, t1: t0 + Math.max(0, ms), from, to, ease: e });
+    return this;
+  }
+
+  /** Forgets segments that no time from `now` on can see: every one before the last that has started. */
+  prune(now: number): void {
+    let last = -1;
+    for (let i = 0; i < this.segs.length && this.segs[i]!.t0 <= now; i++) last = i;
+    if (last > 0) this.segs.splice(0, last);
+  }
+
+  /** Jumps to `v` at `t0`. */
+  set(t0: number, v: number): this {
+    return this.to(t0, 0, v);
+  }
+
+  /** Whether nothing moves from `t` on. */
+  still(t: number): boolean {
+    const last = this.segs[this.segs.length - 1];
+    return last === undefined || last.t1 <= t;
+  }
+
+  /** Back to rest with nothing queued: a snap. */
+  reset(): void {
+    this.segs = [];
+  }
+
+  /** Lands at `v` with nothing queued (a slot's new place after a snap). */
+  place(v: number): void {
+    this.segs = [{ t0: Number.NEGATIVE_INFINITY, t1: Number.NEGATIVE_INFINITY, from: v, to: v, ease: ease.linear }];
+  }
+}
+
+/** A value that cuts from one step to the next: a pose, a fill. */
+export class Steps<T> {
+  private steps: { readonly t: number; readonly v: T }[] = [];
+  private readonly rest: T;
+
+  constructor(rest: T) {
+    this.rest = rest;
+  }
+
+  at(t: number): T {
+    let v = this.rest;
+    for (const s of this.steps) {
+      if (s.t > t) break;
+      v = s.v;
+    }
+    return v;
+  }
+
+  final(): T {
+    return this.steps.length === 0 ? this.rest : this.steps[this.steps.length - 1]!.v;
+  }
+
+  /** Cuts to `v` at `t`. Drops every step at or after `t`. */
+  cut(t: number, v: T): this {
+    this.steps = this.steps.filter((s) => s.t < t);
+    this.steps.push({ t, v });
+    return this;
+  }
+
+  /** Forgets steps that no time from `now` on can see. */
+  prune(now: number): void {
+    let last = -1;
+    for (let i = 0; i < this.steps.length && this.steps[i]!.t <= now; i++) last = i;
+    if (last > 0) this.steps.splice(0, last);
+  }
+
+  /** The time of the last queued cut, or -Infinity. */
+  lastAt(): number {
+    return this.steps.length === 0 ? Number.NEGATIVE_INFINITY : this.steps[this.steps.length - 1]!.t;
+  }
+
+  reset(): void {
+    this.steps = [];
+  }
+}
