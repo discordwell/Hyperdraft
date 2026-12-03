@@ -6,14 +6,21 @@
 // Cards and enemies are named by labels so an example reads like the bible's
 // playtest: "JabA", "R1". Labels resolve to uids when the state is built.
 
-import type { ActionId, CardId, CaseId, FlagId, RelicId } from "../ids.ts";
-import type { Difficulty } from "../content.ts";
+import type { ActionId, CardId, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
+import type { Difficulty, Rarity, RelicRarity } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
+import type { Sym } from "../symbols.ts";
 
 /** A label for a deck card in the example, such as "JabA". */
 export type CardLabel = string;
 /** A label for an enemy, such as "R1". */
 export type EnemyLabel = string;
+
+/** A deck card in an example: its label and what it is. */
+export type DeckEntry = { readonly label: CardLabel; readonly card: CardId; readonly upgraded: boolean };
+
+/** Stated random picks: which action an actor's pattern picks for a turn (rule 48). */
+export type StatedPick = { readonly actor: "scene" | EnemyLabel; readonly turn: number; readonly action: ActionId };
 
 export type ExampleSetup = {
   /** The case to start. Built with run/new-run.ts initialRun and encounter.startEncounter. */
@@ -22,7 +29,7 @@ export type ExampleSetup = {
   readonly hp: number;
   readonly gold: number;
   /** The deck, uids 1..n in this order. */
-  readonly deck: readonly { readonly label: CardLabel; readonly card: CardId; readonly upgraded: boolean }[];
+  readonly deck: readonly DeckEntry[];
   readonly relics: readonly RelicId[];
   readonly flags: readonly FlagId[];
   /**
@@ -31,8 +38,7 @@ export type ExampleSetup = {
    * permutation of the cards being shuffled at that moment.
    */
   readonly shuffles: readonly (readonly CardLabel[])[];
-  /** Stated random picks: which action an actor's pattern picks for a turn (rule 48). */
-  readonly picks: readonly { readonly actor: "scene" | EnemyLabel; readonly turn: number; readonly action: ActionId }[];
+  readonly picks: readonly StatedPick[];
   /** Enemy label -> arrival order in the encounter (its EnemyUid). */
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
 };
@@ -42,14 +48,16 @@ export type ExampleAction =
   | { readonly do: "endTurn"; readonly spend: readonly CardLabel[]; readonly optionalFirst: boolean }
   | { readonly do: "scry"; readonly at: number | "discard" };
 
-/** A step's expected progress: "done", or [placed, size] as the bible writes "1/2". */
-export type StepCheck = "done" | readonly [number, number];
+/** A step's expected progress: "done", "open" (not filled, for a step with no symbol count), or [placed, size] as the bible writes "1/2". */
+export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "heatTurn", "canSpend", "cast", "stalling", "nextTurn"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
+  /** Enemy turns survived on a Survive step, by its place in the case from 1 (rule 36). */
+  | { readonly check: "survived"; readonly step: number; readonly is: number }
   | { readonly check: "hp"; readonly is: number }
   | { readonly check: "block"; readonly is: number }
   | { readonly check: "drunk"; readonly is: number }
@@ -69,8 +77,8 @@ export type Check =
   | { readonly check: "status"; readonly unit: "player" | EnemyLabel; readonly status: StatusId; readonly is: number }
   /** The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"). `expect` only. */
   | { readonly check: "intent"; readonly actor: "scene" | EnemyLabel; readonly is: string }
-  /** The sum of the shown intents' damage to you (observe's incoming total). `expect` only. */
-  | { readonly check: "incoming"; readonly is: number }
+  /** The sum of the shown intents' damage to you (observe's incoming total), and if given what is left after your Block (rule 154). `expect` only. */
+  | { readonly check: "incoming"; readonly is: number; readonly afterBlock?: number }
   /** An enemy's HP (rules 64-70). */
   | { readonly check: "enemyHp"; readonly enemy: EnemyLabel; readonly is: number }
   /** An enemy's Block (rule 13). */
@@ -80,9 +88,19 @@ export type Check =
    * first; the draw pile is the window, then the unseen cards in their stated
    * order (rules 85-90). The discard and exhausted piles list the oldest first.
    */
-  | { readonly check: "pile"; readonly pile: "draw" | "window" | "discard" | "exhausted"; readonly is: readonly CardLabel[] }
+  | { readonly check: "pile"; readonly pile: "draw" | "window" | "discard" | "exhausted" | "habits"; readonly is: readonly CardLabel[] }
   /** Whether a card in hand can be played now (rules 9, 15, 71, 81). `expect` only. */
   | { readonly check: "canPlay"; readonly card: CardLabel; readonly is: boolean }
+  /** Whether a card in hand can be among the cards spent this turn (rules 9, 22). `expect` only. */
+  | { readonly check: "canSpend"; readonly card: CardLabel; readonly is: boolean }
+  /** The Heat turn the encounter shows (rules 50, 134, 148). `expect` only. */
+  | { readonly check: "heatTurn"; readonly is: number }
+  /** The character's name shown over an enemy, or null for none (rule 146). `expect` only. */
+  | { readonly check: "cast"; readonly enemy: EnemyLabel; readonly is: string | null }
+  /** The HP Stalling will take at the end of the coming enemy turn, as the screen shows it, or 0 when it shows none (rule 153). `expect` only. */
+  | { readonly check: "stalling"; readonly is: number }
+  /** What the screen lists as happening next turn, such as "Next turn: gain 5 Block" (rule 162). `expect` only. */
+  | { readonly check: "nextTurn"; readonly are: readonly string[] }
   /** How many cards you may spend this turn (rules 23, 24, 84). `expect` only. */
   | { readonly check: "spendLimit"; readonly is: number }
   /** The rival's meter: boxes filled (rules 60-61). */
@@ -109,4 +127,168 @@ export type Example = {
   readonly teaches: readonly number[];
   readonly setup: ExampleSetup;
   readonly script: readonly ExampleStep[];
+};
+
+// ---------------------------------------------------------------------------
+// Run-level examples (rules 96-150): days, leads, rewards, the Fence, Study,
+// Rest and difficulty. A run example starts from a stated run (the day, the
+// board, gold, deck, relics, flags) and its script mixes board, reward, Fence
+// and Study actions with the encounter actions above, so it can play a case
+// and go on to what closing it gives. Rolls it does not state come from its
+// seed; checks on rolled results (offers, the Fence's stock) check what the
+// rules promise about them, not which cards came up.
+
+/** Where a run example starts. */
+export type RunStart =
+  /** The board of `day`, exactly as `board` states it: the day has started, its cold leads are gone and its new lead is listed. */
+  | { readonly at: "board"; readonly day: number }
+  /**
+   * The morning of `day`: the day starts as the game starts it, with `board`
+   * as the leads left from the day before. From day 3, leads past their last
+   * day go cold, then the day's new lead arrives (rule 115); day 2 brings the
+   * three opening leads (rule 114); day 1 starts the cold open and day 12 the
+   * boss (rule 107).
+   */
+  | { readonly at: "morning"; readonly day: number }
+  /** Playing `case` on `day`, as if its lead had just been followed (rule 119); soured if the lead had soured (rule 148). */
+  | { readonly at: "case"; readonly day: number; readonly case: CaseId; readonly soured: boolean };
+
+/** A lead on the board: the last day it is open (rule 112) and whether it has soured (rule 118). */
+export type BoardLead = { readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean };
+
+/** Stated rolls for one encounter the example plays, as an encounter example states them. */
+export type StatedEncounter = {
+  readonly case: CaseId;
+  /** The day a street case is played on, since a street case's rolls are named by act and day (rules 122, 129); null for any other case. */
+  readonly day: number | null;
+  readonly shuffles: readonly (readonly CardLabel[])[];
+  readonly picks: readonly StatedPick[];
+  readonly enemies: Readonly<Record<EnemyLabel, number>>;
+};
+
+export type RunExampleSetup = {
+  readonly difficulty: Difficulty;
+  /** The seed for every roll the example does not state. */
+  readonly seed: number;
+  readonly start: RunStart;
+  /** Rule 150: Act 1's cold-open variant as a seeded replay names it. Without it, the profile chooses, or without a profile a roll on the seed (rule 161). */
+  readonly coldOpen?: CaseId;
+  /** Rule 150: the player's profile: runs finished and the cold opens seen. */
+  readonly profile?: { readonly runsPlayed: number; readonly coldOpensSeen: readonly CaseId[] };
+  /** Default: max HP. */
+  readonly hp?: number;
+  /** Default: the starting gold (rule 128). */
+  readonly gold?: number;
+  /** Default: the starter deck (with rule 135's Hangover on Hard), each card labelled by its name, numbered when the name repeats ("Jab1", "Jab2"). */
+  readonly deck?: readonly DeckEntry[];
+  readonly relics?: readonly RelicId[];
+  readonly flags?: readonly FlagId[];
+  /** The leads on the board, in arrival order. */
+  readonly board?: readonly BoardLead[];
+  /**
+   * The act's pool leads not yet offered this run (rule 149); every other
+   * pool lead counts as already offered. Default: every pool lead not on the
+   * board.
+   */
+  readonly unoffered?: readonly LeadId[];
+  /** Cases already closed this run (rules 122, 146). */
+  readonly closed?: readonly CaseId[];
+  /** Off-duty actions left this act (rule 109). Default: all of them. */
+  readonly offDutyLeft?: number;
+  /** Removals already bought this run (rule 127). */
+  readonly removals?: number;
+  readonly encounters?: readonly StatedEncounter[];
+};
+
+/** Board, reward, Fence and Study actions, and the encounter choices V12 and V13 pause for. Offers are named by place, since they are rolled. */
+export type RunAction =
+  /** Rules 119, 147: `route` 0 or 1 for a split lead. */
+  | { readonly do: "follow"; readonly lead: LeadId; readonly route?: 0 | 1 }
+  /** Rule 110. */
+  | { readonly do: "rest" }
+  | { readonly do: "study" }
+  | { readonly do: "fence" }
+  /** Rule 111. */
+  | { readonly do: "walkBeat" }
+  /** Take the offered card at `at` (0 = first), and call it `label` from then on. */
+  | { readonly do: "takeCard"; readonly at: number; readonly label: CardLabel }
+  | { readonly do: "skipCard" }
+  /** Take the offered boss relic at `at`. */
+  | { readonly do: "takeRelic"; readonly at: number }
+  /** Buy the Fence's card at `at`, and call it `label`. */
+  | { readonly do: "buyCard"; readonly at: number; readonly label: CardLabel }
+  | { readonly do: "buyRelic"; readonly at: number }
+  | { readonly do: "removeCard"; readonly card: CardLabel }
+  | { readonly do: "leaveFence" }
+  | { readonly do: "upgrade"; readonly card: CardLabel }
+  | { readonly do: "finishStudy" }
+  /** A card of your hand for a pending "put on top" or Exhaust choice. */
+  | { readonly do: "choose"; readonly card: CardLabel }
+  | { readonly do: "doneChoosing" };
+
+/** What a run example can check, beyond the encounter checks. Each reads the state or what the player sees. */
+export type RunCheck =
+  /** Rule 106. */
+  | { readonly check: "day"; readonly is: number }
+  /** The screen shown: a board, an encounter, a reward choice, the Fence, Study, or the run won or lost (rules 99, 102). */
+  | { readonly check: "screen"; readonly is: "board" | "encounter" | "reward" | "fence" | "study" | "won" | "lost" }
+  /** The case being played, or "street" for any street case (rule 111). */
+  | { readonly check: "playing"; readonly case: CaseId | "street" }
+  /** The leads on the board, in arrival order. */
+  | { readonly check: "board"; readonly leads: readonly LeadId[] }
+  /** What the board shows for one lead (rule 112); only the fields given are checked. */
+  | {
+      readonly check: "lead";
+      readonly lead: LeadId;
+      readonly lastDay?: number;
+      readonly soured?: boolean;
+      /** "vanishes", "sours", "never goes cold", or a consequence's words. */
+      readonly cold?: string;
+      readonly reward?: string;
+      readonly hints?: readonly Sym[];
+      readonly redPencil?: boolean;
+      /** Words the lead's text shows, such as a flag it reads (rule 105). */
+      readonly shows?: string;
+    }
+  /** Rule 109. */
+  | { readonly check: "offDuty"; readonly is: number }
+  /** Whether an action is legal now. */
+  | { readonly check: "can"; readonly do: RunAction | ExampleAction; readonly is: boolean }
+  /** The run's flags, in the order they were set (rule 103). */
+  | { readonly check: "flags"; readonly are: readonly FlagId[] }
+  /** How many relics you own. */
+  | { readonly check: "relics"; readonly count: number }
+  /** Cards in your deck (Exhausted cards and Habits count, rule 97). */
+  | { readonly check: "deck"; readonly size: number }
+  /** Whether a card is in your deck, and whether it is upgraded. */
+  | { readonly check: "card"; readonly card: CardLabel; readonly inDeck: boolean; readonly upgraded?: boolean }
+  /** The card choice shown: how many different cards, all of `rarity` if given, their rarities in order if given, and how many come upgraded if given (rules 101, 123, 124, 125). */
+  | { readonly check: "offer"; readonly cards: number; readonly rarity?: Rarity; readonly rarities?: readonly Rarity[]; readonly upgraded?: number }
+  /** The boss relic choice shown: how many different relics, all of `rarity` (rule 101). */
+  | { readonly check: "relicOffer"; readonly relics: number; readonly rarity: RelicRarity }
+  /**
+   * The Fence's stock (rules 126, 127): how many cards, how many of them at
+   * half price, how many relics, and the removal's price. It also checks
+   * every price against its rarity, half price included.
+   */
+  | { readonly check: "fence"; readonly cards: number; readonly halfPrice: number; readonly relics: number; readonly removal: number }
+  /** Upgrades left to make on the Study screen (rule 110). */
+  | { readonly check: "study"; readonly left: number }
+  /** Rule 124's pity bonus, in percentage points. */
+  | { readonly check: "pity"; readonly is: number };
+
+export type RunExampleStep =
+  | { readonly act: ExampleAction | RunAction }
+  | { readonly expect: readonly (Check | RunCheck)[] }
+  | { readonly afterEnemyTurn: readonly Check[] };
+
+/** An example of the run around the encounters. `kind` tells it from an encounter example. */
+export type RunExample = {
+  readonly kind: "run";
+  readonly id: string;
+  readonly title: string;
+  /** Rule numbers of bible part 1 this example shows. */
+  readonly teaches: readonly number[];
+  readonly setup: RunExampleSetup;
+  readonly script: readonly RunExampleStep[];
 };

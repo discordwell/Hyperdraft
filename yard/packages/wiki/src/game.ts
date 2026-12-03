@@ -4,21 +4,23 @@
 // examples are found among the index's exports by shape, so a new exported
 // example (or an exported list of them) shows up without a wiki change.
 
-import type { Example, Game } from "@yard/core";
+import type { Game } from "@yard/core";
 import * as noirIndex from "@yard/content-noir";
+import type { AnyExample } from "./examples.ts";
 import { wikiExamples } from "./examples/index.ts";
 
-function isExample(x: unknown): x is Example {
+/** An encounter example or a run example (`kind: "run"`), told apart later by `isRunExample`. */
+function isExample(x: unknown): x is AnyExample {
   if (typeof x !== "object" || x === null) return false;
-  const e = x as Partial<Example>;
+  const e = x as Partial<AnyExample>;
   return typeof e.id === "string" && Array.isArray(e.teaches) && typeof e.setup === "object" && Array.isArray(e.script);
 }
 
-/** Every Example exported by content-noir's index, singly or in arrays, in export order, without repeats. */
-export function contentExamples(index: Record<string, unknown>): Example[] {
-  const out: Example[] = [];
+/** Every example exported by content-noir's index, singly or in arrays, in export order, without repeats. */
+export function contentExamples(index: Record<string, unknown>): AnyExample[] {
+  const out: AnyExample[] = [];
   const seen = new Set<string>();
-  const add = (e: Example) => {
+  const add = (e: AnyExample) => {
     if (seen.has(e.id)) return;
     seen.add(e.id);
     out.push(e);
@@ -33,7 +35,7 @@ export function contentExamples(index: Record<string, unknown>): Example[] {
 export type Source = {
   readonly game: Game;
   /** Content's examples first, then the wiki's own. Ids are unique. */
-  readonly examples: readonly Example[];
+  readonly examples: readonly AnyExample[];
 };
 
 export function loadSource(): Source {

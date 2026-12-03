@@ -84,6 +84,7 @@ export type PageSpec = {
 };
 
 const NAV: readonly (readonly [string, string])[] = [
+  ["manual.html", "Manual"],
   ["cards/index.html", "Cards"],
   ["relics/index.html", "Relics"],
   ["enemies/index.html", "Enemies"],
@@ -93,6 +94,7 @@ const NAV: readonly (readonly [string, string])[] = [
   ["order.html", "Order of play"],
   ["glossary.html", "Glossary"],
   ["examples/index.html", "Examples"],
+  ["cases/index.html", "Cases"],
 ];
 
 export function page(p: PageSpec): string {

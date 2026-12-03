@@ -19,6 +19,7 @@
     "sim:loops": "node packages/sim/bin/loops.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
+    "wiki:manual": "node packages/wiki/bin/manual.ts",
     "play:session": "node packages/players/bin/session.ts",
     "play:triage": "node packages/players/bin/triage.ts"
   },

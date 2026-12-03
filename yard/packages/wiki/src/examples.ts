@@ -1,69 +1,194 @@
-// Executable examples as the wiki shows them. Each example runs through the
-// real core (`runExample`), and is replayed once more here, action by action,
-// so the page can show what each action did in the game's own narration
-// (protocol's `narrate`). Every caption sentence is written from a typed
-// check, so the words under an example are exactly what the build verified.
+// Executable examples as the wiki shows them. An encounter example runs
+// through the real core (`runExample`) and is replayed once more here, action
+// by action, so the page can show what each action did in the game's own
+// narration (protocol's `narrate`). A run example's report keeps each action's
+// states and events, so it is narrated from the run itself. Every caption
+// sentence is written from a typed check, so the words under an example are
+// exactly what the build verified.
 
-import type { CardDef, Check, Example, ExampleAction, ExampleFailure, ExampleStep, Game, GameState, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, caseDef, cardUid, enemyUid, observe, runExample, statusName, step, withVoice } from "@yard/core";
-import type { Action } from "@yard/core";
+import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedPick, StepCheck } from "@yard/core";
+import { actionText as renderAction, buildExampleState, caseDef, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
+
+export type AnyExample = Example | RunExample;
+
+export function isRunExample(e: AnyExample): e is RunExample {
+  return "kind" in e && e.kind === "run";
+}
 
 export type ShownStep =
   | { readonly kind: "act"; readonly text: string; readonly narration: readonly string[] }
   | { readonly kind: "check"; readonly when: "now" | "afterEnemyTurn"; readonly sentences: readonly string[]; readonly failed: readonly string[] };
 
 export type ExampleView = {
-  readonly example: Example;
+  readonly example: AnyExample;
   readonly ok: boolean;
   readonly failures: readonly ExampleFailure[];
-  readonly caseName: string;
-  /** Setup lines: HP, gold, deck, relics, flags, the stated shuffles and picks. */
+  /** Where it starts, as a heading: the case's name, or "Day 4 of Act 1". */
+  readonly where: string;
+  /** The act it is set in (an Act 3 case folds the example behind a spoiler). */
+  readonly act: number;
+  /** Setup lines: HP, gold, deck, relics, flags, the board, the stated shuffles and picks. */
   readonly setup: readonly string[];
   readonly steps: readonly ShownStep[];
   /** The last check block's sentences: the example's result. */
   readonly caption: readonly string[];
-  /** Card and relic ids the example uses, and enemy ids its case brings. */
+  /** Card and relic ids the example uses. */
   readonly cards: ReadonlySet<string>;
   readonly relics: ReadonlySet<string>;
+  /** Every case the example plays. */
+  readonly cases: ReadonlySet<CaseId>;
 };
 
-function cardName(game: Game, ex: Example, label: string): string {
-  const entry = ex.setup.deck.find((d) => d.label === label);
-  if (entry === undefined) return label;
-  const def: CardDef | undefined = game.content.cards[entry.card];
-  const name = `${def?.name ?? entry.card}${entry.upgraded ? "+" : ""}`;
-  return name.replace(/\s+/g, "") === label ? name : `${name} (${label})`;
+/** Label -> what the example calls the card: "Jab", "Duck (DuckA)", "Flurry+". */
+type CardNames = (label: string) => string;
+
+function cardNamesOf(game: Game, deck: ReadonlyMap<string, DeckEntry>): CardNames {
+  return (label) => {
+    const entry = deck.get(label);
+    if (entry === undefined) return label;
+    const def: CardDef | undefined = game.content.cards[entry.card];
+    const name = `${def?.name ?? entry.card}${entry.upgraded ? "+" : ""}`;
+    return name.replace(/\s+/g, "") === label ? name : `${name} (${label})`;
+  };
 }
 
-function actionText(game: Game, ex: Example, a: ExampleAction): string {
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+const ordinal = (i: number) => ORDINALS[i] ?? `number ${i + 1}`;
+
+function leadTitle(game: Game, id: string): string {
+  return game.content.leads[id as keyof typeof game.content.leads]?.title ?? id;
+}
+
+function caseName(game: Game, id: string): string {
+  return game.content.cases[id as CaseId]?.name ?? id;
+}
+
+/** What an action does, as the page lists it. `before` is the state it was taken in, for what an offer showed. */
+function actionText(game: Game, names: CardNames, a: ExampleAction | RunAction, before: GameState | null): string {
   switch (a.do) {
     case "play":
-      return `Play ${cardName(game, ex, a.card)}${a.target === null ? "" : ` on ${a.target}`}.`;
+      return `Play ${names(a.card)}${a.target === null ? "" : ` on ${a.target}`}.`;
     case "endTurn": {
-      const spent = a.spend.map((l) => cardName(game, ex, l));
+      const spent = a.spend.map(names);
       const what = spent.length === 0 ? "End the turn, spending nothing" : `End the turn, spending ${spent.join(" and ")}`;
       return `${what}${a.optionalFirst ? ", optional step first" : ""}.`;
     }
     case "scry":
       return a.at === "discard" ? "Put the scried card into the discard pile." : `Put the scried card at place ${a.at + 1} of the window.`;
+    case "follow": {
+      const lead = game.content.leads[a.lead];
+      const route = lead !== undefined && lead.target.kind === "split" && a.route !== undefined ? ` by its route “${lead.target.routes[a.route].name}”` : "";
+      return `Follow the lead “${leadTitle(game, a.lead)}”${route}.`;
+    }
+    case "rest":
+      return "Go off duty: Rest.";
+    case "study":
+      return "Go off duty: Study.";
+    case "fence":
+      return "Go off duty: visit the Fence.";
+    case "walkBeat":
+      return "Walk the beat.";
+    case "takeCard": {
+      const s = before?.screen;
+      const offer = s?.screen === "reward" && s.queue[0]?.choice === "card" ? s.queue[0].options[a.at] : undefined;
+      const name = offer === undefined ? "" : ` (${game.content.cards[offer.card]?.name ?? offer.card}${offer.upgraded ? "+" : ""})`;
+      return `Take the ${ordinal(a.at)} card offered${name}.`;
+    }
+    case "skipCard":
+      return "Skip the card.";
+    case "takeRelic": {
+      const s = before?.screen;
+      const relic = s?.screen === "reward" && s.queue[0]?.choice === "bossRelic" ? s.queue[0].options[a.at] : undefined;
+      return `Take the ${ordinal(a.at)} boss relic offered${relic === undefined ? "" : ` (${game.content.relics[relic]?.name ?? relic})`}.`;
+    }
+    case "buyCard": {
+      const s = before?.screen;
+      const slot = s?.screen === "fence" ? s.stock.cards[a.at] : undefined;
+      return `Buy the Fence's ${ordinal(a.at)} card${slot === undefined ? "" : ` (${game.content.cards[slot.offer.card]?.name ?? slot.offer.card}, ${slot.price} gold)`}.`;
+    }
+    case "buyRelic": {
+      const s = before?.screen;
+      const slot = s?.screen === "fence" ? s.stock.relics[a.at] : undefined;
+      return `Buy the Fence's ${ordinal(a.at)} relic${slot === undefined ? "" : ` (${game.content.relics[slot.relic]?.name ?? slot.relic}, ${slot.price} gold)`}.`;
+    }
+    case "removeCard":
+      return `Pay the Fence to remove ${names(a.card)} from your deck.`;
+    case "leaveFence":
+      return "Leave the Fence.";
+    case "upgrade":
+      return `Upgrade ${names(a.card)}.`;
+    case "finishStudy":
+      return "Finish studying.";
+    case "choose":
+      return `Choose ${names(a.card)}.`;
+    case "doneChoosing":
+      return "Choose no more cards.";
+  }
+}
+
+/** What a "can" check asks about, as a verb phrase: "rest", "follow “The Gray Homburg”". */
+function canPhrase(game: Game, names: CardNames, a: ExampleAction | RunAction): string {
+  switch (a.do) {
+    case "play":
+      return `play ${names(a.card)}`;
+    case "endTurn":
+      return a.spend.length === 0 ? "end the turn" : `spend ${a.spend.map(names).join(" and ")}`;
+    case "scry":
+      return "place the scried card there";
+    case "follow":
+      return `follow “${leadTitle(game, a.lead)}”`;
+    case "rest":
+      return "go off duty to Rest";
+    case "study":
+      return "go off duty to Study";
+    case "fence":
+      return "go off duty to the Fence";
+    case "walkBeat":
+      return "walk the beat";
+    case "takeCard":
+      return `take the ${ordinal(a.at)} card offered`;
+    case "skipCard":
+      return "skip the card";
+    case "takeRelic":
+      return `take the ${ordinal(a.at)} relic offered`;
+    case "buyCard":
+      return `buy the Fence's ${ordinal(a.at)} card`;
+    case "buyRelic":
+      return `buy the Fence's ${ordinal(a.at)} relic`;
+    case "removeCard":
+      return `pay to remove ${names(a.card)}`;
+    case "leaveFence":
+      return "leave the Fence";
+    case "upgrade":
+      return `upgrade ${names(a.card)}`;
+    case "finishStudy":
+      return "finish studying";
+    case "choose":
+      return `choose ${names(a.card)}`;
+    case "doneChoosing":
+      return "choose no more cards";
   }
 }
 
 function stepCheckText(c: StepCheck): string {
-  return c === "done" ? "done" : `${c[0]} of ${c[1]}`;
+  return c === "done" ? "done" : c === "open" ? "not yet done" : `${c[0]} of ${c[1]}`;
 }
 
-/** One check as a sentence. */
-export function checkSentence(game: Game, ex: Example, check: Check): string {
+const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** One check as a sentence. `caseId` is the case the check is read in, for step names. */
+export function checkSentence(game: Game, names: CardNames, caseId: CaseId | null, check: Check | RunCheck): string {
   const who = (unit: string) => (unit === "player" ? "You have" : `${unit} has`);
-  const names = (labels: readonly string[]) => labels.map((l) => cardName(game, ex, l));
-  const list = (xs: readonly string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
   switch (check.check) {
     case "case": {
-      const steps = caseDef(game.content, ex.setup.case).steps;
+      const steps = caseId === null ? [] : caseDef(game.content, caseId).steps;
       const parts = check.steps.map((c, i) => `${steps[i]?.name ?? `step ${i + 1}`} ${stepCheckText(c)}`);
       return `The case reads: ${parts.join("; ")}.`;
+    }
+    case "survived": {
+      const name = caseId === null ? `step ${check.step}` : (caseDef(game.content, caseId).steps[check.step - 1]?.name ?? `step ${check.step}`);
+      return `${name} has counted ${check.is} enemy ${check.is === 1 ? "turn" : "turns"} survived.`;
     }
     case "hp":
       return `You have ${check.is} HP.`;
@@ -78,9 +203,9 @@ export function checkSentence(game: Game, ex: Example, check: Check): string {
     case "enemies":
       return check.are.length === 0 ? "No enemy is on the board." : `On the board, left to right: ${check.are.join(", ")}.`;
     case "paired":
-      return check.are.length === 0 ? "No card in your hand is Paired." : `${list(names(check.are))} ${check.are.length === 1 ? "is" : "are"} Paired.`;
+      return check.are.length === 0 ? "No card in your hand is Paired." : `${list(check.are.map(names))} ${check.are.length === 1 ? "is" : "are"} Paired.`;
     case "hand":
-      return check.is.length === 0 ? "Your hand is empty." : `Your hand, left to right: ${names(check.is).join(", ")}.`;
+      return check.is.length === 0 ? "Your hand is empty." : `Your hand, left to right: ${check.is.map(names).join(", ")}.`;
     case "ended":
       return check.result === "victory" ? "The encounter ends in victory." : "The encounter ends in a loss.";
     case "turn":
@@ -88,25 +213,84 @@ export function checkSentence(game: Game, ex: Example, check: Check): string {
     case "status":
       return `${who(check.unit)} ${check.is === 0 ? "no" : check.is} ${statusName(check.status)}.`;
     case "intent":
-      return `${check.actor === "scene" ? "The Scene" : check.actor} shows “${check.is}”.`;
+      return check.is === "none" ? `${check.actor === "scene" ? "The Scene" : check.actor} shows no intent.` : `${check.actor === "scene" ? "The Scene" : check.actor} shows “${check.is}”.`;
     case "incoming":
-      return `Incoming is ${check.is}.`;
+      return check.afterBlock === undefined ? `Incoming is ${check.is}.` : `Incoming is ${check.is}, ${check.afterBlock} after your Block.`;
     case "enemyHp":
       return `${check.enemy} has ${check.is} HP.`;
     case "enemyBlock":
       return `${check.enemy} has ${check.is === 0 ? "no" : check.is} Block.`;
     case "pile": {
-      const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: "Your exhausted cards" }[check.pile];
-      return check.is.length === 0 ? `${pileName.split(",")[0]} is empty.` : `${pileName}: ${names(check.is).join(", ")}.`;
+      const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: "Your exhausted cards", habits: "Your Habits in play" }[check.pile];
+      return check.is.length === 0 ? `${pileName.split(",")[0]} ${check.pile === "exhausted" || check.pile === "habits" ? "are none" : "is empty"}.` : `${pileName}: ${check.is.map(names).join(", ")}.`;
     }
     case "canPlay":
-      return `${cardName(game, ex, check.card)} ${check.is ? "can" : "cannot"} be played.`;
+      return `${names(check.card)} ${check.is ? "can" : "cannot"} be played.`;
+    case "canSpend":
+      return `${names(check.card)} ${check.is ? "can" : "cannot"} be spent.`;
     case "spendLimit":
       return `You may spend ${check.is} ${check.is === 1 ? "card" : "cards"} this turn.`;
     case "meter":
       return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
     case "optional":
-      return `The optional step is ${check.is === "done" ? "filled" : `at ${check.is[0]} of ${check.is[1]}`}.`;
+      return `The optional step is ${check.is === "done" ? "filled" : check.is === "open" ? "not filled" : `at ${check.is[0]} of ${check.is[1]}`}.`;
+    case "heatTurn":
+      return `The case shows Heat on turn ${check.is}.`;
+    case "cast":
+      return check.is === null ? `${check.enemy} shows no character's name.` : `${check.enemy} is shown as ${check.is}.`;
+    case "stalling":
+      return check.is === 0 ? "The screen shows no Stalling." : `The screen shows Stalling: you will lose ${check.is} HP.`;
+    case "nextTurn":
+      return check.are.length === 0 ? "The screen shows nothing waiting for next turn." : `The screen shows ${check.are.map((x) => `“${x}”`).join(" and ")}.`;
+    case "day":
+      return `It is day ${check.is}.`;
+    case "screen":
+      return {
+        board: "The board is shown.",
+        encounter: "A case is being played.",
+        reward: "The reward screen is shown.",
+        fence: "You are at the Fence.",
+        study: "The Study screen is shown.",
+        won: "The run is won.",
+        lost: "The run is lost.",
+      }[check.is];
+    case "playing":
+      return check.case === "street" ? "You are playing a street case." : `You are playing ${caseName(game, check.case)}.`;
+    case "board":
+      return check.leads.length === 0 ? "The board holds no leads." : `The board holds, in arrival order: ${check.leads.map((l) => `“${leadTitle(game, l)}”`).join(", ")}.`;
+    case "lead": {
+      const parts: string[] = [];
+      if (check.soured !== undefined) parts.push(check.soured ? "has soured" : "has not soured");
+      if (check.lastDay !== undefined) parts.push(`is open until day ${check.lastDay}`);
+      if (check.hints !== undefined) parts.push(`hints ${list([...check.hints])}`);
+      if (check.reward !== undefined) parts.push(`pays ${check.reward}`);
+      if (check.cold !== undefined) parts.push(check.cold === "never goes cold" ? "never goes cold" : check.cold === "vanishes" || check.cold === "sours" ? `${check.cold} if it goes cold` : `if it goes cold: ${check.cold}`);
+      if (check.redPencil !== undefined) parts.push(check.redPencil ? "carries a red pencil mark" : "has no red pencil mark");
+      if (check.shows !== undefined) parts.push(`shows “${check.shows}” in its text`);
+      return `“${leadTitle(game, check.lead)}” ${list(parts)}.`;
+    }
+    case "offDuty":
+      return `You have ${check.is} off-duty ${check.is === 1 ? "action" : "actions"} left this act.`;
+    case "can":
+      return `You ${check.is ? "can" : "cannot"} ${canPhrase(game, names, check.do)}.`;
+    case "flags":
+      return check.are.length === 0 ? "No flag is set." : `Flags set: ${check.are.map((f) => (game.content.flags[f]?.meaning ?? f).replace(/\.$/, "")).join("; ")}.`;
+    case "relics":
+      return `You have ${check.count} ${check.count === 1 ? "relic" : "relics"}.`;
+    case "deck":
+      return `Your deck holds ${check.size} cards.`;
+    case "card":
+      return check.inDeck ? `${names(check.card)} is in your deck${check.upgraded === undefined ? "" : check.upgraded ? ", upgraded" : ", not upgraded"}.` : `${names(check.card)} is no longer in your deck.`;
+    case "offer":
+      return `You are offered ${check.cards} different cards${check.rarity === undefined ? "" : `, all ${check.rarity}`}${check.rarities === undefined ? "" : ` (${list([...check.rarities])})`}${check.upgraded === undefined ? "" : `, ${check.upgraded} of them upgraded`}.`;
+    case "relicOffer":
+      return `You are offered ${check.relics} different ${check.rarity} relics.`;
+    case "fence":
+      return `The Fence sells ${check.cards} cards (${check.halfPrice} at half price) and ${check.relics} relics, each priced by its rarity, and a removal for ${check.removal} gold.`;
+    case "study":
+      return `${check.left} ${check.left === 1 ? "upgrade is" : "upgrades are"} left to make.`;
+    case "pity":
+      return `The rare pity bonus is ${check.is} points.`;
   }
 }
 
@@ -132,8 +316,8 @@ function toAction(ex: Example, a: ExampleAction): Action {
 }
 
 /** A stated pick as the game shows that intent: the Scene's from its case, an enemy's from the first pattern that has the action. */
-function pickedText(game: Game, ex: Example, actor: string, action: string): string {
-  const scene = game.content.cases[ex.setup.case]?.scene.pattern;
+function pickedText(game: Game, caseId: CaseId, actor: string, action: string): string {
+  const scene = game.content.cases[caseId]?.scene.pattern;
   const patterns = actor === "scene" ? (scene === null || scene === undefined ? [] : [scene]) : Object.values(game.content.enemies).map((e) => e.pattern);
   for (const p of patterns) {
     const def = p.actions.find((a) => a.id === action);
@@ -142,22 +326,34 @@ function pickedText(game: Game, ex: Example, actor: string, action: string): str
   return action;
 }
 
-function setupLines(game: Game, ex: Example): string[] {
-  const s = ex.setup;
-  const lines = [`${s.difficulty === "hard" ? "Hard" : "Regular"}. ${s.hp} HP, ${s.gold} gold.`];
-  lines.push(`Deck: ${s.deck.map((d) => cardName(game, ex, d.label)).join(", ")}.`);
-  if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
-  if (s.flags.length > 0) lines.push(`Flags set: ${s.flags.map((f) => game.content.flags[f]?.meaning ?? f).join("; ")}`);
-  s.shuffles.forEach((order, i) => lines.push(`Shuffle ${i + 1}, top card first: ${order.join(", ")}.`));
-  for (const p of s.picks) lines.push(`${p.actor === "scene" ? "The Scene" : p.actor} picks “${pickedText(game, ex, p.actor, p.action)}” for turn ${p.turn}.`);
+function rollLines(game: Game, caseId: CaseId, shuffles: readonly (readonly string[])[], picks: readonly StatedPick[]): string[] {
+  const lines: string[] = [];
+  shuffles.forEach((order, i) => lines.push(`Shuffle ${i + 1}, top card first: ${order.join(", ")}.`));
+  for (const p of picks) lines.push(`${p.actor === "scene" ? "The Scene" : p.actor} picks “${pickedText(game, caseId, p.actor, p.action)}” for turn ${p.turn}.`);
   return lines;
+}
+
+function flagText(game: Game, flags: readonly string[]): string {
+  return flags.map((f) => (game.content.flags[f as keyof typeof game.content.flags]?.meaning ?? f).replace(/\.$/, "")).join("; ");
 }
 
 function failedAt(failures: readonly ExampleFailure[], at: number): string[] {
   return failures.filter((f) => f.at === at).map((f) => (f.check === null ? f.actual : `expected ${JSON.stringify(f.check)}, found ${f.actual}`));
 }
 
-export function viewExample(game: Game, ex: Example): ExampleView {
+function encounterSetupLines(game: Game, names: CardNames, ex: Example): string[] {
+  const s = ex.setup;
+  const lines = [`${s.difficulty === "hard" ? "Hard" : "Regular"}. ${s.hp} HP, ${s.gold} gold.`];
+  lines.push(`Deck: ${s.deck.map((d) => names(d.label)).join(", ")}.`);
+  if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
+  if (s.flags.length > 0) lines.push(`Flags set: ${flagText(game, s.flags)}.`);
+  lines.push(...rollLines(game, s.case, s.shuffles, s.picks));
+  return lines;
+}
+
+function viewEncounterExample(game: Game, ex: Example): ExampleView {
+  const deck = new Map(ex.setup.deck.map((d) => [d.label, d] as const));
+  const names = cardNamesOf(game, deck);
   const report = runExample(game, ex);
   const steps: ShownStep[] = [];
   let state: GameState | null = null;
@@ -166,7 +362,7 @@ export function viewExample(game: Game, ex: Example): ExampleView {
   } catch {
     state = null;
   }
-  ex.script.forEach((s: ExampleStep, at) => {
+  ex.script.forEach((s, at) => {
     if ("act" in s) {
       let narration: string[] = [];
       if (state !== null) {
@@ -181,15 +377,10 @@ export function viewExample(game: Game, ex: Example): ExampleView {
           state = null;
         }
       }
-      steps.push({ kind: "act", text: actionText(game, ex, s.act), narration });
+      steps.push({ kind: "act", text: actionText(game, names, s.act, null), narration });
     } else {
       const checks = "expect" in s ? s.expect : s.afterEnemyTurn;
-      steps.push({
-        kind: "check",
-        when: "expect" in s ? "now" : "afterEnemyTurn",
-        sentences: checks.map((c) => checkSentence(game, ex, c)),
-        failed: failedAt(report.failures, at),
-      });
+      steps.push({ kind: "check", when: "expect" in s ? "now" : "afterEnemyTurn", sentences: checks.map((c) => checkSentence(game, names, ex.setup.case, c)), failed: failedAt(report.failures, at) });
     }
   });
   const lastCheck = [...steps].reverse().find((x) => x.kind === "check");
@@ -197,11 +388,107 @@ export function viewExample(game: Game, ex: Example): ExampleView {
     example: ex,
     ok: report.ok,
     failures: report.failures,
-    caseName: game.content.cases[ex.setup.case]?.name ?? ex.setup.case,
-    setup: setupLines(game, ex),
+    where: caseName(game, ex.setup.case),
+    act: game.content.cases[ex.setup.case]?.act ?? 1,
+    setup: encounterSetupLines(game, names, ex),
     steps,
     caption: lastCheck?.kind === "check" ? lastCheck.sentences : [],
     cards: new Set(ex.setup.deck.map((d) => d.card)),
     relics: new Set(ex.setup.relics),
+    cases: new Set([ex.setup.case]),
   };
+}
+
+function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, deck: readonly DeckEntry[], start: GameState | null, startEvents: readonly EventBlock[]): string[] {
+  const lines: string[] = [];
+  const run = start?.run;
+  const s = setup.start;
+  const hard = setup.difficulty === "hard" ? "Hard" : "Regular";
+  const where =
+    s.at === "board"
+      ? `day ${s.day} of Act 1, on the board`
+      : s.at === "morning"
+        ? `the morning of day ${s.day} of Act 1`
+        : `day ${s.day} of Act 1, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
+  lines.push(`${hard}. It is ${where}.`);
+  if (setup.coldOpen !== undefined) lines.push(`The run's cold open is named: ${caseName(game, setup.coldOpen)}.`);
+  if (setup.profile !== undefined) {
+    const seen = setup.profile.coldOpensSeen.map((c) => caseName(game, c));
+    lines.push(`Profile: ${setup.profile.runsPlayed} ${setup.profile.runsPlayed === 1 ? "run" : "runs"} finished; cold opens seen: ${seen.length === 0 ? "none" : seen.join(", ")}.`);
+  }
+  if (run !== undefined) lines.push(`${run.hp} HP, ${run.gold} gold.`);
+  lines.push(setup.deck === undefined ? `Deck: the starting deck (${deck.map((d) => names(d.label)).join(", ")}).` : `Deck: ${deck.map((d) => names(d.label)).join(", ")}.`);
+  if ((setup.relics ?? []).length > 0) lines.push(`Relics: ${setup.relics!.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
+  if ((setup.flags ?? []).length > 0) lines.push(`Flags set: ${flagText(game, setup.flags!)}.`);
+  const board = setup.board ?? [];
+  if (s.at !== "case" || board.length > 0) {
+    const label = s.at === "morning" ? "Leads left from the day before" : "The board";
+    lines.push(board.length === 0 ? `${label}: none.` : `${label}: ${board.map((l) => `“${leadTitle(game, l.lead)}”${l.soured ? " (soured)" : ""}, open until day ${l.lastDay}`).join("; ")}.`);
+  }
+  if (setup.unoffered !== undefined) {
+    lines.push(setup.unoffered.length === 0 ? "Every lead of the act's pool has been offered already." : `Leads of the act's pool not yet offered: ${setup.unoffered.map((l) => `“${leadTitle(game, l)}”`).join(", ")}; the rest have been offered already.`);
+  }
+  if ((setup.closed ?? []).length > 0) lines.push(`Cases closed: ${setup.closed!.map((c) => caseName(game, c)).join(", ")}.`);
+  if (setup.offDutyLeft !== undefined) lines.push(`Off-duty actions left this act: ${setup.offDutyLeft}.`);
+  if ((setup.removals ?? 0) > 0) lines.push(`Removals bought this run: ${setup.removals}.`);
+  for (const e of setup.encounters ?? []) {
+    const rolls = rollLines(game, e.case, e.shuffles, e.picks);
+    if (rolls.length > 0) lines.push(`In ${caseName(game, e.case)}${e.day === null ? "" : ` on day ${e.day}`}: ${rolls.map((r) => r.replace(/\.$/, "")).join("; ")}.`);
+  }
+  lines.push(`Rolls not stated come from seed ${setup.seed}.`);
+  if (start !== null && startEvents.length > 0) {
+    const obs = observe(game, start);
+    const said = narrate(startEvents, obs, obs);
+    if (said.length > 0) lines.push(`As it starts: ${said.join(" ")}`);
+  }
+  return lines;
+}
+
+function viewRunExample(game: Game, ex: RunExample): ExampleView {
+  const report = runRunExample(game, ex);
+  const names = cardNamesOf(game, report.cards);
+  const deck = [...report.cards.values()].slice(0, ex.setup.deck?.length ?? report.cards.size);
+  const byAt = new Map(report.trace.map((t) => [t.at, t] as const));
+  const steps: ShownStep[] = [];
+  const cases = new Set<CaseId>();
+  const start = report.start?.state ?? null;
+  const playingIn = (st: GameState | null): CaseId | null => (st?.screen.screen === "encounter" ? st.screen.enc.caseId : null);
+  const first = playingIn(start);
+  if (first !== null) cases.add(first);
+  let current: CaseId | null = first;
+  ex.script.forEach((s, at) => {
+    if ("act" in s) {
+      const t = byAt.get(at);
+      const narration = t === undefined ? [] : narrate(t.events, observe(game, t.before), observe(game, t.after));
+      if (t !== undefined) {
+        current = playingIn(t.after) ?? playingIn(t.before) ?? current;
+        const now = playingIn(t.after);
+        if (now !== null) cases.add(now);
+      }
+      steps.push({ kind: "act", text: actionText(game, names, s.act, t?.before ?? null), narration });
+    } else {
+      const checks = "expect" in s ? s.expect : s.afterEnemyTurn;
+      steps.push({ kind: "check", when: "expect" in s ? "now" : "afterEnemyTurn", sentences: checks.map((c) => checkSentence(game, names, current, c)), failed: failedAt(report.failures, at) });
+    }
+  });
+  const lastCheck = [...steps].reverse().find((x) => x.kind === "check");
+  const s = ex.setup.start;
+  const act = Math.max(1, ...[...cases].map((c): number => game.content.cases[c]?.act ?? 1));
+  return {
+    example: ex,
+    ok: report.ok,
+    failures: report.failures,
+    where: s.at === "case" ? caseName(game, s.case) : `Day ${s.day} of Act 1`,
+    act,
+    setup: runSetupLines(game, names, ex.setup, ex.setup.deck ?? deck, start, report.start?.events ?? []),
+    steps,
+    caption: lastCheck?.kind === "check" ? lastCheck.sentences : [],
+    cards: new Set([...report.cards.values()].map((d) => d.card)),
+    relics: new Set(ex.setup.relics ?? []),
+    cases,
+  };
+}
+
+export function viewExample(game: Game, ex: AnyExample): ExampleView {
+  return isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex);
 }

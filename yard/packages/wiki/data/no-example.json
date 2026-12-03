@@ -1,0 +1,57 @@
+{
+  "note": "Rules that cannot have a worked example, each with why. The wiki's checks page lists them. A rule that gets an example must leave this list (the build fails while it is on both).",
+  "rules": {
+    "1": {
+      "kind": "definition",
+      "why": "It names the five symbols and the order the game prints them in. Every card, step and example on this site is printed in that order."
+    },
+    "3": {
+      "kind": "authoring",
+      "why": "It says how many symbols a card may show. The content lints check it on every card."
+    },
+    "4": {
+      "kind": "definition",
+      "why": "It names the four card types."
+    },
+    "125": {
+      "kind": "content",
+      "why": "It is about Acts 2 and 3, which do not exist yet."
+    },
+    "129": {
+      "kind": "property",
+      "why": "It compares two plays that differ in one choice, which one example cannot show. core's keyed-roll tests (packages/core/test/rng.test.ts) check it."
+    },
+    "136": {
+      "kind": "content",
+      "why": "It is about Acts 2 and 3, which do not exist yet."
+    },
+    "140": {
+      "kind": "content",
+      "why": "No enemy reacts when a step fills yet."
+    },
+    "141": {
+      "kind": "content",
+      "why": "No step starts with progress from a flag yet."
+    },
+    "142": {
+      "kind": "content",
+      "why": "No enemy has an intent that Rewrites its case's step yet."
+    },
+    "143": {
+      "kind": "content",
+      "why": "No enemy has an intent that adds Drunk yet."
+    },
+    "144": {
+      "kind": "content",
+      "why": "No card, relic or intent adds a temporary card yet."
+    },
+    "145": {
+      "kind": "content",
+      "why": "Only Act 1 exists, and closing its boss case wins the run, so no act ends with such a card still in the deck."
+    },
+    "158": {
+      "kind": "content",
+      "why": "Only Act 1 exists, and its boss case ends the run, so no act ends with leads still open."
+    }
+  }
+}

@@ -1,0 +1,312 @@
+// Examples of the run around the cases: days, leads, rewards, the Fence,
+// Study, Rest and difficulty (bible part 1 sections 2.10 to 2.15). Each
+// starts from a stated run; rolls it does not state come from its seed.
+
+import type { BoardLead, RunExample } from "@yard/core";
+import { caseId, flagId, leadId, relicId } from "@yard/core";
+import { act, after, card, endTurn, expect, inCase, play } from "./dsl.ts";
+
+const L = {
+  wine: leadId("a1_1_wine_cellar"),
+  cook: leadId("a1_1b_the_cook_wont_go_down"),
+  letter: leadId("a1_2_employers_letter"),
+  chalk: leadId("a1_3_chalk_on_the_water_tower"),
+  homburg: leadId("a1_4_gray_homburg"),
+  ninth: leadId("a1_6_ninth_street"),
+  tar: leadId("a1_7_tar_street"),
+  fireBell: leadId("a1_7b_the_fire_bell"),
+  brakeman: leadId("a1_3b_the_brakemans_tab"),
+  sorkin: leadId("a1_8_sorkin_writes_everything_down"),
+  sal: leadId("a1_9_big_sal"),
+  school: leadId("a1_11_the_school_on_cable_street"),
+  midpoint: leadId("a1_midpoint_the_jungle_under_the_viaduct"),
+};
+const open = (lead: typeof L.wine, lastDay: number, soured = false): BoardLead => ({ lead, lastDay, soured });
+
+/** A new run: day 1 is the cold open, with the starting gold and deck; Hard adds Hangover. */
+export const newRun: RunExample = {
+  kind: "run",
+  id: "a-new-run",
+  title: "A new run on Hard",
+  teaches: [107, 128, 130, 135],
+  setup: { difficulty: "hard", seed: 1, start: { at: "morning", day: 1 }, coldOpen: caseId("night_court") },
+  script: [
+    expect(
+      { check: "day", is: 1 },
+      { check: "playing", case: caseId("night_court") },
+      { check: "hp", is: 70 },
+      { check: "gold", is: 99 },
+      { check: "deck", size: 11 },
+      { check: "card", card: "Hangover", inDeck: true },
+    ),
+  ],
+};
+
+/** One thing a day; Rest heals and uses an off-duty action; with no lead and no off-duty action left, you walk the beat. */
+export const restAndBeat: RunExample = {
+  kind: "run",
+  id: "rest-and-walk-the-beat",
+  title: "Resting, and walking the beat",
+  teaches: [106, 108, 109, 110, 111, 114],
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 10 }, hp: 40, board: [], offDutyLeft: 1 },
+  script: [
+    expect({ check: "day", is: 10 }, { check: "board", leads: [] }, { check: "can", do: { do: "rest" }, is: true }, { check: "can", do: { do: "walkBeat" }, is: false }),
+    act({ do: "rest" }),
+    expect({ check: "day", is: 11 }, { check: "hp", is: 61 }, { check: "offDuty", is: 0 }, { check: "board", leads: [] }, { check: "can", do: { do: "rest" }, is: false }, { check: "can", do: { do: "walkBeat" }, is: true }),
+    act({ do: "walkBeat" }),
+    expect({ check: "screen", is: "encounter" }, { check: "playing", case: "street" }, { check: "day", is: 11 }),
+  ],
+};
+
+/** Study upgrades 2 cards; a card is upgraded only once. */
+export const study: RunExample = {
+  kind: "run",
+  id: "study",
+  title: "Study",
+  teaches: [11, 110],
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
+  script: [
+    act({ do: "study" }),
+    expect({ check: "screen", is: "study" }, { check: "study", left: 2 }, { check: "offDuty", is: 1 }),
+    act({ do: "upgrade", card: "Jab1" }),
+    act({ do: "upgrade", card: "Duck1" }),
+    expect({ check: "day", is: 7 }, { check: "card", card: "Jab1", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: true }),
+    act({ do: "study" }),
+    expect({ check: "can", do: { do: "upgrade", card: "Jab1" }, is: false }, { check: "can", do: { do: "upgrade", card: "Jab2" }, is: true }),
+  ],
+};
+
+/** The Fence's stock and prices; a removal costs 25 more each time. */
+export const fence: RunExample = {
+  kind: "run",
+  id: "the-fence",
+  title: "The Fence",
+  teaches: [126, 127],
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
+  script: [
+    act({ do: "fence" }),
+    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 75 }),
+    act({ do: "removeCard", card: "Jab1" }),
+    expect({ check: "gold", is: 225 }, { check: "card", card: "Jab1", inDeck: false }, { check: "can", do: { do: "removeCard", card: "Jab2" }, is: false }),
+    act({ do: "leaveFence" }),
+    expect({ check: "day", is: 7 }),
+    act({ do: "fence" }),
+    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 100 }),
+  ],
+};
+
+/** A morning: leads past their last day go cold and do what they showed, then the day's new lead arrives from the leads not yet offered. */
+export const morning: RunExample = {
+  kind: "run",
+  id: "a-morning",
+  title: "Leads going cold, and a new lead",
+  teaches: [104, 105, 112, 113, 115, 118, 149],
+  setup: {
+    difficulty: "regular",
+    seed: 1,
+    start: { at: "morning", day: 5 },
+    board: [open(L.ninth, 4), open(L.sal, 4), open(L.tar, 4), open(L.midpoint, 11)],
+    unoffered: [L.sorkin],
+  },
+  script: [
+    expect(
+      { check: "board", leads: [L.midpoint, L.sal, L.sorkin] },
+      { check: "flags", are: [flagId("fire_unanswered")] },
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["lips"] },
+      { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
+      { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "fire_unanswered" },
+    ),
+  ],
+};
+
+/** Day 2 brings three leads, an elite among them when its rolled day is 2. */
+export const dayTwo: RunExample = {
+  kind: "run",
+  id: "day-two",
+  title: "The first board",
+  teaches: [114, 121],
+  setup: { difficulty: "regular", seed: 2, start: { at: "morning", day: 2 } },
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.brakeman, L.ninth] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+};
+
+/** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */
+export const fullBoard: RunExample = {
+  kind: "run",
+  id: "a-full-board",
+  title: "A full board",
+  teaches: [116, 117],
+  setup: {
+    difficulty: "regular",
+    seed: 1,
+    start: { at: "morning", day: 6 },
+    board: [open(L.sal, 6), open(L.wine, 7), open(L.chalk, 8), open(L.midpoint, 11), open(L.homburg, 9)],
+    unoffered: [L.sorkin],
+  },
+  script: [expect({ check: "board", leads: [L.wine, L.chalk, L.midpoint, L.homburg, L.sorkin] }, { check: "flags", are: [] })],
+};
+
+/** Closing a case: its follow-up joins open for its full lifespan, a lead to the same case leaves, and a split lead's route closes the other. */
+export const followUps: RunExample = {
+  kind: "run",
+  id: "follow-ups-and-routes",
+  title: "Follow-ups, split leads, and a case played once",
+  teaches: [96, 117, 119, 122, 123, 124, 147],
+  setup: {
+    ...inCase("wine_cellar", {
+      day: 5,
+      deck: [card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+      shuffles: [["CrossRef", "IndexCards", "Jab", "Duck", "Snoop"]],
+      enemies: { R1: 1, R2: 2, R3: 3 },
+    }),
+    board: [open(L.cook, 7), open(L.chalk, 7)],
+    unoffered: [L.fireBell],
+  },
+  script: [
+    endTurn("CrossRef", "IndexCards"),
+    expect({ check: "ended", result: "victory" }, { check: "screen", is: "reward" }, { check: "offer", cards: 3, rarities: ["uncommon", "common", "common"] }, { check: "pity", is: -3 }),
+    act({ do: "skipCard" }),
+    expect({ check: "day", is: 6 }, { check: "board", leads: [L.chalk, L.letter, L.fireBell] }, { check: "lead", lead: L.letter, lastDay: 7, hints: ["boot", "key"] }),
+    act({ do: "follow", lead: L.letter, route: 1 }),
+    expect({ check: "playing", case: caseId("ashworth_study") }),
+  ],
+};
+
+/** A soured lead's case: Heat 1 turn earlier, its largest symbol step 1 bigger. */
+export const souredCase: RunExample = {
+  kind: "run",
+  id: "a-soured-case",
+  title: "A soured case",
+  teaches: [148],
+  setup: inCase("big_sals_back_office", {
+    soured: true,
+    deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
+    shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
+    enemies: { Sal: 1, Goon: 2 },
+  }),
+  script: [expect({ check: "heatTurn", is: 6 }, { check: "case", steps: [[0, 4], "open", [0, 3]] })],
+};
+
+/** Day 11 with the midpoint open: it must be followed. */
+export const midpoint: RunExample = {
+  kind: "run",
+  id: "the-midpoint",
+  title: "The midpoint lead on day 11",
+  teaches: [120],
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 11 }, board: [open(L.chalk, 11), open(L.midpoint, 11)], offDutyLeft: 2 },
+  script: [
+    expect(
+      { check: "lead", lead: L.midpoint, cold: "never goes cold" },
+      { check: "can", do: { do: "follow", lead: L.midpoint }, is: true },
+      { check: "can", do: { do: "follow", lead: L.chalk }, is: false },
+      { check: "can", do: { do: "rest" }, is: false },
+    ),
+  ],
+};
+
+/** On Hard: three elite leads, leads open a day less, and the first elite never goes cold and must be followed by day 10. */
+export const hardLeads: RunExample = {
+  kind: "run",
+  id: "hard-leads",
+  title: "Leads on Hard",
+  teaches: [131, 132],
+  setup: { difficulty: "hard", seed: 2, start: { at: "morning", day: 3 }, board: [open(L.sal, 10), open(L.wine, 4)], unoffered: [L.sorkin] },
+  script: [
+    expect({ check: "board", leads: [L.sal, L.wine, L.school] }, { check: "lead", lead: L.school, lastDay: 5 }, { check: "lead", lead: L.sal, cold: "never goes cold", lastDay: 10 }),
+    act({ do: "rest" }),
+    expect({ check: "day", is: 4 }),
+  ],
+};
+
+/** Drunk and Block are cleared and Exhausted cards and Habits return when an encounter ends. */
+export const betweenCases: RunExample = {
+  kind: "run",
+  id: "between-cases",
+  title: "From one case to the next",
+  teaches: [83, 97, 133],
+  setup: {
+    ...inCase("wine_cellar", {
+      difficulty: "hard",
+      hp: 50,
+      day: 5,
+      deck: [
+        card("Bourbon", "bourbon"), card("Filing", "filing_system"), card("Deduce", "deduce"), card("CrossRef", "cross_reference"), card("IndexCards", "index_cards"),
+        card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe"),
+      ],
+      shuffles: [["Bourbon", "Filing", "Deduce", "CrossRef", "IndexCards", "Jab", "Duck", "Snoop", "SweetTalk", "Gumshoe"]],
+      enemies: { R1: 1, R2: 2, R3: 3 },
+    }),
+    board: [open(L.chalk, 8)],
+  },
+  script: [
+    play("Bourbon"),
+    play("Filing"),
+    play("Deduce"),
+    expect({ check: "drunk", is: 1 }, { check: "pile", pile: "exhausted", is: ["Deduce"] }, { check: "pile", pile: "habits", is: ["Filing"] }),
+    endTurn("CrossRef", "IndexCards"),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 53 }, { check: "deck", size: 10 }),
+    act({ do: "skipCard" }),
+    act({ do: "follow", lead: L.chalk }),
+    expect({ check: "playing", case: caseId("chalk_on_the_water_tower") }, { check: "drunk", is: 0 }, { check: "block", is: 0 }),
+  ],
+};
+
+
+/** The boss case: closing it heals more and offers boss relics and rares; the last act's boss wins the run once its rewards are taken. */
+export const boss: RunExample = {
+  kind: "run",
+  id: "the-boss",
+  title: "The boss case, and the end of the run",
+  teaches: [101, 102, 146],
+  setup: inCase("the_ledger_cage", {
+    day: 12,
+    hp: 30,
+    relics: [relicId("brass_knuckles")],
+    deck: [
+      card("KnuckleUp", "knuckle_up", true), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("IndexCards", "index_cards"), card("CrossRef", "cross_reference"),
+      card("CrossRef2", "cross_reference"), card("DC3", "double_cross", true), card("DC4", "double_cross", true), card("DC5", "double_cross", true), card("IndexCards2", "index_cards"),
+    ],
+    shuffles: [["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef", "CrossRef2", "DC3", "DC4", "DC5", "IndexCards2"]],
+    enemies: { Debtor: 1, Ragman: 2, Debtor2: 3 },
+  }),
+  script: [
+    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 110 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
+    play("KnuckleUp"),
+    play("DC1", "Ragman"),
+    play("DC2", "Ragman"),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 58 }),
+    endTurn("IndexCards", "CrossRef"),
+    after({ check: "case", steps: ["done", "done", "open", [0, 3], [0, 3]] }),
+    play("DC3", "Ragman"),
+    play("DC4", "Ragman"),
+    play("DC5", "Ragman"),
+    expect({ check: "case", steps: ["done", "done", "done", [0, 3], [0, 3]] }),
+    endTurn("CrossRef2", "IndexCards2"),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 61 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    act({ do: "takeRelic", at: 0 }),
+    expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
+    act({ do: "takeCard", at: 0, label: "Rare" }),
+    expect({ check: "screen", is: "won" }, { check: "card", card: "Rare", inDeck: true }),
+  ],
+};
+
+/** Without a profile, a roll on the run's seed picks Act 1's cold open. */
+export const coldOpenRoll: RunExample = {
+  kind: "run",
+  id: "cold-open-by-seed",
+  title: "The cold open, rolled",
+  teaches: [161],
+  setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 1 } },
+  script: [expect({ check: "day", is: 1 }, { check: "playing", case: caseId("somebodys_been_in_her_room") })],
+};
+
+/** With a profile, the first cold open you have not seen. */
+export const coldOpenProfile: RunExample = {
+  kind: "run",
+  id: "cold-open-by-profile",
+  title: "The cold open your profile picks",
+  teaches: [150],
+  setup: { difficulty: "regular", seed: 1, start: { at: "morning", day: 1 }, profile: { runsPlayed: 1, coldOpensSeen: [caseId("somebodys_been_in_her_room")] } },
+  script: [expect({ check: "playing", case: caseId("night_court") })],
+};
+
+export const runExamples: readonly RunExample[] = [boss, coldOpenRoll, coldOpenProfile, newRun, restAndBeat, study, fence, morning, dayTwo, fullBoard, followUps, souredCase, midpoint, hardLeads, betweenCases];

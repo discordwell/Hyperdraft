@@ -31,6 +31,15 @@ export type RuleBook = {
 
 export const BIBLE_PATH = fileURLToPath(new URL("../../../../docs/yard/noir/bible/01-mechanics.md", import.meta.url));
 export const RULES_JSON_PATH = fileURLToPath(new URL("../data/rules.json", import.meta.url));
+export const NO_EXAMPLE_PATH = fileURLToPath(new URL("../data/no-example.json", import.meta.url));
+
+/**
+ * Why a rule has no worked example: it only defines a word or says what
+ * exists ("definition"), it governs how content is written ("authoring"), it
+ * needs content that does not exist yet ("content"), or it holds over every
+ * play together, which one play cannot show ("property").
+ */
+export type NoExample = { readonly kind: "definition" | "authoring" | "content" | "property"; readonly why: string };
 
 /** Rule numbers a sentence cites: "rule 84", "(rule 153)", "rules 131 to 136", "rules 13 and 72". */
 function citations(text: string, self: number): number[] {
@@ -103,4 +112,10 @@ export function numberingProblems(book: RuleBook): string[] {
     for (const c of r.cites) if (!seen.has(c)) problems.push(`rule ${r.n} cites rule ${c}, which does not exist`);
   }
   return problems;
+}
+
+/** The rules marked as having no example (data/no-example.json), by number. */
+export function loadNoExample(): Map<number, NoExample> {
+  const data = JSON.parse(readFileSync(NO_EXAMPLE_PATH, "utf8")) as { readonly rules: Readonly<Record<string, NoExample>> };
+  return new Map(Object.entries(data.rules).map(([n, v]) => [Number(n), v] as const));
 }

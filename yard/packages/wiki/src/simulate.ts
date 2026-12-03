@@ -19,8 +19,11 @@ const TURN_CAP = 12;
 const ACTION_CAP = 600;
 const SIM_HP = 999;
 
-/** One enemy's pattern as one fight showed it: the action at each pattern position seen. */
-export type Track = { readonly enemy: EnemyId; readonly actions: Map<number, ActionId> };
+/** One enemy's or one Scene's pattern as one fight showed it: the action at each pattern position seen. */
+export type Track = { readonly actions: Map<number, ActionId> };
+
+/** Every enemy's tracks, and every case's Scene tracks. */
+export type Tracks = { readonly enemies: Map<EnemyId, Track[]>; readonly scenes: Map<CaseId, Track[]> };
 
 function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
   return {
@@ -54,50 +57,57 @@ function simGame(game: Game): { game: Game; cases: CaseId[] } {
   return { game: { content: simContent, rules: game.rules }, cases: Object.keys(cases) as CaseId[] };
 }
 
-function record(state: GameState, tracks: Map<number, Track>, swapsBack: ReadonlyMap<EnemyId, ReadonlyMap<ActionId, ActionId>>): void {
+type Live = { readonly enemy: EnemyId; readonly track: Track };
+
+/** Records the shown action at each pattern position, as shown: a swapped action (rule 139) is matched to its claim by checkClaim. */
+function record(state: GameState, tracks: Map<number, Live>, scene: Track): void {
   if (state.screen.screen !== "encounter") return;
   for (const e of state.screen.enc.enemies) {
     if (e.intent === null || e.cursor.taken === 0) continue;
     let t = tracks.get(e.uid);
     if (t === undefined) {
-      t = { enemy: e.enemy, actions: new Map() };
+      t = { enemy: e.enemy, track: { actions: new Map() } };
       tracks.set(e.uid, t);
     }
     const at = e.cursor.taken - 1;
-    if (!t.actions.has(at)) t.actions.set(at, swapsBack.get(e.enemy)?.get(e.intent.action) ?? e.intent.action);
+    if (!t.track.actions.has(at)) t.track.actions.set(at, e.intent.action);
   }
+  const sc = state.screen.enc.scene;
+  if (sc.intent !== null && sc.cursor.taken > 0 && !scene.actions.has(sc.cursor.taken - 1)) scene.actions.set(sc.cursor.taken - 1, sc.intent.action);
 }
 
-/** Plays every case `seeds` times and returns every enemy's tracks. */
-export function simulateFights(game: Game, behaviours: ReadonlyMap<EnemyId, Behaviour>, seeds = SEEDS): Map<EnemyId, Track[]> {
+/** Plays every case `seeds` times and returns every enemy's and every Scene's tracks. */
+export function simulateFights(game: Game, seeds = SEEDS): Tracks {
   const sim = simGame(game);
-  const swapsBack = new Map([...behaviours].map(([id, b]) => [id, b.swapsBack] as const));
   const flagIds = Object.keys(game.content.flags) as FlagId[];
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
   const out = new Map<EnemyId, Track[]>();
+  const sceneOut = new Map<CaseId, Track[]>();
   for (const id of sim.cases) {
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
       // Half the fights run with every flag set, so flag swaps and flag-gated enemies show up.
       const flags = s % 2 === 0 ? flagIds : [];
       let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP }, s);
-      const tracks = new Map<number, Track>();
-      record(state, tracks, swapsBack);
+      const tracks = new Map<number, Live>();
+      const scene: Track = { actions: new Map() };
+      record(state, tracks, scene);
       for (let i = 0; i < ACTION_CAP; i++) {
         if (state.screen.screen !== "encounter" || state.screen.enc.turn > TURN_CAP) break;
         const result = step(sim.game, state, randomPolicy(r, legalActions(sim.game, state)).action, { events: false });
         if (!result.ok) throw new Error(`the simulator's own legal action was rejected in ${id}`);
         state = result.state;
-        record(state, tracks, swapsBack);
+        record(state, tracks, scene);
       }
       for (const t of tracks.values()) {
         const list = out.get(t.enemy) ?? [];
-        list.push(t);
+        list.push(t.track);
         out.set(t.enemy, list);
       }
+      sceneOut.set(id, [...(sceneOut.get(id) ?? []), scene]);
     }
   }
-  return out;
+  return { enemies: out, scenes: sceneOut };
 }
 
 export type ClaimResult = {
@@ -110,8 +120,13 @@ export type ClaimResult = {
   readonly detail: string;
 };
 
-/** Checks one claim over every track of its enemy. */
-export function checkClaim(claim: Claim, tracks: readonly Track[]): ClaimResult {
+/**
+ * Checks one claim over every track of its enemy or Scene. `swaps` maps an
+ * action to the actions a pattern swap (rule 139) can show in its place, so a
+ * swapped action counts as the one it replaced.
+ */
+export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: ReadonlyMap<ActionId, readonly ActionId[]> = new Map()): ClaimResult {
+  const is = (got: ActionId, want: ActionId) => got === want || (swaps.get(want)?.includes(got) ?? false);
   switch (claim.kind) {
     case "opens": {
       let seen = 0;
@@ -121,7 +136,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[]): ClaimResult 
           const got = t.actions.get(i);
           if (got === undefined) return;
           seen++;
-          if (got !== a) bad++;
+          if (!is(got, a)) bad++;
         });
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} differ` };
     }
@@ -132,7 +147,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[]): ClaimResult 
         for (const [i, got] of t.actions) {
           if (i < claim.after) continue;
           seen++;
-          if (got !== claim.order[(i - claim.after) % claim.order.length]) bad++;
+          if (!is(got, claim.order[(i - claim.after) % claim.order.length]!)) bad++;
         }
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} out of order` };
     }
@@ -143,7 +158,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[]): ClaimResult 
         for (const [i, got] of t.actions) {
           if (i < claim.after) continue;
           seen++;
-          if (got === claim.action) hits++;
+          if (is(got, claim.action)) hits++;
         }
       const measured = seen === 0 ? 0 : (100 * hits) / seen;
       const ok = seen > 0 && Math.abs(measured - claim.percent) <= TOLERANCE_POINTS;
@@ -158,7 +173,7 @@ export function checkClaim(claim: Claim, tracks: readonly Track[]): ClaimResult 
           const prev = t.actions.get(i - 1);
           if (prev === undefined) continue;
           seen++;
-          if (got === claim.action && prev === claim.action) bad++;
+          if (is(got, claim.action) && is(prev, claim.action)) bad++;
         }
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} repeats in ${seen} pairs` };
     }

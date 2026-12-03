@@ -10,13 +10,14 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { CardDef, EnemyId } from "@yard/core";
+import type { ActionId, CardDef, CaseId, EnemyId } from "@yard/core";
+import type { Behaviour } from "./behaviour.ts";
 import { cardText } from "@yard/core";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
 import type { RuleBook } from "./rules.ts";
 import { extractFromBible, numberingProblems } from "./rules.ts";
-import type { ClaimResult, Track } from "./simulate.ts";
+import type { ClaimResult, Track, Tracks } from "./simulate.ts";
 import { checkClaim } from "./simulate.ts";
 
 export type CheckResult = {
@@ -42,11 +43,20 @@ export function checkRulesCurrent(book: RuleBook): CheckResult {
   };
 }
 
-export type Coverage = { readonly total: number; readonly covered: readonly number[]; readonly uncovered: readonly number[] };
+export type Coverage = {
+  readonly total: number;
+  readonly covered: readonly number[];
+  /** Marked as having no example, with a reason (data/no-example.json). */
+  readonly exempt: readonly number[];
+  /** Neither. */
+  readonly uncovered: readonly number[];
+};
 
 export function coverage(model: Model): Coverage {
   const all = model.book.rules.map((r) => r.n);
-  return { total: all.length, covered: all.filter((n) => model.covers.has(n)), uncovered: all.filter((n) => !model.covers.has(n)) };
+  const covered = all.filter((n) => model.covers.has(n));
+  const exempt = all.filter((n) => !model.covers.has(n) && model.noExample.has(n));
+  return { total: all.length, covered, exempt, uncovered: all.filter((n) => !model.covers.has(n) && !model.noExample.has(n)) };
 }
 
 export function readBaseline(): readonly number[] {
@@ -68,17 +78,19 @@ export function checkCoverage(model: Model, baseline: readonly number[]): CheckR
   const cov = coverage(model);
   const lost = baseline.filter((n) => !model.covers.has(n));
   const unknown = [...model.covers.keys()].filter((n) => !model.book.rules.some((r) => r.n === n));
+  const stale = [...model.noExample.keys()].filter((n) => model.covers.has(n) || !model.book.rules.some((r) => r.n === n));
   const details = [
     ...lost.map((n) => `rule ${n} had a worked example and has none now`),
     ...unknown.map((n) => `an example teaches rule ${n}, which does not exist (${model.covers.get(n)!.join(", ")})`),
+    ...stale.map((n) => (model.covers.has(n) ? `rule ${n} has an example now: take it off data/no-example.json` : `data/no-example.json marks rule ${n}, which does not exist`)),
   ];
   const gained = cov.covered.filter((n) => !baseline.includes(n));
   return {
     id: "coverage",
     title: "Every rule has a worked example (ratchet)",
     ok: details.length === 0,
-    summary: `${cov.covered.length} of ${cov.total} rules covered; the build fails if fewer than the ${baseline.length} in the baseline are${gained.length > 0 ? `; ${gained.length} newly covered, raise the baseline with --raise-baseline` : ""}`,
-    details: [...details, `uncovered: ${cov.uncovered.join(", ") || "none"}`],
+    summary: `${cov.covered.length} of ${cov.total} rules covered, ${cov.exempt.length} marked as having none (listed below with why), ${cov.uncovered.length} neither; the build fails if fewer than the ${baseline.length} in the baseline are covered${gained.length > 0 ? `; ${gained.length} newly covered, raise the baseline with --raise-baseline` : ""}`,
+    details: [...details, `neither covered nor marked: ${cov.uncovered.join(", ") || "none"}`],
   };
 }
 
@@ -93,22 +105,38 @@ export function checkExamples(model: Model): CheckResult {
   };
 }
 
-export function claimResults(model: Model, tracks: ReadonlyMap<EnemyId, readonly Track[]>): Map<EnemyId, ClaimResult[]> {
-  return new Map(model.enemies.map((e) => [e.def.id, e.behaviour.claims.map((c) => checkClaim(c, tracks.get(e.def.id) ?? []))] as const));
+/** Each enemy's and each case Scene's claims, checked over the simulated tracks. */
+export type ClaimResults = { readonly enemies: Map<EnemyId, ClaimResult[]>; readonly scenes: Map<CaseId, ClaimResult[]> };
+
+/** A pattern's swaps (rule 139) as action -> the actions that can show in its place. */
+function swapsTo(b: Behaviour): Map<ActionId, ActionId[]> {
+  const out = new Map<ActionId, ActionId[]>();
+  for (const [to, from] of b.swapsBack) out.set(from, [...(out.get(from) ?? []), to]);
+  return out;
 }
 
-export function checkBehaviour(model: Model, results: ReadonlyMap<EnemyId, readonly ClaimResult[]>, seeds: number): CheckResult {
+export function claimResults(model: Model, tracks: Tracks): ClaimResults {
+  const check = (b: Behaviour, ts: readonly Track[]) => b.claims.map((c) => checkClaim(c, ts, swapsTo(b)));
+  return {
+    enemies: new Map(model.enemies.map((e) => [e.def.id, check(e.behaviour, tracks.enemies.get(e.def.id) ?? [])] as const)),
+    scenes: new Map(model.cases.flatMap((c) => (c.scene.behaviour === null ? [] : [[c.def.id, check(c.scene.behaviour, tracks.scenes.get(c.def.id) ?? [])] as const]))),
+  };
+}
+
+export function checkBehaviour(model: Model, results: ClaimResults, seeds: number): CheckResult {
   const bad: string[] = [];
   let n = 0;
-  for (const e of model.enemies) {
-    for (const r of results.get(e.def.id) ?? []) {
+  const tally = (who: string, rs: readonly ClaimResult[]) => {
+    for (const r of rs) {
       n++;
-      if (!r.ok) bad.push(`${e.def.name}: ${r.claim.kind} ${"action" in r.claim ? r.claim.action : ""} — ${r.detail}`);
+      if (!r.ok) bad.push(`${who}: ${r.claim.kind} ${"action" in r.claim ? r.claim.action : ""} — ${r.detail}`);
     }
-  }
+  };
+  for (const e of model.enemies) tally(e.def.name, results.enemies.get(e.def.id) ?? []);
+  for (const c of model.cases) tally(`${c.def.name} (Scene)`, results.scenes.get(c.def.id) ?? []);
   return {
     id: "behaviour",
-    title: "Enemy sentences hold in simulated fights",
+    title: "Enemy and Scene sentences hold in simulated fights",
     ok: bad.length === 0,
     summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points`,
     details: bad,

@@ -45,7 +45,7 @@ describe("claims against simulated tracks", () => {
     then: { kind: "cycle", order: [b, a] },
     swaps: [],
   };
-  const track = (...xs: ActionId[]): Track => ({ enemy: "x" as EnemyId, actions: new Map(xs.map((x, i) => [i, x])) });
+  const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])) });
 
   it("an always claim fails on one counterexample", () => {
     const [opens, cycle] = describePattern(noir, pattern).claims;
@@ -58,5 +58,26 @@ describe("claims against simulated tracks", () => {
   it("a claim that was never seen does not pass", () => {
     const [opens] = describePattern(noir, pattern).claims;
     expect(checkClaim(opens!, []).ok).toBe(false);
+  });
+
+  // Regression: the Jungle's Scene swaps its opening arrival for Quiet, an action it also does on its own.
+  // Mapping every shown Quiet back to the arrival failed the Scene's true sentences on every seed.
+  it("a swapped action counts as the one it replaced, and the target still counts as itself", () => {
+    const q = actionId("q");
+    const swapped: PatternDef = {
+      actions: [
+        { id: a, name: "A", effect: [] },
+        { id: q, name: "Quiet", effect: [] },
+      ],
+      opener: [a, q],
+      then: { kind: "cycle", order: [q] },
+      swaps: [{ when: { swap: "stepFilled", step: "s" as never }, from: a, to: q }],
+    };
+    const b = describePattern(noir, swapped);
+    const swaps = new Map([[a, [q]]]);
+    const [opens, cycle] = b.claims;
+    for (const claim of [opens!, cycle!]) expect(checkClaim(claim, [track(a, q, q, q), track(q, q, q)], swaps).ok, claim.kind).toBe(true);
+    expect(checkClaim(opens!, [track(q, a, q)], swaps).ok).toBe(false);
+    expect(checkClaim(cycle!, [track(a, q, a)], swaps).ok).toBe(false);
   });
 });

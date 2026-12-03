@@ -83,7 +83,12 @@ The wiki is generated from content and is a required deliverable.
 
 - **Pages:** one per card, relic, enemy, status and mechanic; one sortable
   table each for cards, relics and enemies with their numbers on regular and
-  hard; one short page of ordering rules.
+  hard; one short page of ordering rules. One page per case, behind a spoiler
+  fold by act: its steps, enemies, what the Scene does and when, its Heat
+  turn, rival and reward, and which leads reach it, with Scene sentences
+  checked like enemy sentences. One flags page: what sets each flag and what
+  it changes. The lead board in the game still hides all this (part 1 rule
+  112); the wiki is where a player reads up.
 - **Enemy behaviour is plain sentences,** exact where it is fixed ("always
   opens with", "every third turn") and approximate where it is random ("about
   30%, never twice in a row"). The reader sees no state graphs.
@@ -91,12 +96,29 @@ The wiki is generated from content and is a required deliverable.
   state, a list of actions, and typed checks. The build runs it. The wiki
   shows it, and its caption is written from the checks. The tutorial reuses
   the same objects. The wine cellar playtest in part 1 section 7 is the first.
+  An encounter example starts in a case; a run example starts from a stated
+  run (the day, the board, gold, deck, relics, flags) and checks days, leads,
+  rewards, the Fence and Study. A rule that cannot have an example (a
+  definition, a rule about authoring content, or one whose content does not
+  exist yet) is marked so in the wiki's rules data with its reason, and the
+  checks page lists it.
 - **The wiki's checks:** every numbered rule is covered by at least one
   example; stated odds are within a tolerance of simulated frequencies; every
   "always" and "never" holds across all simulated fights; no two cards have
   the same text and different effects.
-- **Site:** Astro with Starlight, which includes search. It deploys as static
-  files. Act 3 pages sit behind a spoiler fold.
+- **Site:** a small generator in `packages/wiki` that writes plain HTML files
+  with a search index, and deploys them as static files. Astro with Starlight
+  was tried first and dropped: its build makes every link root-absolute, so
+  one build serves one fixed base path, and its search fetches its index, so
+  the site does not open from disk. The generator's pages link relatively, so
+  the same files work at the root, under any subpath and from `file://`, and
+  it adds no dependencies to the workspace. Act 2 and Act 3 material, case
+  pages included, sits behind spoiler folds by act.
+- **Manual:** `pnpm wiki:manual` writes the manual, one Markdown file built
+  from the same data as the site, which the site also shows as a page. It is
+  what a first-time player, or a model newcomer, reads before playing: the
+  rules in plain words, then every card, relic and Act 1 enemy, and a
+  glossary. It holds no case walkthroughs and nothing from Acts 2 and 3.
 
 ## 4. The evals
 

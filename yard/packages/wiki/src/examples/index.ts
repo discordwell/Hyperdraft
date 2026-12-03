@@ -4,8 +4,11 @@
 // shown on the pages of the rules it teaches. Small decks keep each turn's
 // hand fixed: a deck of 5 is drawn whole every turn.
 
-import type { Example } from "@yard/core";
+import type { Example, RunExample } from "@yard/core";
 import { actionId, cardId } from "@yard/core";
+import { caseExamples } from "./case.ts";
+import { runExamples } from "./run.ts";
+import { turnExamples } from "./turn.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
 
 const CROSS_REFERENCE = cardId("cross_reference");
@@ -303,4 +306,16 @@ const studyRewrite: Example = {
   ],
 };
 
-export const wikiExamples: readonly Example[] = [gritAndShaken, exposedRounding, hunchAndFloor, bleedingAndExhaust, drinking, scryWindow, bothAndPocket, studyRewrite];
+export const wikiExamples: readonly (Example | RunExample)[] = [
+  gritAndShaken,
+  exposedRounding,
+  hunchAndFloor,
+  bleedingAndExhaust,
+  drinking,
+  scryWindow,
+  bothAndPocket,
+  studyRewrite,
+  ...turnExamples,
+  ...caseExamples,
+  ...runExamples,
+];

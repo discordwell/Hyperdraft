@@ -36,8 +36,8 @@ function tcOf(game: Game): TextCtx {
   return withVoice({ game, combat: null }, "it");
 }
 
-function intentPart(game: Game, def: ActionDef): Part {
-  return { intent: actionText(tcOf(game), def, "enemy"), name: def.name };
+function intentPart(game: Game, def: ActionDef, actor: "enemy" | "scene"): Part {
+  return { intent: actionText(tcOf(game), def, actor), name: def.name };
 }
 
 function actionOf(pattern: PatternDef, id: ActionId): ActionDef {
@@ -93,14 +93,16 @@ function stepName(game: Game, key: string): string {
   return key;
 }
 
-export function describePattern(game: Game, pattern: PatternDef): Behaviour {
+/** `actor` words the intents as an enemy's or a Scene's (rule 155: a Scene's arrival shows only what arrives). */
+export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" | "scene" = "enemy"): Behaviour {
   const sentences: Sentence[] = [];
   const claims: Claim[] = [];
-  const part = (id: ActionId) => intentPart(game, actionOf(pattern, id));
+  const part = (id: ActionId) => intentPart(game, actionOf(pattern, id), actor);
   const k = pattern.opener.length;
   const opener = pattern.opener.map(part);
   if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
-  const lead: Part[] = k > 0 ? ["Always opens with ", ...listParts(opener, "then"), ". "] : [];
+  // ", then " between every opening action: an intent's own text may hold a comma ("1 Mack arrives, up to 1 Mack").
+  const lead: Part[] = k > 0 ? ["Always opens with ", ...opener.flatMap((p, i) => (i === 0 ? [p] : [", then ", p])), ". "] : [];
 
   const then = pattern.then;
   if (then.kind === "cycle") {

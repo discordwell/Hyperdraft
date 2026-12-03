@@ -2,10 +2,13 @@
 // the files; `bin/check.ts` only reports. Both exit 1 when a check fails.
 
 import type { CheckResult, Coverage } from "./checks.ts";
+import type { Manual } from "./manual.ts";
+import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { loadSource } from "./game.ts";
+import { buildManual, laterActNames, manualMarkdown, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
-import { loadRules } from "./rules.ts";
+import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
 import { CSS, JS, searchIndexJs } from "./site/assets.ts";
 import { buildPages, checksPage } from "./site/pages.ts";
@@ -30,16 +33,19 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   const seeds = opts.seeds ?? SEEDS;
   const source = loadSource();
   const book = loadRules();
-  const model = buildModel(source.game, book, source.examples);
+  const model = buildModel(source.game, book, source.examples, loadNoExample());
   const cov = coverage(model);
   const baseline = opts.raiseBaseline === true ? raiseBaseline(cov) : readBaseline();
 
   const checks: CheckResult[] = [checkRulesCurrent(book), checkCoverage(model, baseline), checkExamples(model)];
-  const behaviours = new Map(model.enemies.map((e) => [e.def.id, e.behaviour] as const));
-  const claims = claimResults(model, simulateFights(source.game, behaviours, seeds));
+  const claims = claimResults(model, simulateFights(source.game, seeds));
   checks.push(checkBehaviour(model, claims, seeds), checkTextCollisions(model));
 
-  const { files, search } = buildPages(model, claims, seeds);
+  const manual = buildManual(model);
+  const md = manualMarkdown(manual);
+  checks.push(checkManual(model, manual, md));
+  const { files, search } = buildPages(model, claims, seeds, manual);
+  files.set("manual.md", md);
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);
   files.set("assets/search-index.js", searchIndexJs([...search, { t: "How this wiki is checked", k: "Report", u: "checks.html", x: "coverage examples odds links" }]));
@@ -55,6 +61,22 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   }
   return { files, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
 }
+
+/** The manual quotes every rule, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */
+function checkManual(model: Model, manual: Manual, md: string): CheckResult {
+  const words = wordCount(md);
+  const left = rulesLeftOut(manual, model);
+  const later = laterActNames(model).filter((n) => md.includes(n));
+  const details = [
+    ...(words >= MANUAL_WORDS ? [`${words} words, over the ${MANUAL_WORDS} the owner asked for`] : []),
+    ...left.map((n) => `rule ${n} is in no section of the manual`),
+    ...later.map((n) => `the manual names ${n}, which is met only after Act 1`),
+  ];
+  return { id: "manual", title: "The manual holds every rule and nothing past Act 1", ok: details.length === 0, summary: `${words} words in ${manual.sections.length} sections; every one of the ${model.book.rules.length} rules quoted`, details };
+}
+
+/** Owner, 2026-12-03: "Aim for under 12,000 words". */
+const MANUAL_WORDS = 12000;
 
 export function report(result: BuildResult): string {
   const lines = result.checks.map((c) => `${c.ok ? "ok  " : "FAIL"} ${c.title}: ${c.summary}${c.ok ? "" : `\n${c.details.map((d) => `       ${d}`).join("\n")}`}`);

@@ -1,0 +1,286 @@
+// The manual (BRIEF 1.7; bible part 3 section 3): what a first-time player, or
+// a model newcomer, reads before playing. One document built from the same
+// model as the site: every mechanic is a numbered rule quoted from the rules
+// data, card and relic text is the engine's, enemy sentences are behaviour.ts's
+// (checked by the wiki build against simulated fights). The few words written
+// here only say what a section covers, never how a mechanic works.
+//
+// It holds no case walkthroughs and nothing from Acts 2 and 3: no case pages,
+// no flags, no Act 3 enemies. The doc is data, rendered as Markdown here and as
+// HTML by the site (site/pages.ts manualPage), so the two never differ.
+//
+// Cut to stay under 12,000 words (owner, 2026-12-03: "Aim for under 12,000
+// words; say what you cut"): the worked examples, the case pages, the flags
+// and the checks report stay on the site; enemy intents are not listed apart
+// from the behaviour sentences that name them; cards lose their archetype
+// column; the glossary gives each term its defining rule only, not the rules
+// that use it.
+
+import type { Rarity } from "@yard/core";
+import { plainSentence } from "./behaviour.ts";
+import type { CardFacts, EnemyFacts, Model } from "./model.ts";
+import { RARITY_ORDER } from "./model.ts";
+import type { Rule } from "./rules.ts";
+
+export type ManualBlock =
+  | { readonly kind: "p"; readonly text: string }
+  /** Numbered rules, quoted from the rules data. */
+  | { readonly kind: "rules"; readonly rules: readonly Rule[] }
+  | { readonly kind: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] }
+  /** A definition list: [term, definition]. */
+  | { readonly kind: "terms"; readonly items: readonly (readonly [string, string])[] }
+  | { readonly kind: "h3"; readonly text: string };
+
+export type ManualSection = { readonly id: string; readonly title: string; readonly blocks: readonly ManualBlock[] };
+
+export type Manual = { readonly title: string; readonly lede: string; readonly sections: readonly ManualSection[] };
+
+type Topic = "cards" | "turn" | "case" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "heat" | "encounters" | "days" | "rewards" | "difficulty" | "random";
+
+/** Where each bible section's rules go by default. */
+const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
+  "2.1": "cards",
+  "2.2": "turn",
+  "2.3": "spending",
+  "2.4": "case",
+  "2.5": "enemies",
+  "2.6": "damage",
+  "2.7": "drink",
+  "2.8": "window",
+  "2.9": "window",
+  "2.10": "encounters",
+  "2.11": "days",
+  "2.12": "rewards",
+  "2.13": "random",
+  "2.14": "difficulty",
+  "2.15": "case",
+};
+
+/** Rules read better beside another section's: Hunch and the Floor apart from spending, Heat and Stalling apart from the enemy turn, story support where it acts. */
+function topicOf(r: Rule): Topic {
+  if (r.n === 26 || r.n === 29) return "hunch";
+  if (r.section === "2.5" && (r.terms.includes("Stalling") || /^Every encounter shows its Heat turn/.test(r.text) || (r.n > 158 && /Stalling|Heat turn/.test(r.text)))) return "heat";
+  if (r.section === "2.15") {
+    if (/\bprofile\b|\bseed\b/.test(r.text)) return "random";
+    if ([143, 144, 146].includes(r.n)) return "enemies";
+    if ([145, 147, 148, 149].includes(r.n) || /\blead\b/.test(r.text)) return "days";
+  }
+  return SECTION_TOPIC[r.section] ?? "encounters";
+}
+
+const plain = (s: string) => s.replace(/\*\*/g, "");
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+function symbolsText(syms: readonly string[]): string {
+  return syms.length === 0 ? "none" : syms.join(", ");
+}
+
+function cardRows(model: Model, rarity: Rarity): string[][] {
+  return model.cards
+    .filter((c) => c.def.rarity === rarity)
+    .sort((a, b) => a.def.name.localeCompare(b.def.name))
+    .map((c: CardFacts) => {
+      const cost = c.cost === null ? "–" : c.upgradedCost !== c.cost ? `${c.cost} (${c.upgradedCost})` : String(c.cost);
+      const up = c.upgraded === null ? "no upgrade" : c.upgraded === c.text ? "same text" : c.upgraded;
+      return [c.def.name, c.typeName, cost, symbolsText(c.symbols), c.text, up];
+    });
+}
+
+function enemyRow(e: EnemyFacts): string[] {
+  const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
+  const hp = hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`;
+  return [e.def.name, cap(e.def.role), hp, e.behaviour.sentences.map(plainSentence).join(" ")];
+}
+
+/** The manual, from the model. */
+export function buildManual(model: Model): Manual {
+  const book = model.book;
+  const eco = model.game.content.economy;
+  const tuning = model.game.content.tuning;
+  const byTopic = new Map<Topic, Rule[]>();
+  for (const r of book.rules) byTopic.set(topicOf(r), [...(byTopic.get(topicOf(r)) ?? []), r]);
+  const rules = (t: Topic): ManualBlock => ({ kind: "rules", rules: byTopic.get(t) ?? [] });
+  const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
+  const counts = new Map<string, number>();
+  for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
+  const deckText = [...counts].map(([n, k]) => (k === 1 ? n : `${k} ${n}`)).join(", ");
+  const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name ?? "Hangover";
+
+  const sections: ManualSection[] = [
+    {
+      id: "start",
+      title: "Before you start",
+      blocks: [
+        {
+          kind: "p",
+          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own; the wiki quotes the same rules, and every one that can be shown is played through the engine as a worked example there.`,
+        },
+        {
+          kind: "p",
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, a row of steps filled left to right, and it ends the moment its last step fills (rules 30, 39). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+        },
+        {
+          kind: "terms",
+          items: [
+            ["You start with", `${eco.maxHp} HP (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}. On Hard the deck also holds ${hardJunk}.`],
+            ["Each turn", `${eco.energy} energy, ${tuning.draw} cards drawn, and up to ${tuning.spendLimit} cards spent at the end of the turn. Your hand holds at most ${eco.handCap} cards.`],
+            ["Each act", `${eco.daysPerAct} days, at most ${eco.offDutyPerAct} of them off duty.`],
+          ],
+        },
+      ],
+    },
+    { id: "cards-and-symbols", title: "Cards and symbols", blocks: [rules("cards")] },
+    { id: "turn", title: "How a turn goes", blocks: [rules("turn")] },
+    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: a row of steps you fill to close it. These rules say how steps take progress and when the encounter ends." }, rules("case")] },
+    { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
+    { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
+    { id: "drinking", title: "Drinking", blocks: [rules("drink")] },
+    { id: "window-and-pairs", title: "Scry, the window and pairs", blocks: [rules("window")] },
+    { id: "enemies", title: "Enemies, the Scene and rivals", blocks: [rules("enemies")] },
+    { id: "damage-and-statuses", title: "Damage and statuses", blocks: [rules("damage")] },
+    { id: "heat-and-stalling", title: "Heat and Stalling", blocks: [{ kind: "p", text: "A case that runs long gets harder." }, rules("heat")] },
+    {
+      id: "the-run",
+      title: "The run",
+      blocks: [
+        { kind: "h3", text: "Encounters and what closing a case gives" },
+        rules("encounters"),
+        { kind: "h3", text: "Days and leads" },
+        rules("days"),
+        { kind: "h3", text: "Rewards, the Fence and upgrades" },
+        rules("rewards"),
+        { kind: "h3", text: "Difficulty" },
+        rules("difficulty"),
+        { kind: "h3", text: "Randomness and your profile" },
+        rules("random"),
+      ],
+    },
+    {
+      id: "order-of-play",
+      title: "Order of play",
+      blocks: [{ kind: "p", text: "The timing rules from the sections above, together: what always happens first, and in what order." }, { kind: "rules", rules: book.rules.filter((r) => r.order) }],
+    },
+  ];
+
+  const cardBlocks: ManualBlock[] = [
+    { kind: "p", text: `${model.cards.length} cards. Cost is in energy, with the upgraded cost in brackets where it changes. Cards are the same on Regular and Hard.` },
+  ];
+  for (const rarity of RARITY_ORDER) {
+    const rows = cardRows(model, rarity as Rarity);
+    if (rows.length === 0) continue;
+    cardBlocks.push({ kind: "h3", text: `${cap(rarity)} cards` }, { kind: "table", head: ["Card", "Type", "Cost", "Symbols", "Text", "Upgraded"], rows });
+  }
+  sections.push({ id: "cards", title: "Cards", blocks: cardBlocks });
+
+  const relics = [...model.relics].sort((a, b) => RARITY_ORDER.indexOf(a.def.rarity) - RARITY_ORDER.indexOf(b.def.rarity) || a.def.name.localeCompare(b.def.name));
+  sections.push({
+    id: "relics",
+    title: "Relics",
+    blocks: [
+      { kind: "p", text: `${model.relics.length} relics. Boss relics are offered after a boss; Fence relics are sold only at the Fence.` },
+      { kind: "table", head: ["Relic", "Rarity", "Text"], rows: relics.map((r) => [r.def.name, cap(r.def.rarity), r.text]) },
+    ],
+  });
+
+  const act1 = model.enemies.filter((e) => e.def.acts.includes(1)).sort((a, b) => a.def.name.localeCompare(b.def.name));
+  sections.push({
+    id: "enemies-act-1",
+    title: "Act 1 enemies",
+    blocks: [
+      {
+        kind: "p",
+        text: "What each enemy does, exactly where it is fixed and in rough odds where it is random. An intent's number is printed before statuses; in a fight the screen shows the hit as it will land (rule 47). Hard HP is given where it differs (rule 137).",
+      },
+      { kind: "table", head: ["Enemy", "Role", "HP", "What it does"], rows: act1.map(enemyRow) },
+    ],
+  });
+
+  sections.push({
+    id: "glossary",
+    title: "Glossary",
+    blocks: [
+      {
+        kind: "terms",
+        items: model.terms.map((t) => {
+          const def = book.rules.find((r) => r.n === t.definedBy[0]);
+          // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
+          const text = def === undefined ? "" : plain(def.text).replace(new RegExp(`^${t.bold.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `), "");
+          return [t.name, def === undefined ? "" : `${cap(text)} (rule ${def.n})`] as const;
+        }),
+      },
+    ],
+  });
+
+  return {
+    title: "Harrow, 1931: the manual",
+    lede: "How to play, every rule, every card, relic and Act 1 enemy. No strategy and no spoilers past Act 1.",
+    sections,
+  };
+}
+
+/** Rules the manual places in no topic section; empty when every rule is in the manual. */
+export function rulesLeftOut(manual: Manual, model: Model): number[] {
+  const placed = new Set<number>();
+  for (const s of manual.sections) {
+    if (s.id === "order-of-play") continue;
+    for (const b of s.blocks) if (b.kind === "rules") for (const r of b.rules) placed.add(r.n);
+  }
+  return model.book.rules.map((r) => r.n).filter((n) => !placed.has(n));
+}
+
+/** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */
+export function laterActNames(model: Model): string[] {
+  const names = new Set<string>();
+  for (const e of model.enemies) if (!e.def.acts.includes(1)) names.add(e.def.name);
+  for (const c of Object.values(model.game.content.cases)) if (c.act !== 1) names.add(c.name);
+  return [...names];
+}
+
+function mdCell(s: string): string {
+  return s.replace(/\|/g, "\\|").replace(/\n/g, " ");
+}
+
+export function manualMarkdown(manual: Manual): string {
+  const out: string[] = [`# ${manual.title}`, "", manual.lede, "", "## Contents", ""];
+  for (const s of manual.sections) out.push(`- [${s.title}](#${s.id})`);
+  out.push("");
+  for (const s of manual.sections) {
+    out.push(`<a id="${s.id}"></a>`, "", `## ${s.title}`, "");
+    for (const b of s.blocks) {
+      switch (b.kind) {
+        case "p":
+          out.push(b.text, "");
+          break;
+        case "h3":
+          out.push(`### ${b.text}`, "");
+          break;
+        case "rules":
+          // A bullet per rule, numbered in bold: a Markdown ordered list would renumber 151 after 11.
+          for (const r of b.rules) out.push(`- **${r.n}.** ${r.order ? "*(Order)* " : ""}${r.text}`);
+          out.push("");
+          break;
+        case "terms":
+          for (const [t, d] of b.items) out.push(`- **${t}:** ${d}`);
+          out.push("");
+          break;
+        case "table":
+          out.push(`| ${b.head.join(" | ")} |`, `|${b.head.map(() => "---").join("|")}|`);
+          for (const row of b.rows) out.push(`| ${row.map(mdCell).join(" | ")} |`);
+          out.push("");
+          break;
+      }
+    }
+  }
+  return `${out.join("\n").replace(/\n{3,}/g, "\n\n").trim()}\n`;
+}
+
+/** Words as a reader counts them: Markdown marks and table rules are not words. */
+export function wordCount(markdown: string): number {
+  return markdown
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\|?-{3,}\|?/g, " ")
+    .replace(/[#*|()[\]]/g, " ")
+    .split(/\s+/)
+    .filter((w) => /[A-Za-z0-9]/.test(w)).length;
+}
+

@@ -2,13 +2,15 @@
 // data and the examples, with no prose of its own. Card, relic and intent
 // text comes from the engine's text functions; rule text from data/rules.json.
 
-import type { ActNo, CardDef, CaseTier, EnemyDef, EnemyId, Example, Game, RelicDef, TextCtx } from "@yard/core";
+import type { ActNo, CardDef, CaseTier, EnemyDef, EnemyId, Game, RelicDef, TextCtx } from "@yard/core";
 import { actionText, cardText, enemiesOfCase, enemyMaxHp, initialRun, inSymbolOrder, relicText, seed, upgradeText, withVoice } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
-import type { ExampleView } from "./examples.ts";
+import type { AnyExample, ExampleView } from "./examples.ts";
 import { viewExample } from "./examples.ts";
-import type { RuleBook } from "./rules.ts";
+import type { CaseFacts, FlagFacts } from "./cases.ts";
+import { caseFacts, flagFacts } from "./cases.ts";
+import type { NoExample, RuleBook } from "./rules.ts";
 import type { Term } from "./terms.ts";
 import { buildTerms, findTerms, slugOf } from "./terms.ts";
 
@@ -49,6 +51,10 @@ export type Model = {
   readonly examples: readonly ExampleView[];
   /** Rule number -> ids of the examples that teach it. */
   readonly covers: ReadonlyMap<number, readonly string[]>;
+  /** Rules marked as having no example, with why (data/no-example.json). */
+  readonly noExample: ReadonlyMap<number, NoExample>;
+  readonly cases: readonly CaseFacts[];
+  readonly flags: readonly FlagFacts[];
   readonly acts: readonly ActNo[];
 };
 
@@ -120,7 +126,7 @@ function enemyFacts(game: Game, terms: readonly Term[], tiers: ReadonlySet<CaseT
   };
 }
 
-export function buildModel(game: Game, book: RuleBook, examples: readonly Example[]): Model {
+export function buildModel(game: Game, book: RuleBook, examples: readonly AnyExample[], noExample: ReadonlyMap<number, NoExample> = new Map()): Model {
   const terms = buildTerms(book);
   const tiers = enemyTiers(game);
   const views = examples.map((e) => viewExample(game, e));
@@ -139,6 +145,9 @@ export function buildModel(game: Game, book: RuleBook, examples: readonly Exampl
     enemies: Object.values(game.content.enemies).map((e) => enemyFacts(game, terms, tiers.get(e.id) ?? new Set(), e)),
     examples: views,
     covers,
+    noExample,
+    cases: caseFacts(game),
+    flags: flagFacts(game),
     acts: game.content.acts.map((a) => a.act),
   };
 }
