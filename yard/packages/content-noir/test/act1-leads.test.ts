@@ -18,6 +18,7 @@ import { JOE_NAMED, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../src/fl
 import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
+import { SORKINS_VAULT, THE_ROOFS } from "../src/act1/spine.ts";
 import { attackCard, caseShape, enc, end, edit, play, skill, start, sym } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
@@ -306,6 +307,46 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     expect(won(s)).toBe(true);
     expect(s.run.flags).toContain(SORKIN_TICKETS);
     expect(s.run.flags).not.toContain(RAGMAN_WARNED);
+  });
+
+  /**
+   * Day 11 with Sorkin's lead the only one open and no off-duty action left,
+   * played through the real `step` from the board to day 12's boss: follow
+   * the lead, pass `passes` turns, then spend two book cards a turn until the
+   * case closes, skip the card, and read the case the boss day starts.
+   */
+  function bossAfterSorkin(passes: number): { flags: readonly FlagId[]; boss: CaseId } {
+    const run = initialRun(game, {
+      seed: seed(3), difficulty: "regular", forced: {},
+      deck: Array.from({ length: 15 }, () => ({ card: plain("book") as never, upgraded: false })),
+    });
+    run.day = 11;
+    run.offDutyLeft = 0;
+    run.leads = [{ lead: L.A1_8, lastDay: 11, soured: false }];
+    run.offered = [L.A1_8];
+    let s: GameState = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
+    s = go(s, { t: "follow", lead: L.A1_8, route: null });
+    for (let t = 0; t < passes; t++) s = pass(s);
+    for (let i = 0; i < 10 && s.screen.screen === "encounter" && enc(s).caseId === C.SORKIN; i++) {
+      s = go(s, { t: "endTurn", spend: enc(s).piles.hand.slice(0, 2).map((h) => h.uid), optionalFirst: false });
+    }
+    const flags = [...s.run.flags];
+    s = go(s, { t: "skipCard" });
+    expect(s.run.day).toBe(12);
+    return { flags, boss: enc(s).caseId };
+  }
+
+  it("A1-8: a slower deck that loses the race warns the Ragman and meets the Roofs on day 12", () => {
+    const { flags, boss } = bossAfterSorkin(3);
+    expect(flags).toEqual(expect.arrayContaining([RAGMAN_WARNED, SORKIN_TICKETS]));
+    expect(boss).toBe(THE_ROOFS);
+  });
+
+  it("A1-8: a reader who beats the runner reads the tickets and meets Sorkin's Vault on day 12", () => {
+    const { flags, boss } = bossAfterSorkin(0);
+    expect(flags).toContain(SORKIN_TICKETS);
+    expect(flags).not.toContain(RAGMAN_WARNED);
+    expect(boss).toBe(SORKINS_VAULT);
   });
 });
 

@@ -312,12 +312,13 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(faces([CABLE_STREET_SCHOOL], 20)).toEqual({ "Stanley Kowalczyk": 40 });
   });
 
-  it("rule 107: the boss case is Sorkin's Vault with sorkin_tickets, else the Roofs with ragman_warned, else the Ledger Cage", () => {
+  it("rule 107: the boss case is the Roofs with ragman_warned, else Sorkin's Vault with sorkin_tickets, else the Ledger Cage", () => {
     const boss = (flags: FlagId[]) => bossCase(g, { ...initialRun(g, { seed: seed(1), difficulty: "regular" }), flags });
     expect(boss([])).toBe(THE_LEDGER_CAGE);
     expect(boss([RAGMAN_WARNED])).toBe(THE_ROOFS);
     expect(boss([SORKIN_TICKETS])).toBe(SORKINS_VAULT);
-    expect(boss([RAGMAN_WARNED, SORKIN_TICKETS])).toBe(SORKINS_VAULT);
+    // Closing Sorkin's case always reads the tickets, so losing the race holds both flags.
+    expect(boss([RAGMAN_WARNED, SORKIN_TICKETS])).toBe(THE_ROOFS);
     expect(boss([CUFFLINK])).toBe(THE_LEDGER_CAGE);
   });
 });

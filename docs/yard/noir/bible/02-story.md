@@ -56,9 +56,9 @@ Steps use the mechanics bible's notation. Each lead gives kind, days open, cold 
 
 2 Jungle Buzzards. Scene: on turn 3, 2 Yard Bulls arrive. (1) *Not a bull*: 2 of lips; on fill, the Buzzards leave. (2) *Dot's bedroll*: 2 of lens or book. (3) *Out before dark*: Defeat all enemies, or 3 of key or lips. Optional: *Learn the marks*: 1 of book; sets *tuesday_taught*.
 
-**Boss (day 12), The Ragman's Loft.** Clothes on lines like a forest of empty people. The Ragman hides behind Debtors wearing the faces of people this run met. On fill of *Read the debts*, every Debtor walks out and he calls no more. With *cufflink*, his first intent is Hesitate. Three cases, chosen by flags in this order:
-- *Sorkin's Vault* (*sorkin_tickets*): (1) *The vault door*: 2 of key. (2) *The tickets*: 3 of book or lens. (3) *Read the debts*: 3 of lips or book. (4) Defeat the Ragman. (5) *The loft stairs*: 4 of boot or lips.
+**Boss (day 12), The Ragman's Loft.** Clothes on lines like a forest of empty people. The Ragman hides behind Debtors wearing the faces of people this run met. On fill of *Read the debts*, every Debtor walks out and he calls no more. With *cufflink*, his first intent is Hesitate. Three cases, chosen by flags in this order (closing A1-8 always sets *sorkin_tickets*, so the Roofs comes first or no run could reach it):
 - *The Roofs* (*ragman_warned*): (1) *Up the fire escape*: 3 of boot or key. (2) *Across the pigeon lofts*: 3 of boot. (3) Defeat the Ragman. (4) *Read the debts*: 3 of lips or book. (5) *The ledger's last page*: 3 of lens or book.
+- *Sorkin's Vault* (*sorkin_tickets*): (1) *The vault door*: 2 of key. (2) *The tickets*: 3 of book or lens. (3) *Read the debts*: 3 of lips or book. (4) Defeat the Ragman. (5) *The loft stairs*: 4 of boot or lips.
 - *The Ledger Cage* (default): (1) *The wire cage*: 3 of key or boot. (2) *Read the debts*: 3 of lips or book. (3) Defeat the Ragman. (4) *Dot's page*: 3 of lens or book. (5) *Out the rag chute*: 3 of boot or key.
 
 **Twist.** Dot traded the book to the Ragman for a train ticket she never used. He sold it to "the Dunne people" from the Cut and told them where Dot sleeps. Dying, Fenn laughs: "That book ain't worth what they paid. Somebody up the Hill wants it back bad."

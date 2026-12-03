@@ -148,11 +148,16 @@ export const theLedgerCage = bossCase(THE_LEDGER_CAGE, "The Ledger Cage", [
   step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")]),
 ]);
 
-/** "Three cases, chosen by flags in this order" (rule 107): Sorkin's Vault, the Roofs, then the Ledger Cage. With cufflink the Ragman opens with Hesitate (boss.ts). */
+/**
+ * "Three cases, chosen by flags in this order" (rule 107): the Roofs, Sorkin's
+ * Vault, then the Ledger Cage. The Roofs comes first because closing Sorkin's
+ * case always reads the tickets, so a run where the runner warned the Ragman
+ * holds both flags. With cufflink the Ragman opens with Hesitate (boss.ts).
+ */
 export const act1BossDef: BossDef = {
   variants: [
-    { when: [{ cond: "flag", flag: SORKIN_TICKETS, set: true }], case: SORKINS_VAULT },
     { when: [{ cond: "flag", flag: RAGMAN_WARNED, set: true }], case: THE_ROOFS },
+    { when: [{ cond: "flag", flag: SORKIN_TICKETS, set: true }], case: SORKINS_VAULT },
   ],
   fallback: THE_LEDGER_CAGE,
 };
