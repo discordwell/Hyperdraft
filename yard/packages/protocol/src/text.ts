@@ -145,10 +145,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene and Stalling still show on their own lines.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
-  lines.push("Hand:");
-  if (v.hand.length === 0) lines.push("  empty");
   // Rules 166-171 (2026-12-03): this turn's bill, shown before you act.
   if (v.bill.reeling) lines.push("Reeling: the first Attack card you play this turn misses: it deals no damage and does the rest of its text (rules 169, 170).");
+  lines.push("Hand:");
+  if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.blurred ? " [Blurred]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits, card));
