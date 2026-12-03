@@ -331,6 +331,42 @@ What the answers change:
   has to be hard for the model to be interesting for the owner. The owner will
   confirm by playing.
 
+### 5.1 Answers at review stop 1 (2026-12-03)
+
+- **Art direction: C, Dark Deco cel. (owner, 2026-12-03)** Clean-line cel
+  figures over backgrounds painted light on black with Art Deco geometry,
+  turning Expressionist in Act 3. The sheet is
+  `art-runs/yard-noir/style/C/style.md`, the prompts are
+  `docs/yard/noir/style/packet-C.md`.
+- **Drinking is play now, pay later. (owner, 2026-12-03)** In the owner's
+  words: "drinking can have multiple costs, accumulating. the idea is that it
+  affects you on the next turn (and you drop one drink/turn) so it's a 'play
+  now pay later' that actually makes sense sometimes when you need to burst
+  down an enemy or defend yourself. Costing you accumulated progress isn't
+  great; maybe it has a % chance of blocking out some cards or of attacks
+  missing that goes up as you get more drunk."
+- The other three stop-1 questions (Study upgrades 2 cards, 25 regular enemies
+  with 9 elites and 3 bosses, the buff-variety reward) got no answer, so they
+  stand as written in the bible.
+
+What the drinking answer changes **(decision)**:
+
+- The old penalty, a lower spend limit the moment Drunk passes 2, is gone. It
+  landed on the same turn and it cost case progress.
+- A drink costs nothing on the turn it is played. The bill is read from Drunk
+  as the next turn starts, before Drunk drops by 1. Ending the encounter on
+  the drinking turn pays nothing.
+- Two costs, both growing with each point of Drunk above 2: each card of the
+  start-of-turn draw may come up **Blurred** (it cannot be played that turn,
+  and it can still be spent), and the player may be **Reeling** (the first
+  Attack card played that turn misses).
+- Both are rolled as the turn starts and shown before the player acts. Nothing
+  is rolled when a card is played, so a hand card's text and the forecast stay
+  true, and a player can plan around the bill: spend the Blurred cards, throw
+  the cheap punch first.
+- No relic may erase the bill for nothing, and none may lock the player out
+  for the rest of an encounter (pilot 1's Hair of the Dog death).
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
