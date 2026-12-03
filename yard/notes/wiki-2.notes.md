@@ -37,3 +37,5 @@ bible 03 section 3, root package.json scripts.
   (its link check ran before the page existed; regression test in build.test.ts), starter deck listed by label instead of count,
   raw flag ids in example narration, Nightbird's opener commas, glossary repeating the term, rule 161 filed under the case track,
   "No example yet" on rules that cannot have one, boss/cold-open starts worded as "following a lead".
+- 04:10 final: rules data regenerated (164, no change since 12b2f190), pnpm typecheck clean, pnpm test 80 files / 2228 tests
+  pass, pnpm wiki:build green (330 pages, 53 examples, 151 covered + 13 marked), manual 10,913 words.
