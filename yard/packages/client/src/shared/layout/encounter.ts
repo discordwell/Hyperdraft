@@ -467,7 +467,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // The player plate under Augie's feet; NEXT TURN lines grow it upward.
   const pp = { x: x(N.playerPlate.x, W.playerPlate.x), w: x(N.playerPlate.w, W.playerPlate.w), h: y(N.playerPlate.h, W.playerPlate.h) };
   const perLine = Math.max(1, Math.floor((pp.w - 16) / (NEXT_TURN_FONT * NEXT_TURN_CHAR)));
-  // One line's growth per line of words; the heading stands in the room the plate's two rows leave, as it always has.
+  // One line's growth per line of words; the NEXT TURN heading fits in the room over the plate's two rows.
   const nextTurnLines = c.nextTurn.reduce((n, l) => n + Math.ceil(l.length / perLine), 0);
   const grow = nextTurnLines * NEXT_TURN_LINE;
   const playerPlate = rect(pp.x, plateY - grow, pp.w, pp.h + grow);

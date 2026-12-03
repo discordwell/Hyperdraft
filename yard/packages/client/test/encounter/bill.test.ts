@@ -90,7 +90,7 @@ describe("the bill on the encounter screen", () => {
     const gin = enc(store).hand.find((h) => h.name === "Bathtub Gin")!;
     store.select(gin.uid);
     const markup = render(store);
-    expect(inner(markup, 'data-drink-preview="true"')).toBe("DRUNK 2 → 4 · NEXT TURN: BILL 2");
+    expect(inner(markup, 'data-drink-preview="true"')).toBe("→ 4 · NEXT BILL 2");
     expect(text(markup)).not.toMatch(/FEWER SPEND|DRUNK STAYS|CLOSED BY THIS DRINK/);
   });
 

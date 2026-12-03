@@ -13,14 +13,14 @@ export function blurWords(b: BillView["blurred"]): string {
   return `${play ?? "CAN'T PLAY"} · ${spend ?? "CAN'T SPEND"}`;
 }
 
-/** Rule 167 as a sentence, for a screen reader and the inspect panel. */
+/** Rule 167 as a sentence, for a screen reader. */
 export function blurSentence(b: BillView["blurred"]): string {
   const play = b.playExtra === null ? "cannot be played" : `can be played for ${b.playExtra} more energy`;
   const spend = b.spend === "no" ? "cannot be spent" : b.spend === "wild" ? "can be spent as 1 wild" : "can be spent";
   return `Blurred this turn: it ${play} and ${spend} (rule 167).`;
 }
 
-/** The short form END TURN's line carries while the next bill is above 0 (SPEC §6.5): "NEXT TURN: BILL 2". */
+/** A drink's preview of the next turn's bill, short enough for the glasses' row (SPEC §6.4): "NEXT BILL 2", or null for none. */
 export function nextBillShort(next: BillView["next"]): string | null {
-  return next === null || next.bill === 0 ? null : `NEXT TURN: BILL ${next.bill}`;
+  return next === null || next.bill === 0 ? null : `NEXT BILL ${next.bill}`;
 }

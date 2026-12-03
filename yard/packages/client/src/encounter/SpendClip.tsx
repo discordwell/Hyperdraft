@@ -176,7 +176,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
   // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's bill from the sampled result.
-  const drinkLine = after === null || after.drunk === pv.drunk ? null : `DRUNK ${pv.drunk} → ${after.drunk}${after.nextBill === "unknown" ? "" : ` · ${nextBillShort(after.nextBill) ?? "NEXT TURN: NO BILL"}`}`;
+  // It stands on the glasses' row, which the clip always has room for.
+  const drinkLine = after === null || after.drunk === pv.drunk ? null : `→ ${after.drunk}${after.nextBill === "unknown" ? "" : ` · ${nextBillShort(after.nextBill) ?? "NO BILL"}`}`;
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
   const pennant = skin.parts.endTurn === "pennant";
@@ -231,11 +232,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         );
       })}
       <div style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden", zIndex: 2 }}>
-        {drinkLine !== null && (
-          <div className="enc-line" data-preview="true" data-drink-preview="true">
-            {drinkLine}
-          </div>
-        )}
         {gained > 0 && (
           <div className="enc-line" data-preview="true">
             +{gained} SPEND{gained === 1 ? "" : "S"}
@@ -253,7 +249,14 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         )}
         {enc.nextPlayHasBoth && <div className="enc-line">NEXT CARD PLAYED HAS BOTH</div>}
         <div className="enc-line" style={{ justifyContent: "space-between" }}>
-          <Glasses n={pv.drunk} cap={enc.bill.cap} free={enc.bill.free} after={after?.drunk ?? null} />
+          <span className="enc-line" style={{ gap: 6 }}>
+            <Glasses n={pv.drunk} cap={enc.bill.cap} free={enc.bill.free} after={after?.drunk ?? null} />
+            {drinkLine !== null && (
+              <span data-preview="true" data-drink-preview="true" style={{ whiteSpace: "nowrap" }}>
+                {drinkLine}
+              </span>
+            )}
+          </span>
           {(kinds.size >= 3 || (s !== null && s.hunchWilds > 0)) && (
             <span className="enc-line" data-hunch={kinds.size} aria-label={`Hunch: ${kinds.size} kinds shown: ${[...kinds].join(" ")}`}>
               HUNCH
