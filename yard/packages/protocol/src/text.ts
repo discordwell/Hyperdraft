@@ -124,7 +124,8 @@ function step(s: StepView, n: string): string {
 
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined): string[] {
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
-  const you = [`Energy ${v.energy}`, `Block ${v.block}`, `Drunk ${v.drunk} (free to ${v.bill.free}, cap ${v.bill.cap})`, `Spend limit ${v.spendLimit}`];
+  // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
+  const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `Drunk ${v.drunk} (free to ${v.bill.free}, cap ${v.bill.cap})`, `Spend limit ${v.spendLimit}`];
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn} (Heat on turn ${v.heatTurn})`, `You: ${you.join(", ")}`, "Case:"];

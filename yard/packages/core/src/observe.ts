@@ -20,7 +20,7 @@ import type { ActorForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
 import { patternOf } from "./engine/intents.ts";
 import type { IntentActor } from "./rng-keys.ts";
-import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
+import { effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { opsIn } from "./query.ts";
@@ -157,6 +157,12 @@ export type EncounterView = {
   readonly turn: number;
   readonly heatTurn: number;
   readonly energy: number;
+  /**
+   * Rule 13: the energy each of your turns starts with, as the rules stand for you now: the economy's 3 plus the
+   * energyPerTurn statics in force (Gin Mill's 1), never below 0. Under energyCarry (V34e) a turn gains this on top of
+   * what rule 17 kept (`energyCarry`). The screen's "3/3" is `energy` over this.
+   */
+  readonly energyPerTurn: number;
   readonly drunk: number;
   /** The bill (rules 165-172): the free line, Reeling, and the next turn's odds. */
   readonly bill: BillView;
@@ -524,6 +530,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     turn: enc.turn,
     heatTurn: enc.heatTurn,
     energy: enc.player.energy,
+    // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
+    energyPerTurn: Math.max(0, game.content.economy.energy + staticTotal(es, "energyPerTurn")),
     drunk: enc.player.drunk,
     bill: billView(es, fc, hidden),
     drunkStays: null,
