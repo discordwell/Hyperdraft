@@ -7,16 +7,21 @@ For every job in JOBS.json (a catalog jobs file or a slice of one) whose raw ima
 exists, it writes:
   - the matte of each transparent image beside raw/, in matte/ (raw/C/x.png ->
     matte/C/x.png), never over the raw file (PROBE.md recipe 8);
-  - stage.<plate>.png: each plate cut to the band the stage shows (1440 by 424 from
-    a plate 1440 wide; layout/encounter.ts), with the detective at his slot and up
-    to three enemies in the enemy row, feet on the stage's floor line, each
-    character scaled by one constant taken from its idle pose (recipe 7);
+  - stage.<plate>.png: each plate with the detective at his slot and up to three
+    enemies in the enemy row, each character scaled by one constant taken from its
+    idle pose (recipe 7). A plate made for the whole-picture stage (its prompt
+    carries a "Stage layout" line; packet B, the maintainer's ruling 2026-12-03)
+    is shown whole at 1440 wide with heads at 40% of its height and feet at 82%;
+    any other plate is cut to the client's old letterbox band (1440 by 424 from a
+    plate 1440 wide; layout/encounter.ts), feet on its floor line;
   - sprites.png: each matte over light grey and over the background black;
   - cards.png: each card cut to the face's 3:1 window (object-fit cover), at 300
     and at 138 px wide (a card in the hand);
   - relics.png: each matted relic at 64 and 48 px (the relic tile) on the
     interface black, the sheet blown up 3x so a viewer sees the pixels;
-  - review.json: the matte report and a few measures per job.
+  - review.json: the matte report and a few measures per job; for a whole-picture
+    plate, the band's mean luminance (38% to 82% of the height) and the brightest
+    of the zones behind the figures' heads and shoulders (38% to 60%, at each slot).
 It prints one line per job: the measures the recipe gates on.
 """
 import argparse
@@ -34,6 +39,8 @@ FEET_Y = 528 - 184  # the floor line inside the stage band
 AUGIE = {"x": 300, "h": 280}
 ENEMY_X = [733, 1000, 1267]  # three slots across the enemy row, 600 to 1400
 PERSON = {"w": 220, "h": 190}  # the widest slot and the tallest person
+# The whole-picture stage, as fractions of the plate (packet B's stage line; the composed cleared screens).
+WHOLE = {"head": 0.40, "feet": 0.82, "band": (0.38, 0.82), "shoulders": 0.60, "augie_x": 0.17, "enemy_x": (0.62, 0.77, 0.92)}
 PAPER = (6, 7, 10)
 UI_BLACK = (10, 10, 13)
 GREY = (196, 196, 196)
@@ -53,6 +60,30 @@ def shown_band(plate):
     big = plate.convert("RGB").resize((STAGE_W, round(STAGE_W * h / w)), Image.LANCZOS)
     top = (big.height - STAGE_H) // 2
     return big.crop((0, top, STAGE_W, top + STAGE_H))
+
+
+def whole_stage(plate):
+    w, h = plate.size
+    return plate.convert("RGB").resize((STAGE_W, round(STAGE_W * h / w)), Image.LANCZOS)
+
+
+def band_measures(stage):
+    """Mean luminance of the figure band, and the brightest 95th-percentile luminance behind a head (38% to 60%, a slot's width)."""
+    w, h = stage.size
+    L = lum(stage)
+    top, bottom = (round(h * f) for f in WHOLE["band"])
+    band = ImageStat.Stat(L.crop((0, top, w, bottom))).mean[0]
+    zones = []
+    for fx in (WHOLE["augie_x"], *WHOLE["enemy_x"]):
+        box = (round(w * (fx - 0.06)), top, round(w * (fx + 0.06)), round(h * WHOLE["shoulders"]))
+        hist = L.crop(box).histogram()
+        n, acc = sum(hist), 0
+        for v, c in enumerate(hist):
+            acc += c
+            if acc >= 0.95 * n:
+                zones.append(v)
+                break
+    return round(band, 1), max(zones)
 
 
 def figure(sprite):
@@ -107,12 +138,16 @@ def main(argv=None):
             rgb = im.convert("RGB")
             rep["near_black"] = round(near_black_share(rgb), 3)
             if job["kind"] in ("bgCase", "bgDistrict"):
-                rep["near_black_shown"] = round(near_black_share(shown_band(rgb)), 3)
-                plates.append((job["key"], rgb))
+                whole = "Stage layout" in job["prompt"]
+                if whole:
+                    rep["band_lum"], rep["behind_heads_p95"] = band_measures(whole_stage(rgb))
+                else:
+                    rep["near_black_shown"] = round(near_black_share(shown_band(rgb)), 3)
+                plates.append((job["key"], rgb, whole))
             elif job["kind"] == "card":
                 cards.append((job["key"], rgb))
             else:
-                plates.append((job["key"], rgb))
+                plates.append((job["key"], rgb, False))
         report[job["key"]] = rep
         gate = ""
         if "matte" in rep:
@@ -120,6 +155,8 @@ def main(argv=None):
             gate = f"alpha={m['alpha']} mode={rep['mode']} components={m['components']} fringe={m['fringe_px']} margins={rep['margins']} body_lum={rep['body_median_lum']:.0f}"
         else:
             gate = f"near_black={rep['near_black']}" + (f" shown={rep['near_black_shown']}" if "near_black_shown" in rep else "")
+            if "band_lum" in rep:
+                gate += f" band_lum={rep['band_lum']} behind_heads_p95={rep['behind_heads_p95']}"
         print(f"{job['key']:40s} {im.size[0]}x{im.size[1]} {gate}")
 
     # One scale per character, from its idle pose when the batch has it.
@@ -138,24 +175,31 @@ def main(argv=None):
         if key.startswith("char/") and (key.endswith("/idle") or char_of(key) not in scale):
             scale[char_of(key)] = target(key, fig)
 
-    def place(canvas, fig, cx, s):
+    def place(canvas, fig, cx, s, feet=FEET_Y):
         f = fig.resize((max(1, round(fig.width * s)), max(1, round(fig.height * s))), Image.LANCZOS)
-        canvas.alpha_composite(f, (round(cx - f.width / 2), FEET_Y - f.height))
+        canvas.alpha_composite(f, (round(cx - f.width / 2), feet - f.height))
 
     augies = [k for k in sprites if k.startswith("char/augie/")]
     enemies = [k for k in sprites if k.startswith("char/") and not k.startswith("char/augie/")]
     groups = [enemies[i:i + 3] for i in range(0, len(enemies), 3)] or [[]]
-    for key, plate in plates:
+    for key, plate, whole in plates:
         if not key.startswith("bg/"):
             continue
-        band = shown_band(plate).convert("RGBA")
+        band = (whole_stage(plate) if whole else shown_band(plate)).convert("RGBA")
+        # On the whole-picture stage a person stands from 40% to 82% of the height; the scale constants above are for the letterbox band's 280 px detective.
+        k_whole = (WHOLE["feet"] - WHOLE["head"]) * band.height / AUGIE["h"] if whole else 1
+        feet = round(WHOLE["feet"] * band.height) if whole else FEET_Y
+        a_x = round(WHOLE["augie_x"] * band.width) if whole else AUGIE["x"]
+        e_xs = [round(f * band.width) for f in WHOLE["enemy_x"]] if whole else ENEMY_X
         for n, group in enumerate(groups):
             st = band.copy()
             if augies:
                 a_key = augies[n % len(augies)]
-                place(st, sprites[a_key], AUGIE["x"], scale["augie"])
-            for x, k in zip(ENEMY_X, group):
-                place(st, sprites[k], x, scale[char_of(k)])
+                place(st, sprites[a_key], a_x, scale["augie"] * k_whole, feet)
+            for x, k in zip(e_xs, group):
+                # An enemy person stands as tall as the detective on the whole-picture stage.
+                s = scale[char_of(k)] * k_whole * (AUGIE["h"] / PERSON["h"] if whole else 1)
+                place(st, sprites[k], x, s, feet)
             label(st, f"{key}  |  {', '.join(([augies[n % len(augies)]] if augies else []) + group)}")
             st.convert("RGB").save(out_dir / f"stage.{key.replace('/', '.')}.{n}.png")
 

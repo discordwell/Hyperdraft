@@ -35,3 +35,10 @@ art-runs/yard-noir/** (not style/**, nothing of style C), this notes file.
   said "high in the left wall"); scene places that named people ("teaches young men", "a young woman's
   room"); loft coats "like a forest of empty people" -> empty coats with no heads, hands or faces.
 - Tests: tools/art 24/24; pnpm typecheck passes.
+- 14:42:36Z sheets batch 1 started: codex_image.py batch catalog/B/sheets.json -j 3 (16 jobs), log catalog/B/sheets1.log
+- review.py: a plate whose prompt carries "Stage layout" is composed whole at 1440 wide, heads 40%, feet
+  82% (detective x 0.17, enemies 0.62/0.77/0.92), and reports band_lum (rows 38-82%) and
+  behind_heads_p95 (rows 38-60% at each slot). Tried on copies of the probe's alley and office: figures
+  stand as in the owner's composed screens (office band_lum 33, behind_heads_p95 77).
+- sheet big_sal: APPROVED attempt 1 (huge, jowled; camel coat draped as a cape, sleeves empty; chocolate
+  three-piece, red tie, gold watch chain, rings; cream fedora; three views one scale, faces left).
