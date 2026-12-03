@@ -118,6 +118,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   log.open("encounterStart", def.name);
   log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
   def.enemies.forEach((slot, i) => {
+    if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     newEnemy(es, slot.enemy, { cast: castName(sim, key, i, slot.cast), ownStep: slot.ownStep });
   });
   formDrawPile(es);

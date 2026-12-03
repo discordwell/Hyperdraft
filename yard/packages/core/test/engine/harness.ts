@@ -241,7 +241,7 @@ const testOps: Partial<Record<OpKind, { execute: (op: never, ctx: EffectCtx, es:
   },
   attack: {
     execute(op: Op & { op: "attack" }, ctx, es) {
-      for (let i = 0; i < op.times; i++) dealHit(es, ctx.source, actor(ctx), { unit: "player" }, op.amount, isAttack(ctx.source, "attack"));
+      for (let i = 0; i < op.times; i++) dealHit(es, ctx.source, actor(ctx), { unit: "player" }, op.amount as number, isAttack(ctx.source, "attack"));
     },
   },
   block: {

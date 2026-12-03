@@ -118,7 +118,8 @@ export type GainGritOp = { readonly op: "gainGrit"; readonly n: Amount };
 export type SetDrunkOp = { readonly op: "setDrunk"; readonly n: number };
 
 /** Enemy and Scene operations (section 8, 11 ops; `damage` and `applyStatus` are shared above). */
-export type AttackOp = { readonly op: "attack"; readonly amount: number; readonly times: number };
+/** Each hit's number may scale with a count (the Ragman's Foreclose: 4 for each Debtor). */
+export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number };
 export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "leftOfSelf"> };
 /** Rules 54-55. `upTo` caps how many of this enemy can be on the board. */
 export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null };

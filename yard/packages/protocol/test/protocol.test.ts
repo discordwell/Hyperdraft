@@ -64,7 +64,7 @@ describe("action names", () => {
       run: base.run,
       screen: {
         view: "fence",
-        cards: [{ card: { ...base.run.deck[3]!, uid: uid(0) }, price: 50, sold: false }],
+        cards: [{ card: (({ uid: _uid, ...face }) => face)(base.run.deck[3]!), price: 50, sold: false }],
         relics: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text.", price: 150, sold: false }],
         removalPrice: 75,
         removalUsed: false,

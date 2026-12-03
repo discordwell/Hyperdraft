@@ -23,7 +23,7 @@ import type { ApplyStatusOp, Condition, Effect, Op, OpKind, Passives, Trigger, S
 import type { TextCtx } from "../rules.ts";
 import { statusGroupText } from "../ops/applyStatus.ts";
 import { shownAttack } from "../ops/attack.ts";
-import { andList, capitalize, plural, quantity, sentence, statusName, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, plural, quantity, sentence, shownAmount, statusName, voiceOf, withVoice } from "./grammar.ts";
 
 /** The text of a card face, as the bible's tables print it ("Scry 3. Draw 1 card."). */
 export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean): string {
@@ -224,9 +224,10 @@ export function actionText(tc: TextCtx, action: ActionDef): string {
   const effect = action.effect;
   const first = effect[0];
   if (first === undefined) return action.name;
-  if (effect.length === 1 && first.op === "attack") {
+  const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
+  if (first.op === "attack" && fixed !== null) {
     const hits = first.times === 1 ? "" : `x${first.times}`;
-    return `${action.name} ${shownAttack(vtc, first.amount)}${hits}`;
+    return `${action.name} ${shownAttack(vtc, fixed)}${hits}`;
   }
   if (effect.every((op) => op.op === "summon")) return clauses(vtc, effect);
   return `${action.name}: ${clauses(vtc, effect)}`;

@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, CardFace, CaseStepDef, DamageOp, DefeatGoal, EnemyId, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal } from "@yard/core";
+import type { ActionDef, Amount, CardFace, CaseStepDef, DamageOp, DefeatGoal, DefeatTarget, EnemyId, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
@@ -32,7 +32,7 @@ export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
 // Enemy and Scene operations (section 8).
-export const attack = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
+export const attack = (amount: Amount, times = 1): Op => ({ op: "attack", amount, times });
 export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, target: self });
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });
@@ -45,7 +45,7 @@ export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal
   return { goal: "symbols", accepts, count };
 }
 
-export function defeat(enemy: EnemyId | "all"): DefeatGoal {
+export function defeat(enemy: DefeatTarget): DefeatGoal {
   return { goal: "defeat", enemy };
 }
 

@@ -78,19 +78,17 @@ export const ashworthStudy: CaseDef = {
   followUps: [],
 };
 
-/**
- * The docks route of A1-2. "Defeat Haller" is a Defeat step on the Goon type,
- * which rule 35 and DESIGN.md choice 6 make true only when no Goon is left:
- * a Defeat goal cannot name one slot, so all three Goons must fall.
- */
+/** The docks route of A1-2. "Defeat Haller" names the one Goon shown as Fritz Haller (rules 35, 146). */
+const HALLER = "Fritz Haller";
+
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
-  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: "Fritz Haller" }, ownStep: null }, slot(GOON), slot(GOON)],
+  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }, slot(GOON), slot(GOON)],
   scene: { name: "The Anchor", pattern: null },
   heatTurn: 5,
   steps: [
     step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
-    step("defeat_haller", "Defeat Haller", [defeat(GOON)]),
+    step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
     step("who_wants_the_letter", "Who wants the letter", [symbols(2, "lips", "boot")]),
   ],
   optional: null, rival: null,

@@ -111,6 +111,7 @@ function flagReads(): { flag: FlagId; where: string }[] {
   for (const e of enemies) swaps(`enemy ${e.id}`, e.pattern);
   for (const c of cases) {
     swaps(`case ${c.id} scene`, c.scene.pattern);
+    for (const s of c.enemies) if (s.ifFlag !== undefined) out.push({ flag: s.ifFlag, where: `case ${c.id} enemies` });
     const steps: StepDef[] = [...c.steps, ...rewritesIn(c).map((r) => r.op.to)];
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
@@ -132,7 +133,8 @@ function goalsText(goals: StepGoals): string {
   const one = (g: Goal): string => {
     if (g.goal === "symbols") return `${g.count} of ${g.accepts.join(" or ")}`;
     if (g.goal === "survive") return `Survive ${g.turns} enemy turns`;
-    return g.enemy === "all" ? "Defeat all enemies" : `Defeat ${enemyOf(g.enemy).name.replace(/^The /, "the ")}`;
+    if (g.enemy === "all") return "Defeat all enemies";
+    return `Defeat ${typeof g.enemy === "object" ? g.enemy.cast : enemyOf(g.enemy).name.replace(/^The /, "the ")}`;
   };
   return goals.map(one).join(", or ");
 }
@@ -208,7 +210,7 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
     // Each hit as it lands (rule 65): the enemy's Grit added, times 1.5 while you are Exposed, rounded down.
     let incoming = 0;
     for (const { u, a } of shown) {
-      for (const op of a.effect) if (op.op === "attack") incoming += op.times * mulBps(op.amount + u.grit, exposed > 0 ? 15000 : 10000);
+      for (const op of a.effect) if (op.op === "attack") incoming += op.times * mulBps((op.amount as number) + u.grit, exposed > 0 ? 15000 : 10000);
     }
     for (const op of sceneAction?.effect ?? []) {
       if (op.op === "damage" && op.target.sel === "player") {
@@ -246,6 +248,21 @@ function actionOf(enemy: string, name: string): ActionDef {
 // ---------------------------------------------------------------------------
 
 describe("noir content integrity", () => {
+  it("rules 35, 146: a Defeat step that names a cast names exactly one fixed cast among its case's enemies", () => {
+    const bad: string[] = [];
+    for (const c of cases) {
+      const fixed = c.enemies.flatMap((s) => (s.cast?.cast === "fixed" ? [s.cast.name] : []));
+      for (const s of c.steps) {
+        for (const g of s.goals) {
+          if (g.goal !== "defeat" || typeof g.enemy !== "object") continue;
+          const name = g.enemy.cast;
+          if (fixed.filter((n) => n === name).length !== 1) bad.push(`${c.id}/${s.key}: ${name}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("every id it references exists", () => {
     const missing: string[] = [];
     const need = (table: object, id: string, where: string) => {
@@ -419,6 +436,7 @@ describe("authoring lints (part 1 section 5)", () => {
       return [
         ...swaps.flatMap((s) => (s.when.swap === "flag" ? [s.when.flag] : [])),
         ...c.steps.flatMap((s) => s.startProgress.map((sp) => sp.flag)),
+        ...c.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [s.ifFlag])),
       ];
     };
     const bad: string[] = [];
@@ -686,21 +704,19 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     });
   });
 
-  it("rule 146: the docks route has 3 Goons, the first shown as Fritz Haller, and closing it sets letter_found", () => {
+  it("rule 146: the docks route has 3 Goons, the first shown as Fritz Haller and named by its Defeat step (rule 35), and closing it sets letter_found", () => {
     const c = caseOf("closing_time_at_the_anchor");
     expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }], ["goon", null], ["goon", null]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Goon", "Who wants the letter: 2 of lips or boot"]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Fritz Haller", "Who wants the letter: 2 of lips or boot"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 
-  it("rule 139: the midpoint gains a Goon from turn 1 when fire_unanswered is set, and shows that flag (rule 105)", () => {
+  it("the midpoint starts with a Goon when fire_unanswered is set, and shows that flag (rule 105)", () => {
     const mid = content.acts[0].midpoint;
     expect(lead(mid).reads).toEqual(["fire_unanswered"]);
     const target = lead(mid).target;
-    const p = caseOf(target.kind === "case" ? target.case : "").scene.pattern!;
-    const swap = p.swaps.find((s) => s.when.swap === "flag" && s.when.flag === "fire_unanswered");
-    expect(swap?.from).toBe(p.opener[0]);
-    expect(p.actions.find((a) => a.id === swap?.to)?.effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: null }]);
+    const c = caseOf(target.kind === "case" ? target.case : "");
+    expect(c.enemies.filter((s) => s.ifFlag === "fire_unanswered").map((s) => s.enemy)).toEqual(["goon"]);
   });
 
   it("rule 139: with cufflink, the boss's first intent becomes Hesitate", () => {

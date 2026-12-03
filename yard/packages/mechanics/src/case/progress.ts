@@ -2,8 +2,7 @@
 // Unit: case track (U3).
 
 import type { CaseDef, Game, Goal, RunState, StepDef, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { enemyByUid } from "@yard/core";
-import { symbolGoalOf } from "./place.ts";
+import { enemyByUid, stepSize } from "@yard/core";
 import { settle } from "./steps.ts";
 
 /** Rule 141 start progress per set flag (capped at the step's size), the optional step, the rival meter. */
@@ -13,7 +12,7 @@ export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress
     let start = 0;
     for (const sp of s.startProgress) if (run.flags.includes(sp.flag)) start += sp.amount;
     const survive = surviveTurns(stepDef);
-    const size = symbolSize(stepDef);
+    const size = stepSize(stepDef);
     // Rule 141: progress means symbols on a symbol step, or enemy turns on a Survive step.
     const placed = size === null ? 0 : Math.min(start, size);
     const survived = size === null && survive !== null ? Math.min(start, survive) : 0;
@@ -31,22 +30,19 @@ export function currentStep(progress: CaseProgress): StepState | null {
   return progress.steps.find((s) => !s.filled) ?? null;
 }
 
-/** The symbol goal's count, or null if the step has none. */
-export function symbolSize(def: StepDef): number | null {
-  return symbolGoalOf(def)?.count ?? null;
-}
-
 /** The Survive goal's turns, or null if the step has none. */
 export function surviveTurns(def: StepDef): number | null {
   for (const goal of def.goals) if (goal.goal === "survive") return goal.turns;
   return null;
 }
 
-/** Whether a Defeat goal is true now (rule 35): no enemy of that type, or none at all, on the board. */
+/** Whether a Defeat goal is true now (rule 35): no enemy it names (by type or cast name), or none at all, on the board. */
 export function defeatDone(es: EncSim, goal: Goal): boolean {
   if (goal.goal !== "defeat") return false;
-  if (goal.enemy === "all") return es.enc.enemies.length === 0;
-  return !es.enc.enemies.some((e) => e.enemy === goal.enemy);
+  const target = goal.enemy;
+  if (target === "all") return es.enc.enemies.length === 0;
+  if (typeof target === "object") return !es.enc.enemies.some((e) => e.cast === target.cast);
+  return !es.enc.enemies.some((e) => e.enemy === target);
 }
 
 /** Rule 37: a step is complete when any of its ways is (symbols placed, Defeat true, or turns survived). */
@@ -80,7 +76,7 @@ export function rewriteStep(es: EncSim, ref: StepRef, to: StepDef, actor: EnemyU
   // Rule 45: a Rewrite aimed at a filled step does nothing.
   if (s === undefined || s.filled) return;
   s.def = to;
-  s.placed = Math.min(s.placed, symbolSize(to) ?? 0);
+  s.placed = Math.min(s.placed, stepSize(to) ?? 0);
   es.log.emit({ e: "rewritten", step: s.key, to, placed: s.placed });
   // A rewritten current step that is already complete fills now (rules 35, 40).
   settle(es);

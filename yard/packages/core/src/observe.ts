@@ -23,8 +23,8 @@ import { cardText, relicText, actionText } from "./text/render.ts";
 import { leadInfo } from "./run/leads.ts";
 import { stepSize } from "./view.ts";
 
-export type CardView = {
-  readonly uid: CardUid;
+/** A card as printed: what an offer shows. */
+export type CardFaceView = {
   readonly card: CardId;
   readonly name: string;
   readonly type: CardType;
@@ -36,6 +36,9 @@ export type CardView = {
   /** Rendered with combat numbers when in an encounter. */
   readonly text: string;
 };
+
+/** A card the player owns. */
+export type CardView = CardFaceView & { readonly uid: CardUid };
 
 export type HandCardView = CardView & { readonly paired: boolean; readonly playable: boolean };
 
@@ -123,13 +126,13 @@ export type BoardView = {
 export type RewardView = {
   readonly view: "reward";
   readonly choice:
-    | { readonly choice: "card"; readonly options: readonly (CardView & { readonly offer: true })[] }
+    | { readonly choice: "card"; readonly options: readonly CardFaceView[] }
     | { readonly choice: "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
 
 export type FenceView = {
   readonly view: "fence";
-  readonly cards: readonly { readonly card: CardView; readonly price: number; readonly sold: boolean }[];
+  readonly cards: readonly { readonly card: CardFaceView; readonly price: number; readonly sold: boolean }[];
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean }[];
   readonly removalPrice: number;
   readonly removalUsed: boolean;
@@ -177,8 +180,12 @@ function faceCost(def: CardDef, upgraded: boolean): number | null {
   return (upgraded ? def.upgraded : def.base).cost;
 }
 
+function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardFaceView {
+  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text: cardText(tc, def, upgraded) };
+}
+
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {
-  return { uid, card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text: cardText(tc, def, upgraded) };
+  return { uid, ...faceViewOf(tc, def, upgraded, symbols) };
 }
 
 /** A deck card outside an encounter (the run's deck list). */
@@ -188,14 +195,11 @@ function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySe
   return cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.upgraded, symbols);
 }
 
-/**
- * An offered card (reward or Fence). It has no uid yet; CardView requires one,
- * so it carries the placeholder 0 (reported to the integrator).
- */
-function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>): CardView {
+/** An offered card (reward or Fence): no uid until it is taken. */
+function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>): CardFaceView {
   const def = cardDef(game.content, offer.card);
   const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
-  return cardViewOf({ game, combat: null }, 0 as CardUid, def, offer.upgraded, symbols);
+  return faceViewOf({ game, combat: null }, def, offer.upgraded, symbols);
 }
 
 /** A card in an encounter: combat numbers, and symbols after the statics in force (Habits included). */
@@ -218,7 +222,7 @@ function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Status
     if (op.op === "if") {
       intentNumbers(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx, actor, out);
     } else if (op.op === "attack") {
-      const perHit = computeHit(op.amount, actor, you, isAttack(ctx.source, "attack"));
+      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "attack"));
       if (out.attack === null) out.attack = { perHit, hits: op.times };
       out.toPlayer += perHit * op.times;
     } else if (op.op === "damage" && op.target.sel === "player") {
@@ -348,7 +352,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
     case "reward": {
       const choice = screen.queue[0];
       if (choice === undefined || choice.choice === "card") {
-        const options = choice === undefined ? [] : choice.options.map((o) => ({ ...offerView(game, o, wilds), offer: true as const }));
+        const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         return { view: "reward", choice: { choice: "card", options } };
       }
       return { view: "reward", choice: { choice: "bossRelic", options: choice.options.map((r) => relicView(game, r)) } };

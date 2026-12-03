@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, Statuses, StepView } from "@yard/core";
+import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, Statuses, StepView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import { actionNames } from "./names.ts";
 
@@ -20,16 +20,16 @@ function sentence(s: string): string {
   return s.endsWith(".") ? s : `${s}.`;
 }
 
-/** "Jab #1 (1) [boot]"; an offered card has no uid yet, so `owned` false leaves it out. */
-function cardHead(c: CardView, owned: boolean): string {
-  const name = `${c.name}${c.upgraded ? "+" : ""}${owned ? ` #${c.uid}` : ""}`;
+/** "Jab #1 (1) [boot]"; an offered card has no uid yet. */
+function cardHead(c: CardFaceView | CardView): string {
+  const name = `${c.name}${c.upgraded ? "+" : ""}${"uid" in c ? ` #${c.uid}` : ""}`;
   const cost = c.cost === null ? "" : ` (${c.cost})`;
   const symbols = c.symbols.length === 0 ? "" : ` [${c.symbols.join(", ")}]`;
   return `${name}${cost}${symbols}`;
 }
 
 function card(c: CardView): string {
-  return `${cardHead(c, true)}: ${c.text}`;
+  return `${cardHead(c)}: ${c.text}`;
 }
 
 function cardList(label: string, cards: readonly CardView[]): string[] {
@@ -90,14 +90,14 @@ function board(v: BoardView): string[] {
 }
 
 function reward(v: RewardView): string[] {
-  if (v.choice.choice === "card") return ["Choose a card:", ...v.choice.options.map((c) => `  ${cardHead(c, false)}: ${c.text}`)];
+  if (v.choice.choice === "card") return ["Choose a card:", ...v.choice.options.map((c) => `  ${cardHead(c)}: ${c.text}`)];
   return ["Choose a relic:", ...v.choice.options.map((r) => `  ${r.name}: ${r.text}`)];
 }
 
 function fence(v: FenceView): string[] {
   return [
     "The Fence:",
-    ...v.cards.map((c) => `  ${cardHead(c.card, false)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
+    ...v.cards.map((c) => `  ${cardHead(c.card)}, ${c.sold ? "sold" : `${c.price} gold`}: ${c.card.text}`),
     ...v.relics.map((r) => `  ${r.name}, ${r.sold ? "sold" : `${r.price} gold`}: ${r.text}`),
     `  Remove a card: ${v.removalUsed ? "done this visit" : `${v.removalPrice} gold`}`,
   ];

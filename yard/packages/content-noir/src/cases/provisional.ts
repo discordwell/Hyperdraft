@@ -35,22 +35,15 @@ export const fultonStreet: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-const firstQuiet = action("first_quiet", "Quiet", []);
 const quiet = action("quiet", "Quiet", []);
 
-/**
- * The midpoint. Story: "fire_unanswered adds a Goon to the Act 1 midpoint". No
- * enemy slot can depend on a flag, so the Scene's turn-1 action is swapped for
- * a Goon's arrival when the flag is set (rule 139).
- */
+/** The midpoint. Story: "fire_unanswered adds a Goon to the Act 1 midpoint", so a Goon starts on the board when the flag is set. */
 export const jungle: CaseDef = {
   id: JUNGLE, name: "The Jungle Under the Viaduct", act: 1, tier: "normal", street: false,
-  enemies: [slot(JUNGLE_BUZZARD), slot(JUNGLE_BUZZARD)],
+  enemies: [slot(JUNGLE_BUZZARD), slot(JUNGLE_BUZZARD), { ...slot(GOON), ifFlag: FIRE_UNANSWERED }],
   scene: {
     name: "The Jungle",
-    pattern: cycle([firstQuiet, quiet, action("yard_bulls", "The yard bulls come through", [summon(YARD_BULL, 2)])], [quiet], [
-      { when: { swap: "flag", flag: FIRE_UNANSWERED }, from: firstQuiet, to: action("a_goon_arrives", "A Goon arrives", [summon(GOON, 1)]) },
-    ]),
+    pattern: cycle([quiet, quiet, action("yard_bulls", "The yard bulls come through", [summon(YARD_BULL, 2)])], [quiet]),
   },
   heatTurn: 5,
   steps: [

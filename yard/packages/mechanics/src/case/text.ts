@@ -9,7 +9,8 @@ export function describeGoal(game: Game, goal: Goal): string {
     case "symbols":
       return `${goal.count} of ${orList(SYMBOLS.filter((s) => goal.accepts.includes(s)))}`;
     case "defeat":
-      return goal.enemy === "all" ? "Defeat all enemies" : `Defeat ${enemyDef(game.content, goal.enemy).name}`;
+      if (goal.enemy === "all") return "Defeat all enemies";
+      return `Defeat ${typeof goal.enemy === "object" ? goal.enemy.cast : enemyDef(game.content, goal.enemy).name}`;
     case "survive":
       return `Survive ${plural(goal.turns, "enemy turn", "enemy turns")}`;
   }

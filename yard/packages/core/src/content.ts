@@ -139,8 +139,12 @@ export type SceneDef = {
 // Cases (rules 30-45, 60-62, 138-142)
 
 export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
-/** Rule 35: `all` or every enemy of one type. */
-export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: EnemyId | "all" };
+/**
+ * Rule 35: every enemy (`all`), every enemy of one type, or the one enemy shown
+ * under a fixed cast name (rule 146), as "Defeat Haller" names one Goon of three.
+ */
+export type DefeatTarget = EnemyId | "all" | { readonly cast: string };
+export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
 /** Rule 36. */
 export type SurviveGoal = { readonly goal: "survive"; readonly turns: number };
 export type Goal = SymbolsGoal | DefeatGoal | SurviveGoal;
@@ -194,6 +198,8 @@ export type EnemySlot = {
   readonly cast: CastRef | null;
   /** Rule 142: the step "its case's step" means for this enemy. */
   readonly ownStep: StepKey | null;
+  /** The enemy is there only if this flag is set when the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
+  readonly ifFlag?: FlagId;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";

@@ -107,9 +107,13 @@ export const provisionalEnemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // Foreclose ("4, once for each Debtor") is left out: AttackOp.amount is a constant, not an Amount.
+    // Story section 10: Foreclose is "4, once for each Debtor", one attack whose amount counts Debtors.
     id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 110,
-    pattern: cycle([openTheLedger], [callInADebt, action("hooked_pole", "Hooked Pole", [attack(12)])], [
+    pattern: cycle([openTheLedger], [
+      callInADebt,
+      action("hooked_pole", "Hooked Pole", [attack(12)]),
+      action("foreclose", "Foreclose", [attack({ base: 0, per: 4, of: { count: "enemiesNamed", enemy: DEBTOR } })]),
+    ], [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: action("count_it_twice", "Count It Twice", [gainBlock(12), apply("grit", 1, self)]) },
       { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: action("hesitate", "Hesitate", []) },
     ]),

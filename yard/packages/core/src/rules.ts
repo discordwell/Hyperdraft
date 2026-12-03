@@ -48,6 +48,12 @@ export type EncSim = Sim & {
 export type TextCtx = {
   readonly game: Game;
   readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx } | null;
+  /**
+   * Who the text speaks about: card, relic and Habit text speaks to the player
+   * ("deal 6 damage"), intent text describes the actor ("gains 10 Block").
+   * Unset: an enemy or Scene source in combat means "it", anything else "you".
+   */
+  readonly voice?: "you" | "it";
 };
 
 export type OpModule<K extends OpKind> = {

@@ -55,20 +55,17 @@ export function article(noun: string): string {
 // ---------------------------------------------------------------------------
 // Voice. Card, relic and Habit text speaks to the player ("deal 6 damage",
 // "gain 5 Block"); intent text describes the actor ("gains 10 Block",
-// "2 damage to you"). TextCtx has no field for it, so the renderer carries it
-// as an extra field on the context object (reported to the integrator). During
-// combat the effect's source decides when no voice was set.
+// "2 damage to you"). During combat the effect's source decides when no voice
+// was set.
 
-export type Voice = "you" | "it";
-type VoicedTextCtx = TextCtx & { readonly voice?: Voice };
+export type Voice = NonNullable<TextCtx["voice"]>;
 
 export function withVoice(tc: TextCtx, voice: Voice): TextCtx {
-  const out: VoicedTextCtx = { ...tc, voice };
-  return out;
+  return { ...tc, voice };
 }
 
 export function voiceOf(tc: TextCtx): Voice {
-  const set = (tc as VoicedTextCtx).voice;
+  const set = tc.voice;
   if (set !== undefined) return set;
   const src = tc.combat?.ctx.source.src;
   return src === "enemy" || src === "scene" ? "it" : "you";
