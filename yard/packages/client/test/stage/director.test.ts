@@ -22,7 +22,6 @@ function scene(uids: readonly number[]): StageScene {
     picture: { x: 0, y: 0, w: 1440, h: 810 },
     unit: 810,
     bandTop: 654,
-    ceiling: 220,
     augie: { feet: { x: 300, y: 344 }, height: 280 },
     enemies: uids.map((uid, i) => ({ uid, id: "goon", role: "minion", feet: { x: 600 + w * (i + 0.5), y: 344 }, height: 190, slotWidth: w })),
     reducedMotion: false,

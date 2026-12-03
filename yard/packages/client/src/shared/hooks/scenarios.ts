@@ -111,4 +111,23 @@ const viaductFilled: RunExample = {
   script: [endTurn("TalkA", "TalkB")],
 };
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled];
+/**
+ * Twelve Dollars and a Watch after enemy turn 1: the Peacoat has come down beside the two Pickpockets, so the stage
+ * stands him at his story size (1.5 of the detective's height; the maintainer asked for at least 1.3 at 1440 by 900
+ * and 1280 by 720), his head in the intent lane and his bubble beside it.
+ */
+const peacoat: RunExample = {
+  kind: "run",
+  id: "client-peacoat",
+  title: "The Peacoat comes down laughing",
+  teaches: [],
+  setup: inCase("twelve_dollars_and_a_watch", {
+    deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Jab", "jab")],
+    shuffles: [["Skin", "Cheap", "Friend", "Duck", "Jab"]],
+    enemies: { PickA: 1, PickB: 2, Peacoat: 3 },
+  }),
+  // Turn 1 marks the first Pickpocket, so a bubble counts "by then"; the end of turn brings the Peacoat down.
+  script: [play("Skin", "PickA"), play("Cheap", "PickA"), endTurn()],
+};
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, peacoat];

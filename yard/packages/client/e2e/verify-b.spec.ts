@@ -127,6 +127,71 @@ for (const size of SIZES) {
   });
 }
 
+// Defect 6: Big Sal (1.2 of the detective in the story) and the Peacoat (1.5) stood about his height, because no head
+// could rise into the intent lane. The maintainer's ruling (2026-12-03): a big enemy's head may rise into the lane, and
+// its bubble then stands beside its head or wherever else it covers no face and no other bubble. At least 1.15 and 1.3
+// at 1440 by 900 and 1280 by 720; as near as the room allows at 1024 by 768. Each figure's face is its idle's head as
+// the stage measured it (the probe's `head`, the alpha of its top 15%).
+type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+const BIG_FIGHTS = [
+  // Big Sal first, as the case deals him, his Goons' intents three lines long ("Grab: ... / by then: your Exposed 1").
+  { name: "Big Sal and his Goons, with three-line intents", spec: { example: "client-marked-goon", at: "end" }, big: "big_sal" },
+  // An arrangement the content never deals (arrivals stand at the right), set by the fixture's `order`.
+  { name: "Big Sal between two Goons", spec: { example: "client-marked-goon", at: "end", order: [2, 1, 3] }, big: "big_sal" },
+  { name: "the Peacoat's fight", spec: { example: "client-peacoat", at: "end" }, big: "peacoat" },
+] as const;
+const AT_LEAST: Readonly<Record<string, Readonly<Record<number, number>>>> = {
+  big_sal: { 1440: 1.15, 1280: 1.15, 1024: 1.15 },
+  peacoat: { 1440: 1.3, 1280: 1.3, 1024: 1.45 },
+};
+
+/** The figures' faces in page pixels, and how tall each stands against Augie. */
+async function faces(page: Page): Promise<{ readonly id: string; readonly face: Box; readonly height: number }[]> {
+  await figures(page);
+  return page.evaluate(() => {
+    type Head = { x: number; y: number; w: number; h: number } | null;
+    const p = (window as unknown as { __yardStage: { probe(): { figures: { id: string; y: number; top: number; head: Head }[] } } }).__yardStage.probe();
+    const app = document.querySelector("[data-region=app]") as HTMLElement;
+    const r = app.getBoundingClientRect();
+    const k = r.width / app.offsetWidth;
+    return p.figures.map((f) => {
+      const h = f.head!;
+      return { id: f.id, face: { left: r.left + h.x * k, top: r.top + h.y * k, right: r.left + (h.x + h.w) * k, bottom: r.top + (h.y + h.h) * k }, height: f.y - f.top };
+    });
+  });
+}
+
+const meets = (a: Box, b: Box): boolean => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+
+for (const size of SIZES)
+  for (const fight of BIG_FIGHTS) {
+    test(`${fight.name}: the big enemy looms and no bubble covers a face or another bubble, at ${size.width} by ${size.height}`, async ({ page }) => {
+      const errors = await open(page, size, fight.spec);
+      const figs = await faces(page);
+      const augie = figs.find((f) => f.id === "augie")!;
+      const big = figs.find((f) => f.id === fight.big)!;
+      const ratio = big.height / augie.height;
+      test.info().annotations.push({ type: "reached", description: `${fight.big} ${ratio.toFixed(3)} of Augie at ${size.width} by ${size.height}` });
+      expect(ratio, `${fight.big} against Augie`).toBeGreaterThanOrEqual(AT_LEAST[fight.big]![size.width]!);
+      const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as Box));
+      expect(bubbles.length, "a bubble for every enemy").toBe(figs.length - 1);
+      for (const [i, b] of bubbles.entries()) {
+        for (const f of figs) expect(meets(b, f.face), `bubble ${i + 1} over ${f.id}'s face`).toBe(false);
+        for (const [j, o] of bubbles.entries()) if (j > i) expect(meets(b, o), `bubbles ${i + 1} and ${j + 1}`).toBe(false);
+      }
+      // The big enemy's bubble stands beside its head, its tail toward the face; every intent says all it says.
+      const tails = await page.locator("[data-bubble-tail]").evaluateAll((els) => els.map((t) => (t as HTMLElement).dataset["tail"]));
+      expect(tails.filter((t) => t !== "down")).toHaveLength(1);
+      if (fight.big === "big_sal") {
+        // The longest intent fills the lane: three lines, its "by then" note the third.
+        const lines = await page.locator("[data-intent-text]").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))));
+        expect(lines, "a three-line intent").toBeGreaterThan(2.5);
+      }
+      expect(await clipped(page, "[data-intent-text]"), "an intent's words, its note included").toEqual([]);
+      expect(errors).toEqual([]);
+    });
+  }
+
 // Right-clicking an enemy opened the panel over Augie's head and shoulders.
 for (const size of [SIZES[0]!, SIZES[2]!]) {
   test(`the inspect panel stands clear of Augie and the enemy it reads, at ${size.width} by ${size.height}`, async ({ page }) => {

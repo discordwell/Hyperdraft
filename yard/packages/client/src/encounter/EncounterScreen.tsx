@@ -43,7 +43,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const [reduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
   const away = useMemo(() => new Set(spendingKey === "" ? [] : spendingKey.split(",").map(Number)), [spendingKey]);
-  const m = encounterModel(snap, props.frame, away);
+  const m = encounterModel(snap, props.frame, store.game.content, away);
   const session = store.currentSession();
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.playPoint);
@@ -67,7 +67,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf(m.layout, m.pv, m.enc, m.act, store.game.content, reducedMotion)),
+    () => (m === null ? null : sceneOf(m.layout, m.pv, m.enc, m.act, store.game.content, reducedMotion, m.kindOf)),
     [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, reducedMotion],
   );
   if (m === null || scene === null) return null;

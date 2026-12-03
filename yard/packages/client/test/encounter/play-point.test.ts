@@ -19,7 +19,7 @@ describe("the play point", () => {
       it(`clears Augie and the intents with ${name} at ${w} by ${h}`, async () => {
         await assets();
         const { store } = open();
-        const m = encounterModel(store.getSnapshot(), frameAt(w, h))!;
+        const m = encounterModel(store.getSnapshot(), frameAt(w, h), store.game.content)!;
         const p = m.playPoint;
         const { augie, stage, bubbles } = m.layout;
         // Augie's punching arm reaches about 0.4 of his height right of his feet.

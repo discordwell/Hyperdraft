@@ -12,7 +12,7 @@ const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x 
 describe("dragging a card", () => {
   it("finds the two destinations, the target under the card, and no drop on END TURN", () => {
     const { store } = s1();
-    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900))!;
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const jab = m.playsOf(uidOf(store, "Jab"));
     const plate = center(m.layout.enemyPlates[0]!);
     expect(hitTest(m, jab, plate.x, plate.y)).toEqual({ zone: "play", target: enc(store).enemies[0]!.uid });
@@ -27,12 +27,12 @@ describe("dragging a card", () => {
 
   it("stages on a spend drop and plays on a stage drop", () => {
     const { store } = s1();
-    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900))!;
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
     const duck = uidOf(store, "Duck");
     expect(drop(store, m, { uid: duck, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "spend", target: null })).toBe("staged");
     expect(store.getSnapshot().staging.spend).toEqual([duck]);
     // Dragged from the clip onto the stage, it leaves the clip and plays.
-    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900))!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("played");
+    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("played");
     store.timeline.finish();
     expect(store.getSnapshot().staging.spend).toEqual([]);
     expect(enc(store).block).toBe(5);
@@ -40,7 +40,7 @@ describe("dragging a card", () => {
 
   it("asks for a target when the card has several and none is under it", () => {
     const { store } = cellar();
-    const m = encounterModel(store.getSnapshot(), frameAt(1024, 768))!;
+    const m = encounterModel(store.getSnapshot(), frameAt(1024, 768), store.game.content)!;
     const jab = uidOf(store, "Jab");
     expect(m.playsOf(jab).length).toBe(6);
     expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("aim");

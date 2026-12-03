@@ -8,11 +8,12 @@
 // another card: hand order decides Pairs (rule 91), so it stays put and
 // readable.
 
-import type { CardUid, CardView, EncounterView, EnemyUid, HandCardView, Observation, View } from "@yard/core";
+import type { CardUid, CardView, Content, EncounterView, EnemyUid, HandCardView, Observation, View } from "@yard/core";
 import type { Snapshot } from "../shared/app/store.ts";
 import { legalOf } from "../shared/app/legal.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
+import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Rect } from "../shared/layout/screens.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
@@ -34,6 +35,8 @@ export type EncounterModel = {
   readonly hand: readonly HandSlot[];
   readonly playsOf: (uid: number) => readonly PlayOption[];
   readonly enemyName: (uid: number) => string;
+  /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
+  readonly kindOf: (uid: number) => string | null;
   /** An enemy's max HP, a dying one's included. */
   readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
@@ -42,8 +45,8 @@ export type EncounterModel = {
   readonly playPoint: Rect;
 };
 
-/** `away`: cards the effects layer is carrying out of the clip during a spend replay. */
-export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<number> = new Set()): EncounterModel | null {
+/** `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. */
+export function encounterModel(snap: Snapshot, frame: Frame, content: Content, away: ReadonlySet<number> = new Set()): EncounterModel | null {
   const obs = snap.obs;
   const enc = snap.encounter;
   const pv = snap.view?.encounter ?? snap.stillEncounter;
@@ -79,8 +82,12 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     const t = titleOf(uid);
     names.set(uid, onBoard.some((o) => o !== uid && titleOf(o) === t) ? `${t} ${uid}` : t);
   }
+  const kindOf = (uid: number): string | null => {
+    const k = known(uid);
+    return k === null ? null : k.enemy;
+  };
   const layout = encounterLayout(frame, {
-    enemies: pv.enemies.length,
+    ...figureCounts(content, enc.case.id, pv.enemies.map((e) => kindOf(e.uid))),
     steps: pv.steps.length,
     hand: hand.length,
     side: enc.optional !== null || enc.meter !== null,
@@ -89,12 +96,12 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
-  // gap between Augie's reach and the first intent bubble, under the Scene plaque, so it never covers the pose it
-  // causes, an intent or the plaque.
+  // gap between Augie's reach and the first enemy's slot, under the Scene plaque and the intent lane, so it never
+  // covers the pose it causes, an intent or the plaque.
   const pw = layout.card.w * PLAY_SCALE;
   const ph = layout.card.h * PLAY_SCALE;
   const reach = layout.augie.feet.x + layout.augie.height * 0.55;
-  const right = (layout.bubbles[0]?.x ?? layout.intentLane.x) - 8 - pw;
+  const right = (layout.enemySlots[0]?.x ?? layout.intentLane.x) - 8 - pw;
   const px = Math.max(layout.stage.x + 8, Math.min(right, (reach + right) / 2));
   return {
     obs,
@@ -106,6 +113,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     hand,
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
+    kindOf,
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },

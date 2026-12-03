@@ -8,6 +8,9 @@ import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { frameAt } from "./helpers.ts";
 
+/** n enemies of the detective's height. */
+const normal = (n: number): number[] => Array.from({ length: n }, () => 1);
+
 const sizes = [
   [1024, 768],
   [1280, 720],
@@ -20,7 +23,7 @@ const sizes = [
 describe("the turn fuse", () => {
   it("fits its title block for every Heat turn up to 14 at every size", () => {
     for (const [w, h] of sizes) {
-      const title = encounterLayout(frameAt(w, h), { enemies: 1, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 }).titleBlock;
+      const title = encounterLayout(frameAt(w, h), { heights: normal(1), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 }).titleBlock;
       for (let n = 1; n <= 14; n++) {
         const { box, gap } = fuseFit(n, title.w, title.w < 180);
         const used = n * box + 10 + (n - 1) * gap;

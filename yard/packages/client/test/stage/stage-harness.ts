@@ -8,6 +8,7 @@ import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Store } from "../../src/shared/app/store.ts";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
+import { figureCounts } from "../../src/shared/layout/figures.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import type { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Who } from "../../src/stage/director.ts";
@@ -28,8 +29,10 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   if (snap.screen !== "encounter" || presented === null || snap.encounter === null || snap.obs === null) return null;
   const fit = frameFor({ w: 1440, h: 900 });
   if (!fit.ok) return null;
-  const layout = encounterLayout(fit.frame, { enemies: presented.enemies.length, steps: presented.steps.length, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 });
-  return sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced);
+  const encounter = snap.encounter;
+  const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
+  const layout = encounterLayout(fit.frame, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), steps: presented.steps.length, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 });
+  return sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced, kindOf);
 }
 
 export type Mounted = {

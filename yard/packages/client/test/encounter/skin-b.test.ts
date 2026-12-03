@@ -21,7 +21,7 @@ import { assets, cellar, enc, frameAt, render, s1, tagsWith } from "./helpers.ts
 const text = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 function band(store: Store, w = 1440, h = 900): string {
-  const m = encounterModel(store.getSnapshot(), frameAt(w, h));
+  const m = encounterModel(store.getSnapshot(), frameAt(w, h), store.game.content);
   if (m === null) throw new Error("no encounter");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CaseBand, { m, preview: null })));
 }

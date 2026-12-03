@@ -6,30 +6,24 @@
 
 import { useMemo } from "react";
 import { artManifest, resolveAsset } from "../shared/assets/resolve.ts";
-import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { heightShare } from "./actors.ts";
 import { shadeAt, shadeStops } from "./shade.ts";
 import { RAIN_LAYERS, RAIN_SLANT, RAIN_TILE, rainTile } from "./rain.ts";
 import type { StageScene } from "./scene.ts";
 
-function Figure(props: { readonly id: string; readonly role: string; readonly act: number; readonly x: number; readonly y: number; readonly unit: number; readonly slot: number | null; readonly ceiling: number }) {
+function Figure(props: { readonly id: string; readonly role: string; readonly act: number; readonly x: number; readonly y: number; readonly height: number; readonly slot: number | null }) {
   const { x, y } = props;
   const key = `char/${props.id}/idle`;
   const entry = resolveAsset(key, props.act)?.status === "real" ? artManifest()?.characters[props.id] : undefined;
   const m = artManifest();
-  const share = heightShare(props.id, props.role);
-  const tall = share * (STAGE.feet - STAGE.head) * props.unit;
-  // Under the ceiling, as on the Pixi stage: a figure taller than the stage can show is drawn smaller, whole.
-  const fit = Math.min(1, (y - props.ceiling) / tall);
-  const unit = props.unit * fit;
-  const h = tall * fit;
+  // At the layout's height for it, as on the Pixi stage.
+  const h = props.height;
   const shadow = h * (props.role === "swarm" ? 1.4 : 0.42);
   let box: { left: number; top: number; width: number; height: number };
   if (entry !== undefined && m !== null) {
     // A crowded row: the canvas at most 1.6 slots wide (a figure's alpha is about two thirds of its canvas), so
     // neighbours overlap by about a fifth, as the Pixi stage measures exactly.
-    const k = Math.min(unit / m.spritePxPerUnit, props.slot === null ? Infinity : (props.slot * 1.6) / entry.canvas[0]);
+    const k = Math.min(h / (entry.height * m.spritePxPerUnit), props.slot === null ? Infinity : (props.slot * 1.6) / entry.canvas[0]);
     box = { left: x - entry.anchor * k, top: y - entry.baseline * k, width: entry.canvas[0] * k, height: entry.canvas[1] * k };
   } else {
     const w = Math.min(props.slot === null ? Infinity : props.slot * 1.25, h * (props.role === "swarm" ? 2 : 0.7));
@@ -68,9 +62,9 @@ export function StageFallback(props: { readonly scene: StageScene }) {
       <div style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }}>
         <Art assetKey={s.plateKey} act={s.act} fit="cover" />
       </div>
-      <Figure id="augie" role="augie" act={s.act} x={s.augie.feet.x} y={s.augie.feet.y} unit={s.unit} slot={null} ceiling={-Infinity} />
+      <Figure id="augie" role="augie" act={s.act} x={s.augie.feet.x} y={s.augie.feet.y} height={s.augie.height} slot={null} />
       {s.enemies.map((e) => (
-        <Figure key={e.uid} id={e.id} role={e.role} act={s.act} x={e.feet.x} y={e.feet.y} unit={s.unit} slot={e.slotWidth} ceiling={s.ceiling} />
+        <Figure key={e.uid} id={e.id} role={e.role} act={s.act} x={e.feet.x} y={e.feet.y} height={e.height} slot={e.slotWidth} />
       ))}
       {tiles.length > 0 && (
         <>

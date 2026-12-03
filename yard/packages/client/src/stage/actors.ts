@@ -17,7 +17,7 @@ import { artManifest, catalogRow, resolveAsset } from "../shared/assets/resolve.
 import type { ManifestCharacter } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
-import { STAGE } from "../shared/layout/encounter.ts";
+import { HEAD } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
@@ -33,6 +33,9 @@ export type PoseArt = {
   readonly right: number;
   /** The middle of the feet: the alpha in the box's bottom rows. */
   readonly feetX: number;
+  /** The head: the alpha's left and right in the box's top 15% (layout/encounter.ts `HEAD` is measured the same way). */
+  readonly headLeft: number;
+  readonly headRight: number;
   readonly width: number;
   readonly height: number;
   /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
@@ -72,7 +75,7 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, width: w, height: h };
+  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h };
   if (g === null) return whole;
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
@@ -101,7 +104,16 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
         n++;
       }
   const feet = n > 0 ? sum / n + 0.5 : (left + right + 1) / 2;
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, width: w, height: h };
+  // The head: the alpha in the top 15% of the figure.
+  let headLeft = right;
+  let headRight = left;
+  for (let y = top; y <= top + Math.max(1, Math.round((bottom - top) * HEAD.deep)); y++)
+    for (let x = left; x <= right; x++)
+      if (solid(x, y)) {
+        if (x < headLeft) headLeft = x;
+        if (x > headRight) headRight = x;
+      }
+  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h };
 }
 
 /** A pose's art for a figure, through the catalog: real art, then the stand-in, then the code drawing. */
@@ -126,18 +138,6 @@ export function loadPose(id: string, pose: string, act: number): Promise<PoseArt
     cache.set(cacheKey, p);
   }
   return p;
-}
-
-/**
- * A figure's idle height as a share of the detective's: the manifest's (the story's heights, tools/art/finals.ts
- * HEIGHTS) when the finals have one, else a rat is small and everyone else stands as tall as the detective (the
- * maintainer's ruling, 2026-12-03: "An enemy stands as tall as the detective unless the story makes it small (a rat)
- * or big").
- */
-export function heightShare(id: string, role: string): number {
-  const h = artManifest()?.characters[id]?.height;
-  if (h !== undefined) return h / (STAGE.feet - STAGE.head);
-  return role === "swarm" ? 0.4 : 1;
 }
 
 export function posesOf(id: string, role: string): readonly string[] {
@@ -165,8 +165,6 @@ export class ActorView {
   private poolColor = -1;
   id = "";
   act = 1;
-  /** The scene's ceiling: no enemy's head stands above it. */
-  ceiling = -Infinity;
   /** The enemies' row scale this frame (layout/encounter.ts `rowFit`), 1 for Augie. */
   rowK = 1;
   private loading = "";
@@ -203,17 +201,14 @@ export class ActorView {
   }
 
   /**
-   * The figure's own pixels per texture pixel, before the row's fit: real art at the picture's scale (the manifest),
-   * a drawing at its height share from its idle pose; an enemy no taller than its head under the ceiling (the whole
-   * intent lane), so no intent covers its face.
+   * The figure's own pixels per texture pixel, before the row's fit: its idle drawn at the scene's height for it (the
+   * layout's, layout/encounter.ts: its story size, a big enemy's head at most at the intent lane's top). Real art's
+   * idle is its manifest height at `spritePxPerUnit`, so every pose of its canvas takes the same scale.
    */
   private naturalScale(r: Rig): number {
     const idle = this.idle;
     if (idle === null) return 0;
-    const m = artManifest();
-    const unit = r.height / (STAGE.feet - STAGE.head);
-    const k = idle.placed !== null && m !== null ? unit / m.spritePxPerUnit : (r.height * heightShare(r.id, r.role)) / Math.max(1, idle.bottom - idle.top);
-    return r.who === "augie" ? k : Math.min(k, (r.feetY - this.ceiling) / Math.max(1, idle.bottom - idle.top));
+    return r.height / Math.max(1, idle.bottom - idle.top);
   }
 
   /**
@@ -304,6 +299,16 @@ export class ActorView {
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
     return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side };
+  }
+
+  /** The idle's head at rest, in the canvas's pixels (its top 15%), or null until loaded: what no intent bubble may cover. */
+  head(r: Rig, x: number): { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null {
+    const idle = this.idle;
+    const k = this.scaleOf(r);
+    if (idle === null || k === 0) return null;
+    const feet = idle.placed?.anchor ?? idle.feetX;
+    const h = (idle.bottom - idle.top) * k;
+    return { x: x + (idle.headLeft - feet) * k, y: r.feetY - h, w: (idle.headRight - idle.headLeft) * k, h: HEAD.deep * h };
   }
 
   destroy(): void {

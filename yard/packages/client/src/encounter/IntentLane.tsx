@@ -4,10 +4,12 @@
 // status the screen does not show yet (rule 47, `byThen`), the bubble says
 // which. An enemy with no intent that would act with a do-nothing action
 // shows that action in a dashed bubble (rule 155). `intent.action` is never
-// drawn. Bubbles flip as `intent` cues land.
+// drawn. Bubbles flip as `intent` cues land. Each bubble's tail points at its
+// enemy: down at its head, or, beside a big enemy's head in the lane, at the face.
 
 import type { ReactNode } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
+import type { BubbleTail } from "../shared/layout/encounter.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
@@ -36,24 +38,40 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
         // (2026-12-03, VERIFY-client-b defect 2): a bubble hung from the lane's top and a third line covered the
         // Goon's head at 1280.
         const base = { ...atFoot(r, layout.backdrop.h), padding: "3px 5px", fontSize: small || r.h < 58 ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.12, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", maxHeight: r.h } as const;
+        const tail = layout.tails[i];
+        const sizes = small || r.h < 58 ? NARROW_SIZES : WIDE_SIZES;
         if (enc.intentsHidden)
           return (
-            <div key={e.uid} data-bubble={e.uid} className="paper display" aria-label="Intent hidden" style={{ ...base, justifyContent: "center", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-xl)" }}>
-              ?
-            </div>
+            <Fragment key={e.uid}>
+              <div data-bubble={e.uid} className="paper display" aria-label="Intent hidden" style={{ ...base, justifyContent: "center", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-xl)" }}>
+                ?
+              </div>
+              {tail !== undefined && <Tail tail={tail} uid={e.uid} idle={false} />}
+            </Fragment>
           );
         if (intent === null) {
           if (view?.idle == null) return null;
           return (
-            <div key={e.uid} data-bubble={e.uid} data-idle="true" className="ink" style={{ ...base, border: "var(--stroke-hair) dashed var(--paper)" }}>
-              <Glyph glyph={{ set: "intent", name: "hesitate" }} size={14} />
-              <span>{view.idle}</span>
-            </div>
+            <Fragment key={e.uid}>
+              <div data-bubble={e.uid} data-idle="true" className="ink" style={{ ...base, border: "var(--stroke-hair) dashed var(--paper)" }}>
+                <IntentText
+                  lead={
+                    <span style={{ display: "inline-flex", verticalAlign: "-0.2em", marginRight: 3 }}>
+                      <Glyph glyph={{ set: "intent", name: "hesitate" }} size={small || r.h < 58 ? 12 : 14} />
+                    </span>
+                  }
+                  text={view.idle}
+                  byThen={[]}
+                  sizes={sizes}
+                />
+              </div>
+              {tail !== undefined && <Tail tail={tail} uid={e.uid} idle />}
+            </Fragment>
           );
         }
         return (
+          <Fragment key={e.uid}>
           <div
-            key={e.uid}
             data-bubble={e.uid}
             data-attack={intent.attack !== null ? "true" : undefined}
             className="paper"
@@ -80,12 +98,41 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
               }
               text={intent.text}
               byThen={intent.byThen}
-              sizes={small || r.h < 58 ? NARROW_SIZES : WIDE_SIZES}
+              sizes={sizes}
             />
           </div>
+          {tail !== undefined && <Tail tail={tail} uid={e.uid} idle={false} />}
+          </Fragment>
         );
       })}
     </>
+  );
+}
+
+/**
+ * A bubble's tail: a short wedge from its edge toward its enemy, in the bubble's paper and ink (a dashed bubble's in
+ * ink). Its mouth starts inside the bubble and covers the border there, so only its two sides are drawn.
+ */
+function Tail(props: { readonly tail: BubbleTail; readonly uid: number; readonly idle: boolean }) {
+  const { tail } = props;
+  // In the tail's own box, pointing down: 12 px across where it leaves the bubble, 8 px past the edge, 4 px inside it.
+  const mouth = 4;
+  const fill = `1,0 13,0 7,${mouth + 8}`;
+  const sides = `1,${mouth} 7,${mouth + 8} 13,${mouth}`;
+  const turn = tail.to === "down" ? 0 : tail.to === "right" ? -90 : 90;
+  return (
+    <svg
+      data-bubble-tail={props.uid}
+      data-tail={tail.to}
+      width={14}
+      height={mouth + 9}
+      viewBox={`0 0 14 ${mouth + 9}`}
+      aria-hidden="true"
+      style={{ position: "absolute", left: tail.x - 7, top: tail.y - mouth, zIndex: "var(--z-live)", overflow: "visible", pointerEvents: "none", transformOrigin: `7px ${mouth}px`, transform: `rotate(${turn}deg)` }}
+    >
+      <polygon points={fill} style={{ fill: props.idle ? "var(--ink)" : "var(--paper)" }} />
+      <polyline points={sides} style={{ fill: "none", stroke: props.idle ? "var(--paper)" : "var(--ink)", strokeWidth: props.idle ? 1 : 2, strokeLinejoin: "round", strokeDasharray: props.idle ? "2 2" : undefined }} />
+    </svg>
   );
 }
 
