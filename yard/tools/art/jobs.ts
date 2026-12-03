@@ -1,15 +1,18 @@
 // The images the game needs, as jobs `codex_image.py batch` can run: one per
 // catalog row that is made rather than derived, each with its file, size,
 // transparency, status on disk and a prompt. A prompt is a frame line, the
-// subject (the character's description quoted from the story), the style
-// packet's blocks word for word, and the packet's background line, following
-// PROBE.md's recipe. Model sheets come first, in their own file, because every
-// pose passes its character's sheet by path.
+// subject (the character's description quoted from the story, then the style
+// packet's line for how it paints them), the style packet's blocks word for
+// word, and the packet's background line, following PROBE.md's recipe. Model
+// sheets come first, in their own file, because every pose passes its
+// character's sheet by path. Card and relic subjects come from the picture
+// briefs in subjects/ where one exists.
 
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { CardDef, Content, EnemyDef } from "../../packages/core/src/index.ts";
 import type { AssetKind, CatalogRow } from "../../packages/client/src/shared/assets/catalog.ts";
+import { BOSS_POSES, ENEMY_POSES } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { PersonId } from "../../packages/client/src/assets/cast.ts";
 import type { DistrictId } from "../../packages/client/src/assets/settings.ts";
 import { DISTRICT_NAMES, settingOf } from "../../packages/client/src/assets/settings.ts";
@@ -47,10 +50,17 @@ export type ArtPaths = {
   readonly lockedDir: string;
 };
 
+/** The picture briefs (subjects/cards.json, subjects/relics.json): content id to what the picture shows. */
+export type Subjects = { readonly card: Readonly<Record<string, string>>; readonly relic: Readonly<Record<string, string>> };
+
+/** For cards and relics: which ids still use the old wording, and which briefs name an id content lacks. */
+export type BriefCount = { readonly total: number; readonly missing: readonly string[]; readonly unknown: readonly string[] };
+
 export type ArtCatalog = {
   readonly sheets: readonly Job[];
   readonly jobs: readonly Job[];
   readonly skipped: readonly Skipped[];
+  readonly briefs: { readonly card: BriefCount; readonly relic: BriefCount };
   readonly notes: readonly string[];
 };
 
@@ -81,14 +91,20 @@ const SIZE = {
 const STAGE_LINE =
   "The game shows only the middle half of the picture's height, from a quarter of the way down to three quarters: put the floor where the characters stand about two thirds of the way down, keep the back wall behind the middle band plain, flat and lit, with nothing drawn on it, where three characters will stand side by side, keep every lamp, sign and emblem just inside the top of the shown band, and put the heaviest black masses at the top and the left and right edges.";
 
+/** A plate is at night unless its place names another hour ("Fulton Street at dawn"). */
 const PLATE_FRAME = (subject: string): string =>
-  `A 2D game battle background, wide 16:9 landscape: ${subject}, at night, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.`;
+  `A 2D game battle background, wide 16:9 landscape: ${subject}${/\b(dawn|dusk|morning|noon|afternoon)\b/i.test(subject) ? "" : ", at night"}, seen straight on from eye level like a stage set. No people, no figures, no animals, no signs or writing.`;
 
 const SPRITE_FRAME = (wide: boolean): string =>
   `One full-body 2D game character sprite, one figure only. Full body in frame, top to bottom, centred, filling about 70% of the canvas ${wide ? "width" : "height"}, with clear margins.`;
 
+/**
+ * A sheet shows the character in its own stance, with its props: "standing at
+ * rest" fought the story's stances ("lead pipe raised high"), and a sheet that
+ * drops a prop leaves every pose to invent it.
+ */
 const SHEET_FRAME = (facing: "left" | "right"): string =>
-  `A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-${facing} and in profile facing screen-${facing}, each full body from top to bottom, standing at rest, with clear space between them.`;
+  `A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-${facing} and in profile facing screen-${facing}. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.`;
 
 const BUST_FRAME = "A head-and-shoulders portrait of one character, three-quarter view facing screen-right, centred, filling about 70% of the canvas height, with clear margins.";
 
@@ -125,11 +141,68 @@ const CARD_ACCENT = "one small detail at the centre of the picture";
 const ICON_ACCENT = "one small detail of the object";
 
 /**
+ * What each enemy is, in words a painter knows, from story §5's faction lists
+ * and §10: the story's names are slang ("a nightbird", "a jungle buzzard", "a
+ * yard bull") that an image model draws as birds and cattle. `noun` names them
+ * in a pose's reference sentence. The story's look follows word for word.
+ */
+const ENEMY_KIND: Readonly<Record<string, { readonly kind: string; readonly noun: string }>> = {
+  sewer_rat: { kind: "an animal, not a person", noun: "rat" },
+  pickpocket: { kind: "a young man who picks pockets", noun: "pickpocket" },
+  mugger: { kind: "a man who robs people in the street", noun: "mugger" },
+  goon: { kind: "a hired tough, a man", noun: "tough" },
+  nightbird: { kind: "a woman who works the night streets", noun: "woman" },
+  mack: { kind: "a flashy street hustler, a man", noun: "hustler" },
+  jungle_buzzard: { kind: "a hobo from the camp under the railway viaduct, a man", noun: "hobo" },
+  yard_bull: { kind: "a railroad policeman who guards the freight yards", noun: "railroad policeman" },
+  ragpicker: { kind: "an old man who gathers rags for a living", noun: "ragpicker" },
+  butler: { kind: "a rich man's butler", noun: "butler" },
+  big_sal: { kind: "a loan shark, a huge man", noun: "loan shark" },
+  peacoat: { kind: "a giant sailor, half again as tall as a tall man", noun: "sailor" },
+  professor: { kind: "an old man who teaches young men to steal", noun: "old man" },
+  ragman: { kind: "the crime boss of the slums, who owns the poor through their debts", noun: "crime boss" },
+  chorister: { kind: "a choir singer of a secret society of rich men", noun: "choir singer" },
+};
+
+/** Augie's poses (story §2) as a painter needs them: the story's words, then what the body does. */
+const AUGIE_POSE: Readonly<Record<string, string>> = {
+  idle: "standing stooped, cupping a lit match to a cigarette at his mouth in both hands, the flame a small flat shape with no glow",
+  boot: "throwing a short, ugly right-hand punch toward screen-right, his right fist driving forward at chin height, his taped left fist held up by his jaw",
+  lens: "crouched low on his heels, a struck match held low to the floor in his right hand, peering at the ground ahead of him",
+  lips: "leaning in from the waist to talk to someone at screen-right, one open hand out, his face pushed forward",
+  key: "bent at the waist, working a long hatpin into a padlock that he holds up in his left hand",
+  book: "standing with his head bowed over a small notebook held open in his left hand, a rubber band round its cover, thumbing the pages with his right",
+  drink: "head tipped back, drinking from a dented steel hip flask raised in his right hand",
+  hurt: "doubled over from a blow to the stomach, one arm across his middle, knees bent, hat still on",
+};
+
+/** What an enemy's body does in its attack moves, by enemy and move name; a move with no line here is named alone. */
+const STRIKE: Readonly<Record<string, string>> = {
+  "sewer_rat/Bite": "lunging forward low with its jaws open",
+  "pickpocket/Jostle": "shouldering forward into someone, his reaching hand darting for a pocket",
+  "mugger/Swing": "swinging the lead pipe down overhand with both hands",
+  "goon/Punch": "throwing a big right-hand punch, his whole weight behind it",
+  "mack/Razor": "slashing the open razor across in a low sideways sweep",
+  "jungle_buzzard/Bottle": "jabbing the broken bottle forward",
+  "yard_bull/Club": "bringing the club down overhand, the lantern held back behind him",
+  "ragpicker/Hook": "reaching out with the hooked pole to snag someone",
+  "butler/Feeds the Fire": "turning to tip papers from the tray into a fire that is not drawn",
+  "nightbird/Whistle": "two fingers at her lips, whistling for help, her other hand still holding the cigarette",
+  "big_sal/Shakedown": "grabbing forward with one huge ringed hand, the camel coat swinging on his shoulders",
+  "peacoat/Two Swings": "swinging a huge right fist, his left cocked back for the second swing, laughing",
+  "professor/Rap the Knuckles": "rapping the pointer down hard, as on a pupil's knuckles",
+  "ragman/Hooked Pole": "swinging the hooked pole round in a wide arc",
+  "ragman/Foreclose": "swinging the chained ledger out on its chain like a flail",
+  "chorister/Hymnal": "bringing the hymnal down in both hands like a club, still singing",
+};
+
+/**
  * The story's people (story §7 and §8): a recurring character by the name §7
  * bolds; a lead character by name, with the phrase that finds their sentence in
- * a lead and the enemy sprite they are cast on.
+ * a lead (checked, so the story still has them), who they are in a painter's
+ * words, and the enemy sprite they are cast on.
  */
-const PERSON: { readonly [P in Exclude<PersonId, "augie">]: { readonly name: string; readonly anchor?: string; readonly sprite?: string } } = {
+const PERSON: { readonly [P in Exclude<PersonId, "augie">]: { readonly name: string; readonly anchor?: string; readonly who?: string; readonly sprite?: string } } = {
   dot: { name: "Dot Pruitt" },
   ida: { name: "Ida Pruitt" },
   tuesday: { name: "Old Tuesday" },
@@ -138,20 +211,25 @@ const PERSON: { readonly [P in Exclude<PersonId, "augie">]: { readonly name: str
   doc: { name: "Doc Lyle Hennessy" },
   benny: { name: "Sergeant Benny Lusk" },
   hale: { name: "Mayor Ambrose Hale" },
-  june: { name: "June Lacey", anchor: "June Lacey, who saw Dot run" },
-  leon: { name: "Leon Hatch", anchor: "a Mack shown as Leon Hatch", sprite: "mack" },
-  lottie: { name: "Lottie Brandt", anchor: "Lottie Brandt boards" },
-  stanley: { name: "Stanley Kowalczyk", anchor: "Stanley Kowalczyk is nineteen" },
-  sorkin: { name: "Abe Sorkin", anchor: "Abe Sorkin has kept every pawn ticket" },
-  bridget: { name: "Bridget", anchor: "The Ashworths' maid, Bridget" },
-  haller: { name: "Fritz Haller", anchor: "A Goon shown as Fritz Haller", sprite: "goon" },
+  june: { name: "June Lacey", anchor: "June Lacey, who saw Dot run", who: "a young woman of the Flats, a witness at the night court" },
+  leon: { name: "Leon Hatch", anchor: "a Mack shown as Leon Hatch", who: "a flashy street hustler", sprite: "mack" },
+  lottie: { name: "Lottie Brandt", anchor: "Lottie Brandt boards", who: "a young woman who boards in a Flats tenement, a laundry worker" },
+  stanley: { name: "Stanley Kowalczyk", anchor: "Stanley Kowalczyk is nineteen", who: "a nineteen-year-old bantamweight boxer with a glass jaw, gone to the bad" },
+  sorkin: { name: "Abe Sorkin", anchor: "Abe Sorkin has kept every pawn ticket", who: "an old pawnbroker who has written down every ticket since 1903" },
+  bridget: { name: "Bridget", anchor: "The Ashworths' maid, Bridget", who: "a rich family's housemaid, an adult woman in a maid's uniform" },
+  haller: { name: "Fritz Haller", anchor: "A Goon shown as Fritz Haller", who: "a dockside tough who drinks at the Anchor on Pier Nine", sprite: "goon" },
 };
 
-/** The story panels (story §12, §13), each with the words the story uses. All three take Act 3's spot: Room 9's walls are green. */
-const PANEL: Readonly<Record<string, { readonly subject: string; readonly anchors: readonly string[] }>> = {
-  room9: { subject: "Room 9 of the Fourth Precinct, an interrogation room: green walls, a hanging bulb, no clock", anchors: ["green walls, a hanging bulb, no clock"] },
-  ball: { subject: "the Civic Improvement Ball at the moment the chandeliers go out, a ballroom of masked guests falling into darkness", anchors: ["The Civic Improvement Ball", "The chandeliers went out"] },
-  ending: { subject: "a case file going onto a library shelf in the Athenaeum under a brass lamp", anchors: ["The file goes into the Athenaeum library under a brass lamp"] },
+/**
+ * The story panels (story §12, §13), each with the words the story uses. All
+ * three take Act 3's spot: Room 9's walls are green. A panel with people is
+ * drawn as a card is (cel figures over a painted backdrop), because the
+ * scenery blocks forbid people.
+ */
+const PANEL: Readonly<Record<string, { readonly subject: string; readonly anchors: readonly string[]; readonly people: boolean }>> = {
+  room9: { subject: "Room 9 of the Fourth Precinct, an interrogation room: green walls, a hanging bulb, no clock", anchors: ["green walls, a hanging bulb, no clock"], people: false },
+  ball: { subject: "the Civic Improvement Ball at the moment the chandeliers go out, a ballroom of masked guests falling into darkness", anchors: ["The Civic Improvement Ball", "The chandeliers went out"], people: true },
+  ending: { subject: "a case file going onto a library shelf in the Athenaeum under a brass lamp", anchors: ["The file goes into the Athenaeum library under a brass lamp"], people: false },
 };
 
 /** The act a district is first played in (story §3), which picks its spot. */
@@ -175,38 +253,65 @@ function called(def: EnemyDef): string {
   return /^[A-Z][a-z]+ [A-Z]/.test(def.name) && !/^(Sewer|Jungle|Yard)/.test(def.name) ? def.name : `a ${def.name.toLowerCase()}`;
 }
 
-function attackNames(def: EnemyDef): readonly string[] {
-  const hits = def.pattern.actions.filter((a) => JSON.stringify(a.effect).includes('"op":"damage"')).map((a) => a.name);
-  return hits.length > 0 ? hits : def.pattern.actions.map((a) => a.name);
+/** An enemy's moves that strike (op "attack"), in pattern order; with none, all its moves. */
+function attackMoves(def: EnemyDef): readonly { readonly name: string; readonly strikes: boolean }[] {
+  const all = def.pattern.actions.map((a) => ({ name: a.name, strikes: a.effect.some((op) => op.op === "attack") }));
+  const hits = all.filter((m) => m.strikes);
+  return hits.length > 0 ? hits : all;
 }
 
-function enemyPose(def: EnemyDef, pose: string): string {
-  const moves = attackNames(def);
+/**
+ * The one pose rule, shared with the client (shared/assets/catalog.ts): a boss
+ * has idle, attack1, attack2, hit and defeat, its two attack poses being its
+ * first and second striking moves, which the stage alternates; every other
+ * enemy has idle, attack and hit. No boss has an `attack` pose and no other
+ * enemy an `attack1`. Every pose faces screen-left, toward the detective.
+ */
+export function enemyPose(def: EnemyDef, pose: string): string {
+  const boss = def.role === "boss";
+  const allowed: readonly string[] = boss ? BOSS_POSES : ENEMY_POSES;
+  if (!allowed.includes(pose)) throw new Error(`${def.id} has no pose "${pose}": a ${boss ? "boss" : "non-boss"} has ${allowed.join(", ")}`);
+  const moves = attackMoves(def);
+  const strike = (n: number): string => {
+    const m = moves[n] ?? moves[0]!;
+    const body = STRIKE[`${def.id}/${m.name}`];
+    const lead = m.strikes ? `striking toward screen-left with the move called "${m.name}"` : `doing the move called "${m.name}", turned toward screen-left`;
+    return `${lead}${body === undefined ? "" : `: ${body}`}, weight thrown toward screen-left, three-quarter view facing screen-left`;
+  };
   switch (pose) {
     case "idle":
-      return "standing at rest but ready, three-quarter view facing screen-left";
+      return "standing in the stance the description gives, ready, three-quarter view facing screen-left";
     case "attack":
     case "attack1":
-      return `in the middle of the move called "${moves[0]}", lunging toward screen-left, weight thrown forward`;
+      return strike(0);
     case "attack2":
-      return `in the middle of the move called "${moves[1] ?? moves[0]}", toward screen-left, a different action from the first attack`;
+      return `${strike(1)}, a different action from the first attack`;
     case "hit":
-      return "recoiling from a blow that came from screen-left, knocked back off balance";
+      return "recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance, still facing screen-left";
+    case "defeat":
+      return "beaten and collapsed in a heap, still facing screen-left, the figure alone with nothing drawn under it";
     default:
-      return "collapsed on the ground in defeat, still facing screen-left";
+      throw new Error(`no words for pose "${pose}"`);
   }
 }
 
 type Character = { readonly who: string; readonly describe: string; readonly accent: string; readonly detective: boolean; readonly act: number; readonly wide: boolean };
 
-function character(id: string, content: Content, story: Story): Character {
-  if (id === "augie") return { who: "detective", describe: `The detective, Augie Sloane, 41: ${sentence(story.augieLook)}`, accent: "", detective: true, act: 1, wide: false };
+/** The detective as the story and the packet give him, in one act's tie. */
+function augieText(story: Story, recipe: Recipe, act: number): string {
+  return [`The detective, Augie Sloane, 41: ${sentence(story.augieLook(act))}`, recipe.paint("Augie Sloane")].filter((x) => x !== null).join(" ");
+}
+
+function character(id: string, content: Content, story: Story, recipe: Recipe): Character {
+  if (id === "augie") return { who: "detective", describe: augieText(story, recipe, 1), accent: "", detective: true, act: 1, wide: false };
   const def = content.enemies[id as keyof Content["enemies"]];
   if (def === undefined) throw new Error(`no enemy ${id} in content`);
   const look = story.enemyLook(def.name);
+  const kind = ENEMY_KIND[id];
+  const paint = recipe.paint(def.name);
   return {
-    who: def.name.startsWith("The ") ? def.name.slice(4).toLowerCase() : called(def).replace(/^a /, ""),
-    describe: `A character from ${story.world.replace(/\.$/, "")}: ${called(def)}. ${sentence(cap(look))}`,
+    who: kind?.noun ?? (def.name.startsWith("The ") ? def.name.slice(4).toLowerCase() : called(def).replace(/^a /, "")),
+    describe: [`A character from ${story.world.replace(/\.$/, "")}: ${called(def)}${kind === undefined ? "" : `, ${kind.kind}`}. ${sentence(cap(look))}`, paint].filter((x) => x !== null).join(" "),
     accent: ACCENT[id] ?? "one small detail of the figure",
     detective: false,
     act: def.acts[0] ?? 1,
@@ -214,16 +319,24 @@ function character(id: string, content: Content, story: Story): Character {
   };
 }
 
-function personText(id: PersonId, content: Content, story: Story): { readonly describe: string; readonly accent: string } {
-  if (id === "augie") return { describe: `The detective, Augie Sloane, 41: ${sentence(story.augieLook)}`, accent: "" };
+function personText(id: PersonId, content: Content, story: Story, recipe: Recipe): { readonly describe: string; readonly accent: string } {
+  if (id === "augie") return { describe: augieText(story, recipe, 1), accent: "" };
   const p = PERSON[id];
-  if (p.anchor === undefined) return { describe: `${p.name}, ${story.personLook(p.name)}`, accent: story.personProp(p.name) ?? "one small detail of their clothes" };
+  if (p.anchor === undefined) return { describe: [`${p.name}, ${story.personLook(p.name)}`, recipe.paint(p.name)].filter((x) => x !== null).join(" "), accent: story.personProp(p.name) ?? "one small detail of their clothes" };
+  // A lead's sentence is evidence the story still has them, not a picture: it names other people ("A Nightbird and a Pickpocket, come for June Lacey").
+  story.sentenceWith(p.anchor);
   const sprite = p.sprite === undefined ? undefined : content.enemies[p.sprite as keyof Content["enemies"]];
-  const shown = sprite === undefined ? "" : ` On the stage ${p.name} is ${called(sprite)}: ${sentence(story.enemyLook(sprite.name))}`;
-  return { describe: `${p.name}, from the story: "${story.sentenceWith(p.anchor)}"${shown}`, accent: "one small detail of their clothes" };
+  const shown = sprite === undefined ? "" : ` On the stage ${p.name} is ${called(sprite)}: ${sentence(story.enemyLook(sprite.name))}${recipe.paint(sprite.name) === null ? "" : ` ${recipe.paint(sprite.name)}`}`;
+  return { describe: `${p.name}, ${p.who ?? "a person from the story"}, an adult.${shown}`, accent: "one small detail of their clothes" };
 }
 
-function cardSubject(def: CardDef, story: Story): string {
+/** A brief that puts the detective in the picture says who he is, since a card passes no model sheet. */
+function withDetective(brief: string, story: Story, recipe: Recipe): string {
+  return /\b(Augie|the detective)\b/.test(brief) ? `${sentence(brief)} ${augieText(story, recipe, 1)}` : brief;
+}
+
+function cardSubject(def: CardDef, story: Story, recipe: Recipe, brief: string | undefined): string {
+  if (brief !== undefined) return withDetective(brief, story, recipe);
   const quote = story.quote(def.name);
   const first = def.type === "junk" ? null : (def.symbols[0] ?? null);
   const scene = JSON.stringify(def).includes('"op":"drink"') ? "a drink poured in a 1931 speakeasy" : first === null ? `what "${def.name}" names` : (SYMBOL_SCENE[first] ?? SYMBOL_SCENE["book"]!);
@@ -240,9 +353,12 @@ function statusOf(row: CatalogRow, byKey: ReadonlyMap<string, CatalogRow>, paths
   return "drawn";
 }
 
+const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
+
 /** Every image the catalog's rows need, as batch jobs. */
-export function buildArtCatalog(o: { readonly content: Content; readonly rows: readonly CatalogRow[]; readonly story: Story; readonly recipe: Recipe; readonly paths: ArtPaths }): ArtCatalog {
+export function buildArtCatalog(o: { readonly content: Content; readonly rows: readonly CatalogRow[]; readonly story: Story; readonly recipe: Recipe; readonly paths: ArtPaths; readonly subjects?: Subjects }): ArtCatalog {
   const { content, rows, story, recipe, paths } = o;
+  const subjects = o.subjects ?? NO_SUBJECTS;
   const byKey = new Map(rows.map((r) => [r.key, r]));
   const out = (file: string): string => relative(paths.jobsDir, join(paths.rawDir, file));
   const prompt = (parts: readonly string[]): string => parts.filter((p) => p.length > 0).join("\n");
@@ -250,13 +366,14 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
   const sheets: Job[] = [];
   const jobs: Job[] = [];
   const skipped: Skipped[] = [];
+  const notes: string[] = [...recipe.notes];
   const sheetMade = new Set<string>();
 
   const sheetOf = (id: string, facing: "left" | "right"): string => {
     const file = `sheet.${id}`;
     if (!sheetMade.has(id)) {
       sheetMade.add(id);
-      const c = character(id, content, story);
+      const c = character(id, content, story, recipe);
       const has = existsSync(join(paths.rawDir, `${file}.png`));
       sheets.push({
         key: `sheet/${id}`,
@@ -283,13 +400,12 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
     }
     switch (row.kind) {
       case "char": {
-        const c = character(row.contentId, content, story);
-        const facing = row.facing;
+        const c = character(row.contentId, content, story, recipe);
         const pose =
           row.contentId === "augie"
-            ? `${story.augiePoses[row.pose ?? "idle"] ?? row.pose}, three-quarter view facing screen-right`
+            ? `${story.augiePoses[row.pose ?? "idle"] ?? row.pose}: ${AUGIE_POSE[row.pose ?? "idle"] ?? "as the story says"}, three-quarter view facing screen-right`
             : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, row.pose ?? "idle");
-        const ref = sheetOf(row.contentId, facing);
+        const ref = sheetOf(row.contentId, row.facing);
         job({
           size: c.wide ? SIZE.landscape : SIZE.portrait,
           transparent: true,
@@ -300,7 +416,7 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
       }
       case "bust": {
         const id = row.contentId as PersonId;
-        const p = personText(id, content, story);
+        const p = personText(id, content, story, recipe);
         job({
           size: SIZE.square,
           transparent: true,
@@ -331,23 +447,34 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
         break;
       case "card": {
         const def = content.cards[row.contentId as keyof Content["cards"]]!;
-        job({ size: SIZE.card, transparent: false, prompt: prompt([CARD_FRAME(cardSubject(def, story)), ...style("card", 1, CARD_ACCENT), recipe.framing]) });
+        job({ size: SIZE.card, transparent: false, prompt: prompt([CARD_FRAME(cardSubject(def, story, recipe, subjects.card[def.id])), ...style("card", 1, CARD_ACCENT), recipe.framing]) });
         break;
       }
       case "relic": {
         const def = content.relics[row.contentId as keyof Content["relics"]]!;
+        const brief = subjects.relic[def.id];
         const q = story.quote(def.name);
-        job({ size: SIZE.square, transparent: true, prompt: prompt([ICON_FRAME(`${def.name}, a thing a detective in Harrow in 1931 would carry${q === null ? "" : `: "${q}"`}`), ...style("icon", 1, ICON_ACCENT), recipe.spriteBackground]) });
+        const subject = brief ?? `${def.name}, a thing a detective in Harrow in 1931 would carry${q === null ? "" : `: "${q}"`}`;
+        job({ size: SIZE.square, transparent: true, prompt: prompt([ICON_FRAME(subject), ...style("icon", 1, ICON_ACCENT), recipe.objectBackground]) });
         break;
       }
       case "panel": {
         const p = PANEL[row.contentId];
         if (p === undefined) throw new Error(`no story panel ${row.contentId}`);
         for (const a of p.anchors) story.sentenceWith(a);
-        job({ size: SIZE.plate, transparent: false, prompt: prompt([`A full-frame story illustration, wide 16:9 landscape: ${p.subject}.`, ...style("scenery", 3, PLATE_ACCENT), recipe.framing]) });
+        job({ size: SIZE.plate, transparent: false, prompt: prompt([`A full-frame story illustration, wide 16:9 landscape: ${p.subject}.`, ...style(p.people ? "card" : "scenery", 3, p.people ? CARD_ACCENT : PLATE_ACCENT), recipe.framing]) });
         break;
       }
     }
   }
-  return { sheets, jobs, skipped, notes: recipe.notes };
+
+  const unnamed = Object.keys(content.enemies).filter((id) => id !== "debtor" && ENEMY_KIND[id] === undefined);
+  if (unnamed.length > 0) notes.push(`no painter's description in jobs.ts ENEMY_KIND for ${unnamed.join(", ")}: their prompts use the story's name alone`);
+  const count = (have: Readonly<Record<string, string>>, ids: readonly string[]): BriefCount => ({
+    total: ids.length,
+    missing: ids.filter((id) => have[id] === undefined),
+    unknown: Object.keys(have).filter((id) => !ids.includes(id)),
+  });
+  const briefs = { card: count(subjects.card, Object.keys(content.cards)), relic: count(subjects.relic, Object.keys(content.relics)) };
+  return { sheets, jobs, skipped, briefs, notes };
 }

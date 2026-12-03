@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 export const SKINS = ["A", "B", "C", "D"] as const;
 export type SkinId = (typeof SKINS)[number];
 
-/** What the image is: a figure (sprite or sheet), scenery (a plate), a card illustration, or an icon (a relic). */
+/** What the image is: a figure (sprite, sheet or bust), scenery (a plate), a card illustration (and a story panel with people), or an icon (a relic: an object, never a figure). */
 export type Layer = "figure" | "scenery" | "card" | "icon";
 
 export type Recipe = {
@@ -18,12 +18,21 @@ export type Recipe = {
   style(layer: Layer, act: number, o: { readonly detective: boolean; readonly accent: string }): readonly string[];
   /** The last line of a sprite prompt (transparent background). */
   readonly spriteBackground: string;
+  /** The last line of a relic's prompt: transparent, and an object rather than a figure. */
+  readonly objectBackground: string;
   /** The last line of a model sheet prompt. */
   readonly sheetBackground: string;
   /** The last line of a picture that fills its frame (plates, cards, panels). */
   readonly framing: string;
   /** The opening sentence of a pose made with a model sheet passed by path. */
   reference(who: string): string;
+  /**
+   * How this style paints a character, by the story's name for them: colours
+   * from the palette and the small details a sheet alone does not carry. It
+   * follows the story's description in every prompt that draws them; null
+   * when the packet gives the character no line.
+   */
+  paint(name: string): string | null;
   /** What the recipe had to fill in that the packet does not give. */
   readonly notes: readonly string[];
 };
@@ -36,6 +45,25 @@ const FRAMING = "The picture fills the whole frame edge to edge: no border, no f
 /** PROBE.md recipe step 5's reference sentence, for any character. */
 const reference = (who: string): string =>
   `The reference image is a character model sheet showing one ${who} from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.`;
+
+/** A packet with no per-character lines, and the object line made from its sprite line. */
+const noPaint = (): null => null;
+const objectLine = (sprite: string): string => sprite.replace("Only the figure", "Only the object").replace("floor, ground line", "table, surface");
+
+/** Folds a character's name for matching: lower case, no leading "the". */
+const foldName = (s: string): string => s.toLowerCase().replace(/^the /, "").trim();
+
+/** The `- **Name**: text` lines under a `##` heading, by folded name. */
+function namedLines(md: string, heading: string): ReadonlyMap<string, string> {
+  const start = md.search(new RegExp(`^## ${heading}\\s*$`, "m"));
+  if (start < 0) throw new Error(`the packet has no heading "## ${heading}"`);
+  const rest = md.slice(start + 1);
+  const end = rest.search(/^## /m);
+  const out = new Map<string, string>();
+  for (const m of (end < 0 ? rest : rest.slice(0, end)).matchAll(/^- \*\*([^*]+)\*\*:\s*(.+)$/gm)) out.set(foldName(m[1]!), m[2]!.trim());
+  if (out.size === 0) throw new Error(`the packet's "## ${heading}" has no "- **Name**: ..." lines`);
+  return out;
+}
 
 /** The first ``` block under the `###` heading that starts with `heading`. */
 function fence(md: string, heading: string): string {
@@ -60,11 +88,11 @@ function quoteAfter(md: string, label: string): string {
   return out.join(" ").trim();
 }
 
-/** The backticked text on the bullet line starting with `- <label>`. */
+/** The backticked `Background: ...` line on the bullet starting with `- <label>` (the label itself may quote a flag, as "with `--transparent`"). */
 function bullet(md: string, label: string): string {
   const line = md.split("\n").find((l) => l.startsWith(`- ${label}`));
-  const m = line === undefined ? null : /`([^`]+)`/.exec(line);
-  if (m === null) throw new Error(`the packet has no bullet "- ${label}" with a quoted line`);
+  const m = line === undefined ? null : /`(Background:[^`]+)`/.exec(line);
+  if (m === null) throw new Error(`the packet has no bullet "- ${label}" with a quoted Background line`);
   return m[1]!;
 }
 
@@ -80,11 +108,13 @@ function packetA(md: string): Recipe {
     skin: "A",
     style: (_layer, act, o) => [o.detective ? inksDetective : inks(act, o.accent), style],
     spriteBackground: quoteAfter(md, "Sprite background line"),
+    objectBackground: objectLine(quoteAfter(md, "Sprite background line")),
     sheetBackground: quoteAfter(md, "Model-sheet background line"),
     framing: quoteAfter(md, "Card and background framing line"),
     reference,
+    paint: noPaint,
     notes: [
-      "packet A's detective INKS line makes his coat cream and gives him no colour; the story (§2) gives Augie a charcoal overcoat and a tie in the act's spot. Augie's prompts carry both until one changes",
+      "packet A's detective INKS line makes his coat cream and gives him no colour; the story (§2) gives Augie a dusty tan overcoat and a tie in the act's spot. Augie's prompts carry both until one changes",
     ],
   };
 }
@@ -97,26 +127,33 @@ function packetB(md: string): Recipe {
     skin: "B",
     style: (layer, act) => [act === 3 ? weird : night, ...(layer === "figure" || layer === "icon" ? [extras] : [])],
     spriteBackground: bullet(md, "Sprite"),
+    objectBackground: objectLine(bullet(md, "Sprite")),
     sheetBackground: bullet(md, "Model sheet"),
     framing: FRAMING,
     reference,
+    paint: noPaint,
     notes: ["packet B gives no framing line for pictures; packet A's is used"],
   };
 }
 
 function packetC(md: string): Recipe {
   const figure = fence(md, "Figure style block");
+  const object = fence(md, "Object style block");
+  const card = fence(md, "Card illustration block");
   const bg = fence(md, "Background style block, Acts 1 and 2");
   const bg3 = fence(md, "Background style block, Act 3");
-  const card = fence(md, "Card illustration block");
+  const blocks: { readonly [L in Layer]: (act: number) => string } = { figure: () => figure, icon: () => object, card: () => card, scenery: (act) => (act === 3 ? bg3 : bg) };
+  const colours = namedLines(md, "Character colours");
   return {
     skin: "C",
-    style: (layer, act) => [layer === "scenery" ? (act === 3 ? bg3 : bg) : layer === "card" ? card : figure],
+    style: (layer, act) => [blocks[layer](act)],
     spriteBackground: fence(md, "Background line for sprites"),
-    sheetBackground: SHEET_BACKGROUND,
-    framing: FRAMING,
+    objectBackground: fence(md, "Background line for objects"),
+    sheetBackground: fence(md, "Background line for model sheets"),
+    framing: fence(md, "Framing line for pictures"),
     reference,
-    notes: ["packet C gives no model-sheet line or framing line; PROBE.md's grey key and packet A's framing are used"],
+    paint: (name) => colours.get(foldName(name)) ?? null,
+    notes: [],
   };
 }
 
@@ -137,9 +174,11 @@ function packetD(md: string): Recipe {
     skin: "D",
     style: (layer, act) => [core, ...(layer === "scenery" || layer === "card" ? [sceneryFor(act)] : [])],
     spriteBackground: fence(md, "Sprite background line"),
+    objectBackground: objectLine(fence(md, "Sprite background line")),
     sheetBackground: SHEET_BACKGROUND,
     framing: FRAMING,
     reference: (who) => ref.replace("<character>", who),
+    paint: noPaint,
     notes,
   };
 }

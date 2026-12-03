@@ -83,17 +83,23 @@ Type: a geometric sans (Futura) for numbers and labels, a high-contrast Didone (
 5. **Backgrounds have no outlines.** Everything starts black; light is painted onto it in soft airbrushed gouache. More than half the frame stays near `paper`. Architecture is Art Deco: tall verticals, stepped setbacks, sunburst fans, chevrons, fluted pilasters, strong one- or two-point perspective.
 6. **Act 3 bends the geometry, not the method.** Same light-on-black paint, but verticals lean, perspectives skew, shadows are painted on as sharp jagged shapes, and sodium gives way to absinthe green. Figures stay cel: the occult lives in the backgrounds, the palette and the enemies' design.
 7. **Atmosphere lives only in backgrounds.** Sprites carry no smoke, glow, rain or rim light.
-8. **Every enemy carries a light value mass.** The backgrounds are mostly near-black, so a dark-clothed figure separates only by its outline. In the mocks the navy hoodlum's body median luminance was 34 against a surround of 39 to 51, and the black-green cultist's 27 against 28 (`mock/contrast_report.json`). Give each enemy a pale or mid-value area at least the size of the head (a light coat, a bone mask, a white shirt front), or let the renderer add a code-side edge light.
+8. **Every enemy carries a light value mass.** The backgrounds are mostly near-black, so a dark-clothed figure separates only by its outline. In the mocks the navy hoodlum's body median luminance was 34 against a surround of 39 to 51, and the black-green cultist's 27 against 28 (`mock/contrast_report.json`). Give each enemy a pale or mid-value area at least the size of the head (a light coat, a bone mask, a white shirt front), or let the renderer add a code-side edge light. The figure block now says so, and each line under Character colours names that area.
 9. **Backgrounds need the anti-photo sentence.** The first alley, made without it, came back as a textured semi-photoreal render (`rejected/bg_alley_v1.png`). The sentence is now in both background blocks below. The kept lodge was made before it was added and passed anyway.
 
 ## Prompt blocks
 
-Every request carries its layer's style block word for word. A sprite also carries its character's appearance block and the transparent-background line.
+Every request carries its layer's style block word for word: the figure block for sprites, model sheets and busts, the object block for relics, a background block for plates, the card block for cards and story panels that show people. A sprite or sheet also carries the story's description of its character, the character's line from Character colours below, and its background line. The catalog (`yard/tools/art`) reads every block and line below by its heading, so renaming a heading fails the catalog loudly.
 
-### Figure style block (sprites, model sheets)
+### Figure style block (sprites, model sheets, busts)
 
 ```
-Style: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: broad angular shoulders, long torso, tapered legs, small feet, square jaw. Large solid black shadow shapes, such as the hat brim's shadow falling across the upper face. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin.
+Style: 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow. Bold geometric simplification: people have broad angular shoulders, long torsos, tapered legs, small feet and square jaws; hands are simple shapes with clear fingers. Large solid black shadow shapes: where a figure wears a hat, the brim's shadow falls across the upper face. The figure will stand in front of night scenes painted on black, so no garment is black on its lit side: a dark coat or suit is a clear mid navy, charcoal or steel grey where the light falls, with its shadow tone dropping to black, and every figure keeps a pale or mid-tone area at least the size of its head, such as skin, a shirt front, a light coat or a mask. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, warm skin.
+```
+
+### Object style block (relics)
+
+```
+Style: a prop drawing from 1940s theatrical cel animation, drawn for a hard-boiled crime cartoon. A clean, confident black ink outline of even weight around every shape. Flat cel colour fills, each colour with exactly one hard-edged shadow tone on the side away from a single light above and in front, no gradients, no texture, no rim light, no glow, no shine. Bold geometric simplification: the object is cut from a few clean curves and straight lines, seen from slightly above at a three-quarter angle so its shape reads at a glance at a small size. The object is lit as if it will sit on near-black, so its lit side is never black. Muted period palette: dusty tan, charcoal, navy, steel grey, off-white, oxblood red, brass, sodium amber.
 ```
 
 ### Background style block, Acts 1 and 2
@@ -120,11 +126,46 @@ Style: a single frame from 1940s theatrical cel animation. The subject is a cel 
 Background: fully transparent. Only the figure, with no backdrop, floor, ground line, cast shadow, reflection or glow.
 ```
 
-### Detective appearance block
+### Background line for objects
 
 ```
-The detective: a lean, tall man in his forties with a long, tired face, heavy-lidded tired eyes, dark stubble shading his square jaw and cheeks, and short dark brown hair showing at the temples; a charcoal-grey fedora with a black band, its brim pulled low; a long dusty-tan trench coat that falls below the knee, worn open, with wide lapels and its belt hanging loose and untied at both sides; a rumpled off-white shirt with the top button undone; a dark oxblood-red tie, loosened, its knot pulled down a hand's width below the open collar; charcoal trousers; scuffed dark brown shoes. Both hands are bare.
+Background: fully transparent. Only the object, with no backdrop, table, surface, cast shadow, reflection or glow.
 ```
+
+### Background line for model sheets
+
+```
+Background: a perfectly flat solid light grey (#C4C4C4), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, labels, text or letters.
+```
+
+### Framing line for pictures (backgrounds, cards, story panels)
+
+```
+The picture fills the whole frame edge to edge: no border, no frame, no panel lines, no text, no letters, no signature.
+```
+
+## Character colours
+
+The catalog (`pnpm art:catalog C`) adds a character's line here to every prompt that draws them, after the story's description (`02-story.md` §2 and §10). The story says who each person is. These lines say how this style paints them: colours from the palette, which hand holds what, and the small details a reference sheet alone does not carry. They never change who a character is. A dark costume is lit with the navy and steel tokens and lit planes, so it reads on black (rule 8).
+
+Augie's coat is dusty tan: the owner saw the tan coat in `mock/battle_act1.png` and chose this style (2026-12-03), and a charcoal coat disappears against backgrounds painted on black. The story's Look line says the same.
+
+- **Augie Sloane**: The overcoat hangs open off his stooped shoulders, its sleeves long; the mismatched brass police button is the top button on his right front, and every other button is plain dark brown. The fedora is dark brown felt. A rumpled off-white shirt, the collar open. Charcoal trousers, scuffed dark brown shoes. The tape is off-white cloth wound round the knuckles of his left hand only; his right hand is bare. A long, tired face, the nose broken crooked at the bridge, gray stubble on his jaw and cheeks.
+- **Sewer Rat**: An animal on all fours, with no clothes. Fur painted steel grey on its lit side with a dark navy shadow tone, a pale bone-white belly, a long bare pink tail, small pink feet and small black eyes.
+- **Pickpocket**: A thin, quick man in his early twenties. A grey tweed newsboy cap. A rust-brown overcoat that is too long for him, hanging past his knees, its sleeves over his wrists. An off-white shirt, a steel-grey scarf, charcoal trousers, worn brown shoes. His reaching right hand holds a lifted brass pocket watch on its chain.
+- **Mugger**: A burly man in his thirties with a heavy brow, a flattened nose and a dark unshaven jaw. An oxblood knit cap pulled down to his eyebrows. A short navy wool jacket, buttoned, collar up, its lit planes a clear steel blue, a cream undershirt at the collar. Charcoal trousers rolled at the ankle, heavy black work boots. A steel-grey lead pipe in his right hand.
+- **Goon**: A big, thick-necked man in his thirties. A steel-grey flat cap. A collarless off-white undershirt with its sleeves rolled to the elbow, navy braces, charcoal trousers, heavy black boots. Bare forearms and big bare hands.
+- **Nightbird**: An adult woman in her thirties, dressed against a cold night, her coat closed to the throat. A russet fox stole round her shoulders. A small close-fitting oxblood cloche hat. A long steel-blue coat to mid-calf, dark stockings, black heeled shoes. Pale skin, dark red lipstick. A cigarette in her right hand, with no smoke.
+- **Mack**: A lean man in his thirties. Black hair slicked back with pomade, with one flat steel-grey shine shape. A navy double-breasted suit with thin steel-grey pinstripes, a white shirt, a narrow oxblood tie, black-and-white shoes. A folding straight razor in his right hand, its steel blade open.
+- **Jungle Buzzard**: An old hobo, a grown man, with a long grey beard and wild grey hair. Layer on layer of rags in dusty tan, faded navy, rust and grey, a torn blanket round his shoulders. A brown glass bottle broken off at the neck in his right hand.
+- **Yard Bull**: A heavy-set railroad policeman. A long steel-grey rubber rain slicker to the shins, buttoned. A navy peaked railroad cap. Black boots. A brass railroad lantern with flat amber glass and no glow in his left hand, a short wooden club in his right.
+- **Ragpicker**: A stooped old man bent under a huge bulging sack of off-white patched canvas slung over his back, rising above his head. A patched rust-brown coat, a grey cap, charcoal trousers, boots wrapped in rags. A long wooden pole with a steel hook on its end in his right hand.
+- **The Butler**: A tall, thin old man with grey hair. A black tailcoat whose lit side is dark navy, a white shirt front, white waistcoat and white bow tie, grey striped trousers, black shoes, white gloves. A silver tray of loose off-white papers held out in both hands.
+- **Big Sal**: A huge, heavy man in his fifties, jowled and clean-shaven. A light camel-hair overcoat, a pale warm tan, draped over his shoulders like a cape with its sleeves hanging empty. Under it a navy three-piece suit with steel-grey pinstripes, a white shirt, an oxblood tie and a gold watch chain. A pale grey fedora with a black band. Rings on his thick fingers.
+- **The Peacoat**: A giant, broad sailor, laughing with his mouth wide open. A navy pea coat worn open, its lit planes a clear steel blue, with brass buttons. A cream cable-knit roll-neck sweater. A cream knit watch cap. Navy bell-bottom trousers, black boots. Big bare fists.
+- **The Professor**: A frail old man, thin and bent, with white hair, white side-whiskers and round wire spectacles. A black mortarboard with a black tassel. A long black academic gown, moth-eaten with small ragged holes, its lit side a dark navy grey. A grey suit and an off-white wing collar under the gown. A long thin wooden pointer in his right hand.
+- **The Ragman**: A broad, squat old man in a coat made of fifty coats sewn together: patches, sleeves and collars of dusty tan, navy, rust, oxblood, grey and brown piled over one another. A narrow, sly, pale face with grey stubble under a dirty grey wool cap. A thick ledger bound in oxblood leather chained to his left wrist by a steel chain. A long wooden pole with a steel hook on its end in his right hand.
+- **Chorister**: An adult man, a choir singer of a secret society. A long white surplice over a floor-length black-green cassock whose lit side is a dark green. Pale skin. A hymnal bound in oxblood with gilt edges, held high in both hands.
 
 ## Key colour
 

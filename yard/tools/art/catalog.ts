@@ -7,6 +7,11 @@
 //   pnpm art:catalog A --only char,bust   only those kinds (char, bust, bgDistrict, bgCase, card, relic, panel)
 //   pnpm art:catalog A --out DIR       writes the jobs files to DIR instead
 //
+// Card and relic pictures take their subject from the briefs in
+// tools/art/subjects/cards.json and relics.json ({ "<content id>": "<brief>" })
+// where one exists; the rest keep the catalog's own wording, and the run
+// prints how many are missing.
+//
 // Then, from the repository root:
 //   python3 yard/tools/art/codex_image.py batch art-runs/yard-noir/catalog/A/sheets.json
 //   python3 yard/tools/art/codex_image.py batch art-runs/yard-noir/catalog/A/jobs.json
@@ -14,12 +19,12 @@
 // palette-locked) goes to art-runs/yard-noir/final/<skin>/ (or YARD_ART_OUT),
 // where `pnpm client:art` picks it up by file name.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
-import type { ArtPaths, Job, Status } from "./jobs.ts";
+import type { ArtPaths, BriefCount, Job, Status, Subjects } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
@@ -39,6 +44,25 @@ export function artPaths(skin: SkinId, jobsDir?: string): ArtPaths {
 }
 
 export const STORY_PATH = join(repo, "docs/yard/noir/bible/02-story.md");
+export const SUBJECTS_DIR = join(repo, "yard/tools/art/subjects");
+
+/** One briefs file: a JSON object of content id to brief, or nothing while the file does not exist yet. */
+function readBriefs(path: string): Readonly<Record<string, string>> {
+  if (!existsSync(path)) return {};
+  const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (data === null || typeof data !== "object" || Array.isArray(data)) throw new Error(`${path} is not a JSON object of id to brief`);
+  const out: Record<string, string> = {};
+  for (const [id, brief] of Object.entries(data)) {
+    if (typeof brief !== "string" || brief.trim() === "") throw new Error(`${path}: the brief for "${id}" is not a non-empty string`);
+    out[id] = brief.trim();
+  }
+  return out;
+}
+
+/** The picture briefs in a subjects folder (cards.json, relics.json). */
+export function readSubjects(dir: string): Subjects {
+  return { card: readBriefs(join(dir, "cards.json")), relic: readBriefs(join(dir, "relics.json")) };
+}
 export const packetPath = (skin: SkinId): string => join(repo, `docs/yard/noir/style/packet-${skin}.md`);
 
 function main(argv: readonly string[]): number {
@@ -53,7 +77,7 @@ function main(argv: readonly string[]): number {
   };
   const only = flag("--only")?.split(",");
   const paths = artPaths(skin, flag("--out") === undefined ? undefined : resolve(flag("--out")!));
-  const cat = buildArtCatalog({ content: noir.content, rows: buildCatalog(noir.content), story: readStory(STORY_PATH), recipe: readPacket(skin, packetPath(skin)), paths });
+  const cat = buildArtCatalog({ content: noir.content, rows: buildCatalog(noir.content), story: readStory(STORY_PATH), recipe: readPacket(skin, packetPath(skin)), paths, subjects: readSubjects(SUBJECTS_DIR) });
   const jobs = only === undefined ? cat.jobs : cat.jobs.filter((j) => only.includes(j.kind));
   mkdirSync(paths.jobsDir, { recursive: true });
   writeFileSync(join(paths.jobsDir, "sheets.json"), `${JSON.stringify(cat.sheets, null, 1)}\n`);
@@ -71,6 +95,10 @@ function main(argv: readonly string[]): number {
   console.log(`style ${skin}: ${jobs.length} images to make, ${cat.sheets.length} model sheets first`);
   console.log(count([...cat.sheets, ...jobs]));
   console.log(`  not made: ${cat.skipped.length} (derived from another image, or nothing to draw)`);
+  const briefs = (what: string, b: BriefCount): string =>
+    `  ${what} briefs: ${b.total - b.missing.length} of ${b.total} written, ${b.missing.length} missing (old wording)${b.unknown.length === 0 ? "" : `; ${b.unknown.length} name no ${what} in content: ${b.unknown.join(", ")}`}`;
+  console.log(briefs("card", cat.briefs.card));
+  console.log(briefs("relic", cat.briefs.relic));
   for (const n of cat.notes) console.log(`  note: ${n}`);
   console.log(`wrote ${join(paths.jobsDir, "sheets.json")} and jobs.json`);
   return 0;
