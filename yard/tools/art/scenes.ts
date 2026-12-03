@@ -30,13 +30,17 @@ export type Band = { readonly name: string; readonly family: string; readonly he
 /** The bands of packet B's palette (the probe's cast.md, measured against the cast's legs and shoes). */
 export const BANDS = {
   prussian: { name: "Prussian blue", family: "blue", hex: "#1C4470" },
-  peacock: { name: "peacock blue", family: "blue", hex: "#0B5A6E" },
+  // Touch-up (2026-12-03): "plainly blue" painted Fulton Street's peacock band navy (hue 272, the Flats' family); peacock leans to green.
+  peacock: { name: "peacock blue", family: "blue-green", hex: "#0B5A6E" },
   teal: { name: "teal", family: "teal", hex: "#145A55" },
   bottle: { name: "bottle green", family: "green", hex: "#1D5A34" },
   seaGreen: { name: "sea green", family: "green", hex: "#1C5E48" },
   indigo: { name: "indigo", family: "blue", hex: "#2A2E78" },
   plum: { name: "plum", family: "plum", hex: "#5A2453" },
   wine: { name: "wine red", family: "red", hex: "#6A1E33" },
+  // The owner (2026-12-03): the study's band "a deep oxblood / wine red (a leather-and-mahogany study)". Browner than the wine
+  // cellar's wine; ΔE 24.3 from the detective's oxblood-brown shoes, the tightest pairing.
+  oxblood: { name: "oxblood red", family: "red", hex: "#721C22" },
   bruisedPlum: { name: "bruised plum", family: "plum", hex: "#4B2C4E" },
 } as const satisfies Readonly<Record<string, Band>>;
 
@@ -101,7 +105,7 @@ const darkBelow = (part: string, b: Band, plural = false): string =>
   `${part} ${plural ? "stay" : "stays"} unlit, in the band's rich ${b.name} shade, as dark as the wall around ${plural ? "them" : "it"}.`;
 const LOFT_COATS = "Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, above the band, with no heads, hands or faces in them.";
 
-const { prussian, peacock, teal, bottle, seaGreen, indigo, plum, wine, bruisedPlum } = BANDS;
+const { prussian, peacock, teal, bottle, seaGreen, indigo, plum, wine, oxblood, bruisedPlum } = BANDS;
 
 /** Plate scenes by catalog key (bg/district/<id>, bg/case/<id>). */
 export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
@@ -199,20 +203,21 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     band: bottle,
     floor: "The floor is worn boards stained a rich green, one plain dark plane.",
   },
-  // The probe's round 4 dawn (ruling 3), its yellow named on the lemon side.
+  // The probe's round 4 dawn (ruling 3), its yellow named on the lemon side. The owner (2026-12-03): its band was painted navy where
+  // packet B says peacock blue; repaint so the street is plainly peacock blue, clearly unlike the Flats' navy, under the yellow dawn.
   "bg/case/fulton_street_at_dawn": {
     place: "Fulton Street in the Flats at dawn, the shop shutters still down",
     light: "The low sun rising at the upper left, beyond the end of the street, is the one light source, throwing a clear, pale warm light across the upper storeys and rooftops on the right.",
     focal:
       "The upper storeys of the buildings on the right catch the dawn light, simple flat planes with a few dark windows, their cornices and chimneys bright against the sky; they are the focal point. The shadow line across every building is straight and level at 38% of the height: above it the storeys are lit, below it every wall and shutter is in shadow, so no lit wall shows behind the characters.",
     others: [
-      "Shopfronts with their roll-down shutters still down line the band in shadow, plain and dark.",
+      "Shopfronts with their roll-down shutters still down line the band in shadow, plain and dark, in the band's peacock blue.",
       "A closed wooden newsstand, its shutters down, stands low and dark in the middle of the band.",
       "A trolley wire runs across the top of the picture from pole to pole.",
     ],
     ground: chromeYellow("the dawn sky is a flat, clear chrome yellow, and the lit storeys are cream and pale grey"),
     band: peacock,
-    floor: "The street is dark cobbles still in shadow, one plain, flat plane.",
+    floor: `${cobbles(peacock)} Below the shadow line the walls, the shutters, the newsstand and the street are all one clear peacock blue, a blue leaning to green like a peacock's neck feathers, never navy, indigo or slate.`,
   },
   "bg/case/sorkins_vault": {
     place: "a rag dealer's loft in the Flats at night, by an old bank vault door",
@@ -288,13 +293,14 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     focal: "Above the band in the middle of the back wall, a large gilt-framed mirror hangs over the mantel, its glass dark and showing nothing; it is the focal point.",
     others: [
       // Pulp looker (2026-12-03): "a marble fireplace ... low and dark" came back pale slate-grey to 44%, behind the Butler's grey trousers, and the armchair lit to 49% at the detective's slot.
-      "Below the mirror, a low fireplace of dark marble painted in the band's rich Prussian blue, as dark as the wall around it, never grey or white, stands in the band with its mantel shelf below the characters' waists, a fire laid in the grate and not lit.",
-      `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", prussian, true)}`,
-      "A plain plaster cornice runs along the top of the walls, above the band; the band at the far left, where the detective stands, is plain Prussian-blue wall with nothing in front of it.",
+      // The owner (2026-12-03): the band "a deep oxblood / wine red (a leather-and-mahogany study)", under the teal wall, and the fireplace never a pale mass in it.
+      "Below the mirror, a low fireplace of dark red marble painted in the band's rich oxblood red, as dark as the wall around it, never grey, white or pale, stands in the band with its mantel shelf below the characters' waists, a fire laid in the grate and not lit.",
+      `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", oxblood, true)}`,
+      "A plain plaster cornice runs along the top of the walls, above the band; inside the band the walls are panelled in dark oxblood leather and mahogany, and the band at the far left, where the detective stands, is plain oxblood-red panelling with nothing in front of it.",
     ],
     ground: "The ground colour is a strong peacock teal: the walls above the band are a clear, saturated peacock teal.",
-    band: prussian,
-    floor: "A plain carpet in the band's Prussian blue covers the floor, one flat dark plane.",
+    band: oxblood,
+    floor: "A plain carpet in the band's oxblood red covers the floor, one flat dark plane.",
   },
   "bg/case/the_gray_homburg": {
     place: "a warehouse on Pier Nine at night, a new padlock on its old door",
@@ -359,8 +365,9 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "A hat stand at the far left edge holds a pale fedora, in shadow.",
     ],
     ground: "The ground colour is a strong plum: the wallpaper of the upper walls is a clear, saturated plum.",
-    band: indigo,
-    floor: boards(indigo),
+    // The owner (2026-12-03): the band "a deep teal, under the existing plum wall. Big Sal wears a wine-red suit, so no red in the band."
+    band: teal,
+    floor: `${boards(teal)} The lower walls inside the band are the same deep teal, with nothing red in the band.`,
   },
   "bg/case/the_school_on_cable_street": {
     place: "a cellar on Cable Street at night, fitted out as a schoolroom for thieves, empty",
@@ -448,15 +455,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     place: "Pier Nine at night, beside a rag dealer's cart",
     light: lampPost("the top of the cart and the warehouse wall"),
     // Pulp looker (2026-12-03): the heap came back lit from 31% to 55% of the height behind the detective's shoulder and the first enemy's head, the floor pale cream, and the harbour crane made it the Cut's look-alike.
-    focal: `In the middle, between 30% and 55% of the width, a tall wooden handcart heaped with bundles of old clothes rises above the band, only the top of the heap above 38% of the height lit on its left by the lamp; it is the focal point. ${darkBelow("The heap below 38% and the cart's big wheels", indigo, true)}`,
+    focal: `In the middle, between 30% and 55% of the width, a tall wooden handcart heaped with bundles of old clothes rises above the band, only the top of the heap above 38% of the height lit on its left by the lamp; it is the focal point. ${darkBelow("The heap below 38% and the cart's big wheels", bottle, true)}`,
     others: [
       "The warehouse's dark roofline and a squat wooden water tank on its roof stand against the night sky on the right, above the band.",
-      "The long warehouse wall runs across the back of the band in shadow.",
+      "The long warehouse wall runs across the back of the band in shadow, in the band's bottle green.",
       "The masts of a moored freighter show above the band on the left.",
     ],
     ground: paperCream("the night sky over the pier is a flat, clear cream"),
-    band: indigo,
-    floor: `${planks(indigo)} The floor across the bottom 18% is the band's deep indigo, dark, never cream or pale; only the sky is cream.`,
+    // The owner (2026-12-03): the band "a deep bottle green. The Ragpicker (blue coat) and the Yard Bull (black coat) stand here and were hard to see on navy."
+    band: bottle,
+    floor: `${planks(bottle)} The floor across the bottom 18% is the band's deep bottle green, dark, never cream or pale; only the sky is cream.`,
   },
   "bg/case/dips_on_the_trolley_act1": {
     place: "a trolley stop on a Flats street at night",
