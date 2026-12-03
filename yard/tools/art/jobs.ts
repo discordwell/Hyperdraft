@@ -6,7 +6,8 @@
 // word, and the packet's background line, following PROBE.md's recipe. Model
 // sheets come first, in their own file, because every pose passes its
 // character's sheet by path. Card and relic subjects come from the picture
-// briefs in subjects/ where one exists.
+// briefs in subjects/ where one exists. A packet that clears its pictures (B)
+// paints plates for the whole-picture stage from the scenes in scenes.ts.
 
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -17,6 +18,7 @@ import type { PersonId } from "../../packages/client/src/assets/cast.ts";
 import type { DistrictId } from "../../packages/client/src/assets/settings.ts";
 import { DISTRICT_NAMES, settingOf } from "../../packages/client/src/assets/settings.ts";
 import type { Layer, Recipe } from "./packets.ts";
+import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { Story } from "./story.ts";
 
 /** Where a row's image stands, read from disk: finished art, a raw generation waiting for its matte, the skin's stand-in, or the code drawing. */
@@ -84,6 +86,7 @@ const SIZE = {
 } as const;
 
 /**
+ * The letterbox stage line, for a packet that does not clear its pictures.
  * The stage covers a 1440 by 424 band with a 16:9 plate, so it shows the
  * plate's middle 52% of height, and the feet stand 66% of the way down
  * (layout/encounter.ts: stage y 184 to 608, feet at 528). The style C pilot
@@ -125,6 +128,9 @@ const CARD_FRAME = (subject: string): string =>
   sentence(`A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: ${subject}`);
 
 const ICON_FRAME = (subject: string): string => sentence(`A single object on its own for a game icon, centred, filling about 70% of a square canvas: ${subject}`);
+
+/** A story panel in a packet that clears its pictures: a full picture, its subject in the scene that follows. */
+const PANEL_FRAME = "A full-frame story illustration for a game, wide 16:9 landscape, wider than tall.";
 
 // ---------------------------------------------------------------------------
 // Who carries the act's one spot (packet A rule 3: one small accent on each
@@ -344,9 +350,12 @@ function personText(id: PersonId, content: Content, story: Story, recipe: Recipe
   return { describe: `${p.name}, ${p.who ?? "a person from the story"}, an adult.${shown}`, accent: "one small detail of their clothes" };
 }
 
-/** A brief that puts the detective in the picture says who he is, since a card passes no model sheet. */
+/** Whether a brief puts the detective in the picture ("The detective ..." opens many briefs). */
+const showsDetective = (brief: string): boolean => /\b(Augie|the detective)\b/i.test(brief);
+
+/** A brief that puts the detective in the picture says who he is. */
 function withDetective(brief: string, story: Story, recipe: Recipe): string {
-  return /\b(Augie|the detective)\b/.test(brief) ? `${sentence(brief)} ${augieText(story, recipe, 1)}` : brief;
+  return showsDetective(brief) ? `${sentence(brief)} ${augieText(story, recipe, 1)}` : brief;
 }
 
 function cardSubject(def: CardDef, story: Story, recipe: Recipe, brief: string | undefined): string {
@@ -368,6 +377,7 @@ function statusOf(row: CatalogRow, byKey: ReadonlyMap<string, CatalogRow>, paths
 }
 
 const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
+const NO_SCENE = "no scene written for it in scenes.ts, which a packet that clears its pictures needs";
 
 /** Every image the catalog's rows need, as batch jobs. */
 export function buildArtCatalog(o: { readonly content: Content; readonly rows: readonly CatalogRow[]; readonly story: Story; readonly recipe: Recipe; readonly paths: ArtPaths; readonly subjects?: Subjects }): ArtCatalog {
@@ -403,11 +413,24 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
     return out(`${file}.png`);
   };
 
+  /**
+   * A plate's prompt. A packet that clears its pictures paints for the
+   * whole-picture stage: its stage line, then the plate's scene (scenes.ts),
+   * then the style; null when scenes.ts has no scene for the plate. Otherwise
+   * the frame names the place and the letterbox line lays it out.
+   */
+  const platePrompt = (key: string, act: number, place: string): string | null => {
+    if (recipe.cleared === null) return prompt([PLATE_FRAME(place), STAGE_LINE, ...style("scenery", act, PLATE_ACCENT), recipe.framing]);
+    const scene = PLATE_SCENES[key];
+    return scene === undefined ? null : prompt([recipe.cleared.stage(act), sceneText(scene), ...style("scenery", act, PLATE_ACCENT), recipe.framing]);
+  };
+
   for (const row of rows) {
     const status = statusOf(row, byKey, paths);
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
     const job = (j: Omit<Job, "key" | "kind" | "file" | "status" | "out">): void =>
       void jobs.push({ key: row.key, kind: row.kind, file: `${row.file}.png`, status, out: out(`${row.file}.png`), ...j });
+    const plate = (p: string | null): void => (p === null ? skip(NO_SCENE) : job({ size: SIZE.plate, transparent: false, prompt: p }));
     if (row.parent !== null) {
       skip(`shows ${row.parent}'s art (story §10, §13)`);
       continue;
@@ -442,7 +465,7 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
       case "bgDistrict": {
         const d = row.contentId as DistrictId;
         const name = DISTRICT_NAMES[d];
-        job({ size: SIZE.plate, transparent: false, prompt: prompt([PLATE_FRAME(`${name} in Harrow, 1931: ${story.district(name).replace(/\.$/, "")}`), STAGE_LINE, ...style("scenery", DISTRICT_ACT[d], PLATE_ACCENT), recipe.framing]) });
+        plate(platePrompt(row.key, DISTRICT_ACT[d], `${name} in Harrow, 1931: ${story.district(name).replace(/\.$/, "")}`));
         break;
       }
       case "bgCase": {
@@ -450,7 +473,7 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
         const name = DISTRICT_NAMES[s.district];
         const outdoors = s.place === "street" || s.place === "pier" || s.place === "roof";
         const where = outdoors ? `${s.where}, in ${name} of Harrow, 1931 (${story.district(name).replace(/\.$/, "")})` : `${s.where}, in ${name} of Harrow, 1931, indoors`;
-        job({ size: SIZE.plate, transparent: false, prompt: prompt([PLATE_FRAME(where), STAGE_LINE, ...style("scenery", row.act ?? 1, PLATE_ACCENT), recipe.framing]) });
+        plate(platePrompt(row.key, row.act ?? 1, where));
         break;
       }
       case "bgAct":
@@ -461,7 +484,15 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
         break;
       case "card": {
         const def = content.cards[row.contentId as keyof Content["cards"]]!;
-        job({ size: SIZE.card, transparent: false, prompt: prompt([CARD_FRAME(cardSubject(def, story, recipe, subjects.card[def.id])), ...style("card", 1, CARD_ACCENT), recipe.framing]) });
+        const subject = cardSubject(def, story, recipe, subjects.card[def.id]);
+        // The cleared treatment passes the detective's sheet to a card that shows him, as the probe's haymaker did.
+        const ref = recipe.cleared !== null && showsDetective(subject);
+        job({
+          size: SIZE.card,
+          transparent: false,
+          prompt: prompt([ref ? recipe.reference("detective") : "", CARD_FRAME(subject), ...style("card", 1, CARD_ACCENT), recipe.framing]),
+          ...(ref ? { refs: [sheetOf("augie", "right")] } : {}),
+        });
         break;
       }
       case "relic": {
@@ -469,19 +500,34 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
         const brief = subjects.relic[def.id];
         const q = story.quote(def.name);
         const subject = brief ?? `${def.name}, a thing a detective in Harrow in 1931 would carry${q === null ? "" : `: "${q}"`}`;
-        job({ size: SIZE.square, transparent: true, prompt: prompt([ICON_FRAME(subject), ...style("icon", 1, ICON_ACCENT), recipe.objectBackground]) });
+        const frame = recipe.cleared === null ? ICON_FRAME(subject) : `${recipe.cleared.objectFrame} Object: ${sentence(cap(subject))}`;
+        job({ size: SIZE.square, transparent: true, prompt: prompt([frame, ...style("icon", 1, ICON_ACCENT), recipe.objectBackground]) });
         break;
       }
       case "panel": {
         const p = PANEL[row.contentId];
         if (p === undefined) throw new Error(`no story panel ${row.contentId}`);
         for (const a of p.anchors) story.sentenceWith(a);
-        job({ size: SIZE.plate, transparent: false, prompt: prompt([`A full-frame story illustration, wide 16:9 landscape: ${p.subject}.`, ...style(p.people ? "card" : "scenery", 3, p.people ? CARD_ACCENT : PLATE_ACCENT), recipe.framing]) });
+        const cleared = recipe.cleared === null ? undefined : PANEL_SCENES[row.contentId];
+        if (recipe.cleared !== null && cleared === undefined) {
+          skip(NO_SCENE);
+          break;
+        }
+        job({
+          size: SIZE.plate,
+          transparent: false,
+          prompt:
+            cleared === undefined
+              ? prompt([`A full-frame story illustration, wide 16:9 landscape: ${p.subject}.`, ...style(p.people ? "card" : "scenery", 3, p.people ? CARD_ACCENT : PLATE_ACCENT), recipe.framing])
+              : prompt([PANEL_FRAME, cleared.scene, ...style("card", cleared.act, CARD_ACCENT), recipe.framing]),
+        });
         break;
       }
     }
   }
 
+  const unscened = skipped.filter((s) => s.why === NO_SCENE).map((s) => s.key);
+  if (unscened.length > 0) notes.push(`not made until scenes.ts describes them: ${unscened.join(", ")}`);
   const unnamed = Object.keys(content.enemies).filter((id) => id !== "debtor" && ENEMY_KIND[id] === undefined);
   if (unnamed.length > 0) notes.push(`no painter's description in jobs.ts ENEMY_KIND for ${unnamed.join(", ")}: their prompts use the story's name alone`);
   const count = (have: Readonly<Record<string, string>>, ids: readonly string[]): BriefCount => ({

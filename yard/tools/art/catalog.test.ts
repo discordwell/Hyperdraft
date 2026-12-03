@@ -1,31 +1,37 @@
 // What the image prompts promise a painter, read from the jobs the catalog
-// writes: the detective in the owner's tan coat with one tie, each character's
-// facing, one pose rule for bosses, objects drawn as objects, and card and
-// relic subjects taken from the picture briefs. The client's catalog test
-// (packages/client/test/assets/catalog.test.ts) covers rows, cast and status.
+// writes for style B, the cleared treatment the owner chose: the cleared
+// blocks word for word, the detective in his tan coat with one tie, each
+// character's facing, one pose rule for bosses, plates laid out for the
+// whole-picture stage, objects drawn as objects, card and relic subjects from
+// the picture briefs, and no prompt asking for black or for outlines. The
+// client's catalog test (packages/client/test/assets/catalog.test.ts) covers
+// rows, cast and status.
 //
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
 
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { EnemyDef } from "../../packages/core/src/index.ts";
-import { STORY_PATH, packetPath, readSubjects } from "./catalog.ts";
+import { STORY_PATH, SUBJECTS_DIR, packetPath, readSubjects } from "./catalog.ts";
 import type { ArtPaths, Job, Subjects } from "./jobs.ts";
 import { buildArtCatalog, enemyPose } from "./jobs.ts";
+import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
+import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
 
 const content = noir.content;
 const rows = buildCatalog(content);
 const story = readStory(STORY_PATH);
 const enemies = Object.values(content.enemies) as readonly EnemyDef[];
+const briefs = readSubjects(SUBJECTS_DIR);
 
 function tempDir(): string {
-  return mkdtempSync(join(tmpdir(), "yard-art-c-"));
+  return mkdtempSync(join(tmpdir(), "yard-art-"));
 }
 function tempPaths(): ArtPaths {
   const root = tempDir();
@@ -33,8 +39,8 @@ function tempPaths(): ArtPaths {
   for (const d of Object.values(p)) mkdirSync(d, { recursive: true });
   return p;
 }
-const catalogC = (subjects?: Subjects) => buildArtCatalog({ content, rows, story, recipe: readPacket("C", packetPath("C")), paths: tempPaths(), ...(subjects === undefined ? {} : { subjects }) });
-const cat = catalogC();
+const catalogOf = (skin: SkinId, subjects?: Subjects) => buildArtCatalog({ content, rows, story, recipe: readPacket(skin, packetPath(skin)), paths: tempPaths(), ...(subjects === undefined ? {} : { subjects }) });
+const cat = catalogOf("B", briefs);
 const all: readonly Job[] = [...cat.sheets, ...cat.jobs];
 const job = (key: string): Job => {
   const j = all.find((x) => x.key === key);
@@ -43,16 +49,68 @@ const job = (key: string): Job => {
 };
 const poseLine = (j: Job): string => j.prompt.split("\n").find((l) => l.startsWith("Pose: ")) ?? "";
 
-describe("the detective (owner 2026-12-03: style C's dusty tan coat)", () => {
-  it("wears the tan overcoat and Act 1's tie alone in his sheet, poses and bust", () => {
+/** Packet B's fenced block under a heading, as the catalog reads it. */
+const packet = readFileSync(packetPath("B"), "utf8");
+function block(heading: string): string {
+  const m = new RegExp(`^### ${heading.replace(/[()]/g, "\\$&")}[^\\n]*\\n(?:[^\\n]*\\n)*?\`\`\`\\n([^\\n]+)\\n\`\`\``, "m").exec(packet);
+  if (m === null) throw new Error(`packet B has no block under "### ${heading}"`);
+  return m[1]!;
+}
+const core = (act: number): string => block(act === 3 ? "Core block, Act 3" : "Core block, Acts 1 and 2");
+const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
+
+describe("the cleared blocks (packet B, owner 2026-12-03: B's vibrancy, less busy)", () => {
+  it("are the probe's blocks word for word, but for Act 3's ruled light", () => {
+    // art-runs is not in git, so the probe's blocks are pinned here by their opening and closing words.
+    expect(core(1)).toMatch(/^Style: a painted 1930s pulp-magazine cover illustration in opaque gouache\. .*broad and unhurried rather than hatched, with dry-brush texture where the hot light falls.*Grey metals such as pewter, steel and lead keep a cool colour.*No ink outlines, no airbrush gradients, no photo-realism, no text\.$/);
+    expect(core(3)).toMatch(/^Style: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple\. .*an unhealthy light from below\./);
+    expect(block("Stage line, Acts 1 and 2")).toContain("The one light source and the other named things sit above the band, in the top 38% of the picture.");
+    expect(block("Stage line, Act 3")).not.toContain("The one light source and the other named things sit above the band");
+    expect(block("Stage line, Act 3")).toContain("The one light source is low at the left side of the frame and outside the band: just out of frame at the lower left, below the characters' feet");
+  });
+
+  it("put the act's core and the layer's closing, joined by one space, in every prompt", () => {
+    const closing = { figure: block("Figure closing"), scenery: block("Picture closing"), card: block("Card closing"), icon: block("Object closing") };
+    const layerOf = (j: Job): keyof typeof closing => (j.kind === "sheet" || j.kind === "char" || j.kind === "bust" ? "figure" : j.kind === "relic" ? "icon" : j.kind === "card" || j.kind === "panel" ? "card" : "scenery");
+    for (const j of all) {
+      const act = j.prompt.includes(core(3)) ? 3 : 1;
+      expect(j.prompt, j.key).toContain(`${core(act)} ${closing[layerOf(j)]}`);
+    }
+    expect(job("sheet/chorister").prompt).toContain(core(3));
+    expect(job("bg/district/crown_hill").prompt).toContain(core(3));
+    expect(job("panel/ball").prompt).toContain(core(3));
+    expect(job("sheet/augie").prompt).toContain(core(1));
+  });
+
+  it("ends each prompt with its packet line: sheet key, transparent figure or object, or no text", () => {
+    for (const j of cat.sheets) expect(j.prompt.split("\n").at(-1), j.key).toBe(block("Background line for model sheets"));
+    for (const j of cat.jobs) {
+      const last = j.prompt.split("\n").at(-1);
+      if (j.kind === "char" || j.kind === "bust") expect(last, j.key).toBe(block("Background line for sprites"));
+      else if (j.kind === "relic") expect(last, j.key).toBe(block("Background line for objects"));
+      else expect(last, j.key).toBe(block("No-text line for pictures"));
+    }
+  });
+
+  it("never ask for black or for outlines", () => {
+    // The core's own negations, and things the briefs name: black coffee, a chalk outline, a blackjack, a blackboard eraser.
+    const allowed = ["No pure black anywhere", "No ink outlines", "black coffee", "chalk outline", "blackjack", "blackboard"];
+    for (const j of all) {
+      const rest = allowed.reduce((p, a) => p.split(a).join(""), j.prompt);
+      expect(rest, j.key).not.toMatch(/black|outline/i);
+    }
+  });
+});
+
+describe("the detective (owner 2026-12-03: the dusty tan coat)", () => {
+  it("wears the tan overcoat and Act 1's tie alone in his sheet, poses and bust, with his one-sided details placed", () => {
     for (const j of all.filter((x) => x.key === "sheet/augie" || x.key.startsWith("char/augie/") || x.key === "bust/augie")) {
       expect(j.prompt, j.key).toContain("A dusty tan overcoat a size too big");
-      expect(j.prompt, j.key).not.toMatch(/charcoal (over)?coat/i);
+      expect(j.prompt, j.key).toContain("The overcoat is trench tan");
       expect(j.prompt, j.key).toContain("A loosened dried-blood red tie.");
       expect(j.prompt, j.key).not.toContain("bottle green");
-      // The small asymmetric details the story names, placed for the painter.
-      expect(j.prompt, j.key).toContain("left hand only; his right hand is bare");
-      expect(j.prompt, j.key).toContain("mismatched brass police button is the top button in the row of buttons down his right front edge");
+      expect(j.prompt, j.key).toContain("The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare.");
+      expect(j.prompt, j.key).toContain("the mismatched brass police button is the top button in the row of buttons down his right front edge");
     }
   });
 
@@ -61,9 +119,22 @@ describe("the detective (owner 2026-12-03: style C's dusty tan coat)", () => {
     expect(story.augieLook(3)).toContain("A loosened lamp gold tie.");
     expect(() => story.augieLook(4)).toThrow(/no colour for Act 4/);
   });
+
+  it("is named, with his look and his sheet, on every card whose brief shows him, however the brief opens", () => {
+    // The style B briefs run found "The detective ..." matched no look: the test was case-sensitive.
+    const someCard = Object.keys(content.cards)[0]!;
+    const opened = catalogOf("B", { card: { [someCard]: "The detective ducks a thrown bottle." }, relic: {} });
+    const j = opened.jobs.find((x) => x.key === `card/${someCard}`)!;
+    expect(j.prompt).toContain("The detective, Augie Sloane, 41:");
+    expect(j.refs?.at(0)).toMatch(/sheet\.augie\.png$/);
+    expect(j.prompt.split("\n")[0]).toMatch(/^The reference image is a character model sheet showing one detective/);
+    const shown = cat.jobs.filter((x) => x.kind === "card" && /\bthe detective\b/i.test(briefs.card[x.key.slice("card/".length)] ?? ""));
+    expect(shown.length).toBeGreaterThan(0);
+    for (const c of shown) expect(c.refs?.at(0), c.key).toMatch(/sheet\.augie\.png$/);
+  });
 });
 
-describe("which way every character faces", () => {
+describe("which way every character faces (light in screen space: no sprite is ever mirrored)", () => {
   it("draws the detective facing screen-right and every enemy facing screen-left, sheets and poses alike", () => {
     expect(job("sheet/augie").prompt).toContain("in profile facing screen-right");
     for (const j of cat.jobs.filter((x) => x.key.startsWith("char/augie/"))) expect(poseLine(j), j.key).toMatch(/facing screen-right\.$/);
@@ -76,6 +147,7 @@ describe("which way every character faces", () => {
         expect(poseLine(j), j.key).not.toMatch(/facing screen-right/);
       }
     }
+    for (const j of cat.jobs.filter((x) => x.kind === "bust")) expect(j.prompt, j.key).toContain("three-quarter view facing screen-right");
   });
 });
 
@@ -96,7 +168,7 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
   });
 
   it("draws a boss's defeat without blood", () => {
-    // Pilot 3: "beaten and collapsed" drew the Ragman bleeding from the cheek, mouth and knuckles.
+    // Style C pilot 3: "beaten and collapsed" drew the Ragman bleeding from the cheek, mouth and knuckles.
     const defeats = cat.jobs.filter((j) => j.key.endsWith("/defeat"));
     expect(defeats.length).toBeGreaterThan(0);
     for (const j of defeats) {
@@ -114,84 +186,101 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
 });
 
 describe("a character as a painter reads it", () => {
-  it("says what each enemy is in plain words and how style C paints them, after the story's look", () => {
+  it("says what each enemy is in plain words and how style B paints them, after the story's look", () => {
     expect(job("sheet/nightbird").prompt).toContain("a nightbird, a woman who works the night streets.");
     expect(job("sheet/jungle_buzzard").prompt).toContain("a hobo");
     expect(job("sheet/yard_bull").prompt).toContain("a railroad policeman");
-    expect(cat.notes.filter((n) => n.includes("ENEMY_KIND"))).toEqual([]);
-    const packet = readPacket("C", packetPath("C"));
+    expect(cat.notes).toEqual([]);
+    const recipe = readPacket("B", packetPath("B"));
     for (const s of cat.sheets) {
       const id = s.key.slice("sheet/".length);
       const name = id === "augie" ? "Augie Sloane" : content.enemies[id as keyof typeof content.enemies]!.name;
-      const line = packet.paint(name);
-      expect(line, `packet C has no Character colours line for ${name}`).not.toBeNull();
+      const line = recipe.paint(name);
+      expect(line, `packet B has no Character colours line for ${name}`).not.toBeNull();
       const look = id === "augie" ? story.augieLook(1) : story.enemyLook(name);
       expect(s.prompt.indexOf(line!), id).toBeGreaterThan(s.prompt.toLowerCase().indexOf(look.toLowerCase()));
     }
+    expect(cat.sheets.length).toBe(16);
   });
 
-  it("draws a portrait as the person is first met, with no other figures named", () => {
+  it("draws a portrait as the person is first met, with no other figures named, ending at mid-chest inside the canvas", () => {
+    // Style C pilot 1: Rosa came back waist-up, cut by the canvas, her hair 3 px from the top.
     const dot = job("bust/dot").prompt;
     expect(dot).toContain("a boy's tweed coat");
     expect(dot).not.toContain("coat-check");
     expect(job("bust/hale").prompt).not.toContain("until Act 3");
     expect(job("bust/june").prompt).not.toMatch(/Nightbird|Pickpocket/);
-  });
-});
-
-describe("objects, panels and plates", () => {
-  it("draws a relic with the object block and the object background, never the figure block", () => {
-    const relics = cat.jobs.filter((j) => j.kind === "relic");
-    expect(relics.length).toBe(Object.keys(content.relics).length);
-    for (const j of relics) {
-      expect(j.prompt, j.key).toContain("Style: a prop drawing from 1940s theatrical cel animation");
-      expect(j.prompt, j.key).not.toMatch(/shoulders|jaw|hat brim/);
-      expect(j.prompt, j.key).toMatch(/Only the object/);
-      expect(j.transparent, j.key).toBe(true);
-    }
-  });
-
-  it("draws the ball's guests with the card block, since the scenery blocks forbid people", () => {
-    expect(job("panel/ball").prompt).toContain("Style: a single frame from 1940s theatrical cel animation.");
-    expect(job("panel/ball").prompt).not.toContain("No people");
-    expect(job("panel/room9").prompt).toContain("turned Expressionist");
-  });
-
-  it("lays a plate out as a stage: the floor open from halfway down, the middle never a blank panel", () => {
-    // Pilot 1: "plain, flat and lit, with nothing drawn on it" came back as a blank screen, and a rail on the feet line.
-    const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
-    expect(plates.length).toBeGreaterThan(0);
-    for (const j of plates) {
-      expect(j.prompt, j.key).toContain("meets the floor about halfway down the picture");
-      expect(j.prompt, j.key).toContain("no rail, bench, step, kerb, table or other object standing on it");
-      expect(j.prompt, j.key).toContain("never a blank screen, billboard or flat bright panel");
-      expect(j.prompt, j.key).not.toMatch(/plain, flat and lit|nothing drawn on it/);
-    }
-  });
-
-  it("ends a portrait at mid-chest inside the canvas, with space above the head", () => {
-    // Pilot 1: Rosa came back waist-up, cut by the canvas, her hair 3 px from the top.
     for (const j of cat.jobs.filter((x) => x.kind === "bust")) {
       expect(j.prompt, j.key).toMatch(/down to mid-chest, where the figure ends in a straight horizontal cut[^\n]*clear space above the top of the head/);
     }
   });
+});
 
-  it("keeps a card's backdrop to the people its subject names, without photographic texture", () => {
-    // Pilot 1: Absinthe's close-up of a glass grew a pin-up woman and a smoking man in the backdrop.
-    for (const j of cat.jobs.filter((x) => x.kind === "card")) {
-      expect(j.prompt, j.key).toContain("The only people in the picture are the ones the subject names");
-      expect(j.prompt, j.key).toContain("no photographic detail");
+describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", () => {
+  it("open with the stage line's fractions, then a scene with one light source and one focal thing", () => {
+    expect(plates.length).toBe(27);
+    for (const j of plates) {
+      const [stage, scene] = j.prompt.split("\n");
+      expect(stage, j.key).toContain("their heads at about 40% and their feet at about 82%");
+      expect(stage, j.key).toContain("The band from 38% to 82% is in shadow");
+      expect(stage, j.key).toContain("The bottom 18% is a plain floor running straight across the whole width");
+      expect(scene, j.key).toMatch(/^Scene: /);
+      expect(scene, j.key).toMatch(/the one light source/i);
+      expect(scene, j.key).toMatch(/(it is|they are) the focal point/);
+      // The letterbox line for the client's old crop is not B's.
+      expect(j.prompt, j.key).not.toContain("The game shows only the middle half");
     }
   });
 
-  it("puts a plate at night unless its place names another hour", () => {
-    expect(job("bg/case/fulton_street_at_dawn").prompt).not.toContain("at night");
-    expect(job("bg/district/flats").prompt).toContain(", at night, seen straight on");
+  it("puts each plate's light where B's key is: the upper left in Acts 1 and 2, out of frame at the lower left in Act 3", () => {
+    for (const j of plates) {
+      const scene = PLATE_SCENES[j.key]!;
+      const act3 = j.prompt.includes(core(3));
+      expect(scene.light, j.key).toMatch(act3 ? /just out of frame at the lower left/ : /upper left/);
+      expect(j.prompt.split("\n")[0], j.key).toBe(block(act3 ? "Stage line, Act 3" : "Stage line, Acts 1 and 2"));
+    }
   });
 
-  it("takes every prompt line from packet C itself", () => {
-    expect(cat.notes).toEqual([]);
-    for (const s of cat.sheets) expect(s.prompt.split("\n").at(-1), s.key).toMatch(/^Background: a perfectly flat solid light grey/);
+  it("names no people, weather or writing in a scene", () => {
+    for (const [key, s] of Object.entries(PLATE_SCENES)) expect(sceneText(s), key).not.toMatch(/\b(men|women|people|person|crowd|figures?|rain|steam|mist|fog|smoke|letters?|words?|black|gr[ae]y|outlines?)\b/i);
+  });
+
+  it("skips a plate scenes.ts has not described, and says so", () => {
+    const scenes = PLATE_SCENES as Record<string, unknown>;
+    const saved = scenes["bg/case/night_court"];
+    delete scenes["bg/case/night_court"];
+    try {
+      const c = catalogOf("B", briefs);
+      expect(c.jobs.some((j) => j.key === "bg/case/night_court")).toBe(false);
+      expect(c.skipped.find((s) => s.key === "bg/case/night_court")?.why).toMatch(/no scene/);
+      expect(c.notes.join(" ")).toContain("bg/case/night_court");
+    } finally {
+      scenes["bg/case/night_court"] = saved;
+    }
+  });
+});
+
+describe("objects and panels", () => {
+  it("draws a relic with the relic frame, the object closing and the object background, never the figure closing", () => {
+    const relics = cat.jobs.filter((j) => j.kind === "relic");
+    expect(relics.length).toBe(Object.keys(content.relics).length);
+    for (const j of relics) {
+      expect(j.prompt.split("\n")[0], j.key).toMatch(new RegExp(`^${block("Frame line for relics").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Object: `));
+      expect(j.prompt, j.key).not.toContain(block("Figure closing"));
+      expect(j.transparent, j.key).toBe(true);
+    }
+  });
+
+  it("draws each story panel as one close subject in its act's core, with no stage", () => {
+    // Room 9's hanging bulb is a light from above, so it is not painted in Act 3's light from below.
+    expect(job("panel/room9").prompt).toContain(core(1));
+    expect(job("panel/ball").prompt).toContain(core(3));
+    for (const [id, p] of Object.entries(PANEL_SCENES)) {
+      const j = job(`panel/${id}`);
+      expect(j.prompt, id).toContain(p.scene);
+      expect(j.prompt, id).toContain(block("Card closing"));
+      expect(j.prompt, id).not.toContain("Stage layout");
+    }
   });
 });
 
@@ -199,17 +288,18 @@ describe("the picture briefs", () => {
   const someCard = Object.keys(content.cards)[0]!;
   const otherCard = Object.keys(content.cards)[1]!;
   const someRelic = Object.keys(content.relics)[0]!;
-  const briefed = catalogC({
+  const briefed = catalogOf("B", {
     card: { [someCard]: "a cracked tumbler on a wet bar, one ice cube", nonesuch: "a card content does not have" },
     relic: { [someRelic]: "a battered brass lighter with its lid open" },
   });
+  const bare = catalogOf("B");
   const promptOf = (key: string): string => briefed.jobs.find((j) => j.key === key)!.prompt;
 
   it("takes a card's or relic's subject from its brief, and keeps the old wording where none is written", () => {
     expect(promptOf(`card/${someCard}`)).toContain("which is all the card shows: a cracked tumbler on a wet bar, one ice cube.");
     expect(promptOf(`card/${someCard}`)).not.toContain(`"${content.cards[someCard as keyof typeof content.cards]!.name}"`);
-    expect(promptOf(`card/${otherCard}`)).toBe(cat.jobs.find((j) => j.key === `card/${otherCard}`)!.prompt);
-    expect(promptOf(`relic/${someRelic}`)).toContain("filling about 70% of a square canvas: a battered brass lighter with its lid open.");
+    expect(promptOf(`card/${otherCard}`)).toBe(bare.jobs.find((j) => j.key === `card/${otherCard}`)!.prompt);
+    expect(promptOf(`relic/${someRelic}`)).toContain("with clear margins. Object: A battered brass lighter with its lid open.");
   });
 
   it("counts the missing briefs and the briefs for ids content lacks", () => {
@@ -218,12 +308,7 @@ describe("the picture briefs", () => {
     expect(briefed.briefs.card.missing).not.toContain(someCard);
     expect(briefed.briefs.card.unknown).toEqual(["nonesuch"]);
     expect(briefed.briefs.relic.missing.length).toBe(Object.keys(content.relics).length - 1);
-    expect(cat.briefs.card.missing.length).toBe(Object.keys(content.cards).length);
-  });
-
-  it("says who the detective is when a brief puts him in the picture", () => {
-    const withAugie = catalogC({ card: { [someCard]: "Augie ducks a bottle in a speakeasy" }, relic: {} });
-    expect(withAugie.jobs.find((j) => j.key === `card/${someCard}`)!.prompt).toContain("A dusty tan overcoat a size too big");
+    expect(bare.briefs.card.missing.length).toBe(Object.keys(content.cards).length);
   });
 
   it("reads the briefs files, missing files as none, and refuses a brief that is not text", () => {
@@ -240,11 +325,23 @@ describe("the picture briefs", () => {
 
 describe("every packet still yields a catalog", () => {
   it("ends every skin's sprites, sheets and relics with a background line, the relics' for an object", () => {
-    // Packet B's sprite bullet quotes `--transparent` before its line, which once ended every B sprite prompt.
+    // Packet B's old sprite bullet quoted `--transparent` before its line, which once ended every B sprite prompt.
     for (const skin of SKINS) {
-      const c = buildArtCatalog({ content, rows, story, recipe: readPacket(skin, packetPath(skin)), paths: tempPaths() });
+      const c = catalogOf(skin);
       for (const j of [...c.sheets, ...c.jobs].filter((x) => x.transparent || x.kind === "sheet")) expect(j.prompt.split("\n").at(-1), `${skin} ${j.key}`).toMatch(/^Background: /);
       for (const j of c.jobs.filter((x) => x.kind === "relic")) expect(j.prompt.split("\n").at(-1), `${skin} ${j.key}`).toMatch(/Only the object/);
     }
+  });
+
+  it("keeps the letterbox plate for a packet that does not clear its pictures", () => {
+    // Style C pilot 1: "plain, flat and lit, with nothing drawn on it" came back as a blank screen, and a rail on the feet line.
+    const c = catalogOf("C");
+    const letterbox = c.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
+    expect(letterbox.length).toBe(27);
+    for (const j of letterbox) {
+      expect(j.prompt, j.key).toContain("meets the floor about halfway down the picture");
+      expect(j.prompt, j.key).not.toContain("Stage layout");
+    }
+    expect(c.jobs.find((j) => j.key === "bg/case/fulton_street_at_dawn")!.prompt).not.toContain("at night");
   });
 });

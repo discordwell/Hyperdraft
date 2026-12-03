@@ -9,8 +9,23 @@ import { readFileSync } from "node:fs";
 export const SKINS = ["A", "B", "C", "D"] as const;
 export type SkinId = (typeof SKINS)[number];
 
-/** What the image is: a figure (sprite, sheet or bust), scenery (a plate), a card illustration (and a story panel with people), or an icon (a relic: an object, never a figure). */
+/** What the image is: a figure (sprite, sheet or bust), scenery (a plate), a card illustration (and a story panel drawn as one), or an icon (a relic: an object, never a figure). */
 export type Layer = "figure" | "scenery" | "card" | "icon";
+
+/**
+ * What a packet that clears its pictures gives the catalog (packet B's cleared
+ * treatment). It paints plates for the whole-picture stage (the maintainer's
+ * ruling, 2026-12-03: a plate is shown whole behind the encounter, heads at
+ * about 40% of its height, feet at about 82%), so the catalog writes each plate
+ * a scene (scenes.ts) after the stage line, and draws each story panel as one
+ * close subject.
+ */
+export type Cleared = {
+  /** The stage line a plate opens with, by act. */
+  stage(act: number): string;
+  /** A relic's frame line, which the catalog follows with "Object:" and the brief. */
+  readonly objectFrame: string;
+};
 
 export type Recipe = {
   readonly skin: SkinId;
@@ -33,6 +48,8 @@ export type Recipe = {
    * when the packet gives the character no line.
    */
   paint(name: string): string | null;
+  /** The cleared treatment's lines, or null for a packet that keeps the catalog's letterbox plates and frames. */
+  readonly cleared: Cleared | null;
   /** What the recipe had to fill in that the packet does not give. */
   readonly notes: readonly string[];
 };
@@ -88,14 +105,6 @@ function quoteAfter(md: string, label: string): string {
   return out.join(" ").trim();
 }
 
-/** The backticked `Background: ...` line on the bullet starting with `- <label>` (the label itself may quote a flag, as "with `--transparent`"). */
-function bullet(md: string, label: string): string {
-  const line = md.split("\n").find((l) => l.startsWith(`- ${label}`));
-  const m = line === undefined ? null : /`(Background:[^`]+)`/.exec(line);
-  if (m === null) throw new Error(`the packet has no bullet "- ${label}" with a quoted Background line`);
-  return m[1]!;
-}
-
 function packetA(md: string): Recipe {
   const inksDetective = quoteAfter(md, "INKS, the detective");
   const inksAct = quoteAfter(md, "INKS, any act asset");
@@ -113,26 +122,40 @@ function packetA(md: string): Recipe {
     framing: quoteAfter(md, "Card and background framing line"),
     reference,
     paint: noPaint,
+    cleared: null,
     notes: [
       "packet A's detective INKS line makes his coat cream and gives him no colour; the story (§2) gives Augie a dusty tan overcoat and a tie in the act's spot. Augie's prompts carry both until one changes",
     ],
   };
 }
 
+/** Packet B, the cleared treatment: each layer's closing follows the act's core block, joined by one space. */
 function packetB(md: string): Recipe {
-  const night = fence(md, "Style block, Acts 1 and 2");
-  const weird = fence(md, "Style block, Act 3");
-  const extras = fence(md, "Sprite extras");
+  const byAct = (heading: string): ((act: number) => string) => {
+    const night = fence(md, `${heading}, Acts 1 and 2`);
+    const weird = fence(md, `${heading}, Act 3`);
+    return (act) => (act === 3 ? weird : night);
+  };
+  const core = byAct("Core block");
+  const stage = byAct("Stage line");
+  const closing: { readonly [L in Layer]: string } = {
+    figure: fence(md, "Figure closing"),
+    scenery: fence(md, "Picture closing"),
+    card: fence(md, "Card closing"),
+    icon: fence(md, "Object closing"),
+  };
+  const colours = namedLines(md, "Character colours");
   return {
     skin: "B",
-    style: (layer, act) => [act === 3 ? weird : night, ...(layer === "figure" || layer === "icon" ? [extras] : [])],
-    spriteBackground: bullet(md, "Sprite"),
-    objectBackground: objectLine(bullet(md, "Sprite")),
-    sheetBackground: bullet(md, "Model sheet"),
-    framing: FRAMING,
+    style: (layer, act) => [`${core(act)} ${closing[layer]}`],
+    spriteBackground: fence(md, "Background line for sprites"),
+    objectBackground: fence(md, "Background line for objects"),
+    sheetBackground: fence(md, "Background line for model sheets"),
+    framing: fence(md, "No-text line for pictures"),
     reference,
-    paint: noPaint,
-    notes: ["packet B gives no framing line for pictures; packet A's is used"],
+    paint: (name) => colours.get(foldName(name)) ?? null,
+    cleared: { stage, objectFrame: fence(md, "Frame line for relics") },
+    notes: [],
   };
 }
 
@@ -153,6 +176,7 @@ function packetC(md: string): Recipe {
     framing: fence(md, "Framing line for pictures"),
     reference,
     paint: (name) => colours.get(foldName(name)) ?? null,
+    cleared: null,
     notes: [],
   };
 }
@@ -179,6 +203,7 @@ function packetD(md: string): Recipe {
     framing: FRAMING,
     reference: (who) => ref.replace("<character>", who),
     paint: noPaint,
+    cleared: null,
     notes,
   };
 }
