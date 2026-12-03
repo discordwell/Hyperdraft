@@ -439,25 +439,33 @@ function fork3(ctx: Ctx): ForkTable {
   const criteria: Record<string, Record<string, Criterion[]>> = {};
   const winDiffs: Record<string, Record<string, Est>> = {};
   const drinkRows: string[][] = [];
-  const drunkRows: string[][] = [];
+  const billRows: string[][] = [];
+  const pastRows: string[][] = [];
   const typed = (k: string, s: StepType) => counter(`${k}.${s}`);
   for (const { arm } of arms) {
     for (const p of POLICIES) {
-      const defeatRates: { d: Deck; e: Est }[] = [];
+      const isBase = arm.id === ctx.fork.arms[0]!.arm.id;
       for (const d of ALL_DECKS) {
         const r = rowsOf(ctx, arm, p, d)!;
+        const b = rowsOf(ctx, ctx.fork.arms[0]!.arm, p, d)!;
         const drinks = STEP_TYPES.map((s) => rate(r, typed("drinks", s), typed("turns", s)));
         const split = rateDiff(r, r, typed("drinks", "symbols"), typed("turns", "symbols"), typed("drinks", "defeat"), typed("turns", "defeat"));
-        const b = rowsOf(ctx, ctx.fork.arms[0]!.arm, p, d)!;
-        const isBase = arm.id === ctx.fork.arms[0]!.arm.id;
         drinkRows.push([arm.label, p.label, deckName(d), ...drinks.map((e) => numCi(e)), sgnCi(split), isBase ? "" : sgnCi(rateDiff(b, r, counter("drinks"), counter("turns")))]);
-        const drunk = STEP_TYPES.map((s) => rate(r, typed("drunk3", s), typed("turns", s)));
-        drunkRows.push([arm.label, p.label, deckName(d), ...drunk.map((e) => pcCi(e)), pcCi(rate(r, counter("drunk3"), counter("turns"))), isBase ? "" : ptCi(rateDiff(b, r, counter("drunk3"), counter("turns")))]);
-        if (d !== "natural") defeatRates.push({ d, e: drinks[0]! });
+        billRows.push([
+          arm.label, p.label, deckName(d), pcCi(rate(r, counter("billTurns"), counter("turns"))), numCi(rate(r, counter("blurred"), counter("turns")), 3),
+          pcCi(rate(r, counter("reelingTurns"), counter("turns"))), numCi(rate(r, counter("misses"), counter("turns")), 3), numCi(rate(r, counter("missLost"), counter("reelingTurns")), 1),
+        ]);
+        pastRows.push([arm.label, p.label, deckName(d), pcCi(rate(r, counter("drankPast"), counter("drinkInHand"))), pcCi(rate(r, counter("wonDrankPast"), counter("drankPast"))), pcCi(rate(r, counter("wonDrankPast"), counter("ended.victory")))]);
       }
-      const top = [...defeatRates].sort((x, y) => y.e.value - x.e.value);
+      const boot = rowsOf(ctx, arm, p, "boot")!;
+      const nat = rowsOf(ctx, arm, p, "natural")!;
+      const fightPast = rate(boot, counter("wonDrankPast"), counter("drankPast"));
+      const past = rate(nat, counter("drankPast"), counter("drinkInHand"));
+      const lost = rate(boot, counter("missLost"), counter("reelingTurns"));
       (criteria[arm.id] ??= {})[p.id] = [
-        { label: "Bruiser (boot deck) drinks most on Defeat turns", pass: top[0]?.d === "boot", detail: top.map((x) => `${x.d} ${x.e.value.toFixed(2)}`).join(", ") },
+        { label: "the boot deck drinks past 2 mostly on a turn that wins the encounter", pass: fightPast.value > 0.5, detail: pcCi(fightPast) },
+        { label: "turns with a Drink card in hand that drink past 2, 2-40% (natural deck)", pass: within(past, 0.02, 0.4), detail: pcCi(past) },
+        { label: "the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer)", pass: Number.isFinite(lost.value) ? lost.value >= 6 : null, detail: numCi(lost, 1) },
       ];
     }
   }
@@ -484,15 +492,19 @@ function fork3(ctx: Ctx): ForkTable {
     }
   }
   return forkTable(ctx, [
-    "Turns are split by the current step as the turn starts: Defeat (a kill or Survive step only, where a drink costs nothing), Either (a two-way step), Symbols. Drinks: Drink cards played per turn. The last drinks column is Defeat minus Symbols on the same runs. Drunk 3+: turns that reached Drunk 3 or more.",
+    "Turns are split by the current step as the turn starts: Defeat (a kill or Survive step only, where a drink costs nothing), Either (a two-way step), Symbols. Drinks: Drink cards played per turn. The last drinks column is Defeat minus Symbols on the same runs. A turn drinks past 2 when Drunk rises above the free line in one of its plays or choices. A miss's cost is the enemy HP the same play takes on a copy that is not Reeling, minus what it took (Bootlegger's Truck's hits count against it), up to any choice the play pauses for. The thresholds read every run, drinking relics held or not.",
     "",
     "**Drinks per turn**",
     "",
     table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "Defeat minus Symbols", "All turns, minus default"], drinkRows),
     "",
-    "**Turns at Drunk 3+**",
+    "**The bill**: turns that started with a bill (rule 165), Blurred cards per turn, Reeling turns, misses per turn, and enemy HP the misses cost per Reeling turn.",
     "",
-    table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "All", "All, minus default (points)"], drunkRows),
+    table(["Arm", "Policy", "Deck", "Turns with a bill", "Blurred per turn", "Reeling turns", "Misses per turn", "HP lost per Reeling turn"], billRows),
+    "",
+    "**Drinking past 2**: share of turns with a Drink card in hand that drank past 2, share of those that won the encounter, and share of won encounters won on such a turn.",
+    "",
+    table(["Arm", "Policy", "Deck", "Drank past 2 (turns with a Drink in hand)", "Of them, won the encounter", "Encounters won on such a turn"], pastRows),
     "",
     "**Bourbon forced in and out (natural decks)**: win and HP as the boss starts, each minus the same arm without the force.",
     "",
