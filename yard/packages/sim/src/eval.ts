@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, EncSim, Effect, Amount, StepDef, Sym, Statuses } from "@yard/core";
-import { activeTriggers, billOf, blurPlayExtra, effectiveSymbols, faceOf, defOf, hasStatic, staticTotal } from "@yard/core";
+import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, SummonOp, Sym, Statuses } from "@yard/core";
+import { activeTriggers, billOf, blurPlayExtra, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -59,6 +59,13 @@ export type EvalWeights = {
   readonly delayed: number;
   /** Per energy carried into the next turn (V34e). */
   readonly carried: number;
+  /**
+   * The share of a turn's drawn cards that are played rather than spent, for the pace (paceOf): bible part 1
+   * section 3.3 sizes enemy HP on "about 40% of cards are spent, not played".
+   */
+  readonly pacePlayed: number;
+  /** Symbols a spent card places on average, for the pace: the bible's case sizes assume 2 to 2.5 symbols a turn from 2 spends. */
+  readonly paceSymbols: number;
 };
 
 /**
@@ -101,6 +108,8 @@ export const EVAL_WEIGHTS: EvalWeights = {
   junk: -1.5,
   delayed: 3,
   carried: 1.5,
+  pacePlayed: 0.6,
+  paceSymbols: 1.25,
 };
 
 // ---------------------------------------------------------------------------
@@ -260,10 +269,135 @@ export function windowValue(es: EncSim, window: readonly CardUid[], keptLeft: Ca
 }
 
 // ---------------------------------------------------------------------------
+// The pace: what the rest of the fight looks like from a one-turn leaf (2026-12-03, bots-leaf). Read from the
+// deck's faces and the rules' numbers, which are public, so a new card, enemy or case is read the same way.
+
+/** Damage a face deals to enemies, `if` branches weighed as effectWorth weighs them. */
+function damageOf(effect: Effect, enemies: number): number {
+  let v = 0;
+  for (const op of effect) {
+    if (op.op === "damage" && op.target.sel !== "player") {
+      const hits = typeof op.times === "number" ? op.times : amountOf(op.times);
+      v += amountOf(op.amount) * hits * (op.target.sel === "allEnemies" ? Math.max(1, enemies) : 1);
+    } else if (op.op === "if") {
+      const a = damageOf(op.then, enemies);
+      const b = damageOf(op.else, enemies);
+      v += Math.max(a, b) * 0.8 + Math.min(a, b) * 0.2;
+    } else if (op.op === "delay") v += damageOf(op.effect, enemies) * 0.8;
+  }
+  return v;
+}
+
+export type Pace = {
+  /** Damage the deck deals to enemies a turn: a drawn card's mean, times the draw, times the share played. */
+  readonly damage: number;
+  /** Symbols a turn: the spend limit times the symbols a spent card places. */
+  readonly symbols: number;
+};
+
+export function paceOf(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): Pace {
+  const { content } = es.game;
+  const draw = Math.max(1, content.tuning.draw + staticTotal(es, "drawPerTurn"));
+  let damage = 0;
+  let cards = 0;
+  for (const c of Object.values(es.run.deck)) {
+    const def = content.cards[c.card];
+    if (def === undefined || def.type === "junk") continue;
+    cards++;
+    damage += damageOf((c.upgraded ? def.upgraded : def.base).effect, es.enc.enemies.length);
+  }
+  const limit = content.tuning.spendLimit + staticTotal(es, "spendLimitAlways") + es.enc.encounterSpendDelta;
+  return {
+    damage: Math.max(1, (damage / Math.max(1, cards)) * draw * w.pacePlayed),
+    symbols: Math.max(1, limit * w.paceSymbols),
+  };
+}
+
+/** Turns of the pace's damage an enemy needs before it falls: the enemy turns its statuses can still count for. */
+function enemyLife(e: { readonly hp: number; readonly block: number }, pace: Pace): number {
+  return Math.max(1, Math.ceil((e.hp + e.block) / pace.damage));
+}
+
+/** Whether an enemy on the board is one a Defeat goal names (rule 35). */
+function defeats(target: DefeatTarget, e: { readonly enemy: string; readonly cast: string | null }): boolean {
+  if (target === "all") return true;
+  if (typeof target === "string") return e.enemy === target;
+  return e.cast === target.cast;
+}
+
+/** Turns the case has left at the pace, from the start of the turn a state stands in (caseTurnsLeft). */
+export type TurnsLeft = {
+  /** Every unfilled step's way that fills soonest, summed. */
+  readonly turns: number;
+  /** The part of `turns` spent on steps whose soonest way is symbols: the turns symbols still count for. */
+  readonly symbolTurns: number;
+};
+
+/**
+ * Turns the case has left at the pace: each unfilled step's way that fills soonest (symbols at the pace's
+ * symbols, a Defeat at its targets' HP and Block over the pace's damage, a Survive at its turns left), summed.
+ * Arrivals no step has brought yet are left out.
+ */
+export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
+  let turns = 0;
+  let symbolTurns = 0;
+  for (const s of es.enc.progress.steps) {
+    if (s.filled) continue;
+    let best = Infinity;
+    let bySymbols = false;
+    for (const g of s.def.goals) {
+      let t: number;
+      if (g.goal === "symbols") t = Math.max(0, g.count - s.placed) / pace.symbols;
+      else if (g.goal === "survive") t = Math.max(0, g.turns - s.survived);
+      else {
+        let hp = 0;
+        for (const e of es.enc.enemies) if (defeats(g.enemy, e)) hp += e.hp + e.block;
+        t = hp / pace.damage;
+      }
+      if (t < best) {
+        best = t;
+        bySymbols = g.goal === "symbols";
+      }
+    }
+    if (!Number.isFinite(best)) continue;
+    turns += best;
+    if (bySymbols) symbolTurns += best;
+  }
+  return { turns, symbolTurns };
+}
+
+/** Rule 55: how many of a summon would arrive on the board as it stands. */
+function arrivals(es: EncSim, op: SummonOp): number {
+  if (op.upTo === null) return op.count;
+  const onBoard = es.enc.enemies.filter((e) => e.enemy === op.enemy).length;
+  return Math.max(0, Math.min(op.count, op.upTo - onBoard));
+}
+
+/**
+ * What a search knows at its root and values the same at every leaf (bots-leaf, 2026-12-03): for each Habit in
+ * hand there, what it is worth in play (its value per turn times the turns the case has left after this one).
+ */
+export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number> };
+
+export const NO_CONTEXT: LeafContext = { habits: new Map() };
+
+// ---------------------------------------------------------------------------
 // The leaf
 
 function statusValue(s: Statuses, w: Statuses): number {
   return s.grit * w.grit + s.exposed * w.exposed + s.shaken * w.shaken + s.bleeding * w.bleeding;
+}
+
+/**
+ * An enemy's statuses, each stack of Exposed, Shaken and Bleeding counted only for the enemy turns it can still
+ * act in (bots-leaf, 2026-12-03). Rules 74-77: Exposed and Shaken change a hit by a factor whatever their stacks,
+ * and lose a stack a turn, so stacks past an enemy's life do nothing. T2 kept a 6 HP Ragman alive for ten turns
+ * to keep 27 Shaken and 7 Exposed on him, worth 60 HP-equivalents at a flat rate a stack.
+ */
+function enemyStatusValue(e: { readonly hp: number; readonly block: number; readonly statuses: Statuses }, w: Statuses, pace: Pace): number {
+  const life = enemyLife(e, pace);
+  const s = e.statuses;
+  return s.grit * w.grit + Math.min(s.exposed, life) * w.exposed + Math.min(s.shaken, life) * w.shaken + Math.min(s.bleeding, life) * w.bleeding;
 }
 
 function stepGoalCount(def: StepDef): { symbols: number | null; survive: number | null } {
@@ -298,34 +432,56 @@ export function billRelief(es: EncSim, w: EvalWeights): number {
   return blurred * perBlurred + (t.reelPerPoint / 10000) * perMiss;
 }
 
-/** The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. */
-export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
+/**
+ * The case's progress terms of a leaf: steps filled, the current step's symbols and turns survived, the optional
+ * step, the rival's meter. A Habit's worth in play reads these apart from the rest (turn-search.ts habitWorth).
+ */
+export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const enc = es.enc;
-  const hp = es.run.hp;
-  if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
-  if (enc.outcome === "victory") return w.win + w.hp * hp;
-  let v = w.hp * hp;
-  for (const e of enc.enemies) {
-    v -= w.enemyHp * (e.hp + e.block * 0.5) + w.enemyAlive;
-    v += statusValue(e.statuses, w.enemyStatus);
-  }
-  v += statusValue(enc.player.statuses, w.playerStatus);
-  let current = true;
+  let v = 0;
   for (const s of enc.progress.steps) {
     if (s.filled) {
       v += w.stepFilled;
       continue;
     }
-    if (!current) break;
-    current = false;
     const g = stepGoalCount(s.def);
     if (g.symbols !== null && g.symbols > 0) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
     if (g.survive !== null && g.survive > 0) v += (w.survive * Math.min(s.survived, g.survive)) / g.survive;
+    break;
   }
   const o = enc.progress.optional;
   if (o !== null && o.filled) v += w.optionalFilled;
   const m = enc.progress.meter;
   if (m !== null && m.size > 0 && !m.done) v += (w.meter * m.filled) / m.size;
+  return v;
+}
+
+/**
+ * The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. `ctx` holds what the
+ * search's root knows (LeafContext): a Habit it saw in hand is worth its value while it is in play here.
+ */
+export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafContext = NO_CONTEXT): number {
+  const enc = es.enc;
+  const hp = es.run.hp;
+  if (enc.outcome === "loss" || hp <= 0) return w.loss + hp;
+  if (enc.outcome === "victory") return w.win + w.hp * hp;
+  let v = w.hp * hp + caseValue(es, w);
+  const pace = paceOf(es, w);
+  for (const e of enc.enemies) {
+    v -= w.enemyHp * (e.hp + e.block * 0.5) + w.enemyAlive;
+    v += enemyStatusValue(e, w.enemyStatus, pace);
+  }
+  // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
+  // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
+  // kept the board empty under it until Stalling killed it at full HP.
+  for (const s of enc.progress.steps) {
+    if (s.filled) continue;
+    for (const op of s.def.onFill) {
+      if (op.op === "summon") v -= arrivals(es, op) * (w.enemyHp * enemyDef(es.game.content, op.enemy).hp + w.enemyAlive);
+    }
+  }
+  v += statusValue(enc.player.statuses, w.playerStatus);
+  for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
   // it 1 lower, discounted a turn. An encounter that has ended returned above, so its Drunk is never billed (rule 83).
   const tuning = es.game.content.tuning;

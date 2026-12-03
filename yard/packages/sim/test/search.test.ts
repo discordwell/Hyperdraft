@@ -15,7 +15,7 @@ import type { CardDef, CardId, Game, GameState } from "@yard/core";
 import { cloneState, legalActions, playActionsOf, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { vocabGame } from "../../content-noir/test/verify/vocab-content.ts";
-import type { SearchCounter } from "../src/index.ts";
+import type { LeafContext, SearchCounter } from "../src/index.ts";
 import {
   EVAL_WEIGHTS,
   T2_DEFAULTS,
@@ -28,6 +28,7 @@ import {
   randomEncounterSetup,
   randomPolicy,
   resolvePending,
+  rootContext,
   searchTurn,
   simIn,
 } from "../src/index.ts";
@@ -65,17 +66,17 @@ function randomTurn(game: Game, i: number, withTagged: boolean): GameState | nul
   return determinize(game, state, 99 + i);
 }
 
-/** Every order of plays, every spend at every node, no transposition table; null past `budget` engine calls. */
-function brute(game: Game, state: GameState, counter: SearchCounter, budget: number): number | null {
+/** Every order of plays, every spend at every node, no transposition table, valued with the root's LeafContext; null past `budget` engine calls. */
+function brute(game: Game, state: GameState, counter: SearchCounter, budget: number, ctx: LeafContext): number | null {
   if (counter.steps > budget) return null;
-  let best = leafValue(game, state, EVAL_WEIGHTS, counter, true).value;
+  let best = leafValue(game, state, EVAL_WEIGHTS, counter, true, ctx).value;
   for (const play of playActionsOf(simIn(game, state))) {
     const child = cloneState(state);
     const ces = simIn(game, child);
     applyInPlace(ces, play);
     counter.steps++;
     resolvePending(ces, counter);
-    const v = ces.enc.outcome !== null ? evaluate(ces, EVAL_WEIGHTS) : brute(game, child, counter, budget);
+    const v = ces.enc.outcome !== null ? evaluate(ces, EVAL_WEIGHTS, ctx) : brute(game, child, counter, budget, ctx);
     if (v === null) return null;
     best = Math.max(best, v);
   }
@@ -118,9 +119,11 @@ describe("T2's tree", () => {
       for (let i = 0; i < 120; i++) {
         const state = randomTurn(game, 1000 + i, i % 2 === 0);
         if (state === null) continue;
-        const exact = brute(game, state, { steps: 0 }, 20_000);
+        // A Habit in hand is valued once at the root (rootContext); both searches read that value.
+        const ctx = rootContext(game, state, params, { steps: 0 });
+        const exact = brute(game, state, { steps: 0 }, 20_000, ctx);
         if (exact === null) continue;
-        const found = searchTurn(game, state, params, { steps: 0 }).plans[0]!.value;
+        const found = searchTurn(game, state, params, { steps: 0 }, ctx).plans[0]!.value;
         expect(found, `state ${1000 + i}`).toBeCloseTo(exact, 9);
         compared++;
       }

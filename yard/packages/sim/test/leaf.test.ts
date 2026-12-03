@@ -1,0 +1,106 @@
+// The leaf's blind spots (bots-leaf, 2026-12-03; act1-diagnosis-sim.md sections 4 and 6). T2 valued a turn by
+// where it leaves the fight one enemy turn later, so it never played most Habits (nothing a Habit does after
+// this turn was in the value), it left a step whose fill brings enemies unfilled until Stalling killed it (the
+// arrivals read as a loss the moment they came), and it kept a near-dead Ragman alive for ten turns for the
+// statuses stacked on him. Each test shows T2 one position and checks what it does there, through observe and
+// step as a run plays it.
+
+import { describe, expect, it } from "vitest";
+import type { Action, Game, GameState } from "@yard/core";
+import { actionId, observe, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
+import { SearchBot, applyOverrides, parseOverride, publicModel } from "../src/index.ts";
+
+/** T2's whole turn from `s`, played for real: the actions in order (a play names its card) and the state after. */
+function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonly after: GameState } {
+  const bot = new SearchBot(game);
+  const actions: string[] = [];
+  let state = s;
+  const turn = enc(s).turn;
+  for (let guard = 0; guard < 60 && state.screen.screen === "encounter" && enc(state).turn === turn; guard++) {
+    const obs = observe(game, state);
+    const key = bot.decide(obs, publicModel(game, state)).key;
+    const action: Action = obs.legal.find((l) => l.key === key)!.action;
+    actions.push(action.t === "play" ? `play ${state.run.deck[action.card]!.card}` : action.t === "endTurn" ? `end ${action.spend.map((u) => state.run.deck[u]!.card).join("+")}` : action.t);
+    const r = step(game, state, action);
+    if (!r.ok) throw new Error(`rejected ${key}`);
+    state = r.state;
+  }
+  return { actions, after: state };
+}
+
+/** The starter deck past the first hand, so later draws are plain. */
+const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
+
+describe("a Habit in play is worth what it does over the turns the case has left", () => {
+  // Big Sal's back office: 56 HP and a Goon behind a 3-symbol door, about ten turns at a starter deck's pace.
+  const bigSal = (habit: string) => start(noir, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
+
+  it("early in a long fight T2 plays Filing System, 2 Block for every card it spends from then on", () => {
+    expect(t2Turn(noir, bigSal("filing_system")).actions).toContain("play filing_system");
+  });
+
+  it("early in a long fight T2 plays Con Artist, 3 damage for every status its Rough Ups and Sweet Talks apply", () => {
+    expect(t2Turn(noir, bigSal("con_artist")).actions).toContain("play con_artist");
+  });
+
+  it("on the turn the case closes T2 spends the Habit that closes it rather than play it", () => {
+    // Big Sal is down and the ledger needs 1 more lens or book; in a hand of Jabs and Ducks only Filing System [key, book] carries one.
+    const s = edit(start(noir, { case: "big_sals_back_office", deck: ["filing_system", "jab", "duck", "jab", "duck", ...STARTER] }), (c) => {
+      const e = enc(c);
+      e.progress.steps[0]!.filled = true;
+      e.progress.steps[1]!.filled = true;
+      e.progress.steps[2]!.placed = 2;
+      e.enemies = [];
+    });
+    const { actions, after } = t2Turn(noir, s);
+    expect(actions).not.toContain("play filing_system");
+    expect(after.screen.screen).not.toBe("encounter");
+  });
+});
+
+describe("filling a step is progress even when its fill brings enemies", () => {
+  // The refuter's "ja" arm (act1-diagnosis.notes.md Batch 2): Dot's bedroll brings a Yard Bull and a Goon, and the
+  // Scene's turn-3 bulls are gone. Under it T2 died in the Jungle in 30 of 100 runs, at full HP, to Stalling.
+  const ja = applyOverrides(noir, {
+    tuning: [],
+    content: [
+      parseOverride('cases.the_jungle_under_the_viaduct.steps.1.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]'),
+      parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+    ],
+  });
+
+  it("T2 fills Dot's bedroll with the lens and book in hand once the Buzzards are gone", () => {
+    // Turn 1: two Jabs kill the Buzzard and two lips fill "Not a bull"; turn 2's hand holds Snoop [lens] and Case File [lens, book].
+    let s = start(ja, { case: "the_jungle_under_the_viaduct", deck: ["jab", "jab", "sweet_talk", "shot_of_rye", "duck", "snoop", "case_file", "duck", "jab", "gumshoe", "rough_up", "jab", "duck", "sweet_talk", "jab"] });
+    s = play(ja, s, 1, 1);
+    s = play(ja, s, 2, 1);
+    s = end(ja, s, [3, 4]);
+    expect(enc(s).enemies).toEqual([]);
+    expect(enc(s).progress.steps[0]!.filled).toBe(true);
+    const { after } = t2Turn(ja, s);
+    expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);
+  });
+});
+
+describe("an enemy's statuses count only for the turns it has left", () => {
+  // Sorkin's Vault on turn 12 (dev seed index 14 under T2, before this fix): the debts read, the Ragman at 6 HP with
+  // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21.
+  const vault = (): GameState =>
+    edit(start(noir, { case: "sorkins_vault", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
+      const e = enc(c);
+      for (const i of [0, 1, 2]) e.progress.steps[i]!.filled = true;
+      e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
+      const ragman = e.enemies[0]!;
+      ragman.hp = 6;
+      ragman.statuses = { grit: 5, exposed: 7, shaken: 27, bleeding: 0 };
+      ragman.intent = { action: actionId("foreclose"), hesitate: false };
+      e.turn = 12;
+    });
+
+  it("T2 kills the Ragman at 6 HP this turn, with a Jab and Shoe Leather in hand", () => {
+    const { after } = t2Turn(noir, vault());
+    expect(enc(after).progress.steps[3]!.filled).toBe(true);
+  });
+});
