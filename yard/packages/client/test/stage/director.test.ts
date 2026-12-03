@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Director, beat } from "../../src/stage/director.ts";
-import { sample } from "../../src/stage/rig.ts";
+import { SWAY, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 
 const env = { playPose: () => "book" as const, spendPose: () => "book" as const, attacks: () => true, hasArt: () => false };
@@ -77,5 +77,15 @@ describe("the director", () => {
     expect(d.fx).toEqual([]);
     d.status(1, "shaken", 2, 1000);
     expect(d.fx).toEqual([expect.objectContaining({ kind: "stamp", who: 1, glyph: "shaken" })]);
+  });
+
+  it("sways Augie's idle at Drunk 3 or more (SPEC §8.2), and never under reduced motion", () => {
+    const d = new Director(env);
+    d.place(scene([]), 0);
+    const r = d.rigs.get("augie")!;
+    const quarter = SWAY.period / 4;
+    expect(sample(r, 0, { now: quarter, reduced: false, drunk: 2 }).rotation).toBe(0);
+    expect(sample(r, 0, { now: quarter, reduced: false, drunk: 3 }).rotation).toBeCloseTo(SWAY.radians, 6);
+    expect(sample(r, 0, { now: quarter, reduced: true, drunk: 3 }).rotation).toBe(0);
   });
 });

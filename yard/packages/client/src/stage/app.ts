@@ -52,6 +52,8 @@ export class StageApp {
   private readonly deps: StageDeps;
   private readonly driver: StageDriver;
   private readonly plate = new Sprite();
+  /** The Scene's own picture, for a case whose Scene is drawn (SPEC §10 `scene/<caseId>`): on the back wall under its plaque. */
+  private readonly sceneArt = new Sprite();
   private readonly floor = new Container();
   private readonly figures = new Container();
   private readonly fx = new FxLayer();
@@ -67,7 +69,9 @@ export class StageApp {
     this.app = app;
     this.deps = deps;
     this.driver = new StageDriver(deps.clock, deps.timeline, { ...deps.env, hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true });
-    app.stage.addChild(this.plate, this.floor, this.figures, this.fx.root);
+    this.sceneArt.visible = false;
+    this.sceneArt.anchor.set(1, 0);
+    app.stage.addChild(this.plate, this.sceneArt, this.floor, this.figures, this.fx.root);
     app.ticker.add(() => this.frame());
   }
 
@@ -97,6 +101,14 @@ export class StageApp {
         this.plate.texture = t;
         this.fitPlate();
       });
+      this.sceneArt.visible = false;
+      if (catalogRow(`scene/${scene.caseId}`) !== null)
+        void loadPlate(`scene/${scene.caseId}`, scene.act).then((t) => {
+          if (t === null || this.destroyed) return;
+          this.sceneArt.texture = t;
+          this.sceneArt.visible = true;
+          this.fitPlate();
+        });
     }
     this.fitPlate();
     this.driver.place(scene);
@@ -109,6 +121,11 @@ export class StageApp {
     const k = Math.max(s.width / t.width, s.height / t.height);
     this.plate.scale.set(k);
     this.plate.position.set((s.width - t.width * k) / 2, (s.height - t.height * k) / 2);
+    const a = this.sceneArt.texture;
+    if (this.sceneArt.visible && a.height > 0) {
+      this.sceneArt.scale.set((s.height * 0.38) / a.height);
+      this.sceneArt.position.set(s.width - s.width * 0.02, s.height * 0.2);
+    }
   }
 
   onCue(d: Delivered): void {

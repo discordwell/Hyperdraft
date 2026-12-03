@@ -51,3 +51,8 @@ Paths owned: yard/packages/client/src/stage (+ test/stage). Dev server: port 435
 - Floor ellipses were tessellated as polygons (drawn at unit size, scaled up): drawn at 200 now.
 - director.test.ts: killed (ink, drain, row closes after), fled, guard holds vs cracks, status stamp.
 - Shared change (addition only): packages/client/README.md, five lines on __yardStage and the harness.
+- The Scene's picture (`scene/<caseId>`) hangs on the back wall under its plaque when a real file
+  exists; none does yet, so it is unseen.
+- Mistake to note: the README commit (ba97ec81) also carried the art run's uncommitted README lines
+  (the `src/assets/` row, the drawn-in-code sentence, the `art:catalog` paragraph), because a
+  `git commit -- <file>` takes the whole file. Their text is unchanged; it is committed under my message.
