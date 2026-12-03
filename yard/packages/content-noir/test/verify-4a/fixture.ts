@@ -46,6 +46,8 @@ export const cases = [
   // Two small steps then the big one, to see Fill land and steps fill.
   caseOf("v4_steps", { enemies: [POST], steps: [one("a", "lips"), one("b", "key"), big] }),
   caseOf("v4_three_small", { enemies: [POST], steps: [one("a", "lips"), one("b", "key"), one("c", "book")] }),
+  // The same as a boss case (rule 101's heal and choices).
+  { ...caseOf("v4_boss_three_small", { enemies: [POST], steps: [one("a", "lips"), one("b", "key"), one("c", "book")] }), tier: "boss" as const },
   caseOf("v4_boot3", { enemies: [POST], steps: [one("a", "boot", 3), big] }),
   caseOf("v4_lens", { enemies: [POST], steps: [one("a", "lens", 4), big] }),
   caseOf("v4_opt", {

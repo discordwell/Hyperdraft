@@ -241,6 +241,19 @@ describe("boss relics", () => {
     expect(s.screen.screen).toBe("reward");
     expect(s.run.hp).toBe(50);
   });
+  it("Four Dollars: closing a boss case heals nothing either, neither the 5 nor rule 101's 75% of missing HP", () => {
+    // Without it (Press Card's Fill 1 for the first step): 30 + 5, then 75% of the 35 missing, rounded down.
+    expect(end(begin("v4_boss_three_small", ["f_key", "f_book"], { relics: ["press_card"], hp: 30 }), [1, 2]).run.hp).toBe(61);
+    const s = end(begin("v4_boss_three_small", ["f_book"], { relics: ["four_dollars"], hp: 30 }), [1]);
+    expect(s.screen.screen).toBe("reward");
+    expect(s.run.hp).toBe(30);
+  });
+  it("Four Dollars: no heal from Shoeshine Kit's 'When you close a case, heal 3', while Pawn Ticket's gold still comes", () => {
+    const s = end(begin("v4_three_small", ["f_book"], { relics: ["four_dollars", "shoeshine_kit", "pawn_ticket"], hp: 50 }), [1]);
+    expect(s.screen.screen).toBe("reward");
+    expect(s.run.hp).toBe(50);
+    expect(s.run.gold).toBe(99 + 10 + 15);
+  });
 });
 
 describe("relics with part 4 vocabulary", () => {

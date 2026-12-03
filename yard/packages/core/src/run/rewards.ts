@@ -12,8 +12,9 @@ import { rollBelow } from "../rng.ts";
 import { caseDef, createCard } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
-import { fireHook } from "../engine/triggers.ts";
-import { economyValue } from "./economy.ts";
+import { activeTriggers, fireHook } from "../engine/triggers.ts";
+import { pushTrigger } from "../engine/interpreter.ts";
+import { economyMods, economyValue } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterBoss, healAfterCase } from "./difficulty.ts";
@@ -140,14 +141,34 @@ export function isLastAct(game: Game, run: RunState): boolean {
 }
 
 /**
+ * V32: a relic that sets the heal after a case to 0 says "You heal no HP when
+ * you close a case", so nothing heals while a case closes: not rule 96's
+ * heal, nor rule 101's after a boss, nor a `caseClosed` trigger's (Four
+ * Dollars).
+ */
+function healsOnClose(game: Game, run: RunState): boolean {
+  return !economyMods(game, run, "healAfterCase").some((m) => m.set === 0);
+}
+
+/**
  * V27: `caseClosed` triggers, after the heal and before the gold. Like the
  * onClose effect, they belong to the closing, so they run with the outcome
- * cleared and it is put back after.
+ * cleared and it is put back after. Without heals on closing they run
+ * without their `heal` operations, in fireHook's order (a caseClosed effect
+ * holds only `heal` and `reward`, OPS_ALLOWED_IN.run).
  */
-function fireCaseClosed(es: EncSim): void {
+function fireCaseClosed(es: EncSim, heals: boolean): void {
   const outcome = es.enc.outcome;
   es.enc.outcome = null;
-  fireHook(es, { on: "caseClosed" });
+  if (heals) fireHook(es, { on: "caseClosed" });
+  else {
+    const firing = activeTriggers(es).filter(({ trigger }) => trigger.on === "caseClosed");
+    // Pushed in reverse so the first runs first, as fireHook pushes them.
+    for (const { trigger, source } of firing.reverse()) {
+      const effect = trigger.effect.filter((op) => op.op !== "heal");
+      if (effect.length > 0) pushTrigger(es, effect, { source, target: null, subject: null, paired: false }, { when: trigger.when, by: source, on: trigger.on });
+    }
+  }
   drive(es);
   es.enc.outcome = outcome;
 }
@@ -171,8 +192,9 @@ export function closeCase(es: EncSim): void {
   const bossWithExtras = def.tier === "boss" && run.act !== 3;
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
+  const heals = healsOnClose(game, run);
   healRun(es, healAfterCase(game, run));
-  fireCaseClosed(es);
+  fireCaseClosed(es, heals);
   gainGold(es, eco.gold[def.tier]);
   if (def.tier === "elite") {
     for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
@@ -190,7 +212,7 @@ export function closeCase(es: EncSim): void {
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [];
   if (bossWithExtras) {
-    healRun(es, healAfterBoss(game, run));
+    if (heals) healRun(es, healAfterBoss(game, run));
     choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   }
   if (!soured) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });
