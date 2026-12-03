@@ -39,10 +39,15 @@ export const beat = {
   /** The lamp's pool finding a figure, and leaving it. */
   lampOn: 120,
   lampOff: 160,
-  /** A status stamp slams onto the figure, holds, and drops to its plate. */
-  stampLand: 140,
-  stampHold: 300,
-  stampDrop: 140,
+  /** A status stamp slams onto the figure (§8.5 `status` 180), holds, and drops toward its plate. */
+  stampLand: 120,
+  stampHold: 220,
+  stampDrop: 120,
+  /** §8.5 `hp`: a Bleeding drip 250, the Stalling clock 300, a heal 300; §8.5 `block`: a turn's-start drop 180. */
+  drip: 250,
+  clock: 300,
+  heal: 300,
+  guardDrop: 180,
   /** Reduced motion: every move is a cut with this hold (§8.1). */
   reducedHold: 80,
   /** The ink iris that closes the stage on a loss (§8.5 1,600 ms for the whole beat). */
@@ -52,8 +57,15 @@ export const beat = {
   slide: 350,
 } as const;
 
+/**
+ * The lamp's pool on the floor: every figure stands in a little light so an ink
+ * figure never sits on an ink floor (packet A rule 4); the one acting gets the
+ * whole lamp.
+ */
+const POOL_REST = 0.55;
+
 /** How far a figure pulls back and how far it lunges, as a share of the stage's width at 1440. */
-const PULL = 14;
+const PULL = 22;
 const REACH = 90;
 
 export type Shake = { readonly t0: number; readonly ms: number; readonly amp: number };
@@ -69,8 +81,9 @@ export type Rig = {
   /** Breathing phase, so a row of rats does not breathe in step. */
   readonly phase: number;
   height: number;
-  slotWidth: number;
   feetY: number;
+  /** The slot's width, which a figure shrinks to fit (SPEC §5.5). */
+  readonly fit: Channel;
   /** Feet x. */
   readonly slot: Channel;
   /** Toward the other side: pull-back is negative, the lunge positive. */
@@ -135,7 +148,7 @@ function newRig(who: Who, side: 1 | -1): Rig {
     side,
     phase: (typeof who === "number" ? who : 0) * 977,
     height: 100,
-    slotWidth: 100,
+    fit: new Channel(100),
     feetY: 0,
     slot: new Channel(0),
     lunge: new Channel(0),
@@ -210,7 +223,7 @@ export class Director {
       r = newRig(who, side);
       this.rigs.set(who, r);
       r.slot.place(x);
-      if (who === this.lamp) r.pool.place(1);
+      r.pool.place(who === this.lamp ? 1 : POOL_REST);
       const arrival = typeof who === "number" ? this.arrivals.get(who) : undefined;
       if (arrival !== undefined) {
         this.arrivals.delete(who as number);
@@ -219,11 +232,19 @@ export class Director {
         r.height = height;
         this.walkIn(r, x, arrival);
       }
-    } else if (r.slot.final() !== x && r.leaveAt === null) {
-      // The row changed: slide to the new slot (§8.5 `arrived`: the others slide left to make room).
-      // After a snap the row is already where it ends.
-      if (this.reduced || this.snapped) r.slot.place(x);
-      else r.slot.to(Math.max(t, r.walk?.t1 ?? t), beat.slide, x, ease.inOut);
+      r.fit.place(slotWidth);
+    } else if ((r.slot.final() !== x || r.fit.final() !== slotWidth) && r.leaveAt === null) {
+      // The row changed: slide to the new slot, and grow or shrink to fit it, together
+      // (§8.5 `arrived`: the others slide left to make room). After a snap the row is
+      // already where it ends. A figure still falling keeps its place until it has drained away.
+      if (this.reduced || this.snapped) {
+        r.slot.place(x);
+        r.fit.place(slotWidth);
+      } else {
+        const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd() - 60);
+        r.slot.to(at, beat.slide, x, ease.inOut);
+        r.fit.to(at, beat.slide, slotWidth, ease.inOut);
+      }
     }
     // An enemy's kind never changes. The newest observation may no longer name one
     // that dies in this replay, so the scene's guess for it is not taken.
@@ -232,8 +253,14 @@ export class Director {
       r.role = role;
     }
     r.height = height;
-    r.slotWidth = slotWidth;
     r.feetY = y;
+  }
+
+  /** When the last figure now leaving is gone. */
+  private exitsEnd(): number {
+    let end = Number.NEGATIVE_INFINITY;
+    for (const r of this.rigs.values()) if (r.leaveAt !== null && r.leaveAt > end) end = r.leaveAt;
+    return end;
   }
 
   private walkIn(r: Rig, x: number, t: number): void {
@@ -247,6 +274,7 @@ export class Director {
     r.walk = { t0: t, t1: t + beat.walk, period: swarm ? 70 : 130, amp: swarm ? 3 : 6 };
     // Out of the dark and into the light: a silhouette until it reaches its place.
     r.ink.cut(t, true).cut(t + beat.walk - 60, false);
+    r.pool.set(t, 0).to(t + beat.walk - 60, beat.lampOn, this.lamp === r.who ? 1 : POOL_REST, ease.out);
   }
 
   // ---------------------------------------------------------------------------
@@ -255,10 +283,11 @@ export class Director {
   private light(who: Who | null, t: number): void {
     this.lamp = who;
     for (const r of this.rigs.values()) {
-      const on = r.who === who && r.leaveAt === null;
-      if (this.reduced) r.pool.set(t, on ? 1 : 0);
+      if (r.leaveAt !== null) continue;
+      const on = r.who === who;
+      if (this.reduced) r.pool.set(t, on ? 1 : POOL_REST);
       else if (on) r.pool.to(t, beat.lampOn, 1, ease.out);
-      else if (r.pool.final() !== 0) r.pool.to(t, beat.lampOff, 0, ease.in);
+      else if (r.pool.final() !== POOL_REST) r.pool.to(t, beat.lampOff, POOL_REST, ease.in);
     }
   }
 
@@ -363,8 +392,8 @@ export class Director {
     if (this.reduced) return;
     const s = this.scale();
     r.lunge.to(t, beat.windUp, -PULL * s, ease.out);
-    r.squash.to(t, beat.windUp, 0.05, ease.out);
-    r.tilt.to(t, beat.windUp, -0.05, ease.out);
+    r.squash.to(t, beat.windUp, 0.06, ease.out);
+    r.tilt.to(t, beat.windUp, -0.07, ease.out);
   }
 
   /** The frame a figure strikes in: Augie keeps the played card's pose (boot for an Attack), a boss alternates its two. */
@@ -417,6 +446,7 @@ export class Director {
         this.fx.push({ kind: "smear", who: a.who, t0: t, t1: impact + 70 });
         this.home(a, t + dur);
       }
+      a.pose.cut(t + Math.max(dur, beat.reducedHold), "idle");
     }
     if (v === undefined) return;
     const through = amount - absorbed > 0;
@@ -443,15 +473,16 @@ export class Director {
       return;
     }
     if (cause === "bleeding") {
-      this.fx.push({ kind: "drip", who, t0: t, t1: t + 320 });
-      if (!this.reduced) r.squash.set(t + 120, 0.03).to(t + 140, 160, 0, ease.out);
-      if (after > 0) r.pose.cut(t + 120, hurtPose(r)).cut(t + 120 + Math.max(beat.reducedHold, 140), "idle");
+      this.fx.push({ kind: "drip", who, t0: t, t1: t + beat.drip });
+      if (!this.reduced) r.squash.set(t + 100, 0.03).to(t + 120, 130, 0, ease.out);
+      if (after > 0) r.pose.cut(t + 100, hurtPose(r)).cut(t + 100 + Math.max(beat.reducedHold, 140), "idle");
     } else if (cause === "stalling") {
-      this.fx.push({ kind: "stamp", who, glyph: "clock", t0: t, t1: t + beat.stampLand + beat.stampHold });
+      // The clock face lands and tolls: it has no drop, so it is gone when its window ends.
+      this.fx.push({ kind: "stamp", who, glyph: "clock", t0: t, t1: t + beat.clock + beat.stampDrop });
       if (after > 0) r.pose.cut(t + beat.stampLand, hurtPose(r)).cut(t + beat.stampLand + Math.max(beat.reducedHold, 160), "idle");
       if (!this.reduced) r.knock.set(t + beat.stampLand, 8).to(t + beat.stampLand, 240, 0, ease.out);
     } else if (cause === "heal" && !this.reduced) {
-      r.squash.to(t, 120, -0.04, ease.out).to(t + 120, 260, 0, ease.inOut);
+      r.squash.to(t, beat.heal * 0.4, -0.04, ease.out).to(t + beat.heal * 0.4, beat.heal * 0.6, 0, ease.inOut);
     }
   }
 
@@ -475,7 +506,7 @@ export class Director {
       }
       return;
     }
-    if (after === 0) this.fx.push({ kind: "guardDrop", who, t0: t, t1: t + 260 });
+    if (after === 0) this.fx.push({ kind: "guardDrop", who, t0: t, t1: t + beat.guardDrop });
   }
 
   /** A status lands (§8.5 `status`): its stamp slams onto the figure, which reacts as the status says. */
@@ -499,7 +530,7 @@ export class Director {
         break;
       case "bleeding":
         r.knock.set(at, 5).to(at, 200, 0, ease.out);
-        this.fx.push({ kind: "drip", who, t0: at, t1: at + 320 });
+        this.fx.push({ kind: "drip", who, t0: at, t1: at + beat.drip });
         break;
     }
   }
@@ -528,9 +559,8 @@ export class Director {
     }
     if (how === "killed") {
       r.pose.cut(t, r.role === "boss" ? "defeat" : "hit");
-      this.flashAt(r, t);
       r.ink.cut(t + beat.inkAt, true);
-      r.drain.to(t + beat.drainAt, beat.gone - beat.drainAt, 1, ease.in);
+      r.drain.to(t + beat.drainAt, beat.gone - beat.drainAt, 1, ease.inOut);
       r.squash.to(t, beat.drainAt, 0.05, ease.out);
       r.leaveAt = t + beat.gone;
     } else {
@@ -572,7 +602,7 @@ export class Director {
     if (this.fx.length > 0) this.fx = this.fx.filter((f) => f.kind === "iris" || f.t1 > t);
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null && t >= r.leaveAt) this.rigs.delete(who);
-      for (const c of [r.slot, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool]) c.prune(t);
+      for (const c of [r.slot, r.fit, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool]) c.prune(t);
       r.pose.prune(t);
       r.ink.prune(t);
       r.turned.prune(t);
@@ -597,6 +627,7 @@ export class Director {
         continue;
       }
       r.slot.place(r.slot.final());
+      r.fit.place(r.fit.final());
       for (const c of [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain]) c.reset();
       r.pose.reset();
       r.ink.reset();
@@ -607,6 +638,6 @@ export class Director {
       r.hits = 0;
     }
     this.lamp = "augie";
-    for (const r of this.rigs.values()) r.pool.place(r.who === "augie" ? 1 : 0);
+    for (const r of this.rigs.values()) r.pool.place(r.who === "augie" ? 1 : POOL_REST);
   }
 }

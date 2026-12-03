@@ -144,7 +144,8 @@ export class StageApp {
     d.prune(t);
     const presented: View = this.deps.timeline.view();
     const enc = presented.encounter;
-    const spot = pixiColor(skin.color.acts[scene.act === 2 ? 2 : scene.act === 3 ? 3 : 1].spot);
+    // The lamp's pool is paper: light, as the plates draw it.
+    const light = pixiColor(skin.color.paper);
     const spots = new Map<Who, Spot>();
     const blocks = new Map<Who, number>();
     if (enc !== null) {
@@ -160,7 +161,7 @@ export class StageApp {
       const v = this.view(r.who);
       v.load(r.id, r.role, scene.act);
       const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0 });
-      v.draw(r, s, { flash: this.flash, ink: this.ink }, spot);
+      v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       spots.set(r.who, v.spot(s, r));
     }
     this.fx.draw(t, d.fx, spots, d.rigs, blocks, scene, scene.reducedMotion);

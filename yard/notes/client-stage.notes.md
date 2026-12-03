@@ -27,3 +27,15 @@ Paths owned: yard/packages/client/src/stage (+ test/stage). Dev server: port 435
   figures and plates): I do not touch silhouettes.
 - Tests (test/stage): S12 beats, arrival walk-in, skip leaves rest, Fast/skip speed, reduced
   motion, 5 random runs end at rest. Mutation-checked the three regressions (each fails alone).
+- Seen on screen (harness + real page, 1440): S1 enemy turn (wind-up, strike with speed lines, Augie
+  paper flash + knockback, return); six rats each acting in the lamp, the turn ~2.6 s; Duck's guard
+  ringing then cracking into shards; Jab killing a rat (hit flash, ink, drain into the floor, the row
+  sliding after); Sweet Talk's Shaken stamp; Snoop's lens pose; Shot of Rye's 6-degree tilt; a loss
+  closing an ink iris on Augie. Fixed on the way: the iris drew all ink while its hole was larger than
+  the stage (a Pixi cut larger than its shape fills it), so it is a ring stroke now; pools hid under
+  the shadows; rats popped to a new size before sliding (fit now tweens with the slot).
+- Lamp: every figure stands in a small paper pool (packet A rule 4: no ink figure on an ink floor),
+  the actor's pool widens. Paper, not spot: the plates draw their own light in paper.
+- FPS (measured, harness, headless Chromium on Metal, M4 Max): 60.0 fps idle and through the six-rat
+  enemy turn, p95 frame 16.7 ms; the stage's per-frame layout p95 0.2 ms, 0.9 ms at 6x CPU throttle
+  (still 60 fps). Not a low-end GPU.

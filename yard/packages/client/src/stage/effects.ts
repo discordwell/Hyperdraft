@@ -67,15 +67,19 @@ function stampTexture(glyph: StatusId | "clock"): Texture {
 
 /** A guard: a tall paper crescent with an ink edge, standing in front of a figure, bowed toward the threat. */
 function guardPath(g: Graphics, h: number, side: 1 | -1): Graphics {
-  const t = Math.max(5, h * 0.045);
   const hh = h * 0.3;
-  const bow = h * 0.09 * side;
+  const bow = h * 0.11 * side;
+  const thick = Math.max(8, h * 0.07) * side;
+  // A raised guard seen edge on: a heavy paper crescent, bowed toward the threat, with one ink seam.
   return g
     .moveTo(0, -hh)
     .quadraticCurveTo(bow * 2, 0, 0, hh)
-    .quadraticCurveTo(bow * 2 - t * side * 1.6, 0, 0, -hh)
+    .quadraticCurveTo(bow * 2 - thick * 2, 0, 0, -hh)
     .fill({ color: PAPER })
-    .stroke({ color: INK, width: skin.stroke.base, join: "miter" });
+    .stroke({ color: INK, width: skin.stroke.base, join: "miter" })
+    .moveTo(bow * 0.25, -hh * 0.62)
+    .quadraticCurveTo(bow * 1.55 - thick * 0.9, 0, bow * 0.25, hh * 0.62)
+    .stroke({ color: INK, width: skin.stroke.hair });
 }
 
 /** Persistent and passing marks over the figures, redrawn each frame from the director's data. */
@@ -200,11 +204,12 @@ export class FxLayer {
         }
         case "stamp": {
           const s = this.stampAt(si++, f.glyph);
-          const size = Math.max(30, sp.height * 0.16);
+          const size = Math.max(36, sp.height * 0.22);
           const land = f.t0 + beat.stampLand;
           const drop = f.t1 - beat.stampDrop;
           let k = 1;
-          let y = f.glyph === "clock" ? sp.headY - size * 0.6 : sp.chestY;
+          // On a person's chest; over a low figure (a rat) and over Augie's head for the clock.
+          let y = f.glyph === "clock" || sp.height < 120 ? sp.feetY - sp.height - size * 0.6 : sp.chestY;
           if (!reduced && t < land) k = 1.8 - 0.8 * ease.snap((t - f.t0) / beat.stampLand);
           else if (!reduced && t >= drop) {
             const u = (t - drop) / beat.stampDrop;
@@ -250,7 +255,9 @@ export class FxLayer {
     const far = Math.hypot(Math.max(cx, stage.width - cx), Math.max(cy, stage.height - cy));
     const u = iris.t1 <= iris.t0 ? 1 : Math.min(1, (t - iris.t0) / (iris.t1 - iris.t0));
     const r = far * (1 - ease.inOut(u));
-    c.rect(-8, -8, stage.width + 16, stage.height + 16).fill({ color: INK });
-    if (r > 0.5) c.circle(cx, cy, r).cut();
+    if (r >= far) return;
+    // The ink outside the opening, as one wide ring: a hole cut larger than its shape fills the whole shape.
+    const outer = far + 16;
+    c.circle(cx, cy, (r + outer) / 2).stroke({ color: INK, width: outer - r });
   }
 }

@@ -24,7 +24,7 @@ export const S1 = { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_r
 /** The scene the encounter screen would hand the stage now, at 1440 by 900. */
 export function sceneNow(store: Store, reduced = false): StageScene | null {
   const snap = store.getSnapshot();
-  const presented = snap.view?.encounter ?? null;
+  const presented = snap.view?.encounter ?? snap.stillEncounter ?? null;
   if (snap.screen !== "encounter" || presented === null || snap.encounter === null || snap.obs === null) return null;
   const fit = frameFor({ w: 1440, h: 900 });
   if (!fit.ok) return null;

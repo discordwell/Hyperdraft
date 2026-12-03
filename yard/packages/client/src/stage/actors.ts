@@ -192,17 +192,17 @@ export class ActorView {
   }
 
   /** The figure's pixels per texture pixel: its idle pose made its role's height, shrunk only to fit its slot (SPEC §5.5). */
-  private scaleOf(r: Rig): number {
+  private scaleOf(r: Rig, fit: number): number {
     const idle = this.idle;
     if (idle === null) return 0;
     let k = (r.height * roleHeight(r.role)) / Math.max(1, idle.bottom - idle.top);
-    if (r.who !== "augie") k = Math.min(k, (r.slotWidth * 0.92) / Math.max(1, idle.right - idle.left));
+    if (r.who !== "augie") k = Math.min(k, (fit * 0.92) / Math.max(1, idle.right - idle.left));
     return k;
   }
 
-  draw(r: Rig, s: Sample, filters: { readonly flash: unknown; readonly ink: unknown }, spotColor: number): void {
+  draw(r: Rig, s: Sample, filters: { readonly flash: unknown; readonly ink: unknown }, poolColor: number): void {
     const art = this.arts.get(s.pose) ?? this.idle;
-    const k = this.scaleOf(r);
+    const k = this.scaleOf(r, s.fit);
     if (art === null || k === 0) {
       this.body.visible = false;
       this.floor.visible = false;
@@ -232,13 +232,14 @@ export class ActorView {
     const shadowW = w * 0.42 * (1 - s.drain * 0.6);
     this.shadow.position.set(s.x, r.feetY);
     this.shadow.scale.set(shadowW, Math.max(3, shadowW * 0.12));
-    if (spotColor !== this.poolColor) {
-      this.poolColor = spotColor;
-      this.pool.clear().ellipse(0, 0, 1, 1).fill({ color: spotColor });
+    if (poolColor !== this.poolColor) {
+      this.poolColor = poolColor;
+      this.pool.clear().ellipse(0, 0, 1, 1).fill({ color: poolColor });
     }
     this.pool.visible = s.pool > 0.01;
     if (this.pool.visible) {
-      const pw = Math.max(r.height * 0.32, w * 0.75) * s.pool;
+      // At rest a figure's pool reaches past its shadow; the lamp widens it.
+      const pw = shadowW * (1 + 1.25 * s.pool);
       this.pool.position.set(s.x, r.feetY);
       this.pool.scale.set(pw, Math.max(4, pw * 0.16));
     }
@@ -265,7 +266,7 @@ export class ActorView {
   /** Where the figure stands this frame, for the marks drawn over it. */
   spot(s: Sample, r: Rig): Spot {
     const idle = this.idle;
-    const k = this.scaleOf(r);
+    const k = this.scaleOf(r, s.fit);
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
     return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side };

@@ -146,7 +146,7 @@ describe("the stage", () => {
           expect(s.y, at).toBeCloseTo(rig.feetY, 3);
           expect(s.ink, at).toBe(false);
           expect(s.drain, at).toBe(0);
-          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : 0, 3);
+          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : 0.55, 3);
         }
         expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
         checked++;

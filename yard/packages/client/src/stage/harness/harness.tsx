@@ -28,7 +28,7 @@ const reduced = new URLSearchParams(location.search).has("reduced");
 function Harness() {
   const snap = useSnap();
   const fit = frameFor({ w: innerWidth, h: innerHeight });
-  const presented = snap.view?.encounter ?? null;
+  const presented = snap.view?.encounter ?? snap.stillEncounter ?? null;
   if (!fit.ok || presented === null || snap.encounter === null || snap.obs === null) return <div data-harness="waiting" />;
   const f = fit.frame;
   const layout = encounterLayout(f, { enemies: presented.enemies.length, steps: presented.steps.length, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 });
