@@ -40,7 +40,8 @@ export type LabelRecord = {
 
 /** Labels for every lookahead decision of runs on `seeds`. */
 export function labelRuns(game: Game, spec: BotSpec, over: Partial<LookaheadParams>, seeds: readonly number[], difficulty: Difficulty): LabelRecord[] {
-  const p = lookaheadParams(over);
+  // A label values every option (bar Fence removals past the first), not only the scorer's best few, or agreement would be measured among the scorer's own picks.
+  const p = lookaheadParams({ options: Number.MAX_SAFE_INTEGER, ...over });
   const o: BotOptions = botOptions(spec);
   const player = makeBot(game, spec);
   const rollouts = rolloutBot(game, o, p);

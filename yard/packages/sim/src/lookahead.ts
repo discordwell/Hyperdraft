@@ -41,10 +41,17 @@ export type LookaheadParams = {
   readonly rollout: Partial<Omit<T2Params, "weights">>;
   /** Fence removals that get a rollout: the cheap scorer's best this many. */
   readonly removals: number;
+  /** Options that get a rollout: the cheap scorer's best this many (a card reward has 4). */
+  readonly options: number;
   readonly kinds: readonly RunKind[];
 };
 
-/** Sized for a run under 6 s on one thread (about 7.7 s at a machine load of 40, where T2 took 1.5 s). The labels behind RUN_WEIGHTS used 12 to 16 samples and rollout beam 3, 12 nodes. */
+/**
+ * Sized for a run under 6 s on one thread: P4 cost 5.9 times T2 with every
+ * option rolled out, and board days, with up to 8 options, cost the most; the
+ * best 4 by the cheap scorer now get rollouts. The labels behind RUN_WEIGHTS
+ * used every option, 12 to 16 samples and a beam 3, 12-node rollout T2.
+ */
 export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
   samples: 3,
   horizon: 1,
@@ -52,6 +59,7 @@ export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
   death: 100,
   rollout: { beam: 2, maxNodes: 6, chanceSamples: 0 },
   removals: 1,
+  options: 4,
   kinds: RUN_KINDS,
 };
 
@@ -111,10 +119,10 @@ function rolloutValue(game: Game, sample: GameState, action: Action, bot: Bot, p
   return bossProbe(game, end, bot, p);
 }
 
-/** The options worth a rollout: every legal action, but only the cheap scorer's best `removals` Fence removals. */
+/** The options worth a rollout, best scored first: the cheap scorer's best `options`, with at most `removals` Fence removals among them. */
 export function lookaheadOptions(ranked: readonly Scored[], p: LookaheadParams): Scored[] {
   let removals = 0;
-  return ranked.filter((s) => s.legal.action.t !== "removeCard" || removals++ < p.removals);
+  return ranked.filter((s) => s.legal.action.t !== "removeCard" || removals++ < p.removals).slice(0, p.options);
 }
 
 /** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible. */

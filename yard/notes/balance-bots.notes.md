@@ -64,3 +64,16 @@ Owner of this file: the balance-bots run. Appended as work goes; continue from h
 - Greedy with the fitted run scorer and tuned EVAL: dev[0..500) 96% won (478/500), HP at the boss 60.1 (T2: 96%, 68.8). auto-balance's "choices don't matter" flag (G1 within 3 points of P4) now trips on win rate: Act 1 Regular is won by any bot that spends its off-duty days; fight skill shows only in HP at the boss (about 9 HP).
 - P4 cost under a machine load of ~40 (T2 1.5 s/run in the same minute): S=3, rollout beam 3/12: 9.5 s/run; S=3, beam 2/6: 7.7 s/run (board days 470 ms each, card rewards 225 ms). Unloaded that is about 5.4 s (T2 is about 1.0 s unloaded). LOOKAHEAD_DEFAULTS now S=3, beam 2, 6 nodes.
 - Per-card lookahead advantage over skipping, from the two label sets (HP at the boss probe, mean +- SE over offers x samples): Every Angle +12.5 +- 3.4, Throw Him Out +10.2 +- 2.7, Haymaker +6.3 +- 1.4, Double Cross +5.2 +- 2.2, Telegraphed +2.2 +- 2.9, Crime Scene +2.2 +- 2.3, Paper Trail +0.2 +- 3.4, Double Dealing -0.1, Lucky Break -0.1 +- 1.7, Deduce -0.2 +- 1.7, Follow the Trail -1.3 +- 2.1, Stakeout -1.3 +- 1.8, Beat Him to It -1.7 +- 3.6, Ahead of the Story -2.2 +- 3.1, Con Artist -2.9 +- 2.3, Inside Job -3.0 +- 2.5, Second Opinion -3.0 +- 1.8, Rumor Mill -3.6 +- 2.7, Peephole -5.1 +- 1.8, Cold Feet -7.6 +- 3.1.
+
+## Dial, P4 runs (2026-12-03)
+
+- Dial, T2 with fallible epsilon on dev[0..500) each (won / reached the boss / HP as the boss starts; deaths/played in the cases with any):
+  - 0: 96.2% / 99.2% / 69.1; Big Sal 1/344, Sorkin's Vault 3/103, Ledger Cage 12/384, Twelve Dollars 3/498.
+  - 1: 96.4% / 99.0% / 69.0; Vault 3/103, Ledger 11/382, Twelve Dollars 4/498.
+  - 3: 95.4% / 98.8% / 68.1; Big Sal 2/346, Vault 4/101, Ledger 13/383, Twelve Dollars 3/496, wine cellar 1/321.
+  - 10: 89.6% / 92.0% / 58.4; Big Sal 14/326, Vault 2/91, Ledger 12/345, Roofs 2/24, Twelve Dollars 21/440, wine cellar 1/302.
+  - 30: 65.8% / 75.8% / 47.9; Big Sal 63/313, Ledger 39/279, Twelve Dollars 51/271, Vault 8/72, Roofs 5/28, others 1-2.
+  - Greedy for comparison: 96% / 96% / 60.1. Greedy's HP at the boss sits near epsilon 10; its win rate near epsilon 0-3.
+- P4 (S=3, beam 2/6, every option) on dev[0..150): 146/150 won, HP at the boss 69.2; paired with T2 (fitted scorer) on the same seeds 146 vs 143 (P4-only 6, T2-only 3), final HP +1.3 +- 2.7: the fitted scorer took most of P4's edge.
+- P4 cost, one thread, back to back with T2 on dev[600..604) at load 14-24: every option rolled out 7.0 s vs T2 1.2 s; best 4 options (new default) 5.5 s vs T2 1.17 s. T2 is ~0.95 s on an idle machine, so P4 is about 4.5 s.
+- Pick rates (picked/offered) of the 20 named cards, new cheap scorer (T2 dev[0..300)) vs P4 (dev[0..150)): Inside Job 0/49 vs 7/22; Paper Trail 0/43 vs 5/18; Stakeout 0/107 vs 10/55; Deduce 0/108 vs 9/61; Ahead of the Story 0/56 vs 1/33; Follow the Trail 0/50 vs 3/32; Peephole 1/113 vs 5/64; Con Artist 1/60 vs 0/28; Double Dealing 3/52 vs 1/31; Lucky Break 0/51 vs 4/23; Crime Scene 61/61 vs 22/25; Rumor Mill 46/46 vs 4/20; Cold Feet 62/63 vs 2/25; Throw Him Out 46/50 vs 15/30; Double Cross 34/38 vs 9/24; Haymaker 100/108 vs 9/51 (+5 bought); Every Angle 49/54 vs 12/27; Telegraphed 30/35 vs 5/17; Second Opinion 1/39 vs 2/17; Beat Him to It 37/43 vs 4/22.
