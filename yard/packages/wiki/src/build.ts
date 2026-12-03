@@ -49,7 +49,9 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   files.set("assets/site.css", CSS);
   files.set("assets/site.js", JS);
   files.set("assets/search-index.js", searchIndexJs([...search, { t: "How this wiki is checked", k: "Report", u: "checks.html", x: "coverage examples odds links" }]));
-  // The report shows the link check of every other page, then the whole site is checked again with it.
+  // The report shows the link check of the whole site, itself included: a first report without the
+  // link check gives the links other pages make into it something to resolve to, then it is rebuilt.
+  files.set("checks.html", checksPage(model, checks));
   files.set("checks.html", checksPage(model, [...checks, checkLinks(files)]));
   checks.push(checkLinks(files));
 

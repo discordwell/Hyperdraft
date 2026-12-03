@@ -32,3 +32,8 @@ bible 03 section 3, root package.json scripts.
 - yard/README.md: add `pnpm wiki:manual` to the commands table.
 - core observe.ts: rule 105's lead text appends raw flag ids ("... fire_unanswered") instead of the change in words.
 - protocol narrate: an enemy shown under a character's name acts as "Goon: you take 5", not "Fritz Haller"; "Heat: every enemy gains Grit." prints in a case with no enemies.
+- 04:05 committed 7738b970. Then read pages as a first-time player (index, manual, a morning, stalling, the boss, Ashworth case,
+  the Ragman, Double Cross, cases index, Days and leads, checks, flags) and fixed: the checks page printed "Fails" for links
+  (its link check ran before the page existed; regression test in build.test.ts), starter deck listed by label instead of count,
+  raw flag ids in example narration, Nightbird's opener commas, glossary repeating the term, rule 161 filed under the case track,
+  "No example yet" on rules that cannot have one, boss/cold-open starts worded as "following a lead".

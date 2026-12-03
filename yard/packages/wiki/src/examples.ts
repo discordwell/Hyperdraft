@@ -409,7 +409,11 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
       ? `day ${s.day} of Act 1, on the board`
       : s.at === "morning"
         ? `the morning of day ${s.day} of Act 1`
-        : `day ${s.day} of Act 1, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
+        : s.day === 1
+          ? `day 1 of Act 1, the cold open: ${caseName(game, s.case)}`
+          : s.day === game.content.economy.daysPerAct
+            ? `day ${s.day} of Act 1, the boss: ${caseName(game, s.case)}`
+            : `day ${s.day} of Act 1, following a lead into ${caseName(game, s.case)}${s.soured ? ", soured" : ""}`;
   lines.push(`${hard}. It is ${where}.`);
   if (setup.coldOpen !== undefined) lines.push(`The run's cold open is named: ${caseName(game, setup.coldOpen)}.`);
   if (setup.profile !== undefined) {
@@ -417,7 +421,15 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
     lines.push(`Profile: ${setup.profile.runsPlayed} ${setup.profile.runsPlayed === 1 ? "run" : "runs"} finished; cold opens seen: ${seen.length === 0 ? "none" : seen.join(", ")}.`);
   }
   if (run !== undefined) lines.push(`${run.hp} HP, ${run.gold} gold.`);
-  lines.push(setup.deck === undefined ? `Deck: the starting deck (${deck.map((d) => names(d.label)).join(", ")}).` : `Deck: ${deck.map((d) => names(d.label)).join(", ")}.`);
+  if (setup.deck === undefined) {
+    // The starting deck by count ("2 Jab"); its cards are labelled by name, numbered when repeated (Jab1, Jab2).
+    const counts = new Map<string, number>();
+    for (const d of deck) {
+      const name = game.content.cards[d.card]?.name ?? d.card;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    lines.push(`Deck: the starting deck: ${[...counts].map(([n, k]) => (k === 1 ? n : `${k} ${n}`)).join(", ")}. Repeated cards are told apart by number, as Jab1 and Jab2.`);
+  } else lines.push(`Deck: ${deck.map((d) => names(d.label)).join(", ")}.`);
   if ((setup.relics ?? []).length > 0) lines.push(`Relics: ${setup.relics!.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if ((setup.flags ?? []).length > 0) lines.push(`Flags set: ${flagText(game, setup.flags!)}.`);
   const board = setup.board ?? [];
@@ -489,6 +501,16 @@ function viewRunExample(game: Game, ex: RunExample): ExampleView {
   };
 }
 
+/** The game's narration names a flag by its id ("Flag set: cufflink."); the page gives what it means. */
+function withFlagMeanings(game: Game, lines: readonly string[]): string[] {
+  return lines.map((l) => {
+    const m = /^Flag set: (\w+)\.$/.exec(l);
+    const meaning = m === null ? undefined : game.content.flags[m[1] as keyof typeof game.content.flags]?.meaning;
+    return meaning === undefined ? l : `Flag set: ${meaning.replace(/\.$/, "")}.`;
+  });
+}
+
 export function viewExample(game: Game, ex: AnyExample): ExampleView {
-  return isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex);
+  const v = isRunExample(ex) ? viewRunExample(game, ex) : viewEncounterExample(game, ex);
+  return { ...v, steps: v.steps.map((st) => (st.kind === "act" ? { ...st, narration: withFlagMeanings(game, st.narration) } : st)), setup: v.setup.map((l) => withFlagMeanings(game, l.split(/(?<=\.) /)).join(" ")) };
 }

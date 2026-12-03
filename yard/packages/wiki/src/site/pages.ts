@@ -51,9 +51,13 @@ function actPath(act: number): string {
 function ruleBlock(model: Model, from: string, r: Rule, self?: string, idPrefix = ""): string {
   const covered = model.covers.get(r.n) ?? [];
   const order = r.order ? '<span class="badge badge-order" title="A timing rule: it fixes what happens first">Order</span>' : "";
+  const none = model.noExample.get(r.n);
+  const NONE_LABEL = { definition: "a definition", authoring: "a rule for writing content", content: "needs content not written yet", property: "holds over every play together" } as const;
   const ex =
     covered.length === 0
-      ? '<span class="badge badge-none" title="No worked example covers this rule yet">No example yet</span>'
+      ? none === undefined
+        ? '<span class="badge badge-none" title="No worked example covers this rule yet">No example yet</span>'
+        : a(from, "checks.html#no-example", `No example: ${NONE_LABEL[none.kind]}`, "badge badge-none")
       : covered
           .map((id) => {
             const v = model.examples.find((e) => e.example.id === id);

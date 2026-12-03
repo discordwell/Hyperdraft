@@ -24,6 +24,13 @@ describe("wiki build", () => {
     }
   });
 
+  // Regression: the report ran its link check before it existed itself, so it printed "Fails" for the home page's link to it.
+  it("reports on its checks page exactly what the build found", () => {
+    const page = result.files.get("checks.html")!;
+    expect(result.ok).toBe(true);
+    expect(page).not.toContain('<span class="stamp">Fails</span>');
+  });
+
   it("prints card text as the engine renders it", () => {
     expect(result.files.get("cards/rough-up.html")).toContain("Deal 9 damage. Apply 1 <a");
   });
