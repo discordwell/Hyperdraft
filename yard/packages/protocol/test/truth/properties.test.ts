@@ -14,13 +14,14 @@
 import { describe, expect, it } from "vitest";
 import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, LegalAction, StatusId, Statuses } from "@yard/core";
 import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryOptions, step } from "@yard/core";
-import { drinkModule } from "@yard/mechanics";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
 import type { Started, Tagged } from "./instrument.ts";
 import { instrument } from "./instrument.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
+/** A few milliseconds an encounter, with room to spare, so a raised count is not cut off by the default 5 seconds. */
+const TIMEOUT = Math.max(5_000, ENCOUNTERS * 20);
 const inst = instrument(noir);
 const game = inst.game;
 
@@ -47,7 +48,8 @@ function* states(seedBase: number): Generator<{ state: GameState; seed: number; 
 // 1. Hand cards
 
 type Expect =
-  | { readonly kind: "hit"; readonly n: number; readonly times: number; readonly all: boolean }
+  // `listed`: the hits as they land, one number each (a trigger between two hits changed them), not one number every hit lands as (rule 65).
+  | { readonly kind: "hit"; readonly ns: readonly number[]; readonly all: boolean; readonly listed: boolean }
   | { readonly kind: "block" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
 
@@ -58,7 +60,12 @@ function promises(sentence: string): Expect[] | "none" | null {
   const s = sentence.replace(/ (instead|again)\.$/, ".");
   let m: RegExpExecArray | null;
   if ((m = /^Deal (\d+) damage( to all enemies)?( twice| (\d+) times)?\.$/.exec(s))) {
-    return [{ kind: "hit", n: Number(m[1]), times: m[3] === " twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1, all: m[2] !== undefined }];
+    const times = m[3] === " twice" ? 2 : m[4] !== undefined ? Number(m[4]) : 1;
+    return [{ kind: "hit", ns: Array<number>(times).fill(Number(m[1])), all: m[2] !== undefined, listed: false }];
+  }
+  const list = String.raw`\d+(?:, \d+)*(?: and \d+)?`;
+  if ((m = new RegExp(String.raw`^Deal (${list}) damage( to all enemies)?((?:, then ${list})*)\.$`).exec(s))) {
+    return [{ kind: "hit", ns: `${m[1]}${m[3]}`.split(/, then |, | and /).map(Number), all: m[2] !== undefined, listed: true }];
   }
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
@@ -119,13 +126,12 @@ function promisesOf(card: HandCardView): { expects: Expect[]; unchecked: Set<str
 /**
  * Whether a hit of `amount` is what a shown `n` lands as (rule 65, one
  * rounding): the very number (shown as it lands on every target you could
- * choose), or some base that gives `n` with the statuses the screen counted
- * (`shown`, none on the target) and `amount` with yours and the target's as
- * the hit lands.
+ * choose), or some base that gives `n` with your statuses and none on the
+ * target, and `amount` with yours and the target's, all as the hit lands.
  */
-function lands(n: number, amount: number, shown: Statuses, you: Statuses, target: Statuses): boolean {
+function lands(n: number, amount: number, you: Statuses, target: Statuses): boolean {
   if (amount === n) return true;
-  for (let w = 0; w <= 4 * n + 8; w++) if (computeHit(w, shown, noStatuses(), true) === n && computeHit(w, you, target, true) === amount) return true;
+  for (let w = 0; w <= 4 * n + 8; w++) if (computeHit(w, you, noStatuses(), true) === n && computeHit(w, you, target, true) === amount) return true;
   return false;
 }
 
@@ -166,33 +172,27 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
   for (const kind of kinds) {
     if (unchecked.has(kind)) continue;
     const want = expects.filter((x) => x.kind === kind);
-    const total = want.reduce((n, x) => n + x.n, 0);
+    const total = want.reduce((n, x) => n + (x.kind === "hit" ? 0 : x.n), 0);
     switch (kind) {
       case "hit": {
-        // Known gap (reported): Grit a trigger gives you during the very part that hits (Lead Pipe on a kill
-        // between two hits of Bar Brawl) is not in the part's shown number; Grit from earlier parts is.
-        const triggered = (upTo: Tagged) => {
-          let g = 0;
-          for (const t of events) {
-            if (t === upTo) break;
-            if (t.e.e === "status" && t.e.status === "grit" && t.e.unit.unit === "player" && t.e.delta > 0 && t.by !== null && t.by.src !== "card") g += t.e.delta;
-          }
-          return g;
-        };
-        const youAt = (t: Tagged): Statuses => t.at?.you ?? noStatuses();
-        const countedAt = (t: Tagged): Statuses => ({ ...youAt(t), grit: Math.max(0, youAt(t).grit - triggered(t)) });
+        const shows = (n: number, t: Tagged & { e: { amount: number } }, listed: boolean) => (listed ? t.e.amount === n : lands(n, t.e.amount, t.at?.you ?? noStatuses(), t.at?.target ?? noStatuses()));
         const hits = of("hit").filter((t) => t.e.target.unit === "enemy");
-        const aimed = want.filter((x) => x.kind === "hit" && !x.all).flatMap((x) => (x.kind === "hit" ? Array<number>(x.times).fill(x.n) : []));
+        const aimed = want.flatMap((x) => (x.kind === "hit" && !x.all ? x.ns.map((n) => ({ n, listed: x.listed })) : []));
         const onTarget = hits.filter((t) => t.e.target.unit === "enemy" && t.e.target.uid === target);
         // The target may fall to anything on the way, a trigger included (Con Artist on Sucker Punch's own Exposed).
         const fell = events.some((t) => t.e.e === "defeated" && t.e.enemy === target);
         if (onTarget.length !== aimed.length && !(fell && onTarget.length < aimed.length)) say(`${onTarget.length} hits on the target, shown ${aimed.length}`);
         onTarget.forEach((t, i) => {
-          if (i < aimed.length && !lands(aimed[i]!, t.e.amount, countedAt(t), youAt(t), t.at?.target ?? noStatuses())) say(`hit ${i + 1} landed ${t.e.amount}, shown ${aimed[i]}`);
+          const a = aimed[i];
+          if (a !== undefined && !shows(a.n, t, a.listed)) say(`hit ${i + 1} landed ${t.e.amount}, shown ${a.n}`);
         });
         const spread = want.find((x) => x.kind === "hit" && x.all);
-        if (spread !== undefined && spread.kind === "hit") {
-          for (const t of hits) if (!lands(spread.n, t.e.amount, countedAt(t), youAt(t), t.at?.target ?? noStatuses())) say(`a hit on all enemies landed ${t.e.amount}, shown ${spread.n}`);
+        if (spread?.kind === "hit") {
+          if (spread.listed && hits.length !== spread.ns.length) say(`${hits.length} hits on all enemies, shown ${spread.ns.length}`);
+          hits.forEach((t, i) => {
+            const n = spread.listed ? spread.ns[i] : spread.ns[0];
+            if (n !== undefined && !shows(n, t, spread.listed)) say(`a hit on all enemies landed ${t.e.amount}, shown ${n}`);
+          });
         }
         break;
       }
@@ -226,18 +226,13 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         break;
       }
       case "fillOptional": {
-        // Known gap (reported, mechanics' fill text): the text shows N while the optional step takes only what room it has, none when it is closed.
-        const opt = screen(game, state).optional;
-        const room = opt === null || opt.filled ? 0 : (opt.size ?? 0) - opt.placed;
         const placed = of("placed").filter((t) => t.e.optional).reduce((n, t) => n + t.e.n, 0);
-        if (placed !== Math.min(total, room)) say(`placed ${placed} on the optional step, shown Fill ${total} with room ${room}`);
+        if (placed !== total) say(`placed ${placed} on the optional step, shown Fill ${total}`);
         break;
       }
       case "drunk": {
-        // Known gap (reported, mechanics' drink text): under firstDrinkFree the encounter's first Drink card says "Drink" and adds no Drunk.
-        const free = drinkModule.nextDrinkFree(encSim({ game, state: cloneState(state), log: inst.log }));
         const got = of("drunk").reduce((n, t) => n + t.e.delta, 0);
-        if (got !== (free ? 0 : total)) say(`Drunk changed by ${got}, shown Drink ${total}${free ? " (a free first Drink)" : ""}`);
+        if (got !== total) say(`Drunk changed by ${got}, shown Drink ${total}`);
         break;
       }
       case "spendLimit": {
@@ -329,7 +324,7 @@ describe("the screen tells the truth over random encounters", () => {
     expect(plays).toBeGreaterThan(3000);
     expect([...unread.keys()]).toEqual([]);
     expect(bad.slice(0, 20)).toEqual([]);
-  });
+  }, TIMEOUT);
 
   it("the shown intents and Incoming are what the enemy turn does when you end your turn now with no spend", () => {
     const bad: string[] = [];
@@ -341,5 +336,5 @@ describe("the screen tells the truth over random encounters", () => {
     }
     expect(checked).toBeGreaterThan(1500);
     expect(bad.slice(0, 20)).toEqual([]);
-  });
+  }, TIMEOUT);
 });

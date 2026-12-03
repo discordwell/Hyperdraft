@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cardUid, enemyUid, legalActions, observe } from "@yard/core";
 import { renderObservation } from "../../src/index.ts";
-import { act, enc, flat, noir, screen, start } from "./helpers.ts";
+import { act, edit, enc, flat, noir, screen, start } from "./helpers.ts";
 
 const begin = (deck: string[]) => start(noir, { case: "ninth_street_shakedown", deck });
 const textOf = (s: GameState, uid: number) => screen(noir, s).hand.find((h) => h.uid === uid)!.text;
@@ -87,5 +87,18 @@ describe("hand card numbers", () => {
     expect(played.events.filter((e) => e.e === "placed").map((e) => e.e === "placed" && [e.optional, e.n])).toEqual([[true, 1]]);
     expect(textOf(played.state, 2)).toBe("Fill 0 on the optional step. Exhaust.");
     expect(playOut(played.state, 2, null).events.filter((e) => e.e === "placed")).toEqual([]);
+  });
+
+  it("Bar Brawl under Lead Pipe shows each hit as it lands when a kill between two hits gives Grit: 4, 5 and 5, then 5 and 6", () => {
+    const deck = ["bar_brawl", "jab", "duck", "snoop", "jab"];
+    const hp = (s: GameState, ...hps: number[]) => edit(s, (c) => enc(c).enemies.forEach((e, i) => { e.hp = hps[i]!; }));
+    const rats = (relics: string[], ...hps: number[]) => hp(start(noir, { case: "rats_in_the_coal_cellar_act1", deck, relics }), ...hps);
+    // The first rat falls to the first hit (Grit 1), the second to its second hit (Grit 2).
+    const s = rats(["lead_pipe"], 4, 9, 30);
+    expect(textOf(s, 1)).toBe("Deal 4, 5 and 5 damage to all enemies, then 5 and 6.");
+    expect(playOut(s, 1, null).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 5, 5, 5, 6]);
+    // Without a kill, or without Lead Pipe, nothing changes between hits and the text stays as printed.
+    expect(textOf(rats(["lead_pipe"], 30, 30, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
+    expect(textOf(rats([], 4, 9, 30), 1)).toBe("Deal 4 damage to all enemies twice.");
   });
 });

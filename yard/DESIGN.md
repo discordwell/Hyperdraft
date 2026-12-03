@@ -704,8 +704,14 @@ Tier 0 check).
   agrees, else as read with no target (a hit before the target's own
   statuses). Spent: texts, Habit passives in hand, stored next-turn effects,
   a step's on-fill and cards outside the hand print counts as their rule; a
-  Habit in play keeps its numbers now. Grit a trigger gives between two hits
-  of one part (Lead Pipe on a kill) is not in that part's number.
+  Habit in play keeps its numbers now. When something between two hits of
+  one part changes what the next hit lands (Lead Pipe's Grit on a kill), the
+  copy runs that part and the text lists its hits as they landed, round by
+  round, targets left to right: "Deal 4, 5 and 5 damage to all enemies, then
+  5 and 6." After the play stops being known, such a part prints its number
+  with your statuses now. In combat Hip Flask's free first Drink reads "Drink
+  0" (rule 81), and a Fill on the optional step shows only what the step has
+  room for, 0 when none is open (V15).
 
 ## 6. Units
 

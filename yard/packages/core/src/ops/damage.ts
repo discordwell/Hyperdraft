@@ -1,7 +1,8 @@
 // The `damage` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Deal N damage (to all enemies) (N times). Rule 64: an attack only from an Attack card (ctx.source.attack); Habit, relic and Scene damage is not. Each hit separately (rule 67); several targets left to right per hit (rule 68); each hit through damage.dealHit.
 // Text, for example: deal 6 damage; deal 3 damage 3 times; deal 4 damage to all enemies twice; deal 3 damage for each card in your window;
-// deal 4 damage once for each card you played this turn (V10; in combat, "deal 4 damage 3 times")
+// deal 4 damage once for each card you played this turn (V10; in combat, "deal 4 damage 3 times");
+// in hand, hits a trigger changed as they land: deal 4, 5 and 5 damage to all enemies, then 5 and 6
 //
 // Several hits or several targets become one frame per (hit, target): hits are
 // the outer loop and targets the inner one (DESIGN.md section 5.1), and the
@@ -10,12 +11,12 @@
 // (V10) is read once, as the operation starts; 0 hits deal nothing.
 
 import type { OpModule, TextCtx } from "../rules.ts";
-import type { Sel } from "../ops.ts";
+import type { DamageOp, Sel } from "../ops.ts";
 import { noStatuses } from "../statuses.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { computeHit, dealHit, isAttack } from "../engine/damage.ts";
 import { actorOf, aimedAt, evalAmount, pushInOrder, selectUnits } from "../engine/interpreter.ts";
-import { hitsPhrase, quantity, unitPhrase, voiceOf, words } from "../text/grammar.ts";
+import { andList, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words } from "../text/grammar.ts";
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
@@ -43,9 +44,39 @@ export const damage: OpModule<"damage"> = {
       return words(quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
     }
     const to = op.target.sel === "chosen" ? "" : `to ${unitPhrase(tc, op.target)}`;
-    return words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
+    return landedText(tc, op, to) ?? words("deal", quantity(tc, op.amount, () => "damage", { fix, after: to }), hits);
   },
 };
+
+/**
+ * A hand card's damage part whose copy of the play landed a hit other than
+ * the plain text says, because something between two hits changed it (Lead
+ * Pipe's Grit on a kill): the hits as they landed, each round over the
+ * targets left to right, as "deal 4, 5 and 5 damage to all enemies, then 5
+ * and 6". Null when every hit landed as the plain text says (rule 65).
+ */
+function landedText(tc: TextCtx, op: DamageOp, to: string): string | null {
+  const combat = tc.combat;
+  const landed = combat?.landed;
+  const base = shownAmount(tc, op.amount);
+  if (combat === null || landed === undefined || base === null) return null;
+  const attacker = actorOf(combat.ctx);
+  const you = attacker === null ? null : statusesOf(combat.es, attacker);
+  const attack = isAttack(combat.ctx.source, "damage");
+  if (landed.every((h) => h.amount === computeHit(base, you, h.on, attack))) return null;
+  // Hits go round by round over the targets the part started with (rule 68), so a round ends where the order starts again.
+  const order = selectUnits(combat.es, op.target, combat.ctx).map((u) => (u.unit === "enemy" ? u.uid : null));
+  const rounds: number[][] = [];
+  let prev = -1;
+  for (const h of landed) {
+    const at = order.indexOf(h.target);
+    if (rounds.length === 0 || at <= prev) rounds.push([]);
+    rounds[rounds.length - 1]!.push(h.amount);
+    prev = at;
+  }
+  const [first, ...rest] = rounds.map((r) => andList(r.map(String)));
+  return [words("deal", first!, "damage", to), ...rest].join(", then ");
+}
 
 /** Rule 47: in combat, the number a hit would deal now, before Block. */
 function shownHit(tc: TextCtx, target: Sel, n: number): number {

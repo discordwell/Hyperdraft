@@ -7,9 +7,10 @@
 
 import type { Content, CardFace, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
-import type { CardUid } from "./ids.ts";
+import type { CardUid, EnemyUid } from "./ids.ts";
 import type { OpKind, OpOf } from "./ops.ts";
 import type { BlockKind, EventBlock, GameEvent } from "./events.ts";
+import type { Statuses } from "./statuses.ts";
 
 /** Builds the event log during one `step`. Not state. */
 export interface EventLog {
@@ -52,8 +53,12 @@ export type TextCtx = {
    * Spent: text, a part of a card after a choice or a hidden draw), so a
    * count it reads is not known now and prints as its rule; constants still
    * show with the statuses in `es`.
+   *
+   * `landed`: the attacks a damage part of a hand card landed when the copy of
+   * the play ran it from a known state (text/hand.ts), in order, so a trigger
+   * between two of its hits shows in the hits after it.
    */
-  readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx; readonly countsUnknown?: boolean } | null;
+  readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx; readonly countsUnknown?: boolean; readonly landed?: readonly LandedHit[] } | null;
   /**
    * Who the text speaks about: card, relic and Habit text speaks to the player
    * ("deal 6 damage"), intent text describes the actor ("gains 10 Block").
@@ -61,6 +66,9 @@ export type TextCtx = {
    */
   readonly voice?: "you" | "it";
 };
+
+/** One hit as it landed: its target, the amount before Block, and the target's statuses as it landed. */
+export type LandedHit = { readonly target: EnemyUid; readonly amount: number; readonly on: Statuses };
 
 export type OpModule<K extends OpKind> = {
   /** Does the operation. Mutates `es`. Sets `es.enc.pending` to pause (only `scry` does). */
