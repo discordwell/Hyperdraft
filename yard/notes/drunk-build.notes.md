@@ -68,3 +68,8 @@ Run notes for building the bill (bible part 1 rules 13, 23, 78, 82-84, 129,
   A/B dev[0..300), A -3, B -6: wins 295 vs 294; final HP -0.11 [-0.58, 0.37]; HP as the boss starts +0.34 [0.01, 0.67].
   Confirm[0..300), A 0, B -6: wins 296 vs 298 (+0.7 [-0.6, 2.0]); final HP +0.76 [-0.14, 1.66]; HP as the boss
   starts +0.76 [0.20, 1.31]. drunkOver set to -6.
+- `pnpm sim:coverage --workers 4`: problems 0, 494/500 T2 runs won. relicsNeverFired: hair_of_the_dog (it fires only
+  on a drink while Reeling; the census's bots seldom hold it while billed). enemyActionsNeverShown: the Act 3
+  Chorister's two actions. Fire gate added: sim/test/bill.test.ts makes T2's first play for real in a Reeling
+  turn: with Hair it drinks first and Hair fires; with the Truck it swings first and the Truck fires.
+  (T2 rates Haymaker-first and Jab-first the same there: either way the Pickpocket dies, checked by hand.)
