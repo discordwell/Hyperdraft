@@ -333,11 +333,12 @@ What the answers change:
 
 ### 5.1 Answers at review stop 1 (2026-12-03)
 
-- **Art direction: C, Dark Deco cel. (owner, 2026-12-03)** Clean-line cel
-  figures over backgrounds painted light on black with Art Deco geometry,
-  turning Expressionist in Act 3. The sheet is
-  `art-runs/yard-noir/style/C/style.md`, the prompts are
-  `docs/yard/noir/style/packet-C.md`.
+- **Art direction: B, pulp cover gouache, made less busy. (owner, 2026-12-03)**
+  The owner first picked C (Dark Deco cel), then took it back the same day:
+  "I love the vibrancy of B I just wish it weren't so busy". So the game keeps
+  B's saturated hot light and cold shadows and loses its clutter: fewer things
+  in a background, quieter brushwork, a calm band where the figures stand, and
+  a flat interface. The original sheet is `art-runs/yard-noir/style/B/style.md`.
 - **Drinking is play now, pay later. (owner, 2026-12-03)** In the owner's
   words: "drinking can have multiple costs, accumulating. the idea is that it
   affects you on the next turn (and you drop one drink/turn) so it's a 'play
