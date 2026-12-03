@@ -381,7 +381,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           ? { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining }
           : { choice: pending.choice.choice, remaining: pending.choice.remaining },
     intentsHidden: hidden,
-    nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false } }, voice: "you" }, d.effect)}`),
+    // V11: they happen next turn, so a count in them prints as its rule.
+    nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" }, d.effect)}`),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
     floorOff: enc.turnState.placed,

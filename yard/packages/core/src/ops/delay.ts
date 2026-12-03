@@ -6,8 +6,13 @@
 // card's or the relic's. The observation lists what is stored ("Next turn:
 // draw 1 card") until it happens.
 
-import type { OpModule } from "../rules.ts";
+import type { OpModule, TextCtx } from "../rules.ts";
 import { clauses } from "../text/render.ts";
+
+/** The same text as it reads for an effect that happens later than now. */
+function later(tc: TextCtx): TextCtx {
+  return tc.combat === null ? tc : { ...tc, combat: { ...tc.combat, countsUnknown: true } };
+}
 
 export const delay: OpModule<"delay"> = {
   execute(op, ctx, es) {
@@ -15,6 +20,7 @@ export const delay: OpModule<"delay"> = {
     es.enc.delayed.push({ effect: op.effect, source: ctx.source, turn: es.enc.turn + 1 });
   },
   text(op, tc) {
-    return `next turn, ${clauses(tc, op.effect)}`;
+    // It happens next turn, so a count in it is read then: it prints as its rule.
+    return `next turn, ${clauses(later(tc), op.effect)}`;
   },
 };
