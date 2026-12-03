@@ -7,7 +7,8 @@
 // sheets come first, in their own file, because every pose passes its
 // character's sheet by path. Card and relic subjects come from the picture
 // briefs in subjects/ where one exists. A packet that clears its pictures (B)
-// paints plates for the whole-picture stage from the scenes in scenes.ts.
+// paints plates for the whole-picture stage from the scenes in scenes.ts, in
+// each scene's weather.
 
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -264,6 +265,14 @@ const SYMBOL_SCENE: Readonly<Record<string, string>> = {
   wild: "a glass of bootleg liquor on a bar",
 };
 
+/**
+ * Whether a card's brief names the ground its subject stands against, which
+ * packet B's card closing promises the picture names ("against a flat painted
+ * ground of one clear colour, which the picture names"). The briefs name it;
+ * the catalog notes a brief that does not.
+ */
+const namesGround = (brief: string): boolean => /\bground\b|\bagainst (a|an|the)\b/i.test(brief);
+
 // ---------------------------------------------------------------------------
 
 /** "a mugger", "The Butler", "Big Sal": a common noun gets an article, a proper name or "The X" keeps its form. */
@@ -356,9 +365,19 @@ function personText(id: PersonId, content: Content, story: Story, recipe: Recipe
 /** Whether a brief puts the detective in the picture ("The detective ..." opens many briefs). */
 const showsDetective = (brief: string): boolean => /\b(Augie|the detective)\b/i.test(brief);
 
-/** A brief that puts the detective in the picture says who he is. */
+/** A brief's closing sentence that names the ground behind its subject ("The ground behind them is a clear signal red."). */
+const GROUND_SENTENCE = /\s*The ground behind (?:it|them|him|her) is [^.]*\.\s*$/;
+
+/**
+ * A brief that puts the detective in the picture says who he is. His look
+ * follows the brief's subject and its ground sentence comes last, as in the
+ * probe's haymaker: a ground named before his paragraph was buried in it.
+ */
 function withDetective(brief: string, story: Story, recipe: Recipe): string {
-  return showsDetective(brief) ? `${sentence(brief)} ${augieText(story, recipe, 1)}` : brief;
+  if (!showsDetective(brief)) return brief;
+  const ground = GROUND_SENTENCE.exec(brief)?.[0].trim();
+  const subject = ground === undefined ? brief : brief.replace(GROUND_SENTENCE, "");
+  return [sentence(subject), augieText(story, recipe, 1), ...(ground === undefined ? [] : [ground])].join(" ");
 }
 
 function cardSubject(def: CardDef, story: Story, recipe: Recipe, brief: string | undefined): string {
@@ -389,7 +408,7 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
   const byKey = new Map(rows.map((r) => [r.key, r]));
   const out = (file: string): string => relative(paths.jobsDir, join(paths.rawDir, file));
   const prompt = (parts: readonly string[]): string => parts.filter((p) => p.length > 0).join("\n");
-  const style = (layer: Layer, act: number, accent: string, detective = false): readonly string[] => recipe.style(layer, act, { detective, accent });
+  const style = (layer: Layer, act: number, accent: string, detective = false, raining = false): readonly string[] => recipe.style(layer, act, { detective, accent, raining });
   const sheets: Job[] = [];
   const jobs: Job[] = [];
   const skipped: Skipped[] = [];
@@ -425,7 +444,9 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
   const platePrompt = (key: string, act: number, place: string): string | null => {
     if (recipe.cleared === null) return prompt([PLATE_FRAME(place), STAGE_LINE, ...style("scenery", act, PLATE_ACCENT), recipe.framing]);
     const scene = PLATE_SCENES[key];
-    return scene === undefined ? null : prompt([recipe.cleared.stage(act), sceneText(scene), ...style("scenery", act, PLATE_ACCENT), recipe.framing]);
+    if (scene === undefined) return null;
+    const raining = scene.raining === true;
+    return prompt([recipe.cleared.stage(act, raining), sceneText(scene), ...style("scenery", act, PLATE_ACCENT, false, raining), recipe.framing]);
   };
 
   for (const row of rows) {
@@ -441,10 +462,12 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
     switch (row.kind) {
       case "char": {
         const c = character(row.contentId, content, story, recipe);
+        const name = row.pose ?? "idle";
+        const own = row.contentId === "augie" ? recipe.pose(`detective ${name}`) : null;
         const pose =
           row.contentId === "augie"
-            ? `${story.augiePoses[row.pose ?? "idle"] ?? row.pose}: ${AUGIE_POSE[row.pose ?? "idle"] ?? "as the story says"}, three-quarter view facing screen-right`
-            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, row.pose ?? "idle", recipe.pose(row.pose ?? "idle"));
+            ? `${own ?? `${story.augiePoses[name] ?? name}: ${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-right`
+            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name));
         const ref = sheetOf(row.contentId, row.facing);
         job({
           size: c.wide ? SIZE.landscape : SIZE.portrait,
@@ -500,7 +523,8 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
       }
       case "relic": {
         const def = content.relics[row.contentId as keyof Content["relics"]]!;
-        const brief = subjects.relic[def.id];
+        // A relic is drawn on a transparent background (PROBE.md recipe 2), so a brief's ground sentence would contradict its last line.
+        const brief = subjects.relic[def.id]?.replace(GROUND_SENTENCE, "");
         const q = story.quote(def.name);
         const subject = brief ?? `${def.name}, a thing a detective in Harrow in 1931 would carry${q === null ? "" : `: "${q}"`}`;
         const frame = recipe.cleared === null ? ICON_FRAME(subject) : `${recipe.cleared.objectFrame} Object: ${sentence(cap(subject))}`;
@@ -531,6 +555,8 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
 
   const unscened = skipped.filter((s) => s.why === NO_SCENE).map((s) => s.key);
   if (unscened.length > 0) notes.push(`not made until scenes.ts describes them: ${unscened.join(", ")}`);
+  const groundless = recipe.cleared === null ? [] : Object.keys(content.cards).filter((id) => subjects.card[id] !== undefined && !namesGround(subjects.card[id]!));
+  if (groundless.length > 0) notes.push(`card briefs that name no ground, which the card closing says the picture names: ${groundless.join(", ")}`);
   const unnamed = Object.keys(content.enemies).filter((id) => id !== "debtor" && ENEMY_KIND[id] === undefined);
   if (unnamed.length > 0) notes.push(`no painter's description in jobs.ts ENEMY_KIND for ${unnamed.join(", ")}: their prompts use the story's name alone`);
   const count = (have: Readonly<Record<string, string>>, ids: readonly string[]): BriefCount => ({

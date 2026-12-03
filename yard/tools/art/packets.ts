@@ -14,15 +14,15 @@ export type Layer = "figure" | "scenery" | "card" | "icon";
 
 /**
  * What a packet that clears its pictures gives the catalog (packet B's cleared
- * treatment). It paints plates for the whole-picture stage (the maintainer's
- * ruling, 2026-12-03: a plate is shown whole behind the encounter, heads at
- * about 40% of its height, feet at about 82%), so the catalog writes each plate
- * a scene (scenes.ts) after the stage line, and draws each story panel as one
- * close subject.
+ * layout, painted in pulp). It paints plates for the whole-picture stage (the
+ * maintainer's ruling, 2026-12-03: a plate is shown whole behind the encounter,
+ * heads at about 40% of its height, feet at about 82%), so the catalog writes
+ * each plate a scene (scenes.ts) after the stage line, and draws each story
+ * panel as one close subject.
  */
 export type Cleared = {
-  /** The stage line a plate opens with, by act. */
-  stage(act: number): string;
+  /** The stage line a plate opens with, by act and weather (the owner, 2026-12-03: rain "occasionally"). */
+  stage(act: number, raining: boolean): string;
   /** A relic's frame line, which the catalog follows with "Object:" and the brief. */
   readonly objectFrame: string;
 };
@@ -30,7 +30,7 @@ export type Cleared = {
 export type Recipe = {
   readonly skin: SkinId;
   /** The packet's style text for one image, block by block, in the order the packet gives them. */
-  style(layer: Layer, act: number, o: { readonly detective: boolean; readonly accent: string }): readonly string[];
+  style(layer: Layer, act: number, o: { readonly detective: boolean; readonly accent: string; readonly raining?: boolean }): readonly string[];
   /** The last line of a sprite prompt (transparent background). */
   readonly spriteBackground: string;
   /** The last line of a relic's prompt: transparent, and an object rather than a figure. */
@@ -48,7 +48,7 @@ export type Recipe = {
    * when the packet gives the character no line.
    */
   paint(name: string): string | null;
-  /** The packet's own words for an enemy pose, by pose name, in place of the catalog's; null keeps the catalog's. */
+  /** The packet's own words for a pose, by pose name ("hit", or "detective idle" for the detective's), in place of the catalog's; null keeps the catalog's. */
   pose(name: string): string | null;
   /** The cleared treatment's lines, or null for a packet that keeps the catalog's letterbox plates and frames. */
   readonly cleared: Cleared | null;
@@ -132,26 +132,37 @@ function packetA(md: string): Recipe {
   };
 }
 
-/** Packet B, the cleared treatment: each layer's closing follows the act's core block, joined by one space. */
+/**
+ * Packet B, pulp in the cleared layout: each layer's closing follows the act's
+ * core block, joined by one space; a plate's stage line and picture closing
+ * follow its weather. No Act 3 place rains, so the packet has no raining Act 3
+ * stage line, and asking for one fails.
+ */
 function packetB(md: string): Recipe {
-  const byAct = (heading: string): ((act: number) => string) => {
-    const night = fence(md, `${heading}, Acts 1 and 2`);
-    const weird = fence(md, `${heading}, Act 3`);
-    return (act) => (act === 3 ? weird : night);
+  const night = fence(md, "Core block, Acts 1 and 2");
+  const weird = fence(md, "Core block, Act 3");
+  const core = (act: number): string => (act === 3 ? weird : night);
+  const stages = {
+    dry: fence(md, "Stage line, Acts 1 and 2 (backgrounds), dry"),
+    raining: fence(md, "Stage line, Acts 1 and 2 (backgrounds), raining"),
+    act3: fence(md, "Stage line, Act 3 (backgrounds)"),
   };
-  const core = byAct("Core block");
-  const stage = byAct("Stage line");
+  const stage = (act: number, raining: boolean): string => {
+    if (act === 3 && raining) throw new Error("packet B has no raining stage line for Act 3: no Act 3 place rains");
+    return act === 3 ? stages.act3 : raining ? stages.raining : stages.dry;
+  };
   const closing: { readonly [L in Layer]: string } = {
     figure: fence(md, "Figure closing"),
-    scenery: fence(md, "Picture closing"),
+    scenery: fence(md, "Picture closing (backgrounds), dry"),
     card: fence(md, "Card closing"),
     icon: fence(md, "Object closing"),
   };
+  const rainingPicture = fence(md, "Picture closing (backgrounds), raining");
   const colours = namedLines(md, "Character colours");
   const poses = namedLines(md, "Pose words");
   return {
     skin: "B",
-    style: (layer, act) => [`${core(act)} ${closing[layer]}`],
+    style: (layer, act, o) => [`${core(act)} ${layer === "scenery" && o.raining === true ? rainingPicture : closing[layer]}`],
     spriteBackground: fence(md, "Background line for sprites"),
     objectBackground: fence(md, "Background line for objects"),
     sheetBackground: fence(md, "Background line for model sheets"),

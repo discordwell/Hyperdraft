@@ -14,6 +14,8 @@ exists, it writes:
     is shown whole at 1440 wide with heads at 40% of its height and feet at 82%;
     any other plate is cut to the client's old letterbox band (1440 by 424 from a
     plate 1440 wide; layout/encounter.ts), feet on its floor line;
+  - sheets.png: every model sheet side by side, four to a row, so the cast can be
+    judged as a set (its spread over the colour wheel, the detective unlike every enemy);
   - sprites.png: each matte over light grey and over the background black;
   - cards.png: each card cut to the face's 3:1 window (object-fit cover), at 300
     and at 138 px wide (a card in the hand);
@@ -132,7 +134,7 @@ def main(argv=None):
     base = jobs_path.parent
     out_dir = Path(a.out) if a.out else base / "review" / jobs_path.stem
     out_dir.mkdir(parents=True, exist_ok=True)
-    report, sprites, plates, cards, relics = {}, {}, [], [], []
+    report, sprites, plates, cards, relics, sheets = {}, {}, [], [], [], []
     for job in json.loads(jobs_path.read_text()):
         raw = (base / job["out"]).resolve()
         if not raw.exists():
@@ -163,7 +165,9 @@ def main(argv=None):
         else:
             rgb = im.convert("RGB")
             rep["near_black"] = round(near_black_share(rgb), 3)
-            if job["kind"] in ("bgCase", "bgDistrict"):
+            if job["kind"] == "sheet":
+                sheets.append((job["key"], rgb))
+            elif job["kind"] in ("bgCase", "bgDistrict"):
                 whole = "Stage layout" in job["prompt"]
                 if whole:
                     rep["band_lum"], rep["behind_heads_p95"] = band_measures(whole_stage(rgb))
@@ -228,6 +232,17 @@ def main(argv=None):
                 place(st, sprites[k], x, s, feet)
             label(st, f"{key}  |  {', '.join(([augies[n % len(augies)]] if augies else []) + group)}")
             st.convert("RGB").save(out_dir / f"stage.{key.replace('/', '.')}.{n}.png")
+
+    if sheets:
+        cw, ch, cols = 600, 400, 4
+        grid = Image.new("RGB", (cw * cols, ch * -(-len(sheets) // cols)), UI_BLACK)
+        for i, (key, im) in enumerate(sheets):
+            tile = im.copy()
+            tile.thumbnail((cw - 8, ch - 8), Image.LANCZOS)
+            cell_im = Image.new("RGB", (cw, ch), UI_BLACK)
+            cell_im.paste(tile, ((cw - tile.width) // 2, (ch - tile.height) // 2))
+            grid.paste(label(cell_im, key), ((i % cols) * cw, (i // cols) * ch))
+        grid.save(out_dir / "sheets.png")
 
     if sprites:
         cell = 360

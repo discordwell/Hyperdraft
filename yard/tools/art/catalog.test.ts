@@ -1,11 +1,14 @@
 // What the image prompts promise a painter, read from the jobs the catalog
-// writes for style B, the cleared treatment the owner chose: the cleared
-// blocks word for word, the detective in his tan coat with one tie, each
-// character's facing, one pose rule for bosses, plates laid out for the
-// whole-picture stage, objects drawn as objects, card and relic subjects from
-// the picture briefs, and no prompt asking for black or for outlines. The
-// client's catalog test (packages/client/test/assets/catalog.test.ts) covers
-// rows, cast and status.
+// writes for style B, pulp in the cleared layout (the owner, 2026-12-03: B's
+// vibrancy, less busy, less orange, an authentic pulp cover, rain only
+// sometimes): the pulp blocks word for word, the detective in his golden tan
+// coat with one tie, each character's facing, one pose rule for bosses, plates
+// laid out for the whole-picture stage with a ground and a band colour each and
+// rain only where it rains, every character's legs and shoes clear of every
+// band it can stand on, objects drawn as objects, card and relic subjects from
+// the picture briefs, and no prompt asking for an orange light, a violet
+// shadow or outlines. The client's catalog test
+// (packages/client/test/assets/catalog.test.ts) covers rows, cast and status.
 //
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
 
@@ -56,25 +59,57 @@ function block(heading: string): string {
   if (m === null) throw new Error(`packet B has no block under "### ${heading}"`);
   return m[1]!;
 }
+/** The rows of the packet's markdown table under a `##` heading, as cells. */
+function table(heading: string): readonly (readonly string[])[] {
+  const at = packet.search(new RegExp(`^## ${heading}\\s*$`, "m"));
+  if (at < 0) throw new Error(`packet B has no "## ${heading}"`);
+  const lines = packet.slice(at).split("\n");
+  const head = lines.findIndex((l) => l.startsWith("|"));
+  const out: string[][] = [];
+  for (const l of lines.slice(head + 2)) {
+    if (!l.startsWith("|")) break;
+    out.push(l.slice(1, -1).split("|").map((c) => c.trim().replace(/^`|`$/g, "")));
+  }
+  return out;
+}
 const core = (act: number): string => block(act === 3 ? "Core block, Act 3" : "Core block, Acts 1 and 2");
 const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
+const raining = (key: string): boolean => PLATE_SCENES[key]?.raining === true;
+const RAINING = ["bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/the_roofs", "bg/case/two_drunks_swinging_act1"];
 
-describe("the cleared blocks (packet B, owner 2026-12-03: B's vibrancy, less busy)", () => {
-  it("are the probe's blocks word for word, but for Act 3's ruled light", () => {
-    // art-runs is not in git, so the probe's blocks are pinned here by their opening and closing words.
-    expect(core(1)).toMatch(/^Style: a painted 1930s pulp-magazine cover illustration in opaque gouache\. .*broad and unhurried rather than hatched, with dry-brush texture where the hot light falls.*Grey metals such as pewter, steel and lead keep a cool colour.*No ink outlines, no airbrush gradients, no photo-realism, no text\.$/);
-    expect(core(3)).toMatch(/^Style: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple\. .*an unhealthy light from below\./);
-    expect(block("Stage line, Acts 1 and 2")).toContain("The one light source and the other named things sit above the band, in the top 38% of the picture.");
-    expect(block("Stage line, Act 3")).not.toContain("The one light source and the other named things sit above the band");
-    expect(block("Stage line, Act 3")).toContain("The one light source is low at the left side of the frame and outside the band: just out of frame at the lower left, below the characters' feet");
+describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic pulp cover)", () => {
+  it("are the probe's last round, with the band ruled deeper and Act 3's light pale", () => {
+    // art-runs is not in git, so the probe's blocks are pinned here by their words.
+    expect(core(1)).toMatch(/^Style: a painted early-1930s detective pulp-magazine cover illustration in oil paint, with the strong, clean colour of a freshly printed cover\. One strong, clear light from the upper left, warm white to pale cream where it falls, never orange or amber: .*never black, grey, slate or brown-black; .*only what the description calls brass or gold is painted brass or gold\. .*No ink outlines, no airbrush gradients, no photo-realism, no text\.$/);
+    expect(core(3)).toMatch(/^Style: a painted 1930s weird-fiction pulp-magazine cover illustration in gouache with fine ink stipple\. .*an unhealthy light from below, itself pale, a cold white, never orange or amber/);
+    expect(core(3)).not.toMatch(/violet|sick light/);
+    for (const h of ["Stage line, Acts 1 and 2 (backgrounds), dry", "Stage line, Acts 1 and 2 (backgrounds), raining", "Stage line, Act 3 (backgrounds)"]) {
+      expect(block(h), h).toContain("The band from 38% to 82% is in shadow, deeper than the lit figures, in the place's band colour: the rich, saturated colour of this place that the scene names");
+      expect(block(h), h).not.toContain("cooler");
+    }
+    expect(block("Stage line, Acts 1 and 2 (backgrounds), dry")).toContain("The one light source and the other named things sit above the band, in the top 38% of the picture.");
+    expect(block("Stage line, Acts 1 and 2 (backgrounds), raining")).toBe(
+      block("Stage line, Acts 1 and 2 (backgrounds), dry").replace(
+        " No people,",
+        " It is raining: thin, straight, slanted streaks of rain fall across the whole picture, pale where they cross the light and faint where they cross the band, and the floor is wet, with long soft reflections of the light running down into it, but no bright pool where the characters stand. No people,",
+      ),
+    );
+    expect(block("Stage line, Act 3 (backgrounds)")).not.toContain("The one light source and the other named things sit above the band");
+    expect(block("Stage line, Act 3 (backgrounds)")).toContain("just out of frame at the lower left, below the characters' feet, so the source itself is not seen and its pale light rakes upward");
+    expect(block("Picture closing (backgrounds), raining")).toBe(block("Picture closing (backgrounds), dry").replace("No painted rain, no steam", "No steam"));
   });
 
   it("put the act's core and the layer's closing, joined by one space, in every prompt", () => {
-    const closing = { figure: block("Figure closing"), scenery: block("Picture closing"), card: block("Card closing"), icon: block("Object closing") };
-    const layerOf = (j: Job): keyof typeof closing => (j.kind === "sheet" || j.kind === "char" || j.kind === "bust" ? "figure" : j.kind === "relic" ? "icon" : j.kind === "card" || j.kind === "panel" ? "card" : "scenery");
+    const closing = { figure: block("Figure closing"), card: block("Card closing"), icon: block("Object closing") };
+    const layerOf = (j: Job): string => {
+      if (j.kind === "sheet" || j.kind === "char" || j.kind === "bust") return closing.figure;
+      if (j.kind === "relic") return closing.icon;
+      if (j.kind === "card" || j.kind === "panel") return closing.card;
+      return block(raining(j.key) ? "Picture closing (backgrounds), raining" : "Picture closing (backgrounds), dry");
+    };
     for (const j of all) {
       const act = j.prompt.includes(core(3)) ? 3 : 1;
-      expect(j.prompt, j.key).toContain(`${core(act)} ${closing[layerOf(j)]}`);
+      expect(j.prompt, j.key).toContain(`${core(act)} ${layerOf(j)}`);
     }
     expect(job("sheet/chorister").prompt).toContain(core(3));
     expect(job("bg/district/crown_hill").prompt).toContain(core(3));
@@ -92,26 +127,49 @@ describe("the cleared blocks (packet B, owner 2026-12-03: B's vibrancy, less bus
     }
   });
 
-  it("never ask for black or for outlines", () => {
-    // The core's own negations, and things the briefs name: black coffee, a chalk outline, a blackjack, a blackboard eraser.
-    const allowed = ["No pure black anywhere", "No ink outlines", "black coffee", "chalk outline", "blackjack", "blackboard"];
+  it("never ask for an orange or amber light, a violet shadow or outlines", () => {
+    // The packet's own negations, the one orange thing a scene names (Smoke over Tar Street's fire), and a brief's chalk outline of a body.
+    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline"];
     for (const j of all) {
-      const rest = allowed.reduce((p, a) => p.split(a).join(""), j.prompt);
-      expect(rest, j.key).not.toMatch(/black|outline/i);
+      const rest = negations.reduce((p, a) => p.split(a).join(""), j.prompt);
+      for (const sentence of rest.split(/(?<=[.;:])\s/)) {
+        expect(sentence, j.key).not.toMatch(/\b(orange|amber)\b.*\b(light|glow|lamp|shine)\b|\b(light|glow)\b.*\b(orange|amber)\b/i);
+        expect(sentence, j.key).not.toMatch(/violet.*\b(shadows?|shade|darks?)\b|\b(shadows?|shade)\b.*violet/i);
+        expect(sentence, j.key).not.toMatch(/outline/i);
+      }
     }
+  });
+
+  it("ask for rain in a raining plate's prompt and in no other", () => {
+    // The owner, 2026-12-03: "we just don't want rain all the time! Occasionally is good!"
+    const asksForRain = (p: string): boolean => /It is raining|, in the rain\b|streaks of rain/.test(p);
+    expect(plates.filter((j) => raining(j.key)).map((j) => j.key).sort()).toEqual(RAINING);
+    for (const j of all) expect(asksForRain(j.prompt), j.key).toBe(raining(j.key));
+    for (const j of plates) {
+      expect(j.prompt.split("\n")[0], j.key).toBe(block(j.prompt.includes(core(3)) ? "Stage line, Act 3 (backgrounds)" : raining(j.key) ? "Stage line, Acts 1 and 2 (backgrounds), raining" : "Stage line, Acts 1 and 2 (backgrounds), dry"));
+      expect(j.prompt.includes("No painted rain"), j.key).toBe(!raining(j.key));
+    }
+    expect(() => readPacket("B", packetPath("B")).cleared!.stage(3, true)).toThrow(/no raining stage line for Act 3/);
   });
 });
 
-describe("the detective (owner 2026-12-03: the dusty tan coat)", () => {
-  it("wears the tan overcoat and Act 1's tie alone in his sheet, poses and bust, with his one-sided details placed", () => {
+describe("the detective (owner 2026-12-03; maintainer's ruling 1: a golden tan, plainly not yellow)", () => {
+  it("wears the golden tan overcoat and Act 1's tie alone in his sheet, poses and bust, with his one-sided details placed", () => {
     for (const j of all.filter((x) => x.key === "sheet/augie" || x.key.startsWith("char/augie/") || x.key === "bust/augie")) {
       expect(j.prompt, j.key).toContain("A dusty tan overcoat a size too big");
-      expect(j.prompt, j.key).toContain("The overcoat is trench tan");
+      expect(j.prompt, j.key).toContain("The overcoat is a warm golden tan, plainly a colour and plainly not yellow");
       expect(j.prompt, j.key).toContain("A loosened dried-blood red tie.");
-      expect(j.prompt, j.key).not.toContain("bottle green");
-      expect(j.prompt, j.key).toContain("The knuckles of his left hand are wound in pulp-cream cloth tape; his right hand is bare.");
+      expect(j.prompt, j.key).not.toContain("bottle green tie");
+      expect(j.prompt, j.key).toContain("The knuckles of his left hand are wound in white cloth tape; his right hand is bare.");
       expect(j.prompt, j.key).toContain("the mismatched brass police button is the top button in the row of buttons down his right front edge");
     }
+  });
+
+  it("stands ready in his idle with both hands in view, in the packet's words, not cupping a match", () => {
+    // The probe's mock screens read the story's "cupping a match" as coughing.
+    expect(poseLine(job("char/augie/idle"))).toBe(`Pose: ${readPacket("B", packetPath("B")).pose("detective idle")}, three-quarter view facing screen-right.`);
+    expect(poseLine(job("char/augie/idle"))).toContain("both hands in full view: the taped left fist and the bare right fist");
+    expect(poseLine(job("char/augie/boot"))).toContain("a short ugly right");
   });
 
   it("gives each act its own tie and refuses an act the story does not colour", () => {
@@ -215,6 +273,20 @@ describe("a character as a painter reads it", () => {
     expect(cat.sheets.length).toBe(16);
   });
 
+  it("dresses no enemy's main garment in yellow, mustard or tan but Big Sal's pale camel coat (ruling 1)", () => {
+    // A main garment is the coat, jacket, gown, slicker or suit a line names; a cap, tie, scarf or tassel may be yellow.
+    const recipe = readPacket("B", packetPath("B"));
+    for (const def of enemies.filter((d) => d.id !== "debtor")) {
+      const line = recipe.paint(def.name)!;
+      for (const piece of line.split(/(?<=[.;])\s/)) {
+        if (!/\b(over)?coat|jacket|gown|slicker|suit\b/.test(piece) || /\bcap\b|\btie\b|\bscarf\b|tassel/.test(piece)) continue;
+        if (def.id === "big_sal" && /camel-hair overcoat, nearly cream/.test(piece)) continue;
+        if (def.id === "ragman") continue; // a heap of fifty coats, every colour
+        expect(piece.replace("never olive or yellow-green", ""), def.id).not.toMatch(/\b(yellow|mustard|tan|khaki|ochre|gold)\b/i);
+      }
+    }
+  });
+
   it("draws a portrait as the person is first met, with no other figures named, ending at mid-chest inside the canvas", () => {
     // Style C pilot 1: Rosa came back waist-up, cut by the canvas, her hair 3 px from the top.
     const dot = job("bust/dot").prompt;
@@ -229,7 +301,7 @@ describe("a character as a painter reads it", () => {
 });
 
 describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", () => {
-  it("open with the stage line's fractions, then a scene with one light source and one focal thing", () => {
+  it("open with the stage line's fractions, then a scene with one light source, one focal thing, a ground and a band", () => {
     expect(plates.length).toBe(27);
     for (const j of plates) {
       const [stage, scene] = j.prompt.split("\n");
@@ -239,32 +311,66 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
       expect(scene, j.key).toMatch(/^Scene: /);
       expect(scene, j.key).toMatch(/the one light source/i);
       expect(scene, j.key).toMatch(/(it is|they are) the focal point/);
+      expect(scene, j.key).toMatch(/The ground colour is (a|the) [^:]+: /);
+      expect(scene, j.key).toContain(`The band below is a rich, saturated ${PLATE_SCENES[j.key]!.band.name} at middle depth, plainly ${PLATE_SCENES[j.key]!.band.family}, never near black.`);
       // The letterbox line for the client's old crop is not B's.
       expect(j.prompt, j.key).not.toContain("The game shows only the middle half");
     }
   });
 
-  it("puts each plate's light where B's key is: the upper left in Acts 1 and 2, out of frame at the lower left in Act 3", () => {
+  it("puts each plate's light where B's key is: the upper left in Acts 1 and 2, out of frame at the lower left in Act 3, and pale", () => {
     for (const j of plates) {
       const scene = PLATE_SCENES[j.key]!;
       const act3 = j.prompt.includes(core(3));
       expect(scene.light, j.key).toMatch(act3 ? /just out of frame at the lower left/ : /upper left/);
-      expect(j.prompt.split("\n")[0], j.key).toBe(block(act3 ? "Stage line, Act 3" : "Stage line, Acts 1 and 2"));
+      expect(scene.light, j.key).toMatch(/\b(clear|pale)\b[^.]*\b(cream|white|warm|cold)\b/);
+      expect(scene.light, j.key).not.toMatch(/\bhot\b|orange|amber|bile|sick/);
     }
+  });
+
+  it("gives each plate the packet's ground and band, and no two plates next to each other in the story the same ground", () => {
+    const rowsOf = table("Grounds and bands");
+    expect(rowsOf.map((r) => r[0]).sort()).toEqual(Object.keys(PLATE_SCENES).sort());
+    expect(plates.map((j) => j.key).sort()).toEqual(Object.keys(PLATE_SCENES).sort());
+    for (const [key, , , band, hex, rain] of rowsOf) {
+      const s = PLATE_SCENES[key!]!;
+      expect([band, hex, rain === "raining"], key).toEqual([s.band.name, s.band.hex, s.raining === true]);
+    }
+    const ground = (key: string): string => /^The ground colour is (?:a|the) ([^:,]+)/.exec(PLATE_SCENES[key]!.ground)![1]!.replace(/^(?:(?:strong|pale|warm|fire's) )+/, "");
+    const next: readonly (readonly [string, string])[] = [
+      // the cold opens and the wine cellar (A1-1), the wine cellar and its split follow-up (A1-2)
+      ["somebodys_been_in_her_room", "wine_cellar"], ["night_court", "wine_cellar"], ["fulton_street_at_dawn", "wine_cellar"],
+      ["wine_cellar", "closing_time_at_the_anchor"], ["wine_cellar", "ashworth_study"],
+      // the water-tower chain (A1-3 on the Flats plate, A1-4, A1-5)
+      ["district/flats", "the_gray_homburg"], ["the_gray_homburg", "a_clean_pair_of_hands"],
+      // Sorkin (A1-8) and the boss it opens; each boss and Act 2's Lantern Row; Act 2's districts; the Cut and Act 3
+      ["sorkin_writes_everything_down", "sorkins_vault"], ["sorkin_writes_everything_down", "the_roofs"],
+      ["the_roofs", "district/lantern_row"], ["sorkins_vault", "district/lantern_row"], ["the_ledger_cage", "district/lantern_row"],
+      ["district/lantern_row", "district/narrows"], ["district/narrows", "district/cut"], ["district/lantern_row", "district/cut"], ["district/cut", "district/crown_hill"],
+    ];
+    const key = (k: string): string => (k.startsWith("district/") ? `bg/${k}` : `bg/case/${k}`);
+    for (const [a, b] of next) expect(ground(key(a)), `${a} beside ${b}`).not.toBe(ground(key(b)));
   });
 
   it("lights only the part above the band of a thing that stands on the floor, and stands a tall one between the characters", () => {
     // Style B pilot (2026-12-03): "the paddy wagon ... lit on its left" came back lit pale all the way down, behind the enemies' heads;
     // Sorkin's vault door "on the back wall to the right" put its lit wheel behind an enemy's head; a coal chute slanting from the upper left crossed behind the detective's.
-    const lit = ["the_paddy_wagon_act1", "sorkins_vault", "rats_in_the_coal_cellar_act1", "night_court", "sorkin_writes_everything_down", "the_gray_homburg", "wine_cellar", "ashworth_study", "dips_on_the_trolley_act1"];
-    for (const id of lit) expect(sceneText(PLATE_SCENES[`bg/case/${id}`]!), id).toMatch(/\bstays? unlit, in the band's deep ultramarine and violet shadow/);
+    const lit = ["the_paddy_wagon_act1", "sorkins_vault", "rats_in_the_coal_cellar_act1", "night_court", "sorkin_writes_everything_down", "the_gray_homburg", "wine_cellar", "ashworth_study", "dips_on_the_trolley_act1", "the_ledger_cage"];
+    for (const id of lit) {
+      const s = PLATE_SCENES[`bg/case/${id}`]!;
+      expect(sceneText(s), id).toContain(`unlit, in the band's rich ${s.band.name} shade`);
+    }
     expect(PLATE_SCENES["bg/case/sorkins_vault"]!.focal).toMatch(/^In the middle of the back wall, between where the characters stand/);
     expect(sceneText(PLATE_SCENES["bg/case/rats_in_the_coal_cellar_act1"]!)).not.toContain("chute");
     for (const [key, s] of Object.entries(PLATE_SCENES)) expect(sceneText(s), key).not.toMatch(/\b(drawers|crates|shelves) stays\b/);
   });
 
-  it("names no people, weather or writing in a scene", () => {
-    for (const [key, s] of Object.entries(PLATE_SCENES)) expect(sceneText(s), key).not.toMatch(/\b(men|women|people|person|crowd|figures?|rain|steam|mist|fog|smoke|letters?|words?|black|gr[ae]y|outlines?)\b/i);
+  it("names no people, steam, mist, smoke or writing in a scene, and rain only in a raining one", () => {
+    for (const [key, s] of Object.entries(PLATE_SCENES)) {
+      const text = sceneText(s);
+      expect(text, key).not.toMatch(/\b(men|women|people|person|crowd|figures?|steam|mist|fog|haze|smoke|letters?|words?|outlines?)\b/i);
+      expect(/\b(rain|wet)\b/i.test(text), key).toBe(s.raining === true);
+    }
   });
 
   it("skips a plate scenes.ts has not described, and says so", () => {
@@ -282,24 +388,132 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
   });
 });
 
-describe("objects and panels", () => {
-  it("draws a relic with the relic frame, the object closing and the object background, never the figure closing", () => {
+// ---------------------------------------------------------------------------
+// Legs and shoes against the bands (the probe's bandcheck.py, carried here):
+// round 3's greyed bands cost dark-legged figures 15 to 25% of their outline,
+// and cleared's detective lost 9 to 15% where his navy trousers met the band.
+
+/** sRGB hex to CIELAB (D65), as the probe's hue.py measures. */
+function lab(hex: string): readonly [number, number, number] {
+  const lin = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const [r, g, b] = lin as [number, number, number];
+  const xyz = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883];
+  const [fx, fy, fz] = xyz.map((t) => (t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116)) as [number, number, number];
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+const deltaE = (a: string, b: string): number => Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]!));
+
+/** The Debtor is drawn on other Act 1 sprites (story §10): Leon on Mack, Haller on the Goon, the yard man on the Mugger, likely Stanley on the Pickpocket and June on the Nightbird. */
+const DEBTOR_SPRITES = ["mack", "goon", "mugger", "pickpocket", "nightbird"];
+/** The district plates of each act (story §3). */
+const ACT_DISTRICTS: Readonly<Record<number, readonly string[]>> = { 1: ["flats", "narrows"], 2: ["lantern_row", "narrows", "cut"], 3: ["crown_hill"] };
+
+/** Who can stand on which plate: (plate key, enemy id or "augie", why). */
+function standings(): readonly (readonly [string, string, string])[] {
+  const known = new Set(Object.keys(content.enemies));
+  const named = (x: unknown): string[] => (x === undefined ? [] : [...JSON.stringify(x).matchAll(/"enemy":"([a-z_]+)"/g)].map((m) => m[1]!).filter((id) => known.has(id)));
+  const plateOf = (caseId: string): string => {
+    const r = rows.find((x) => x.key === `bg/case/${caseId}`);
+    if (r === undefined) throw new Error(`no plate row for case ${caseId}`);
+    return r.parent ?? r.key;
+  };
+  const out: [string, string, string][] = [];
+  for (const key of Object.keys(PLATE_SCENES)) out.push([key, "augie", "the detective stands on every plate"]);
+  const regular = (def: EnemyDef, act: number): boolean => def.acts.includes(act as never) && !["elite", "boss", "rival"].includes(def.role) && def.id !== "debtor";
+  for (const c of Object.values(content.cases)) {
+    const seen = new Set<string>();
+    const queue = named(c);
+    while (queue.length > 0) {
+      const id = queue.pop()!;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      queue.push(...named(content.enemies[id as keyof typeof content.enemies]));
+    }
+    const plate = plateOf(c.id);
+    for (const id of seen) for (const who of id === "debtor" ? DEBTOR_SPRITES : [id]) out.push([plate, who, `case ${c.id}`]);
+    // A street case's enemies are tuning's to change, so it is checked against every regular enemy of its act.
+    if (c.street) for (const def of enemies.filter((d) => regular(d, c.act))) out.push([plate, def.id, `street case ${c.id}`]);
+  }
+  const acts = new Set(Object.values(content.cases).map((c) => c.act as number));
+  for (const def of enemies.filter((d) => d.id !== "debtor"))
+    for (const act of def.acts as readonly number[]) if (!acts.has(act)) for (const d of ACT_DISTRICTS[act] ?? []) out.push([`bg/district/${d}`, def.id, `Act ${act} has no cases in content yet`]);
+  return out;
+}
+
+describe("legs and shoes against every band a character can stand on (packet B, Legs and shoes)", () => {
+  const legs = new Map(table("Legs and shoes").map((r) => [r[0]!, { legs: r[2]!, shoes: r[4]! }]));
+  const nameOf = (id: string): string => (id === "augie" ? "Augie Sloane" : content.enemies[id as keyof typeof content.enemies]!.name);
+
+  it("lists legs and shoes for every character with a sheet, and nobody else", () => {
+    expect([...legs.keys()].sort()).toEqual(cat.sheets.map((s) => nameOf(s.key.slice("sheet/".length))).sort());
+    for (const [name, l] of legs) for (const hex of [l.legs, l.shoes]) expect(hex, name).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("keeps every pairing the story and the case-to-plate map make at a CIELAB ΔE of 20 or more", () => {
+    const pairs = standings();
+    expect(pairs.some(([p, w]) => p === "bg/case/night_court" && w === "nightbird")).toBe(true);
+    expect(pairs.some(([p, w]) => p === "bg/district/crown_hill" && w === "chorister")).toBe(true);
+    expect(pairs.some(([p, w]) => p === "bg/case/the_roofs" && w === "mack")).toBe(true);
+    const low: string[] = [];
+    for (const [plate, who, why] of pairs) {
+      const band = PLATE_SCENES[plate]!.band;
+      const l = legs.get(nameOf(who));
+      if (l === undefined) throw new Error(`packet B gives no legs and shoes for ${nameOf(who)} (${why})`);
+      for (const [part, hex] of [["legs", l.legs], ["shoes", l.shoes]] as const) {
+        const d = deltaE(hex, band.hex);
+        if (d < 20) low.push(`${nameOf(who)}'s ${part} ${hex} on ${plate} (${band.name} ${band.hex}): ΔE ${d.toFixed(1)}, ${why}`);
+      }
+    }
+    expect(low).toEqual([]);
+  });
+
+  it("measures as the probe did: its tightest pair and a near-black band that fails", () => {
+    // bandcheck.txt: Mack's slate-blue trousers on the Flats' Prussian blue, ΔE 21.6; the Nightbird's heels on round 3's slate band failed.
+    expect(deltaE("#5D7190", "#1C4470")).toBeCloseTo(21.6, 1);
+    expect(deltaE("#161414", "#2B2D33")).toBeLessThan(20);
+  });
+});
+
+describe("cards, objects and panels", () => {
+  it("names the ground of every card, as its brief does, and notes a brief that does not", () => {
+    // Packet B's card closing: "against a flat painted ground of one clear colour, which the picture names".
+    const cards = cat.jobs.filter((j) => j.kind === "card");
+    expect(cards.length).toBe(Object.keys(content.cards).length);
+    for (const j of cards) expect(j.prompt, j.key).toMatch(/\bground\b[^.]* is |\bagainst (a|an|the)\b/);
+    const someCard = Object.keys(content.cards)[0]!;
+    expect(catalogOf("B", { card: { [someCard]: "a cracked tumbler on a wet bar" }, relic: {} }).notes.join(" ")).toContain(`card briefs that name no ground, which the card closing says the picture names: ${someCard}`);
+  });
+
+  it("puts a card's ground after the detective's look, where the brief's subject ends", () => {
+    // The probe's haymaker named its ground after his paragraph; a ground sentence before it was buried.
+    const someCard = Object.keys(content.cards)[0]!;
+    const c = catalogOf("B", { card: { [someCard]: "The detective ducks a thrown bottle. The ground behind him is a strong cobalt blue." }, relic: {} });
+    const line = c.jobs.find((x) => x.key === `card/${someCard}`)!.prompt.split("\n").find((l) => l.startsWith("A card illustration"))!;
+    expect(line).toMatch(/which is all the card shows: The detective ducks a thrown bottle\. The detective, Augie Sloane, 41: .* grey stubble along the jaw and cheeks\. The ground behind him is a strong cobalt blue\.$/);
+  });
+
+  it("draws a relic with the relic frame, the object closing and the object background, never the figure closing or a ground", () => {
     const relics = cat.jobs.filter((j) => j.kind === "relic");
     expect(relics.length).toBe(Object.keys(content.relics).length);
+    const someRelic = Object.keys(content.relics)[0]!;
+    const grounded = catalogOf("B", { card: {}, relic: { [someRelic]: "A battered brass lighter. The ground behind it is a clear red." } });
+    expect(grounded.jobs.find((x) => x.key === `relic/${someRelic}`)!.prompt).toContain("Object: A battered brass lighter.\n");
     for (const j of relics) {
+      expect(j.prompt, j.key).not.toMatch(/\bground behind/);
       expect(j.prompt.split("\n")[0], j.key).toMatch(new RegExp(`^${block("Frame line for relics").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} Object: `));
       expect(j.prompt, j.key).not.toContain(block("Figure closing"));
       expect(j.transparent, j.key).toBe(true);
     }
   });
 
-  it("draws each story panel as one close subject in its act's core, with no stage", () => {
+  it("draws each story panel as one close subject in its act's core, with its ground named and no stage", () => {
     // Room 9's hanging bulb is a light from above, so it is not painted in Act 3's light from below.
     expect(job("panel/room9").prompt).toContain(core(1));
     expect(job("panel/ball").prompt).toContain(core(3));
     for (const [id, p] of Object.entries(PANEL_SCENES)) {
       const j = job(`panel/${id}`);
       expect(j.prompt, id).toContain(p.scene);
+      expect(p.scene, id).toMatch(/The ground is /);
       expect(j.prompt, id).toContain(block("Card closing"));
       expect(j.prompt, id).not.toContain("Stage layout");
     }
@@ -357,7 +571,7 @@ describe("every packet still yields a catalog", () => {
 
   it("keeps the letterbox plate for a packet that does not clear its pictures", () => {
     // Style C pilot 1: "plain, flat and lit, with nothing drawn on it" came back as a blank screen, and a rail on the feet line.
-    const c = catalogOf("C");
+    const c = catalogOf("C", briefs);
     const letterbox = c.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
     expect(letterbox.length).toBe(27);
     for (const j of letterbox) {

@@ -1,23 +1,46 @@
-// What each plate shows on the whole-picture stage (packet B's cleared
-// treatment), written from the case's place in the story (02-story.md §3, §5
-// and §8; client assets/settings.ts names the place). A plate holds one light
-// source, one focal thing and three or four other things, and the floor. The
-// packet's stage line, which comes first in the prompt, keeps the band from 38%
-// to 82% of the height dark: so the light and the focal thing sit above the
-// band, and each other thing sits above it or low and dark inside it, between
-// or beside where the figures stand (the detective at the left, the enemies at
-// the right). A tall thing that rises through the band is lit only above it
-// (darkBelow), and a big one whose lit part comes down to the band's top edge
-// stands in the middle, between the detective and the enemies, where no head
-// is. B's key is in screen space from the upper left, so in Acts 1 and 2 the
-// light source is in the upper left; Act 3's is just out of frame at the
-// lower left (packet B's ruling). No scene names people, rain, steam, mist,
-// smoke, writing, black or grey.
+// What each plate shows on the whole-picture stage (packet B), written from
+// the case's place in the story (02-story.md §3, §5 and §8; client
+// assets/settings.ts names the place). A plate holds one light source, one
+// focal thing and three or four other things, its ground and band colours,
+// and the floor. The packet's stage line, which comes first in the prompt,
+// keeps the band from 38% to 82% of the height in shadow: so the light and the
+// focal thing sit above the band, and each other thing sits above it or low and
+// dark inside it, between or beside where the figures stand (the detective at
+// the left, the enemies at the right). A tall thing that rises through the band
+// is lit only above it (darkBelow), and a big one whose lit part comes down to
+// the band's top edge stands in the middle, between the detective and the
+// enemies, where no head is. B's light is in screen space from the upper left,
+// so in Acts 1 and 2 the light source is in the upper left; Act 3's is just out
+// of frame at the lower left (packet B's ruling).
+//
+// Pulp (packet B, 2026-12-03): the light is white or cream, never orange or
+// amber; each plate names one strong ground colour for the large areas above
+// the band and one band colour, a rich colour of the place that every
+// character's legs and shoes stand out from (packet B's tables "Grounds and
+// bands" and "Legs and shoes", which the catalog test checks against these).
+// A scene names no people, steam, mist, fog, smoke or writing, and rain only
+// when it is raining.
 //
 // A story panel is a full picture, not a stage: one close subject with its one
-// light, in the act whose core paints it.
+// light and its ground, in the act whose core paints it.
 
-/** A plate's scene. Each field but `place` is one or more whole sentences. */
+/** A band colour: the name a prompt paints it by, the family it must plainly be, and its colour for the legs check. */
+export type Band = { readonly name: string; readonly family: string; readonly hex: `#${string}` };
+
+/** The bands of packet B's palette (the probe's cast.md, measured against the cast's legs and shoes). */
+export const BANDS = {
+  prussian: { name: "Prussian blue", family: "blue", hex: "#1C4470" },
+  peacock: { name: "peacock blue", family: "blue", hex: "#0B5A6E" },
+  teal: { name: "teal", family: "teal", hex: "#145A55" },
+  bottle: { name: "bottle green", family: "green", hex: "#1D5A34" },
+  seaGreen: { name: "sea green", family: "green", hex: "#1C5E48" },
+  indigo: { name: "indigo", family: "blue", hex: "#2A2E78" },
+  plum: { name: "plum", family: "plum", hex: "#5A2453" },
+  wine: { name: "wine red", family: "red", hex: "#6A1E33" },
+  bruisedPlum: { name: "bruised plum", family: "plum", hex: "#4B2C4E" },
+} as const satisfies Readonly<Record<string, Band>>;
+
+/** A plate's scene. Each field but `place`, `band` and `raining` is one or more whole sentences. */
 export type Scene = {
   /** Where and when. */
   readonly place: string;
@@ -27,356 +50,432 @@ export type Scene = {
   readonly focal: string;
   /** Three or four more things, each placed above the band or low and dark inside it. */
   readonly others: readonly [string, string, string] | readonly [string, string, string, string];
+  /** The ground colour: what above the band is painted in it. */
+  readonly ground: string;
+  /** The band's colour. */
+  readonly band: Band;
   /** The floor across the bottom of the picture. */
   readonly floor: string;
   /**
-   * Whether it rains in this scene, so the client lays its rain over the plate
+   * Whether it rains in this scene: the plate takes packet B's raining stage
+   * line and picture closing, and the client lays its rain over the plate
    * (finals.ts carries it into manifest.json); absent is dry. The owner,
    * 2026-12-03: "if you can do the rain effects for scenes where it's raining I
    * kinda dig it. [...] Like, keep the style of B we just don't want rain all
-   * the time! Occasionally is good!" The art run sets which scenes rain.
+   * the time! Occasionally is good!" Four plates rain (packet B, Grounds and bands).
    */
   readonly raining?: boolean;
 };
 
-export const sceneText = (s: Scene): string => `Scene: ${s.place}. ${[s.light, s.focal, ...s.others, s.floor].join(" ")}`;
+/** The band sentence, in the probe's words (round 5). */
+export const bandText = (b: Band): string => `The band below is a rich, saturated ${b.name} at middle depth, plainly ${b.family}, never near black.`;
 
-const LAMP_POST = "A street lamp on a tall iron post at the upper left, its lamp above the band, is the one light source, throwing hot chrome-yellow and orange light across";
-const BULB = "A bare bulb in a tin shade hangs high at the upper left, the one light source, throwing hot chrome-yellow light across";
-const BOARDS = "Bare floorboards run straight across the floor, one plain dark plane.";
-const COBBLES = "The street is dark cobbles laid as one plain, flat plane, with no puddles.";
-const PLANKS = "The pier's planks run straight across the floor, one plain dark plane.";
+export const sceneText = (s: Scene): string =>
+  `Scene: ${s.place}${s.raining === true ? ", in the rain" : ""}. ${[s.light, s.focal, ...s.others, s.ground, bandText(s.band), s.floor].join(" ")}`;
+
+const lampPost = (what: string, lamp = "A street lamp"): string =>
+  `${lamp} on a tall iron post at the upper left, its lamp above the band, is the one light source, throwing a clear cream light across ${what}.`;
+const bulb = (what: string): string => `A bare bulb in a tin shade hangs high at the upper left, the one light source, throwing a clear warm-white light across ${what}.`;
+const boards = (b: Band): string => `Bare floorboards run straight across the floor in the band's ${b.name}, one plain dark plane.`;
+const cobbles = (b: Band, wet = false): string =>
+  wet ? `The street is wet cobbles in the band's ${b.name}, one plain, flat plane.` : `The street is dark cobbles in the band's ${b.name}, laid as one plain, flat plane, with no puddles.`;
+const planks = (b: Band, wet = false): string => `The pier's planks run straight across the floor${wet ? ", wet," : ""} in the band's ${b.name}, one plain dark plane.`;
+/** A ground of chrome yellow, by packet B's ruling 3: on the lemon side, never orange. */
+const chromeYellow = (what: string): string => `The ground colour is a strong chrome yellow on the lemon side, never orange: ${what}.`;
 /**
  * A thing that stands on the floor and rises through the band. "Lit on its
  * left" of the whole thing painted it lit all the way down (style B pilot,
  * 2026-12-03: the paddy wagon's whole body came back pale lilac behind the
  * enemies' heads), so such a scene says which part is lit and that the rest
- * is in shadow. Where it stands matters too: Sorkin's vault door, "on the back
- * wall to the right" with "its top half above the band", put its lit wheel
- * right behind an enemy's head, and the coal chute slanting down from the
- * upper left crossed behind the detective's.
+ * is in the band's shade. Where it stands matters too: Sorkin's vault door,
+ * "on the back wall to the right" with "its top half above the band", put its
+ * lit wheel right behind an enemy's head, and the coal chute slanting down
+ * from the upper left crossed behind the detective's.
  */
-const darkBelow = (part: string, plural = false): string =>
-  `${part} ${plural ? "stay" : "stays"} unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around ${plural ? "them" : "it"}.`;
+const darkBelow = (part: string, b: Band, plural = false): string =>
+  `${part} ${plural ? "stay" : "stays"} unlit, in the band's rich ${b.name} shade, as dark as the wall around ${plural ? "them" : "it"}.`;
 const LOFT_COATS = "Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, above the band, with no heads, hands or faces in them.";
+
+const { prussian, peacock, teal, bottle, seaGreen, indigo, plum, wine, bruisedPlum } = BANDS;
 
 /** Plate scenes by catalog key (bg/district/<id>, bg/case/<id>). */
 export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/district/flats": {
     place: "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct",
-    light: "A single street lamp high on a tenement wall at the upper left is the one light source, throwing hot chrome-yellow and orange light across the upper brick of that wall and the underside of the viaduct.",
+    light: "A single street lamp high on a tenement wall at the upper left is the one light source, throwing a clear cream light across the upper brick of that wall and the underside of the viaduct.",
     focal: "The iron Kessler Viaduct crosses the whole top of the picture above the band, its riveted girders and one great arch lit on their left side; it is the focal point.",
     others: [
       "One laundry line hangs high between the tenements above the band, with three sheets on it as large flat shapes.",
       "The backs of tall tenements rise on the right, their windows dark, their roofline and chimneys above the band.",
       "Under the arch, low and dark inside the band, the hobo camp is only the faint shapes of two lean-tos, unlit.",
     ],
-    floor: "The cinder ground of the rail yard runs straight across the floor, one plain dark plane.",
+    ground: chromeYellow("the night sky over the viaduct is a flat, clear chrome yellow, lit by the city below it"),
+    band: prussian,
+    floor: "The cinder ground of the rail yard runs straight across the floor in the band's Prussian blue, one plain dark plane.",
   },
   "bg/district/narrows": {
     place: "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
-    light: `${LAMP_POST} the upper wall of the warehouse beside it.`,
-    focal: "A tall harbour crane stands against the deep blue night sky at the top of the picture, its jib lit on the left; it is the focal point.",
+    light: lampPost("the upper wall of the warehouse beside it"),
+    focal: "A tall harbour crane stands against the night sky at the top of the picture, its jib lit on the left; it is the focal point.",
     others: [
       "The dark funnel and two masts of a moored freighter show above the band on the right.",
       "The pitched roof of the fish market is a dark shape above the band at the left.",
       "The long warehouse wall runs across the back of the band in shadow, one big door in it shut, low and dark.",
     ],
-    floor: PLANKS,
+    ground: "The ground colour is a strong sea green: the night sky over the harbour and the upper walls away from the lamp are a clear, saturated sea green.",
+    band: teal,
+    floor: planks(teal),
   },
   "bg/district/lantern_row": {
     place: "Lantern Row, the speakeasy street of a 1931 port city, at night",
-    light: "A theatre marquee high at the upper left, its rows of bulbs one plain band of hot chrome-yellow and orange light with nothing written on it, is the one light source.",
-    focal: "Above the band in the middle of the street, a great bronze bell hangs from an iron bracket on the wall of the Gilded Bell, lit warm on its left side; it is the focal point.",
+    light: "A theatre marquee high at the upper left, its rows of bulbs one plain band of clear warm-white light with nothing written on it, is the one light source.",
+    focal: "Above the band in the middle of the street, a great bronze bell hangs from an iron bracket on the wall of the Gilded Bell, lit on its left side; it is the focal point.",
     others: [
       "The upper storeys of brick buildings line both sides of the street above the band, their windows dark.",
       "A fire escape zigzags high on the right-hand wall, above the band.",
       "Far down the street, above the band, a wooden water tower stands on a roof against the night sky.",
     ],
-    floor: "The street is dark asphalt, one plain, flat plane, with no puddles.",
+    ground: "The ground colour is a strong rose-magenta, the colour of the street's neon: the night sky and the upper storeys away from the marquee are a clear, saturated rose-magenta.",
+    band: wine,
+    floor: "The street is dark asphalt in the band's wine red, one plain, flat plane, with no puddles.",
   },
   "bg/district/cut": {
     place: "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-    light: "A single caged work lamp hanging from a wire at the upper left is the one light source, throwing hot chrome-yellow and orange light across the tops of the timber shoring.",
+    light: "A single caged work lamp hanging from a wire at the upper left is the one light source, throwing a clear warm-white light across the tops of the timber shoring.",
     focal: "A tall wooden derrick stands at the trench's far edge in the top middle, its boom and hook lit on the left; it is the focal point.",
     others: [
       "The trench's timber-shored walls rise on both sides of the band in shadow, their planks suggested by a few broad strokes.",
       "The brick front of a union hall stands above the trench on the right, its windows dark.",
       "One great timber cross-brace spans the trench high above the band.",
     ],
-    floor: "The trench floor is packed mud, one plain dark plane.",
+    ground: "The ground colour is a warm cream: the night sky over the trench is a flat, clear cream, lit by the work lamps strung along the dig.",
+    band: indigo,
+    floor: "The trench floor is packed mud in the band's indigo, one plain dark plane.",
   },
   "bg/district/crown_hill": {
     place: "Crown Hill, where the rich live, in a 1931 port city, at dusk",
-    light: "The one light source is a gas lamp just out of frame at the lower left, below the characters' feet: its sick bile-chartreuse light rakes upward from the lower left across the clock tower and the stone faces above the band.",
-    focal: "City Hall's clock tower rises above the band in the top middle, its round clock face blank, with no numerals or hands, catching the sick light; it is the focal point.",
+    light: "The one light source is a gas lamp just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the clock tower and the stone faces above the band.",
+    focal: "City Hall's clock tower rises above the band in the top middle, its round clock face blank, with no numerals or hands, catching the light; it is the focal point.",
     others: [
       "The stone front of a gentlemen's club runs high on the right, a row of carved open-mouthed grotesque faces along its cornice above the band.",
-      "The dark roofs and chimneys of mansions stand against a pallid lilac sky on the left, above the band.",
+      "The dark roofs and chimneys of mansions stand against the lilac sky on the left, above the band.",
       "The tops of two unlit gas lamps on tall posts stand above the band on the right.",
     ],
-    floor: COBBLES,
+    ground: "The ground colour is a strong pallid lilac: the dusk sky is a clear, saturated lilac, and the old stone of the tower and the club is a sickly bile chartreuse.",
+    band: bruisedPlum,
+    floor: cobbles(bruisedPlum),
   },
   "bg/case/somebodys_been_in_her_room": {
     place: "a small rented room in a Flats tenement at night, searched and turned over, empty",
-    light: `${BULB} the upper walls and the sloped ceiling.`,
+    light: bulb("the upper walls and the sloped ceiling"),
     focal: "High on the back wall, a small framed picture hangs knocked crooked, caught by the bulb's light; it is the focal point.",
     others: [
       "An iron bedstead stands low and dark in the middle of the band, its thin mattress slit open.",
       "A small window high in the right wall, its blind torn half down, shows the dark night.",
       "Faded wallpaper peels from the upper back wall in a few broad strips.",
     ],
-    floor: "Bare floorboards run straight across the floor, one plain dark plane, with one board pried up in the middle.",
+    ground: "The ground colour is a strong dusty rose: the wallpaper and the sloped ceiling above the band are a clear, saturated rose pink.",
+    band: plum,
+    floor: "Bare floorboards run straight across the floor in the band's plum, one plain dark plane, with one board pried up in the middle.",
   },
+  // The probe's night court (round 5), which the owner saw on the composed screens.
   "bg/case/night_court": {
     place: "the night court at a city precinct in 1931, late at night, empty",
-    light: "A brass ceiling lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper panelling.",
-    focal: `The judge's high bench stands at the back in the middle, its top edge and the empty judge's chair rising above the band and lit on their left; it is the focal point. ${darkBelow("The front of the bench below them")}`,
+    light: "A brass ceiling lamp hangs high at the upper left, the one light source, throwing a clear warm-white light across the upper walls.",
+    focal: `The judge's high bench stands at the back in the middle, its top edge and the empty judge's chair rising above the band and lit on their left; it is the focal point. ${darkBelow("The front of the bench below them", bottle)}`,
     others: [
-      "Tall dark wood panelling runs along the back wall, its top above the band.",
+      "Tall wood panelling painted a rich bottle green runs along the back wall, its top above the band.",
       "A wooden rail runs low across the back of the band in front of the bench, dark, its top well below the characters' heads.",
       "High windows with drawn blinds line the right wall above the band, dark.",
     ],
-    floor: "Worn floorboards run straight across the floor, one plain dark plane.",
+    ground: "The ground colour is a strong institutional green: the plaster walls above the panelling are a clear, saturated mint-to-emerald green.",
+    band: bottle,
+    floor: "The floor is worn boards stained a rich green, one plain dark plane.",
   },
+  // The probe's round 4 dawn (ruling 3), its yellow named on the lemon side.
   "bg/case/fulton_street_at_dawn": {
     place: "Fulton Street in the Flats at dawn, the shop shutters still down",
-    light: "The low sun rising at the upper left, beyond the end of the street, is the one light source, throwing hot chrome-yellow and orange light across the upper storeys and rooftops on the right.",
-    focal: "The upper storeys of the buildings on the right catch the dawn light, their cornices and chimneys bright against the pale sky above the band; they are the focal point.",
+    light: "The low sun rising at the upper left, beyond the end of the street, is the one light source, throwing a clear, pale warm light across the upper storeys and rooftops on the right.",
+    focal:
+      "The upper storeys of the buildings on the right catch the dawn light, simple flat planes with a few dark windows, their cornices and chimneys bright against the sky; they are the focal point. The shadow line across every building is straight and level at 38% of the height: above it the storeys are lit, below it every wall and shutter is in shadow, so no lit wall shows behind the characters.",
     others: [
       "Shopfronts with their roll-down shutters still down line the band in shadow, plain and dark.",
       "A closed wooden newsstand, its shutters down, stands low and dark in the middle of the band.",
       "A trolley wire runs across the top of the picture from pole to pole.",
     ],
+    ground: chromeYellow("the dawn sky is a flat, clear chrome yellow, and the lit storeys are cream and pale grey"),
+    band: peacock,
     floor: "The street is dark cobbles still in shadow, one plain, flat plane.",
   },
   "bg/case/sorkins_vault": {
     place: "a rag dealer's loft in the Flats at night, by an old bank vault door",
-    light: `${BULB} the rafters and the upper back wall.`,
-    focal: `In the middle of the back wall, between where the characters stand, the round steel door of an old bank vault stands shut, its top half above the band and lit on its left by the bulb; it is the focal point. ${darkBelow("Its lower half")}`,
+    light: bulb("the rafters and the upper back wall"),
+    focal: `In the middle of the back wall, between where the characters stand, the round steel door of an old bank vault stands shut, its top half above the band and lit on its left by the bulb; it is the focal point. ${darkBelow("Its lower half", teal)}`,
     others: [
       LOFT_COATS,
       "The loft's heavy roof beams cross the top of the picture.",
       "A dark heap of rag bales lies low against the back wall on the right, below the characters' shoulders, in shadow.",
     ],
-    floor: BOARDS,
+    ground: "The ground colour is a warm cream: the loft's upper walls and rafters are a flat, clear cream.",
+    band: teal,
+    floor: boards(teal),
   },
   "bg/case/the_roofs": {
     place: "the tenement roofs of the Flats at night, among the pigeon lofts",
-    light: "A huge chrome-yellow full moon low in the upper left sky is the one light source, throwing hot yellow and orange light across the tops of the chimneys and the pigeon loft.",
-    focal: "A wooden pigeon loft on stilts stands on the next roof in the middle, above the band, its front lit on its left by the moon; it is the focal point.",
+    light: lampPost("the tops of the chimneys and the pigeon loft", "A lamp"),
+    focal: "A wooden pigeon loft on stilts stands on the next roof in the middle, above the band, its front lit on its left by the lamp; it is the focal point.",
     others: [
       "Two squat brick chimney stacks rise on the far right, their tops above the band.",
       "The dark roofs and water towers of the Flats run along the skyline behind, above the band.",
       "The low parapet wall at the back of this roof runs across the band in shadow.",
     ],
-    floor: "The tar roof in front is one plain, flat, dark plane.",
+    ground: "The ground colour is a strong cobalt blue: the night sky over the roofs is a clear, saturated cobalt.",
+    band: indigo,
+    floor: "The tar roof in front is wet, in the band's indigo, one plain, flat plane.",
+    raining: true,
   },
   "bg/case/the_ledger_cage": {
     place: "a rag dealer's loft in the Flats at night, by the wire cage where his ledgers are kept",
-    light: `${BULB} the rafters and the upper back wall.`,
-    focal: "On the right, a tall cage of heavy wire mesh stands against the back wall, its top above the band, fat ledgers stacked on a high shelf inside it and lit on the left; it is the focal point. The mesh is suggested by a few broad strokes.",
+    light: bulb("the rafters and the upper back wall"),
+    focal: `On the right, a tall cage of heavy wire mesh stands against the back wall, its top above the band, fat ledgers stacked on a high shelf inside it and lit on the left; it is the focal point. The mesh is suggested by a few broad strokes. ${darkBelow("The cage below the shelf", plum)}`,
     others: [
       LOFT_COATS,
       "The square mouth of a rag chute opens high in the left wall, dark.",
       "A dark heap of rag bales lies low against the back wall in the middle of the band, in shadow.",
     ],
-    floor: BOARDS,
+    ground: "The ground colour is a strong brick red: the loft's upper walls are a clear, saturated brick red.",
+    band: plum,
+    floor: boards(plum),
   },
   "bg/case/wine_cellar": {
     place: "the wine cellar of a rich man's house in 1931, damp from the river, at night",
-    light: "An oil lantern hung from a hook high on the left wall, at the upper left, is the one light source, throwing hot chrome-yellow and orange light across the brick vault above it.",
-    focal: `At the right end of the low brick vault, above the band, a heavy oak door at the top of a short stone stair stands shut, lit on its left; it is the focal point. ${darkBelow("The stair below it")}`,
+    light: "An oil lantern hung from a hook high on the left wall, at the upper left, is the one light source, throwing a clear cream light across the brick vault above it.",
+    focal: `At the right end of the low brick vault, above the band, a heavy oak door at the top of a short stone stair stands shut, lit on its left; it is the focal point. ${darkBelow("The stair below it", wine)}`,
     others: [
       "Wine racks line the back wall low and dark inside the band, the bottles suggested by a few broad strokes.",
       "A damp dark stain spreads across the upper brick on the right where the river seeps in.",
       "Two big oak casks lie on their sides low at the far left edge, in shadow.",
     ],
-    floor: "Worn flagstones run straight across the floor, one plain dark plane.",
+    ground: "The ground colour is a warm cream: the brick vault above the band is a clear, warm cream, its bricks suggested by a few broad strokes.",
+    band: wine,
+    floor: "Worn flagstones run straight across the floor in the band's wine red, one plain dark plane.",
   },
   "bg/case/closing_time_at_the_anchor": {
     place: "the Anchor, a dockside bar on Pier Nine, at closing time",
-    light: "A brass lamp with a hot orange shade hangs high at the upper left over the bar, the one light source.",
+    light: "A brass lamp with a white glass shade hangs high at the upper left over the bar, the one light source, throwing a clear warm-white light across the upper walls.",
     focal: "Above the back bar, a big iron ship's anchor hangs on the wall, lit on its left by the lamp; it is the focal point.",
     others: [
       "The long bar counter runs low across the back of the band, dark wood in shadow, its top below the characters' waists.",
       "A ship's wheel hangs high on the left wall, above the band.",
       "Chairs stand upside down on two round tables at the far right, low and dark.",
     ],
-    floor: BOARDS,
+    ground: chromeYellow("the bar's upper walls are a flat, clear chrome yellow"),
+    band: bottle,
+    floor: boards(bottle),
   },
   "bg/case/ashworth_study": {
     place: "an alderman's study in a mansion on Crown Hill in 1931, at night",
-    light: "A tall window high in the left wall, at the upper left, its curtains half drawn, is the one light source: the hot chrome-yellow light of a street lamp outside falls through it in one slanted shape across the upper back wall.",
+    light: "A tall window high in the left wall, at the upper left, its curtains half drawn, is the one light source: the clear cream light of a street lamp outside falls through it in one slanted shape across the upper back wall.",
     focal: "Above the band in the middle of the back wall, a large gilt-framed mirror hangs over the mantel, its glass dark and showing nothing; it is the focal point.",
     others: [
       "Below the mirror, a marble fireplace stands low and dark in the band, a fire laid in the grate and not lit.",
-      `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", true)}`,
+      `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", prussian, true)}`,
       "A heavy leather armchair sits low and dark at the far left edge.",
     ],
-    floor: "A plain dark carpet covers the floor, one flat plane.",
+    ground: "The ground colour is a strong peacock teal: the walls above the band are a clear, saturated peacock teal.",
+    band: prussian,
+    floor: "A plain carpet in the band's Prussian blue covers the floor, one flat dark plane.",
   },
   "bg/case/the_gray_homburg": {
     place: "a warehouse on Pier Nine at night, a new padlock on its old door",
-    light: `${BULB} the roof trusses and the upper back wall.`,
-    focal: `At the top of a tall stack of big wooden crates on the right, above the band, one crate stands open with the round silver back of a hand mirror showing over its edge, lit by the bulb; it is the focal point. ${darkBelow("The crates below it", true)}`,
+    light: bulb("the roof trusses and the upper back wall"),
+    focal: `At the top of a tall stack of big wooden crates on the right, above the band, one crate stands open with the round silver back of a hand mirror showing over its edge, lit by the bulb; it is the focal point. ${darkBelow("The crates below it", indigo, true)}`,
     others: [
       "The tall old warehouse doors in the left wall are shut with a new padlock, low and dark in the band.",
       "Heavy roof trusses cross the top of the picture.",
       "Three big crates stand against the back wall in the middle, their tops below the characters' shoulders, in shadow.",
     ],
-    floor: "Rough boards run straight across the floor, one plain dark plane.",
+    ground: "The ground colour is a pale warm cream: the warehouse's upper back wall and its trusses are a flat, clear cream.",
+    band: indigo,
+    floor: "Rough boards run straight across the floor in the band's indigo, one plain dark plane.",
   },
   "bg/case/a_clean_pair_of_hands": {
     place: "the county morgue in the Narrows at night",
-    light: "A single enamel lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper back wall.",
+    light: "A single enamel lamp hangs high at the upper left, the one light source, throwing a clear white light across the upper back wall.",
     focal: "A wall of six square steel cold-room doors fills the upper back wall above the band, their handles catching the light; it is the focal point.",
     others: [
       "A steel slab table stands low and dark in the middle of the band, empty, a folded sheet at one end.",
       "A small iron coal door is set low in the left wall, shut, in shadow.",
       "A high, small frosted window on the right is dark.",
     ],
-    floor: "The floor is plain dark concrete, one flat plane.",
+    ground: "The ground colour is a pale mint green: the tiled upper walls are a clear, cool mint, the tiles suggested by a few broad strokes.",
+    band: seaGreen,
+    floor: "The floor is plain concrete in the band's sea green, one flat dark plane.",
   },
   "bg/case/smoke_over_tar_street": {
     place: "inside a burning Flats tenement at night, on an upper landing",
-    light: "Flames break through the ceiling at the upper left, the one light source, throwing hot chrome-yellow and orange light across the upper walls.",
+    light: "Flames break through the ceiling at the upper left, the one light source, white at their heart and chrome yellow at their edges, throwing a pale cream light across the upper walls.",
     focal: "High on the back wall to the right, a window with cracked glass shows the dark night and the top of a fire escape outside, lit by the flames; it is the focal point.",
     others: [
       "Scorched wallpaper darkens the upper walls in a few broad patches.",
       "A stairwell banister runs down low and dark at the far left.",
       "A shut door stands low and dark in the band at the right.",
     ],
-    floor: BOARDS,
+    ground: "The ground colour is the fire's strong orange-yellow, the one orange ground in the act: the burning ceiling and the upper walls around the flames are a clear orange-yellow.",
+    band: prussian,
+    floor: boards(prussian),
   },
   "bg/case/sorkin_writes_everything_down": {
     place: "the back room of an old pawnshop in the Flats at night",
-    light: "A brass lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper back wall.",
-    focal: `High on the back wall, a tall wooden cabinet of broad drawers rises above the band, each drawer with a small blank card in its brass holder, its upper drawers lit on their left; it is the focal point. ${darkBelow("Its lower drawers", true)}`,
+    light: "A brass lamp hangs high at the upper left, the one light source, throwing a clear warm-white light across the upper back wall.",
+    focal: `High on the back wall, a tall wooden cabinet of broad drawers rises above the band, each drawer with a small blank card in its brass holder, its upper drawers lit on their left; it is the focal point. ${darkBelow("Its lower drawers", bottle, true)}`,
     others: [
       "A brass trumpet and a mantel clock with a blank face, no numerals or hands, sit on a high shelf on the left, above the band.",
       "A tall ledger desk stands low and dark in the middle of the band.",
       "An old fur coat hangs empty on a hanger from a hook high on the right.",
     ],
-    floor: BOARDS,
+    ground: "The ground colour is a strong crimson: the old flock wallpaper of the upper walls is a clear, saturated crimson red.",
+    band: bottle,
+    floor: boards(bottle),
   },
   "bg/case/big_sals_back_office": {
     place: "a loan shark's back office on Tar Street in the Flats at night",
-    light: "A tall window high in the left wall, at the upper left, its blind half drawn, is the one light source: hot chrome-yellow and orange light from a street lamp outside falls through it in one slanted shape across the upper back wall.",
+    light: "A tall window high in the left wall, at the upper left, its blind half drawn, is the one light source: the clear cream light of a street lamp outside falls through it in one slanted shape across the upper back wall.",
     focal: "Above the band on the back wall, a big stuffed shark mounted on a board, its jaws open, is lit on its left; it is the focal point.",
     others: [
       "High on the back wall to the right, above the band, a heavy steel wall safe is set into the wall, shut.",
       "A heavy desk stands low and dark in the middle of the band, one closed ledger on it.",
       "A hat stand at the far left edge holds a pale fedora, in shadow.",
     ],
-    floor: BOARDS,
+    ground: "The ground colour is a strong plum: the wallpaper of the upper walls is a clear, saturated plum.",
+    band: indigo,
+    floor: boards(indigo),
   },
   "bg/case/the_school_on_cable_street": {
     place: "a cellar on Cable Street at night, fitted out as a schoolroom for thieves, empty",
-    light: `${BULB} the low brick vault.`,
+    light: bulb("the low brick vault"),
     focal: "An empty overcoat hangs from a hook high on the back wall, little brass bells sewn along its pockets, lit on its left; it is the focal point.",
     others: [
       "A dark slate chalkboard hangs on the back wall at the right, wiped blank, its top above the band.",
       "Low wooden school benches stand in a row in the middle of the band, low and dark.",
       "A small barred window high in the left wall, at street level, is dark.",
     ],
-    floor: "The floor is plain stone, one flat dark plane.",
+    ground: "The ground colour is a strong chalk blue: the brick vault and the upper walls are a clear, light chalk blue.",
+    band: teal,
+    floor: "The floor is plain stone in the band's teal, one flat dark plane.",
   },
   "bg/case/shell_game_act1": {
     place: "a street corner in the Flats at night, where two streets of shops meet",
-    light: `${LAMP_POST} the upper storeys of the corner.`,
+    light: lampPost("the upper storeys of the corner"),
     focal: "At the corner above the band, a big round clock hangs on an iron bracket over a shop door, its face blank, with no numerals or hands, catching the lamp's light; it is the focal point.",
     others: [
       "The two brick shopfronts meet in the middle, their windows dark and their awnings rolled up, above the band.",
       "An upturned wooden crate stands low and dark in the middle of the band.",
       "A trolley wire runs across the top of the picture.",
     ],
-    floor: "The pavement is dark, one plain, flat plane.",
+    ground: "The ground colour is a strong magenta-violet, the colour of the neon down the street: the night sky over the corner is a clear, saturated magenta-violet.",
+    band: indigo,
+    floor: "The pavement is dark, in the band's indigo, one plain, flat plane.",
   },
   "bg/case/rats_in_the_coal_cellar_act1": {
     place: "a tenement coal cellar in the Flats at night",
-    light: "A small square hatch open high in the upper left wall lets in the hot chrome-yellow and orange light of a street lamp outside, the one light source, in one slanted shape across the brick vault.",
-    focal: `A big riveted iron boiler stands against the back wall on the right, its domed top above the band and lit on its left; it is the focal point. ${darkBelow("Its body below the dome")}`,
+    light: "A small square hatch open high in the upper left wall lets in the clear cream light of a street lamp outside, the one light source, in one slanted shape across the brick vault.",
+    focal: `A big riveted iron boiler stands against the back wall on the right, its domed top above the band and lit on its left; it is the focal point. ${darkBelow("Its body below the dome", prussian)}`,
     others: [
       "A heap of coal lies low and dark in the middle of the band, between where the characters stand, unlit.",
       "The low brick vault arches across the top of the picture.",
       "A wooden coal bin stands low and dark at the far right edge.",
     ],
-    floor: "The floor is dark packed earth, one plain, flat plane.",
+    ground: "The ground colour is a strong blue-green: the brick vault above the band is a clear, saturated blue-green.",
+    band: prussian,
+    floor: "The floor is packed earth in the band's Prussian blue, one plain, flat plane.",
   },
   "bg/case/a_truck_off_pier_nine_act1": {
     place: "the far end of Pier Nine at night, over cold lake water",
-    light: `${LAMP_POST} the jib of a harbour crane.`,
-    focal: "Beyond the pier's end, above the band, a moored freighter's dark hull and tall cadmium-red funnel stand against the deep blue night sky, the funnel lit on its left; it is the focal point.",
+    light: lampPost("the jib of a harbour crane"),
+    focal: "Beyond the pier's end, above the band, a moored freighter's dark hull and tall red funnel stand against the night sky, the funnel lit on its left; it is the focal point.",
     others: [
       "A flatbed truck stands low and dark in the middle of the band, its load roped under a tarp.",
       "A harbour crane rises on the left behind the lamp, its jib above the band.",
       "The flat, dark water of the lake fills the band behind the pier's end, unlit, with no reflections.",
     ],
-    floor: PLANKS,
+    ground: "The ground colour is a strong peacock blue: the night sky over the harbour is a clear, saturated peacock blue.",
+    band: teal,
+    floor: planks(teal, true),
+    raining: true,
   },
   "bg/case/two_drunks_swinging_act1": {
     place: "the street outside the Anchor, a dockside bar on Pier Nine, at night",
-    light: "A lamp on an iron bracket high on the bar's wall at the upper left is the one light source, throwing hot chrome-yellow and orange light across the upper brick.",
+    light: "A lamp on an iron bracket high on the bar's wall at the upper left is the one light source, throwing a clear cream light across the upper brick.",
     focal: "The bar's sign, a big iron anchor with no lettering, hangs from a bracket above the band in the middle, lit on its left by the lamp; it is the focal point.",
     others: [
       "The bar's door and window are low in the band at the left, dark and shut.",
       "Warehouses stand on the right, dark, their roofline above the band.",
       "The mast tops of moored boats show above the band in the middle distance.",
     ],
-    floor: COBBLES,
+    ground: "The ground colour is a strong sea green: the bar's upper brick and the night sky are a clear, saturated sea green.",
+    band: bottle,
+    floor: cobbles(bottle, true),
+    raining: true,
   },
   "bg/case/the_paddy_wagon_act1": {
     place: "a Flats street at night beside a police paddy wagon",
-    light: `${LAMP_POST} the upper tenement fronts.`,
-    focal: `A square police paddy wagon stands at the back on the right. Only its roof and its round police lamp, unlit, rise above the band, and they catch the light on their left; it is the focal point. ${darkBelow("The wagon's body below the roof")}`,
+    light: lampPost("the upper tenement fronts"),
+    focal: `A square police paddy wagon stands at the back on the right. Only its roof and its round police lamp, unlit, rise above the band, and they catch the light on their left; it is the focal point. ${darkBelow("The wagon's body below the roof", prussian)}`,
     others: [
       "Tenement fronts with low stoops line the back of the band in shadow.",
       "A fire escape zigzags high on the left wall, above the band.",
-      "One laundry line crosses high above the street with three sheets on it as large flat shapes.",
+      "A row of chimney pots stands along the tenements' roofline, above the band.",
     ],
-    floor: COBBLES,
+    ground: "The ground colour is a strong cobalt blue: the night sky and the upper tenement fronts away from the lamp are a clear, saturated cobalt.",
+    band: prussian,
+    floor: cobbles(prussian, true),
+    raining: true,
   },
   "bg/case/the_ragmans_cart_act1": {
     place: "Pier Nine at night, beside a rag dealer's cart",
-    light: `${LAMP_POST} the top of the cart and the warehouse wall.`,
+    light: lampPost("the top of the cart and the warehouse wall"),
     focal: "In the middle, a tall wooden handcart heaped with bundles of old clothes rises above the band, the heap lit on its left by the lamp, its big wheels low and dark in the band; it is the focal point.",
     others: [
       "A harbour crane stands against the night sky on the right, above the band.",
       "The long warehouse wall runs across the back of the band in shadow.",
       "The masts of a moored freighter show above the band on the left.",
     ],
-    floor: PLANKS,
+    ground: "The ground colour is a pale warm cream: the night sky over the pier is a flat, clear cream.",
+    band: indigo,
+    floor: planks(indigo),
   },
   "bg/case/dips_on_the_trolley_act1": {
     place: "a trolley stop on a Flats street at night",
-    light: `${LAMP_POST} the roof of the trolley car.`,
-    focal: `A trolley car stands at the stop along the back of the picture, its rounded roof and its trolley pole reaching up to the wire above the band, lit warm along the roof; it is the focal point. ${darkBelow("The car's body below the roof")} Its windows are dark and empty.`,
+    light: lampPost("the roof of the trolley car"),
+    focal: `A trolley car stands at the stop along the back of the picture, its rounded roof and its trolley pole reaching up to the wire above the band, lit along the roof; it is the focal point. ${darkBelow("The car's body below the roof", plum)} Its windows are dark and empty.`,
     others: [
       "The overhead trolley wire runs across the top of the picture.",
-      "The brick fronts of shops rise behind the trolley car, dark, above the band.",
+      "The brick fronts of shops rise behind the trolley car above the band, their windows dark.",
       "A small roofed shelter stands at the far left edge, its roof above the band, its posts dark.",
     ],
-    floor: "The street is dark cobbles with the two trolley rails running straight across, one plain, flat plane.",
+    ground: "The ground colour is a strong brick red: the brick fronts of the shops above the band are a clear, saturated brick red.",
+    band: plum,
+    floor: "The street is dark cobbles in the band's plum with the two trolley rails running straight across, one plain, flat plane.",
   },
 };
 
-/** Story panels for a packet that clears its pictures: the act whose core paints each, and its one close subject. */
+/** Story panels for a packet that clears its pictures: the act whose core paints each, and its one close subject with its light and ground. */
 export const PANEL_SCENES: Readonly<Record<string, { readonly act: number; readonly scene: string }>> = {
   // A hanging bulb is a light from above, so Room 9 is painted in the pulp night of Acts 1 and 2, not Act 3's light from below.
   room9: {
     act: 1,
     scene:
-      "Scene: Room 9 of a city precinct in 1931, an interrogation room with harbour-teal green walls and no clock, at night. A single bare bulb hanging on its cord over a bare wooden table, seen close, is the one light source and the focal point, hot chrome-yellow, its light falling on the empty table top while the green walls fall into deep ultramarine and violet shadow.",
+      "Scene: Room 9 of a city precinct in 1931, an interrogation room with green walls and no clock, at night. A single bare bulb hanging on its cord over a bare wooden table, seen close, is the one light source and the focal point, a clear warm white, its light falling on the empty table top. The ground is the walls' strong institutional green, going to a rich bottle green in the shade.",
   },
   ball: {
     act: 3,
     scene:
-      "Scene: the Civic Improvement Ball in a gilded ballroom in 1931, at the moment the chandeliers go out. A great crystal chandelier going dark, seen close from below, is the focal point; under it, at the bottom edge, the upturned faces of a few adult guests in white tie and plain white half-masks, cut off at the shoulders. The one light is low at the left: the sick bile-chartreuse light of a tall gilt mirror just out of frame at the lower left rakes upward across the masks and the dying crystal.",
+      "Scene: the Civic Improvement Ball in a gilded ballroom in 1931, at the moment the chandeliers go out. A great crystal chandelier going dark, seen close from below, is the focal point; under it, at the bottom edge, the upturned faces of a few adult guests in white tie and plain white half-masks, cut off at the shoulders. The one light is low at the left: the pale, cold light of a tall gilt mirror just out of frame at the lower left rakes upward across the masks and the dying crystal. The ground is a strong pallid lilac going to bruised plum in the shade, the gilt a sickly bile chartreuse.",
   },
   ending: {
     act: 1,
     scene:
-      "Scene: the library of a gentlemen's club in 1931, at night. A thick manila case file with a blank tab, seen close, is slid onto a high shelf between old leather-bound books; it is the focal point. A brass reading lamp at the upper left is the one light source, hot chrome-yellow on the file and the book spines, with the rest of the shelves falling into deep ultramarine and violet shadow.",
+      "Scene: the library of a gentlemen's club in 1931, at night. A thick manila case file with a blank tab, seen close, is slid onto a high shelf between old leather-bound books; it is the focal point. A brass reading lamp at the upper left is the one light source, its light a clear cream on the file and the book spines. The ground is the shelves' strong bottle green, going to a rich, deeper green in the shade.",
   },
 };
