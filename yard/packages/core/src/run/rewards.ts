@@ -5,7 +5,7 @@ import type { ByRarity, CaseTier, PlayableCardDef, RelicRarity } from "../conten
 import type { RelicId } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RunState } from "../state.ts";
+import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollBelow } from "../rng.ts";
@@ -158,8 +158,8 @@ function fireCaseClosed(es: EncSim): void {
  * (V27); gold; an elite's relic;
  * bonus grants from `reward` operations; run.closed; then the reward screen
  * with the card choice (and, after an Act 1 or 2 boss, rule 101's heal, boss
- * relic choice and rare card choice, by act number). The last act's boss
- * wins the run once those choices are made (102).
+ * relic choice and rare card choice, by act number), each choice rolled as it
+ * comes up. The last act's boss wins the run once those choices are made (102).
  */
 export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
@@ -178,33 +178,46 @@ export function closeCase(es: EncSim): void {
     for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
   }
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
-  const bonus: RewardChoice[] = [];
+  const bonus: RewardRoll[] = [];
   enc.bonusRewards.forEach((grant, i) => {
     const key = rngKeys.bonus(enc.key, i + 1);
-    if (grant.grant === "card") bonus.push({ choice: "card", options: rollOffer(game, run, key, grant.tier, 0) });
+    if (grant.grant === "card") bonus.push({ choice: "card", key, tier: grant.tier });
     if (grant.grant === "relic" && grant.tier === "normal") {
       for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
     }
-    if (grant.grant === "relic" && grant.tier === "boss") {
-      bonus.push({ choice: "bossRelic", options: rollRelics(run, key, relicPool(game, run, ["boss"]), eco.offerSize, 0) });
-    }
+    if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
   });
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
-  const queue: RewardChoice[] = [];
+  const choices: RewardRoll[] = [];
   if (bossWithExtras) {
     healRun(es, healAfterBoss(game, run));
-    queue.push({ choice: "bossRelic", options: rollRelics(run, rngKeys.bossRelics(run.act), relicPool(game, run, ["boss"]), eco.offerSize, 0) });
+    choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
   }
-  if (!soured) queue.push({ choice: "card", options: rollCardOffer(game, run, rngKeys.offer(enc.key), def.tier) });
-  queue.push(...bonus);
+  if (!soured) choices.push({ choice: "card", key: rngKeys.offer(enc.key), tier: def.tier });
+  choices.push(...bonus);
   es.log.close();
-  es.state.screen = {
-    screen: "reward",
-    queue: queue.filter((c) => c.options.length > 0),
-    followUps: def.followUps,
-    bossClosed: def.tier === "boss",
-  };
-  if (es.state.screen.queue.length === 0) finishRewards(es);
+  const screen = { screen: "reward" as const, queue: [], later: choices, followUps: def.followUps, bossClosed: def.tier === "boss" };
+  es.state.screen = screen;
+  nextChoice(es, screen);
+}
+
+type RewardScreen = Extract<GameState["screen"], { screen: "reward" }>;
+
+/** Rolls a choice as it comes up (rules 123-125, 101). */
+function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
+  if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier) };
+  return { choice: "bossRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["boss"]), game.content.economy.offerSize, 0) };
+}
+
+/** Opens the next choice that offers anything; with none left, the rewards are done (rule 96's last part). */
+function nextChoice(sim: Sim, screen: RewardScreen): void {
+  while (screen.queue.length === 0 && screen.later.length > 0) {
+    const [roll, ...rest] = screen.later;
+    screen.later = rest;
+    const choice = rollChoice(sim.game, sim.state.run, roll!);
+    if (choice.options.length > 0) screen.queue = [choice];
+  }
+  if (screen.queue.length === 0) finishRewards(sim);
 }
 
 /** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
@@ -233,7 +246,7 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   return out;
 }
 
-/** Answers the head of the queue; when the queue empties, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
+/** Answers the open choice and opens the next; when none is left, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
 export function rewardAction(sim: Sim, action: Action): void {
   const screen = sim.state.screen;
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
@@ -251,5 +264,5 @@ export function rewardAction(sim: Sim, action: Action): void {
     throw new Error(`${action.t} does not answer a ${head.choice} choice`);
   }
   screen.queue.shift();
-  if (screen.queue.length === 0) finishRewards(sim);
+  nextChoice(sim, screen);
 }

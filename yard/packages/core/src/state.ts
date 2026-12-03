@@ -338,10 +338,19 @@ export type EncounterState = {
 
 export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
 
-/** Rule 96 / 101: the choices still to make after closing a case, in order. */
+/** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   | { readonly choice: "card"; readonly options: readonly CardOffer[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
+
+/**
+ * A choice still to come after closing a case, rolled only when it comes up,
+ * so what the choices before it gave counts: a relic taken at one changes the
+ * card offers after it (V32), and is never offered again.
+ */
+export type RewardRoll =
+  | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" }
+  | { readonly choice: "bossRelic"; readonly key: RngKey };
 
 export type FenceStock = {
   cards: { readonly offer: CardOffer; readonly price: number; sold: boolean }[];
@@ -356,7 +365,10 @@ export type Screen =
   | { readonly screen: "board" }
   | {
       readonly screen: "reward";
+      /** The choice open now, rolled as it came up; empty once every choice is made. */
       queue: RewardChoice[];
+      /** The choices after it, in order (rules 96, 101). */
+      later: readonly RewardRoll[];
       /** Rule 96: they join the board once the choices are made. */
       readonly followUps: readonly LeadId[];
       /** Closing a boss case ends the act, or the run after the last act. */

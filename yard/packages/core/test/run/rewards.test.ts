@@ -2,7 +2,7 @@
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { CardOffer, GameEvent, RewardGrant } from "../../src/index.ts";
+import type { GameEvent, RewardGrant } from "../../src/index.ts";
 import { seed } from "../../src/ids.ts";
 import { encounterKey, rngKeys } from "../../src/rng-keys.ts";
 import { encSim } from "../../src/engine/lookup.ts";
@@ -106,8 +106,11 @@ describe("closing a case (rules 96, 98, 100)", () => {
     expect(s.state.run.relics).toHaveLength(1);
     const screen = s.state.screen;
     if (screen.screen !== "reward") throw new Error("expected the reward screen");
-    expect(screen.queue.map((c) => c.choice)).toEqual(["card", "card"]);
-    const bonusCards = (screen.queue[1]!.options as CardOffer[]).map((o) => o.card);
+    // The case's own card choice is open; the bonus card choice is rolled when it comes up.
+    expect([...screen.queue, ...screen.later].map((c) => c.choice)).toEqual(["card", "card"]);
+    rewardAction(s, { t: "skipCard" });
+    const bonusCards = rewardActions(s.game, s.state).flatMap((a) => (a.t === "takeCard" ? [a.card] : []));
+    expect(bonusCards).toHaveLength(3);
     expect(bonusCards.every((c) => c.startsWith("r"))).toBe(true);
   });
 
@@ -156,7 +159,7 @@ describe("bosses (rules 101, 102, 133)", () => {
     expect(s.state.run.hp).toBe(61);
     const screen = s.state.screen;
     if (screen.screen !== "reward") throw new Error("expected the reward screen");
-    expect(screen.queue.map((c) => c.choice)).toEqual(["bossRelic", "card"]);
+    expect([...screen.queue, ...screen.later].map((c) => c.choice)).toEqual(["bossRelic", "card"]);
     rewardAction(s, rewardActions(s.game, s.state)[0]!);
     rewardAction(s, { t: "skipCard" });
     expect(s.state.screen).toEqual({ screen: "over", result: "won" });

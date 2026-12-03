@@ -2,9 +2,9 @@
 // after the Act 1 boss, and what the board shows.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { createLog, giveRelic, legalActions, newRun, relicId, seed, startDay, step } from "@yard/core";
-import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, noir } from "../../src/index.ts";
+import type { Action, Game, GameState } from "@yard/core";
+import { SCHEMA, contentHash, createLog, finishEndedEncounters, giveRelic, initialRun, legalActions, newRun, relicId, seed, startDay, startEncounter, step } from "@yard/core";
+import { A1_1B, A1_3B, A1_8B, A1_MIDPOINT, THE_LEDGER_CAGE, noir } from "../../src/index.ts";
 import { start } from "../verify/helpers.ts";
 
 const G = noir;
@@ -73,6 +73,59 @@ describe("rule 101 after the Act 1 boss", () => {
     expect(new Set(legalActions(G, s).map((l) => l.action.t))).toEqual(new Set(["takeCard", "skipCard"]));
     r = step(G, s, { t: "skipCard" });
     expect(r.ok && r.state.screen).toEqual({ screen: "over", result: "won" });
+  });
+});
+
+describe("rule 101's boss choices, each rolled as it comes up", () => {
+  /** The Ledger Cage closed on day 12 through finishEndedEncounters, as the engine closes a won fight. */
+  function closeCage(game: Game, runSeed: number): GameState {
+    const run = initialRun(game, { seed: seed(runSeed), difficulty: "regular", forced: {} });
+    run.day = 12;
+    const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+    const sim = { game, state, log: createLog(false) };
+    startEncounter(sim, { caseId: THE_LEDGER_CAGE, soured: false, street: null });
+    if (state.screen.screen !== "encounter") throw new Error("no encounter");
+    state.screen.enc.outcome = "victory";
+    finishEndedEncounters(sim);
+    return state;
+  }
+  const take = (game: Game, s: GameState, a: Action): GameState => {
+    const r = step(game, s, a);
+    if (!r.ok) throw new Error(JSON.stringify(r.rejected));
+    return r.state;
+  };
+
+  // Retainer: "Card rewards offer 2 cards, not 3." V32: "every card reward, the boss's rares included".
+  it("Retainer taken at the boss's relic choice shrinks the rare card choice that follows to 2", () => {
+    let offered = 0;
+    for (let n = 1; n <= 40; n++) {
+      const s = closeCage(G, n);
+      const retainer = legalActions(G, s).find((l) => l.action.t === "takeRelic" && l.action.relic === "retainer");
+      if (retainer === undefined) continue;
+      offered += 1;
+      const after = take(G, s, retainer.action);
+      expect(legalActions(G, after).filter((l) => l.action.t === "takeCard"), `seed ${n}`).toHaveLength(2);
+    }
+    expect(offered).toBeGreaterThan(0);
+  });
+
+  it("a boss that also grants a boss relic never offers the relic taken at the first choice, so none is owned twice", () => {
+    const cage = G.content.cases[THE_LEDGER_CAGE]!;
+    const granting: Game = { ...G, content: { ...G.content, cases: { ...G.content.cases, [THE_LEDGER_CAGE]: { ...cage, onClose: [{ op: "reward", grant: { grant: "relic", tier: "boss" } }] } } } };
+    for (let n = 1; n <= 40; n++) {
+      let s = closeCage(granting, n);
+      const taken: string[] = [];
+      while (s.screen.screen === "reward") {
+        const legal = legalActions(granting, s).map((l) => l.action);
+        const relics = legal.filter((a): a is Extract<Action, { t: "takeRelic" }> => a.t === "takeRelic");
+        for (const a of relics) expect(taken, `seed ${n}`).not.toContain(a.relic);
+        const pick = relics[0] ?? legal.find((a) => a.t === "skipCard")!;
+        if (pick.t === "takeRelic") taken.push(pick.relic);
+        s = take(granting, s, pick);
+      }
+      expect(taken, `seed ${n}`).toHaveLength(2);
+      expect(new Set(s.run.relics).size, `seed ${n}`).toBe(s.run.relics.length);
+    }
   });
 });
 
