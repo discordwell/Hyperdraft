@@ -189,8 +189,8 @@ export function encounterObservation(): Observation {
       })),
       scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null } },
       steps: [
-        { key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", placed: 1, size: 1, survived: 0, filled: true, current: false },
-        { key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", placed: 1, size: 2, survived: 0, filled: false, current: true },
+        { key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", placed: 1, size: 1, survived: 0, filled: true, current: false, onFill: null },
+        { key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", placed: 1, size: 2, survived: 0, filled: false, current: true, onFill: null },
       ],
       optional: null,
       meter: null,

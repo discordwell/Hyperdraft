@@ -27,10 +27,12 @@ export const summon: OpModule<"summon"> = {
     }
   },
   text(op, tc) {
-    const n = tc.combat === null ? op.count : arriving(tc.combat.es, op);
+    // How many arrive is a count of the board: known only for an arrival that happens now.
+    const now = tc.combat !== null && tc.combat.countsUnknown !== true ? tc.combat.es : null;
+    const n = now === null ? op.count : arriving(now, op);
     const who = n === 0 ? `no ${enemyNames(tc, op.enemy)}` : enemyCount(tc, op.enemy, n);
     const verb = n === 1 ? "arrives" : "arrive";
-    const cap = tc.combat === null && op.upTo !== null ? `, up to ${enemyCount(tc, op.enemy, op.upTo)}` : "";
+    const cap = now === null && op.upTo !== null ? `, up to ${enemyCount(tc, op.enemy, op.upTo)}` : "";
     return `${who} ${verb}${cap}`;
   },
 };

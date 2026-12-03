@@ -270,7 +270,7 @@ export function hitsPhrase(tc: TextCtx, hits: Amount): string {
 export function shownAmount(tc: TextCtx, amount: Amount): number | null {
   if (typeof amount === "number") return amount;
   const combat = tc.combat;
-  if (combat === null) return null;
+  if (combat === null || combat.countsUnknown === true) return null;
   const of = amount.of;
   if ((of.count === "differentStatusesOn" || of.count === "statusStacks") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
   return evalAmount(combat.es, amount, combat.ctx);

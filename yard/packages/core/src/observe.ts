@@ -11,8 +11,8 @@ import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, RunState, ShownIntent } from "./state.ts";
-import type { ActionDef, CardDef } from "./content.ts";
-import type { Effect } from "./ops.ts";
+import type { ActionDef, CardDef, PatternDef } from "./content.ts";
+import type { ActorRef, Effect, Op } from "./ops.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
 import { legalActions } from "./engine/step.ts";
@@ -79,6 +79,8 @@ export type StepView = {
   readonly survived: number;
   readonly filled: boolean;
   readonly current: boolean;
+  /** Rule 138: what happens the moment the step fills, as one sentence ("When it fills, every Debtor flees."), or null for none. */
+  readonly onFill: string | null;
 };
 
 export type EncounterView = {
@@ -333,6 +335,23 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
 
   const kase = caseDef(game.content, enc.caseId);
   const current = enc.progress.steps.findIndex((s) => !s.filled);
+  // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
+  // enemies on the board), happens later, when the step fills, so a count in it prints as its rule.
+  const swapsOn = (key: StepKey): Op[] => {
+    const out: Op[] = [];
+    const add = (actor: ActorRef, pattern: PatternDef | null) => {
+      for (const sw of pattern?.swaps ?? []) if (sw.when.swap === "stepFilled" && sw.when.step === key) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
+    };
+    add({ actor: "scene" }, kase.scene.pattern);
+    for (const type of new Set(enc.enemies.map((e) => e.enemy))) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
+    return out;
+  };
+  const onFill = (key: StepKey, effect: Effect): string | null => {
+    const all = [...effect, ...swapsOn(key)];
+    if (all.length === 0) return null;
+    const tc: TextCtx = { game, combat: { es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" };
+    return `When it fills, ${clauses(tc, all)}.`;
+  };
   const steps: StepView[] = enc.progress.steps.map((s, i) => ({
     key: s.key,
     name: s.def.name,
@@ -342,6 +361,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     survived: s.survived,
     filled: s.filled,
     current: i === current,
+    onFill: onFill(s.key, s.def.onFill),
   }));
   // Printed effects outside any actor: the optional step's reward speaks about
   // the step ("sets *cufflink*"), the rival's result as an order ("Rewrite ...,
@@ -363,6 +383,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           survived: 0,
           filled: opt.filled,
           current: !opt.filled,
+          // Its effect when it fills is its reward (rule 43).
+          onFill: null,
           reward: printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
         };
   const meter = enc.progress.meter;

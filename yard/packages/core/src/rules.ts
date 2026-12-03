@@ -47,7 +47,13 @@ export type EncSim = Sim & {
  */
 export type TextCtx = {
   readonly game: Game;
-  readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx } | null;
+  /**
+   * `countsUnknown`: the effect happens later than `es` (a step's on-fill, a
+   * Spent: text, a part of a card after a choice or a hidden draw), so a
+   * count it reads is not known now and prints as its rule; constants still
+   * show with the statuses in `es`.
+   */
+  readonly combat: { readonly es: EncSim; readonly ctx: EffectCtx; readonly countsUnknown?: boolean } | null;
   /**
    * Who the text speaks about: card, relic and Habit text speaks to the player
    * ("deal 6 damage"), intent text describes the actor ("gains 10 Block").

@@ -1,0 +1,28 @@
+// Rule 138: a step's on-fill effect, rule 139's swaps included, is on the
+// case track before the step fills (review R33).
+
+import { describe, expect, it } from "vitest";
+import { caseId, observe } from "@yard/core";
+import { renderObservation } from "../../src/index.ts";
+import { encounterOf, noir, screen, starter } from "./helpers.ts";
+
+describe("on-fill effects on the case track (rule 138)", () => {
+  it.each([
+    ["the_jungle_under_the_viaduct", "Not a bull", "When it fills, every Jungle Buzzard flees and the Scene's Another Buzzard becomes Quiet."],
+    ["shell_game_act1", "Watch his hands", "When it fills, every Pickpocket flees."],
+    ["the_ledger_cage", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
+    ["sorkins_vault", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
+    ["the_roofs", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
+  ])("%s: '%s' says what happens when it fills, on the observation and the text screen", (id, stepName, sentence) => {
+    const s = encounterOf(noir, starter(noir, caseId(id)), 5);
+    const step = screen(noir, s).steps.find((x) => x.name === stepName);
+    expect(step?.onFill).toBe(sentence);
+    expect(renderObservation(observe(noir, s))).toContain(`${stepName}: `);
+    expect(renderObservation(observe(noir, s)).split("\n").find((l) => l.includes(`${stepName}: `))).toContain(sentence);
+  });
+
+  it("a step without an on-fill effect says nothing more", () => {
+    const s = encounterOf(noir, starter(noir, caseId("wine_cellar")), 5);
+    expect(screen(noir, s).steps.map((x) => x.onFill)).toEqual(screen(noir, s).steps.map(() => null));
+  });
+});
