@@ -1,0 +1,144 @@
+// What the measured-run harness books must be what the run did: one row per
+// fight, each lead counted once per run, the A/B "final HP" read when the last
+// fight ends, and a relic credited only for fights it was held in. Each test
+// plays real noir runs through playMeasuredRun and checks the books against
+// the events `step` returned. Review findings R10, R23/R39, R26/R40, R27.
+
+import { describe, expect, it } from "vitest";
+import type { EventBlock, GameEvent, LogEntry, Observation } from "@yard/core";
+import { observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import type { Bot, Decision, PublicModel, RunRow, StepSeen } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, hpAfterFight, newStats, playMeasuredRun, runDecision, summarise } from "../src/index.ts";
+
+const ELITES: readonly string[] = noir.content.acts[0].elites;
+
+/**
+ * Greedy, except on the board: before day 11 it follows no elite lead while
+ * another lead can be followed, so the elites go cold and sour (rule 118); on
+ * day 11 it follows an elite lead, soured or not, whenever one is open.
+ */
+class SteerBot implements Bot {
+  readonly name = "steer";
+  private readonly inner = new SearchBot(noir, BOT_DEFAULTS, true);
+  reset(): void {
+    this.inner.reset();
+  }
+  decide(obs: Observation, model: PublicModel): Decision {
+    if (obs.screen.view === "board") {
+      const isElite = (l: Observation["legal"][number]) => l.action.t === "follow" && ELITES.includes(l.action.lead);
+      const pick = obs.run.day < 11 ? obs.legal.find((l) => l.action.t === "follow" && !isElite(l)) : obs.legal.find(isElite);
+      if (pick !== undefined) return { key: pick.key, steps: 0, search: null };
+    }
+    return this.inner.decide(obs, model);
+  }
+}
+
+const flat = (entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] => {
+  for (const e of entries) {
+    if ("block" in e) flat((e as EventBlock).children, out);
+    else out.push(e);
+  }
+  return out;
+};
+
+type Played = { row: RunRow; stats: ReturnType<typeof newStats>; steps: StepSeen[] };
+
+function playOne(runSeed: number, bot: Bot): Played {
+  const stats = newStats();
+  const steps: StepSeen[] = [];
+  const row = playMeasuredRun(noir, runSeed, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (s) => steps.push(s) });
+  return { row, stats, steps };
+}
+
+const greedy = () => new SearchBot(noir, BOT_DEFAULTS, true);
+
+describe("the harness books each fight", () => {
+  // R23/R39: a soured day-11 case pays no card, so the same step ends the day
+  // and starts the boss (rules 118, 96, 106). harness.ts closes an encounter
+  // only when the screen leaves the encounter view and opens one only when it
+  // arrives from elsewhere, so the boss is booked under the day-11 case and
+  // row.bossHp stays null.
+  it.fails("R23/R39: when a day-11 case and the boss share one step, the boss gets its own row and its start HP", () => {
+    // Dev seed 1000010 with SteerBot: twelve_dollars_and_a_watch (soured) closes on day 11 and sorkins_vault starts in the same step.
+    const { row, stats, steps } = playOne(1_000_010, new SteerBot());
+    const events = steps.flatMap((s) => flat(s.events));
+    const chained = steps.filter((s) => s.before.screen.screen === "encounter" && s.after.screen.screen === "encounter" && s.after.screen.enc.key !== s.before.screen.enc.key);
+    expect(chained.length).toBe(1);
+    const started = 1 + events.filter((e) => e.e === "encounterStarted").length; // the cold open starts before any step
+    const ended = events.filter((e) => e.e === "encounterEnded").length;
+    expect(row.encounters).toBe(started);
+    expect(Object.values(stats.encounters).reduce((n, e) => n + e.played, 0)).toBe(ended);
+    const boss = chained[0]!.after;
+    if (boss.screen.screen !== "encounter") throw new Error("unreachable");
+    expect(stats.encounters[boss.screen.enc.caseId]?.played).toBe(1);
+    expect(row.bossHp).toBe(boss.run.hp);
+  });
+});
+
+describe("the lead table", () => {
+  // R10: a lead that sours arrives again as its soured version (leadArrived
+  // with soured: true), and harness.ts counts every leadArrived as an offer
+  // and every leadGone that is not followed as cold.
+  it.fails("R10: a lead that sours is offered once in a run and goes cold at most once", () => {
+    let soured = 0;
+    for (const runSeed of [1_000_003, 1_000_010]) {
+      const { stats, steps } = playOne(runSeed, new SteerBot());
+      soured += steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "leadArrived" && e.soured === true).length;
+      for (const [id, l] of Object.entries(stats.leads)) {
+        expect(l.offered, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(1);
+        expect(l.cold, `seed ${runSeed} ${id}`).toBeLessThanOrEqual(1);
+      }
+    }
+    expect(soured).toBeGreaterThan(0);
+  });
+});
+
+describe("A/B final HP", () => {
+  // R26/R40: ab.ts reads the last hpCurve point, pushed after the step that
+  // closed the boss case, so it is after rule 96's heal and rule 101's boss
+  // heal. A won run's "final HP" then lands near max HP whatever the fight cost.
+  it.fails("R26/R40: a won run's final HP is the HP when its last fight ended, before the case's heals", () => {
+    // Dev seed 1000003, greedy: won; the boss fight ends on 48 HP and the heals take it to 65.
+    const { row, steps } = playOne(1_000_003, greedy());
+    expect(row.result).toBe("won");
+    const last = steps.filter((s) => flat(s.events).some((e) => e.e === "encounterEnded")).at(-1)!;
+    const atFightEnd = hpAfterFight(flat(last.events), last.before.run.hp);
+    const lost: RunRow = { ...row, result: "lost" };
+    expect(summarise([lost], [row]).hpDiff).toBe(atFightEnd);
+  });
+});
+
+describe("the relic table", () => {
+  // R27: addRun credits runs and wins to every relic in the final state. With
+  // Act 1 the last act, a boss relic is taken after the last fight of a won
+  // run, so it shows 100% "won when held" without ever being held in a fight.
+  it.fails("R27: a boss relic taken after the run's last fight is not counted as held in a run", () => {
+    const { row, stats } = playOne(1_000_003, greedy());
+    expect(row.result).toBe("won");
+    const bossRelics = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
+    const taken = bossRelics.filter((id) => (stats.relics[id]?.picked ?? 0) > 0);
+    expect(taken.length).toBe(1);
+    for (const id of bossRelics) expect(stats.relics[id]?.runs ?? 0, id).toBe(0);
+  });
+
+  // R27: relicScore (run-policy.ts) gives every relic the same score, and the
+  // stable sort takes the first listed, so the table's relic "picked" column
+  // measures the order the offer was rolled in.
+  it.fails("R27: the run policy takes the same boss relic whatever order the offer lists them in", () => {
+    const { steps } = playOne(1_000_003, greedy());
+    const at = steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic")!.before;
+    const obs = observe(noir, at);
+    if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
+    const picked = (o: Observation) => {
+      const legal = o.legal.find((l) => l.key === runDecision(noir, o, BOT_DEFAULTS).key)!;
+      return legal.action.t === "takeRelic" ? legal.action.relic : null;
+    };
+    const reversed: Observation = {
+      ...obs,
+      screen: { ...obs.screen, choice: { ...obs.screen.choice, options: [...obs.screen.choice.options].reverse() } },
+      legal: [...obs.legal].reverse(),
+    };
+    expect(picked(reversed)).toBe(picked(obs));
+  });
+});
