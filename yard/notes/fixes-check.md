@@ -12,9 +12,35 @@ Labels: measured (I ran it), inferred (read from code), guess.
 Branch start: 16582ba1. Head at the start of this check: 2b222e73.
 Machine load at the start: 45-56 on 16 cores (measured, `uptime`).
 
+## Verdict
+
+- Every fix the three steps claim holds where it was put: each of the 24
+  one-line reversals fails its regression test, except two half-pins (R42's
+  street fallback had no test, now added; R17's test pins the start record but
+  not the sampled plays). Measured.
+- Rule 129 is still broken in two places the fixes did not reach (measured over
+  300 seeds, pinned as `it.fails` in packages/sim/test/rule129-probe.test.ts):
+  **F1**, a card's place in every deal follows the run-wide card counter, so
+  any card gained, skipped or made earlier moves every later card (1,378 moved
+  shuffles in 149 of 300 seeds); **F2**, an intent roll follows the
+  encounter's arrival counter, so in Big Sal's back office a Goon killed early
+  changes a later Goon's punches and grabs (14 picks in 11 seeds). Neither is
+  a balance bias (both are fair draws); both break the rule's sentence and
+  loosen sim:ab's pairing whenever two arms gain different cards.
+- Hidden information holds: the hidden-state and screen-truth tests pass and
+  an own twin probe finds no difference a public sample can see. Measured.
+- The main line merged twice with no conflict; one main-line test needed the
+  cellar's forced turn-1 hand after rule 129's deals. Nothing fails on the main
+  line alone. Measured.
+- Against 16582ba1: T2 and greedy unchanged; the mid dial (epsilon 10) wins
+  +3.0 points [-0.5, +6.5] and ends Act 1's last fight +3.39 HP [+0.94,
+  +5.84]; T2 and the mid dial run about a fifth faster. Measured.
+
 ## Progress log
 
 - Started. No earlier notes file.
+- Rule 129 table, probe, 300 seeds; mutations; twins; merge fe7e8549; suite;
+  measurements; second merge bcd1a2a7 (main line dad3ee86).
 
 ## 1. Rule 129, derived from the code
 
@@ -226,3 +252,28 @@ rows differ), so the runs are deterministic and the timing pass measured the
 same games. On those 300 seeds alone the mid dial wins +4.7 points [+0.3, +9.1]
 and ends the last fight +4.40 HP [+1.29, +7.52]: the same direction as the
 500-seed table, which is the one to quote.
+
+## Second merge and the final suite (measured)
+
+The main line moved to dad3ee86 during the check (skin B's verify fixes and the
+Act 1 diagnosis docs; no engine, sim, content or wiki file). Merged again with
+no conflict: bcd1a2a7. Then: `pnpm typecheck` passes; `pnpm lint` 20 passed;
+`pnpm test` 2,681 passed, 2 expected fail (F1, F2), 1 failed: players'
+cli.test.ts timed out at 5 s at load 75 and passes alone (3 of 3). It spawns
+the session CLI as subprocesses and timed out in the first merged run too;
+its 5 s budget does not hold under this machine's load (it passed on the main
+line alone at load 7-15). `pnpm wiki:check` all 8 checks ok. `pnpm
+client:build` builds. `pnpm sim:coverage` was run on fe7e8549 (section 4);
+the second merge changed no file it reads.
+
+## For the next step
+
+- F1: name a card's shuffle roll by something earlier choices cannot shift,
+  for example its card id and its copy number among cards of that id (a card
+  stores the number when created), not `run.nextCardUid`. Fix at createCard /
+  rollShuffle's item id. Every seed-pinned deal moves with it.
+- F2: name an enemy's intent and arrival-cast rolls by its slot (a case's
+  enemies) or by where it arrived (the summoning actor, turn, operation and
+  index), not by `enc.nextEnemyUid`. Fix at newEnemy / rngKeys.intent.
+- Re-measure the skill dial's table before reading any mid-dial arm.
+- R17's test: add a trigger relic that only a sampled encounter fires.
