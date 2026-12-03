@@ -43,7 +43,19 @@ describe("fork meter", () => {
 
   it("finds no Paired card with pairs off", () => {
     const off = measure(applyOverrides(noir, { tuning: [{ path: ["pairs"], value: false }], content: [] }), seedsOf("dev", 1));
+    const outcomes = ["played", "spent", "discarded", "ended"];
     expect(sum(off.rows, "pairedPlayed") + sum(off.rows, "pairedSpent") + sum(off.rows, "pairedHeld")).toBe(0);
+    expect(outcomes.reduce((a, o) => a + sum(off.rows, `pi.${o}`), 0)).toBe(0);
     expect(sum(rows, "pairedPlayed") + sum(rows, "pairedSpent") + sum(rows, "pairedHeld")).toBeGreaterThan(0);
+    expect(outcomes.reduce((a, o) => a + sum(rows, `pi.${o}`), 0)).toBeGreaterThan(0);
+  });
+
+  it("ends each Paired instance once, and its cards add up to the whole", () => {
+    for (const o of ["played", "spent", "discarded", "ended"]) {
+      const perCard = rows.reduce((a, r) => a + Object.entries(r.c).filter(([k]) => k.startsWith("pi.") && k.endsWith(`.${o}`) && k.split(".").length === 3).reduce((b, [, v]) => b + v, 0), 0);
+      expect(perCard).toBe(sum(rows, `pi.${o}`));
+    }
+    // An instance ends by a play only when the card was played while Paired.
+    expect(sum(rows, "pi.played")).toBe(sum(rows, "pairedPlayed"));
   });
 });

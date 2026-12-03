@@ -763,7 +763,11 @@ rerun after any content change. The results and recommendations are in
 - **Cached runs.** Each configuration's rows are kept under
   `sim/out/forks/raw/`, stamped with a hash of the core, mechanics, content
   and sim sources and the configuration's own overrides, so a rerun plays
-  only what changed. The tables' code is outside the hash.
+  only what changed. The tables' code is outside the hash, and
+  `--cached --write` rebuilds the tables from whatever rows are cached,
+  naming their stamps. The meter never changes play, so a meter-only change
+  leaves every row it already had identical (checked when Fork 8's
+  per-instance count was added).
 
 ### 5.7 Readings taken for the phase 4a review (2026-12-03)
 

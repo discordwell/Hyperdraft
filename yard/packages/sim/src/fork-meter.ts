@@ -133,6 +133,8 @@ export class ForkMeter {
   private encs: EncRow[] = [];
   private encKey: string | null = null;
   private turn: Turn | null = null;
+  /** "Paired:" cards now Paired in the hand, by uid, each counted once when it leaves the hand (Fork 8). */
+  private paired = new Map<CardUid, string>();
   /** Sees each turn Fork 1 compares, for debugging the heuristics. */
   trace: ((t: { hand: string; spendFirst: Heuristic; playFirst: Heuristic; plays: string; spend: string; value: number }) => void) | null = null;
 
@@ -149,6 +151,7 @@ export class ForkMeter {
     this.encs = [];
     this.encKey = null;
     this.turn = null;
+    this.paired.clear();
   }
 
   /** The finished run's row. */
@@ -179,6 +182,7 @@ export class ForkMeter {
     const search = s.decision.search;
     if (search !== null && search.turnStart && turn.cls === null) turn.cls = turnClass(search.best, search.second, search.greedy);
     turn.drunk = Math.max(turn.drunk, enc.player.drunk);
+    for (const h of enc.piles.hand) if (h.paired && this.pairedText.get(this.cardKey(before, h.uid)) === true) this.paired.set(h.uid, this.cardKey(before, h.uid).replace("+", ""));
     if (action.t === "play") this.played(before, action.card, turn);
     if (action.t === "endTurn") this.ended(before, action.spend, turn);
     const margin = this.game.content.tuning.margin;
@@ -186,6 +190,12 @@ export class ForkMeter {
     if (margin !== undefined && margin !== null && marks(before) < margin.kinds && marks(after) >= margin.kinds) turn.margin = true;
     this.walk(s.events, false);
     const still = after.screen.screen === "encounter" && after.screen.enc.key === enc.key;
+    // A Paired card that left the hand without being played or spent was discarded; one still there when the encounter ended was neither.
+    const hand = still && after.screen.screen === "encounter" ? after.screen.enc.piles.hand : [];
+    for (const uid of [...this.paired.keys()]) {
+      if (!still) this.leftPaired(uid, "ended");
+      else if (!hand.some((h) => h.uid === uid)) this.leftPaired(uid, "discarded");
+    }
     if (!still) {
       const lost = after.run.lastEncounter?.result === "loss";
       this.closeTurn(this.turn!, lost ? "loss" : "victory");
@@ -242,7 +252,17 @@ export class ForkMeter {
     }
   }
 
+  /** Fork 8 per Paired instance: how a "Paired:" card that became Paired left the hand, overall and per card. */
+  private leftPaired(uid: CardUid, how: "played" | "spent" | "discarded" | "ended"): void {
+    const card = this.paired.get(uid);
+    if (card === undefined) return;
+    this.paired.delete(uid);
+    this.add(`pi.${how}`);
+    this.add(`pi.${card}.${how}`);
+  }
+
   private played(before: GameState, uid: CardUid, turn: Turn): void {
+    this.leftPaired(uid, "played");
     turn.plays.push(uid);
     const face = faceOf(this.game, before.run, uid);
     if (face !== null && face.effect.some((op) => op.op === "drink")) turn.drinks++;
@@ -262,6 +282,7 @@ export class ForkMeter {
     turn.spentCards = cards.length;
     // Rule 151: a symbol an effect makes wild is a wild where symbols are read.
     for (const uid of cards) turn.printedWilds += effectiveSymbols(es, uid).filter((x) => x === "wild").length;
+    for (const uid of spend) this.leftPaired(uid, "spent");
     for (const h of enc.piles.hand) {
       if (this.pairedText.get(this.cardKey(before, h.uid)) !== true) continue;
       const spent = spend.includes(h.uid);

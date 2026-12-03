@@ -300,7 +300,7 @@ export type ForkTable = {
   readonly winDiff: Readonly<Record<string, Readonly<Record<string, Est>>>>;
 };
 
-const pc = (x: number, d = 1) => (Number.isFinite(x) ? (100 * x).toFixed(d) : "-");
+const pc = (x: number, d = 1) => (Number.isFinite(x) ? (100 * x).toFixed(d).replace(/^-(0\.?0*)$/, "$1") : "-");
 const pcCi = (e: Est, d = 1) => (Number.isFinite(e.value) ? `${pc(e.value, d)}% [${pc(e.lo, d)}, ${pc(e.hi, d)}]` : "-");
 const ptCi = (e: Est, d = 1) => (Number.isFinite(e.value) ? `${e.value >= 0 ? "+" : ""}${pc(e.value, d)} [${pc(e.lo, d)}, ${pc(e.hi, d)}]` : "-");
 const numCi = (e: Est, d = 2) => (Number.isFinite(e.value) ? `${e.value.toFixed(d)} [${e.lo.toFixed(d)}, ${e.hi.toFixed(d)}]` : "-");
@@ -401,8 +401,11 @@ function fork2(ctx: Ctx): ForkTable {
         const r = rowsOf(ctx, arm, p, d)!;
         return { d, fire: rate(r, fires(arm), counter("turns")), wild: rate(r, counter("wildPlaced"), counter("placed")), hunch: rate(r, counter("hunchPlaced"), counter("placed")) };
       });
-      fireRows.push([arm.label, p.label, ...per.map((x) => pcCi(x.fire))]);
-      wildRows.push([arm.label, p.label, ...per.map((x) => `${pcCi(x.wild)}; Hunch ${pc(x.hunch.value)}%`)]);
+      const nat = rowsOf(ctx, arm, p, "natural")!;
+      const baseNat = rowsOf(ctx, ctx.fork.arms[0]!.arm, p, "natural")!;
+      const isBase = arm.id === ctx.fork.arms[0]!.arm.id;
+      fireRows.push([arm.label, p.label, ...per.map((x) => pcCi(x.fire)), isBase ? "" : ptCi(rateDiff(baseNat, nat, counter("hunchTurns"), counter("turns"), fires(arm), counter("turns")))]);
+      wildRows.push([arm.label, p.label, ...per.map((x) => `${pcCi(x.wild)}; Hunch ${pc(x.hunch.value)}%`), isBase ? "" : ptCi(rateDiff(baseNat, nat, counter("wildPlaced"), counter("placed")))]);
       const overall = per[0]!.wild;
       const arch = per.slice(1);
       const maxWild = Math.max(...arch.map((x) => x.wild.value));
@@ -420,11 +423,11 @@ function fork2(ctx: Ctx): ForkTable {
     "",
     "**Fire rate per turn**",
     "",
-    table(heads, fireRows),
+    table([...heads, "natural, minus default (points)"], fireRows),
     "",
     "**Share of case progress from wilds**",
     "",
-    table(heads, wildRows),
+    table([...heads, "natural, minus default (points)"], wildRows),
     "",
     outcomeTable(ctx, arms, "natural", winDiffs),
   ], criteria, winDiffs);
@@ -445,9 +448,11 @@ function fork3(ctx: Ctx): ForkTable {
         const r = rowsOf(ctx, arm, p, d)!;
         const drinks = STEP_TYPES.map((s) => rate(r, typed("drinks", s), typed("turns", s)));
         const split = rateDiff(r, r, typed("drinks", "symbols"), typed("turns", "symbols"), typed("drinks", "defeat"), typed("turns", "defeat"));
-        drinkRows.push([arm.label, p.label, deckName(d), ...drinks.map((e) => numCi(e)), sgnCi(split)]);
+        const b = rowsOf(ctx, ctx.fork.arms[0]!.arm, p, d)!;
+        const isBase = arm.id === ctx.fork.arms[0]!.arm.id;
+        drinkRows.push([arm.label, p.label, deckName(d), ...drinks.map((e) => numCi(e)), sgnCi(split), isBase ? "" : sgnCi(rateDiff(b, r, counter("drinks"), counter("turns")))]);
         const drunk = STEP_TYPES.map((s) => rate(r, typed("drunk3", s), typed("turns", s)));
-        drunkRows.push([arm.label, p.label, deckName(d), ...drunk.map((e) => pcCi(e)), pcCi(rate(r, counter("drunk3"), counter("turns")))]);
+        drunkRows.push([arm.label, p.label, deckName(d), ...drunk.map((e) => pcCi(e)), pcCi(rate(r, counter("drunk3"), counter("turns"))), isBase ? "" : ptCi(rateDiff(b, r, counter("drunk3"), counter("turns")))]);
         if (d !== "natural") defeatRates.push({ d, e: drinks[0]! });
       }
       const top = [...defeatRates].sort((x, y) => y.e.value - x.e.value);
@@ -483,11 +488,11 @@ function fork3(ctx: Ctx): ForkTable {
     "",
     "**Drinks per turn**",
     "",
-    table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "Defeat minus Symbols"], drinkRows),
+    table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "Defeat minus Symbols", "All turns, minus default"], drinkRows),
     "",
     "**Turns at Drunk 3+**",
     "",
-    table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "All"], drunkRows),
+    table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "All", "All, minus default (points)"], drunkRows),
     "",
     "**Bourbon forced in and out (natural decks)**: win and HP as the boss starts, each minus the same arm without the force.",
     "",
@@ -545,26 +550,52 @@ function fork6(ctx: Ctx): ForkTable {
   const criteria: Record<string, Record<string, Criterion[]>> = {};
   const winDiffs: Record<string, Record<string, Est>> = {};
   const rows: string[][] = [];
+  const caseRows: string[][] = [];
+  const base = ctx.fork.arms[0]!.arm;
   for (const { arm } of arms) {
     for (const p of POLICIES) {
       const r = rowsOf(ctx, arm, p, "natural")!;
       const oneTurn = (tier: string | null) => rate(r, (x) => x.enc.filter((e) => (tier === null || e.tier === tier) && e.result === "won" && e.turns === 1).length, (x) => x.enc.filter((e) => tier === null || e.tier === tier).length);
       const deaths = r.flatMap((x) => x.enc.filter((e) => e.result === "lost"));
       const heat = deaths.filter((e) => e.turns >= e.heatTurn);
-      const early = heat.filter((e) => e.heatTurn <= (TARGET_TURNS[e.tier] ?? 0));
+      // Heat killed a player still on schedule: the death came on a Heat turn no later than section 3.3's turns to close.
+      const onSchedule = heat.filter((e) => e.turns <= (TARGET_TURNS[e.tier] ?? 0));
       const all = oneTurn(null);
-      const heatShare = wilson(heat.length, deaths.length);
-      rows.push([arm.label, p.label, pcCi(all), pc(oneTurn("normal").value), pc(oneTurn("elite").value), pc(oneTurn("boss").value), String(deaths.length), `${heat.length} (${pcCi(heatShare, 0)})`, String(early.length), pcCi(rate(r, counter("extraSpendTurns"), counter("endTurns")))]);
+      const earliest = (tier: string) => Math.min(...deaths.filter((e) => e.tier === tier).map((e) => e.turns));
+      const oneNum = (x: ForkRow) => x.enc.filter((e) => e.result === "won" && e.turns === 1).length;
+      const encN = (x: ForkRow) => x.enc.length;
+      rows.push([
+        arm.label, p.label, pcCi(all), arm.id === base.id ? "" : ptCi(rateDiff(rowsOf(ctx, base, p, "natural")!, r, oneNum, encN)), pc(oneTurn("normal").value), pc(oneTurn("elite").value), pc(oneTurn("boss").value),
+        String(deaths.length), `${heat.length} (${pcCi(wilson(heat.length, deaths.length), 0)})`, `${onSchedule.length} (${pcCi(wilson(onSchedule.length, deaths.length), 0)})`,
+        ["elite", "boss"].map((t) => (Number.isFinite(earliest(t)) ? `${t} ${earliest(t)}` : `${t} -`)).join(", "),
+        pcCi(rate(r, counter("extraSpendTurns"), counter("endTurns"))),
+      ]);
       (criteria[arm.id] ??= {})[p.id] = [
         { label: "one-turn closes under 5%", pass: all.value < 0.05, detail: pcCi(all) },
-        { label: "Heat deaths under 10% of deaths", pass: deaths.length === 0 ? null : heatShare.value < 0.1, detail: `${heat.length} of ${deaths.length}` },
+        { label: "Heat deaths before the target length under 10% of deaths", pass: deaths.length === 0 ? null : onSchedule.length / deaths.length < 0.1, detail: `${onSchedule.length} of ${deaths.length}` },
       ];
+      if (arm.id === base.id) {
+        const byCase = new Map<string, { n: number; one: number }>();
+        for (const e of r.flatMap((x) => x.enc)) {
+          const c = byCase.get(e.case) ?? { n: 0, one: 0 };
+          c.n++;
+          if (e.result === "won" && e.turns === 1) c.one++;
+          byCase.set(e.case, c);
+        }
+        const top = [...byCase.entries()].filter(([, c]) => c.one > 0).sort((x, y) => y[1].one - x[1].one);
+        const total = top.reduce((a, [, c]) => a + c.one, 0);
+        caseRows.push([p.label, top.map(([id, c]) => `${id} ${c.one}/${c.n}`).join(", "), `${pc((top.slice(0, 2).reduce((a, [, c]) => a + c.one, 0)) / Math.max(1, total), 0)}%`]);
+      }
     }
   }
   return forkTable(ctx, [
-    "Act 2 does not exist yet, so the one-turn measure is taken on Act 1's cases: encounters won on turn 1, per encounter played. A Heat death is a death on or after the case's Heat turn as played; \"before the target\" counts those whose Heat turn is at or before section 3.3's upper turns to close (normal 3, elite 6, boss 10).",
+    "Act 2 does not exist yet, so the one-turn measure is taken on Act 1's cases: encounters won on turn 1, per encounter played. A Heat death is a death on or after the case's Heat turn as played. The threshold's \"Heat active before the target length\" is read as a Heat death no later than section 3.3's upper turns to close (normal 3, elite 6, boss 10), the deaths Heat causes on schedule rather than in a stalled fight. The earliest death turn is per tier.",
     "",
-    table(["Arm", "Policy", "Closed in 1 turn", "normal %", "elite %", "boss %", "Deaths", "Heat deaths (share)", "Heat before the target", "Turns ending with a spend limit above the tuning's"], rows),
+    table(["Arm", "Policy", "Closed in 1 turn", "minus default (points)", "normal %", "elite %", "boss %", "Deaths", "On or after Heat (share)", "Heat death within the target length (share)", "Earliest death turn", "Turns ending with a spend limit above the tuning's"], rows),
+    "",
+    "**Which cases close in 1 turn** (default, natural deck): closes in 1 turn / played; the last column is the share of all one-turn closes the top two cases make.",
+    "",
+    table(["Policy", "Cases", "Top two"], caseRows),
     "",
     outcomeTable(ctx, arms, "natural", winDiffs),
   ], criteria, winDiffs);
@@ -610,31 +641,47 @@ function fork7(ctx: Ctx): ForkTable {
   ], criteria, winDiffs);
 }
 
+const PI = ["played", "spent", "discarded"] as const;
+
 function fork8(ctx: Ctx): ForkTable {
   const arms = armsWith(ctx);
   const criteria: Record<string, Record<string, Criterion[]>> = {};
   const winDiffs: Record<string, Record<string, Est>> = {};
   const rows: string[][] = [];
+  const cardRows: string[][] = [];
   const decks: Deck[] = ["natural", "key"];
-  const played = (k: "paired" | "unpaired") => counter(`${k}Played`);
-  const seen = (k: "paired" | "unpaired"): ((r: ForkRow) => number) => (r) => (r.c[`${k}Played`] ?? 0) + (r.c[`${k}Spent`] ?? 0) + (r.c[`${k}Held`] ?? 0);
+  const base = ctx.fork.arms[0]!.arm;
+  const seen = (k: "paired" | "unpaired"): Read => (r) => (r.c[`${k}Played`] ?? 0) + (r.c[`${k}Spent`] ?? 0) + (r.c[`${k}Held`] ?? 0);
+  const instances = (prefix: string): Read => (r) => PI.reduce((a, o) => a + (r.c[`${prefix}.${o}`] ?? 0), 0);
   for (const { arm } of arms) {
     for (const p of POLICIES) {
       for (const d of decks) {
         const r = rowsOf(ctx, arm, p, d)!;
-        const pr = rate(r, played("paired"), seen("paired"));
-        const ur = rate(r, played("unpaired"), seen("unpaired"));
-        const n = r.reduce((a, x) => a + seen("paired")(x), 0);
-        const spent = rate(r, counter("pairedSpent"), seen("paired"));
-        rows.push([arm.label, p.label, deckName(d), `${pcCi(pr)} (${n})`, pcCi(spent), pcCi(ur)]);
-        if (arm.id === ctx.fork.arms[0]!.arm.id) (criteria[arm.id] ??= {})[`${p.id}`] = [...(criteria[arm.id]?.[p.id] ?? []), { label: `"Paired:" cards played when Paired, 50%+ (${deckName(d)})`, pass: Number.isFinite(pr.value) ? pr.value >= 0.5 : null, detail: pcCi(pr) }];
+        const inst = rate(r, counter("pi.played"), instances("pi"));
+        const n = r.reduce((a, x) => a + instances("pi")(x), 0);
+        const perTurn = rate(r, counter("pairedPlayed"), seen("paired"));
+        const unpaired = rate(r, counter("unpairedPlayed"), seen("unpaired"));
+        rows.push([arm.label, p.label, deckName(d), n === 0 ? "-" : `${pcCi(inst)} (${n})`, n === 0 ? "-" : `${pc(rate(r, counter("pi.spent"), instances("pi")).value)}% / ${pc(rate(r, counter("pi.discarded"), instances("pi")).value)}%`, pcCi(perTurn), pcCi(unpaired)]);
+        if (arm.id !== base.id) continue;
+        (criteria[arm.id] ??= {})[p.id] = [...(criteria[arm.id]?.[p.id] ?? []), { label: `"Paired:" cards played when Paired, 50%+ (${deckName(d)})`, pass: Number.isFinite(inst.value) ? inst.value >= 0.5 : null, detail: pcCi(inst) }];
+        const cards = [...new Set(r.flatMap((x) => Object.keys(x.c).filter((k) => k.startsWith("pi.") && k.split(".").length === 3).map((k) => k.split(".")[1]!)))].sort();
+        cardRows.push([p.label, deckName(d), cards.map((card) => {
+          const tot = r.reduce((a, x) => a + instances(`pi.${card}`)(x), 0);
+          const played = r.reduce((a, x) => a + (x.c[`pi.${card}.played`] ?? 0), 0);
+          const spent = r.reduce((a, x) => a + (x.c[`pi.${card}.spent`] ?? 0), 0);
+          return `${card} ${pc(played / Math.max(1, tot), 0)}% played, ${pc(spent / Math.max(1, tot), 0)}% spent (${tot})`;
+        }).join("; ")]);
       }
     }
   }
   return forkTable(ctx, [
-    "A \"Paired:\" card is one whose text prints \"Paired:\" (Pick the Lock, Inside Man, Ace in the Hole and the rest). Each time one sits in the hand at the end of a turn or is played, it counts once: played, spent, or held (discarded or kept). The rate is plays over those, while Paired and while not.",
+    "A \"Paired:\" card is one whose text prints \"Paired:\": Pick the Lock, Inside Man, Sleeve Card, Ace in the Hole, Marked Bill, Double Cross and Squeeze (the middle three are Pocket cards). The threshold's rate is per instance: each time such a card becomes Paired it counts once, when it leaves the hand, as played, spent or discarded; a Pocket card kept Paired into the next turn is still the same instance, and one in hand when the encounter ends is left out. The per-turn reading counts the card once at every end of turn it sits Paired in hand (so a kept Pocket card counts again), and the last column is the same per-turn rate while not Paired.",
     "",
-    table(["Arm", "Policy", "Deck", "Played when Paired (instances)", "Spent when Paired", "Played when not Paired"], rows),
+    table(["Arm", "Policy", "Deck", "Played when Paired, per instance (instances)", "Spent / discarded when Paired", "Played when Paired, per turn", "Played when not Paired, per turn"], rows),
+    "",
+    "**Per card** (default arm): each card's Paired instances by how they ended.",
+    "",
+    table(["Policy", "Deck", "Cards"], cardRows),
     "",
     "**Pairs off against on**",
     "",
