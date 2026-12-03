@@ -14,6 +14,7 @@ import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { DeckStrip, RunScreen } from "./parts.tsx";
+import { RunNote } from "./teach/Teach.tsx";
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
@@ -68,6 +69,7 @@ export function Reward() {
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           <h2 style={{ fontSize: "var(--fs-xl)" }}>{choice.choice === "card" ? "TAKE ONE CARD FOR THE DECK, OR SKIP." : "BOSS RELIC. TAKE ONE."}</h2>
+          <RunNote style={{ maxWidth: 560 }} />
           <div data-region="options" className="row" style={{ gap: 28, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap" }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {

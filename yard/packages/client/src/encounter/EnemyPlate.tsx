@@ -3,16 +3,18 @@
 // legal target's plate is a numbered button that plays the card on it (§6.2).
 // `data-enemy-uid` marks the plate alone, the one element per enemy.
 
-import { useStore } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Chips } from "../shared/ui/Chip.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
+import { guideMarks } from "./guide.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { HpBar } from "./PlayerPlate.tsx";
 
 export function EnemyPlates(props: { readonly m: EncounterModel; readonly aimKeys: ReadonlyMap<number, string>; readonly cut: ReadonlyMap<number, number> }) {
   const store = useStore();
+  const marks = guideMarks(useSnap());
   const { enc, pv, layout } = props.m;
   let n = 0;
   return (
@@ -61,6 +63,7 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aimKey
             key={e.uid}
             data-enemy-uid={e.uid}
             data-aim-target={aim !== undefined ? "true" : undefined}
+            data-guide={marks?.target === e.uid ? "target" : undefined}
             className="paper"
             onContextMenu={(ev) => {
               ev.preventDefault();

@@ -9,6 +9,8 @@ import type { Observation } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { rand, randomPolicy } from "@yard/sim";
 import { guidedSession, scriptKeys } from "../../src/run/teach/guided.ts";
+import { assets, enc, render, tagsWith } from "../encounter/helpers.ts";
+import { testStore } from "../shared/store-runs.ts";
 
 describe("the guided wine cellar", () => {
   it("plays its script to the closed case, suggesting each action", () => {
@@ -43,5 +45,62 @@ describe("the guided wine cellar", () => {
         expect(s.act(l.key).ok).toBe(true);
       }
     }
+  });
+});
+
+// Regression (2026-12-03, VERIFY-client defect 2): the guided cellar's only guidance was "Next: play Jab #1 -> Sewer
+// Rat 1", the protocol's name with card uids; nothing pulsed, beat 1 had no words and no check became a caption.
+describe("the guided panel", () => {
+  it("says each next move in words, marks the card and its target, and captions the checks after each action", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(guidedSession(noir, wineCellarExample));
+    clock.advance(400);
+    let markup = render(store);
+    expect(markup).toContain("Play Jab on Sewer Rat 1.");
+    expect(markup).toContain("The lit step is the only one that takes symbols now");
+    expect(markup).not.toMatch(/#\d/);
+    const jab = enc(store).hand.find((h) => h.name === "Jab")!.uid;
+    expect(tagsWith(markup, { "data-hand-uid": String(jab), "data-guide": "play" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-enemy-uid": "1", "data-guide": "target" })).toHaveLength(1);
+    expect(markup).toContain('data-teach-leader="true"');
+
+    const keys = scriptKeys(wineCellarExample);
+    store.press(keys[0]!);
+    store.timeline.finish();
+    clock.advance(400);
+    markup = render(store);
+    // The checks after Jab, in the wiki's words, with the example's labels read as the screen names them.
+    expect(markup).toContain("You have 2 energy.");
+    expect(markup).toContain("On the board, left to right: Sewer Rat 2, Sewer Rat 3.");
+    expect(markup).toContain("Play Rough Up on Sewer Rat 2.");
+
+    store.press(keys[1]!);
+    store.timeline.finish();
+    clock.advance(400);
+    // Beat 4: the two cards to spend pulse on their bands; staged, END TURN pulses.
+    const a = store.getSnapshot().obs!.legal.find((l) => l.key === keys[2])!.action;
+    if (a.t !== "endTurn") throw new Error("the script's third action ends the turn");
+    markup = render(store);
+    expect(markup).toContain("Spend Snoop and Shot of Rye, then end the turn.");
+    for (const u of a.spend) expect(tagsWith(markup, { "data-hand-uid": String(u), "data-guide": "spend" })).toHaveLength(1);
+    store.setStaging(a.spend);
+    markup = render(store);
+    expect(markup).toContain("Now end the turn.");
+    expect(tagsWith(markup, { "data-region": "end-turn", "data-guide": "end" })).toHaveLength(1);
+  });
+
+  it("says once the player is off the script", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(guidedSession(noir, wineCellarExample));
+    clock.advance(400);
+    const stray = store.getSnapshot().obs!.legal.find((l) => l.key !== scriptKeys(wineCellarExample)[0] && l.action.t === "play")!;
+    store.press(stray.key);
+    store.timeline.finish();
+    clock.advance(400);
+    const markup = render(store);
+    expect(markup).toContain("You are off the notes now. The rats keep coming.");
+    expect(tagsWith(markup, { "data-guide": "play" })).toHaveLength(0);
   });
 });

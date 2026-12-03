@@ -43,7 +43,8 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         await page.locator(`[data-spend="${uid}"]`).first().click();
       }
       if (action.optionalFirst) await page.locator("[data-control=optional-first]").click();
-      if (await visible(page, "[data-control=end-turn-arm]")) await page.locator("[data-control=end-turn-arm]").click();
+      // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
+      if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
       await pressKey(page, key);
       return;
     }

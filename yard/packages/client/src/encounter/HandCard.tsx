@@ -18,6 +18,7 @@ import { Symbols } from "../shared/ui/Glyph.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
+import { guideMarks } from "./guide.ts";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -49,6 +50,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const choosing = pending !== null && pending.choice !== "scryPlace";
   const selected = snap.selected === uid;
   const dragging = drag.get()?.uid === uid;
+  const marks = guideMarks(snap);
 
   if (slot.staged) {
     return (
@@ -85,6 +87,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
       data-hand-uid={uid}
       data-staged="false"
       data-selected={selected ? "true" : undefined}
+      data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
       style={at(r, { zIndex: selected || dragging ? "var(--z-preview)" : 2 + index })}
     >
       <span className="enc-slot-no" aria-hidden="true">
@@ -104,7 +107,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           )}
           {control.kind === "aim" && (
             <span style={{ flex: 1, display: "flex" }}>
-              <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid) }}>
+              <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid), ...(marks?.card === uid && snap.aiming !== uid ? { guide: "aim" } : {}) }}>
                 {snap.aiming === uid ? "PICK A TARGET" : "AIM ▲"}
               </UiButton>
             </span>

@@ -10,6 +10,7 @@ import type { CardUid } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { caretOf } from "./caret.ts";
+import { pressEndTurn } from "./endturn.ts";
 import { playControl } from "./targeting.ts";
 
 /** Handles a key on the encounter screen; true when it was used. */
@@ -96,13 +97,9 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
     return true;
   }
   if (k === "e" || k === "E") {
-    const key = store.endTurnKey();
-    if (key !== null && enc.pending === null) {
-      const p = store.currentSession()?.previewSpend(snap.staging.spend, snap.staging.optionalFirst) ?? null;
-      // A spend that kills needs the END TURN button's two presses (SPEC §6.8), never one key.
-      if (p?.kills === true) store.setStatus("This end of turn kills you. Press END TURN twice to do it.");
-      else store.press(key);
-    }
+    // The button's own path: a killing end of turn arms on the first E and goes on the second; the first
+    // encounter's empty end of turn asks first, and a second E is END ANYWAY (SPEC §6.8).
+    if (enc.pending === null) pressEndTurn(store, snap);
     return true;
   }
   return false;

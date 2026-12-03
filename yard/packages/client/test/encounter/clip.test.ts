@@ -98,7 +98,8 @@ describe("the first encounter's empty end of turn", () => {
     const empty = legalOf(store.getSnapshot().obs!, "endTurn").find((l) => l.action.spend.length === 0)!.key;
     let markup = render(store);
     expect(markup).toContain('data-control="end-turn-arm"');
-    expect(tagsWith(markup, { "data-action-key": empty })).toHaveLength(0);
+    // The arm button carries the key it will send (SPEC §14.1), and asks before sending it.
+    expect(tagsWith(markup, { "data-action-key": empty, "data-arms": "ask" })).toHaveLength(1);
     store.stage(uidOf(store, "Shot of Rye"));
     markup = render(store);
     expect(markup).not.toContain('data-control="end-turn-arm"');

@@ -6,11 +6,12 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
-import { MarginNoteSlot } from "../shared/ui/MarginNoteSlot.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
+import type { NoteFacts } from "../run/teach/notes.ts";
+import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { dragOf } from "./drag.ts";
@@ -66,9 +67,22 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
+  // What the margin notes read (SPEC §11.2): the staged spend's preview, its kinds, and the selected card's Drink.
+  const kinds = new Set<string>();
+  for (const u of snap.staging.spend) for (const sym of m.faceOf(u)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
+  for (const b of m.enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
+  const facts: NoteFacts | null = settled
+    ? {
+        obs: m.obs,
+        firstRun: snap.profile.runsPlayed === 0,
+        spend: spend === null ? null : { lost: spend.lost, floorWilds: spend.floorWilds },
+        stagedKinds: kinds.size,
+        drinkPastFree: after !== null && after.drunk > m.pv.drunk && after.drunk > store.game.content.tuning.drunkFree,
+      }
+    : null;
   return (
-    <div data-region="encounter" style={{ position: "absolute", inset: 0 }}>
-      <style>{ENCOUNTER_CSS}</style>
+    <div data-region="encounter" className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
+      <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
       <RunBar hideHp style={at(m.layout.runBar)} />
       <CaseBand m={m} preview={spend} />
       <StageCanvas key={snap.session} rect={m.layout.stage} scale={props.frame.scale} scene={scene} />
@@ -86,11 +100,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <FxLayer act={m.act} />
       <DragLayer m={m} spendable={spendable} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
-      {snap.mode === "guided" && (
-        <div style={{ position: "absolute", left: m.layout.inPlay.x, top: m.layout.inPlay.y + m.layout.inPlay.h, zIndex: "var(--z-preview)" }}>
-          <MarginNoteSlot id="guided">{snap.suggested !== null ? `Next: ${store.nameOf(snap.suggested)}` : snap.status}</MarginNoteSlot>
-        </div>
-      )}
+      <EncounterTeach m={m} facts={facts} />
     </div>
   );
 }
