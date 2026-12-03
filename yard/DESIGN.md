@@ -17,11 +17,14 @@ yard/
   packages/mechanics     @yard/mechanics     the case track (case/) and drinking (drink/), plugged into core's slots.
   packages/content-noir  @yard/content-noir  the noir game as data, the executable examples, and `noir: Game`.
   packages/protocol      @yard/protocol      observation as text, action names, command parsing; bin/play.ts is the text game.
-  packages/sim           @yard/sim           the random and greedy bots with Tier 0 checks on every step; bin/random-runs.ts and bin/bench.ts.
+  packages/sim           @yard/sim           the bots (random, greedy, turn search T2, encounter search C3), the measured-run harness, the worker pool, the fire census.
+  packages/wiki          @yard/wiki          the wiki generator, its checks and its own worked examples.
 ```
 
 Dependencies point one way: `core` <- `mechanics` <- `content-noir`; `protocol`
-and `sim` depend on `core`, and use `content-noir` only in `bin/` and tests.
+and `sim` depend on `core`, and use `content-noir` only in `bin/` and tests
+(sim's worker loads the game by module name at run time, `src/task.ts`).
+`wiki` depends on `core`, `sim` (its fight simulator) and `content-noir`.
 
 **One mechanics package, two folders.** The bible lists `mechanics/case` and
 `mechanics/drink` as packages. Drink is rules 80 to 84 and 143, about a
@@ -50,7 +53,8 @@ fail the typecheck there.
 
 Commands, from `yard/`: `pnpm install`, `pnpm typecheck`, `pnpm test`,
 `pnpm lint` (the determinism lint alone), `pnpm play`, `pnpm sim`,
-`pnpm bench`. README.md says what each does.
+`pnpm bench`, `pnpm sim:runs`, `pnpm sim:ab`, `pnpm sim:coverage`,
+`pnpm wiki:build`, `pnpm wiki:check`. README.md says what each does.
 
 ## 2. Data shapes
 
@@ -257,6 +261,10 @@ Every change visible in `View` therefore needs an event. With
 
 - `encounterStarted` carries the case track as it starts (`steps`, `meter`,
   rule 141's starting progress included), so a client can draw it.
+- `triggered` names the relic, Habit or enemy whose trigger fires (rule
+  79), emitted as the hook is checked, before its effect runs. It changes
+  nothing in `View`; a client flashes the source, and sim's fire census
+  counts it.
 - Every zone change is one `cardMoved`. A new card (a reward, a Junk card, a
   temporary card) is a `cardGained`, which adds it to the deck only, and, in
   an encounter, a `cardMoved` from `deck` into its pile. Playing a card goes
@@ -304,8 +312,11 @@ numbers it teaches. `expect` checks the state after the previous action.
 turn, read from the view fold, because the bible's replay states Block and
 Drunk at that moment and `endTurn` runs on into the next turn. Checks cover
 the case, HP, Block, Drunk, energy, gold, the hand, Paired cards, enemies,
-statuses, the turn and the result; `intent` (the shown text) and `incoming`
-read `observe`, so they go in `expect` only. The wine cellar example is
+statuses, the turn, the result, an enemy's HP and Block, a pile's cards in
+order (draw, window, discard, exhausted) and the rival's meter; `intent`,
+`incoming`, `canPlay`, `spendLimit` and `optional` read `observe`, so they go
+in `expect` only (`OBSERVED_CHECKS`). There is no run-level example format
+yet, so rules 99 to 150 have no executable examples. The wine cellar example is
 `content-noir/src/examples/wine-cellar.ts`; it checks every draw, cost, hit,
 status and intent section 7.2 states.
 
@@ -321,6 +332,13 @@ Scene's still shows). An
 offered card (reward, Fence) is a `CardFaceView`, which has no uid until the
 card is taken. `protocol/src/narrate.ts` turns a step's events into short
 lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
+
+`engine/public-sample.ts` owns what a player cannot see: the run seed and
+forced rolls, the unseen pile's order, and, under hideIntents, the shown
+intents. `publicSample(game, state, seed)` redraws all of it, and a bot plans
+only on such samples (sim's `PublicModel`), so a hidden field added to state
+is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
+"never twice in a row".
 
 ## 3. Determinism
 
@@ -576,6 +594,30 @@ Tier 0 check).
   check skips an end of turn that changed a status beyond rule 21's drop (a
   turnEnd trigger or a Spent: text) and a screen with hidden intents.
 
+### 5.3 Readings taken at the part 4 integration (2026-12-03)
+
+- **Rule 137.** "Elites and bosses" are the enemies, not the case tier:
+  `enemyMaxHp` reads the enemy's role, so a Goon in Big Sal's office keeps 14
+  HP on Hard.
+- **Rule 47 and Bleeding.** An enemy that Bleeding defeats as it comes to act
+  leaves the forecast, so a later intent that counts enemies (Foreclose's
+  Debtors) does not count it.
+- **Lint 8.** Measured as the mean over 120 seeds of the first 3 turns' shown
+  Incoming, the player spending nothing. A flag version of a case (fire_unanswered,
+  cufflink) must stay under the top; a flag the player earned may take it below
+  the bottom. The wine cellar is lint 8's one exception, as it is lint 2's.
+  Two samples were staged to fit: the Anchor's friends arrive at closing time
+  (enemy turn 3), and a second Goon comes into Big Sal's office on enemy turn 1.
+- **Chains.** Part 1's "at most 2 chain starters" counts the cases that start a
+  chain, since a pool case may have two lead texts.
+- **Open for the owner.** No rule ends a fight that a deck can neither close nor
+  lose: two Night Shifts make the spend limit 0 in a symbol-only case, or a deck
+  with no damage meets a Defeat step behind stacking Block (Talk Him Down's
+  Shaken, Iron Jaw's Grit). Heat adds 1 Grit a turn, which linear Block matches,
+  and swarm arrivals start at 0. Free draw cards in a thin deck (Pick the Lock,
+  Night Owl, a Paired Inside Man) can also loop without end, which with
+  Combination is unbounded damage.
+
 ## 6. Units
 
 This section is the record of how the work was split; the units are merged.
@@ -714,3 +756,15 @@ action in every live state, the event fold, HP bounds, events off).
 (any case, random decks, relics and flags) and 400 whole runs (random and
 greedy policies), and prints each mechanic's counter. The integration notes
 are in `notes/integrate.notes.md`.
+
+**Part 4 integration (2026-12-03).** Ten parallel authors wrote part 4's
+cards and relics, Act 1, the bots and the wiki; `notes/integrate-4a.notes.md`
+records how they were joined. Part 1's samples now live in the part 4 file of
+their group, so every item is defined once. `content-noir/test/content-plan.test.ts`
+reads part 4's tables from the bible and checks every card's and relic's data
+and text against the engine, and counts the content plan.
+`content-noir/test/lints.test.ts` runs lint 8 over every case and its flag
+versions, and lints 3 and 11; lint 1 runs in the Act 1 author tests, lints 2,
+4, 6 and 9 in `content.test.ts`, and lint 10 is the wiki's ratchet (64 of 158
+rules). `pnpm sim:coverage` is the fire gate: every card, relic, enemy action,
+lead, case and flag must fire under the bots with Tier 0 checks on.
