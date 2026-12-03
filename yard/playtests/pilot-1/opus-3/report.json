@@ -1,0 +1,152 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Beat the Ragman (Sorkin's Vault) on day 12 of Act 1 at 70/70 HP with a 22-card deck, and the game then said \"The run is won.\" My HP never went below 58 all act. The manual says a run is won only after the Act 3 boss, so the run ended earlier than I expected."
+  },
+  "observations": [
+    {
+      "kind": "suspected bug",
+      "line": 220,
+      "expected": "After the Act 1 boss rewards, Act 2 to begin: rule 102 says the run is won after the Act 3 boss, and rule 101 describes Act 1 and Act 2 boss rewards",
+      "happened": "The screen said \"The run is won.\" right after I took the Act 1 rare card, so the boss relic I had just chosen (Late Hours) and that card were never used"
+    },
+    {
+      "kind": "missing information",
+      "line": 173,
+      "expected": "The step \"Not a bull: 2 of lips\" to show what happens when it fills, the way the optional step shows its reward",
+      "happened": "Filling it made \"Jungle Buzzard 1 flees.\" with no warning anywhere on the case track"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 173,
+      "expected": "The Scene's shown intent \"1 Jungle Buzzard arrives\" to happen in that enemy turn (rule 48: intents are fixed when shown), or a log line saying the intent was swapped",
+      "happened": "No Buzzard arrived, no line explained it, and the next screen showed the Scene \"does nothing\""
+    },
+    {
+      "kind": "missing information",
+      "line": 49,
+      "expected": "The lead or the case to show that closing it sets a flag, since rule 104 says flags are set \"as each one says\"",
+      "happened": "\"Flag set: letter_found\" appeared only when the case closed. The lead showed only \"15 gold and a card\". Same for sorkin_tickets at line 65"
+    },
+    {
+      "kind": "wording",
+      "line": 86,
+      "expected": "The Floor's wild to be reported as a Floor wild that was lost",
+      "happened": "The log said \"The Floor: 1 wild.\" and then \"1 spent symbol lost: no step could take it\", calling the Floor wild a spent symbol. The screen's warning \"symbols spent now are lost\" did not say that the Floor wild is lost too"
+    },
+    {
+      "kind": "confusion",
+      "line": 176,
+      "expected": "With the cufflink flag, no Debtor at the start of the Ragman fight, because the manual says Hesitate replaces \"Open the Ledger: 1 Debtor arrives\"",
+      "happened": "The Ragman opened with Hesitate, but a Debtor (\"a yard man\") was already on the board on turn 1. I could not tell whether the cufflink had saved me a Debtor at all"
+    },
+    {
+      "kind": "wording",
+      "line": 37,
+      "expected": "The manual to introduce the name used in the Ragman entry (\"If Augie pocketed the cufflink in the Ashworth study\")",
+      "happened": "No other part of the manual mentions \"Augie\". I guessed it was my detective and chose the Ashworth Study route because of that guess"
+    },
+    {
+      "kind": "missing information",
+      "line": 169,
+      "expected": "The day 11 screen to say why A Truck Off Pier Nine (open until day 11) could not be followed",
+      "happened": "The lead was listed, but the only action was \"follow The Jungle Under the Viaduct\" and the screen gave no reason. I knew the reason only from rule 120"
+    },
+    {
+      "kind": "wording",
+      "line": 22,
+      "expected": "Jab's card line to read \"Deal 6 damage\" as printed, with a note if a status changes it",
+      "happened": "While I was Shaken, the hand showed \"Jab #2 (1) [boot]: Deal 4 damage.\" without saying the number had been changed, so it read like the printed text"
+    },
+    {
+      "kind": "wording",
+      "line": 7,
+      "expected": "A log line naming the Ragpicker's Rags action, like the lines for its Hook",
+      "happened": "Only \"Bruise joins your deck (leaves at the end of the encounter).\" was printed, with no line saying which enemy acted"
+    },
+    {
+      "kind": "wording",
+      "line": 24,
+      "expected": "The text for Big Sal's elite lead (\"Cold: sours\") and rule 118 to say whether a soured elite still pays its relic",
+      "happened": "Rule 118 says only that a soured lead \"pays gold but no card\", so I could not tell whether letting the elite sour would lose the relic"
+    },
+    {
+      "kind": "exploit",
+      "line": 186,
+      "expected": "The Ragman to keep up pressure for the whole fight",
+      "happened": "I filled \"Read the debts\" on turn 3 and killed the one Debtor. After that, Count It Twice replaced Call in a Debt and Foreclose did nothing, so the Ragman attacked only once every 3 turns. I lost 1 HP in the whole boss fight"
+    },
+    {
+      "kind": "exploit",
+      "line": 97,
+      "expected": "A last step of \"3 of lens or book\" to need a lens or book card",
+      "happened": "With no lens or book card in hand, I spent two lips cards. Nothing went onto a step, so the Floor gave a wild and that wild closed the elite case. Any two cards close a step that needs one more symbol (again at line 184)"
+    }
+  ],
+  "hardest": [
+    {
+      "line": 186,
+      "decision": "Fill Read the debts on turn 3 or hold it to keep the Ragman on Call in a Debt",
+      "why": "Filling it gives the Ragman 12 Block and 1 Grit every third turn. Holding it means a Debtor every third turn plus a Foreclose that grows with the Debtors. My spends were wasted on the Defeat step either way, so the only question was which pattern hurt me less"
+    },
+    {
+      "line": 179,
+      "decision": "Spend Throw Him Out for its wild to fill the vault door and 2 of The tickets, or play it on the Ragman for 18 damage",
+      "why": "I had just applied Exposed, so it would have been my biggest hit of the fight, but a wild plus Gumshoe advanced the case by three symbols at once"
+    },
+    {
+      "line": 64,
+      "decision": "Spend Cold Feet as the last book for Twenty-eight years of tickets, or play it to take 2 boxes off the rival meter",
+      "why": "The Scene advanced the meter every turn and could not be killed. Spending Cold Feet left me one turn to find 2 lens or book symbols before ragman_warned would be set"
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Bathtub Gin", "took": false, "line": 9, "why": "One-shot energy; I wanted something every turn" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 9, "why": "Duck already covered Block" },
+    { "kind": "card", "name": "Applejack", "took": true, "line": 9, "why": "Free 4 Block, net +1 energy and a key symbol" },
+    { "kind": "card", "name": "Low Blow", "took": false, "line": 23, "why": "Needs Grit, which I had none of" },
+    { "kind": "card", "name": "Brass Tacks", "took": true, "line": 23, "why": "8 damage for 1 plus a lips symbol; my deck lacked damage" },
+    { "kind": "card", "name": "Applejack", "took": false, "line": 23, "why": "Already had one, and more Drink risked my spend limit" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 36, "why": "Small Block, and I rarely kept a big window" },
+    { "kind": "card", "name": "Applejack", "took": false, "line": 36, "why": "Wanted book symbols more" },
+    { "kind": "card", "name": "Cold Feet", "took": true, "line": 36, "why": "Book symbol (I had one), Shaken on all, and rival meter control" },
+    { "kind": "card", "name": "Bathtub Gin", "took": false, "line": 50, "why": "Energy was not my bottleneck" },
+    { "kind": "card", "name": "Coffee Royale", "took": false, "line": 50, "why": "Another Drink; I wanted symbols" },
+    { "kind": "card", "name": "Deduce", "took": true, "line": 50, "why": "Fill 1 adds a third symbol on a turn" },
+    { "kind": "card", "name": "Dutch Courage", "took": false, "line": 66, "why": "My Drunk was rarely above 1" },
+    { "kind": "card", "name": "Filing System", "took": true, "line": 66, "why": "Key and book symbols plus 2 Block per spent card" },
+    { "kind": "card", "name": "Shoe Leather", "took": false, "line": 66, "why": "Weak damage for a card slot" },
+    { "kind": "card", "name": "Spit on Your Hands", "took": false, "line": 98, "why": "Grit only when spent; not my plan" },
+    { "kind": "card", "name": "Night Owl", "took": true, "line": 98, "why": "Free draw, a wild to spend, and energy next turn" },
+    { "kind": "card", "name": "Make the Connection", "took": false, "line": 98, "why": "Draw that depends on filled steps; Night Owl was better" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 113, "why": "Block alone" },
+    { "kind": "card", "name": "Jimmy", "took": false, "line": 113, "why": "Cross-Reference gave more symbols" },
+    { "kind": "card", "name": "Cross-Reference", "took": true, "line": 113, "why": "Three symbols on one card and draw 2" },
+    { "kind": "card", "name": "Canvass", "took": false, "line": 156, "why": "I already had enough scry" },
+    { "kind": "card", "name": "Crowd Control", "took": false, "line": 156, "why": "Block that depends on how many enemies are up" },
+    { "kind": "card", "name": "Flurry", "took": true, "line": 156, "why": "9 damage for 1 and boot plus key, for the Ragman" },
+    { "kind": "card", "name": "Eyes Open", "took": false, "line": 164, "why": "Scry without damage or Block" },
+    { "kind": "card", "name": "Rainy Day Fund", "took": false, "line": 164, "why": "I usually spent all my energy" },
+    { "kind": "card", "name": "Bluff", "took": true, "line": 164, "why": "Cancels a big boss hit; lips x2 to spend" },
+    { "kind": "card", "name": "Sucker Punch", "took": true, "line": 166, "why": "Exposed plus two hits for 50 gold, for boss damage" },
+    { "kind": "relic", "name": "Umbrella", "took": true, "line": 167, "why": "8 Block at every encounter start" },
+    { "kind": "card", "name": "Bluff", "took": false, "line": 168, "why": "Already had one; deck size" },
+    { "kind": "card", "name": "Cold Feet", "took": false, "line": 168, "why": "Already had one" },
+    { "kind": "card", "name": "Jimmy", "took": false, "line": 168, "why": "Not enough Paired cards to scale it" },
+    { "kind": "card", "name": "Under the Table", "took": false, "line": 168, "why": "Lowers my spend limit" },
+    { "kind": "card", "name": "Off the Books", "took": false, "line": 168, "why": "Only for optional steps" },
+    { "kind": "relic", "name": "Rap Sheet", "took": false, "line": 168, "why": "I could not afford it, and my deck has no Bleeding" },
+    { "kind": "relic", "name": "Pawn Ticket", "took": false, "line": 168, "why": "Gold over the long run; I preferred Umbrella for survival" },
+    { "kind": "card", "name": "Loose Thread", "took": false, "line": 175, "why": "Wanted damage for the boss next day" },
+    { "kind": "card", "name": "Throw Him Out", "took": true, "line": 175, "why": "12 damage, and a boot plus a wild symbol" },
+    { "kind": "card", "name": "Mutual Friend", "took": false, "line": 175, "why": "Small statuses without damage" },
+    { "kind": "relic", "name": "Matchbook", "took": true, "line": 97, "why": "Big Sal elite reward, given without a choice" },
+    { "kind": "relic", "name": "Bootlegger's Truck", "took": true, "line": 155, "why": "Peacoat elite reward, given without a choice" },
+    { "kind": "relic", "name": "Desk Drawer", "took": false, "line": 219, "why": "Drawing 1 fewer card per turn" },
+    { "kind": "relic", "name": "Late Hours", "took": true, "line": 219, "why": "+1 energy; I used only 1 of 4 off-duty actions in Act 1" },
+    { "kind": "relic", "name": "Desk Sergeant's Ledger", "took": false, "line": 219, "why": "With 4 cards drawn and 3 spent, I would play only 1 card a turn" },
+    { "kind": "card", "name": "Back Alley Rules", "took": false, "line": 220, "why": "Bosses are single targets" },
+    { "kind": "card", "name": "Eureka", "took": false, "line": 220, "why": "I rarely got a Hunch" },
+    { "kind": "card", "name": "Con Artist", "took": true, "line": 220, "why": "Extra damage from my four status cards against bosses" }
+  ]
+}

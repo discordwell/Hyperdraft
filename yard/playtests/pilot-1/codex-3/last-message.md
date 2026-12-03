@@ -1,0 +1,3 @@
+Won the newcomer playtest on Act 1, day 12, closing all eight cases and finishing with 69/70 HP. The session ended after the Ragman rewards, though the manual describes later acts.
+
+[report.json](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-3/report.json) passed `./session check` with 13 observations, 3 hardest decisions, and 37 picks. [Playtest notes](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-3/notes.md) record the decisions as they happened.

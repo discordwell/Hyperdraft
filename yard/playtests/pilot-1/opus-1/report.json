@@ -1,0 +1,125 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Closed every case of Act 1 and beat the Ragman on day 12 with 69/70 HP and 20 cards. The screen said \"The run is won.\" right after the Act 1 boss rewards, although the manual says a run is won only after the Act 3 boss."
+  },
+  "observations": [
+    {
+      "kind": "suspected bug",
+      "line": 162,
+      "expected": "Per rules 101 and 102, after the Act 1 boss I would take the boss relic and a rare card and then go on to Act 2; the run is won only when the Act 3 boss case closes",
+      "happened": "Right after I took Master Plan, the screen said \"The run is won.\" at Act 1 day 12. The boss relic I had just picked (Late Hours, \"1 fewer off-duty action in each act\") and the rare card could never matter"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 86,
+      "expected": "Jimmy's hand text \"Gain 8 Block\" to be the Block I would get when I played it",
+      "happened": "I gained 6 Block. The hand text counts Jimmy itself as a Paired card in hand, but a played card leaves the hand first (rule 16), so the effect does not count it. At line 79 it showed 12 and at line 104 it showed 14 the same way"
+    },
+    {
+      "kind": "missing information",
+      "line": 22,
+      "expected": "The Brakeman's Tab and Chalk on the Water Tower to be two different cases, since they had different titles, texts and last days",
+      "happened": "Following The Brakeman's Tab started a case named \"Chalk on the Water Tower\", and at line 35 the other lead vanished with \"its case is already closed\". The same thing happened at lines 103 and 110 with The Cook Won't Go Down and Down in the Wine Cellar. Nothing on the lead board showed that two leads shared one case, so I could not count how many cases were really left"
+    },
+    {
+      "kind": "missing information",
+      "line": 130,
+      "expected": "Filling Read the debts to swap Call in a Debt for Count It Twice, as the manual's Ragman entry says. Neither the case track nor the manual showed any other effect",
+      "happened": "When Read the debts filled, the log printed \"Leon Hatch 3 flees\". With no Debtors left, Foreclose did nothing for the rest of the fight. That one on-fill effect decided the boss fight, and I had no way to know about it while I was weighing whether to fill the step"
+    },
+    {
+      "kind": "confusion",
+      "line": 113,
+      "expected": "The Scene's shown intent \"1 Jungle Buzzard arrives\" to bring a Buzzard in the enemy turn",
+      "happened": "No Buzzard arrived, and the log printed no Scene line at all. Turn 2 opened with no enemies and \"Scene: does nothing\". Filling the step \"Not a bull\" may have swapped the Scene's action (rule 139), but neither the screen nor the log said that the intent had changed"
+    },
+    {
+      "kind": "missing information",
+      "line": 116,
+      "expected": "A lead that goes cold with a consequence to name the later case it changes, as rule 118 describes (\"sets a flag that changes a named later case\")",
+      "happened": "Her Employer's Letter only said \"Cold: The butler burns the Alderman's papers\". It named no later case and did not say which of its two routes (Anchor or Ashworth Study) mattered, for example for the Ragman's cufflink condition. Smoke Over Tar Street did name its target (\"The act's midpoint case gains a Goon\")"
+    },
+    {
+      "kind": "missing information",
+      "line": 33,
+      "expected": "The optional step's reward \"sets mark_copied\" to say what the flag changes, so I could judge whether it was worth an extra enemy turn",
+      "happened": "I filled it, and later tuesday_taught (line 113) and sorkin_tickets (line 40) as well, and never saw any of the three flags change anything. The flag names were all I had to decide on"
+    },
+    {
+      "kind": "confusion",
+      "line": 15,
+      "expected": "My hand cards to stay playable, or to show why they could not be played",
+      "happened": "During the scry placement every hand card was tagged \"[cannot play]\". It only means that the scry must be placed first, but at first it read as though the cards had become unplayable for the turn"
+    },
+    {
+      "kind": "exploit",
+      "line": 39,
+      "expected": "Hunch to need some deck building, since it needs 4 different symbols across the spent cards",
+      "happened": "Cross-Reference (lens, key, book; a 1-energy common) plus any lips card makes a Hunch on its own: 5 symbols from 2 spent cards. I did this at lines 39, 47, 72, 108 and 128, and it filled 2 or 3 steps each time. Every non-elite case closed in 2 or 3 turns with 0 HP lost"
+    }
+  ],
+  "hardest": [
+    {
+      "line": 55,
+      "decision": "In Big Sal's turn 3 Snoop scry, keep Gumshoe in the window or discard it so that next turn's draw would hold more big attacks",
+      "why": "Big Sal (17 HP) was about to gain 10 Block, I had no attacks in hand, and I had to guess which draw would give 27 damage through Block next turn while two Goons hit for 7 each"
+    },
+    {
+      "line": 116,
+      "decision": "Rest to 65 HP before the boss, or follow The Ashworth Study for a chance at the cufflink flag that makes the Ragman Hesitate on his opener",
+      "why": "The lead did not say whether that route gives the cufflink, and at 44 HP going into a 110 HP boss the 21 HP from resting felt necessary"
+    },
+    {
+      "line": 130,
+      "decision": "Play Sacramental Wine (its Fill would fill Read the debts and swap Call in a Debt for Count It Twice) or hold back so that more Debtors would come instead of Block and Grit",
+      "why": "Both choices looked about even on paper (a new 8 HP Debtor against 12 Block and 1 Grit every 3 turns), and the Drink 2 would cut my spend limit to 1"
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Cheap Shot", "took": true, "line": 8, "why": "Cheap damage plus Bleeding, and the wild symbol makes it a flexible spend" },
+    { "kind": "card", "name": "Throw Him Out", "took": false, "line": 8, "why": "2 energy; I wanted a cheaper card first" },
+    { "kind": "card", "name": "Night Owl", "took": false, "line": 8, "why": "A free draw, but I wanted damage" },
+    { "kind": "card", "name": "Throw Him Out", "took": true, "line": 21, "why": "12 damage for the elites and the boss; its boot and wild spend well, and the Fill on a kill helps" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 21, "why": "Small Block that depends on my window" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 21, "why": "My deck needed damage more than Block" },
+    { "kind": "card", "name": "Cross-Reference", "took": true, "line": 35, "why": "Three symbols including book, which my deck lacked, and easy Hunches" },
+    { "kind": "card", "name": "Combination", "took": false, "line": 35, "why": "Needs many cards played in one turn" },
+    { "kind": "card", "name": "Deduce", "took": false, "line": 35, "why": "Only one Fill per fight" },
+    { "kind": "card", "name": "Process of Elimination", "took": true, "line": 41, "why": "Lens and book to spend, draw 2, and it can Exhaust dead cards" },
+    { "kind": "card", "name": "Canvass", "took": false, "line": 41, "why": "Scry only, with no draw or damage" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 41, "why": "Needs 4 Shaken on one target to Fill" },
+    { "kind": "relic", "name": "Pocket Loupe", "took": true, "line": 62, "why": "Given automatically for closing the Big Sal elite case" },
+    { "kind": "card", "name": "Jimmy", "took": true, "line": 63, "why": "Wild symbol plus Block that grows with Paired cards; I had just lost 25 HP to Big Sal" },
+    { "kind": "card", "name": "Paper Trail", "took": false, "line": 63, "why": "2 energy, and its damage depends on the window" },
+    { "kind": "card", "name": "Spit on Your Hands", "took": false, "line": 63, "why": "Its Grit comes only when spent; I preferred defense" },
+    { "kind": "card", "name": "Haymaker", "took": true, "line": 74, "why": "15 damage for the Peacoat and the 110 HP boss" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 74, "why": "Small Block" },
+    { "kind": "card", "name": "Lateral Thinking", "took": false, "line": 74, "why": "I already had enough draw and book" },
+    { "kind": "card", "name": "Haymaker", "took": true, "line": 76, "why": "Half price at 25 gold at the Fence; a second big hit for the boss" },
+    { "kind": "card", "name": "Sleeve Card", "took": false, "line": 78, "why": "Saving gold; I had enough Block for normal cases" },
+    { "kind": "card", "name": "Make the Connection", "took": false, "line": 78, "why": "Draw only; I was saving gold" },
+    { "kind": "card", "name": "Low Blow", "took": false, "line": 78, "why": "I had no Grit source" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 78, "why": "Needs a lot of Shaken" },
+    { "kind": "card", "name": "Spit on Your Hands", "took": false, "line": 78, "why": "Saving gold after the removal" },
+    { "kind": "relic", "name": "Loaded Dice", "took": false, "line": 78, "why": "The Floor rarely came up for me" },
+    { "kind": "relic", "name": "Bootlegger's Truck", "took": false, "line": 78, "why": "300 gold, more than I had" },
+    { "kind": "relic", "name": "Press Card", "took": false, "line": 78, "why": "250 gold, more than I had" },
+    { "kind": "relic", "name": "Matchbook", "took": true, "line": 101, "why": "Given automatically for closing the Peacoat elite case" },
+    { "kind": "card", "name": "Needle Beer", "took": true, "line": 102, "why": "Free damage plus energy" },
+    { "kind": "card", "name": "Mind Palace", "took": false, "line": 102, "why": "A 2-energy Habit costs a whole turn; Cross-Reference already gave me Hunches" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 102, "why": "Small Block" },
+    { "kind": "card", "name": "Sacramental Wine", "took": true, "line": 110, "why": "A free Fill 1 plus energy" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 110, "why": "Plain Block" },
+    { "kind": "card", "name": "Every Angle", "took": false, "line": 110, "why": "I rarely stacked several statuses on one target" },
+    { "kind": "card", "name": "Inside Man", "took": true, "line": 115, "why": "Lens and key to spend, Block, and energy when Paired, which happened often" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 115, "why": "Inside Man gave Block plus energy" },
+    { "kind": "card", "name": "Low Blow", "took": false, "line": 115, "why": "I had no Grit" },
+    { "kind": "relic", "name": "Late Hours", "took": true, "line": 161, "why": "+1 energy each turn; I had used only 2 of 4 off-duty actions" },
+    { "kind": "relic", "name": "Retainer", "took": false, "line": 161, "why": "Card rewards of 2 instead of 3 cost more than one off-duty action" },
+    { "kind": "relic", "name": "Desk Sergeant's Ledger", "took": false, "line": 161, "why": "Drawing one card fewer hurts my draw engine" },
+    { "kind": "card", "name": "Master Plan", "took": true, "line": 162, "why": "With Matchbook, every draw gives 2 Block, and Jimmy and Inside Man always trigger" },
+    { "kind": "card", "name": "The Fix Is In", "took": false, "line": 162, "why": "Master Plan pairs better with Matchbook" },
+    { "kind": "card", "name": "Con Artist", "took": false, "line": 162, "why": "I apply few statuses" }
+  ]
+}

@@ -1,0 +1,48 @@
+# Newcomer playtest
+
+- [6] Night Court closed on turn 2, 4 HP lost and all 4 recovered. Killing Nightbird before its Whistle prevented a Mack, and Rough Up followed by Gumshoe killed the Pickpocket so the last step filled automatically when it became current.
+- [7] Took Night Owl for a flexible wild with next-turn energy when spent and a free replacement draw when played. Passed Cheap Shot because I valued that flexibility above extra damage, and passed Throw Him Out because it costs two energy and needs a kill for its Fill.
+- [8] Studied immediately at full HP. A free Case File will pay off in every future fight, and an upgraded Duck can cover a larger attack in one play. The lead board gives symbol hints and rewards, but I could not compare the enemy lineups or Heat turns to assess the danger of the three cases.
+- [11] Followed Smoke Over Tar Street because it expired first and would add a Goon to the midpoint.
+- [12] During the first scry, Shot of Rye suddenly gained “[cannot play]” alongside the targeted cards. I expected a distinct prompt that I was in the middle of an action. The Scry block and actions clarified how to resume, but the hand tags made it look as if Rye itself had become unplayable.
+- [14] I wanted to use Gumshoe's Block against Fire without a target. The manual's targeting rule prohibits playing it with no enemies, so I can use it only for its symbols here.
+- [19] Smoke Over Tar Street closed on turn 3, 2 HP lost and recovered. One Gumshoe spend carried a key into step two, then Duck blocked the stronger second Fire.
+- [20] Took Marked Bill for two flexible symbols held until needed and its spent draw. Passed Sucker Punch and Flurry because I wanted a reliable spend card more than another attack.
+- [21] Followed The Brakeman's Tab for the lens hint, which several starters and the wilds can cover. It had one day left after today.
+- [21] I expected the optional notebook objective to tell me the benefit of diverting a book. The only reward shown was “sets *mark_copied*,” without saying what that changes.
+- [28] Hard choice: play Night Owl to draw the last card, Marked Bill, and spend Bill plus Jab to win now, or route its wild into the notebook and face another enemy turn. The flag's effect was unknown and Duck+ could cover the immediate Club, but not the next turn's two Bulls.
+- [29] Chalk on the Water Tower closed on turn 2 with 0 HP lost. Bill plus one Jab skipped the two Yard Bulls. I passed the optional step to finish before Club.
+- [30] Took Cross-Reference for three different spend symbols and backup draw. Passed Combination because its attack value depends on a longer play sequence, and Deduce because it can only Fill one before it Exhausts.
+- [31] Followed Big Sal's Back Office at full HP. The relic and 30 gold justified taking the red-pencil case while I could absorb damage, and would get me above the 150-gold price of common Fence relics.
+- [48] The warning about a Defeat step made spending look pointless at first. Spending Night Owl lost its wild as warned, but it still granted 4 energy on turn 4. The turn log showed the draw and no energy line, so I had to inspect the new energy number to confirm it.
+- [56] Big Sal closed turn 5, 18 HP lost (70 to 52, then healed to 57). Block protected a whole turn with both Goons, then I took 10 to burst Sal through his Block. Both Goons were still alive when the ledger closed. Received Pocket Loupe automatically.
+- [57] Took Jimmy for flexible Block in paired hands and a wild when spent. Passed Paper Trail because the window is often empty, and Spit on Your Hands since I wanted immediate defense more than Grit over several turns.
+- [58] Visited the Fence with 174 gold and 57 HP to look for a permanent advantage before the remaining leads.
+- [59] Bought Haymaker at half price for a 15-damage hit to help against mandatory kills.
+- [60] Bought Sleeve Card for Pocket Block that also adds a second book source besides Case File and Cross-Reference.
+- [61] Removed Jab #1 to make room for Haymaker and keep the draws tighter.
+- [62] Left the Fence. Passed Make the Connection because I already had draw and it ramps late. Passed Low Blow because I had no Grit source. Passed Twist the Knife because I rarely stack four Shaken. Passed Spit on Your Hands to prioritize Pocket defense and deck thinning. Passed Loaded Dice because the wilds already help avoid a dead spend. Passed Bootlegger's Truck and Press Card because they were unaffordable, and the Truck also wants more Drink than my deck has.
+- [63] Followed The Gray Homburg before it expired, with three book cards and flexible wilds.
+- [67] The Gray Homburg closed turn 2, 1 HP lost, then healed to 61. Saving the book on each of Cross-Reference and Case File+ filled both last steps in one spend.
+- [68] Took Lateral Thinking for book and wild together. Passed a second Haymaker to avoid too many 2-cost attacks, and Talk Him Down because the Block scales with a Shaken setup I don't reliably have.
+- [69] Studied before the tougher red-pencil lead. At 61 HP, upgrades should save more health over the act than resting now for 9.
+- [70–71] Upgraded Haymaker for 20 damage against elites and Shot of Rye so its free energy also replaces the card.
+- [71] I expected to be able to follow Twelve Dollars and a Watch on day 9 because that was its displayed last day. The incoming lead pushed it off the board as day 9 began. The manual describes board eviction, but the prior lead screen gave no clue that acting on day 8 was my last chance.
+- [71] The event said Down in the Wine Cellar was open until day 12, while the resulting board said day 11. Day 12 is reserved for the boss, so the two displays give different answers to the same deadline.
+- [72] Followed A Wedding Band after the elite was pushed out. The deck now has several book sources and wilds, so I trusted the book hint over the lips leads.
+- [75] Sorkin Writes Everything Down closed on turn 2, no HP lost, healed to 66. Two wilds and a book filled the last three slots before the rival reached the Ragman.
+- [76] Skipped Process of Elimination because there were already several book and draw options, Canvass because it doesn't draw the cards it scries, and Twist the Knife because I rarely put four Shaken on one enemy.
+- [77–79] Used the last off-duty day to study at 66 HP. Upgraded Gumshoe for a stronger attack and Block in one energy, and Jimmy because paired hands had already shown high Block potential.
+- [80] Followed the mandatory midpoint. I expected the board to label the mandatory case because it still displayed three other open leads. Only The Jungle Under the Viaduct appeared under Actions, and I needed rule 120 to explain why.
+- [83] The Jungle's turn-1 intent said one Jungle Buzzard would arrive. After I killed the starting Buzzard and filled only step 1, the turn advanced with no arrival, no replacement intent, and an empty enemy row. I could not tell what canceled the shown Scene action.
+- [84] The Jungle closed turn 2, 0 HP lost, healed to 70. Took the optional mark lesson with Sleeve Card and Lateral Thinking because the remaining two symbols could still finish the case the same turn.
+- [85] Skipped Elementary because the window is often empty, Shoe Leather because it is weaker damage than my other attacks, and Crime Scene because its hand reset and scry compete with simple progress and existing draw.
+- [85] Act 1 boss began automatically at full HP. The title Sorkin's Vault differed from the boss name and June Lacey was labeled a Debtor, so I used the target names displayed next to the actions.
+- [93] Hard choice: put Haymaker into the Ragman or remove Leon Hatch to shut off Foreclose. Killing Leon would remove all the current incoming damage, but Jimmy could cover it and I still had 84 boss HP to burn before Heat.
+- [93] Jimmy+ showed “Gain 23 Block” with no plays between that screen and playing it, then granted 20. That is consistent with the played Jimmy leaving the hand before the effect, but the displayed number counted it.
+- [96] I expected the case step to show that it would clear the Debtors. Read the debts listed only its symbol requirement. Filling it made Leon Hatch flee immediately and removed the 7 Incoming I had planned for.
+- [113] Sorkin's Vault closed on turn 8, 5 HP lost and recovered. Haymaker removed the Ragman on turn 7. I still had to spend twice on the stairs, so the two wilds closed before Heat.
+- [114] Took Retainer to make every turn's plays and draws easier, accepting two choices per card reward. Passed Late Hours because off-duty upgrades and rests were valuable, and Desk Sergeant's Ledger because drawing fewer cards threatens good spends as well as Block.
+- [114] Retainer says card rewards offer two, but the very next card reward displayed three. It appears the boss reward was prepared before the relic took effect.
+- [115] Took The Fix Is In to carry the symbols I need across turns and save attacks or defense for stronger intents. Passed Master Plan because wilds already pair many draws, and Con Artist because Rough Up and Sweet Talk alone don't apply statuses often enough.
+- [115] The screen said “The run is won” at Act 1, day 12 after the rare pick. I expected to enter Act 2 because manual rules 101–102 describe further acts after the first boss. Final summary confirmed 70 HP, 17 cards, eight victories and no rejected actions.

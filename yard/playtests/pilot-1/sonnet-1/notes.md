@@ -1,0 +1,26 @@
+# Notes
+- [1-8] Night Court won turn 3, 0 HP lost. Killed Nightbird before Mack; spending symbols fills steps fast.
+- [5] Pickpocket Block 6 gained on its turn persists into my turn (expected from rules).
+- [8] Reward: took Night Owl (free wild, cycling). Passed Cheap Shot, Throw Him Out.
+- [10-21] Ninth Street Shakedown (Cigar Box) won turn 3, 0 HP lost. Lost 1 spent symbol at [13] (key not accepted).
+- [16] scry: discarded Case File to reshuffle for a better draw; "window 0" wording was odd.
+- [21] took Throw Him Out (damage + fill); passed Stakeout, Fire Escape.
+- [23-25] Study: upgrades Jab x2; study auto-ended after 2 picks and day advanced (no confirm).
+- [26-35] Sorkin won turn 2, 0 HP lost. Killed Ragpicker with Jab+ and Throw Him Out; [29] Fill went to step 1 (no Floor that turn).
+- [30-33] Scry prompt: "window 0" wording unclear, discarded 3 cards digging for wild.
+- [35] took Process of Elimination (book); sorkin_tickets flag set.
+- [37-45] Chalk on the Water Tower won turn 2, 0 HP lost. [45] 2-card spend incl. Throw Him Out (boot+wild) filled a 3-symbol step. Skipped optional step (mark_copied) to save symbols.
+- Enemy Block persists through my turn until it acts (Bull Block 8 shown at turn 2).
+- [45] took Cross-Reference (3 symbols for Hunch); passed Combination, Deduce.
+- [46-49] Fence day 6: bought Haymaker (25), removed Duck (75). Rubber Stamp/Marked Deck at 250 not buyable, no buy action shown.
+- [51-64] Big Sal elite won turn 3, HP 70->50 (+5 heal = 55). Sal "does nothing" on turn 2 at [55] even though pattern said Call the Boys (Goons already 2?) - read oddly. Defeat step in middle: Defeat step then spend filled the last step same turn - nice.
+- [64] relic Pocket Loupe; took Jimmy (wild block); passed Paper Trail, Spit on Your Hands.
+- [66-87] Peacoat elite won turn 6, HP 55->27 (+5 = 32). Learned: enemy Block gained on its turn stays through my next turn, so hit on the turn after Laugh it Off... actually on the turn when its intent is Laugh (its previous block removed on swing).
+- [87] relic Matchbook; took Talk Him Down; passed Needle Beer, Mind Palace.
+- [88-89] Day 9: rested (32->53). Study/rest advance a day; day 9 -> 10 and The Fire Bell went cold unseen.
+- [90-95] Wine Cellar (Cook) won turn 2, 0 HP lost: wild from Throw Him Out gave boot+key. [92] Process of Elimination asked to exhaust up to 2; "exhaust no more" chosen.
+- [95] took Fire Escape (block); passed Every Angle, Sacramental Wine.
+- [97-100] Jungle (midpoint, day 11) won turn 2, 0 HP lost; Defeat-all step filled by itself once no enemies were left. Took Inside Man; passed Fire Escape, Low Blow.
+- Day 11 lead Her Employer's Letter / Smoke over Tar Street went unfollowed.
+- [101-148] Ragman boss won turn 11, HP 63->57 only. [112] Leon Hatch fled when Read the debts filled. [113+] Ragman showed "does nothing" for Foreclose with 0 debtors (never saw Foreclose hit).
+- [148] Boss relic choice: took Retainer; passed Late Hours, Desk Sergeant's Ledger.

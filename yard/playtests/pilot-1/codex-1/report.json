@@ -1,0 +1,142 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Closed Sorkin's Vault on turn 8 of Act 1, day 12, after defeating the Ragman and filling the loft stairs. The run declared victory after I took the final card reward, with 70 of 70 HP and 17 cards."
+  },
+  "observations": [
+    {
+      "kind": "missing information",
+      "line": 8,
+      "expected": "I expected the board to help me compare how dangerous the three opening leads were.",
+      "happened": "The leads showed symbol hints and rewards but gave me no enemy lineup or Heat turn to compare."
+    },
+    {
+      "kind": "wording",
+      "line": 13,
+      "expected": "I expected Shot of Rye to remain a playable card once I finished placing the scry cards.",
+      "happened": "During scry it said [cannot play], using the same tag as the attacks with no targets. I had to infer that the scry prompt was temporarily blocking all plays."
+    },
+    {
+      "kind": "confusion",
+      "line": 16,
+      "expected": "I expected to be able to use Gumshoe for its 4 Block against Fire.",
+      "happened": "With no enemies in the encounter, Gumshoe had no legal play target. I spent it for symbols instead."
+    },
+    {
+      "kind": "missing information",
+      "line": 22,
+      "expected": "I expected the optional notebook step to say what I would gain by diverting a book to it.",
+      "happened": "It only said it set mark_copied. I could not tell what the flag would change."
+    },
+    {
+      "kind": "missing information",
+      "line": 48,
+      "expected": "I expected the turn log to confirm whether spending Night Owl still granted energy when the current step could take no symbols.",
+      "happened": "The log reported the lost wild and the next draw. I had to read the new screen's energy number of 4 to confirm that the Spent effect worked."
+    },
+    {
+      "kind": "wording",
+      "line": 71,
+      "expected": "I expected Twelve Dollars and a Watch to be selectable on day 9 because the lead said it was open until day 9.",
+      "happened": "It was pushed off the board as day 9 began. The lead gave me no indication that day 8 could be my last chance."
+    },
+    {
+      "kind": "wording",
+      "line": 71,
+      "expected": "I expected the lead announcement and the board to agree on the last day for Down in the Wine Cellar.",
+      "happened": "The announcement said day 12, and the board shown directly below it said day 11."
+    },
+    {
+      "kind": "missing information",
+      "line": 80,
+      "expected": "I expected the day 11 board to explain that the midpoint lead was mandatory.",
+      "happened": "It listed four open leads, but only The Jungle Under the Viaduct appeared under Actions. I needed rule 120 to understand why."
+    },
+    {
+      "kind": "suspected bug",
+      "line": 83,
+      "expected": "I expected the Scene's announced Jungle Buzzard to arrive after I killed the starting Buzzard, because the case was still open.",
+      "happened": "I filled only the first step and the next turn began with no arrival, no log explaining a canceled intent, and an empty enemy row."
+    },
+    {
+      "kind": "suspected bug",
+      "line": 93,
+      "expected": "I expected Jimmy+ to grant the 23 Block shown in my hand when I played it immediately.",
+      "happened": "It granted 20 Block. The difference of 3 matches Jimmy+ leaving the hand before its Paired-card count resolves."
+    },
+    {
+      "kind": "missing information",
+      "line": 96,
+      "expected": "I expected Read the debts to say that filling it would make the Debtor flee.",
+      "happened": "The step only showed the symbol requirement. Leon Hatch fled as soon as it filled, removing the 7 Incoming I had planned around."
+    },
+    {
+      "kind": "wording",
+      "line": 114,
+      "expected": "I expected to see two cards in the reward after taking Retainer, whose text says card rewards offer two cards.",
+      "happened": "The immediately following boss card reward showed three rares."
+    },
+    {
+      "kind": "confusion",
+      "line": 115,
+      "expected": "I expected to enter Act 2 after taking the Act 1 boss reward, based on manual rules 101 and 102.",
+      "happened": "The screen said the run was won while it still showed Act 1, day 12."
+    }
+  ],
+  "hardest": [
+    {
+      "line": 29,
+      "decision": "Spend Marked Bill and Jab to close Chalk on the Water Tower, or route a wild into the optional notebook first.",
+      "why": "Spending on the notebook would leave me one short of victory and give the Bulls another turn. I could block the immediate Club but could not tell what the notebook flag would buy me."
+    },
+    {
+      "line": 95,
+      "decision": "Use Haymaker+ on the Ragman or on Leon Hatch.",
+      "why": "Killing Leon would shut off the Ragman's Foreclose and Leon's Shove. Jimmy+ had enough Block for both this turn, and the Ragman still had 84 HP. The case screen gave me no clue that the next spend would make Leon flee anyway."
+    },
+    {
+      "line": 114,
+      "decision": "Choose Retainer for extra energy or Desk Sergeant's Ledger for a third spend.",
+      "why": "A third spend could close symbol steps faster, but drawing one fewer card could leave fewer attack and Block options. Retainer kept the full hand but cut the stated reward choices."
+    }
+  ],
+  "picks": [
+    {"kind": "card", "name": "Cheap Shot", "took": false, "line": 7, "why": "I valued a free draw and next-turn energy more than the extra attack."},
+    {"kind": "card", "name": "Throw Him Out", "took": false, "line": 7, "why": "The Fill requires a kill and the attack costs two energy."},
+    {"kind": "card", "name": "Night Owl", "took": true, "line": 7, "why": "It is a free replacement draw or a wild that gives next-turn energy."},
+    {"kind": "card", "name": "Sucker Punch", "took": false, "line": 20, "why": "I wanted a more flexible spend than boot and lens."},
+    {"kind": "card", "name": "Marked Bill", "took": true, "line": 20, "why": "Pocket lets me hold the key and wild until I need them, and spending it draws next turn."},
+    {"kind": "card", "name": "Flurry", "took": false, "line": 20, "why": "I prioritized Marked Bill's flexible progress over another attack."},
+    {"kind": "card", "name": "Combination", "took": false, "line": 30, "why": "Its damage depends on playing several other cards first."},
+    {"kind": "card", "name": "Deduce", "took": false, "line": 30, "why": "It only Fills one before it Exhausts."},
+    {"kind": "card", "name": "Cross-Reference", "took": true, "line": 30, "why": "It adds three different spend symbols and can draw when I need options."},
+    {"kind": "relic", "name": "Pocket Loupe", "took": true, "line": 56, "why": "The elite awarded it automatically. It improves Snoop's scry."},
+    {"kind": "card", "name": "Paper Trail", "took": false, "line": 57, "why": "My window is often empty."},
+    {"kind": "card", "name": "Spit on Your Hands", "took": false, "line": 57, "why": "I needed immediate Block more than Grit over several turns."},
+    {"kind": "card", "name": "Jimmy", "took": true, "line": 57, "why": "It offers strong Block in paired hands and a wild on turns when I can advance."},
+    {"kind": "card", "name": "Haymaker", "took": true, "line": 59, "why": "It was half price and gave me a 15-damage hit for bosses and required kills."},
+    {"kind": "card", "name": "Sleeve Card", "took": true, "line": 60, "why": "I could hold it for a large hit or spend it for key and book."},
+    {"kind": "card", "name": "Make the Connection", "took": false, "line": 62, "why": "I already had draw and its payoff builds only after filling steps."},
+    {"kind": "card", "name": "Low Blow", "took": false, "line": 62, "why": "I had no Grit source to make its Exposed useful."},
+    {"kind": "card", "name": "Twist the Knife", "took": false, "line": 62, "why": "I rarely stacked four Shaken on the same target."},
+    {"kind": "card", "name": "Spit on Your Hands", "took": false, "line": 62, "why": "My gold went to Pocket defense, a larger attack and removing a Jab."},
+    {"kind": "relic", "name": "Loaded Dice", "took": false, "line": 62, "why": "My wilds already helped prevent wasted spends, so I used the gold on the deck."},
+    {"kind": "relic", "name": "Bootlegger's Truck", "took": false, "line": 62, "why": "It was unaffordable and my only Drink was Shot of Rye."},
+    {"kind": "relic", "name": "Press Card", "took": false, "line": 62, "why": "The starting Fill looked useful but I could not afford it."},
+    {"kind": "card", "name": "Haymaker", "took": false, "line": 68, "why": "I already had one and wanted to avoid another two-energy attack."},
+    {"kind": "card", "name": "Talk Him Down", "took": false, "line": 68, "why": "The Block depends on stacking Shaken, which I rarely did."},
+    {"kind": "card", "name": "Lateral Thinking", "took": true, "line": 68, "why": "Book and wild on the same card help with narrow case requirements."},
+    {"kind": "card", "name": "Process of Elimination", "took": false, "line": 76, "why": "I already had several book sources and draw options."},
+    {"kind": "card", "name": "Canvass", "took": false, "line": 76, "why": "It sets up the draw pile without drawing a card right away."},
+    {"kind": "card", "name": "Twist the Knife", "took": false, "line": 76, "why": "I rarely put four Shaken on the same enemy."},
+    {"kind": "card", "name": "Elementary", "took": false, "line": 85, "why": "My window was usually empty."},
+    {"kind": "card", "name": "Shoe Leather", "took": false, "line": 85, "why": "Five damage was low compared with the attacks I had already invested in."},
+    {"kind": "card", "name": "Crime Scene", "took": false, "line": 85, "why": "I already had enough book and draw without resetting my hand."},
+    {"kind": "relic", "name": "Retainer", "took": true, "line": 114, "why": "The extra energy helps every turn while preserving the full draw and off-duty days."},
+    {"kind": "relic", "name": "Late Hours", "took": false, "line": 114, "why": "I wanted to keep the extra off-duty day for an upgrade or a rest."},
+    {"kind": "relic", "name": "Desk Sergeant's Ledger", "took": false, "line": 114, "why": "Drawing one fewer card would make it harder to find both enough defense and the symbols to use the third spend."},
+    {"kind": "card", "name": "The Fix Is In", "took": true, "line": 115, "why": "Keeping paired cards lets me save the symbols or defense I need for the next turn."},
+    {"kind": "card", "name": "Master Plan", "took": false, "line": 115, "why": "The wilds in my deck already paired many of my draws."},
+    {"kind": "card", "name": "Con Artist", "took": false, "line": 115, "why": "Rough Up and Sweet Talk were my only reliable ways to apply statuses."}
+  ]
+}

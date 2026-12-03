@@ -1,0 +1,17 @@
+# Notes
+- [1-8] Day1 Ragpicker case won, lost 1 HP. Took Fire Escape (line 9) over Bathtub Gin/Applejack: solid block, boot symbol.
+- [8] 'You heal 1, to 70' fine.
+- [20] Cellar won, -2 HP. Skipped Stakeout/Applejack/Cold Feet (weak).
+- [24] My error: Case File + Rough Up used all 3 energy; no energy left for Duck. Learned to count cost.
+- [31-33] Sorkin: rival meter hit 3 anyway -> ragman_warned set. Floor (spend 2 useless cards) gives handy wild. Won ~line 37.
+- [50] Ashworth Study won, got cufflink flag (letter_found). Took Deduce.
+- [58] Smoke won (-4 HP). Took Bluff (line 59).
+- [79] Big Sal fight: Hesitate'd turn1 with Bluff. Step 'Defeat Big Sal' current so spent symbols lost (screen warns - good). Sal Block 10 persists through my turn; hold attacks until it drops.
+- [110] Big Sal elite won at 43 HP (from 70): Heat turn 7 made incoming spike to 34 (Grit on all). Got Matchbook. Took Spit on Your Hands (111). Observation: Heat 'turn 7' label still printed on turn 8-9.
+- [113] Fence: bought Bluff (25, half price) & Sucker Punch (50). Passed Jimmy, Cold Feet, Under the Table, Off the Books, Forged Library Card (150, too pricey), relics Sleeve Holdout/Ward Boss's Card.
+- [116] Day 8 rest to 64. Board: Chalk on Water Tower pushed off by new lead (fine). Ninth Street Shakedown & Cigar Box look like same story with same hint.
+- [122] Ninth Street won quickly via spend 5 boot/lips. Skipped Fire Escape/Jimmy/Cross-Reference.
+- [126] Studied Rough Up+, Bluff+. Odd: soured Watch announced 'open until day 12' at line 126 but board says day 11 (boss day). Study ended itself after 2 upgrades.
+- [132] Jungle won at 70 HP; Defeat step auto-filled with no enemies. Took Throw Him Out.
+- [133] Boss: Sorkin's Vault; Ragman Hesitates opener (cufflink flag worked). 5 step case. Noted: act screen 'Act 1 day 12', boss step 3 'Read the debts' makes Count It Twice replace Call in Debt (manual) - delay filling it.
+- [164] Act1 boss Ragman beaten at 67 HP (killed before filling Read the debts). Boss relic choice: Late Hours (+1 energy).

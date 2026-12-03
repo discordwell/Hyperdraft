@@ -1,0 +1,144 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Beat the Act 1 boss, The Ragman, on day 12 at 69/70 HP with a 20-card deck. The screen then said \"The run is won.\" right after the Act 1 boss relic and card, although the manual says only the Act 3 boss wins the run."
+  },
+  "observations": [
+    {
+      "kind": "suspected bug",
+      "line": 209,
+      "expected": "Rule 102: the run continues into Acts 2 and 3, and only closing the Act 3 boss's case wins it",
+      "happened": "After the Act 1 boss's card pick the screen said \"The run is won.\" and ended the run"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 158,
+      "expected": "The Jungle's Scene, which showed \"1 Jungle Buzzard arrives\" on turn 1, brings the Buzzard on the enemy turn after I killed the first one",
+      "happened": "No arrival line appeared in the log, and the Scene then read \"does nothing\" with an empty board"
+    },
+    {
+      "kind": "exploit",
+      "line": 167,
+      "expected": "A \"Defeat all enemies\" step waits for an enemy to be defeated",
+      "happened": "With the board empty, the Defeat step filled the moment it became current and closed the case with no fight (rule 35 says this, but it made the Jungle case free)"
+    },
+    {
+      "kind": "exploit",
+      "line": 118,
+      "expected": "Matchbook's 2 Block per Paired draw would be a modest bonus",
+      "happened": "Four Paired draws gave 8 Block, and Fire Escape added 5 more, so the Yard Bull's Club (8) did no damage that turn"
+    },
+    {
+      "kind": "exploit",
+      "line": 53,
+      "expected": "Spending two cards that put nothing on a step gives a Floor wild as a small bonus",
+      "happened": "Two Ducks spent for nothing filled the step that needed two book, which my deck had only one card for. I used the same trick again at 57"
+    },
+    {
+      "kind": "wording",
+      "line": 57,
+      "expected": "Rule 153 says Stalling applies at the end of an enemy turn \"in which no enemy was ever on the board\"",
+      "happened": "The screen showed \"Stalling: you lose 1 HP ... (no enemy on the board)\" in a case where enemies had been on the board earlier in the same encounter. I could not tell whether \"ever\" means that enemy turn or the whole encounter"
+    },
+    {
+      "kind": "wording",
+      "line": 91,
+      "expected": "Rule 155: an action that does nothing shows no intent unless it is Hesitate",
+      "happened": "Big Sal's intent line read \"does nothing\" while Call the Boys was blocked by its up-to-2 Goons. The Scene and the Ragman show the same text"
+    },
+    {
+      "kind": "missing information",
+      "line": 109,
+      "expected": "The intent number should show why it is 18 (Grit, the Heat turn's extra Grit, and my Exposed)",
+      "happened": "The screen showed \"intends Shakedown 18\" with Incoming 28 and no breakdown. I had to work it out from rule 47 and the status counts"
+    },
+    {
+      "kind": "missing information",
+      "line": 63,
+      "expected": "The manual's Act 1 section lists each Scene's pattern (rule 48 says every Scene has one on its wiki page)",
+      "happened": "The Fire Scene has no entry in the manual, and its intent rose 2, 4, 6, 8 over four turns with no way to tell that pattern in advance"
+    },
+    {
+      "kind": "missing information",
+      "line": 53,
+      "expected": "A rival's result and what filling its meter does",
+      "happened": "\"The rival's meter is full. Flag set: ragman_warned.\" The flag's effect was never shown on the screen, and the rival line at 35 does not say Advance intents fill the meter"
+    },
+    {
+      "kind": "missing information",
+      "line": 9,
+      "expected": "Card rewards show their rarity, since rule 123 gives common, uncommon and rare odds",
+      "happened": "The card choice lists names and costs only, so I could not tell a common from a rare"
+    },
+    {
+      "kind": "confusion",
+      "line": 22,
+      "expected": "\"finish studying\" would be a third command in the batch",
+      "happened": "Study ended by itself after two upgrades and the day changed, so the batch stopped and the third command was not applied"
+    },
+    {
+      "kind": "confusion",
+      "line": 141,
+      "expected": "Cards I could afford (Duck at 1 energy, Rough Up with 2 energy left) would be playable",
+      "happened": "While a scry prompt was pending, every card showed [cannot play], even Duck with energy to spare"
+    },
+    {
+      "kind": "confusion",
+      "line": 187,
+      "expected": "Double Cross deals its second 7 (about 14 in all) because I thought it was Paired",
+      "happened": "Only one hit landed (10 with Exposed) because the hand showed no [Paired] tag on Double Cross. I had misread its neighbour, so this was my misreading, not the card's"
+    }
+  ],
+  "hardest": [
+    {
+      "line": 26,
+      "decision": "Spend Shot of Rye and Case File for two case steps, or play Fire Escape for block",
+      "why": "The steps mattered, but no block meant the cellar rats would bite me every turn"
+    },
+    {
+      "line": 110,
+      "decision": "Finish Big Sal with Double Cross through his 10 Block, then spend Case File and Snoop for the ledger",
+      "why": "Shakedown was 18 with 28 incoming against my 64 HP, and the kill was exact"
+    },
+    {
+      "line": 198,
+      "decision": "Rough Up and Brass Tacks to leave The Ragman at 2 HP, or hold my block",
+      "why": "He would regain 12 Block next turn, so 21 damage now was the only setup for a kill"
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Bathtub Gin", "took": false, "line": 9, "why": "Drink 2 with Exhaust is a risk for a deck with no Drunk payoff" },
+    { "kind": "card", "name": "Applejack", "took": false, "line": 9, "why": "Four Block was less than Fire Escape's five now and five next turn" },
+    { "kind": "card", "name": "Fire Escape", "took": true, "line": 9, "why": "Five Block now and five next turn for one energy" },
+    { "kind": "card", "name": "Low Blow", "took": false, "line": 19, "why": "Exposed equals my Grit, and I had none" },
+    { "kind": "card", "name": "Applejack", "took": false, "line": 19, "why": "Block and energy at cost 0, but it Drinks" },
+    { "kind": "card", "name": "Brass Tacks", "took": true, "line": 19, "why": "Eight damage for one energy" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 34, "why": "Block scales with the window, which I rarely fill" },
+    { "kind": "card", "name": "Cold Feet", "took": false, "line": 34, "why": "Its rival text had no rival to act on" },
+    { "kind": "card", "name": "Applejack", "took": true, "line": 34, "why": "Free energy and block" },
+    { "kind": "card", "name": "Dutch Courage", "took": false, "line": 59, "why": "Grit from Drunk, and my Drunk stayed near 0" },
+    { "kind": "card", "name": "Filing System", "took": false, "line": 59, "why": "Block per spent card, but I spent only one or two cards a turn" },
+    { "kind": "card", "name": "Shoe Leather", "took": true, "line": 59, "why": "Five damage and scry 2 for one energy" },
+    { "kind": "card", "name": "Needle Beer", "took": false, "line": 73, "why": "Five damage, but it Drinks" },
+    { "kind": "card", "name": "Black Coffee", "took": false, "line": 73, "why": "Exhaust card draw" },
+    { "kind": "card", "name": "Double Cross", "took": true, "line": 73, "why": "Fourteen damage when Paired" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 86, "why": "I already had one" },
+    { "kind": "card", "name": "Jimmy", "took": false, "line": 86, "why": "Block scales with Paired cards I rarely held" },
+    { "kind": "card", "name": "Cross-Reference", "took": true, "line": 86, "why": "Draws 2 and carries three symbols for steps" },
+    { "kind": "card", "name": "Leap of Logic", "took": false, "line": 120, "why": "Two energy, and it needs cards left in hand" },
+    { "kind": "card", "name": "Every Angle", "took": false, "line": 120, "why": "Needs statuses on the target, which I rarely had" },
+    { "kind": "card", "name": "Squeeze", "took": true, "line": 120, "why": "Exposed 2 and Shaken 2 amplify my hits" },
+    { "kind": "card", "name": "Canvass", "took": false, "line": 155, "why": "Scry 4 only" },
+    { "kind": "card", "name": "Crowd Control", "took": false, "line": 155, "why": "Block per enemy, and my fights had one or two" },
+    { "kind": "card", "name": "Flurry", "took": true, "line": 155, "why": "Three hits of 3 that Exposed multiplies" },
+    { "kind": "card", "name": "Loose Thread", "took": false, "line": 168, "why": "Draw 1 now, and 2 next turn, which is slow" },
+    { "kind": "card", "name": "Mutual Friend", "took": false, "line": 168, "why": "Needs book, which my deck lacked, and Bleeding is not in it" },
+    { "kind": "card", "name": "Throw Him Out", "took": true, "line": 168, "why": "Twelve damage for two energy" },
+    { "kind": "relic", "name": "Desk Drawer", "took": false, "line": 208, "why": "Keeps the hand but draws one fewer card each turn" },
+    { "kind": "relic", "name": "Desk Sergeant's Ledger", "took": false, "line": 208, "why": "Spend limit plus one, but one fewer card each turn" },
+    { "kind": "relic", "name": "Late Hours", "took": true, "line": 208, "why": "One more energy every turn" },
+    { "kind": "card", "name": "Back Alley Rules", "took": false, "line": 209, "why": "Energy and a card on each defeat, but I rarely defeat enemies off my turn" },
+    { "kind": "card", "name": "Eureka", "took": false, "line": 209, "why": "Wild per Hunch, and my deck rarely reaches Hunch" },
+    { "kind": "card", "name": "Con Artist", "took": true, "line": 209, "why": "Three damage for each status I apply, which my deck does often" }
+  ]
+}

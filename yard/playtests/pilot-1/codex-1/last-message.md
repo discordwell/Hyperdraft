@@ -1,0 +1,3 @@
+Won the run at Sorkin’s Vault on Act 1, day 12, with 70/70 HP. The game declared victory after the final reward, while the manual describes two further acts. I recorded that discrepancy in the report.
+
+`./session check` passed with 13 observations, 3 hardest decisions, and 37 picks. [Report](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-1/report.json) · [Playtest notes](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-1/notes.md)

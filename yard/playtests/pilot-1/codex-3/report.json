@@ -1,0 +1,364 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "I closed Sorkin's Vault on Act 1, day 12, defeating the Ragman on turn 9 and filling the loft stairs on turn 10. The session declared victory after I chose the boss rewards, with 69 of 70 HP remaining."
+  },
+  "observations": [
+    {
+      "kind": "missing information",
+      "line": 7,
+      "expected": "I expected the spend log to identify which symbols each step accepted so I could check how the automatic allocation worked.",
+      "happened": "The log showed how many symbols went into each step and that one was lost, without saying whether the floorboard used the lens or the book."
+    },
+    {
+      "kind": "missing information",
+      "line": 10,
+      "expected": "I expected enough detail to compare the risk of the three leads before committing a day.",
+      "happened": "The Brakeman's Tab mentioned yard bulls and showed a lens hint, but I only learned that a second Bull would arrive on turn 1 after following the lead."
+    },
+    {
+      "kind": "missing information",
+      "line": 12,
+      "expected": "I expected Copy it into the notebook to explain what I would gain by diverting a book to it.",
+      "happened": "The reward only said it set mark_copied. I spent the book without knowing what that flag would unlock."
+    },
+    {
+      "kind": "missing information",
+      "line": 17,
+      "expected": "I expected to see whether spending Jab and Bathtub Gin would finish the case before the 8 damage shown in Incoming.",
+      "happened": "The screen showed 8 damage after Block and no spend preview, so I counted the symbols myself. The case closed before either the Club or the Scene arrival."
+    },
+    {
+      "kind": "wording",
+      "line": 24,
+      "expected": "I expected Low Blow to keep showing that its Exposed depends on my Grit when I saw it during scry.",
+      "happened": "The reward said Apply Exposed equal to your Grit. The scry text replaced that explanation with Apply 0 Exposed."
+    },
+    {
+      "kind": "wording",
+      "line": 61,
+      "expected": "I expected the Ragpicker's action log to say where it put the Bruise, since its intent specified the discard pile.",
+      "happened": "The log said Bruise joins your deck and only specified when it would leave."
+    },
+    {
+      "kind": "confusion",
+      "line": 80,
+      "expected": "I expected the warning about lost symbols to tell me whether spending a card would still trigger Filing System on a Defeat step.",
+      "happened": "The screen said the symbols would be lost. The spend advanced no step, and Filing System still gave me 2 Block."
+    },
+    {
+      "kind": "wording",
+      "line": 83,
+      "expected": "I read the Floor announcement as fallback progress for a turn that had advanced nothing.",
+      "happened": "During Defeat Big Sal the log announced The Floor: 1 wild and immediately reported that the wild was lost."
+    },
+    {
+      "kind": "wording",
+      "line": 112,
+      "expected": "I read Open until day 10 on Twelve Dollars and a Watch as meaning I could still choose it on day 10.",
+      "happened": "The lead was pushed off the full board as day 10 began, before I could select it that day."
+    },
+    {
+      "kind": "missing information",
+      "line": 115,
+      "expected": "I expected the Jungle Scene's announced Buzzard arrival to occur after I spent cards. I saw no consequence printed on Not a bull.",
+      "happened": "Finishing Not a bull made the first Buzzard flee, and the Scene did not bring in the one it had announced."
+    },
+    {
+      "kind": "missing information",
+      "line": 139,
+      "expected": "I expected Read the debts to show that filling it would change the Ragman's upcoming action.",
+      "happened": "The case track listed only the required symbols. After I filled the step, the Ragman gained 12 Block and 1 Grit in place of the shown Debtor summon."
+    },
+    {
+      "kind": "wording",
+      "line": 152,
+      "expected": "I expected Bluff's log to identify Count It Twice as the intent it canceled.",
+      "happened": "The log said The Ragman 2 will Hesitate: now Hesitate, so I had to remember the previous intent to tell what I had prevented."
+    },
+    {
+      "kind": "wording",
+      "line": 161,
+      "expected": "The manual describes Act 1 boss rewards followed by later acts, so I expected Act 2 after taking the card.",
+      "happened": "The driver showed The run is won after the Act 1 card reward."
+    }
+  ],
+  "hardest": [
+    {
+      "line": 34,
+      "decision": "Spend Duck and Bathtub Gin to pocket the cufflink and pass the housekeeper, or play Duck and postpone the cufflink.",
+      "why": "Duck could fully block the Goon, but the cufflink could cancel a later boss summon. The Butler's rival meter limited the time I had for the extra step."
+    },
+    {
+      "line": 96,
+      "decision": "Use the Heat turn to defend, or try to damage Big Sal through his Block.",
+      "why": "Sal had 14 HP behind 10 Block, my hand could not finish him that turn, and the two Goons helped push Incoming to 34. Cold Feet, Duck, and two Filing System triggers reduced the immediate hit, but waiting let Heat continue."
+    },
+    {
+      "line": 104,
+      "decision": "Spend 204 gold on several immediate deck changes or put 150 toward Forged Library Card.",
+      "why": "The library relic could make future Study days stronger. I was at 43 HP after Sal and wanted tools for attacks and defense right away. Buying three cards still left enough gold to remove one Jab."
+    }
+  ],
+  "picks": [
+    {
+      "kind": "card",
+      "name": "Bathtub Gin",
+      "took": true,
+      "line": 9,
+      "why": "Wild progress on any step or a large one-time energy boost."
+    },
+    {
+      "kind": "card",
+      "name": "Fire Escape",
+      "took": false,
+      "line": 9,
+      "why": "Its Block costs energy, and I valued the flexible wild more."
+    },
+    {
+      "kind": "card",
+      "name": "Applejack",
+      "took": false,
+      "line": 9,
+      "why": "I already had key on both Ducks and wanted a symbol that works on every step."
+    },
+    {
+      "kind": "card",
+      "name": "Low Blow",
+      "took": true,
+      "line": 18,
+      "why": "Lens and lips together can cross steps or pair with a different symbol set."
+    },
+    {
+      "kind": "card",
+      "name": "Brass Tacks",
+      "took": false,
+      "line": 18,
+      "why": "I prioritized a two-symbol lips card over a stronger single hit."
+    },
+    {
+      "kind": "card",
+      "name": "Applejack",
+      "took": false,
+      "line": 18,
+      "why": "The deck already had two key-only cards."
+    },
+    {
+      "kind": "card",
+      "name": "Stakeout",
+      "took": false,
+      "line": 30,
+      "why": "One Snoop in the deck offered few windows large enough to make it good Block."
+    },
+    {
+      "kind": "card",
+      "name": "Applejack",
+      "took": false,
+      "line": 30,
+      "why": "I wanted another book more than another key."
+    },
+    {
+      "kind": "card",
+      "name": "Cold Feet",
+      "took": true,
+      "line": 30,
+      "why": "It offers a book or group Shaken, with a way to slow rivals."
+    },
+    {
+      "kind": "card",
+      "name": "Bathtub Gin",
+      "took": false,
+      "line": 49,
+      "why": "I already had one, and playing two Drink 2 cards could cut my spend limit."
+    },
+    {
+      "kind": "card",
+      "name": "Coffee Royale",
+      "took": false,
+      "line": 49,
+      "why": "I already had Snoop and wanted direct progress over more scry."
+    },
+    {
+      "kind": "card",
+      "name": "Deduce",
+      "took": true,
+      "line": 49,
+      "why": "It can place a wild outside the spend limit or supply a book when spent."
+    },
+    {
+      "kind": "card",
+      "name": "Dutch Courage",
+      "took": false,
+      "line": 64,
+      "why": "Its Grit depends on drawing it after a Drink card."
+    },
+    {
+      "kind": "card",
+      "name": "Filing System",
+      "took": true,
+      "line": 64,
+      "why": "It gives repeatable Block from spending or key and book as symbols."
+    },
+    {
+      "kind": "card",
+      "name": "Shoe Leather",
+      "took": false,
+      "line": 64,
+      "why": "I wanted repeatable defense and a two-symbol card over one more scry."
+    },
+    {
+      "kind": "relic",
+      "name": "Matchbook",
+      "took": true,
+      "line": 101,
+      "why": "The elite awarded it automatically. The extra Block rewards paired draws."
+    },
+    {
+      "kind": "card",
+      "name": "Spit on Your Hands",
+      "took": false,
+      "line": 102,
+      "why": "Night Owl's wild could help on more steps."
+    },
+    {
+      "kind": "card",
+      "name": "Night Owl",
+      "took": true,
+      "line": 102,
+      "why": "Free draw when played, with a wild and next-turn energy when spent."
+    },
+    {
+      "kind": "card",
+      "name": "Make the Connection",
+      "took": false,
+      "line": 102,
+      "why": "Its early draw costs energy and improves only after steps fill."
+    },
+    {
+      "kind": "card",
+      "name": "Bluff",
+      "took": true,
+      "line": 104,
+      "why": "It can cancel a dangerous intent or supply two lips for 25 gold."
+    },
+    {
+      "kind": "card",
+      "name": "Jimmy",
+      "took": true,
+      "line": 105,
+      "why": "Scalable Block in paired hands and a wild when progress matters more."
+    },
+    {
+      "kind": "card",
+      "name": "Sucker Punch",
+      "took": true,
+      "line": 106,
+      "why": "Efficient damage that sets up a follow-up attack, plus boot and lens."
+    },
+    {
+      "kind": "card",
+      "name": "Cold Feet",
+      "took": false,
+      "line": 108,
+      "why": "I already had one copy for books and group Shaken."
+    },
+    {
+      "kind": "card",
+      "name": "Under the Table",
+      "took": false,
+      "line": 108,
+      "why": "The extra energy and draw would cost a spend slot."
+    },
+    {
+      "kind": "card",
+      "name": "Off the Books",
+      "took": false,
+      "line": 108,
+      "why": "Its played effect only progresses an optional step."
+    },
+    {
+      "kind": "relic",
+      "name": "Sleeve Holdout",
+      "took": false,
+      "line": 108,
+      "why": "It cost 300 gold and I entered with 204."
+    },
+    {
+      "kind": "relic",
+      "name": "Ward Boss's Card",
+      "took": false,
+      "line": 108,
+      "why": "It cost 250 gold and I entered with 204."
+    },
+    {
+      "kind": "relic",
+      "name": "Forged Library Card",
+      "took": false,
+      "line": 108,
+      "why": "I used the gold for immediate card purchases and a removal."
+    },
+    {
+      "kind": "card",
+      "name": "Loose Thread",
+      "took": true,
+      "line": 121,
+      "why": "Three symbols help make Hunch and its Spent effect sets up a larger hand."
+    },
+    {
+      "kind": "card",
+      "name": "Throw Him Out",
+      "took": false,
+      "line": 121,
+      "why": "The 2-energy cost and required finishing blow made the Fill less dependable."
+    },
+    {
+      "kind": "card",
+      "name": "Mutual Friend",
+      "took": false,
+      "line": 121,
+      "why": "I valued the three-symbol spend over three single status stacks."
+    },
+    {
+      "kind": "relic",
+      "name": "Desk Drawer",
+      "took": true,
+      "line": 160,
+      "why": "It can hold attacks, Block, or useful symbols for a better turn."
+    },
+    {
+      "kind": "relic",
+      "name": "Late Hours",
+      "took": false,
+      "line": 160,
+      "why": "I often had spare energy, and off-duty actions had helped me recover after Sal."
+    },
+    {
+      "kind": "relic",
+      "name": "Desk Sergeant's Ledger",
+      "took": false,
+      "line": 160,
+      "why": "I preferred saving useful cards across turns to spending three from a smaller fresh draw."
+    },
+    {
+      "kind": "card",
+      "name": "Back Alley Rules",
+      "took": false,
+      "line": 161,
+      "why": "Its payoff needs a kill on my turn, which might be the last enemy."
+    },
+    {
+      "kind": "card",
+      "name": "Eureka",
+      "took": false,
+      "line": 161,
+      "why": "The deck already handles many symbol steps and needs damage for mandatory kills."
+    },
+    {
+      "kind": "card",
+      "name": "Con Artist",
+      "took": true,
+      "line": 161,
+      "why": "It adds recurring damage to the status cards I already play."
+    }
+  ]
+}

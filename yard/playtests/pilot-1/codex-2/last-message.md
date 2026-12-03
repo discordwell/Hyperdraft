@@ -1,0 +1,3 @@
+Won the playtest on Act 1, day 12, with 70/70 HP and all 10 cases closed. I logged that the session declared victory after the Ragman’s rewards, while the manual describes victory after Act 3.
+
+`./session check` passed with 13 observations, three hardest decisions, and 44 pick records. [Report](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-2/report.json) · [Playtest notes](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-2/notes.md)

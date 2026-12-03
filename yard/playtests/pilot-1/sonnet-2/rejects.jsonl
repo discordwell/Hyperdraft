@@ -1,0 +1,2 @@
+{"afterLine":86,"command":"show","reason":"unknown command \"show\": type an action's number, its name, or its key","at":{"act":1,"day":8,"hp":61,"screen":"encounter","turn":2,"case":"wine_cellar"}}
+{"afterLine":89,"command":"show","reason":"unknown command \"show\": type an action's number, its name, or its key","at":{"act":1,"day":8,"hp":57,"screen":"encounter","turn":3,"case":"wine_cellar"}}

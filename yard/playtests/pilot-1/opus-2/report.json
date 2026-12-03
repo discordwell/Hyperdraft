@@ -1,0 +1,155 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Won Act 1 on day 12 by beating the Ragman in Sorkin's Vault on turn 5, finishing at 69/70 HP with 21 cards and 4 relics. I lost 34 HP across ten cases, most of it (19) to Big Sal. The game declared the whole run won after the Act 1 boss."
+  },
+  "observations": [
+    {
+      "kind": "suspected bug",
+      "line": 35,
+      "expected": "Following the lead 'A Wedding Band' to play its own case, with the separate lead 'Sorkin Writes Everything Down' still on the board for a later day",
+      "happened": "The case that began was 'Sorkin Writes Everything Down'. After it closed, the Sorkin lead vanished with 'its case is already closed' (line 45). Two leads with different text and different last days led to one case, and I got one reward instead of two. The board gave no sign that they shared a case."
+    },
+    {
+      "kind": "suspected bug",
+      "line": 100,
+      "expected": "Theory in my hand to read 'Deal 12 damage', because the other cards in my hand showed 4 kinds (boot, key, lens, lips) at 3 each",
+      "happened": "The hand showed 'Deal 15 damage', but the hit dealt 12. The hand display seems to count Theory's own book symbol. Theory+ did the same later: it read 'Deal 17' and 'Deal 20' when the other cards showed 4 and 3 kinds."
+    },
+    {
+      "kind": "wording",
+      "line": 116,
+      "expected": "One last day for The Brakeman's Tab",
+      "happened": "The arrival line said 'New lead: The Brakeman's Tab, open until day 12', but the lead board under it said 'Open until day 11'"
+    },
+    {
+      "kind": "missing information",
+      "line": 128,
+      "expected": "A message when The Brakeman's Tab went cold at the end of the act, like the ones for the other two open leads",
+      "happened": "Finishing Study moved straight to day 12. The screen reported 'Chalk on the Water Tower' and 'Coffee in the Jungle' going cold, then started the boss. The Brakeman's Tab was not mentioned at all."
+    },
+    {
+      "kind": "confusion",
+      "line": 159,
+      "expected": "The run to continue into Act 2 after the Act 1 boss, because rule 102 says closing the Act 3 boss's case wins the run, and rules 101, 125 and 136 describe Acts 2 and 3",
+      "happened": "After I took the rare card, the screen said 'The run is won.' I had bought Forged Library Card, chosen Four Dollars and Mind Palace, and kept 164 gold, all for acts that never came."
+    },
+    {
+      "kind": "missing information",
+      "line": 84,
+      "expected": "Shot of Rye's text on screen to include Hair of the Dog's +1 energy, the way attack text already includes my Grit and Rotgut's text includes my Drunk",
+      "happened": "The card read 'Gain 1 energy. Drink.' and playing it gave 2 energy, with 'Hair of the Dog triggers' in the log. I had to add relic bonuses in my head."
+    },
+    {
+      "kind": "wording",
+      "line": 47,
+      "expected": "To know before playing Lateral Thinking whether 'If the other cards in your hand show 4 or more different symbols' is checked before or after its 2 draws",
+      "happened": "Before the draw, the other cards showed 3 kinds. After it, they showed 4 (Shot of Rye and Jab were drawn), and I gained 1 energy. So the check comes after the draw, but the card text does not say so."
+    },
+    {
+      "kind": "missing information",
+      "line": 53,
+      "expected": "Big Sal's intent to show Call the Boys, or a note that it was capped, since his wiki pattern has no idle action",
+      "happened": "Big Sal showed 'does nothing' because 2 Goons were already on the board. Rule 155 explains it, but the screen does not say why."
+    },
+    {
+      "kind": "wording",
+      "line": 8,
+      "expected": "A reason next to my cards' '[cannot play]' tags, since I still had 1 energy",
+      "happened": "While Snoop's scry was waiting for me to place a card, every card in my hand was tagged '[cannot play]' with no reason. The pending scry was the cause."
+    },
+    {
+      "kind": "wording",
+      "line": 33,
+      "expected": "The log echo of a spend and the 'Spent' line to list the cards in the same order",
+      "happened": "The echo '[33] spend Rough Up #5 + Needle Beer #12' sorts the cards by number, but the next line 'Spent Needle Beer + Rough Up' lists them in hand order"
+    },
+    {
+      "kind": "missing information",
+      "line": 157,
+      "expected": "The Ragman's manual entry or the step text to say that Debtors flee when steps fill",
+      "happened": "'A yard man 1 flees' when Read the debts filled, and 'A yard man 3 flees' when Defeat the Ragman filled. Neither the step text nor the enemy entry mentions this."
+    },
+    {
+      "kind": "wording",
+      "line": 158,
+      "expected": "To know whether Four Dollars' 'You heal no HP when you close a case' also stops the 75% heal after a boss (rule 101), which also comes from closing a case",
+      "happened": "The relic text does not say. I could not price the relic's cost for the next boss."
+    },
+    {
+      "kind": "exploit",
+      "line": 119,
+      "expected": "A midpoint case with 3 steps and an optional step to take at least 2 turns",
+      "happened": "Theory+ killed the only enemy, then I spent Loose Thread (boot, lips, key) and Case File (lens, book). That is all 5 symbols, so Hunch gave 2 wilds, 7 symbols in all. One spend filled the optional step, steps 1 and 2, and step 3 by Defeat all, on turn 1. Loose Thread's 3 symbols make Hunch easy with almost any 2-symbol card. It also closed the Ashworth Study (line 92) and the boss's last two steps (line 157) in one spend each."
+    },
+    {
+      "kind": "confusion",
+      "line": 158,
+      "expected": "Boss relic offers to stay usable with the relics I already hold",
+      "happened": "Gin Mill was offered while I held Hair of the Dog. Gin Mill sets Drunk to 4 at the start of each encounter, and Hair of the Dog stops Drunk from dropping, so my spend limit would stay 0 every fight and most cases could not be closed. Neither relic's text warns about the other."
+    }
+  ],
+  "hardest": [
+    {
+      "line": 58,
+      "decision": "Against Big Sal (27 HP, about to Count the Money for 10 Block): play Case File to dig for a kill, or deal a sure 20 and play Duck",
+      "why": "Even with Shot of Rye's energy, my hand topped out at 20 damage. Only about 3 in 21 Case File draws reached 27, and digging meant giving up Duck's Block against two Goons."
+    },
+    {
+      "line": 107,
+      "decision": "Play Rotgut for 4 energy and kill the 34-HP Peacoat this turn, or spend Rotgut as a wild and let it gain 12 Block",
+      "why": "Under Hair of the Dog, Rotgut would put Drunk at 4 for the whole encounter. That sets the spend limit to 0, and I would never fill the last step. Passing on the kill meant facing 12 Block and Two Swings 9x2 next turn."
+    },
+    {
+      "line": 150,
+      "decision": "Fill the boss's 'Read the debts' step now, or hold it at 2 of 3 and end the turn without spending",
+      "why": "Filling it would turn the shown Call in a Debt into Count It Twice: 12 Block and 1 Grit on a Ragman with 16 HP left. Holding it let a second Debtor arrive. Spending 2 useless cards would also have let the Floor wild fill the step."
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Spit on Your Hands", "took": true, "line": 15, "why": "Cheap hit with two useful symbols, and spending it gives Grit" },
+    { "kind": "card", "name": "Telegraphed", "took": false, "line": 15, "why": "2 energy, and a window of 4 is hard to reach with only Snoop" },
+    { "kind": "card", "name": "Shoe Leather", "took": false, "line": 15, "why": "One symbol and small damage" },
+    { "kind": "card", "name": "Needle Beer", "took": true, "line": 24, "why": "Free 5 damage that also gives energy back" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 24, "why": "Weak Block without a big window" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 24, "why": "Its Fill needs 4 Shaken, which my deck rarely reaches" },
+    { "kind": "card", "name": "Lateral Thinking", "took": true, "line": 34, "why": "Book plus a wild for spending, and it draws 2" },
+    { "kind": "card", "name": "Walk It Off", "took": false, "line": 34, "why": "Plain Block with one symbol" },
+    { "kind": "card", "name": "Combination", "took": false, "line": 34, "why": "I rarely play many cards in a turn" },
+    { "kind": "card", "name": "Rotgut", "took": true, "line": 45, "why": "Wild symbol for spends, plus free energy" },
+    { "kind": "card", "name": "Inside Man", "took": false, "line": 45, "why": "I wanted spend flexibility more than Block then" },
+    { "kind": "card", "name": "Get Under His Skin", "took": false, "line": 45, "why": "Single lips and a debuff only" },
+    { "kind": "relic", "name": "Hair of the Dog", "took": true, "line": 71, "why": "Elite relic, given with no choice" },
+    { "kind": "card", "name": "Absinthe", "took": true, "line": 72, "why": "Lips plus book forms Hunch pairs with Spit and Gumshoe" },
+    { "kind": "card", "name": "Master Plan", "took": false, "line": 72, "why": "Few of my cards care about Paired" },
+    { "kind": "card", "name": "Mean Drunk", "took": false, "line": 72, "why": "Hair of the Dog already makes every Drink costly" },
+    { "kind": "card", "name": "Loose Thread", "took": true, "line": 82, "why": "Three symbols makes Hunch easy" },
+    { "kind": "card", "name": "Get Under His Skin", "took": false, "line": 82, "why": "Loose Thread was far better for the case track" },
+    { "kind": "card", "name": "Rotgut", "took": false, "line": 82, "why": "A second Drink 2 card is risky under Hair of the Dog" },
+    { "kind": "card", "name": "Theory", "took": true, "line": 93, "why": "1-energy damage that grows with symbol variety, and boot plus book" },
+    { "kind": "card", "name": "Bar Brawl", "took": false, "line": 93, "why": "2 energy, and I rarely faced swarms" },
+    { "kind": "card", "name": "Black Coffee", "took": false, "line": 93, "why": "Exhausts after one use; I preferred damage for the boss" },
+    { "kind": "relic", "name": "Matchbook", "took": true, "line": 115, "why": "Elite relic, given with no choice" },
+    { "kind": "card", "name": "Cold Feet", "took": true, "line": 116, "why": "Shaken on all enemies against the boss and its Debtors, plus a book symbol" },
+    { "kind": "card", "name": "Mutual Friend", "took": false, "line": 116, "why": "One-target debuffs only" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 116, "why": "Small Block" },
+    { "kind": "card", "name": "Theory", "took": true, "line": 120, "why": "A second copy of my best damage card for the 110-HP boss" },
+    { "kind": "card", "name": "Jimmy", "took": false, "line": 120, "why": "I needed boss damage more than Block" },
+    { "kind": "card", "name": "Coffee Royale", "took": false, "line": 120, "why": "Its Drink costs spend limit under Hair of the Dog" },
+    { "kind": "relic", "name": "Forged Library Card", "took": true, "line": 122, "why": "3 upgrades per Study, the next day and in later acts" },
+    { "kind": "card", "name": "Inside Man", "took": true, "line": 123, "why": "Cheap Block for the boss, and lens plus key for Hunch" },
+    { "kind": "card", "name": "Second Opinion", "took": false, "line": 124, "why": "Optional steps were rare and easy" },
+    { "kind": "card", "name": "Eyes Open", "took": false, "line": 124, "why": "Not worth 75 gold" },
+    { "kind": "card", "name": "Shoe Leather", "took": false, "line": 124, "why": "Weak even at half price" },
+    { "kind": "card", "name": "Bourbon", "took": false, "line": 124, "why": "Drinks cost spend limit under Hair of the Dog" },
+    { "kind": "card", "name": "Inside Job", "took": false, "line": 124, "why": "Too little effect for 75 gold" },
+    { "kind": "relic", "name": "Index Box", "took": false, "line": 124, "why": "250 gold for a situational effect" },
+    { "kind": "relic", "name": "Calling Card", "took": false, "line": 124, "why": "1 Exposed only lasts the first turn; I preferred Forged Library Card" },
+    { "kind": "relic", "name": "Four Dollars", "took": true, "line": 158, "why": "Fill 2 at the start of every case, with no hit to my spend limit" },
+    { "kind": "relic", "name": "Violin Case", "took": false, "line": 158, "why": "Spend limit 1 would kill my 2-card Hunch spends" },
+    { "kind": "relic", "name": "Gin Mill", "took": false, "line": 158, "why": "With Hair of the Dog, my Drunk would stay at 4, so spend limit 0" },
+    { "kind": "card", "name": "Mind Palace", "took": true, "line": 159, "why": "Hunch from 3 kinds suits my 2-symbol spends" },
+    { "kind": "card", "name": "Old Partner", "took": false, "line": 159, "why": "Fill 1 each turn costs 1 energy every turn" },
+    { "kind": "card", "name": "Night Shift", "took": false, "line": 159, "why": "Spend limit 1 lower" }
+  ]
+}

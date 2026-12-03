@@ -1,0 +1,165 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Won Act 1 on day 12 at 69/70 HP with 19 cards, closing Sorkin's Vault (the act boss) at line 163. The driver then printed \"The run is won.\" at line 165, after Act 1, while the manual says the Act 3 boss wins the run."
+  },
+  "observations": [
+    {
+      "kind": "wording",
+      "line": 20,
+      "expected": "A relic after a normal case, since rule 96 says closing a case gives you \"any relic\"",
+      "happened": "Only a card choice and 15 gold were given; no relic was offered"
+    },
+    {
+      "kind": "missing information",
+      "line": 22,
+      "expected": "A reason shown for [cannot play] on Gumshoe and Jab when no enemy is on the board",
+      "happened": "The cards showed [cannot play] with no reason on the screen; I had to infer the enemy target rule"
+    },
+    {
+      "kind": "missing information",
+      "line": 24,
+      "expected": "The Scene's pattern (The Fire, 2 then 4 damage) given in the manual, as rule 48 says each Scene's pattern is on its wiki page",
+      "happened": "The Fire's intent went from 2 to 4 damage; the manual has no entry for Act 1 Scenes"
+    },
+    {
+      "kind": "confusion",
+      "line": 30,
+      "expected": "The Study to stay open until I finish it, with \"finish studying\" available while upgrades remain",
+      "happened": "Study ended by itself after the second upgrade, and my \"finish studying\" was rejected as not applied"
+    },
+    {
+      "kind": "confusion",
+      "line": 44,
+      "expected": "The lead I followed, \"A Wedding Band\", to open a case with that name, or the lead board to say which case each lead opens",
+      "happened": "The case began as \"Sorkin Writes Everything Down\", a separate lead on the board, which then vanished at line 58 (\"its case is already closed\"). The mapping was never shown"
+    },
+    {
+      "kind": "missing information",
+      "line": 47,
+      "expected": "What the rival's result \"Set *ragman_warned*\" does",
+      "happened": "The rival meter showed \"Meter 0 of 3\" with no consequence named for the flag"
+    },
+    {
+      "kind": "wording",
+      "line": 63,
+      "expected": "Card text as printed: Jab+ reads \"Deal 9 damage\", Jab reads \"Deal 6 damage\"",
+      "happened": "The hand showed Jab+ as \"Deal 10 damage\" and Jab as \"Deal 7 damage\", with no mention that Grit adds to the number"
+    },
+    {
+      "kind": "wording",
+      "line": 63,
+      "expected": "An enemy whose action does nothing shows no intent (rule 155)",
+      "happened": "Big Sal's Call the Boys, already at its cap of 2 Goons, showed as \"intends does nothing\""
+    },
+    {
+      "kind": "suspected bug",
+      "line": 79,
+      "expected": "Goon Punch 5 (manual), or a visible status explaining the higher number",
+      "happened": "Goon 4 intended Punch 7, and neither Goon 4 nor I showed a status that would explain it"
+    },
+    {
+      "kind": "confusion",
+      "line": 80,
+      "expected": "A chance to choose the relic (rule 96 says \"take any relic\")",
+      "happened": "Hair of the Dog was given automatically at line 80 with no choice, and Matchbook the same way after line 105"
+    },
+    {
+      "kind": "confusion",
+      "line": 102,
+      "expected": "The spend \"spend Spit + Shot\" to be accepted, since the screen showed Spend limit 2 before the spend",
+      "happened": "Rejected with \"unknown command\". The real cause, spend limit 1 after Drunk 3, was not in the message; the screen only showed it afterwards"
+    },
+    {
+      "kind": "missing information",
+      "line": 104,
+      "expected": "Rule 153 wording: Stalling only in an enemy turn in which no enemy was ever on the board",
+      "happened": "The screen said \"Stalling: you lose 1 HP at the end of the enemy turn (no enemy on the board)\"; I could not tell whether an enemy killed earlier in the same turn counts"
+    },
+    {
+      "kind": "exploit",
+      "line": 125,
+      "expected": "Out before dark (Defeat all enemies, or 3 lips or key) to need an enemy defeated",
+      "happened": "Jungle Buzzard fled when Not a bull filled, leaving the board empty. At line 126 the Defeat-all step filled at once when it became current, and the case closed with no lips or key"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 107,
+      "expected": "The lead's \"open until day\" to match the lead board (the message said day 12)",
+      "happened": "New lead Chalk on the Water Tower said \"open until day 12\"; the board listed it as \"Open until day 11\""
+    },
+    {
+      "kind": "suspected bug",
+      "line": 117,
+      "expected": "The Brakeman's Tab to match its announced day (the message said day 13)",
+      "happened": "New lead said \"open until day 13\"; the lead board listed \"Open until day 11\""
+    },
+    {
+      "kind": "confusion",
+      "line": 117,
+      "expected": "The Cook Won't Go Down to remain on the board after I followed a different lead",
+      "happened": "The Cook lead vanished (\"its case is already closed\") after I followed Down in the Wine Cellar, which I did not know was the same case"
+    },
+    {
+      "kind": "missing information",
+      "line": 127,
+      "expected": "A warning or the effect of the flag letter_burned from a lead that went cold",
+      "happened": "Her Employer's Letter went cold with a consequence; the only trace was \"Flag set: letter_burned\", and nothing said what the flag changes"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 135,
+      "expected": "Jimmy to gain 16 Block, as its hand preview read \"Gain 16 Block\"",
+      "happened": "Playing Jimmy gained 14 Block; the preview at line 134 had counted Jimmy itself as Paired. The same gap appeared at line 149, where the preview said 6 and the play gained 4"
+    },
+    {
+      "kind": "missing information",
+      "line": 156,
+      "expected": "A reason for the Ragman's intent \"does nothing\", which the manual's Ragman pattern does not include",
+      "happened": "The Ragman showed \"does nothing\" for the turn after its Hooked Pole, with no explanation"
+    },
+    {
+      "kind": "wording",
+      "line": 165,
+      "expected": "The run to continue into Act 2 after the Act 1 boss, since rule 102 says the Act 3 boss wins the run",
+      "happened": "\"The run is won.\" appeared right after the Act 1 boss, with no explanation of why the run ended there"
+    }
+  ],
+  "hardest": [
+    { "line": 75, "decision": "Hit Big Sal with Gumshoe+ for 10 (taking the Goons' 10) or block 6 with it", "why": "Big Sal's Block would come back as 10 Block next turn, so damage now was worth more, but the 6 Block would have saved 6 HP" },
+    { "line": 96, "decision": "Spend Duck and Lateral Thinking to fill the lens/key step, or play Duck to block", "why": "Peacoat was about to swing for 18 with no Block; filling the step cost the block" },
+    { "line": 140, "decision": "Spend Case File and Gumshoe+ to fill the tickets step, or keep them to attack", "why": "The Ragman's 110 HP was the big threat; the spend cost 10 of damage, but the step was needed to win" }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Telegraphed", "took": false, "line": 21, "why": "Two 4-damage hits at 2 energy; Spit fit boot/key steps better" },
+    { "kind": "card", "name": "Spit on Your Hands", "took": true, "line": 21, "why": "Cheap boot/key attack, and its Spent: Grit" },
+    { "kind": "card", "name": "Shoe Leather", "took": false, "line": 21, "why": "Lens attack; I already had lens cards" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 27, "why": "Block depends on the window, which I rarely held" },
+    { "kind": "card", "name": "Needle Beer", "took": true, "line": 27, "why": "Zero-cost 5-damage boot attack that adds energy" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 27, "why": "Shaken-based, needs 4 Shaken to fill" },
+    { "kind": "card", "name": "Walk It Off", "took": false, "line": 43, "why": "Only Block; I wanted symbols" },
+    { "kind": "card", "name": "Lateral Thinking", "took": true, "line": 43, "why": "Book/wild symbol for book steps, and draws 2" },
+    { "kind": "card", "name": "Combination", "took": false, "line": 43, "why": "Damage scales with cards played; my hand was thin" },
+    { "kind": "card", "name": "Inside Man", "took": false, "line": 58, "why": "Block with Paired energy; I had no use for the lens/key" },
+    { "kind": "card", "name": "Get Under His Skin", "took": true, "line": 58, "why": "Lips for lips steps, and Exposed to raise damage" },
+    { "kind": "card", "name": "Rotgut", "took": false, "line": 58, "why": "Drink 2 pushes Drunk toward the spend penalty" },
+    { "kind": "card", "name": "Master Plan", "took": false, "line": 81, "why": "Rare; every drawn card Paired, with no clear use" },
+    { "kind": "card", "name": "Absinthe", "took": true, "line": 81, "why": "Zero-cost draw 3 with lips and book" },
+    { "kind": "card", "name": "Mean Drunk", "took": false, "line": 81, "why": "Grit only comes from Drink cards" },
+    { "kind": "card", "name": "Cold Feet", "took": false, "line": 106, "why": "Rival meter did not matter; book cost" },
+    { "kind": "card", "name": "Mutual Friend", "took": true, "line": 106, "why": "Three statuses for one cost" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 106, "why": "Block depends on Shaken on the target" },
+    { "kind": "card", "name": "Loose Thread", "took": true, "line": 117, "why": "Boot, lips and key from one card; Spent draws 2 next turn" },
+    { "kind": "card", "name": "Get Under His Skin", "took": false, "line": 117, "why": "Already had one copy; took Loose Thread for its three symbols" },
+    { "kind": "card", "name": "Rotgut", "took": false, "line": 117, "why": "Drink 2 stacks Drunk, which Hair of the Dog keeps" },
+    { "kind": "card", "name": "Jimmy", "took": true, "line": 127, "why": "Wild symbol, and large Block with Paired cards" },
+    { "kind": "card", "name": "Coffee Royale", "took": false, "line": 127, "why": "Drink and scry; not needed" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 127, "why": "Block depends on Shaken" },
+    { "kind": "relic", "name": "Violin Case", "took": true, "line": 164, "why": "+1 energy each turn; spend limit 1 lower was the cost" },
+    { "kind": "relic", "name": "Four Dollars", "took": false, "line": 164, "why": "Fill 2 each encounter, but no heal when a case closes" },
+    { "kind": "relic", "name": "Gin Mill", "took": false, "line": 164, "why": "Drunk 4 at the start of each encounter hurts spending" },
+    { "kind": "card", "name": "Old Partner", "took": true, "line": 165, "why": "Fill 1 at end of turn when I have energy" },
+    { "kind": "card", "name": "Night Shift", "took": false, "line": 165, "why": "Spend limit 1 lower, stacking with Violin Case" },
+    { "kind": "card", "name": "Mind Palace", "took": false, "line": 165, "why": "Hunch needs 3 symbols; I had no Hunch plan" }
+  ]
+}

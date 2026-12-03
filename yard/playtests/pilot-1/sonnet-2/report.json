@@ -1,0 +1,68 @@
+{
+  "result": { "outcome": "lost", "summary": "Reached day 9 of Act 1 with five cases closed. After killing the Peacoat my Drunk was 4 under Hair of the Dog, so my spend limit was 0 and the last symbol step could never be filled; Stalling killed me." },
+  "observations": [
+    {
+      "kind": "confusion",
+      "line": 31,
+      "expected": "Following the lead 'A Wedding Band' to play a case called A Wedding Band",
+      "happened": "The case that began was named 'Sorkin Writes Everything Down', and the separate Sorkin lead then vanished as already closed"
+    },
+    {
+      "kind": "missing information",
+      "line": 102,
+      "expected": "A warning that playing Shot of Rye would take Drunk to 3 and cut the spend limit to 1 (Hair of the Dog stops Drunk from dropping)",
+      "happened": "The spend limit fell from 2 to 1 mid-turn with no warning; Drunk had carried over from Needle Beer and Bourbon earlier"
+    },
+    {
+      "kind": "exploit",
+      "line": 120,
+      "expected": "Being able to recover from high Drunk with Hair of the Dog",
+      "happened": "Playing Needle Beer+ took Drunk to 4, spend limit 0, and no card in my deck could lower Drunk or raise the limit, so step 4 (3 of boot or lips) could never be filled; this is a permanent soft-lock"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 122,
+      "expected": "A way out once the case could not be closed, or a warning before the last enemy died that I could no longer spend",
+      "happened": "With no enemies, spend limit 0 and Stalling, the only action left was end turn; I lost 1, 2, 3 ... HP per turn until death on day 9 with 45 HP"
+    },
+    {
+      "kind": "wording",
+      "line": 53,
+      "expected": "Big Sal's intent line to say why it shows nothing",
+      "happened": "The screen showed 'does nothing' for Big Sal's Call the Boys at the Goon cap (up to 2), without saying it was capped"
+    },
+    {
+      "kind": "wording",
+      "line": 86,
+      "expected": "The Wine Cellar lead and the Cook lead to be separate cases",
+      "happened": "Following Down in the Wine Cellar silently removed The Cook Won't Go Down from the board; the manual does not say that two leads can share a case"
+    }
+  ],
+  "hardest": [
+    { "line": 75, "decision": "Take Absinthe, Master Plan or Mean Drunk, or skip after getting Hair of the Dog", "why": "Hair of the Dog made Drink cards give energy but I did not see that Drunk would stay and cut my spend limit for the whole encounter" },
+    { "line": 77, "decision": "Buy Bourbon for 50 at the Fence", "why": "It looked like free energy with Hair of the Dog, but each Drink adds Drunk that no longer fades" },
+    { "line": 119, "decision": "Play Needle Beer+ to finish the Peacoat while Drunk was 3", "why": "It was the only way to kill him in the real damage window, and it set Drunk to 4 with the case still needing 3 spent symbols" }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Spit on Your Hands", "took": true, "line": 14, "why": "Boot and key fit the steps and it gains Grit when spent" },
+    { "kind": "card", "name": "Telegraphed", "took": false, "line": 14, "why": "Costs 2 and window cards are rare in my deck" },
+    { "kind": "card", "name": "Shoe Leather", "took": false, "line": 14, "why": "Weaker than Spit" },
+    { "kind": "card", "name": "Needle Beer", "took": true, "line": 19, "why": "0 cost damage and energy, boot symbol" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 19, "why": "Little window use" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 19, "why": "Shaken to 4 is slow" },
+    { "kind": "card", "name": "Walk It Off", "took": true, "line": 30, "why": "Book symbol plus 8 Block" },
+    { "kind": "card", "name": "Lateral Thinking", "took": false, "line": 30, "why": "Hard to trigger the energy" },
+    { "kind": "card", "name": "Combination", "took": false, "line": 30, "why": "Needs many plays" },
+    { "kind": "card", "name": "Inside Man", "took": true, "line": 45, "why": "Block and a lens/key symbol, energy if Paired" },
+    { "kind": "card", "name": "Get Under His Skin", "took": false, "line": 45, "why": "Weak for my plan" },
+    { "kind": "card", "name": "Rotgut", "took": false, "line": 45, "why": "Drink 2 is risky" },
+    { "kind": "relic", "name": "Hair of the Dog", "took": true, "line": 74, "why": "Given automatically by the Big Sal elite; I did not choose it" },
+    { "kind": "card", "name": "Absinthe", "took": false, "line": 75, "why": "Drink 2 with Hair of the Dog looked dangerous" },
+    { "kind": "card", "name": "Master Plan", "took": false, "line": 75, "why": "Costs 2 for an effect I could not use" },
+    { "kind": "card", "name": "Mean Drunk", "took": false, "line": 75, "why": "Did not want more Drink synergy" },
+    { "kind": "card", "name": "Bourbon", "took": true, "line": 77, "why": "Energy with Hair of the Dog; this led to the Drunk trap" },
+    { "kind": "card", "name": "Loose Thread", "took": true, "line": 91, "why": "Three symbols to spend" },
+    { "kind": "card", "name": "Get Under His Skin", "took": false, "line": 91, "why": "Not needed" },
+    { "kind": "card", "name": "Rotgut", "took": false, "line": 91, "why": "More Drink" }
+  ]
+}

@@ -1,0 +1,413 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Closed all ten cases and defeated the Ragman at Sorkin's Vault on Act 1, day 12. The pilot declared the run won after I took the boss rewards, with 70 of 70 HP and 22 cards."
+  },
+  "observations": [
+    {
+      "kind": "missing information",
+      "line": 10,
+      "expected": "I expected the Smoke Over Tar Street lead to name the case that would gain a Goon if I let it go cold.",
+      "happened": "The lead said the act's midpoint case would gain a Goon, but the midpoint case had yet to appear on the board."
+    },
+    {
+      "kind": "confusion",
+      "line": 11,
+      "expected": "I expected to be able to use Gumshoe for its 4 Block against the fire.",
+      "happened": "Gumshoe showed [cannot play], and the only Block action was Duck. The card text did not say it needed an enemy target."
+    },
+    {
+      "kind": "wording",
+      "line": 23,
+      "expected": "I expected A Wedding Band and Sorkin Writes Everything Down to lead to different cases because the board listed them separately.",
+      "happened": "Following A Wedding Band opened Sorkin Writes Everything Down. The other lead disappeared once that case was closed at line 36."
+    },
+    {
+      "kind": "missing information",
+      "line": 24,
+      "expected": "I expected the rival result to tell me what the Ragman's warning would change so I could decide how urgently to race the runner.",
+      "happened": "The result showed Set *ragman_warned* without a gameplay effect."
+    },
+    {
+      "kind": "missing information",
+      "line": 34,
+      "expected": "I expected a spend preview to tell me that two unusable cards would give me the last wild I needed on a book-only step.",
+      "happened": "The spend menu listed the cards and their printed symbols. I only saw the Floor grant the wild in the log after committing the spend."
+    },
+    {
+      "kind": "wording",
+      "line": 46,
+      "expected": "I expected Big Sal's displayed intent to name Call the Boys and show its two-Goon limit.",
+      "happened": "Big Sal showed 'does nothing' while two Goons were alive. I killed one and he summoned a replacement when I ended the turn at line 49."
+    },
+    {
+      "kind": "missing information",
+      "line": 90,
+      "expected": "I expected the cufflink reward text to explain what I would get for spending a key on the optional step.",
+      "happened": "The screen said the reward sets *cufflink*. I had to use the manual to learn that it prevents the Ragman's opening summon."
+    },
+    {
+      "kind": "wording",
+      "line": 96,
+      "expected": "I expected the new-lead announcement and the board to agree on the last day I could follow The Brakeman's Tab.",
+      "happened": "The announcement said it was open until day 13 and the board on that same screen said day 11."
+    },
+    {
+      "kind": "missing information",
+      "line": 127,
+      "expected": "I expected the disabled Absinthe to tell me why a zero-cost card was unavailable.",
+      "happened": "At Drunk 3, Absinthe showed [cannot play] with no reason. I inferred from the manual that Drink 2 would exceed the cap of 4."
+    },
+    {
+      "kind": "missing information",
+      "line": 132,
+      "expected": "I expected a reason why I could only follow The Jungle Under the Viaduct when the board still showed other leads and two off-duty actions left.",
+      "happened": "The board still advertised two other leads as open through day 11, but the action list only offered the midpoint. The manual explained the day 11 requirement."
+    },
+    {
+      "kind": "missing information",
+      "line": 135,
+      "expected": "I expected the opening step to show that filling it would make the Jungle Buzzard flee.",
+      "happened": "The step displayed only its symbol requirement. The Buzzard fled when the step filled, so the closing Defeat alternative filled on turn 1."
+    },
+    {
+      "kind": "missing information",
+      "line": 137,
+      "expected": "I expected the Ragman's opening screen to connect Hesitate to the cufflink I picked up at the Ashworth Study.",
+      "happened": "The Ragman showed Hesitate with no mention of the cufflink. I recognized the consequence because I had read the manual."
+    },
+    {
+      "kind": "wording",
+      "line": 186,
+      "expected": "I expected to go into Act 2 after taking my Act 1 boss rewards because the manual places the win after the Act 3 boss.",
+      "happened": "The session declared the run won immediately after I took the card reward in Act 1, day 12."
+    }
+  ],
+  "hardest": [
+    {
+      "line": 34,
+      "decision": "Spend Rough Up and Spit on Your Hands into a book-only step, or save a card to play.",
+      "why": "Neither card showed a symbol the step could take. I needed to trust that the Floor would supply the missing wild before the runner reached its third box."
+    },
+    {
+      "line": 127,
+      "decision": "Spend all three energy to kill the Peacoat through Block, or try to defend against the double swing.",
+      "why": "The Peacoat showed 22 incoming and had 20 effective HP. Rough Up and Jab only reached 20 if Rough Up applied Exposed through Block, and persistent Drunk 3 still limited me to one clue card afterward."
+    },
+    {
+      "line": 185,
+      "decision": "Choose Four Dollars, Violin Case or Gin Mill.",
+      "why": "I had lost little HP so far, but giving up case healing felt risky for later acts. Violin Case would cut my spends, and Hair of the Dog would keep Gin Mill's starting Drunk 4 in place."
+    }
+  ],
+  "picks": [
+    {
+      "kind": "card",
+      "name": "Telegraphed",
+      "took": false,
+      "line": 9,
+      "why": "My only scry card was Snoop, so the four-card window bonus looked unreliable."
+    },
+    {
+      "kind": "card",
+      "name": "Spit on Your Hands",
+      "took": true,
+      "line": 9,
+      "why": "Boot and key made it flexible to spend, with Grit as a bonus."
+    },
+    {
+      "kind": "card",
+      "name": "Shoe Leather",
+      "took": false,
+      "line": 9,
+      "why": "A single lens was less flexible to spend."
+    },
+    {
+      "kind": "card",
+      "name": "Stakeout",
+      "took": false,
+      "line": 14,
+      "why": "My window was usually empty, leaving only 3 Block."
+    },
+    {
+      "kind": "card",
+      "name": "Needle Beer",
+      "took": true,
+      "line": 14,
+      "why": "A zero-cost attack that adds energy made it easier to finish small enemies."
+    },
+    {
+      "kind": "card",
+      "name": "Twist the Knife",
+      "took": false,
+      "line": 14,
+      "why": "I needed another source of Shaken to get its Fill reliably."
+    },
+    {
+      "kind": "card",
+      "name": "Walk It Off",
+      "took": false,
+      "line": 22,
+      "why": "At full HP I valued faster clue progress over another single-symbol Block card."
+    },
+    {
+      "kind": "card",
+      "name": "Lateral Thinking",
+      "took": true,
+      "line": 22,
+      "why": "Book and wild could fill restrictive steps, with draw as a fallback."
+    },
+    {
+      "kind": "card",
+      "name": "Combination",
+      "took": false,
+      "line": 22,
+      "why": "It took several plays to become strong and offered only boot when spent."
+    },
+    {
+      "kind": "card",
+      "name": "Inside Man",
+      "took": true,
+      "line": 36,
+      "why": "I wanted Block that worked without an enemy, plus lens and key when spent."
+    },
+    {
+      "kind": "card",
+      "name": "Get Under His Skin",
+      "took": false,
+      "line": 36,
+      "why": "I preferred flexible defense over a single lips and a status setup card."
+    },
+    {
+      "kind": "card",
+      "name": "Rotgut",
+      "took": false,
+      "line": 36,
+      "why": "Another Drink 2 could lower my spend limit."
+    },
+    {
+      "kind": "relic",
+      "name": "Hair of the Dog",
+      "took": true,
+      "line": 76,
+      "why": "Granted automatically for closing Big Sal's case."
+    },
+    {
+      "kind": "card",
+      "name": "Absinthe",
+      "took": true,
+      "line": 77,
+      "why": "Lips and book were useful together, and I could play it for emergency draw."
+    },
+    {
+      "kind": "card",
+      "name": "Master Plan",
+      "took": false,
+      "line": 77,
+      "why": "Inside Man was my only card with a Paired effect at the time."
+    },
+    {
+      "kind": "card",
+      "name": "Mean Drunk",
+      "took": false,
+      "line": 77,
+      "why": "Hair of the Dog made me want to ration Drinks within each encounter."
+    },
+    {
+      "kind": "card",
+      "name": "Inside Job",
+      "took": true,
+      "line": 79,
+      "why": "Giving a played card Both let me advance the case while using its normal effect."
+    },
+    {
+      "kind": "card",
+      "name": "Inside Man",
+      "took": true,
+      "line": 80,
+      "why": "I wanted another reliable source of Block with two useful symbols."
+    },
+    {
+      "kind": "card",
+      "name": "Second Opinion",
+      "took": false,
+      "line": 81,
+      "why": "I spent my gold on cards I could use in cases without an optional step."
+    },
+    {
+      "kind": "card",
+      "name": "Eyes Open",
+      "took": false,
+      "line": 81,
+      "why": "I rarely had a four-card window to get the energy."
+    },
+    {
+      "kind": "card",
+      "name": "Shoe Leather",
+      "took": false,
+      "line": 81,
+      "why": "One lens and more scry added little to my deck even at the discount."
+    },
+    {
+      "kind": "card",
+      "name": "Bourbon",
+      "took": false,
+      "line": 81,
+      "why": "Additional Drunk would stay for the encounter with Hair of the Dog."
+    },
+    {
+      "kind": "relic",
+      "name": "Wanted Poster",
+      "took": false,
+      "line": 81,
+      "why": "I could schedule around lead deadlines and wanted stronger turns."
+    },
+    {
+      "kind": "relic",
+      "name": "Mouthguard",
+      "took": false,
+      "line": 81,
+      "why": "Its Block depended on enemy statuses and would consume most of my gold."
+    },
+    {
+      "kind": "relic",
+      "name": "Iron Liver",
+      "took": false,
+      "line": 81,
+      "why": "Its 250 gold price exceeded my 189 gold on entry."
+    },
+    {
+      "kind": "card",
+      "name": "Get Under His Skin",
+      "took": false,
+      "line": 87,
+      "why": "A single spend symbol was narrow compared with Loose Thread."
+    },
+    {
+      "kind": "card",
+      "name": "Rotgut",
+      "took": false,
+      "line": 87,
+      "why": "I already had enough Drinks to risk a spend penalty."
+    },
+    {
+      "kind": "card",
+      "name": "Loose Thread",
+      "took": true,
+      "line": 87,
+      "why": "Three different symbols help make Hunches and spending it draws two cards next turn."
+    },
+    {
+      "kind": "card",
+      "name": "Bar Brawl",
+      "took": true,
+      "line": 96,
+      "why": "Two hits across the board helped against swarms, and boot and lips were useful on spend."
+    },
+    {
+      "kind": "card",
+      "name": "Theory",
+      "took": false,
+      "line": 96,
+      "why": "I valued hitting multiple enemies over another single-target attack."
+    },
+    {
+      "kind": "card",
+      "name": "Black Coffee",
+      "took": false,
+      "line": 96,
+      "why": "I had been keeping Drunk manageable by rationing Drinks."
+    },
+    {
+      "kind": "relic",
+      "name": "Matchbook",
+      "took": true,
+      "line": 130,
+      "why": "Granted automatically for closing Twelve Dollars and a Watch."
+    },
+    {
+      "kind": "card",
+      "name": "Cold Feet",
+      "took": true,
+      "line": 131,
+      "why": "Shaking the whole board and taking boxes off rival meters covered two kinds of pressure."
+    },
+    {
+      "kind": "card",
+      "name": "Mutual Friend",
+      "took": false,
+      "line": 131,
+      "why": "I wanted Shaken on several enemies or more time against a rival."
+    },
+    {
+      "kind": "card",
+      "name": "Talk Him Down",
+      "took": false,
+      "line": 131,
+      "why": "I already had more reliable Block that worked without a target."
+    },
+    {
+      "kind": "card",
+      "name": "Jimmy",
+      "took": true,
+      "line": 136,
+      "why": "Paired hands made it a large Block card, and its wild could fit any symbol step."
+    },
+    {
+      "kind": "card",
+      "name": "Coffee Royale",
+      "took": false,
+      "line": 136,
+      "why": "It would add more persistent Drunk for an effect my deck did not need."
+    },
+    {
+      "kind": "card",
+      "name": "Theory",
+      "took": false,
+      "line": 136,
+      "why": "I had enough damage and wanted flexible Block."
+    },
+    {
+      "kind": "relic",
+      "name": "Four Dollars",
+      "took": true,
+      "line": 185,
+      "why": "Two free opening wilds could shorten cases, and I had spent most of Act 1 at full HP."
+    },
+    {
+      "kind": "relic",
+      "name": "Violin Case",
+      "took": false,
+      "line": 185,
+      "why": "Losing one spend every turn would hurt my case progress."
+    },
+    {
+      "kind": "relic",
+      "name": "Gin Mill",
+      "took": false,
+      "line": 185,
+      "why": "Hair of the Dog would keep Drunk at 4 and block ordinary spends."
+    },
+    {
+      "kind": "card",
+      "name": "Old Partner",
+      "took": false,
+      "line": 186,
+      "why": "Saving an energy each turn would compete with plays I needed for defense."
+    },
+    {
+      "kind": "card",
+      "name": "Night Shift",
+      "took": false,
+      "line": 186,
+      "why": "An extra draw was worth less to me than keeping a second spend."
+    },
+    {
+      "kind": "card",
+      "name": "Mind Palace",
+      "took": true,
+      "line": 186,
+      "why": "It offered book and wild on spend and would make three-symbol combinations generate Hunches."
+    }
+  ]
+}

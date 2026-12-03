@@ -1,0 +1,23 @@
+# Notes
+- Case 1 (Dot's Room) won turn 3, HP 70. Line 4: scry then draw worked as expected. Lines 5-7 were one batch (play Rye, Duck, spend) - I only gave 1 play + spend; fine.
+- Line 12: Gumshoe 4 Block absorbed Hook 5 (1 through). Learned: progress on a step persists across turns, spending 1 boot then 2 keys closed step 3.
+- Line 13 reward: took Bourbon (free energy, lips); passed Stakeout, Night Owl.
+- Case 2 Smoke Over Tar Street won turn 3, HP 66->70. Fire scene grows 2,4,6. No enemies so attacks dead. Line 25 reward: took Peephole (wild symbol, free); passed Loose Lips, Train of Thought.
+- Case 3 Wine Cellar won turn 3, HP 65->70. Rats arrive each turn. Line 38 reward: took Crime Scene (rare, 2 symbols); passed Black Coffee, Twist the Knife.
+- Case 4 Ashworth Study won turn 3, HP 67->70. Killed Butler turn1 (Rough Up+Jab = 18) so rival never advanced; took cufflink optional step (key). Line 50 reward: took Index Cards (3 symbols); passed Cheap Shot, Fire Escape.
+- Line 46: Scene "lights go out: Rewrite step 2 to 3 of lens" removed 'or book' - progress kept; fine.
+- Case 5 Sorkin won on turn 1 (line 57) via Hunch: Index Cards + Case File (4 diff symbols -> 1 wild) filled all 3 steps. No HP lost. Reward line 57: took Lateral Thinking (book+wild); passed Pick the Lock, Stack the Deck.
+- Observation: heal missing at line 57 (full HP, so nothing). Spending big-symbol cards closes cases very fast; case-closing seems way stronger than fighting.
+- Case 6 Big Sal (elite) won turn 9, HP 70->27 (lost 43 HP). Line 63: spent 2 wilds-ish on step 1. Defeat-Big-Sal step in the middle took no symbols (screen says 'symbols spent now are lost'). Sal Block 10 from Count the Money stays through my turn; the Heat turn 7 Grit hit hard (Punch 12). Exposed stacked to 5 on me from Goon Grabs; Incoming 20.
+- Line 93: Crime Scene says 'put 5 cards' but made me choose with only 2 in hand; used it to force a reshuffle - worked, surprising.
+- Line 117: relic Mouthguard (Whenever an enemy applies status to you, gain 3 Block). Reward cards: Bad Temper, Deduce, Bathtub Gin. Took Deduce (Fill 1, book).
+- Line 119: Rested at HP 27 -> 48 (day 7). Line 120 Fence: bought Matchbook (150) and Applejack (25, half-price). Passed Sucker Punch, Jimmy, Shoe Leather, Cheap Shot, Inside Man, Field Glasses, Sleeve Holdout (300), removal 75. 
+- Line 119: 'The Brakeman's Tab' was pushed off the board on day 8 though its listed open-until was day 8.
+- Case 7 Ninth Street won turn 3, HP 48->53. Spent 2+2+1 symbols (5 of boot/lips). Matchbook gave Block on paired draws (worked). Line 133 reward: skipped Crowd Control, Twist the Knife, Rotgut (deck at 17).
+- Line 123: new lead Twelve Dollars and a Watch announced 'open until day 12' but screen says 'Open until day 11' - inconsistent.
+- Day 10 (line 135-137): Study, upgraded Case File and Deduce. Passed on Peacoat elite lead and rest.
+- Line 139: Deduce+ Fill 2 filled step 1; its on-fill made the Jungle Buzzard flee, and the batch rejected a later Jab command targeting the fled buzzard (fine). Line 140 Jungle case won turn 1 (HP 58). Reward line 140: skipped Crowd Control, Coffee Royale, Talk Him Down.
+- Line 139: 'No Floor this turn' message nice.
+- Boss Ragman (day 12, lines 141-234). Cufflink flag made Ragman Hesitate turn 1. I killed Ragman first (held step 3 'Read the debts' unfilled so Count It Twice would not replace Call in a Debt), then spent symbols. Crime Scene used as a dig (put hand back, scry 5, draw 5) found Rough Up + Jabs for the kill. Won turn 13, HP 62 after heals. Line 234: boss relic choice Blank Check / Retainer / Desk Sergeant's Ledger; took Blank Check.
+- Line 141: after skip at line 140 the screen jumped to day 12 boss with no pause - fine. Boss case closing 'Heal 23' (75% missing).
+- Observation: log line numbers jump ~ (scry choices each count a line).

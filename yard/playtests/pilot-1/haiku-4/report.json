@@ -1,0 +1,96 @@
+{
+  "result": {
+    "outcome": "lost",
+    "summary": "Cleared the first four cases of Act 1 at full HP and reached day 6, then lost the elite Big Sal's Back Office on turn 13 with a 15-card deck. Heat Grit on Big Sal grew his Shakedown to 28 faster than my damage and blocks could handle."
+  },
+  "observations": [
+    {
+      "kind": "missing information",
+      "line": 19,
+      "expected": "The Scene Fire to keep its shown 2 damage each turn, or at least a reason for the change",
+      "happened": "The Fire intent went from 2 to 4 on the next turn, then to 6, with no line on the screen saying why"
+    },
+    {
+      "kind": "confusion",
+      "line": 44,
+      "expected": "The Defeat Haller step to count as done once Fritz Haller was defeated at line 43",
+      "happened": "The step showed no progress after its enemy died and only filled later, when it became the current step (rule 35)"
+    },
+    {
+      "kind": "missing information",
+      "line": 37,
+      "expected": "On a split lead, each hint to be shown with its route",
+      "happened": "The lead showed 'Hints: boot, key' and listed the two routes on a separate line, so I could not tell which hint belonged to which route"
+    },
+    {
+      "kind": "missing information",
+      "line": 62,
+      "expected": "The screen to say what the flag ragman_warned changes, since the rival result set it",
+      "happened": "The rival meter filled, the flag was set, and a Ragpicker arrived, but nothing on screen or in the manual says what the flag affects"
+    },
+    {
+      "kind": "missing information",
+      "line": 80,
+      "expected": "The Floor's wild to land somewhere useful before I spend, or the screen to warn that it will be lost",
+      "happened": "With a Defeat step current, 'The Floor: 1 wild' was followed by '1 spent symbol lost: no step could take it'. This repeated at lines 84, 101 and 136 of Big Sal's case"
+    },
+    {
+      "kind": "wording",
+      "line": 71,
+      "expected": "A Big Sal intent that is shown as a real action, or clearly stated as an empty one",
+      "happened": "Big Sal showed 'does nothing' while two Goons were on the board, which reads like Hesitate. The Goon cap ('up to 2') was the real reason, and the screen does not say so"
+    },
+    {
+      "kind": "wording",
+      "line": 80,
+      "expected": "Exposed 3 to read as a duration (it counts down each turn), with a 50% damage increase",
+      "happened": "The header showed 'Exposed 3' and a Goon Punch of 5 showed as 7. Read naturally, 3 looks like a 3x multiplier, not 50% with 3 turns left"
+    },
+    {
+      "kind": "wording",
+      "line": 106,
+      "expected": "Twist the Knife's 'Fill 1' to be visible when it happens, since Shaken reached 5 on the target",
+      "happened": "The only line was '1 spent symbol lost: no step could take it'. Nothing said a Fill happened, so I could not tell whether the card's second effect fired"
+    },
+    {
+      "kind": "wording",
+      "line": 135,
+      "expected": "Big Sal's Grit (10) on screen to match the Shakedown intent's basis",
+      "happened": "The screen showed Grit 10 and Shakedown 28. The intent counted 11 Grit, the Heat Grit that arrives before his attack, and the screen does not say that"
+    }
+  ],
+  "hardest": [
+    {
+      "line": 65,
+      "decision": "Follow Big Sal's Back Office (elite, 30 gold, relic and a card) on day 6 with a 15-card deck, or skip it for the midpoint lead",
+      "why": "The lead sours if skipped, and I had full HP, but a 56 HP elite with Block-gaining Count the Money and Heat Grit was far beyond my damage"
+    },
+    {
+      "line": 81,
+      "decision": "Play Duck and Gumshoe to block 9 of an incoming 20, or put the damage into Big Sal",
+      "why": "The block cut the hit to 11, but Big Sal had 10 Block and Grit building, and no kill was in reach either way"
+    },
+    {
+      "line": 99,
+      "decision": "Kill Goon 5 with Rough Up and Jab, or keep block with Duck",
+      "why": "Killing the Goon removed about 6 damage a turn, but I had no block left for Big Sal's growing Shakedown"
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 11, "why": "Block scales with the window, and my window was empty" },
+    { "kind": "card", "name": "Night Owl", "took": false, "line": 11, "why": "Energy comes a turn late and only if I spend the card" },
+    { "kind": "card", "name": "Bourbon", "took": true, "line": 11, "why": "0 cost energy, and energy was my bottleneck with 1-cost cards" },
+    { "kind": "card", "name": "Peephole", "took": false, "line": 27, "why": "Scry 2 is weak with no draw to pair it with" },
+    { "kind": "card", "name": "Loose Lips", "took": true, "line": 27, "why": "0 cost wild, so it can fill any step, and Shaken to all enemies" },
+    { "kind": "card", "name": "Train of Thought", "took": false, "line": 27, "why": "Needs Hunch, which my deck does not reach" },
+    { "kind": "card", "name": "Black Coffee", "took": false, "line": 37, "why": "Drunk reset and draw 2 is decent, but exhausting it costs a card each time" },
+    { "kind": "card", "name": "Crime Scene", "took": false, "line": 37, "why": "Needs a full hand to work, and my hand was usually 2 to 3 cards" },
+    { "kind": "card", "name": "Twist the Knife", "took": true, "line": 37, "why": "Cheap boot with Shaken, and it filled two steps for me" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 49, "why": "Block scales with the window, which I never built up" },
+    { "kind": "card", "name": "Combination", "took": false, "line": 49, "why": "Damage per card played, and I played few cards per turn" },
+    { "kind": "card", "name": "Deduce", "took": true, "line": 49, "why": "Fill 1 is flexible, and I had few book and lens symbols" },
+    { "kind": "card", "name": "Pick the Lock", "took": false, "line": 64, "why": "Draw 1 for 0 energy was tempting, but it did not give the lens and book I needed" },
+    { "kind": "card", "name": "Stack the Deck", "took": false, "line": 64, "why": "Scry 3 and a hand card to the top, which I could have used, but the book and lens gap was the bigger problem" },
+    { "kind": "card", "name": "Lateral Thinking", "took": true, "line": 64, "why": "Book wild and draw 2, which fixed my lens and book shortage" }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Closed all 9 cases I took in Act 1, including Big Sal (elite) and the Ragman in Sorkin's Vault on turn 7. I finished at 69/70 HP with 19 cards. The game declared the run won right after the Act 1 boss rewards."
+  },
+  "observations": [
+    {
+      "kind": "suspected bug",
+      "line": 172,
+      "expected": "Rule 102 says only closing the Act 3 boss's case wins the run, and rule 101 says the Act 1 boss is followed by Act 2, so I expected Act 2, day 1 after taking the rare card",
+      "happened": "The screen said \"The run is won.\" right after I took Leap of Logic. The Blank Check relic and Leap of Logic card I had just picked never got used"
+    },
+    {
+      "kind": "missing information",
+      "line": 102,
+      "expected": "The Brakeman's Tab to stay open as its own case after I followed Chalk on the Water Tower. It had its own text, reward and last day (day 9) on the board",
+      "happened": "The log said \"The Brakeman's Tab is gone: its case is already closed.\" Two leads with different text led to the same case, and nothing on the board showed it. Ninth Street Shakedown and The Cigar Box looked like the same kind of pair, so I could not tell which leads were really separate"
+    },
+    {
+      "kind": "suspected bug",
+      "line": 106,
+      "expected": "The arrival line and the board to give the same last day for Twelve Dollars and a Watch",
+      "happened": "The arrival line said \"open until day 12\" but the board said \"Open until day 11\". At the start of day 12 (line 118) the log listed three other leads going cold but never mentioned this elite lead, which showed \"Cold: sours\""
+    },
+    {
+      "kind": "confusion",
+      "line": 113,
+      "expected": "The Jungle's Scene intent \"1 Jungle Buzzard arrives\", shown on turn 1, to bring a Buzzard in the enemy turn, or a log line to say the action was swapped",
+      "happened": "No Buzzard arrived and the log printed nothing for the Scene. On turn 2 the Scene showed \"does nothing\" and the board stayed empty"
+    },
+    {
+      "kind": "missing information",
+      "line": 58,
+      "expected": "To see which action Big Sal was taking on turn 2 (Call the Boys, with no room because 2 Goons were already up)",
+      "happened": "His intent read only \"does nothing\" and named no action. The Ragman's Foreclose with no Debtors (line 145) showed the same way, so I had to work out the pattern position from the manual"
+    },
+    {
+      "kind": "exploit",
+      "line": 101,
+      "expected": "A 2-card spend to put about 2 to 4 symbols on the case",
+      "happened": "Index Cards (boot, lips, book) plus Gumshoe (lens, key) show all 5 symbols, so Hunch adds 2 wilds: 7 symbols from 2 cards. It filled the optional step and all 3 steps of Chalk on the Water Tower on turn 1. In the boss case (line 134) it filled steps 1 and 2 and put 1 on step 3 on turn 1. Both are cheap cards, one of them a starter"
+    },
+    {
+      "kind": "exploit",
+      "line": 80,
+      "expected": "Crime Scene to reshuffle my hand for this turn",
+      "happened": "Crime Scene puts my 5 cards in the window and scries 5 more. Then I draw 5, and the other 5 stay in the window as next turn's exact hand. I set up next turn's 24-damage kill on Big Sal plus a 3-symbol spend that closed the case, and did it again in the boss fight (line 132)"
+    },
+    {
+      "kind": "confusion",
+      "line": 96,
+      "expected": "Mouthguard's \"Whenever an enemy applies a status to you, gain 3 Block\" to soften the Goon's Grab",
+      "happened": "The Grab's 2 damage landed first, then Mouthguard gave 3 Block, which was removed at the start of my turn. It helps only against later hits in the same enemy turn"
+    },
+    {
+      "kind": "wording",
+      "line": 35,
+      "expected": "A log line naming the Ragpicker's Rags, like the \"Ragpicker:\" lines for its Hook",
+      "happened": "The log said only \"Bruise joins your deck (leaves at the end of the encounter)\", with no actor and no mention of the discard pile that the intent named"
+    }
+  ],
+  "hardest": [
+    {
+      "line": 70,
+      "decision": "On Big Sal's turn 4, play Case File and then Crime Scene to stack next turn's hand, or just block",
+      "why": "Big Sal had 10 Block that would vanish when he acted, so attacks were wasted. Incoming was 14 plus 4 Exposed, and the plan only worked if the scry turned up Rough Up and Night Owl out of 7 unseen cards"
+    },
+    {
+      "line": 140,
+      "decision": "On the boss's turn 2, play Bathtub Gin+ for 3 energy and about 20 damage, or skip it to keep my spend limit",
+      "why": "Gin+ put Drunk at 3, so my spend limit fell to 1 and Read the debts reached only 2 of 3. It had to fill before Call in a Debt on enemy turn 4"
+    },
+    {
+      "line": 107,
+      "decision": "On day 9, Study (upgrade 2) or follow the Peacoat elite for a relic",
+      "why": "I was at 58 HP with the boss 3 days away. The Peacoat's 7x2 hits grow with Grit, and Big Sal had already cost me 16 HP"
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Night Owl", "took": true, "line": 12, "why": "0-cost wild that draws, and spending it gives energy" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 12, "why": "Weak Block for 1 energy" },
+    { "kind": "card", "name": "Bourbon", "took": false, "line": 12, "why": "Energy without draw, and Drunk hurts my spend limit" },
+    { "kind": "card", "name": "Loose Lips", "took": true, "line": 23, "why": "Free wild plus Shaken on all enemies" },
+    { "kind": "card", "name": "Peephole", "took": false, "line": 23, "why": "Also a free wild, but Loose Lips defends too" },
+    { "kind": "card", "name": "Train of Thought", "took": false, "line": 23, "why": "Hunch was rare in my deck at the time" },
+    { "kind": "card", "name": "Lateral Thinking", "took": true, "line": 37, "why": "Book plus wild; book symbols were scarce" },
+    { "kind": "card", "name": "Pick the Lock", "took": false, "line": 37, "why": "One symbol and little effect" },
+    { "kind": "card", "name": "Stack the Deck", "took": false, "line": 37, "why": "Already had Snoop for scry" },
+    { "kind": "card", "name": "Crime Scene", "took": true, "line": 51, "why": "Key plus book, and full control of this hand and the next" },
+    { "kind": "card", "name": "Black Coffee", "took": false, "line": 51, "why": "Few Drink cards then" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 51, "why": "Its Fill needs 4 Shaken, too much setup" },
+    { "kind": "relic", "name": "Mouthguard", "took": true, "line": 87, "why": "Big Sal's elite relic, given when the case closed" },
+    { "kind": "card", "name": "Bathtub Gin", "took": true, "line": 88, "why": "Burst energy for kill turns, and a wild" },
+    { "kind": "card", "name": "Bad Temper", "took": false, "line": 88, "why": "Grit only when enemies apply statuses" },
+    { "kind": "card", "name": "Deduce", "took": false, "line": 88, "why": "One Fill for a whole card slot" },
+    { "kind": "card", "name": "Index Cards", "took": true, "line": 98, "why": "Three symbols; with Gumshoe it makes a 5-symbol Hunch" },
+    { "kind": "card", "name": "Cheap Shot", "took": false, "line": 98, "why": "Wanted Index Cards for Hunch more" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 98, "why": "Plain Block" },
+    { "kind": "card", "name": "Absinthe", "took": true, "line": 102, "why": "Free draw 3 with two symbols" },
+    { "kind": "card", "name": "Tip-Off", "took": false, "line": 102, "why": "Draws nothing extra overall" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 102, "why": "Weak Block" },
+    { "kind": "relic", "name": "Matchbook", "took": true, "line": 104, "why": "My deck pairs a lot; free Block every draw" },
+    { "kind": "card", "name": "Cheap Shot", "took": true, "line": 105, "why": "Damage, Bleeding and a wild, for the boss" },
+    { "kind": "card", "name": "Sucker Punch", "took": false, "line": 106, "why": "Out of gold after Matchbook" },
+    { "kind": "card", "name": "Applejack", "took": false, "line": 106, "why": "Another Drink card" },
+    { "kind": "card", "name": "Jimmy", "took": false, "line": 106, "why": "Out of gold" },
+    { "kind": "card", "name": "Shoe Leather", "took": false, "line": 106, "why": "Low damage" },
+    { "kind": "card", "name": "Inside Man", "took": false, "line": 106, "why": "Wanted it, but out of gold" },
+    { "kind": "relic", "name": "Field Glasses", "took": false, "line": 106, "why": "Few scry cards" },
+    { "kind": "relic", "name": "Sleeve Holdout", "took": false, "line": 106, "why": "300 gold, could not afford" },
+    { "kind": "card", "name": "Crowd Control", "took": false, "line": 115, "why": "Kept the deck at 18" },
+    { "kind": "card", "name": "Coffee Royale", "took": false, "line": 115, "why": "Another Drink card" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 115, "why": "Weak Block" },
+    { "kind": "relic", "name": "Blank Check", "took": true, "line": 171, "why": "A third spend each turn closes cases faster" },
+    { "kind": "relic", "name": "Retainer", "took": false, "line": 171, "why": "Spend limit mattered more than energy" },
+    { "kind": "relic", "name": "Desk Sergeant's Ledger", "took": false, "line": 171, "why": "Losing a draw hurts finding Hunch pairs" },
+    { "kind": "card", "name": "Leap of Logic", "took": true, "line": 172, "why": "Up to 5 Fill from a varied hand" },
+    { "kind": "card", "name": "Bad Temper", "took": false, "line": 172, "why": "Narrow trigger" },
+    { "kind": "card", "name": "The Fix Is In", "took": false, "line": 172, "why": "Costs 2 and needs Paired cards left over" }
+  ]
+}

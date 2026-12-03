@@ -1,0 +1,4 @@
+#!/bin/bash
+verb=${1:?usage: ./session show|act|summary|check|replay [options]}
+shift
+exec "/opt/homebrew/bin/node" "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-pilot-1/yard/packages/players/bin/session.ts" "$verb" --dir "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/pilot-1/codex-3" "$@"

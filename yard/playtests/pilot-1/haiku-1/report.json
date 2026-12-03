@@ -1,0 +1,150 @@
+{
+  "result": {
+    "outcome": "won",
+    "summary": "Won the Act 1 boss (Sorkin's Vault, day 12) at 66 of 70 HP with 20 cards and 184 gold. The driver then printed \"The run is won.\" at line 127, although the manual says the run is won by the Act 3 boss."
+  },
+  "observations": [
+    {
+      "kind": "suspected bug",
+      "line": 127,
+      "expected": "The run continues into Act 2 and Act 3, and only the Act 3 boss ends the run as won (manual rule 102)",
+      "happened": "The screen printed \"The run is won.\" right after the Act 1 boss relic, card and reward were taken"
+    },
+    {
+      "kind": "missing information",
+      "line": 77,
+      "expected": "Resting on day 8 would keep the Twelve Dollars and a Watch elite lead for day 9, where I meant to follow it",
+      "happened": "Rest moved the run to day 9, and the new day's lead pushed Twelve Dollars off the full board with no warning before the Rest"
+    },
+    {
+      "kind": "missing information",
+      "line": 92,
+      "expected": "Leaving the Fence on day 10 would still leave me a day to follow the Cook Won't Go Down or Clean Pair leads",
+      "happened": "Leaving the Fence moved the run to day 11, and both leads that were open until day 10 went cold"
+    },
+    {
+      "kind": "missing information",
+      "line": 36,
+      "expected": "The Brakeman's Tab lead stays on the board until its last day, or the screen says why it leaves",
+      "happened": "The Tab lead disappeared on day 5 with the line \"its case is already closed\", although I had not followed it and the case I closed was the Chalk on the Water Tower lead"
+    },
+    {
+      "kind": "confusion",
+      "line": 29,
+      "expected": "The lips I spent with Sweet Talk would fill the second step of the case (1 of lips)",
+      "happened": "The lips went nowhere: \"1 spent symbol lost: no step could take it.\" Only the current step takes symbols (rule 31), and the screen marks the current step only in the case block, so I had not read which step was current"
+    },
+    {
+      "kind": "wording",
+      "line": 44,
+      "expected": "A card I could afford (Duck, cost 1) with 1 energy left shows as playable",
+      "happened": "Duck, Sweet Talk and Process of Elimination were tagged [cannot play] with 1 energy left, while a scry was pending. The screen does not say that the scry is the reason"
+    },
+    {
+      "kind": "missing information",
+      "line": 57,
+      "expected": "A Goon's intent number shows its printed attack, or the status that raises it",
+      "happened": "Goon 3 showed \"intends Punch 7\" (Goon base Punch is 5) with no status on the Goon that explains the 2 extra. The same happened with Goon 4 and Goon 5 at 74 (Punch 9)"
+    },
+    {
+      "kind": "wording",
+      "line": 51,
+      "expected": "Step 2 of Big Sal's case names the step in a way that tells a reader what it asks for",
+      "happened": "Step 2 reads \"Defeat Big Sal: Defeat Big Sal\", the name repeated as its own description"
+    },
+    {
+      "kind": "wording",
+      "line": 75,
+      "expected": "Manual rule 96 says a closed case lets me \"take any relic\", so I expected a choice of relic",
+      "happened": "The elite gave Pocket Loupe straight away (\"Relic: Pocket Loupe\") with no choice and no line saying the relic was drawn at random (rule 100)"
+    },
+    {
+      "kind": "confusion",
+      "line": 24,
+      "expected": "Study stays open until I say \"finish studying\"",
+      "happened": "Study ended after its second upgrade and the day moved to 4, so \"finish studying\" was rejected as not legal"
+    },
+    {
+      "kind": "wording",
+      "line": 95,
+      "expected": "The Scene's intent \"1 Jungle Buzzard arrives\" happens on the next enemy turn after I cleared the board",
+      "happened": "The Scene's intent changed to \"does nothing\" once the Buzzard died, and no Buzzard arrived on turn 2"
+    },
+    {
+      "kind": "missing information",
+      "line": 103,
+      "expected": "The Ragman's next intent names what it does (manual: Count It Twice: gains 12 Block and 1 Grit)",
+      "happened": "The intent read only \"does nothing\" with no name and no number after \"Read the debts\" filled"
+    },
+    {
+      "kind": "wording",
+      "line": 103,
+      "expected": "Jimmy's hand text shows the number it will resolve to",
+      "happened": "The hand text read \"Gain 12 Block\" while Jab and Spit were still in hand, and Jimmy resolved for 8 after I played them. The text shows a number that changes with the Paired count, and the screen does not say so"
+    },
+    {
+      "kind": "missing information",
+      "line": 114,
+      "expected": "The Ragman's intent after Hooked Pole names its next action (Foreclose, which hits once per Debtor on the board)",
+      "happened": "The intent read \"does nothing\" while the board had no Debtors. Foreclose scales with the number of Debtors, and the screen does not show that"
+    }
+  ],
+  "hardest": [
+    {
+      "line": 77,
+      "decision": "Rest at 43 of 70 HP, which moves the run to day 9, or keep the day for the elite lead",
+      "why": "Rest healed 21, but the day jump let a new lead push out Twelve Dollars and a Watch, the red-pencil elite I had planned to follow on day 9"
+    },
+    {
+      "line": 88,
+      "decision": "Visit the Fence on day 10 with 219 gold, or follow the Cook Won't Go Down or Clean Pair lead",
+      "why": "The boss had 110 HP and Haymaker was 25 gold at the Fence, but the visit used the day and both leads expired"
+    },
+    {
+      "line": 111,
+      "decision": "Spend 3 energy on Throw Him Out+ and Jab+ into the Ragman's 12 Block, with no Block of my own, or keep energy for Duck",
+      "why": "Hooked Pole 11 was coming and I had no Block, so I chose 13 damage to the Ragman over blocking. I took 11 the next turn"
+    }
+  ],
+  "picks": [
+    { "kind": "card", "name": "Cheap Shot", "took": true, "line": 8, "why": "Cheap attack with a wild symbol, and my deck had few 1-cost attacks" },
+    { "kind": "card", "name": "Throw Him Out", "took": false, "line": 8, "why": "Passed at first for the cheaper Cheap Shot; I took it later at line 21" },
+    { "kind": "card", "name": "Night Owl", "took": false, "line": 8, "why": "Draw with a delayed energy, weak next to the attacks I had" },
+    { "kind": "card", "name": "Stakeout", "took": false, "line": 21, "why": "Block scales with the window, which I rarely held" },
+    { "kind": "card", "name": "Fire Escape", "took": false, "line": 21, "why": "Block spread over two turns; I wanted damage for the Act 1 boss" },
+    { "kind": "card", "name": "Throw Him Out", "took": true, "line": 21, "why": "16 damage for 2 energy, with Fill 2 on a kill, which closed steps for me several times" },
+    { "kind": "card", "name": "Combination", "took": false, "line": 36, "why": "Scales with cards played, and my hand played only 2 or 3 cards a turn" },
+    { "kind": "card", "name": "Deduce", "took": true, "line": 36, "why": "Fill 1 for one energy, a way to finish a step when the symbols ran short; Exhaust suited a single encounter" },
+    { "kind": "card", "name": "Cross-Reference", "took": false, "line": 36, "why": "Draw 2 for 3 symbols, but I was not short of cards" },
+    { "kind": "card", "name": "Process of Elimination", "took": true, "line": 41, "why": "Exhausts up to 2 dead cards and draws 2, and carries lens and book for steps" },
+    { "kind": "card", "name": "Canvass", "took": false, "line": 41, "why": "Scry only; my window was usually empty" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 41, "why": "Shaken is weaker than the damage I had on hand" },
+    { "kind": "card", "name": "Haymaker", "took": true, "line": 50, "why": "15 damage for 2 energy, for the elites and the boss" },
+    { "kind": "card", "name": "Talk Him Down", "took": false, "line": 50, "why": "Block tied to Shaken, which my deck applied rarely" },
+    { "kind": "card", "name": "Lateral Thinking", "took": false, "line": 50, "why": "Draw 2 for book and wild; I had more draw than I could use" },
+    { "kind": "card", "name": "Paper Trail", "took": false, "line": 76, "why": "3 damage per card in the window, and my window was usually empty" },
+    { "kind": "card", "name": "Spit on Your Hands", "took": false, "line": 76, "why": "Passed on this reward; I bought it at the Fence later (line 91)" },
+    { "kind": "card", "name": "Jimmy", "took": true, "line": 76, "why": "Wild Block that grows with Paired cards; I had little Block" },
+    { "kind": "card", "name": "Sucker Punch", "took": true, "line": 87, "why": "Exposed plus two hits for one energy, boot and lens for steps" },
+    { "kind": "card", "name": "Marked Bill", "took": false, "line": 87, "why": "Exhaust and a spent-only draw; too slow for my turns" },
+    { "kind": "card", "name": "Flurry", "took": false, "line": 87, "why": "3 times 3 damage, but I already had Sucker Punch for the lens symbol" },
+    { "kind": "card", "name": "Elementary", "took": false, "line": 97, "why": "Scales with symbols in the window, which I rarely held" },
+    { "kind": "card", "name": "Shoe Leather", "took": true, "line": 97, "why": "5 damage for one energy, plain damage for the boss" },
+    { "kind": "card", "name": "Crime Scene", "took": false, "line": 97, "why": "Put 5 back and draw 5, too clumsy for a deck that needed to spend" },
+    { "kind": "card", "name": "Sleeve Card", "took": false, "line": 92, "why": "Block at the Fence for 50; I had enough gold for a removal and two cards" },
+    { "kind": "card", "name": "Make the Connection", "took": false, "line": 92, "why": "Draw scaled with filled steps; not needed" },
+    { "kind": "card", "name": "Low Blow", "took": false, "line": 92, "why": "Damage scales with my Grit, which was low" },
+    { "kind": "card", "name": "Twist the Knife", "took": false, "line": 92, "why": "Shaken again; I preferred damage" },
+    { "kind": "card", "name": "Haymaker", "took": true, "line": 89, "why": "Half-price Haymaker (25 gold) for the boss and elites" },
+    { "kind": "card", "name": "Spit on Your Hands", "took": true, "line": 91, "why": "Boot and key 5 damage for one energy, and its Spent Grit" },
+    { "kind": "relic", "name": "Loaded Dice", "took": false, "line": 92, "why": "150 gold for a Floor that needs one card; I wanted cards and removal" },
+    { "kind": "relic", "name": "Bootlegger's Truck", "took": false, "line": 92, "why": "300 gold, and I was not drinking" },
+    { "kind": "relic", "name": "Press Card", "took": false, "line": 92, "why": "250 gold for Fill 1 each encounter; I could not afford it after the removal and cards" },
+    { "kind": "relic", "name": "Retainer", "took": false, "line": 126, "why": "More energy, but card rewards drop to 2, which costs me choice" },
+    { "kind": "relic", "name": "Late Hours", "took": true, "line": 126, "why": "+1 energy each turn; one fewer off-duty action was a small cost" },
+    { "kind": "relic", "name": "Desk Sergeant's Ledger", "took": false, "line": 126, "why": "Spend limit +1 but one card less drawn each turn, which my spends needed" },
+    { "kind": "card", "name": "The Fix Is In", "took": false, "line": 127, "why": "Paired cards stay in hand, but I was not building around Paired" },
+    { "kind": "card", "name": "Master Plan", "took": false, "line": 127, "why": "Every draw Paired, which helps Jimmy but makes my deck slower to read" },
+    { "kind": "card", "name": "Con Artist", "took": true, "line": 127, "why": "3 damage each time I apply a status; my deck has Sweet Talk, Rough Up, Cheap Shot and Sucker Punch" }
+  ]
+}
