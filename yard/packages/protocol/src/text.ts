@@ -97,7 +97,7 @@ function encounter(v: EncounterView, known: ReadonlySet<string> | undefined): st
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent)}`);
   }
   lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent)}`);
-  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (no enemy on the board)`);
+  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (${v.stalling.why === "longFight" ? "the fight has gone on too long" : "no enemy on the board"})`);
   lines.push(`Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   lines.push("Hand:");

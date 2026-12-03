@@ -131,6 +131,9 @@ describe("the text screen", () => {
     const obs = encounterObservation();
     const stalled = { ...obs, screen: { ...obs.screen, stalling: { loss: 2, text: "Stalling: you lose 2 HP" } } } as typeof obs;
     expect(renderObservation(stalled).split("\n")).toContain("Stalling: you lose 2 HP at the end of the enemy turn (no enemy on the board)");
+    // Rule 159: from the 12th Heat turn Stalling comes with enemies on the board, so the screen gives that reason.
+    const late = { ...obs, screen: { ...obs.screen, stalling: { loss: 12, text: "Stalling: you lose 12 HP", why: "longFight" } } } as typeof obs;
+    expect(renderObservation(late).split("\n")).toContain("Stalling: you lose 12 HP at the end of the enemy turn (the fight has gone on too long)");
     expect(lines.some((l) => l.startsWith("Stalling"))).toBe(false);
   });
 
