@@ -2,19 +2,21 @@
 
 Bible part 1 section 9 lists 13 forks, each with a default, alternatives, a measurement and a threshold. This report measures forks 1, 2, 3, 4, 6, 7 and 8 on Act 1 as it stands, so the maintainer can decide each one. No default was changed. Forks 9 and 10 were measured by the bot step (bible section 9, "Measured 2026-12-03"). Forks 5 and 11 need model players, 12 needs Hard and a frozen expert, and 13 is the owner's.
 
+**Forks 1, 2, 4, 6, 7 and 8 were measured under rule 84's lost spends, the drinking rule before the bill; Fork 3 was measured again under the bill.** A cheap check that this matters little: Fork 1's default, played again under the bill on the same 200 dev seeds, moved under 1 point on every per-turn rate. Under T2, close turns went from 40.5% to 39.6% [38.4, 40.7], one-card turns from 24.7% to 24.4% [23.6, 25.3], one-card turns that did not end the encounter from 6.7% to 6.0% [5.2, 6.8], and agreement from 10.0% / 6.1% to 10.6% / 6.3%. Under the weaker policy close turns stayed at 42.5% [41.4, 43.5] and one-card turns went from 11.1% to 11.4% [10.6, 12.2]. Every pass and fail stayed as it was. Act 1 wins rose from 95.5% to 98.0% [96.1, 99.9] under T2 and from 89.0% to 91.0% [87.0, 95.0] under the weaker policy; the bill came with T2's new bill term, so the two causes are not told apart, and the first run's rows are not in git, so these are not paired by seed (measured).
+
 ## The answer
 
 | Fork | Does the default clear its threshold? | Recommendation |
 |---|---|---|
 | 1. Spend limit | Close turns (40%) and agreement (10%) clear it under both policies. One-card turns fail under T2 (24.7%), but mostly on turns that end the encounter; on the other turns it is 6.7%. | Keep 2 spends on 5 draws. Read the one-card measure on turns that do not end the encounter. |
 | 2. Variety trigger | Yes under T2. Under the weaker policy the lens deck fires Hunch on 4.2% of turns, under the 5% line. | Keep Hunch at 4. |
-| 3. Drunk penalty | No: the forced decks drink alike on Defeat turns (boot led by 0.01 on confirm, trailed on dev). Bourbon is no auto-pick. | The owner has already replaced the lost spends (BRIEF section 5.1). Build the owner's bill and rerun Fork 3 with it as an arm. Neither draft's penalty earns adoption. |
+| 3. Drunk's bill | Two of four. Bots drink past 2 on 5% (T2) to 8% of turns with a Drink card in hand, inside 2 to 40%, and Bourbon is no auto-pick. Fighters drink past 2 in mid-fight, not to end it (7.6% of the boot deck's such turns win), and Reeling costs the boot deck 3.4 enemy HP a Reeling turn, under one Jab. Remeasured on the bill; the first run's reading was of rule 84, now retired. | Keep the bill as written: neither alternative meets more thresholds. Reeling's size is the maintainer's call; 1000/5000 doubles Reeling turns and T2 still loses under 6 a turn. |
 | 4. Floor | Yes under T2. Under the weaker policy the book deck has 30% zero-progress turns. | Keep the Floor. |
 | 6. Extra spends, Heat | One-turn closes fail on Act 1 (8.9%), two thirds of them in two cases. No death came from Heat on schedule (0 of 31). | Keep both. Look at the Jungle and the Water Tower, and measure one-turn closes again on Act 2. |
 | 7. Elite and boss length | Yes under T2 (elite median 6, boss 8). The weaker policy takes 8 on elites. | Keep section 3.3's sizes. If the calibrated newcomer plays like the weaker policy, lower elite HP alone. |
 | 8. Pairs | Yes, read per Paired instance: T2 plays a Paired "Paired:" card 53.4% of the time (58.7% in the key deck). Read per turn it is 43.8%, because a kept Pocket card counts again each turn. | Keep pairs. Sleeve Card is the dead one: spent in 3 of 4 Paired instances. |
 
-Forks 1 to 7 come from one run of the matrix (source stamp dbefdc5e0144). Fork 8 was played again after its measure was changed to count Paired instances (stamp 7963b27f91ca); that run rewrote the default's natural and key-deck rows, which came out identical to the first run's apart from the new counters, so the meter's change did not touch play (measured, `raw/before-f8` against `raw/dev-200`).
+Forks 1, 2, 4, 6 and 7 come from one run of the matrix (source stamp dbefdc5e0144), and Fork 3 from a run under the bill (stamp 294c1844fd75). Fork 8 was played again after its measure was changed to count Paired instances (stamp 7963b27f91ca); that run rewrote the default's natural and key-deck rows, which came out identical to the first run's apart from the new counters, so the meter's change did not touch play (measured, `raw/before-f8` against `raw/dev-200`).
 
 ## How it was measured
 
@@ -23,7 +25,7 @@ Forks 1 to 7 come from one run of the matrix (source stamp dbefdc5e0144). Fork 8
 - **Policies.** T2, the turn-search bot with the fitted run scorer, and T2 fallible at epsilon 10, the middle of the skill dial's 0, 1, 3, 10 and 30 (89.6% Act 1 wins in the bot step). Act 1, Regular. A Regular Act 1 is won 95.5% of the time by T2 and 89% by the weaker policy, so a win rate moves only for large changes; the forks are read mostly from per-turn rates, which have thousands of turns behind them.
 - **Decks.** Forks 2, 3 and 4 set their thresholds per archetype, so they also run the five archetype-forced decks: the run scorer prefers cards of that symbol. The forcing is real but partial. In 12 T2 runs each, 76% of the cards the boot deck took showed a boot (38% for the natural deck), and 63% of the book deck's showed a book (19%). A run takes about 6 to 8 cards on top of the 10-card starter, so a forced deck reaches the boss about one third archetype cards, and splits by archetype are modest by construction. Fork 8 adds the key deck, which holds the Fixer's "Paired:" cards.
 - **Intervals.** Every interval is 95%. A rate is a ratio of sums over runs, with the delta method's interval treating each run as a cluster. A difference between arms pairs runs by seed. A median carries a bootstrap interval resampling runs. A share of deaths carries Wilson's interval.
-- **Alternatives that needed rules code** are optional `Tuning` knobs, off unless an arm sets them, each under 40 lines (`core/src/engine/forks.ts`, `mechanics/src/case/spend.ts`, `mechanics/src/drink/drunk.ts`): draft A's Sloshed and draft C's leftmost-only spending (Fork 3), draft C's margin (Fork 2), draft A's 3-for-1 and draft C's paid filing (Fork 4), and pairs off (Fork 8). Two are approximations. C's margin marks only played cards, because spending here happens as the turn ends, when a scry and a draw have nothing left to feed. C's paid filing is a Floor that needs 2 energy left at the end of the turn and takes it, because spends here are placed together, not one card at a time.
+- **Alternatives that needed rules code** are optional `Tuning` knobs, off unless an arm sets them, each under 40 lines (`core/src/engine/forks.ts`, `mechanics/src/case/spend.ts`): draft C's margin (Fork 2), draft A's 3-for-1 and draft C's paid filing (Fork 4), and pairs off (Fork 8). Fork 3's arms are the bill's own tuning numbers. The first run's Fork 3 arms, draft A's Sloshed and draft C's leftmost-only spending, were alternatives to rule 84's lost spends; they went with that rule when the bill was merged. Two are approximations. C's margin marks only played cards, because spending here happens as the turn ends, when a scry and a draw have nothing left to feed. C's paid filing is a Floor that needs 2 energy left at the end of the turn and takes it, because spends here are placed together, not one card at a time.
 - **Labels.** *Measured* is read off these runs. *Inferred* is reasoning from them.
 
 ## Fork 1: Spend limit
@@ -218,229 +220,188 @@ Fires: turns with a Hunch (with a margin reward under C's margin) per turn. Wild
 Arms that look better than the default: margin.
 <!-- /confirm:2 -->
 
-## Fork 3: Drunk penalty
+## Fork 3: Drunk's bill
 
-Default lost spends (rule 84). Alternatives: draft A's Sloshed (past Drunk 2, drawn cards land at random places in the hand, scries reveal 1 fewer, no Hunch, no spend lost) and draft C's leftmost-only spending (past Drunk 2, only the leftmost hand card can be spent). Threshold: drinking splits differ by archetype and case type, with Bruiser drinking most in Defeat cases, and a gain of 5 points or more from forcing Bourbon in under every bot means it is an auto-pick.
+Default: the bill (rules 165 to 174). Drunk above 2, read as the next turn starts, gives each card of that turn's draw a 20% chance a point of coming up Blurred (it can be neither played nor spent that turn) and the player a 25% chance a point of being Reeling (the first Attack card played misses). Alternatives: a Blurred card can still be spent (`blurSpendable`), and 10% Blur and 50% Reeling a point (1000/5000), which moves the bill's weight from Blur to Reeling. Each arm also plays with Bourbon preferred and with it omitted. Threshold: fighters drink past 2 mostly on a turn that ends the fight; bots drink past 2 on some turns with a Drink card in hand (over 2%) but not on most (under 40%); a gain of 5 points or more from preferring Bourbon under every bot makes it an auto-pick; and a fighter that loses under 6 damage (one Jab) a Reeling turn flags Reeling as too small, for the maintainer. The fighter here is the boot deck.
 
-**The owner has replaced this default.** At review stop 1 (BRIEF section 5.1, 2026-12-03) the owner retired the lost spends for "play now, pay later": as the next turn starts, each drawn card may come up Blurred (it cannot be played) and the first Attack may miss, both more likely with each point of Drunk above 2. That rule is not built yet, so this fork measures the rule as it stands and the drafts' two alternatives. Turns are split by the current step as the turn starts, since no Act 1 case is a pure fight: Defeat (a kill or Survive step only), Either (a two-way step) and Symbols.
+**This section replaces the first run's Fork 3, which measured a rule the game no longer has.** That run played rule 84's lost spends against draft A's Sloshed and draft C's leftmost-only spending. The owner retired rule 84 for the bill (BRIEF section 5.1, 2026-12-03), and both drafts' penalties were deleted when the bill was merged. The first run's Fork 3 tables are still in `packages/sim/out/forks/dev-200.md` and `confirm-200.md`. This run is `pnpm sim:forks --forks 3` (source stamp 294c1844fd75; 48 configurations in 58 minutes on 6 workers), with its tables in `dev-200-f3.md` and `summary-200-f3.json`. No arm looked better than the default, so none went to the confirm pool. Drinking relics were not forced in or out; their fire gate is in `drunk-build.notes.md`.
 
-**The split by step type is there, but the penalty does not make it** (measured). T2 plays 0.54 to 0.61 drinks per Defeat turn against 0.34 to 0.36 per Symbols turn in every deck, 0.21 to 0.25 more. The split is the same under Sloshed and leftmost-only, which cost no spends, so it comes from Defeat turns wanting energy, not from rule 84 (inferred). Under the weaker policy the split nearly vanishes (0.02 to 0.07). **No archetype drinks most on Defeat turns**: the boot deck drinks 0.57, the key deck 0.59 (measured), so the threshold's Bruiser line fails under every arm. Turns at Drunk 3 or more are 3 to 8% of all turns under every arm, so the penalty rarely binds. **Bourbon is no auto-pick**: forcing it in gains 0.0 points under T2 and 0.5 [-0.5, 1.5] under the weaker policy, under every penalty.
+**The bill seldom binds, and the bots neither ignore it nor drink through it** (measured). T2 starts 2.9% [2.1, 3.6] of its turns with a bill on the natural deck and 1.1% to 2.6% on the forced decks; the weaker policy starts 4.4% [3.4, 5.4]. Under T2 that is 0.03 Blurred cards a turn and a Reeling turn in 125. Of the turns with a Drink card in hand, T2 drinks past 2 on 5.0% [3.8, 6.1] and the weaker policy on 8.4% [6.7, 10.2], inside the 2 to 40% band.
 
-**Sloshed makes Act 1 easier** by 3.0 points [0.6, 5.4] under both policies, since it costs no spends (measured). Leftmost-only changes nothing measurable. Both held on the confirm pool: +2.0 [0.1, 3.9] under T2 and +2.5 [0.3, 4.7] under the weaker policy. There the boot deck drank 0.59 per Defeat turn under T2 and the lips deck 0.58, so the boot deck led by a hundredth (measured): the forced decks drink alike, whichever leads.
+**The split by step type is the first run's** (measured). T2 plays 0.53 to 0.62 drinks per Defeat turn against 0.35 to 0.37 per Symbols turn, in every deck and under every arm. Under the weaker policy the split is 0.00 to 0.07. The decks drink alike, so the split comes from energy demand on Defeat turns, not from what Drunk costs (inferred, as in the first run).
 
-**Recommendation: build the owner's bill and add it to this fork as an arm** (inferred). The measurement says why the old penalty was no loss: it binds on a few turns in twenty and shapes no archetype's drinking. Neither draft's penalty separates archetypes either; Sloshed's random hand places are the nearest to the owner's Blurred cards, and they made the game easier, not different. When the bill is built, rerun this fork with `--forks 3` after adding it to `ARMS` in `sim/src/fork-matrix.ts`, and judge it on the same split.
+**Fighters do not drink past 2 to end a fight** (measured; the threshold fails under every arm and policy). Of the boot deck's turns that drank past 2, 7.6% [2.5, 12.7] won the encounter under T2 and 13.3% [8.7, 18.0] under the weaker policy. Only 1.1% of T2's won encounters were won on a turn that drank past 2, and 4.5% of the weaker policy's. The bots drink past 2 in the middle of a fight and pay on the next turn.
+
+**Reeling is small by the threshold** (measured, for the maintainer). The boot deck loses 3.4 [1.7, 5.1] enemy HP a Reeling turn under T2 and 3.6 [1.9, 5.3] under the weaker policy, under one Jab's 6. A miss itself costs about a Jab (5.1 to 6.6 HP a miss under the default), but T2 misses only 0.44 times a Reeling turn: on most Reeling turns it plays no Attack card. 1000/5000 doubles T2's Reeling turns (48 to 95 on the natural deck). It lifts the boot deck's loss under the weaker policy from 3.6 to 4.5 [3.3, 5.8] a Reeling turn, still under 6, and leaves T2's at 2.5 [1.0, 4.0]. The independent check of the bill found 2.5 a Reeling turn for T2 by the same copy-without-Reeling method (`drunk-verify.md` item 17).
+
+**`blurSpendable` changes little** (measured). T2 starts more turns with a bill (3.8% [2.9, 4.7] against 2.9%), since a Blurred card costs it less, and wins no more: +0.0 [-1.4, 1.4] points under T2 and +0.5 [-1.7, 2.7] under the weaker policy.
+
+**Bourbon is no auto-pick** (measured). Preferring it gains 0.0 points under T2 and 0.5 [-0.5, 1.5] under the weaker policy, and no more than 0.5 under any arm. **No arm moves the win rate**: T2 wins 98.0% under every arm, and the weaker policy 91.0% under the default, 91.5% with `blurSpendable` and 90.0% under 1000/5000 (-1.0 [-3.0, 1.0]).
+
+**Recommendation: keep the bill as written** (inferred). Neither alternative meets more thresholds than the default or wins more. Reeling's size is the maintainer's call, as the fork says. 1000/5000 does not settle it: Reeling becomes twice as common and still costs T2 under one Jab a Reeling turn, because the bot steers around it. The fighter line fails because the bots drink in the middle of Defeat turns for energy. Whether a finishing burst should pay is a question for the bots and the cards, not for the bill's numbers.
 
 <!-- dev:3 -->
 ### On dev[0..200)
 
-Turns are split by the current step as the turn starts: Defeat (a kill or Survive step only, where a drink costs nothing), Either (a two-way step), Symbols. Drinks: Drink cards played per turn. The last drinks column is Defeat minus Symbols on the same runs. Drunk 3+: turns that reached Drunk 3 or more.
+Turns are split by the current step as the turn starts: Defeat (a kill or Survive step only, where a drink costs nothing), Either (a two-way step), Symbols. Drinks: Drink cards played per turn. The last drinks column is Defeat minus Symbols on the same runs. A turn drinks past 2 when Drunk rises above the free line in one of its plays or choices. A miss's cost is the enemy HP the same play takes on a copy that is not Reeling, minus what it took (Bootlegger's Truck's hits count against it), up to any choice the play pauses for. The thresholds read every run, drinking relics held or not.
 
 **Drinks per turn**
 
 | Arm | Policy | Deck | Defeat | Either | Symbols | Defeat minus Symbols | All turns, minus default |
 |---|---|---|---|---|---|---|---|
-| default (as written) | T2 | natural | 0.61 [0.58, 0.65] | 0.44 [0.39, 0.49] | 0.36 [0.34, 0.38] | +0.25 [0.22, 0.28] |  |
-| default (as written) | T2 | boot deck | 0.57 [0.54, 0.59] | 0.43 [0.39, 0.47] | 0.35 [0.33, 0.37] | +0.22 [0.19, 0.25] |  |
-| default (as written) | T2 | lens deck | 0.57 [0.55, 0.60] | 0.42 [0.38, 0.46] | 0.36 [0.34, 0.38] | +0.21 [0.19, 0.24] |  |
-| default (as written) | T2 | lips deck | 0.56 [0.54, 0.59] | 0.39 [0.34, 0.43] | 0.36 [0.33, 0.38] | +0.21 [0.18, 0.24] |  |
-| default (as written) | T2 | key deck | 0.59 [0.56, 0.61] | 0.42 [0.38, 0.46] | 0.35 [0.33, 0.37] | +0.24 [0.21, 0.26] |  |
-| default (as written) | T2 | book deck | 0.54 [0.52, 0.57] | 0.37 [0.33, 0.41] | 0.34 [0.32, 0.35] | +0.21 [0.18, 0.23] |  |
-| default (as written) | T2 fallible 10 | natural | 0.48 [0.45, 0.51] | 0.49 [0.45, 0.54] | 0.44 [0.41, 0.47] | +0.04 [0.01, 0.07] |  |
-| default (as written) | T2 fallible 10 | boot deck | 0.44 [0.41, 0.46] | 0.44 [0.39, 0.48] | 0.38 [0.35, 0.40] | +0.06 [0.03, 0.09] |  |
-| default (as written) | T2 fallible 10 | lens deck | 0.42 [0.40, 0.45] | 0.44 [0.40, 0.48] | 0.39 [0.37, 0.41] | +0.03 [0.01, 0.06] |  |
-| default (as written) | T2 fallible 10 | lips deck | 0.45 [0.43, 0.48] | 0.44 [0.39, 0.48] | 0.40 [0.38, 0.43] | +0.05 [0.02, 0.08] |  |
-| default (as written) | T2 fallible 10 | key deck | 0.43 [0.41, 0.46] | 0.41 [0.37, 0.45] | 0.39 [0.37, 0.41] | +0.04 [0.02, 0.07] |  |
-| default (as written) | T2 fallible 10 | book deck | 0.39 [0.37, 0.41] | 0.40 [0.36, 0.43] | 0.38 [0.36, 0.40] | +0.02 [-0.01, 0.04] |  |
-| A's Sloshed | T2 | natural | 0.62 [0.58, 0.65] | 0.44 [0.39, 0.49] | 0.39 [0.36, 0.41] | +0.23 [0.20, 0.26] | +0.01 [0.01, 0.02] |
-| A's Sloshed | T2 | boot deck | 0.57 [0.55, 0.60] | 0.43 [0.39, 0.47] | 0.35 [0.33, 0.38] | +0.22 [0.19, 0.25] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 | lens deck | 0.57 [0.54, 0.60] | 0.42 [0.38, 0.47] | 0.37 [0.34, 0.39] | +0.21 [0.18, 0.23] | +0.00 [0.00, 0.01] |
-| A's Sloshed | T2 | lips deck | 0.57 [0.54, 0.60] | 0.39 [0.34, 0.43] | 0.37 [0.35, 0.39] | +0.20 [0.17, 0.23] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 | key deck | 0.58 [0.56, 0.61] | 0.42 [0.38, 0.46] | 0.36 [0.34, 0.38] | +0.23 [0.20, 0.25] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 | book deck | 0.54 [0.52, 0.56] | 0.37 [0.33, 0.41] | 0.37 [0.34, 0.39] | +0.17 [0.15, 0.20] | +0.02 [0.01, 0.02] |
-| A's Sloshed | T2 fallible 10 | natural | 0.49 [0.46, 0.52] | 0.49 [0.44, 0.53] | 0.45 [0.42, 0.48] | +0.04 [0.01, 0.07] | +0.01 [0.00, 0.02] |
-| A's Sloshed | T2 fallible 10 | boot deck | 0.44 [0.42, 0.47] | 0.44 [0.40, 0.49] | 0.39 [0.36, 0.41] | +0.06 [0.03, 0.08] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 fallible 10 | lens deck | 0.43 [0.41, 0.46] | 0.44 [0.41, 0.48] | 0.39 [0.36, 0.41] | +0.04 [0.02, 0.07] | +0.00 [-0.00, 0.01] |
-| A's Sloshed | T2 fallible 10 | lips deck | 0.46 [0.43, 0.49] | 0.45 [0.40, 0.49] | 0.42 [0.40, 0.45] | +0.04 [0.01, 0.06] | +0.01 [0.01, 0.02] |
-| A's Sloshed | T2 fallible 10 | key deck | 0.43 [0.41, 0.46] | 0.41 [0.37, 0.45] | 0.40 [0.37, 0.42] | +0.04 [0.01, 0.06] | +0.00 [-0.00, 0.01] |
-| A's Sloshed | T2 fallible 10 | book deck | 0.39 [0.37, 0.41] | 0.40 [0.36, 0.44] | 0.39 [0.37, 0.41] | +0.00 [-0.02, 0.03] | +0.00 [-0.00, 0.01] |
-| C's leftmost-only spending | T2 | natural | 0.60 [0.57, 0.64] | 0.44 [0.39, 0.49] | 0.37 [0.35, 0.39] | +0.24 [0.21, 0.27] | -0.00 [-0.01, 0.00] |
-| C's leftmost-only spending | T2 | boot deck | 0.57 [0.54, 0.59] | 0.43 [0.39, 0.47] | 0.35 [0.33, 0.37] | +0.22 [0.19, 0.25] | +0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 | lens deck | 0.57 [0.54, 0.59] | 0.41 [0.37, 0.45] | 0.36 [0.34, 0.38] | +0.20 [0.17, 0.23] | -0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 | lips deck | 0.56 [0.53, 0.59] | 0.38 [0.33, 0.43] | 0.35 [0.33, 0.38] | +0.21 [0.18, 0.24] | -0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 | key deck | 0.58 [0.55, 0.61] | 0.42 [0.37, 0.46] | 0.35 [0.33, 0.37] | +0.23 [0.21, 0.26] | -0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 | book deck | 0.54 [0.52, 0.56] | 0.37 [0.33, 0.41] | 0.34 [0.32, 0.36] | +0.20 [0.18, 0.23] | +0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 fallible 10 | natural | 0.48 [0.45, 0.51] | 0.48 [0.44, 0.52] | 0.44 [0.41, 0.46] | +0.05 [0.02, 0.07] | -0.00 [-0.01, 0.00] |
-| C's leftmost-only spending | T2 fallible 10 | boot deck | 0.44 [0.42, 0.47] | 0.43 [0.39, 0.47] | 0.38 [0.35, 0.40] | +0.07 [0.04, 0.09] | +0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 fallible 10 | lens deck | 0.43 [0.40, 0.45] | 0.44 [0.40, 0.48] | 0.39 [0.36, 0.41] | +0.04 [0.01, 0.06] | +0.00 [-0.00, 0.01] |
-| C's leftmost-only spending | T2 fallible 10 | lips deck | 0.46 [0.43, 0.49] | 0.46 [0.41, 0.51] | 0.41 [0.38, 0.43] | +0.05 [0.03, 0.08] | +0.01 [0.00, 0.01] |
-| C's leftmost-only spending | T2 fallible 10 | key deck | 0.43 [0.41, 0.46] | 0.40 [0.36, 0.44] | 0.39 [0.37, 0.42] | +0.04 [0.02, 0.07] | +0.00 [-0.00, 0.00] |
-| C's leftmost-only spending | T2 fallible 10 | book deck | 0.39 [0.37, 0.41] | 0.41 [0.37, 0.45] | 0.37 [0.35, 0.39] | +0.02 [-0.01, 0.04] | -0.00 [-0.01, 0.00] |
+| default (as written) | T2 | natural | 0.61 [0.58, 0.64] | 0.43 [0.38, 0.47] | 0.37 [0.35, 0.39] | +0.24 [0.21, 0.27] |  |
+| default (as written) | T2 | boot deck | 0.57 [0.55, 0.60] | 0.42 [0.38, 0.46] | 0.35 [0.33, 0.36] | +0.23 [0.20, 0.26] |  |
+| default (as written) | T2 | lens deck | 0.57 [0.54, 0.59] | 0.41 [0.37, 0.45] | 0.36 [0.34, 0.38] | +0.21 [0.18, 0.23] |  |
+| default (as written) | T2 | lips deck | 0.56 [0.53, 0.59] | 0.38 [0.34, 0.43] | 0.36 [0.34, 0.38] | +0.20 [0.18, 0.23] |  |
+| default (as written) | T2 | key deck | 0.58 [0.55, 0.60] | 0.40 [0.36, 0.44] | 0.35 [0.33, 0.36] | +0.23 [0.21, 0.25] |  |
+| default (as written) | T2 | book deck | 0.53 [0.51, 0.55] | 0.37 [0.33, 0.41] | 0.35 [0.34, 0.37] | +0.18 [0.16, 0.20] |  |
+| default (as written) | T2 fallible 10 | natural | 0.49 [0.46, 0.52] | 0.47 [0.42, 0.51] | 0.45 [0.42, 0.47] | +0.04 [0.02, 0.07] |  |
+| default (as written) | T2 fallible 10 | boot deck | 0.44 [0.42, 0.47] | 0.43 [0.39, 0.47] | 0.38 [0.35, 0.40] | +0.07 [0.04, 0.09] |  |
+| default (as written) | T2 fallible 10 | lens deck | 0.42 [0.40, 0.45] | 0.45 [0.41, 0.49] | 0.39 [0.37, 0.42] | +0.03 [0.00, 0.05] |  |
+| default (as written) | T2 fallible 10 | lips deck | 0.46 [0.44, 0.49] | 0.45 [0.40, 0.49] | 0.41 [0.38, 0.43] | +0.06 [0.03, 0.08] |  |
+| default (as written) | T2 fallible 10 | key deck | 0.44 [0.41, 0.47] | 0.41 [0.37, 0.45] | 0.40 [0.37, 0.42] | +0.04 [0.01, 0.07] |  |
+| default (as written) | T2 fallible 10 | book deck | 0.39 [0.37, 0.41] | 0.40 [0.37, 0.44] | 0.39 [0.36, 0.41] | +0.01 [-0.02, 0.03] |  |
+| a Blurred card can be spent | T2 | natural | 0.62 [0.59, 0.65] | 0.43 [0.39, 0.48] | 0.37 [0.35, 0.39] | +0.26 [0.23, 0.29] | +0.00 [0.00, 0.01] |
+| a Blurred card can be spent | T2 | boot deck | 0.57 [0.55, 0.60] | 0.43 [0.39, 0.47] | 0.35 [0.33, 0.37] | +0.23 [0.20, 0.25] | +0.00 [0.00, 0.01] |
+| a Blurred card can be spent | T2 | lens deck | 0.57 [0.55, 0.60] | 0.41 [0.37, 0.45] | 0.36 [0.34, 0.38] | +0.22 [0.19, 0.24] | +0.00 [-0.00, 0.00] |
+| a Blurred card can be spent | T2 | lips deck | 0.57 [0.54, 0.59] | 0.39 [0.34, 0.44] | 0.36 [0.34, 0.38] | +0.21 [0.18, 0.24] | +0.01 [0.00, 0.01] |
+| a Blurred card can be spent | T2 | key deck | 0.58 [0.55, 0.60] | 0.40 [0.36, 0.44] | 0.35 [0.33, 0.36] | +0.23 [0.21, 0.25] | +0.00 [-0.00, 0.00] |
+| a Blurred card can be spent | T2 | book deck | 0.54 [0.52, 0.55] | 0.38 [0.34, 0.42] | 0.36 [0.34, 0.37] | +0.18 [0.16, 0.20] | +0.00 [0.00, 0.01] |
+| a Blurred card can be spent | T2 fallible 10 | natural | 0.49 [0.46, 0.52] | 0.50 [0.45, 0.54] | 0.45 [0.42, 0.47] | +0.05 [0.02, 0.07] | +0.00 [-0.00, 0.01] |
+| a Blurred card can be spent | T2 fallible 10 | boot deck | 0.44 [0.41, 0.46] | 0.42 [0.38, 0.47] | 0.38 [0.36, 0.41] | +0.06 [0.03, 0.08] | +0.00 [-0.00, 0.01] |
+| a Blurred card can be spent | T2 fallible 10 | lens deck | 0.43 [0.40, 0.45] | 0.45 [0.41, 0.48] | 0.39 [0.37, 0.41] | +0.04 [0.01, 0.06] | -0.00 [-0.01, 0.01] |
+| a Blurred card can be spent | T2 fallible 10 | lips deck | 0.45 [0.43, 0.47] | 0.45 [0.40, 0.49] | 0.41 [0.38, 0.43] | +0.04 [0.02, 0.07] | -0.01 [-0.02, 0.00] |
+| a Blurred card can be spent | T2 fallible 10 | key deck | 0.43 [0.40, 0.45] | 0.41 [0.37, 0.45] | 0.39 [0.36, 0.41] | +0.04 [0.02, 0.07] | -0.01 [-0.02, -0.00] |
+| a Blurred card can be spent | T2 fallible 10 | book deck | 0.39 [0.37, 0.41] | 0.40 [0.36, 0.43] | 0.39 [0.37, 0.41] | +0.00 [-0.02, 0.03] | -0.00 [-0.01, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 | natural | 0.61 [0.58, 0.64] | 0.43 [0.39, 0.48] | 0.37 [0.35, 0.39] | +0.24 [0.21, 0.27] | +0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 | boot deck | 0.57 [0.55, 0.60] | 0.42 [0.38, 0.46] | 0.35 [0.33, 0.36] | +0.23 [0.20, 0.26] | +0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 | lens deck | 0.57 [0.55, 0.60] | 0.41 [0.37, 0.45] | 0.36 [0.34, 0.38] | +0.22 [0.19, 0.24] | +0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 | lips deck | 0.56 [0.54, 0.59] | 0.38 [0.34, 0.43] | 0.36 [0.34, 0.38] | +0.21 [0.18, 0.23] | +0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 | key deck | 0.58 [0.55, 0.60] | 0.40 [0.36, 0.44] | 0.35 [0.33, 0.36] | +0.23 [0.21, 0.25] | -0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 | book deck | 0.54 [0.52, 0.55] | 0.37 [0.33, 0.41] | 0.35 [0.33, 0.37] | +0.19 [0.16, 0.21] | +0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | natural | 0.49 [0.46, 0.52] | 0.46 [0.42, 0.50] | 0.44 [0.42, 0.47] | +0.05 [0.02, 0.07] | -0.00 [-0.01, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | boot deck | 0.44 [0.42, 0.47] | 0.43 [0.39, 0.48] | 0.37 [0.35, 0.40] | +0.07 [0.04, 0.10] | -0.00 [-0.00, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | lens deck | 0.42 [0.40, 0.45] | 0.44 [0.40, 0.48] | 0.39 [0.37, 0.41] | +0.04 [0.01, 0.06] | -0.00 [-0.01, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | lips deck | 0.46 [0.43, 0.49] | 0.45 [0.40, 0.50] | 0.41 [0.38, 0.44] | +0.05 [0.02, 0.08] | +0.00 [-0.01, 0.01] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | key deck | 0.43 [0.41, 0.46] | 0.41 [0.36, 0.45] | 0.40 [0.37, 0.42] | +0.04 [0.01, 0.06] | -0.00 [-0.01, 0.00] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | book deck | 0.39 [0.37, 0.41] | 0.41 [0.38, 0.45] | 0.39 [0.37, 0.41] | +0.00 [-0.02, 0.03] | +0.00 [-0.00, 0.01] |
 
-**Turns at Drunk 3+**
+**The bill**: turns that started with a bill (rule 165), Blurred cards per turn, Reeling turns, misses per turn, and enemy HP the misses cost per Reeling turn.
 
-| Arm | Policy | Deck | Defeat | Either | Symbols | All | All, minus default (points) |
+| Arm | Policy | Deck | Turns with a bill | Blurred per turn | Reeling turns | Misses per turn | HP lost per Reeling turn |
 |---|---|---|---|---|---|---|---|
-| default (as written) | T2 | natural | 8.6% [6.1, 11.1] | 3.8% [2.0, 5.6] | 4.8% [2.8, 6.8] | 6.0% [4.4, 7.6] |  |
-| default (as written) | T2 | boot deck | 4.2% [2.6, 5.8] | 1.6% [0.6, 2.7] | 2.4% [1.3, 3.5] | 2.8% [1.8, 3.8] |  |
-| default (as written) | T2 | lens deck | 5.4% [3.6, 7.1] | 1.9% [0.6, 3.1] | 2.5% [1.5, 3.4] | 3.3% [2.3, 4.3] |  |
-| default (as written) | T2 | lips deck | 7.3% [4.6, 10.0] | 2.9% [1.3, 4.6] | 2.9% [1.6, 4.2] | 4.5% [3.0, 5.9] |  |
-| default (as written) | T2 | key deck | 4.6% [3.1, 6.1] | 2.3% [0.9, 3.7] | 2.6% [1.3, 3.8] | 3.2% [2.1, 4.3] |  |
-| default (as written) | T2 | book deck | 8.1% [5.8, 10.4] | 3.3% [1.5, 5.2] | 4.4% [2.7, 6.1] | 5.7% [4.2, 7.1] |  |
-| default (as written) | T2 fallible 10 | natural | 8.5% [6.4, 10.7] | 5.0% [2.3, 7.7] | 6.7% [4.9, 8.6] | 7.2% [5.5, 8.8] |  |
-| default (as written) | T2 fallible 10 | boot deck | 4.4% [2.7, 6.0] | 1.2% [0.1, 2.3] | 3.8% [2.4, 5.3] | 3.8% [2.5, 5.0] |  |
-| default (as written) | T2 fallible 10 | lens deck | 5.3% [3.2, 7.3] | 1.7% [0.3, 3.1] | 4.7% [3.0, 6.4] | 4.6% [3.1, 6.1] |  |
-| default (as written) | T2 fallible 10 | lips deck | 5.2% [3.3, 7.0] | 1.3% [0.4, 2.3] | 4.6% [3.0, 6.1] | 4.5% [3.3, 5.8] |  |
-| default (as written) | T2 fallible 10 | key deck | 5.0% [3.4, 6.7] | 1.2% [0.3, 2.1] | 3.8% [2.4, 5.1] | 4.0% [2.8, 5.2] |  |
-| default (as written) | T2 fallible 10 | book deck | 7.1% [4.7, 9.5] | 2.8% [1.0, 4.7] | 5.8% [4.1, 7.5] | 6.1% [4.4, 7.8] |  |
-| A's Sloshed | T2 | natural | 10.2% [7.5, 13.0] | 3.8% [2.0, 5.6] | 5.6% [4.2, 7.0] | 6.9% [5.4, 8.5] | +1.0 [-0.1, 2.0] |
-| A's Sloshed | T2 | boot deck | 5.5% [3.7, 7.3] | 2.2% [0.7, 3.6] | 2.6% [1.6, 3.5] | 3.4% [2.4, 4.4] | +0.5 [-0.1, 1.2] |
-| A's Sloshed | T2 | lens deck | 6.2% [4.3, 8.1] | 2.2% [0.7, 3.7] | 2.9% [1.9, 4.0] | 3.9% [2.8, 5.0] | +0.6 [0.2, 1.0] |
-| A's Sloshed | T2 | lips deck | 7.8% [5.4, 10.2] | 3.0% [1.3, 4.6] | 4.1% [2.5, 5.7] | 5.3% [3.8, 6.8] | +0.9 [0.2, 1.5] |
-| A's Sloshed | T2 | key deck | 6.1% [4.2, 8.0] | 2.0% [0.8, 3.1] | 2.9% [1.9, 3.8] | 3.9% [2.8, 5.0] | +0.7 [-0.1, 1.4] |
-| A's Sloshed | T2 | book deck | 10.1% [7.3, 12.9] | 3.0% [1.3, 4.6] | 5.5% [4.1, 7.0] | 7.0% [5.3, 8.6] | +1.3 [0.3, 2.3] |
-| A's Sloshed | T2 fallible 10 | natural | 9.1% [6.4, 11.8] | 4.1% [2.1, 6.0] | 7.1% [5.3, 8.8] | 7.5% [5.7, 9.4] | +0.4 [-0.9, 1.6] |
-| A's Sloshed | T2 fallible 10 | boot deck | 5.8% [3.8, 7.7] | 2.0% [0.5, 3.5] | 3.8% [2.6, 5.1] | 4.3% [3.0, 5.6] | +0.5 [-0.2, 1.2] |
-| A's Sloshed | T2 fallible 10 | lens deck | 6.3% [4.2, 8.5] | 2.2% [0.8, 3.7] | 3.7% [2.3, 5.0] | 4.5% [3.1, 5.9] | -0.1 [-0.8, 0.6] |
-| A's Sloshed | T2 fallible 10 | lips deck | 7.0% [4.6, 9.3] | 2.7% [1.0, 4.4] | 5.8% [4.2, 7.5] | 6.0% [4.3, 7.7] | +1.5 [0.5, 2.5] |
-| A's Sloshed | T2 fallible 10 | key deck | 5.8% [3.8, 7.8] | 2.1% [0.5, 3.7] | 3.0% [1.9, 4.1] | 4.0% [2.7, 5.3] | 0.0 [-0.7, 0.6] |
-| A's Sloshed | T2 fallible 10 | book deck | 7.6% [5.4, 9.9] | 3.0% [1.3, 4.7] | 6.1% [4.5, 7.7] | 6.5% [4.9, 8.2] | +0.4 [-0.7, 1.5] |
-| C's leftmost-only spending | T2 | natural | 8.7% [5.9, 11.6] | 3.6% [1.9, 5.3] | 4.3% [2.7, 5.9] | 5.7% [4.1, 7.2] | -0.3 [-0.9, 0.3] |
-| C's leftmost-only spending | T2 | boot deck | 4.2% [2.6, 5.7] | 1.6% [0.6, 2.7] | 2.4% [1.4, 3.3] | 2.8% [1.9, 3.7] | 0.0 [-0.5, 0.5] |
-| C's leftmost-only spending | T2 | lens deck | 5.5% [3.7, 7.4] | 1.5% [0.5, 2.6] | 2.8% [1.7, 3.8] | 3.5% [2.4, 4.6] | +0.2 [-0.2, 0.6] |
-| C's leftmost-only spending | T2 | lips deck | 7.6% [4.5, 10.7] | 2.5% [1.0, 4.1] | 2.6% [1.2, 3.9] | 4.4% [2.8, 6.0] | -0.1 [-0.6, 0.4] |
-| C's leftmost-only spending | T2 | key deck | 4.4% [2.9, 5.9] | 1.8% [0.7, 2.9] | 2.4% [1.4, 3.3] | 3.0% [2.0, 4.0] | -0.2 [-0.6, 0.2] |
-| C's leftmost-only spending | T2 | book deck | 8.2% [5.8, 10.7] | 2.9% [1.3, 4.6] | 3.9% [2.6, 5.1] | 5.4% [4.0, 6.8] | -0.3 [-1.0, 0.5] |
-| C's leftmost-only spending | T2 fallible 10 | natural | 8.7% [6.5, 10.9] | 3.9% [1.7, 6.1] | 6.3% [4.4, 8.2] | 6.9% [5.3, 8.6] | -0.3 [-1.3, 0.7] |
-| C's leftmost-only spending | T2 fallible 10 | boot deck | 4.6% [2.8, 6.5] | 0.9% [-0.1, 1.9] | 3.6% [2.2, 4.9] | 3.7% [2.4, 4.9] | -0.1 [-0.6, 0.4] |
-| C's leftmost-only spending | T2 fallible 10 | lens deck | 4.9% [2.9, 6.9] | 1.7% [0.4, 3.0] | 4.4% [2.8, 6.1] | 4.3% [2.9, 5.8] | -0.3 [-0.9, 0.4] |
-| C's leftmost-only spending | T2 fallible 10 | lips deck | 6.3% [4.3, 8.3] | 2.7% [1.1, 4.2] | 4.2% [2.9, 5.5] | 4.9% [3.6, 6.2] | +0.3 [-0.4, 1.0] |
-| C's leftmost-only spending | T2 fallible 10 | key deck | 5.1% [3.2, 7.1] | 0.7% [0.0, 1.5] | 3.8% [2.4, 5.2] | 4.1% [2.7, 5.4] | +0.0 [-0.8, 0.8] |
-| C's leftmost-only spending | T2 fallible 10 | book deck | 6.2% [4.4, 8.0] | 3.4% [1.5, 5.4] | 6.3% [4.5, 8.1] | 6.0% [4.4, 7.6] | -0.1 [-0.9, 0.7] |
+| default (as written) | T2 | natural | 2.9% [2.1, 3.6] | 0.032 [0.022, 0.042] | 0.8% [0.5, 1.1] | 0.003 [0.002, 0.005] | 2.4 [1.0, 3.8] |
+| default (as written) | T2 | boot deck | 1.5% [1.0, 2.1] | 0.016 [0.009, 0.023] | 0.6% [0.3, 0.9] | 0.003 [0.001, 0.006] | 3.4 [1.7, 5.1] |
+| default (as written) | T2 | lens deck | 1.4% [0.9, 1.9] | 0.015 [0.009, 0.021] | 0.4% [0.2, 0.6] | 0.003 [0.001, 0.004] | 3.1 [1.5, 4.8] |
+| default (as written) | T2 | lips deck | 2.0% [1.3, 2.6] | 0.022 [0.014, 0.030] | 0.5% [0.3, 0.7] | 0.002 [0.001, 0.003] | 3.7 [1.8, 5.6] |
+| default (as written) | T2 | key deck | 1.1% [0.7, 1.6] | 0.013 [0.008, 0.019] | 0.4% [0.2, 0.5] | 0.002 [0.001, 0.003] | 2.1 [0.9, 3.3] |
+| default (as written) | T2 | book deck | 2.6% [1.9, 3.4] | 0.032 [0.022, 0.042] | 0.9% [0.6, 1.2] | 0.004 [0.002, 0.006] | 3.9 [2.8, 5.0] |
+| default (as written) | T2 fallible 10 | natural | 4.4% [3.4, 5.4] | 0.050 [0.036, 0.063] | 1.3% [0.9, 1.7] | 0.007 [0.005, 0.010] | 2.9 [1.9, 3.8] |
+| default (as written) | T2 fallible 10 | boot deck | 2.3% [1.5, 3.0] | 0.025 [0.016, 0.035] | 0.8% [0.5, 1.1] | 0.004 [0.002, 0.007] | 3.6 [1.9, 5.3] |
+| default (as written) | T2 fallible 10 | lens deck | 2.3% [1.4, 3.1] | 0.024 [0.015, 0.033] | 0.6% [0.3, 0.9] | 0.005 [0.002, 0.007] | 5.9 [4.2, 7.6] |
+| default (as written) | T2 fallible 10 | lips deck | 3.4% [2.4, 4.5] | 0.043 [0.029, 0.057] | 1.1% [0.7, 1.5] | 0.006 [0.004, 0.009] | 4.0 [3.0, 5.0] |
+| default (as written) | T2 fallible 10 | key deck | 2.6% [1.7, 3.5] | 0.031 [0.019, 0.042] | 0.7% [0.5, 1.0] | 0.004 [0.002, 0.006] | 3.3 [1.7, 4.8] |
+| default (as written) | T2 fallible 10 | book deck | 3.5% [2.6, 4.4] | 0.039 [0.028, 0.050] | 1.2% [0.8, 1.6] | 0.007 [0.004, 0.009] | 4.0 [3.0, 5.0] |
+| a Blurred card can be spent | T2 | natural | 3.8% [2.9, 4.7] | 0.046 [0.033, 0.060] | 1.1% [0.7, 1.4] | 0.005 [0.003, 0.006] | 2.5 [1.5, 3.4] |
+| a Blurred card can be spent | T2 | boot deck | 2.1% [1.4, 2.7] | 0.023 [0.015, 0.032] | 0.7% [0.4, 1.0] | 0.004 [0.002, 0.006] | 2.6 [1.3, 3.9] |
+| a Blurred card can be spent | T2 | lens deck | 2.1% [1.4, 2.8] | 0.023 [0.015, 0.031] | 0.7% [0.4, 1.0] | 0.005 [0.003, 0.007] | 3.4 [1.6, 5.3] |
+| a Blurred card can be spent | T2 | lips deck | 3.0% [2.0, 4.0] | 0.037 [0.023, 0.051] | 0.7% [0.4, 1.0] | 0.004 [0.002, 0.006] | 3.8 [2.2, 5.4] |
+| a Blurred card can be spent | T2 | key deck | 1.5% [1.0, 2.0] | 0.018 [0.011, 0.024] | 0.4% [0.2, 0.6] | 0.002 [0.001, 0.003] | 2.2 [0.7, 3.7] |
+| a Blurred card can be spent | T2 | book deck | 3.3% [2.4, 4.2] | 0.041 [0.029, 0.054] | 1.2% [0.8, 1.6] | 0.006 [0.003, 0.008] | 2.8 [1.8, 3.7] |
+| a Blurred card can be spent | T2 fallible 10 | natural | 5.1% [3.8, 6.4] | 0.061 [0.043, 0.079] | 1.5% [1.0, 2.0] | 0.009 [0.006, 0.012] | 4.1 [3.2, 5.1] |
+| a Blurred card can be spent | T2 fallible 10 | boot deck | 2.8% [1.9, 3.8] | 0.030 [0.019, 0.041] | 0.9% [0.6, 1.3] | 0.005 [0.003, 0.008] | 3.1 [1.8, 4.5] |
+| a Blurred card can be spent | T2 fallible 10 | lens deck | 2.8% [1.8, 3.7] | 0.035 [0.022, 0.048] | 0.8% [0.4, 1.1] | 0.005 [0.002, 0.008] | 3.8 [2.2, 5.5] |
+| a Blurred card can be spent | T2 fallible 10 | lips deck | 3.8% [2.5, 5.1] | 0.051 [0.031, 0.070] | 1.1% [0.7, 1.6] | 0.006 [0.003, 0.009] | 4.5 [3.2, 5.7] |
+| a Blurred card can be spent | T2 fallible 10 | key deck | 2.4% [1.6, 3.2] | 0.029 [0.018, 0.040] | 0.6% [0.3, 0.9] | 0.003 [0.001, 0.004] | 3.2 [1.6, 4.8] |
+| a Blurred card can be spent | T2 fallible 10 | book deck | 4.4% [3.2, 5.6] | 0.055 [0.039, 0.071] | 1.3% [0.9, 1.8] | 0.008 [0.005, 0.011] | 3.8 [2.8, 4.9] |
+| 10% Blur and 50% Reeling a point | T2 | natural | 2.7% [2.0, 3.4] | 0.013 [0.008, 0.017] | 1.5% [1.1, 2.0] | 0.007 [0.004, 0.010] | 2.8 [1.5, 4.1] |
+| 10% Blur and 50% Reeling a point | T2 | boot deck | 1.5% [1.0, 2.1] | 0.008 [0.004, 0.011] | 0.9% [0.5, 1.3] | 0.004 [0.002, 0.006] | 2.5 [1.0, 4.0] |
+| 10% Blur and 50% Reeling a point | T2 | lens deck | 1.5% [1.0, 2.0] | 0.007 [0.004, 0.010] | 0.9% [0.5, 1.3] | 0.006 [0.003, 0.009] | 4.3 [2.1, 6.5] |
+| 10% Blur and 50% Reeling a point | T2 | lips deck | 1.9% [1.3, 2.6] | 0.013 [0.008, 0.018] | 1.0% [0.6, 1.4] | 0.006 [0.003, 0.008] | 4.3 [3.1, 5.6] |
+| 10% Blur and 50% Reeling a point | T2 | key deck | 1.1% [0.7, 1.6] | 0.007 [0.003, 0.010] | 0.7% [0.4, 1.0] | 0.004 [0.001, 0.006] | 2.9 [1.4, 4.4] |
+| 10% Blur and 50% Reeling a point | T2 | book deck | 3.0% [2.2, 3.9] | 0.019 [0.012, 0.026] | 2.0% [1.4, 2.6] | 0.011 [0.007, 0.015] | 4.0 [3.0, 4.9] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | natural | 4.7% [3.5, 5.8] | 0.027 [0.019, 0.035] | 2.9% [2.1, 3.7] | 0.018 [0.012, 0.024] | 4.3 [3.4, 5.3] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | boot deck | 2.4% [1.6, 3.2] | 0.012 [0.007, 0.016] | 1.5% [0.9, 2.0] | 0.010 [0.006, 0.015] | 4.5 [3.3, 5.8] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | lens deck | 2.3% [1.5, 3.2] | 0.012 [0.007, 0.018] | 1.4% [0.8, 1.9] | 0.009 [0.005, 0.014] | 5.1 [3.9, 6.2] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | lips deck | 3.3% [2.3, 4.3] | 0.020 [0.013, 0.026] | 2.1% [1.4, 2.7] | 0.013 [0.009, 0.018] | 4.1 [3.4, 4.8] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | key deck | 2.5% [1.7, 3.2] | 0.014 [0.009, 0.019] | 1.4% [0.9, 1.9] | 0.009 [0.006, 0.013] | 4.5 [3.5, 5.5] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | book deck | 3.8% [2.8, 4.7] | 0.021 [0.015, 0.028] | 2.2% [1.6, 2.8] | 0.014 [0.010, 0.019] | 3.9 [3.0, 4.7] |
+
+**Drinking past 2**: share of turns with a Drink card in hand that drank past 2, share of those that won the encounter, and share of won encounters won on such a turn.
+
+| Arm | Policy | Deck | Drank past 2 (turns with a Drink in hand) | Of them, won the encounter | Encounters won on such a turn |
+|---|---|---|---|---|---|
+| default (as written) | T2 | natural | 5.0% [3.8, 6.1] | 9.7% [5.5, 14.0] | 1.1% [0.5, 1.6] |
+| default (as written) | T2 | boot deck | 2.9% [1.8, 4.0] | 7.6% [2.5, 12.7] | 0.4% [0.1, 0.8] |
+| default (as written) | T2 | lens deck | 2.5% [1.7, 3.4] | 7.0% [1.9, 12.1] | 0.4% [0.1, 0.7] |
+| default (as written) | T2 | lips deck | 4.0% [2.8, 5.1] | 15.3% [9.5, 21.1] | 1.3% [0.8, 1.9] |
+| default (as written) | T2 | key deck | 2.2% [1.4, 3.0] | 10.8% [4.8, 16.8] | 0.5% [0.2, 0.8] |
+| default (as written) | T2 | book deck | 5.4% [4.1, 6.6] | 17.4% [11.7, 23.2] | 1.9% [1.1, 2.8] |
+| default (as written) | T2 fallible 10 | natural | 8.4% [6.7, 10.2] | 20.1% [16.2, 24.0] | 4.5% [3.1, 5.9] |
+| default (as written) | T2 fallible 10 | boot deck | 4.4% [3.1, 5.8] | 13.3% [8.7, 18.0] | 1.4% [0.7, 2.1] |
+| default (as written) | T2 fallible 10 | lens deck | 4.7% [3.2, 6.2] | 18.5% [14.3, 22.8] | 2.3% [1.4, 3.2] |
+| default (as written) | T2 fallible 10 | lips deck | 6.8% [5.1, 8.6] | 18.4% [14.1, 22.8] | 3.3% [2.2, 4.5] |
+| default (as written) | T2 fallible 10 | key deck | 5.2% [3.7, 6.8] | 18.0% [14.2, 21.8] | 2.5% [1.5, 3.4] |
+| default (as written) | T2 fallible 10 | book deck | 7.9% [6.2, 9.7] | 24.0% [19.4, 28.5] | 4.9% [3.3, 6.5] |
+| a Blurred card can be spent | T2 | natural | 6.3% [5.0, 7.7] | 7.3% [3.9, 10.6] | 1.0% [0.5, 1.5] |
+| a Blurred card can be spent | T2 | boot deck | 3.7% [2.6, 4.9] | 7.6% [3.2, 12.0] | 0.6% [0.2, 1.0] |
+| a Blurred card can be spent | T2 | lens deck | 3.5% [2.5, 4.5] | 6.8% [2.9, 10.6] | 0.5% [0.2, 0.8] |
+| a Blurred card can be spent | T2 | lips deck | 5.4% [3.8, 7.0] | 11.2% [6.9, 15.6] | 1.3% [0.7, 1.9] |
+| a Blurred card can be spent | T2 | key deck | 2.8% [1.9, 3.6] | 8.6% [3.6, 13.6] | 0.5% [0.2, 0.8] |
+| a Blurred card can be spent | T2 | book deck | 6.5% [5.0, 8.0] | 14.4% [9.6, 19.1] | 1.9% [1.1, 2.8] |
+| a Blurred card can be spent | T2 fallible 10 | natural | 9.3% [7.3, 11.3] | 18.7% [15.3, 22.2] | 4.7% [3.3, 6.1] |
+| a Blurred card can be spent | T2 fallible 10 | boot deck | 5.2% [3.6, 6.8] | 10.9% [6.8, 15.1] | 1.3% [0.6, 2.1] |
+| a Blurred card can be spent | T2 fallible 10 | lens deck | 5.3% [3.7, 6.9] | 17.8% [12.2, 23.4] | 2.5% [1.3, 3.6] |
+| a Blurred card can be spent | T2 fallible 10 | lips deck | 6.9% [4.9, 8.8] | 16.5% [12.1, 20.9] | 3.0% [2.0, 4.1] |
+| a Blurred card can be spent | T2 fallible 10 | key deck | 4.6% [3.2, 6.0] | 14.8% [10.1, 19.4] | 1.7% [1.0, 2.5] |
+| a Blurred card can be spent | T2 fallible 10 | book deck | 9.0% [6.9, 11.1] | 20.2% [17.2, 23.3] | 4.6% [3.2, 6.0] |
+| 10% Blur and 50% Reeling a point | T2 | natural | 4.8% [3.7, 6.0] | 11.2% [6.7, 15.6] | 1.2% [0.6, 1.8] |
+| 10% Blur and 50% Reeling a point | T2 | boot deck | 2.8% [1.8, 3.9] | 4.4% [0.7, 8.2] | 0.3% [0.0, 0.5] |
+| 10% Blur and 50% Reeling a point | T2 | lens deck | 2.8% [1.8, 3.7] | 7.5% [2.0, 13.1] | 0.4% [0.1, 0.8] |
+| 10% Blur and 50% Reeling a point | T2 | lips deck | 3.9% [2.7, 5.0] | 14.9% [9.3, 20.6] | 1.3% [0.7, 1.8] |
+| 10% Blur and 50% Reeling a point | T2 | key deck | 2.3% [1.4, 3.1] | 10.4% [4.7, 16.1] | 0.5% [0.2, 0.8] |
+| 10% Blur and 50% Reeling a point | T2 | book deck | 5.9% [4.5, 7.4] | 15.7% [10.9, 20.5] | 1.9% [1.2, 2.7] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | natural | 9.0% [7.1, 10.9] | 20.1% [16.2, 23.9] | 4.8% [3.5, 6.2] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | boot deck | 4.7% [3.2, 6.2] | 14.9% [9.7, 20.0] | 1.7% [0.9, 2.4] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | lens deck | 4.6% [3.1, 6.0] | 16.8% [11.7, 22.0] | 2.0% [1.2, 2.8] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | lips deck | 6.8% [5.0, 8.6] | 21.0% [16.6, 25.4] | 3.8% [2.5, 5.1] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | key deck | 4.8% [3.5, 6.2] | 16.0% [11.2, 20.8] | 2.0% [1.2, 2.8] |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | book deck | 8.3% [6.4, 10.2] | 20.1% [16.1, 24.1] | 4.3% [2.9, 5.7] |
 
 **Bourbon forced in and out (natural decks)**: win and HP as the boss starts, each minus the same arm without the force.
 
 | Arm | Policy | Prefer: won (points) | Prefer: boss HP | Omit: won (points) | Omit: boss HP |
 |---|---|---|---|---|---|
-| default (as written) | T2 | +0.0 [0.0, 0.0] | -0.0 [-0.1, 0.1] (198) | +1.0 [-0.4, 2.4] | +0.0 [0.0, 0.0] (198) |
-| default (as written) | T2 fallible 10 | +0.5 [-0.5, 1.5] | +0.1 [-0.4, 0.7] (182) | -0.5 [-2.2, 1.2] | -0.3 [-0.7, 0.0] (182) |
-| A's Sloshed | T2 | +0.0 [0.0, 0.0] | -0.0 [-0.1, 0.1] (199) | +0.0 [0.0, 0.0] | +0.0 [0.0, 0.0] (199) |
-| A's Sloshed | T2 fallible 10 | +0.5 [-0.5, 1.5] | -0.2 [-0.8, 0.3] (185) | -0.5 [-1.5, 0.5] | -0.3 [-0.8, 0.2] (185) |
-| C's leftmost-only spending | T2 | +0.0 [0.0, 0.0] | -0.1 [-0.2, 0.1] (199) | +0.5 [-0.5, 1.5] | +0.0 [0.0, 0.0] (199) |
-| C's leftmost-only spending | T2 fallible 10 | +0.5 [-0.5, 1.5] | -0.0 [-0.6, 0.5] (183) | +0.0 [-1.4, 1.4] | -0.4 [-0.9, 0.0] (183) |
+| default (as written) | T2 | +0.0 [0.0, 0.0] | +0.0 [-0.1, 0.1] (199) | +0.0 [0.0, 0.0] | -0.0 [-0.1, 0.0] (199) |
+| default (as written) | T2 fallible 10 | +0.5 [-0.5, 1.5] | +0.1 [-0.4, 0.6] (183) | +0.0 [-1.4, 1.4] | -0.3 [-0.7, 0.1] (183) |
+| a Blurred card can be spent | T2 | +0.0 [0.0, 0.0] | +0.1 [-0.1, 0.3] (199) | +0.0 [0.0, 0.0] | +0.1 [-0.1, 0.2] (199) |
+| a Blurred card can be spent | T2 fallible 10 | +0.5 [-1.2, 2.2] | -0.0 [-0.5, 0.5] (184) | -0.5 [-1.5, 0.5] | -0.2 [-0.8, 0.3] (185) |
+| 10% Blur and 50% Reeling a point | T2 | +0.0 [0.0, 0.0] | +0.0 [-0.0, 0.1] (199) | +0.0 [0.0, 0.0] | -0.0 [-0.1, 0.0] (199) |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | +0.5 [-0.5, 1.5] | +0.3 [-0.2, 0.8] (184) | +0.0 [-1.4, 1.4] | -0.3 [-0.7, 0.1] (184) |
 
 | Arm | Policy | Act 1 won | Won, minus default (points) | HP as the boss starts, minus default (pairs) |
 |---|---|---|---|---|
-| default (as written) | T2 | 95.5% [92.6, 98.4] |  |  |
-| default (as written) | T2 fallible 10 | 89.0% [84.7, 93.3] |  |  |
-| A's Sloshed | T2 | 98.5% [96.8, 100.0] | +3.0 [0.6, 5.4] | -0.1 [-0.3, 0.0] (198) |
-| A's Sloshed | T2 fallible 10 | 92.0% [88.2, 95.8] | +3.0 [0.6, 5.4] | -0.2 [-1.2, 0.8] (181) |
-| C's leftmost-only spending | T2 | 96.5% [93.9, 99.1] | +1.0 [-1.0, 3.0] | -0.1 [-0.1, 0.0] (198) |
-| C's leftmost-only spending | T2 fallible 10 | 90.0% [85.8, 94.2] | +1.0 [-0.4, 2.4] | -0.1 [-1.1, 0.8] (181) |
+| default (as written) | T2 | 98.0% [96.1, 99.9] |  |  |
+| default (as written) | T2 fallible 10 | 91.0% [87.0, 95.0] |  |  |
+| a Blurred card can be spent | T2 | 98.0% [96.1, 99.9] | +0.0 [-1.4, 1.4] | -0.4 [-0.8, 0.1] (199) |
+| a Blurred card can be spent | T2 fallible 10 | 91.5% [87.6, 95.4] | +0.5 [-1.7, 2.7] | +0.5 [-0.3, 1.3] (183) |
+| 10% Blur and 50% Reeling a point | T2 | 98.0% [96.1, 99.9] | +0.0 [0.0, 0.0] | -0.0 [-0.2, 0.1] (199) |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | 90.0% [85.8, 94.2] | -1.0 [-3.0, 1.0] | +0.3 [-0.3, 0.9] (183) |
 
 **Thresholds**
 
-| Arm | Policy | Threshold 1 | Threshold 2 |
-|---|---|---|---|
-| default (as written) | T2 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (key 0.59, lens 0.57, boot 0.57, lips 0.56, book 0.54) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.0 [0.0, 0.0]) |
-| default (as written) | T2 fallible 10 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (lips 0.45, boot 0.44, key 0.43, lens 0.42, book 0.39) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.5 [-0.5, 1.5]) |
-| A's Sloshed | T2 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (key 0.58, lens 0.57, boot 0.57, lips 0.57, book 0.54) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.0 [0.0, 0.0]) |
-| A's Sloshed | T2 fallible 10 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (lips 0.46, boot 0.44, key 0.43, lens 0.43, book 0.39) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.5 [-0.5, 1.5]) |
-| C's leftmost-only spending | T2 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (key 0.58, boot 0.57, lens 0.57, lips 0.56, book 0.54) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.0 [0.0, 0.0]) |
-| C's leftmost-only spending | T2 fallible 10 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (lips 0.46, boot 0.44, key 0.43, lens 0.43, book 0.39) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.5 [-0.5, 1.5]) |
+| Arm | Policy | Threshold 1 | Threshold 2 | Threshold 3 | Threshold 4 |
+|---|---|---|---|---|---|
+| default (as written) | T2 | FAIL: the boot deck drinks past 2 mostly on a turn that wins the encounter (7.6% [2.5, 12.7]) | pass: turns with a Drink card in hand that drink past 2, 2-40% (natural deck) (5.0% [3.8, 6.1]) | FAIL: the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer) (3.4 [1.7, 5.1]) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.0 [0.0, 0.0]) |
+| default (as written) | T2 fallible 10 | FAIL: the boot deck drinks past 2 mostly on a turn that wins the encounter (13.3% [8.7, 18.0]) | pass: turns with a Drink card in hand that drink past 2, 2-40% (natural deck) (8.4% [6.7, 10.2]) | FAIL: the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer) (3.6 [1.9, 5.3]) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.5 [-0.5, 1.5]) |
+| a Blurred card can be spent | T2 | FAIL: the boot deck drinks past 2 mostly on a turn that wins the encounter (7.6% [3.2, 12.0]) | pass: turns with a Drink card in hand that drink past 2, 2-40% (natural deck) (6.3% [5.0, 7.7]) | FAIL: the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer) (2.6 [1.3, 3.9]) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.0 [0.0, 0.0]) |
+| a Blurred card can be spent | T2 fallible 10 | FAIL: the boot deck drinks past 2 mostly on a turn that wins the encounter (10.9% [6.8, 15.1]) | pass: turns with a Drink card in hand that drink past 2, 2-40% (natural deck) (9.3% [7.3, 11.3]) | FAIL: the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer) (3.1 [1.8, 4.5]) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.5 [-1.2, 2.2]) |
+| 10% Blur and 50% Reeling a point | T2 | FAIL: the boot deck drinks past 2 mostly on a turn that wins the encounter (4.4% [0.7, 8.2]) | pass: turns with a Drink card in hand that drink past 2, 2-40% (natural deck) (4.8% [3.7, 6.0]) | FAIL: the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer) (2.5 [1.0, 4.0]) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.0 [0.0, 0.0]) |
+| 10% Blur and 50% Reeling a point | T2 fallible 10 | FAIL: the boot deck drinks past 2 mostly on a turn that wins the encounter (14.9% [9.7, 20.0]) | pass: turns with a Drink card in hand that drink past 2, 2-40% (natural deck) (9.0% [7.1, 10.9]) | FAIL: the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer) (4.5 [3.3, 5.8]) | pass: Prefer Bourbon gains under +5 points (not an auto-pick) (+0.5 [-0.5, 1.5]) |
 
-Arms that look better than the default: sloshed.
+Arms that look better than the default: none.
 <!-- /dev:3 -->
 
-<!-- confirm:3 -->
-### On confirm[0..200), the default and the arms that looked better on dev
-
-Turns are split by the current step as the turn starts: Defeat (a kill or Survive step only, where a drink costs nothing), Either (a two-way step), Symbols. Drinks: Drink cards played per turn. The last drinks column is Defeat minus Symbols on the same runs. Drunk 3+: turns that reached Drunk 3 or more.
-
-**Drinks per turn**
-
-| Arm | Policy | Deck | Defeat | Either | Symbols | Defeat minus Symbols | All turns, minus default |
-|---|---|---|---|---|---|---|---|
-| default (as written) | T2 | natural | 0.59 [0.56, 0.62] | 0.42 [0.37, 0.47] | 0.37 [0.35, 0.40] | +0.22 [0.19, 0.25] |  |
-| default (as written) | T2 | boot deck | 0.59 [0.55, 0.62] | 0.37 [0.33, 0.41] | 0.34 [0.32, 0.35] | +0.25 [0.22, 0.28] |  |
-| default (as written) | T2 | lens deck | 0.55 [0.52, 0.57] | 0.37 [0.33, 0.41] | 0.35 [0.33, 0.36] | +0.20 [0.18, 0.23] |  |
-| default (as written) | T2 | lips deck | 0.58 [0.55, 0.61] | 0.33 [0.29, 0.38] | 0.36 [0.34, 0.38] | +0.22 [0.20, 0.25] |  |
-| default (as written) | T2 | key deck | 0.57 [0.55, 0.60] | 0.35 [0.31, 0.38] | 0.34 [0.32, 0.36] | +0.23 [0.21, 0.26] |  |
-| default (as written) | T2 | book deck | 0.54 [0.52, 0.56] | 0.34 [0.30, 0.38] | 0.32 [0.31, 0.34] | +0.22 [0.19, 0.25] |  |
-| default (as written) | T2 fallible 10 | natural | 0.49 [0.46, 0.53] | 0.47 [0.42, 0.51] | 0.43 [0.41, 0.46] | +0.06 [0.03, 0.09] |  |
-| default (as written) | T2 fallible 10 | boot deck | 0.43 [0.40, 0.45] | 0.42 [0.38, 0.46] | 0.38 [0.36, 0.40] | +0.05 [0.03, 0.08] |  |
-| default (as written) | T2 fallible 10 | lens deck | 0.41 [0.38, 0.43] | 0.44 [0.40, 0.48] | 0.38 [0.36, 0.40] | +0.03 [0.01, 0.05] |  |
-| default (as written) | T2 fallible 10 | lips deck | 0.47 [0.44, 0.50] | 0.47 [0.42, 0.51] | 0.42 [0.40, 0.45] | +0.05 [0.02, 0.07] |  |
-| default (as written) | T2 fallible 10 | key deck | 0.43 [0.41, 0.46] | 0.42 [0.38, 0.46] | 0.38 [0.36, 0.40] | +0.06 [0.03, 0.08] |  |
-| default (as written) | T2 fallible 10 | book deck | 0.40 [0.38, 0.42] | 0.40 [0.36, 0.44] | 0.35 [0.34, 0.37] | +0.05 [0.02, 0.07] |  |
-| A's Sloshed | T2 | natural | 0.60 [0.57, 0.63] | 0.42 [0.36, 0.47] | 0.38 [0.36, 0.41] | +0.22 [0.19, 0.25] | +0.01 [0.00, 0.02] |
-| A's Sloshed | T2 | boot deck | 0.58 [0.55, 0.62] | 0.37 [0.33, 0.41] | 0.35 [0.33, 0.37] | +0.24 [0.20, 0.27] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 | lens deck | 0.54 [0.52, 0.57] | 0.37 [0.33, 0.41] | 0.36 [0.34, 0.38] | +0.18 [0.16, 0.21] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 | lips deck | 0.59 [0.56, 0.62] | 0.34 [0.29, 0.38] | 0.38 [0.36, 0.40] | +0.21 [0.18, 0.24] | +0.02 [0.01, 0.02] |
-| A's Sloshed | T2 | key deck | 0.57 [0.55, 0.60] | 0.35 [0.31, 0.39] | 0.35 [0.33, 0.37] | +0.22 [0.20, 0.25] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 | book deck | 0.55 [0.52, 0.57] | 0.35 [0.31, 0.39] | 0.34 [0.32, 0.36] | +0.20 [0.17, 0.23] | +0.02 [0.01, 0.02] |
-| A's Sloshed | T2 fallible 10 | natural | 0.49 [0.46, 0.52] | 0.45 [0.41, 0.50] | 0.46 [0.43, 0.49] | +0.03 [0.00, 0.05] | +0.01 [0.01, 0.02] |
-| A's Sloshed | T2 fallible 10 | boot deck | 0.43 [0.40, 0.46] | 0.42 [0.38, 0.45] | 0.39 [0.37, 0.41] | +0.04 [0.01, 0.07] | +0.01 [0.00, 0.02] |
-| A's Sloshed | T2 fallible 10 | lens deck | 0.41 [0.38, 0.43] | 0.44 [0.40, 0.48] | 0.39 [0.36, 0.41] | +0.02 [-0.00, 0.04] | +0.00 [-0.00, 0.01] |
-| A's Sloshed | T2 fallible 10 | lips deck | 0.48 [0.45, 0.50] | 0.45 [0.41, 0.50] | 0.43 [0.41, 0.45] | +0.05 [0.02, 0.07] | +0.01 [-0.00, 0.01] |
-| A's Sloshed | T2 fallible 10 | key deck | 0.44 [0.42, 0.47] | 0.41 [0.37, 0.45] | 0.38 [0.36, 0.41] | +0.06 [0.03, 0.08] | +0.01 [0.00, 0.01] |
-| A's Sloshed | T2 fallible 10 | book deck | 0.40 [0.38, 0.43] | 0.42 [0.38, 0.46] | 0.38 [0.36, 0.40] | +0.03 [0.00, 0.05] | +0.01 [0.01, 0.02] |
-
-**Turns at Drunk 3+**
-
-| Arm | Policy | Deck | Defeat | Either | Symbols | All | All, minus default (points) |
-|---|---|---|---|---|---|---|---|
-| default (as written) | T2 | natural | 8.5% [5.9, 11.1] | 3.5% [1.9, 5.2] | 5.8% [3.9, 7.6] | 6.4% [4.8, 8.0] |  |
-| default (as written) | T2 | boot deck | 3.2% [1.9, 4.5] | 0.7% [-0.1, 1.5] | 4.2% [2.0, 6.4] | 3.6% [2.0, 5.2] |  |
-| default (as written) | T2 | lens deck | 6.5% [4.5, 8.6] | 1.5% [0.2, 2.7] | 4.1% [2.4, 5.9] | 4.6% [3.1, 6.1] |  |
-| default (as written) | T2 | lips deck | 8.5% [5.9, 11.1] | 1.6% [0.4, 2.8] | 4.9% [2.9, 6.9] | 5.9% [4.2, 7.5] |  |
-| default (as written) | T2 | key deck | 3.0% [1.9, 4.0] | 1.0% [0.1, 2.0] | 3.3% [1.4, 5.1] | 3.0% [1.7, 4.2] |  |
-| default (as written) | T2 | book deck | 9.1% [6.7, 11.5] | 2.1% [0.8, 3.4] | 5.1% [3.2, 7.0] | 6.2% [4.5, 7.9] |  |
-| default (as written) | T2 fallible 10 | natural | 7.0% [5.0, 8.9] | 4.0% [1.9, 6.1] | 7.8% [5.8, 9.8] | 7.2% [5.5, 8.9] |  |
-| default (as written) | T2 fallible 10 | boot deck | 4.3% [2.6, 6.1] | 1.1% [0.2, 2.1] | 4.7% [2.9, 6.4] | 4.2% [2.7, 5.7] |  |
-| default (as written) | T2 fallible 10 | lens deck | 4.6% [2.7, 6.5] | 2.8% [1.0, 4.7] | 5.7% [3.6, 7.8] | 5.0% [3.4, 6.7] |  |
-| default (as written) | T2 fallible 10 | lips deck | 5.1% [3.4, 6.8] | 3.6% [1.1, 6.1] | 5.8% [3.7, 7.9] | 5.3% [3.6, 7.0] |  |
-| default (as written) | T2 fallible 10 | key deck | 4.5% [2.6, 6.4] | 1.9% [0.6, 3.2] | 3.5% [1.9, 5.0] | 3.7% [2.3, 5.1] |  |
-| default (as written) | T2 fallible 10 | book deck | 9.1% [6.7, 11.5] | 3.3% [1.3, 5.3] | 5.6% [3.7, 7.5] | 6.8% [5.1, 8.6] |  |
-| A's Sloshed | T2 | natural | 9.4% [7.1, 11.7] | 3.1% [1.6, 4.7] | 5.3% [4.0, 6.5] | 6.3% [5.0, 7.7] | -0.1 [-1.0, 0.9] |
-| A's Sloshed | T2 | boot deck | 4.6% [2.9, 6.2] | 1.2% [0.1, 2.3] | 3.2% [2.2, 4.3] | 3.4% [2.3, 4.5] | -0.2 [-1.0, 0.6] |
-| A's Sloshed | T2 | lens deck | 6.9% [4.6, 9.1] | 2.1% [0.7, 3.5] | 3.5% [2.3, 4.7] | 4.4% [3.1, 5.7] | -0.2 [-1.1, 0.6] |
-| A's Sloshed | T2 | lips deck | 10.0% [7.1, 12.8] | 1.9% [0.7, 3.2] | 4.6% [3.4, 5.8] | 6.3% [4.8, 7.8] | +0.4 [-0.5, 1.4] |
-| A's Sloshed | T2 | key deck | 3.8% [2.6, 5.1] | 1.0% [0.1, 2.0] | 2.0% [1.3, 2.8] | 2.5% [1.7, 3.3] | -0.5 [-1.3, 0.4] |
-| A's Sloshed | T2 | book deck | 11.7% [8.4, 15.1] | 2.8% [1.2, 4.5] | 4.7% [3.4, 5.9] | 7.0% [5.3, 8.7] | +0.8 [-0.2, 1.8] |
-| A's Sloshed | T2 fallible 10 | natural | 9.4% [6.7, 12.1] | 3.0% [1.3, 4.6] | 8.1% [6.3, 9.9] | 8.1% [6.2, 10.0] | +0.9 [0.0, 1.9] |
-| A's Sloshed | T2 fallible 10 | boot deck | 4.9% [2.9, 6.9] | 0.7% [-0.1, 1.5] | 4.8% [3.2, 6.4] | 4.4% [3.0, 5.8] | +0.2 [-0.6, 1.0] |
-| A's Sloshed | T2 fallible 10 | lens deck | 6.2% [3.9, 8.6] | 3.1% [1.1, 5.0] | 4.9% [3.3, 6.4] | 5.2% [3.5, 6.9] | +0.2 [-0.5, 0.9] |
-| A's Sloshed | T2 fallible 10 | lips deck | 6.8% [4.6, 8.9] | 2.6% [1.2, 3.9] | 4.8% [3.3, 6.3] | 5.4% [3.8, 7.0] | +0.1 [-1.0, 1.1] |
-| A's Sloshed | T2 fallible 10 | key deck | 5.0% [3.2, 6.7] | 1.7% [0.4, 3.0] | 2.6% [1.7, 3.4] | 3.4% [2.3, 4.5] | -0.3 [-1.1, 0.4] |
-| A's Sloshed | T2 fallible 10 | book deck | 10.1% [7.5, 12.6] | 3.2% [1.2, 5.1] | 5.5% [4.2, 6.9] | 7.2% [5.6, 8.9] | +0.4 [-0.6, 1.3] |
-
-**Bourbon forced in and out (natural decks)**: win and HP as the boss starts, each minus the same arm without the force.
-
-| Arm | Policy | Prefer: won (points) | Prefer: boss HP | Omit: won (points) | Omit: boss HP |
-|---|---|---|---|---|---|
-| default (as written) | T2 | - | - | - | - |
-| default (as written) | T2 fallible 10 | - | - | - | - |
-| A's Sloshed | T2 | - | - | - | - |
-| A's Sloshed | T2 fallible 10 | - | - | - | - |
-
-| Arm | Policy | Act 1 won | Won, minus default (points) | HP as the boss starts, minus default (pairs) |
-|---|---|---|---|---|
-| default (as written) | T2 | 97.5% [95.3, 99.7] |  |  |
-| default (as written) | T2 fallible 10 | 89.5% [85.2, 93.8] |  |  |
-| A's Sloshed | T2 | 99.5% [98.5, 100.0] | +2.0 [0.1, 3.9] | +0.0 [-0.2, 0.3] (198) |
-| A's Sloshed | T2 fallible 10 | 92.0% [88.2, 95.8] | +2.5 [0.3, 4.7] | +0.3 [-0.5, 1.0] (184) |
-
-**Thresholds**
-
-| Arm | Policy | Threshold 1 |
-|---|---|---|
-| default (as written) | T2 | pass: Bruiser (boot deck) drinks most on Defeat turns (boot 0.59, lips 0.58, key 0.57, lens 0.55, book 0.54) |
-| default (as written) | T2 fallible 10 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (lips 0.47, key 0.43, boot 0.43, lens 0.41, book 0.40) |
-| A's Sloshed | T2 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (lips 0.59, boot 0.58, key 0.57, book 0.55, lens 0.54) |
-| A's Sloshed | T2 fallible 10 | FAIL: Bruiser (boot deck) drinks most on Defeat turns (lips 0.48, key 0.44, boot 0.43, lens 0.41, book 0.40) |
-
-Arms that look better than the default: sloshed.
-<!-- /confirm:3 -->
 
 ## Fork 4: Floor
 

@@ -14,7 +14,12 @@
 // and the checks report stay on the site; enemy intents are not listed apart
 // from the behaviour sentences that name them; cards lose their archetype
 // column; the glossary gives each term its defining rule only, not the rules
-// that use it.
+// that use it. For the bill's rules (2026-12-03): terms one rule defines
+// share one glossary entry; the Order of play section drops its *(Order)*
+// marks; the start drops "Each turn", which the brief gives, and says less
+// about the wiki; two section openings say less. For the merge with the
+// longer rule 155 (2026-12-03): a glossary term that names a section (Hunch,
+// Floor, Scry, Window, Stalling) points to it instead of quoting its rule.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -25,8 +30,8 @@ import type { Rule } from "./rules.ts";
 
 export type ManualBlock =
   | { readonly kind: "p"; readonly text: string }
-  /** Numbered rules, quoted from the rules data. */
-  | { readonly kind: "rules"; readonly rules: readonly Rule[] }
+  /** Numbered rules, quoted from the rules data. `unmarked`: no *(Order)* mark, in a list of timing rules only. */
+  | { readonly kind: "rules"; readonly rules: readonly Rule[]; readonly unmarked?: true }
   | { readonly kind: "table"; readonly head: readonly string[]; readonly rows: readonly (readonly string[])[] }
   /** A definition list: [term, definition]. */
   | { readonly kind: "terms"; readonly items: readonly (readonly [string, string])[] }
@@ -70,6 +75,7 @@ function topicOf(r: Rule): Topic {
 }
 
 const plain = (s: string) => s.replace(/\*\*/g, "");
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function symbolsText(syms: readonly string[]): string {
@@ -127,7 +133,7 @@ export function buildManual(model: Model): Manual {
       blocks: [
         {
           kind: "p",
-          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own; the wiki quotes the same rules, and every one that can be shown is played through the engine as a worked example there.`,
+          text: `You play a detective in Harrow, 1931. In each case, enemies and the room itself act against you while you fill the case's steps with the symbols on your cards. The numbered rules below are the game's own; the wiki plays them through as worked examples.`,
         },
         {
           kind: "p",
@@ -137,7 +143,8 @@ export function buildManual(model: Model): Manual {
           kind: "terms",
           items: [
             ["You start with", `${eco.maxHp} HP (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}. On Hard the deck also holds ${hardJunk}.`],
-            ["Each turn", `${eco.energy} energy, ${tuning.draw} cards drawn, and up to ${tuning.spendLimit} cards spent at the end of the turn. Your hand holds at most ${eco.handCap} cards.`],
+            // The brief above gives the turn's energy, draw and spends (2026-12-03: cut to stay under 12,000 words).
+            ["Your hand", `At most ${eco.handCap} cards (rule 18).`],
             ["Each act", `${eco.daysPerAct} days, at most ${eco.offDutyPerAct} of them off duty.`],
             ...buildActs,
           ],
@@ -146,7 +153,7 @@ export function buildManual(model: Model): Manual {
     },
     { id: "cards-and-symbols", title: "Cards and symbols", blocks: [rules("cards")] },
     { id: "turn", title: "How a turn goes", blocks: [rules("turn")] },
-    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: a row of steps you fill to close it. These rules say how steps take progress and when the encounter ends." }, rules("case")] },
+    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: a row of steps you fill to close it." }, rules("case")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
     { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
     { id: "drinking", title: "Drinking", blocks: [rules("drink")] },
@@ -173,7 +180,7 @@ export function buildManual(model: Model): Manual {
     {
       id: "order-of-play",
       title: "Order of play",
-      blocks: [{ kind: "p", text: "The timing rules from the sections above, together: what always happens first, and in what order." }, { kind: "rules", rules: book.rules.filter((r) => r.order) }],
+      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: book.rules.filter((r) => r.order), unmarked: true }],
     },
   ];
 
@@ -231,11 +238,15 @@ export function buildManual(model: Model): Manual {
     blocks: [
       {
         kind: "terms",
-        items: model.terms.map((t) => {
-          const def = book.rules.find((r) => r.n === t.definedBy[0]);
+        // Terms one rule defines together ("Rest", "Study", "Fence") share one entry, so the rule is quoted once (2026-12-03, to stay under 12,000 words).
+        items: glossaryGroups(model.terms, book.rules).map(({ names, bold, def }) => {
+          if (def === undefined) return [names.join(", "), ""] as const;
+          // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
+          const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
+          if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
           // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
-          const text = def === undefined ? "" : plain(def.text).replace(new RegExp(`^${t.bold.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `), "");
-          return [t.name, def === undefined ? "" : `${cap(text)} (rule ${def.n})`] as const;
+          const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
+          return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;
         }),
       },
     ],
@@ -246,6 +257,18 @@ export function buildManual(model: Model): Manual {
     lede: "How to play, every rule, every card, relic and Act 1 enemy. No strategy and no spoilers past Act 1.",
     sections,
   };
+}
+
+/** The glossary's entries: terms with the same defining rule joined, in the order of their first term. */
+function glossaryGroups(terms: Model["terms"], rules: readonly Rule[]): { names: string[]; bold: string; def: Rule | undefined }[] {
+  const out: { names: string[]; bold: string; def: Rule | undefined }[] = [];
+  for (const t of terms) {
+    const def = rules.find((r) => r.n === t.definedBy[0]);
+    const same = def === undefined ? undefined : out.find((g) => g.def === def);
+    if (same !== undefined) same.names.push(t.name);
+    else out.push({ names: [t.name], bold: t.bold, def });
+  }
+  return out;
 }
 
 /** Rules the manual places in no topic section; empty when every rule is in the manual. */
@@ -286,7 +309,7 @@ export function manualMarkdown(manual: Manual): string {
           break;
         case "rules":
           // A bullet per rule, numbered in bold: a Markdown ordered list would renumber 151 after 11.
-          for (const r of b.rules) out.push(`- **${r.n}.** ${r.order ? "*(Order)* " : ""}${r.text}`);
+          for (const r of b.rules) out.push(`- **${r.n}.** ${r.order && b.unmarked !== true ? "*(Order)* " : ""}${r.text}`);
           out.push("");
           break;
         case "terms":

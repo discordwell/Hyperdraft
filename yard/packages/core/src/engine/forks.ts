@@ -1,27 +1,12 @@
-// The alternatives of bible part 1 section 9's forks that the engine itself
-// reads (Tuning.drunkPenalty, Tuning.margin). Each is off unless the tuning
-// turns it on, so the game as written never reaches the code below.
+// The alternative of bible part 1 section 9's forks that the engine itself
+// reads here (Tuning.margin). It is off unless the tuning turns it on, so the
+// game as written never reaches the code below.
 
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { Sym } from "../symbols.ts";
 import { pushEffect } from "./interpreter.ts";
-import { effectiveSymbols, staticsOf } from "./triggers.ts";
-
-/** Rule 84's excess: Drunk above the free level, or above Iron Liver's higher threshold; 0 at or below. */
-export function drunkPast(es: EncSim): number {
-  const free = es.game.content.tuning.drunkFree;
-  const drunk = es.enc.player.drunk;
-  if (drunk <= free) return 0;
-  let threshold = free;
-  for (const mod of staticsOf(es, "drunkThreshold")) threshold = Math.max(threshold, mod.threshold);
-  return Math.max(0, drunk - threshold);
-}
-
-/** Whether Drunk now costs you by Fork 3's `kind` of penalty. */
-export function drunkPenaltyIs(es: EncSim, kind: "sloshed" | "leftmost"): boolean {
-  return es.game.content.tuning.drunkPenalty === kind && drunkPast(es) > 0;
-}
+import { effectiveSymbols } from "./triggers.ts";
 
 /**
  * Draft C's margin (Fork 2): marks the symbols of a card whose play has

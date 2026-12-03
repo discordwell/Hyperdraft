@@ -105,7 +105,7 @@ Facts this spec relies on, read from `step`'s real output with scratch scripts o
 |---|---|---|
 | `Session` | the `GameState`, the current `Observation`, the journal (each committed action key with its narration lines from `@yard/protocol`'s `narrate`), the undo stack, the profile and the last case receipt | every decision: what is legal, card faces, intents, Incoming |
 | `Timeline` | a cursor over the last step's `EventBlock[]`, depth first, and the presented `View` it folds event by event with `foldEvents` (each event wrapped in a one-child block, or a contiguous run of events at once) | every number that animates |
-| `Preview` | pure functions that run `step` on `publicSample(noir, state, PREVIEW_SEED)` and keep the events before the first reveal | ghost pips, damage cuts, Drink warnings, END TURN's line, the Rest heal |
+| `Preview` | pure functions that run `step` on `publicSample(noir, state, PREVIEW_SEED)` and keep the events before the first reveal | ghost pips, damage cuts, a Drink's next bill, END TURN's line, the Rest heal |
 | `Layout` | one pure function from the viewport size and the counts (enemies, steps, hand) to rectangles | React and Pixi both, so a sprite and its plate never disagree |
 
 ### 3.2 Rules
@@ -522,7 +522,7 @@ A card has two halves, one per use: the play on top and the spend band at the bo
 +-----------------------------------+
 ```
 
-- The clip holds `spendLimit` slots. A Grease Palm slides a third slot out on its `spendLimit` event. A slot lost to a Drink cracks during the Drink's preview (§6.5).
+- The clip holds `spendLimit` slots. A Grease Palm slides a third slot out on its `spendLimit` event. Drunk never changes the slots (rule 165, 2026-12-03); a Drink's preview shows its next bill instead (§6.5).
 - A staged card is still in the hand as far as the core knows. A card such as Theory, which counts "the other cards in your hand", still counts it, and its printed number already says so.
 - The HUNCH line names the kinds the staged cards and Both cards show. "+1 WILD" (or "+2 WILD") appears when the preview has a `hunch` event.
 - END TURN's line comes from the spend preview (§6.4): the steps it fills and the HP the coming enemy turn takes. When the spend closes the case, the button reads CLOSE THE CASE and the line drops the HP, because nothing acts after a victory (rule 39).
@@ -569,13 +569,13 @@ The client never places a symbol itself. Three pure functions run the core.
 - `previewSpend(state, spend, optionalFirst)`, which builds the `endTurn` action
 - `previewRest(state)`, which uses the `offDuty` Rest action
 
-Each runs `step(noir, publicSample(noir, state, PREVIEW_SEED), action)` and keeps the events before the first reveal: a `cardMoved` out of `unseen` or into `revealed`, a `shuffled`, an `intent`, or an `arrived` (its cast is rolled). What it cuts shows as words: "then draws", "then scries", "then someone arrives". When nothing was cut, `previewPlay` also returns `observe` of the sampled result, from which the Drink warning reads `spendLimit`.
+Each runs `step(noir, publicSample(noir, state, PREVIEW_SEED), action)` and keeps the events before the first reveal: a `cardMoved` out of `unseen` or into `revealed`, a `shuffled`, an `intent`, or an `arrived` (its cast is rolled). What it cuts shows as words: "then draws", "then scries", "then someone arrives". When nothing was cut, `previewPlay` also returns `observe` of the sampled result, from which a Drink's preview reads `bill.next`.
 
 What each preview draws:
 
 | Preview | Draws |
 |---|---|
-| Play, on the hovered target | the HP the hit removes as a cut in the enemy's bar; ghost status chips; energy, Drunk and spend-limit changes ("DRUNK 2 → 3 · SPENDS 2 → 1") |
+| Play, on the hovered target | the HP the hit removes as a cut in the enemy's bar; ghost status chips; energy and Drunk changes, and the next bill when it changes ("DRUNK 2 → 3 · NEXT TURN: BILL 1") |
 | Spend | dotted rings where symbols land; a dotted DONE on each step it fills; leftover symbols falling off the band's right end with "LOST" and the count; HUNCH and FLOOR badges; END TURN's line |
 | Rest | the REST tile's "Heal 8, to 70 of 70", from the first `hp` event with cause `heal`. No such event reads "You are at full HP" |
 
@@ -585,7 +585,11 @@ Previews run on hover, on a staging change and on a target change, never on idle
 
 ### 6.5 Drinking
 
-A Drink card plays like any other. While it is dragged over the stage or its PLAY is pointed at, a slot that the play would close cracks, with "DRINK: 1 FEWER SPEND". The number is the sampled result's `spendLimit`.
+Drunk is paid on the next turn, never the turn you drink (rules 165 to 172; the owner's "play now, pay later", 2026-12-03). A Drink card plays like any other and never touches the clip.
+
+- **Before the drink.** While a Drink is dragged over the stage or its PLAY is pointed at, the DRUNK line shows the sampled result's `bill.next.text` when it is not null ("NEXT TURN: BILL 1 · EACH DRAWN CARD 20% BLURRED · 25% REELING").
+- **Through the turn and the enemy turn.** The same line shows `bill.next.text` from the current observation, and END TURN's line carries it while the next bill is above 0.
+- **On a billed turn.** A hand card with `blurred` wears a smeared-ink mark; its PLAY is disabled with `why`, unless `bill.blurred.playExtra` lets it be played for that much more energy, and it can be staged in the clip only when `bill.blurred.spend` is not `"no"` (as a wild under `"wild"`). While `bill.reeling` is set, a REELING notice stands over the hand, and each Attack card's text already reads "Miss.".
 
 ### 6.6 Pending choices
 
@@ -1268,7 +1272,7 @@ WATCH THE EXAMPLE plays the matching wiki example in a small theatre over the st
 | Exposed | the first Exposed | "Exposed adds half again, rounded down." (rule 65) | `exposed-rounds-down` |
 | The Floor and Hunch | the first Floor, or the first staged set showing 3 kinds | "Two spends that place nothing still earn one wild. Four different symbols in one turn's spends earn a wild too." (rules 26, 29) | `hunch-and-floor` |
 | Bleeding and Exhaust | the first Bleeding, or the first Exhaust card in hand | "Bleeding costs HP as its owner's turn starts, past Block. An Exhausted card is gone until the encounter ends." (rules 6, 77) | `bleeding-and-exhaust` |
-| Drinking | the first Drink that would take Drunk past the free amount | "Drunk past 2 costs a spend for each point. It drops by 1 each turn." (rules 82, 84) | `drinking` |
+| Drinking | the first Drink that would take Drunk past the free amount | "Drunk past 2 is paid next turn: drawn cards may come up Blurred, and your first Attack may miss. Drunk drops by 1 each turn." (rules 82, 165, 166, 169) | `bill-paid` |
 | Scry and the window | the first scry | "Place each revealed card in your window or discard it. You draw from the front of the window." (rules 86, 88) | `scry-and-the-window` |
 | Both and Pocket | the first Both or Pocket card in hand | "A Both card's symbols are spent too, outside your limit. A Pocket card you keep stays in your hand." (rules 7, 8) | `both-and-pocket` |
 | Optional steps, rivals, Rewrites | the first case with an optional step or a rival | "The side step is optional. The rival's meter fills from its intents, and when it is full its result happens." (rules 41, 60, 61) | `optional-rival-rewrite` |
@@ -1346,8 +1350,8 @@ Each request keeps a rule in the core, or a public fact the core already has, fr
 | K1 | core (`events.ts`, `enemy-turn.ts`) | `EventBlock.actor?: EnemyUid` on `enemyAct` blocks | to lunge the right sprite without mirroring the engine's loop | the derivation of §8.3 |
 | K2 | core (`run/new-run.ts`) | `newRun` also returns the events of the cold open's `encounterStart` and first `turnStart` | so the first encounter replays like every other | an intro played from the first observation (§3.3) |
 | K3 | core (`observe.ts`) | `StepView.survive: number \| null`, the N of "Survive N enemy turns" | to draw the right number of clock ticks | `survived` ticks filled and the step's text |
-| K4 | core (`observe.ts`) | `EncounterView.drunkFree: number`, the Drunk a turn may reach before spends are lost (2, or 3 with Iron Liver) | to draw the line between free and costly glasses | no line; a Drink's preview still cracks the slot it closes |
-| K5 | core (`observe.ts`) | `HandCardView.unplayable: "energy" \| "noTarget" \| "drunk" \| "playCap" \| null` | to say why PLAY is disabled | "You cannot play this now." |
+| K4 | core (`observe.ts`) | Met on 2026-12-03 by `EncounterView.bill.free`, the Drunk a turn may start with before it pays a bill (rule 165) | to draw the line between free and costly glasses | none needed |
+| K5 | core (`observe.ts`) | `HandCardView.unplayable: "energy" \| "noTarget" \| "drunk" \| "blurred" \| "playCap" \| null` | to say why PLAY is disabled | "You cannot play this now." |
 | K6 | core (`observe.ts`) | `CardView.lifetime: CardLifetime` | the TEMPORARY tag after a reload | the tag from `cardGained` seen this session |
 | K7 | core (`observe.ts`) | `IntentView.kinds: readonly ("block" \| "buff" \| "debuff" \| "summon" \| "flee" \| "junk" \| "rewrite" \| "advance")[]` | intent icons beyond the attack | the fist when `attack` is set, a plain bubble otherwise |
 | K8 | core (`events.ts`, mechanics' case track) | `placed.symbols` and `symbolsLost.symbols` (`CardSymbol[]`) | glyph flights and per-symbol notes that name the symbol | neutral pip tokens, one 220 Hz note, and "N LOST" |

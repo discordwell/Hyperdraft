@@ -1,5 +1,7 @@
 # Four Dollars · Browser interface
 
+> **Superseded on drinking (2026-12-03).** The spend penalty this draft draws for Drunk (a lower spend limit past 2) is retired. The bill replaced it (`../bible/01-mechanics.md` rules 165 to 172), and `SPEC.md` §6.5 says how the client shows it. The rest of this draft is kept as written.
+
 **HYPERDRAFT YARD · Harrow, 1931**
 
 “Four Dollars” is the working title from the story bible. Rule numbers refer to [the mechanics bible](../bible/01-mechanics.md). V numbers refer to [the card vocabulary](../bible/04-cards-and-relics.md#10-vocabulary-additions). The interface follows the running core when a content value differs from a story outline. The current build has one playable act and ends after its boss rewards. The other acts use the same interfaces when their content lands. [Story](../bible/02-story.md) · [Presentation](../bible/03-build-and-evals.md#5-presentation) · [Owner brief](../../BRIEF.md)

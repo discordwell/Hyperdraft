@@ -1,21 +1,20 @@
-// End-of-turn spending (rules 21-29, 7, 10, 84) and Fill (rule 38).
+// End-of-turn spending (rules 21-29, 7, 10, 167) and Fill (rule 38).
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { drunkPenaltyIs, effectiveSymbols, faceOf, inSymbolOrder, staticTotal, staticsOf, toDiscard } from "@yard/core";
+import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, staticTotal, staticsOf, toDiscard } from "@yard/core";
 import { planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { currentStep, defeatDoneKeys } from "./progress.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
-/** Rule 23: tuning.spendLimit + turn and encounter deltas + spendLimitAlways statics (V33's read live) - rules.drink.spendPenalty, never below 0. */
+/**
+ * Rule 23: tuning.spendLimit + turn and encounter deltas + spendLimitAlways
+ * statics (V33's read live), never below 0. Drunk no longer lowers it: the
+ * owner's bill replaced the penalty (rule 84 retired, 2026-12-03).
+ */
 export function spendLimit(es: EncSim): number {
-  const limit =
-    es.game.content.tuning.spendLimit +
-    es.enc.turnState.spendDelta +
-    es.enc.encounterSpendDelta +
-    staticTotal(es, "spendLimitAlways") -
-    es.game.rules.drink.spendPenalty(es);
+  const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
   return Math.max(0, limit);
 }
 
@@ -34,10 +33,9 @@ export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tun
   return 0;
 }
 
-/** Rule 26 as in force: the tuning's threshold, or the largest hunchThreshold static (V29). Fork 3's Sloshed turns it off. */
+/** Rule 26 as in force: the tuning's threshold, or the largest hunchThreshold static (V29). */
 export function hunchRule(es: EncSim): Tuning["hunch"] {
   const base = es.game.content.tuning.hunch;
-  if (drunkPenaltyIs(es, "sloshed")) return { ...base, threshold: 6 };
   const mods = staticsOf(es, "hunchThreshold");
   if (mods.length === 0) return base;
   return { ...base, threshold: Math.max(...mods.map((m) => m.n)) };
@@ -73,7 +71,7 @@ function payFloorEnergy(es: EncSim): boolean {
   return true;
 }
 
-type SpentCard = { readonly uid: CardUid; readonly paired: boolean };
+type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly blurred: boolean };
 
 /**
  * Rule 21 steps 2 to 6, the middle of the end of the turn:
@@ -96,9 +94,9 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean };
  */
 export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
   const { enc, log } = es;
-  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired }));
-  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false }));
-  const both: SpentCard[] = enc.turnState.bothPlayed.map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid) }));
+  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, blurred: h.blurred === true }));
+  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, blurred: false }));
+  const both: SpentCard[] = enc.turnState.bothPlayed.map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), blurred: false }));
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
 
@@ -109,7 +107,9 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
 
   const block = cards.length > 0;
   if (block) log.open("spend", "spend");
-  const perCard = cards.map((uid) => effectiveSymbols(es, uid));
+  // V34c (Rosa's Tab, 2026-12-03): from step 1 a spent Blurred card shows 1 wild in place of its symbols, so Hunch reads no kind from it.
+  const blurWild = hasStatic(es, "blurredSpendWild");
+  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (blurWild && c.blurred ? ["wild"] : effectiveSymbols(es, c.uid)));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) toDiscard(es, c.uid);

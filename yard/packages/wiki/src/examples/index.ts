@@ -9,6 +9,7 @@ import { actionId, cardId } from "@yard/core";
 import { caseExamples } from "./case.ts";
 import { runExamples } from "./run.ts";
 import { turnExamples } from "./turn.ts";
+import { billExamples } from "./bill.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
 
 const CROSS_REFERENCE = cardId("cross_reference");
@@ -200,7 +201,8 @@ const drinking: Example = {
     { expect: [{ check: "drunk", is: 2 }, { check: "energy", is: 6 }] },
     play("BourbonA"),
     play("BourbonB"),
-    { expect: [{ check: "drunk", is: 4 }, { check: "energy", is: 10 }] },
+    // Nothing is billed on the turn you drink; the screen says what the next turn will pay (rule 172).
+    { expect: [{ check: "drunk", is: 4 }, { check: "energy", is: 10 }, { check: "nextBill", is: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" }] },
     endTurn(),
     { expect: [{ check: "turn", is: 2 }, { check: "drunk", is: 3 }, { check: "energy", is: 3 }, { check: "hand", is: ["BourbonA", "BourbonB", "Jab", "Duck"] }] },
   ],
@@ -316,6 +318,7 @@ export const wikiExamples: readonly (Example | RunExample)[] = [
   bothAndPocket,
   studyRewrite,
   ...turnExamples,
+  ...billExamples,
   ...caseExamples,
   ...runExamples,
 ];

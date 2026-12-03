@@ -52,7 +52,7 @@ export type ExampleAction =
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "heatTurn", "canSpend", "cast", "stalling", "nextTurn"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "heatTurn", "canSpend", "cast", "stalling", "nextTurn", "blurred", "reeling", "nextBill"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
@@ -101,8 +101,14 @@ export type Check =
   | { readonly check: "stalling"; readonly is: number }
   /** What the screen lists as happening next turn, such as "Next turn: gain 5 Block" (rule 162). `expect` only. */
   | { readonly check: "nextTurn"; readonly are: readonly string[] }
-  /** How many cards you may spend this turn (rules 23, 24, 84). `expect` only. */
+  /** How many cards you may spend this turn (rules 23, 24). `expect` only. */
   | { readonly check: "spendLimit"; readonly is: number }
+  /** Exactly these hand cards are Blurred this turn (rules 166, 167), as the screen marks them. `expect` only. */
+  | { readonly check: "blurred"; readonly are: readonly CardLabel[] }
+  /** Whether you are Reeling now (rules 169, 170), as the screen says. `expect` only. */
+  | { readonly check: "reeling"; readonly is: boolean }
+  /** The screen's line for the next turn's bill, "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or null when it shows none (rule 172). `expect` only. */
+  | { readonly check: "nextBill"; readonly is: string | null }
   /** The rival's meter: boxes filled (rules 60-61). */
   | { readonly check: "meter"; readonly is: number }
   /** The optional step: "done", or [placed, size] (rules 41-43). `expect` only. */

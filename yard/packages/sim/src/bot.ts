@@ -65,7 +65,7 @@ export const greedyPolicy: Policy = (r, legal, state, game) => {
     // It keeps 2 cards to spend, as lint 1's bot does: a deck that plays every card never places a
     // symbol, and a swarm case with only symbol steps then never ends. Free draw cards can also cycle
     // through an empty draw pile forever (Pick the Lock and Night Owl), so it stops after a long run of plays.
-    // A drink past Drunk 1 cuts the spend limit (rule 84), and a deck that drinks every turn never spends.
+    // A drink from Drunk 2 or more is billed next turn (rules 165-172), so the simple bots drink only up to the free line or just past it.
     const sober = (l: LegalAction) =>
       l.action.t !== "play" || screen.enc.player.drunk < 2 || !faceOf(game, state.run, l.action.card)?.effect.some((op) => op.op === "drink");
     const plays = screen.enc.turnState.played < GREEDY_PLAY_CAP && screen.enc.piles.hand.length > 2 ? of("play").filter(sober) : [];

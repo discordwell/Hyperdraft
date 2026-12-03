@@ -5,8 +5,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionId, GameState } from "@yard/core";
-import { caseId, cloneState, observe, publicSample, relicId, seed, step } from "@yard/core";
-import { enc, encounterOf, noir, starter } from "./helpers.ts";
+import { caseId, cloneState, observe, publicSample, relicId, rngKeys, seed, step } from "@yard/core";
+import { edit, enc, encounterOf, noir, starter } from "./helpers.ts";
 
 /** Each twin's samples over a few seeds, as JSON. */
 const samples = (s: GameState) => [1, 2, 3, 4, 5].map((k) => JSON.stringify(publicSample(noir, s, seed(k))));
@@ -61,6 +61,29 @@ describe("publicSample redraws every pick the screen does not show", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(0);
+  });
+
+  // 2026-12-03, the bill (rules 129, 171): next turn's Blur and Reeling are rolled from the run seed as that turn
+  // starts, so a sample draws them again from its own seed and a bot cannot read them through it.
+  it("next turn's Blur and Reeling: twins that differ only in the hidden rolls sample the same, and each sample rolls its own", () => {
+    const a = edit(encounterOf(noir, { ...starter(noir, caseId("ninth_street_shakedown")), hp: 70 }, 5), (c) => void (enc(c).player.drunk = 4));
+    const next = enc(a).turn + 1;
+    const b = edit(a, (c) => {
+      c.run = { ...c.run, seed: seed(77), forced: { [rngKeys.reeling(enc(c).key, next)]: { forced: "index", index: 0 }, [rngKeys.blur(enc(c).key, next, 0)]: { forced: "index", index: 0 } } };
+    });
+    expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, a)));
+    expect(samples(b)).toEqual(samples(a));
+    // The twin's stated rolls happen in the real game, never in its samples.
+    const ended = step(noir, b, { t: "endTurn", spend: [], optionalFirst: false });
+    if (!ended.ok) throw new Error("rejected");
+    expect([enc(ended.state).turnState.reeling, enc(ended.state).piles.hand[0]!.blurred]).toEqual([true, true]);
+    const marks = (k: number) => {
+      const r = step(noir, publicSample(noir, b, seed(k)), { t: "endTurn", spend: [], optionalFirst: false });
+      if (!r.ok || r.state.screen.screen !== "encounter") throw new Error("the sample's turn did not end");
+      const e = r.state.screen.enc;
+      return JSON.stringify([e.turnState.reeling, e.piles.hand.map((h) => h.blurred === true)]);
+    };
+    expect(new Set([1, 2, 3, 4, 5, 6, 7, 8].map(marks)).size).toBeGreaterThan(1);
   });
 
   it("a pick the screen shows stays as it is", () => {

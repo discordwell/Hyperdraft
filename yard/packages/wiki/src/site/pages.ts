@@ -52,7 +52,7 @@ function ruleBlock(model: Model, from: string, r: Rule, self?: string, idPrefix 
   const covered = model.covers.get(r.n) ?? [];
   const order = r.order ? '<span class="badge badge-order" title="A timing rule: it fixes what happens first">Order</span>' : "";
   const none = model.noExample.get(r.n);
-  const NONE_LABEL = { definition: "a definition", authoring: "a rule for writing content", content: "needs content not written yet", property: "holds over every play together" } as const;
+  const NONE_LABEL = { definition: "a definition", authoring: "a rule for writing content", content: "needs content not written yet", property: "holds over every play together", retired: "retired" } as const;
   const ex =
     covered.length === 0
       ? none === undefined
@@ -580,7 +580,34 @@ ${ruleList(model, from, s.rules)}
 <h2>Worked examples</h2>
 ${exampleCards(model, from, examplesForRules(model, s.rules))}
 <nav class="pager">${prev === undefined ? "<span></span>" : a(from, sectionPath(model.book, prev.id), `← ${esc(prev.title)}`)}${next === undefined ? "<span></span>" : a(from, sectionPath(model.book, next.id), `${esc(next.title)} →`)}</nav>`;
-  return page({ path: from, title: s.title, kind: `Mechanic · §${s.id}`, crumbs: [["index.html", "Wiki"], ["mechanics/index.html", "Mechanics"]], body });
+  const lede = s.rules.includes(BILL_RULE) ? billInWords(model) : undefined;
+  return page({ path: from, title: s.title, kind: `Mechanic · §${s.id}`, crumbs: [["index.html", "Wiki"], ["mechanics/index.html", "Mechanics"]], body, ...(lede === undefined ? {} : { lede }) });
+}
+
+/** Rule 165, which defines the bill: its section's page states the odds in plain words. */
+const BILL_RULE = 165;
+
+/** "1 in 5" for 2000 basis points: a chance as a reader counts it. */
+function oneIn(bps: number): string {
+  const gcd = (x: number, y: number): number => (y === 0 ? x : gcd(y, x % y));
+  const g = gcd(bps, 10000);
+  return `${bps / g} in ${10000 / g}`;
+}
+
+/**
+ * The bill in plain words (2026-12-03, the owner's "play now, pay later"),
+ * worked out from the tuning the game runs on, so it cannot drift from the
+ * rules quoted under it.
+ */
+function billInWords(model: Model): string {
+  const t = model.game.content.tuning;
+  const top = t.drunkCap - t.drunkFree;
+  return (
+    `In plain words: nothing is billed on the turn you drink. Each point of Drunk above ${t.drunkFree}, read as your next turn starts, ` +
+    `Blurs about ${oneIn(t.blurPerPoint)} cards of that turn's draw and makes you Reeling about ${oneIn(t.reelPerPoint)} turns. ` +
+    `At Drunk ${t.drunkCap}, the cap, that is ${oneIn(Math.min(10000, top * t.blurPerPoint))} cards and ${oneIn(Math.min(10000, top * t.reelPerPoint))} turns, ` +
+    `and since Drunk drops by 1 a turn, the turn after pays for ${top - 1 === 1 ? "1 point" : `${top - 1} points`}. A fight that ends first is never billed.`
+  );
 }
 
 function mechanicsIndex(model: Model): string {
@@ -683,7 +710,7 @@ export function checksPage(model: Model, checks: readonly CheckResult[]): string
     .join("\n");
   const uncovered = model.book.rules.filter((r) => !model.covers.has(r.n) && !model.noExample.has(r.n));
   const exempt = model.book.rules.filter((r) => !model.covers.has(r.n) && model.noExample.has(r.n));
-  const KIND = { definition: "A definition", authoring: "A rule for writing content", content: "Needs content that does not exist yet", property: "Holds over every play together" } as const;
+  const KIND = { definition: "A definition", authoring: "A rule for writing content", content: "Needs content that does not exist yet", property: "Holds over every play together", retired: "Retired" } as const;
   const exemptRows = exempt.map((r) => {
     const why = model.noExample.get(r.n)!;
     return [[a(from, rulePath(model.book, r.n), `Rule ${r.n}`, "rule-ref"), r.n] as const, rich(r.text, ro(model, from)), `<strong>${esc(KIND[why.kind])}.</strong> ${esc(why.why)}`];

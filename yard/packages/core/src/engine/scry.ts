@@ -9,7 +9,6 @@ import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { drive, pause } from "./interpreter.ts";
 import { fireHook, staticTotal } from "./triggers.ts";
-import { drunkPenaltyIs } from "./forks.ts";
 
 /**
  * Rule 86 plus scryBonus statics: reveals the next unseen card and pauses
@@ -18,8 +17,7 @@ import { drunkPenaltyIs } from "./forks.ts";
  * never shuffles (rule 90).
  */
 export function beginScry(es: EncSim, n: number): void {
-  // Fork 3's Sloshed: every scry reveals 1 fewer.
-  const total = n + staticTotal(es, "scryBonus") - (drunkPenaltyIs(es, "sloshed") ? 1 : 0);
+  const total = n + staticTotal(es, "scryBonus");
   if (total <= 0) return;
   const card = revealNext(es);
   if (card === null) return; // rule 90

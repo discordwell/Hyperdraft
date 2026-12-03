@@ -2,7 +2,8 @@
 // Execute: Deal N damage (to all enemies) (N times). Rule 64: an attack only from an Attack card (ctx.source.attack); Habit, relic and Scene damage is not. Each hit separately (rule 67); several targets left to right per hit (rule 68); each hit through damage.dealHit.
 // Text, for example: deal 6 damage; deal 3 damage 3 times; deal 4 damage to all enemies twice; deal 3 damage for each card in your window;
 // deal 4 damage once for each card you played this turn (V10; in combat, "deal 4 damage 3 times");
-// in hand, hits a trigger changed as they land: deal 4, 5 and 5 damage to all enemies, then 5 and 6
+// in hand, hits a trigger changed as they land: deal 4, 5 and 5 damage to all enemies, then 5 and 6;
+// in hand while you are Reeling, an Attack card's damage reads "miss" (rules 170, 171)
 //
 // Several hits or several targets become one frame per (hit, target): hits are
 // the outer loop and targets the inner one (DESIGN.md section 5.1), and the
@@ -20,6 +21,8 @@ import { andList, hitsPhrase, quantity, shownAmount, unitPhrase, voiceOf, words 
 
 export const damage: OpModule<"damage"> = {
   execute(op, ctx, es) {
+    // Rule 170 (2026-12-03): a card that misses deals no damage, and the rest of its text happens.
+    if (ctx.misses === true) return;
     const hits = evalAmount(es, op.times, ctx);
     const targets = selectUnits(es, op.target, ctx);
     const only = targets[0];
@@ -37,6 +40,8 @@ export const damage: OpModule<"damage"> = {
     pushInOrder(es, parts);
   },
   text(op, tc) {
+    // Rule 171: a hand card's text comes from a copy of its play, so a play that will miss says so.
+    if (tc.combat?.ctx.misses === true) return "miss";
     const hits = hitsPhrase(tc, op.times);
     const fix = (n: number) => shownHit(tc, op.target, n);
     if (voiceOf(tc) === "it") {

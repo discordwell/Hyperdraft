@@ -13,9 +13,9 @@ import type { EncSim } from "../../../src/rules.ts";
 import type { Choice, EffectCtx, Frame } from "../../../src/state.ts";
 import type { UnitRef } from "../../../src/events.ts";
 
-let finishCardPlay: ((es: EncSim, uid: CardUid) => void) | null = null;
+let finishCardPlay: ((es: EncSim, uid: CardUid, ctx: EffectCtx) => void) | null = null;
 
-export function setFinishCardPlay(fn: (es: EncSim, uid: CardUid) => void): void {
+export function setFinishCardPlay(fn: (es: EncSim, uid: CardUid, ctx: EffectCtx) => void): void {
   finishCardPlay = fn;
 }
 
@@ -54,7 +54,7 @@ function driveDownTo(es: EncSim, floor: number): void {
       es.stack.pop();
       if (frame.done !== null) {
         if (finishCardPlay === null) throw new Error("fake interpreter: setFinishCardPlay first");
-        finishCardPlay(es, frame.done.card);
+        finishCardPlay(es, frame.done.card, frame.ctx);
       }
       continue;
     }

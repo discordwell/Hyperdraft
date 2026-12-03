@@ -10,10 +10,16 @@ import { LOOP_PLAYS, applyOverrides, longestTurn, loopKey, energyGained, minimiz
 
 const base = probeDefaults(noir);
 const deck = (...cards: string[]) => ({ cards: cards.map(parseEntry), relics: [] });
-/** The game as it was before the loop ruling: neither card Exhausts. */
+/**
+ * The game as it was before the loop ruling: neither card Exhausts, and Black
+ * Coffee draws 2 (3 upgraded), as it did until the bill cut it to 1 (2026-12-03).
+ */
 const before = applyOverrides(noir, {
   tuning: [],
-  content: ["black_coffee", "under_the_table"].flatMap((c) => ["base", "upgraded"].map((f) => ({ path: ["cards", c, f, "keywords"], value: [] }))),
+  content: [
+    ...["black_coffee", "under_the_table"].flatMap((c) => ["base", "upgraded"].map((f) => ({ path: ["cards", c, f, "keywords"], value: [] }))),
+    ...([["base", 2], ["upgraded", 3]] as const).map(([f, n]) => ({ path: ["cards", "black_coffee", f, "effect"], value: [{ op: "setDrunk", n: 0 }, { op: "draw", n }] })),
+  ],
 });
 
 describe("the loop finder", () => {

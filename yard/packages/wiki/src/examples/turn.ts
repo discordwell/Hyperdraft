@@ -248,10 +248,12 @@ export const drunkCap: RunExample = {
     deck: [card("Gin", "bathtub_gin"), card("Absinthe", "absinthe"), card("Bourbon", "bourbon"), card("Jab", "jab"), card("Duck", "duck")],
     shuffles: [["Gin", "Absinthe", "Bourbon", "Jab", "Duck"]],
     enemies: ninthFoes,
+    // Turn 1 reads Gin Mill's Drunk 4, a bill of 2 (rule 165); on this seed only Jab comes up Blurred, so the drinks are clear (2026-12-03).
+    seed: 4,
   }),
   script: [
     // Gin Mill made Drunk 4 as the encounter started; turn 1 took it to 3 (rule 13). Whichever Drink is played first adds none (Hip Flask).
-    expect({ check: "drunk", is: 3 }, { check: "canPlay", card: "Gin", is: true }, { check: "canPlay", card: "Absinthe", is: true }),
+    expect({ check: "drunk", is: 3 }, { check: "blurred", are: ["Jab"] }, { check: "canPlay", card: "Gin", is: true }, { check: "canPlay", card: "Absinthe", is: true }),
     play("Gin"),
     expect({ check: "drunk", is: 3 }, { check: "canPlay", card: "Absinthe", is: false }, { check: "canPlay", card: "Bourbon", is: true }),
     play("Bourbon"),

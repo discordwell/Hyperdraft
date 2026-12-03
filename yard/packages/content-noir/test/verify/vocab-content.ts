@@ -94,6 +94,8 @@ const cards: CardDef[] = [
   skill("x_first", [], [{ op: "if", cond: when({ count: "playedThisTurn" }, 0, true), then: [{ op: "block", amount: 5 }], else: [] }]),
   attackCard("x_throw", ["boot"], [{ op: "damage", amount: 12, times: 1, target: chosen }, { op: "if", cond: { cond: "targetDefeated" }, then: [{ op: "fill", n: 1 }], else: [] }]),
   attackCard("x_sweep", ["boot"], [{ op: "damage", amount: 5, times: count({ count: "enemies" }), target: { sel: "allEnemies" } }]),
+  // An Attack that is a Drink, as Needle Beer (the bill, 2026-12-03: it misses before Hair of the Dog reads Reeling, rule 173).
+  attackCard("x_beer", ["boot"], [{ op: "damage", amount: 5, times: 1, target: chosen }, { op: "gainEnergy", n: 1 }, { op: "drink", n: 1 }]),
   skill("x_fire", ["boot"], [{ op: "block", amount: 5 }, { op: "delay", effect: [{ op: "block", amount: 5 }] }]),
   skill("x_delaygrit", [], [{ op: "delay", effect: [{ op: "gainGrit", n: count({ count: "drunk" }) }] }]),
   skill("x_tip", ["lips"], [{ op: "topdeck", n: 2 }]),
@@ -160,8 +162,8 @@ const relics: RelicDef[] = [
   statics("x_typewriter", { mod: "spendLimitAlways", delta: 1, when: when({ count: "playedThisTurn" }, 1, true) }),
   statics("x_window", { mod: "spendFromWindow" }),
   statics("x_longcon", { mod: "enemyStatusesStay" }),
-  statics("x_truck", { mod: "drunkBoost" }),
-  statics("x_hair", { mod: "drunkStays" }),
+  statics("x_rosa", { mod: "blurredSpendWild" }),
+  statics("x_liver", { mod: "blurPlayable", extraCost: 1 }),
   statics("x_thermos", { mod: "energyCarry", cap: 3 }),
   statics("x_glasses", { mod: "hideIntents" }),
 ];

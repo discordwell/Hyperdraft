@@ -162,7 +162,7 @@ export function eachPhrase(tc: TextCtx, c: SteadyCount): string {
     case "energy":
       return "energy you have";
     case "playedThisTurn":
-      return "card you played this turn";
+      return c.only === "drink" ? "Drink card you played this turn" : "card you played this turn";
     case "pairedInHand":
       return "Paired card in your hand";
     case "exhausted":
@@ -194,7 +194,7 @@ export function equalPhrase(tc: TextCtx, c: SteadyCount): string {
     case "energy":
       return "your energy";
     case "playedThisTurn":
-      return "the number of cards you played this turn";
+      return c.only === "drink" ? "the number of Drink cards you played this turn" : "the number of cards you played this turn";
     case "pairedInHand":
       return "the number of Paired cards in your hand";
     case "exhausted":
@@ -221,6 +221,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "playedThisTurn":
+      // V2's drink filter (2026-12-03, Breath Mints): "if you played no Drink card this turn".
+      if (c.only === "drink") return !atLeast && n === 0 ? "if you played no Drink card this turn" : `if you played ${n} ${more} Drink cards this turn`;
       return `if you played ${n} ${more} cards this turn`;
     case "statusStacks": {
       const name = statusName(c.status);

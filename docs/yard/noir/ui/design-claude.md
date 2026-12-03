@@ -1,5 +1,7 @@
 # YARD noir: the browser client, designed before it is built
 
+> **Superseded on drinking (2026-12-03).** The spend penalty this draft draws for Drunk (a lower spend limit past 2) is retired. The bill replaced it (`../bible/01-mechanics.md` rules 165 to 172), and `SPEC.md` §6.5 says how the client shows it. The rest of this draft is kept as written.
+
 This file designs every screen of the noir game's browser client, the one the owner plays at review stop 2. It starts from what the core shows and decides, not from other games' screens. The client brief is `../bible/03-build-and-evals.md` section 5. The research behind it is `../../research/tech-core.md`, `art-pipeline.md`, `art-lessons-local.md` and `audio.md`. Words a player reads follow `../../../design/brand.md`.
 
 The owner wants a game that works and is fun on the first try, and will not have time to playtest it. Two complaints about earlier work shape this design. Cards were samey, and mechanics did not do what their text promised. So the client never computes a rule. It draws what `observe` returns, it animates what `step` returns, and every preview it shows comes from running the core.

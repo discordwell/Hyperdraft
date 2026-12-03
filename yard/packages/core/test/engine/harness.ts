@@ -209,7 +209,7 @@ const index = <T extends { readonly id: string }>(items: readonly T[]): Record<s
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
   cards: index(cards),
   relics: index(relics),
   enemies: index(enemies),
@@ -345,7 +345,6 @@ export const drink: DrinkRules = {
     es.enc.player.drunk -= 1;
     es.log.emit({ e: "drunk", delta: -1, after: es.enc.player.drunk });
   },
-  spendPenalty: () => 0,
 };
 
 export const game: Game = { content, rules: { ops, caseTrack, drink } };

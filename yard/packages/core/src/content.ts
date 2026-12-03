@@ -296,7 +296,12 @@ export type Economy = {
   readonly handCap: number; // 10 (rule 18)
   /** Rule 160: cards you can play in one turn, and the play from which the screen shows the count. */
   readonly playsPerTurn: { readonly limit: number; readonly shownFrom: number }; // 30, 20
-  readonly drunkCap: number; // 4 (rule 81)
+  /**
+   * Retired: the engine reads `tuning.drunkCap` (rules 81, 143). Kept, equal
+   * to it, only because packages/client still reads this one; it goes when
+   * the client reads the tuning's (2026-12-03).
+   */
+  readonly drunkCap: number;
   readonly heatGrit: number; // 1 (rule 51)
   /** Rule 159: from this Heat turn on (counted as rule 153 counts them), Stalling is paid every enemy turn, enemies on the board or not. */
   readonly stallingEveryTurnFrom: number; // 12
@@ -345,19 +350,21 @@ export type Tuning = {
    * much energy left as the turn ends, and takes it.
    */
   readonly floor: { readonly minSpent: number; readonly wilds: number; readonly energy?: number } | null;
-  /** Rule 84 (Fork 3): the Drunk that costs nothing; each point above it lowers the spend limit by 1. */
+  // The bill (rules 165-172, Fork 3), the owner's "play now, pay later" (2026-12-03): starting values, measured by the bots.
+  /** Rule 165: the free line, 2. Each point of Drunk above it, read as your turn starts, is a point of bill. */
   readonly drunkFree: number;
+  /** Rules 81, 143: the cap, 4. No Drink card takes Drunk above it, nor any enemy. */
+  readonly drunkCap: number;
+  /** Rule 166: each card of rule 13's draw comes up Blurred on this chance (basis points) per point of bill, 2000; never above 10000. */
+  readonly blurPerPoint: Bps;
+  /** Rule 169: you are Reeling on this chance (basis points) per point of bill, 2500; never above 10000. */
+  readonly reelPerPoint: Bps;
+  /** Rule 167 (Fork 3's alternative): whether a Blurred card can still be spent, false. */
+  readonly blurSpendable: boolean;
   /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */
   readonly heatTurnOffset: number;
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
-  /**
-   * Fork 3: what Drunk past the free level costs. "spends" is rule 84. "sloshed" is draft A's: no
-   * spend loss; cards you draw go to random places in your hand, each scry reveals 1 fewer, and
-   * Hunch never happens. "leftmost" is draft C's: no spend loss, but you can spend only the leftmost
-   * card in your hand. Iron Liver's threshold moves where each starts.
-   */
-  readonly drunkPenalty?: "spends" | "sloshed" | "leftmost";
   /**
    * Fork 2's alternative, draft C's margin: the first time the cards you play in a turn show `kinds`
    * different symbols, scry `scry` and then draw `draw`. Null is off.

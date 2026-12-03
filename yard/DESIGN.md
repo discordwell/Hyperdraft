@@ -27,10 +27,12 @@ and `sim` depend on `core`, and use `content-noir` only in `bin/` and tests
 `wiki` depends on `core`, `sim` (its fight simulator) and `content-noir`.
 
 **One mechanics package, two folders.** The bible lists `mechanics/case` and
-`mechanics/drink` as packages. Drink is rules 80 to 84 and 143, about a
-hundred lines, and its main effect (rule 84) is a term in the case track's
-spend limit. As its own package it would hold a manifest, a tsconfig and an
-import of the case package, with no isolation gained. The seam the bible wants,
+`mechanics/drink` as packages. Drink is rules 80 to 83 and 143, about a
+hundred lines: Drink N, the cap and the drop. As its own package it would
+hold a manifest, a tsconfig and an import of the case package, with no
+isolation gained. The bill that Drunk runs up (rules 165 to 174) lives in the
+engine (`engine/bill.ts`), as Paired does, because Blurred and Reeling are
+marks every play and spend reads. The seam the bible wants,
 "a new mechanic costs one module and no engine change", is kept at the folder
 level: each folder exports one engine slot and one operation table.
 
@@ -122,11 +124,14 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
   changes.
 - **Tuning** holds the numbers section 9's forks vary: the spend limit, the
   cards drawn each turn, Hunch's threshold and its two payouts, the Floor
-  (`null` for none) with its minimum spend and wilds, the free Drunk level of
-  rule 84, and an offset added to every Heat turn. The engine reads each where
+  (`null` for none) with its minimum spend and wilds, the bill's numbers
+  (rule 165's free line, the cap of rules 81 and 143, the Blur and Reeling
+  chances per point in basis points, and whether a Blurred card can still be
+  spent), and an offset added to every Heat turn. The engine reads each where
   its rule applies, the content's values are the defaults, and a playtest bot
   forks a game with `withTuning(game, { draw: 6 })` (`rules.ts`). Each number
-  lives in one place, so these five left `Economy`.
+  lives in one place, so these left `Economy`; `economy.drunkCap` stays only
+  as a mirror packages/client still reads.
 
 ### 2.3 Operations (`core/src/ops.ts`)
 
@@ -151,22 +156,23 @@ ops of section 8 (`damage` and `applyStatus` are shared), `if`, and part 4's
   Each operation's field narrows which selectors it accepts
   (`SelOf<"chosen" | ...>`), so a Bluff aimed at all enemies does not typecheck.
 - **Conditions** are the five of section 8, `compare` (V8: a count at least
-  or at most a number, read when the `if` is reached) and `targetDefeated`
-  (V9). `flag` has `set: boolean` for "unless".
+  or at most a number, read when the `if` is reached), `targetDefeated`
+  (V9) and `reeling` (V37). `flag` has `set: boolean` for "unless".
 - **`if`** expresses "Paired:" text. "Draw 1 card. Paired: draw 2 cards
   instead." is `if(paired, then [draw 2], else [draw 1])`; "Paired: gain 1
   energy." has an empty `else`. The renderer prints these forms.
 - **Triggers** are a union on `on` with an optional condition and an effect:
   section 8's seven, `cardDrawn`, and part 4's `cardSpent`, `turnEnd`,
   `hunch`, `floor`, `drinkPlayed`, `scried`, `enemyDefeated`,
-  `playerStepFilled` and `caseClosed` (V19 to V27). `statusApplied` takes the
+  `playerStepFilled` and `caseClosed` (V19 to V27), and `cardMissed` (V35). `statusApplied` takes the
   `status` and `by: "enemy"` filters (V28). `stepFilled` is not a trigger: it
   is `StepDef.onFill`.
 - **Static modifiers** are read at a named point and never run: section 8's
   eight (`spendLimitAlways` gains a live `when` condition, V33) and part 4's
   `hunchThreshold`, `floorRule`, `endOfTurnKeep`, `economy`,
-  `spendFromWindow`, `enemyStatusesStay`, `drunkBoost`, `drunkStays`,
-  `energyCarry` and `hideIntents` (V29 to V34).
+  `spendFromWindow`, `enemyStatusesStay`, `blurredSpendWild`, `blurPlayable`,
+  `energyCarry` and `hideIntents` (V29 to V34). `drunkThreshold`,
+  `drunkBoost` and `drunkStays` went with the spend penalty (2026-12-03).
 - `OPS_ALLOWED_IN` lists which operations each content slot may use: `card`,
   `passive`, `spent` (a Spent: text and a delayed effect, the passive set),
   `intent`, `caseEffect` and `run` (a `caseClosed` trigger: `heal` and
@@ -228,9 +234,15 @@ again.
   `{ done: "cardPlayed", card }` moves a played card on after its text
   finishes, even if that text paused.
 - `turnState` (spend delta, Both cards played and which were Paired, whether
-  anything went onto a step, cards played, the Both marker of V16, and the
-  wilds Fills gave in rule 21 steps 2 and 3) resets every turn, which is rule
-  24; `freshTurnState()` builds it. `placed` makes rule 29's "nothing at all
+  anything went onto a step, cards played and Drink cards played, the Both
+  marker of V16, the wilds Fills gave in rule 21 steps 2 and 3, and Reeling)
+  resets every turn, which is rule 24; `freshTurnState()` builds it.
+- The bill's marks (rules 166 to 171): a hand card carries `blurred: true`
+  when its rule 13 roll landed (absent otherwise), so its Blur goes when it
+  leaves the hand; `turnState.reeling` is rolled after the draw; both end
+  after rule 21. A play that misses carries `misses: true` in its effect
+  context, set by `startCardPlay`, so every damage part of that card deals
+  nothing and the rest of its text runs. `placed` makes rule 29's "nothing at all
   went onto a step this turn" literal: a Fill played earlier in the turn
   counts.
 - `EncounterState.delayed` holds V11's stored effects, each with its source
@@ -268,6 +280,10 @@ the later screen shows that very intent. Folding `playerEvents` into
 `playerView` gives the next `playerView`. `protocol/narrate.ts` reads only
 `playerEvents`.
 
+- Blurred and Reeling are not in `View`, as the turn state is not: no event
+  kind was added for them, because packages/client maps every event kind in
+  its timing, cue and sound tables. The observation shows them, and the
+  narration reads them from the screens before and after a step.
 - `encounterStarted` carries the case track as it starts (`steps`, `meter`,
   rule 141's starting progress included), so a client can draw it.
 - `triggered` names the relic, Habit or enemy whose trigger fires (rule
@@ -337,13 +353,18 @@ track, the window, incoming damage after Block) and the legal actions. Part 4
 adds the pending hand choice, "Next turn: ..." for each stored effect (V11),
 the Both marker (V16), the energy that would carry over (V34e), and
 `intentsHidden` (V34f: enemy intents are null and left out of Incoming; the
-Scene's still shows). An
+Scene's still shows). The bill (rules 165 to 172) adds `bill`: the free line,
+the cap, whether you are Reeling, and `next`, the bill the next turn starts
+with if you end the turn now, its chances and the bill after it, from the
+forecast; each hand card says whether it is Blurred and costs what Iron
+Liver makes it cost. An
 offered card (reward, Fence) is a `CardFaceView`, which has no uid until the
 card is taken. `protocol/src/narrate.ts` turns a step's events into short
 lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 
 `engine/public-sample.ts` owns what a player cannot see: the run seed and
-forced rolls, the unseen pile's order, and every intent pick the screen does
+forced rolls (and with them the next turn's Blur and Reeling, rolled from the
+seed only as that turn starts), the unseen pile's order, and every intent pick the screen does
 not show (under hideIntents, under a Hesitate a card made, and an action
 rule 155 shows as nothing). `publicSample(game, state, seed)` redraws all of
 it, a pick shown as nothing until the redraw shows nothing too, and a bot plans
@@ -372,7 +393,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 4-9 | `content.ts` CardDef, Keyword; `engine/encounter.ts` canPlayCard, finishCardPlay; `engine/turn.ts` spendSets; `engine/zones.ts` discardHandAtEndOfTurn (8) |
 | 10 | `mechanics/case/spend.ts` endTurnSpend |
 | 11 | `content.ts` faces; `run/off-duty.ts` studyAction |
-| 12-17 | `engine/turn.ts` startPlayerTurn (13 with V11's stored effects, V34d, V34e), endTurn (17 with V34e); `engine/encounter.ts` playCard, finishCardPlay |
+| 12-17 | `engine/turn.ts` startPlayerTurn (13 with the bill's rolls, V11's stored effects and V34e), endTurn (17 with V34e); `engine/encounter.ts` playCard, finishCardPlay |
 | 18-20 | `engine/zones.ts` drawCards, shuffleDiscardIntoDraw |
 | 21 | `engine/turn.ts` endTurn: step 1 is the action, steps 2 to 6 `caseTrack.endTurnSpend` (`mechanics/case/spend.ts`), step 7 `zones.discardHandAtEndOfTurn` with V31, step 8 `decayStatuses` |
 | 22-29 | `mechanics/case/spend.ts`, `mechanics/case/place.ts` |
@@ -390,7 +411,8 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 64-67, 72 | `engine/damage.ts` |
 | 68, 70-71 | `engine/interpreter.ts`; `engine/encounter.ts` needsTarget |
 | 73-79 | `engine/statuses.ts`; `engine/triggers.ts` fireHook (79) |
-| 80-84, 143 | `mechanics/drink/drunk.ts`, `drink/ops/*` |
+| 80-83, 143 | `mechanics/drink/drunk.ts`, `drink/ops/*` (84 is retired) |
+| 165-174 | `engine/bill.ts` (bill, chances, keyed rolls, playCost, endBillMarks); `engine/zones.ts` drawCards (166's roll on rule 13's draw only, 168); `engine/encounter.ts` cannotPlay (167), startCardPlay (169-170's miss), finishCardPlay (V35, 173); `ops/damage.ts` (a miss deals nothing, reads "miss"); `engine/forecast.ts` (172's next two bills); `observe.ts` billView; `mechanics/case/spend.ts` (V34c's wild) |
 | 85-90 | `engine/scry.ts`; `engine/zones.ts` (88-89) |
 | 91-94 | `engine/pairs.ts`; interpreter evalCondition (94) |
 | 95, 97 | `engine/encounter.ts` startEncounter, finishEncounter |
@@ -416,7 +438,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 164 | `engine/interpreter.ts` evalCount `playedThisTurn` (V2) |
 | Lint 12 | `core/src/loops.ts` loopsIn, loopOf; `content-noir/test/lints.test.ts`; the loop finder `sim/src/loops.ts`, `sim/bin/loops.ts` |
 | Section 8 | `core/src/ops.ts`; one module per operation in `core/src/ops/`, `mechanics/src/case/ops/`, `mechanics/src/drink/ops/` |
-| Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `turn.ts` spendSets (V34a), `statuses.ts` (V34b), `drink/drunk.ts` (V34c, V34d), `turn.ts` (V34e), `observe.ts` (V34f); tuning: `content.ts` Tuning, read in `turn.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
+| Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `turn.ts` spendSets (V34a), `statuses.ts` (V34b), `case/spend.ts` and `turn.ts` spendableCards (V34c), `engine/bill.ts` (V34d), `turn.ts` (V34e), `observe.ts` (V34f); V35 to V37: `encounter.ts` finishCardPlay, `drink/ops/endReeling.ts`, interpreter evalCondition; tuning: `content.ts` Tuning, read in `turn.ts`, `engine/bill.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
 
 A rule's executable examples carry its number in `teaches`. The wiki's coverage
 check (lint 10) reads those lists.
@@ -520,9 +542,9 @@ the engine and its tests changed to match (marked **Ruled**).
 - **Rules 8 and 93.** A Pocket card keeps its place and stays Paired.
 - **Rule 144.** An added card is not drawn, so it is never Paired by rule 91.
 - **Master Plan (rule 152).** Each drawn card's triggers finish before the next draw.
-- **Rule 84 with Iron Liver.** The penalty is Drunk minus the largest
-  threshold in force, never below 0. **Rule 81 with Hip Flask:** a free first
-  Drink is playable at Drunk 4.
+- **Rule 81 with Hip Flask.** A free first Drink is playable at Drunk 4.
+  (Rule 84's penalty, read here with Iron Liver's threshold, was retired by
+  the bill on 2026-12-03.)
 - **Rule 90.** A scry that asks for 0 or fewer cards does nothing.
 - **Ruled, rules 116 and 117.** The board never holds more than 4 leads that
   are not follow-ups; follow-ups do not count. A lead pushed out at the cap
@@ -594,8 +616,9 @@ Tier 0 check).
   shiftOpenLeads), soured leads included, whose 2 days take the relic's day
   too; the midpoint and Hard's forced elite keep their deadlines. Off-duty actions are read when an act starts, after the
   boss relic is chosen; Study when it opens.
-- **V34c.** "Drunk 3 or more" is the tuning's free level plus 1. Rule 84's
-  slot `spendPenalty` returns -1 there, raising the limit.
+- **V34c, V34d.** Rewritten for the bill on 2026-12-03 (section 5.8): a
+  spent Blurred card shows 1 wild from rule 21 step 1, and a Blurred card is
+  played at its cost plus the smallest `extraCost` in force.
 - **V34f.** The observation's `intentsHidden` is true and enemy intents are
   null. The Tier 1 intent prior from each pattern's public odds is the bots'
   work and is not built here.
@@ -738,11 +761,12 @@ rerun after any content change. The results and recommendations are in
   boss enemy's HP and shrink every elite and boss case's largest symbol step.
 - **Knobs for the drafts' rules.** Where an alternative needs rules code it
   is an optional `Tuning` field, off when absent, which noir's tuning states
-  at its default so an override can name it: `drunkPenalty` ("sloshed",
-  draft A; "leftmost", draft C), `margin` (draft C's variety reward),
-  `substitution` (draft A's 3-for-1), `floor.energy` (draft C's "pay 2
-  energy") and `pairs`. The engine's side is `core/src/engine/forks.ts` and
-  a line at each rule the knob changes; each alternative is under 40 lines.
+  at its default so an override can name it: `margin` (draft C's variety
+  reward), `substitution` (draft A's 3-for-1), `floor.energy` (draft C's
+  "pay 2 energy") and `pairs`. The engine's side is
+  `core/src/engine/forks.ts` and a line at each rule the knob changes; each
+  alternative is under 40 lines. Fork 3's arms need no knob of their own:
+  they vary the bill's tuning (rules 165-174, section 5.8).
   Two are approximations, stated where they live: C's margin marks played
   cards only, because spending happens as the turn ends here, and C's paid
   filing becomes a Floor that needs 2 unspent energy, because spends here
@@ -802,6 +826,40 @@ rerun after any content change. The results and recommendations are in
   with your statuses now. In combat Hip Flask's free first Drink reads "Drink
   0" (rule 81), and a Fill on the optional step shows only what the step has
   room for, 0 when none is open (V15).
+
+### 5.8 Readings taken for the bill (2026-12-03)
+
+The owner's drinking direction, as the maintainer ruled it: play now, pay
+later. Run notes: `notes/drunk-build.notes.md`.
+
+- **Rolls.** Blur is keyed by encounter, turn and the card's place in rule
+  13's draw (`rngKeys.blur`), Reeling by encounter and turn
+  (`rngKeys.reeling`), each one roll in [0, 10000) compared with its chance,
+  so a larger bill only adds marks and a forced `index` states a roll. Junk
+  is not rolled but keeps its place, so one Junk card never moves another
+  card's roll.
+- **The miss.** The first Attack card played while Reeling misses: its
+  context carries `misses`, so every damage part of that card deals nothing,
+  its other parts run, its play counts (V2), and `cardMissed` (V35) fires
+  after its text and before `drinkPlayed` (rule 173). Reeling ends as the
+  play starts, so Hair of the Dog never cures a Reeling its own drink-attack
+  spent. A hand Attack card's text comes from a copy of its play and reads
+  "Miss." in place of each damage part.
+- **Rule 172's second bill.** The forecast reads the next turn's Drunk on its
+  end-turn copy, then plays a dry turn on the copy (the drop, then the end of
+  a turn with no plays and no spend, so Breath Mints counts) for the bill
+  after it. It is computed only when that bill can be more than 0, and it
+  never starts a turn, so nothing is drawn or rolled. An enemy turn after
+  that is not rolled yet, so while an enemy on the board can add Drunk
+  (rule 143) `BillView.next.thenMayRise` is set and the line says the second
+  bill holds "if no enemy adds Drunk".
+- **What a Blurred card allows.** `BillView.blurred` says what rule 167
+  leaves after the relics: the extra energy to play one (Iron Liver) or null,
+  and whether it spends not at all, with its own symbols (`blurSpendable`) or
+  as a wild (Rosa's Tab). The narration's Blurred line is built from it.
+- **What the client still reads.** `economy.drunkCap` mirrors
+  `tuning.drunkCap`, and `EncounterView.drunkStays` is always null; both go
+  when packages/client stops reading them.
 
 ## 6. Units
 
@@ -867,7 +925,7 @@ plan one step at a time and re-plans after any on-fill effect, since rule 138
 lets it Rewrite or summon before the remaining symbols move on. The Floor
 counts Both cards toward "2 or more" (rule 29). Must pass
 `mechanics/test/place.test.ts`; add tests for the Floor, Hunch with Both
-cards, Grease Palm and Drunk on the spend limit, optional steps, Rewrites
+cards, Grease Palm on the spend limit, optional steps, Rewrites
 (44, 45, 142), Survive (36, 53), the rival meter (60-62) and on-fill order
 (138, 140).
 

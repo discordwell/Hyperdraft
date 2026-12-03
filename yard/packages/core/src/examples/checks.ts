@@ -112,6 +112,15 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`nextTurn [${seen!.nextTurn.join("; ")}]`, `nextTurn [${check.are.join("; ")}]`);
     case "spendLimit":
       return differs(`spendLimit ${seen!.spendLimit}`, `spendLimit ${check.is}`);
+    case "blurred": {
+      const found = seen!.hand.filter((h) => h.blurred).map((h) => h.uid).sort((a, b) => a - b);
+      const want = check.are.map((l) => cardLabel(labels, l)).sort((a, b) => a - b);
+      return differs(`blurred {${cardNames(found)}}`, `blurred {${cardNames(want)}}`);
+    }
+    case "reeling":
+      return differs(`reeling ${seen!.bill.reeling}`, `reeling ${check.is}`);
+    case "nextBill":
+      return differs(`nextBill ${seen!.bill.next?.text ?? "none"}`, `nextBill ${check.is ?? "none"}`);
     case "optional": {
       const o = seen!.optional;
       if (o === null) return "no optional step";

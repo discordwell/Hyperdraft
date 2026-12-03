@@ -298,7 +298,7 @@ function setup(spec: Spec) {
   const content = {
     name: "test",
     economy: ECONOMY,
-    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
     cards: Object.fromEntries(cards.map((c) => [c.id, c])),
     relics: Object.fromEntries(relics.map((r) => [r.id, r])),
     enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, e])),
@@ -317,7 +317,6 @@ function setup(spec: Spec) {
       drink: {
         canPlay: () => true,
         turnStart: () => {},
-        spendPenalty: (es) => Math.max(0, es.enc.player.drunk >= 3 ? es.enc.player.drunk - 2 : 0),
       },
     },
   };
@@ -599,13 +598,14 @@ describe("the spend limit (rules 23, 24, 84)", () => {
     expect(spendLimit(setup({ steps: cellarSteps(), relics: [RELICS.ledger] }).es)).toBe(3);
   });
 
+  // 2026-12-03: the bill replaced rule 84's penalty, so Drunk no longer touches the spend limit.
   it.each([
     [2, 0, 2],
-    [3, 0, 1],
-    [4, 0, 0],
-    [4, 1, 1],
-    [3, 1, 2],
-  ])("rule 84: Drunk %i with Grease Palm x%i gives a limit of %i", (drunk, palms, expected) => {
+    [3, 0, 2],
+    [4, 0, 2],
+    [4, 1, 3],
+    [3, 1, 3],
+  ])("rule 23: Drunk %i with Grease Palm x%i gives a limit of %i, Drunk counting for nothing", (drunk, palms, expected) => {
     const t = setup({ steps: cellarSteps(), drunk });
     for (let i = 0; i < palms; i++) caseOps.spendLimit.execute({ op: "spendLimit", delta: 1, lasts: "turn" }, ctx(), t.es);
     expect(spendLimit(t.es)).toBe(expected);
@@ -613,7 +613,7 @@ describe("the spend limit (rules 23, 24, 84)", () => {
 
   it("rule 23: never below 0", () => {
     const t = setup({ steps: cellarSteps(), drunk: 4 });
-    caseOps.spendLimit.execute({ op: "spendLimit", delta: -1, lasts: "turn" }, ctx(), t.es);
+    caseOps.spendLimit.execute({ op: "spendLimit", delta: -3, lasts: "turn" }, ctx(), t.es);
     expect(spendLimit(t.es)).toBe(0);
   });
 });

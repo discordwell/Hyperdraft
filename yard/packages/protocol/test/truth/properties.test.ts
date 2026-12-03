@@ -51,6 +51,8 @@ type Expect =
   // `listed`: the hits as they land, one number each (a trigger between two hits changed them), not one number every hit lands as (rule 65).
   | { readonly kind: "hit"; readonly ns: readonly number[]; readonly all: boolean; readonly listed: boolean }
   | { readonly kind: "block" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
+  // Rules 170-171 (2026-12-03): while you are Reeling, an Attack card's damage reads "Miss." and deals nothing.
+  | { readonly kind: "miss"; readonly n: 0 }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
 
 const STATUS: Record<string, StatusId> = { Grit: "grit", Exposed: "exposed", Shaken: "shaken", Bleeding: "bleeding" };
@@ -67,6 +69,7 @@ function promises(sentence: string): Expect[] | "none" | null {
   if ((m = new RegExp(String.raw`^Deal (${list}) damage( to all enemies)?((?:, then ${list})*)\.$`).exec(s))) {
     return [{ kind: "hit", ns: `${m[1]}${m[3]}`.split(/, then |, | and /).map(Number), all: m[2] !== undefined, listed: true }];
   }
+  if (s === "Miss.") return [{ kind: "miss", n: 0 }];
   if ((m = /^Gain (\d+) Block\.$/.exec(s))) return [{ kind: "block", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) energy\.$/.exec(s))) return [{ kind: "energy", n: Number(m[1]) }];
   if ((m = /^Gain (\d+) Grit\.$/.exec(s))) return [{ kind: "status", status: "grit", n: Number(m[1]), on: "you" }];
@@ -248,6 +251,11 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
           if (x.on !== "all" && on.reduce((n, t) => n + t.e.delta, 0) !== x.n && !events.some((t) => t.e.e === "defeated" && t.e.enemy === target)) say(`${x.status} +${on.reduce((n, t) => n + t.e.delta, 0)}, shown ${x.n}`);
           if (x.on === "all") for (const t of on) if (t.e.delta !== x.n) say(`${x.status} +${t.e.delta} on an enemy, shown ${x.n}`);
         }
+        break;
+      }
+      case "miss": {
+        const hits = of("hit").length;
+        if (hits > 0) say(`shown to miss and landed ${hits} hits`);
         break;
       }
       case "drunkTo":

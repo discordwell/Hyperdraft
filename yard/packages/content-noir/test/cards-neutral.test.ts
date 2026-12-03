@@ -67,6 +67,12 @@ const spendLimit = (s: GameState) => {
   if (v.view !== "encounter") throw new Error("not an encounter");
   return v.spendLimit;
 };
+/** Rule 172: the bill the next turn starts with if you end your turn now, or null when none is shown. */
+const bill = (s: GameState) => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("not an encounter");
+  return v.bill.next;
+};
 const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.drunk = n));
 const setEnergy = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.energy = n));
@@ -96,7 +102,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Coffee Royale", "Gain 1 energy. Scry 3. Drink.", "Gain 1 energy. Scry 5. Drink."],
     ["Applejack", "Gain 1 energy. Gain 4 Block. Drink.", "Gain 1 energy. Gain 7 Block. Drink."],
     ["Rotgut", "Gain 1 energy, plus 1 for each Drunk you have. Drink 2.", "Gain 2 energy, plus 1 for each Drunk you have. Drink 2."],
-    ["Black Coffee", "Your Drunk becomes 0. Draw 2 cards. Exhaust.", "Your Drunk becomes 0. Draw 3 cards. Exhaust."],
+    ["Black Coffee", "Your Drunk becomes 0. Draw 1 card. Exhaust.", "Your Drunk becomes 0. Scry 2. Draw 1 card. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
@@ -227,12 +233,17 @@ describe("commons", () => {
     expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 3), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
-  it("Black Coffee sets Drunk to 0, which gives back the spends, and draws 2 (3 upgraded)", () => {
+  // 2026-12-03, the bill: Black Coffee clears the coming bill and only replaces itself.
+  it("Black Coffee sets Drunk to 0, so the next turn has no bill, draws 1 clear card and Exhausts; upgraded it scries 2 first", () => {
     const drunk = setDrunk(begin("n_post", ["black_coffee"]), 4);
-    expect(spendLimit(drunk)).toBe(0);
+    expect(bill(drunk)?.bill).toBe(2);
     const s = play(game, drunk, 1);
-    expect([e(s).player.drunk, spendLimit(s), handSize(s), e(s).player.energy]).toEqual([0, 2, 4 + 2, 2]);
-    expect(handSize(play(game, begin("n_post", [up("black_coffee")]), 1))).toBe(4 + 3);
+    expect([e(s).player.drunk, bill(s), handSize(s), e(s).player.energy, e(s).piles.exhausted]).toEqual([0, null, 4 + 1, 2, [1]]);
+    expect(e(s).piles.hand.some((h) => h.blurred === true)).toBe(false);
+    const up1 = play(game, setDrunk(begin("n_post", [up("black_coffee")]), 4), 1);
+    expect(e(up1).player.drunk).toBe(0);
+    const scried = scryAll(up1);
+    expect([scried.n, handSize(scried.s)]).toEqual([2, 4 + 1]);
   });
 
   it("Walk It Off gains 8 Block (11 upgraded)", () => {
@@ -289,10 +300,11 @@ describe("uncommons", () => {
     expect(e(play(game, begin("n_post", [up("sacramental_wine")]), 1)).player.energy).toBe(5);
   });
 
-  it("Sacramental Wine costs no spend from Drunk 0, one from Drunk 1 and two from Drunk 2 (rule 84)", () => {
-    expect(spendLimit(play(game, begin("n_post", ["sacramental_wine"]), 1))).toBe(2);
-    expect(spendLimit(play(game, setDrunk(begin("n_post", ["sacramental_wine"]), 1), 1))).toBe(1);
-    expect(spendLimit(play(game, setDrunk(begin("n_post", ["sacramental_wine"]), 2), 1))).toBe(0);
+  // 2026-12-03: the bill replaced rule 84, so a drink costs no spend; it is billed next turn instead.
+  it("Sacramental Wine costs no spend at any Drunk, and is billed next turn from Drunk 1 or 2 (rules 165-172)", () => {
+    const from = (d: number) => play(game, setDrunk(begin("n_post", ["sacramental_wine"]), d), 1);
+    expect([0, 1, 2].map((d) => spendLimit(from(d)))).toEqual([2, 2, 2]);
+    expect([0, 1, 2].map((d) => bill(from(d))?.bill ?? 0)).toEqual([0, 1, 2]);
   });
 
   it("Absinthe draws 3 (4 upgraded) and adds 2 Drunk; it cannot be played from Drunk 3", () => {

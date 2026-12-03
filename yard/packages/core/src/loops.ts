@@ -42,7 +42,7 @@ type LoopPiece =
 function countBound(content: Content, c: Count): number {
   switch (c.count) {
     case "drunk":
-      return content.economy.drunkCap;
+      return content.tuning.drunkCap;
     case "windowSize":
     case "pairedInHand":
       return content.economy.handCap;
@@ -172,7 +172,7 @@ function bestCycle(content: Content, faces: readonly { readonly key: string; rea
   const n = faces.length;
   const x = new Array<number>(n).fill(0);
   let best: { cycle: string[]; energy: number; cards: number; plays: number } | null = null;
-  const cap = content.economy.drunkCap;
+  const cap = content.tuning.drunkCap;
   const visit = (i: number): void => {
     if (i < n) {
       for (let k = 0; k <= MAX_COPIES; k++) {

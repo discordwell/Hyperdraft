@@ -10,6 +10,12 @@
 // act, so an intent's number is read from the state its hits land in, and it
 // records the hits that land.
 //
+// Rule 172 reads the same copy for the bill: the Drunk your next turn starts
+// with (after your end-of-turn effects, such as Breath Mints, and the Drunk
+// the enemies that live to act add), and the Drunk the turn after it starts
+// with if that turn drinks nothing. It stops before the next draw, so it
+// never rolls the next turn's Blur or Reeling (rule 171).
+//
 // It reads nothing hidden: the copy's seed, forced rolls and unseen order are
 // drawn again from public information (public-sample.ts), and under
 // hideIntents (V34f) the enemies' hidden intents do nothing in it, so the
@@ -22,6 +28,7 @@ import type { ActionDef } from "../content.ts";
 import type { Effect, SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
 import type { EffectCtx, EncounterState, ShownIntent } from "../state.ts";
+import { freshTurnState } from "../state.ts";
 import type { Statuses } from "../statuses.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
@@ -72,6 +79,12 @@ export type TurnForecast = {
   readonly pastBlock: number;
   /** Rule 153: the HP Stalling takes at the end of the enemy turn, or 0. */
   readonly stalling: number;
+  /**
+   * Rule 172: the Drunk your next turn starts with (`next`), and the Drunk
+   * the turn after it starts with if that turn drinks nothing and no enemy
+   * adds more (`then`); null when the encounter ends before your next turn.
+   */
+  readonly drunk: { readonly next: number; readonly then: number } | null;
 };
 
 /** An intent's numbers as it would run at `at` (rule 47): its first attack, its hits on you, and whether any part does something. */
@@ -126,6 +139,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let hits = 0;
   let pastBlock = 0;
   let stalling = 0;
+  let drunk: TurnForecast["drunk"] = null;
 
   if (es.enc.phase === "player" && es.enc.outcome === null) {
     const state = cloneState(es.state);
@@ -173,6 +187,11 @@ export function forecastTurn(es: EncSim): TurnForecast {
         }
       }
     });
+    if (sim.enc.outcome === null) {
+      const next = sim.enc.player.drunk;
+      // Only a next turn that starts above the free line plus 1 can leave a bill for the turn after it.
+      drunk = { next, then: next > es.game.content.tuning.drunkFree + 1 ? dryTurnDrunk(sim) : Math.max(0, next - 1) };
+    }
   }
 
   const shown = (x: Entry): ActorForecast => {
@@ -190,5 +209,23 @@ export function forecastTurn(es: EncSim): TurnForecast {
     hits,
     pastBlock,
     stalling,
+    drunk,
   };
+}
+
+/**
+ * Rule 172's second bill of the night, on the forecast's copy after the enemy
+ * turn: the next turn's drop (rule 82), then a turn that plays nothing and
+ * spends nothing, with its end-of-turn effects (Breath Mints after a dry
+ * turn). Its start-of-turn effects and its draw are left out: nothing there
+ * moves Drunk, and the draw would read the unseen pile.
+ */
+function dryTurnDrunk(sim: EncSim): number {
+  const enc = sim.enc;
+  enc.turn += 1;
+  enc.phase = "player";
+  enc.turnState = freshTurnState();
+  sim.game.rules.drink.turnStart(sim);
+  sim.game.rules.caseTrack.endTurnSpend(sim, [], false);
+  return enc.player.drunk;
 }

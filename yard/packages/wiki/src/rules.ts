@@ -36,10 +36,11 @@ export const NO_EXAMPLE_PATH = fileURLToPath(new URL("../data/no-example.json", 
 /**
  * Why a rule has no worked example: it only defines a word or says what
  * exists ("definition"), it governs how content is written ("authoring"), it
- * needs content that does not exist yet ("content"), or it holds over every
- * play together, which one play cannot show ("property").
+ * needs content that does not exist yet ("content"), it holds over every
+ * play together, which one play cannot show ("property"), or it is retired,
+ * its number kept so later numbers do not move ("retired").
  */
-export type NoExample = { readonly kind: "definition" | "authoring" | "content" | "property"; readonly why: string };
+export type NoExample = { readonly kind: "definition" | "authoring" | "content" | "property" | "retired"; readonly why: string };
 
 /** Rule numbers a sentence cites: "rule 84", "(rule 153)", "rules 131 to 136", "rules 13 and 72". */
 function citations(text: string, self: number): number[] {

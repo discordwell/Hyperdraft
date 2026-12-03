@@ -212,26 +212,27 @@ describe("missing information 10: Study says it ends after the last upgrade", ()
   });
 });
 
-describe("missing information 18 and H1: Drunk that does not drop, and the spend limit it holds at 0", () => {
+// 2026-12-03: the bill replaced the spend penalty, and Hair of the Dog no longer stops Drunk dropping, so the lock
+// pilot 1 lost a run to (Hair of the Dog with Drunk 4: spend limit 0 for the rest of the encounter) cannot happen.
+describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is gone", () => {
   const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck", "jab", "duck", "jab", "duck"], relics: ["hair_of_the_dog"] }), (c) => {
     enc(c).player.drunk = 4;
   });
 
-  it("the screen says the Drunk stays and the spend limit stays 0 in later turns, and both hold", () => {
+  it("at Drunk 4 the spend limit stays 2, the screen gives the next turn's bill, and Drunk drops", () => {
     const v = screen(noir, s);
-    expect(v.spendLimit).toBe(0);
-    expect(v.drunkStays).toEqual({ spendLimit: 0 });
-    expect(lines(s)).toContain("You: Energy 3, Block 0, Drunk 4 (does not drop), Spend limit 0");
-    expect(lines(s)).toContain("Your Drunk does not drop, so your spend limit stays 0 in your later turns this encounter unless an effect raises it (rules 82, 84).");
+    expect([v.spendLimit, v.drunkStays]).toEqual([2, null]);
+    expect(lines(s)).toContain("You: Energy 3, Block 0, Drunk 4 (free to 2, cap 4), Spend limit 2");
+    expect(lines(s)).toContain("Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 (rules 165-172).");
     const next = end(noir, s);
-    expect([screen(noir, next).drunk, screen(noir, next).spendLimit]).toEqual([4, 0]);
+    expect([screen(noir, next).drunk, screen(noir, next).spendLimit]).toEqual([3, 2]);
   });
 
-  it("without Hair of the Dog nothing is said", () => {
+  it("at Drunk 2 with no enemy adding Drunk, no bill is shown", () => {
     const plain = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => {
-      enc(c).player.drunk = 4;
+      enc(c).player.drunk = 2;
     });
-    expect(screen(noir, plain).drunkStays).toBeNull();
-    expect(lines(plain).some((l) => l.startsWith("Your Drunk does not drop"))).toBe(false);
+    expect(screen(noir, plain).bill.next).toBeNull();
+    expect(lines(plain).some((l) => l.startsWith("Next turn:"))).toBe(false);
   });
 });

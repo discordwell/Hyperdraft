@@ -81,7 +81,7 @@ export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
 export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
-export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk";
+export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "endReeling";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
 export type CaseOps = { readonly [K in CaseOpKind]: OpModule<K> };
@@ -91,7 +91,7 @@ export type DrinkOps = { readonly [K in DrinkOpKind]: OpModule<K> };
 export type CaseTrack = {
   /** Rules 30, 41, 60, 141: fresh progress for an encounter of this (already adjusted) case. */
   readonly init: (game: Game, def: CaseDef, run: RunState) => CaseProgress;
-  /** Rules 23-24, 84: never below 0. */
+  /** Rules 23-24: never below 0. Drunk no longer touches it (rule 84 retired, 2026-12-03). */
   readonly spendLimit: (es: EncSim) => number;
   /** Whether an optional step is open, so `endTurn` offers `optionalFirst: true` (rule 42). */
   readonly hasOpenOptional: (es: EncSim) => boolean;
@@ -118,14 +118,16 @@ export type CaseTrack = {
   readonly describeGoal: (game: Game, goal: Goal) => string;
 };
 
-/** Drinking's engine slot (mechanics/drink). Rules 80-84, 143. */
+/**
+ * Drinking's engine slot (mechanics/drink). Rules 80-83, 143. The bill that
+ * Drunk runs up (rules 165-172) is the engine's own (engine/bill.ts), as
+ * Paired is: Blurred and Reeling are marks every play and spend reads.
+ */
 export type DrinkRules = {
   /** Rule 81: false if playing this face would take Drunk above the cap. */
   readonly canPlay: (es: EncSim, face: CardFace) => boolean;
-  /** Rule 13's "your Drunk drops by 1 (never below 0)". */
+  /** Rule 13's "your Drunk drops by 1 (never below 0)", just after the bill has read it. */
   readonly turnStart: (es: EncSim) => void;
-  /** Rule 84 (with Iron Liver's threshold): how much Drunk lowers the spend limit now; negative when it raises it (Bootlegger's Truck, V34c). */
-  readonly spendPenalty: (es: EncSim) => number;
 };
 
 export type Rules = {

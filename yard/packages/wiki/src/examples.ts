@@ -230,6 +230,12 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `${names(check.card)} ${check.is ? "can" : "cannot"} be spent.`;
     case "spendLimit":
       return `You may spend ${check.is} ${check.is === 1 ? "card" : "cards"} this turn.`;
+    case "blurred":
+      return check.are.length === 0 ? "No card in your hand is Blurred." : `${list(check.are.map(names))} ${check.are.length === 1 ? "is" : "are"} Blurred this turn.`;
+    case "reeling":
+      return check.is ? "You are Reeling: your first Attack card this turn misses." : "You are not Reeling.";
+    case "nextBill":
+      return check.is === null ? "The screen shows no bill for next turn." : `The screen shows “${check.is}”.`;
     case "meter":
       return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
     case "optional":

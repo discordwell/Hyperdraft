@@ -137,6 +137,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "reeling":
+      return "if you are Reeling";
   }
 }
 
@@ -240,6 +242,8 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever the Floor gives you a wild, ${cond}${body}.`;
     case "drinkPlayed":
       return `Whenever you play a Drink card, ${cond}${body}.`;
+    case "cardMissed":
+      return `Whenever an Attack card misses, ${cond}${body}.`;
     case "scried":
       return `Whenever you scry, ${cond}${body}.`;
     case "enemyDefeated":
@@ -256,8 +260,6 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
   switch (mod.mod) {
     case "symbolIsWild":
       return `Your ${mod.symbol} symbols are wild.`;
-    case "drunkThreshold":
-      return `Drunk lowers your spend limit by your Drunk minus ${mod.threshold}, not minus ${tuning.drunkFree}.`;
     case "scryBonus":
       return `Whenever you scry, scry ${mod.n} more.`;
     case "hunchBonus":
@@ -291,10 +293,10 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
       return "The front card of your window may be one of the cards you spend.";
     case "enemyStatusesStay":
       return "Exposed and Shaken on enemies do not drop.";
-    case "drunkBoost":
-      return `While your Drunk is ${tuning.drunkFree + 1} or more, Drunk does not lower your spend limit, and your spend limit is 1 higher.`;
-    case "drunkStays":
-      return "Your Drunk does not drop at the start of your turn.";
+    case "blurredSpendWild":
+      return "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols.";
+    case "blurPlayable":
+      return `You may play a Blurred card for ${mod.extraCost} more energy.`;
     case "energyCarry":
       return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
     case "hideIntents":

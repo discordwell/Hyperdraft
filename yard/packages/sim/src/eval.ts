@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, EncSim, Effect, Amount, StepDef, Sym, Statuses } from "@yard/core";
-import { effectiveSymbols, faceOf, defOf, staticTotal } from "@yard/core";
+import { activeTriggers, billOf, blurPlayExtra, effectiveSymbols, faceOf, defOf, hasStatic, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -29,8 +29,26 @@ export type EvalWeights = {
   readonly optionalFilled: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
-  /** Per point of Drunk the next turn will carry above the free level. */
+  /**
+   * Per point of the bill the next turn starts with (rule 165: Drunk above the
+   * free line, read before it drops), plus half a point per point of the bill
+   * of the turn after it, when Drunk has dropped once more: a night at Drunk 4
+   * is paid over two turns, and a one-turn search sees neither turn.
+   */
   readonly drunkOver: number;
+  /**
+   * The bill's upside (the maintainer's ruling item 9, 2026-12-03: relics that
+   * turn a cost into an upside, so "their finder wants more booze"), taken off
+   * drunkOver's cost per point of bill (billRelief): per Blurred card that a
+   * relic lets spend as a wild (Rosa's Tab, `blurWild`) or with its own symbols
+   * (Fork 3's `blurSpendable`, `blurSpend`), or play for more energy (Iron
+   * Liver, `blurPlay`), and per card that a relic draws when a card misses
+   * (Bootlegger's Truck, `missDraw`; its damage is valued as enemyHp).
+   */
+  readonly blurWild: number;
+  readonly blurSpend: number;
+  readonly blurPlay: number;
+  readonly missDraw: number;
   /** Per point of window value (windowValue). */
   readonly window: number;
   /** Per point of hand value for cards kept into the next turn (Pocket). */
@@ -63,7 +81,21 @@ export const EVAL_WEIGHTS: EvalWeights = {
   survive: 8,
   optionalFilled: 6,
   meter: -8,
-  drunkOver: -3,
+  // The bill's term (2026-12-03), fitted with sim:ab on 300 dev pairs (HP as the boss starts: 0 -> -3 +0.40
+  // [-0.02, 0.82], -3 -> -6 +0.34 [0.01, 0.67]) and checked on 300 confirm pairs: -6 against 0 +0.76 [0.20, 1.31],
+  // wins +0.7 [-0.6, 2.0]. T2 wins 98% of runs, so the win rate barely moves.
+  drunkOver: -6,
+  // 2026-12-03, drunk verify finding 9: T2 held Rosa's Tab or the Truck and drank less than without (74 and 75 turns
+  // at Drunk 3+ against 87 on dev[0..100)), as the leaf charged the bill whatever was held. Held from run start, a
+  // leaf charging -3 a point in place of -6 drank to 3+ on 129 (Truck) and 121 (Rosa's) turns with HP as the boss
+  // starts +0.42 [-0.19, 1.03] and +0.32 [-0.19, 0.83]: these relieve about 3 a point. With these weights, held from
+  // run start: Truck 139 turns at 3+ (fires 15 -> 30), Rosa's 128 (Blurred spends 26 -> 49), Iron Liver 105 (Blurred
+  // plays 18 -> 26); HP as the boss starts +0.49, +0.32, +0.15, none past its interval. blurSpend and blurPlay are
+  // not fitted: no run sees `blurSpendable` (finding 16), and Iron Liver is valued below Rosa's Tab as it costs energy.
+  blurWild: 3,
+  blurSpend: 2,
+  blurPlay: 1.5,
+  missDraw: 1.5,
   window: 0.175,
   kept: 0.3,
   junk: -1.5,
@@ -244,6 +276,28 @@ function stepGoalCount(def: StepDef): { symbols: number | null; survive: number 
   return { symbols, survive };
 }
 
+/**
+ * What the relics in force give back per point of bill (rules 166, 169; EvalWeights.blurWild): a point brings
+ * `blurPerPoint` of each drawn card Blurred and `reelPerPoint` of a Reeling turn, whose miss fires `cardMissed`.
+ */
+export function billRelief(es: EncSim, w: EvalWeights): number {
+  const t = es.game.content.tuning;
+  const blurred = (Math.max(0, t.draw + staticTotal(es, "drawPerTurn")) * t.blurPerPoint) / 10000;
+  const spend = hasStatic(es, "blurredSpendWild") ? w.blurWild : t.blurSpendable ? w.blurSpend : 0;
+  const perBlurred = spend + (blurPlayExtra(es) === null ? 0 : w.blurPlay);
+  let perMiss = 0;
+  for (const { trigger, source } of activeTriggers(es)) {
+    if (trigger.on !== "cardMissed" || source.src === "enemy") continue;
+    for (const op of trigger.effect) {
+      if (op.op === "damage" && op.target.sel !== "player") {
+        const each = amountOf(op.amount) * (typeof op.times === "number" ? op.times : amountOf(op.times)) * w.enemyHp;
+        perMiss += op.target.sel === "allEnemies" ? each * es.enc.enemies.length : each;
+      } else if (op.op === "draw") perMiss += amountOf(op.n) * w.missDraw;
+    }
+  }
+  return blurred * perBlurred + (t.reelPerPoint / 10000) * perMiss;
+}
+
 /** The value of a sample at a leaf: after the enemy turn, or an encounter that has ended. */
 export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const enc = es.enc;
@@ -272,9 +326,11 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   if (o !== null && o.filled) v += w.optionalFilled;
   const m = enc.progress.meter;
   if (m !== null && m.size > 0 && !m.done) v += (w.meter * m.filled) / m.size;
-  // Rule 13 drops Drunk by 1 before the next turn; rule 84 charges what is left above the free level.
-  const free = es.game.content.tuning.drunkFree;
-  v += w.drunkOver * Math.max(0, enc.player.drunk - 1 - free);
+  // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
+  // it 1 lower, discounted a turn. An encounter that has ended returned above, so its Drunk is never billed (rule 83).
+  const tuning = es.game.content.tuning;
+  const nights = billOf(enc.player.drunk, tuning) + 0.5 * billOf(enc.player.drunk - 1, tuning);
+  if (nights > 0) v += (w.drunkOver + billRelief(es, w)) * nights;
   const kept = enc.piles.hand;
   if (kept.length > 0) {
     const need = neededSymbols(es);

@@ -21,6 +21,7 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, stepViews } from "../view.ts";
+import { blurPlayExtra, isBlurred, playCost } from "./bill.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -172,7 +173,7 @@ export function finishEncounter(es: EncSim): void {
   log.close();
 }
 
-/** Whether the card in hand can be played now: rules 9, 15, 71, 81 (via rules.drink.canPlay), 160, and no pending choice. */
+/** Whether the card in hand can be played now: rules 9, 15, 71, 81 (via rules.drink.canPlay), 160, 167, and no pending choice. */
 export function canPlayCard(es: EncSim, uid: CardUid): boolean {
   return cannotPlay(es, uid) === null;
 }
@@ -191,9 +192,13 @@ export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   if (!enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   const face = faceOf(es.game, es.run, uid);
   if (face === null) return "Junk cannot be played (rule 9)";
-  if (face.cost > enc.player.energy) return `it costs ${face.cost} energy and you have ${enc.player.energy} (rule 15)`;
+  // Rule 167, with Iron Liver's price (V34d): the screen and the legal actions both read this reason.
+  const blurred = isBlurred(es, uid);
+  if (blurred && blurPlayExtra(es) === null) return "it is Blurred this turn (rule 167)";
+  const cost = playCost(es, uid, face);
+  if (cost > enc.player.energy) return `it costs ${cost} energy${blurred ? " while Blurred" : ""} and you have ${enc.player.energy} (rule 15)`;
   if (needsTarget(face) && enc.enemies.length === 0) return "it targets an enemy and none is on the board (rule 71)";
-  if (!es.game.rules.drink.canPlay(es, face)) return `it would take your Drunk above ${es.game.content.economy.drunkCap} (rule 81)`;
+  if (!es.game.rules.drink.canPlay(es, face)) return `it would take your Drunk above ${es.game.content.tuning.drunkCap} (rule 81)`;
   return null;
 }
 
@@ -212,8 +217,9 @@ export function needsTarget(face: CardFace): boolean {
 }
 
 /**
- * Rules 15-16, 7: the card leaves the hand at once (into `piles.resolving`),
- * energy is paid, a Both card (or the card V16's marker gives Both, which
+ * Rules 15-16, 7, 170: the card leaves the hand at once (into `piles.resolving`),
+ * energy is paid (V34d's extra for a Blurred card), an Attack card played
+ * while Reeling misses and ends the Reeling (its ctx carries `misses`), a Both card (or the card V16's marker gives Both, which
  * uses the marker up) is recorded in `turnState.bothPlayed` with whether it
  * was Paired (V19), and its effect runs with ctx { source: card, target,
  * paired as it left the hand }. The frame's `done` moves it on via finishCardPlay.
@@ -224,10 +230,11 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): voi
 }
 
 /**
- * playCard up to its effect: the card leaves the hand, energy is paid and Both
- * is recorded. Returns the face and the context its effect runs with, so the
- * screen can show a hand card's numbers from the very state its effect starts
- * in (text/hand.ts).
+ * playCard up to its effect: the card leaves the hand, energy is paid, a miss
+ * is decided and Both is recorded. Returns the face and the context its
+ * effect runs with, so the screen can show a hand card's numbers, and its
+ * miss, from the very state its effect starts in (text/hand.ts). Nothing is
+ * rolled here (rule 171): Reeling was rolled as the turn started.
  */
 export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null): { readonly face: CardFace; readonly ctx: EffectCtx } {
   const { enc, log } = es;
@@ -239,26 +246,34 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null)
   if (held === undefined) throw new Error(`card ${uid} is not in the hand`);
   // Rule 94: Paired is read as the card leaves the hand.
   const paired = held.paired;
+  // Read before the card leaves the hand, which ends its Blur (rule 167).
+  const cost = playCost(es, uid, face);
   removeFromHand(es, uid);
-  if (face.cost !== 0) {
-    enc.player.energy -= face.cost;
-    log.emit({ e: "energy", delta: -face.cost, after: enc.player.energy });
+  if (cost !== 0) {
+    enc.player.energy -= cost;
+    log.emit({ e: "energy", delta: -cost, after: enc.player.energy });
   }
+  // Rules 169-170 (2026-12-03): the first Attack card played while Reeling misses, and the miss ends the Reeling.
+  const misses = def.type === "attack" && enc.turnState.reeling;
+  if (misses) enc.turnState.reeling = false;
   const marked = enc.turnState.nextPlayHasBoth;
   enc.turnState.nextPlayHasBoth = false;
   if (face.keywords.includes("both") || marked) {
     enc.turnState.bothPlayed.push(uid);
     if (paired) enc.turnState.bothPaired.push(uid);
   }
-  return { face, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target, subject: null, paired } };
+  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target, subject: null, paired };
+  return { face, ctx: misses ? { ...ctx, misses: true } : ctx };
 }
 
 /**
  * Rule 16 / 5 / 6: after the text finishes, to the discard pile, Habits in
- * play, or Exhausted. The play has then finished (V2), and a card with a
- * `drink` operation fires `drinkPlayed` (V23), Hip Flask or not.
+ * play, or Exhausted. The play has then finished (V2), a card that missed
+ * fires `cardMissed` (V35), and then a card with a `drink` operation fires
+ * `drinkPlayed` (V23), Hip Flask or not (rule 173). `ctx` is the context its
+ * effect ran with.
  */
-export function finishCardPlay(es: EncSim, uid: CardUid): void {
+export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   const { piles } = es.enc;
   if (piles.resolving !== uid) throw new Error(`card ${uid} is not resolving`);
   piles.resolving = null;
@@ -275,7 +290,11 @@ export function finishCardPlay(es: EncSim, uid: CardUid): void {
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "discard", index: piles.discard.length - 1 });
   }
   es.enc.turnState.played += 1;
-  if (face !== null && hasOp(face.effect, "drink")) fireHook(es, { on: "drinkPlayed", card: uid });
+  const drink = face !== null && hasOp(face.effect, "drink");
+  if (drink) es.enc.turnState.drinksPlayed += 1;
+  // Pushed in reverse, so the miss's triggers run first, then the drink's.
+  if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
+  if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
   markMargin(es, uid);
 }
 

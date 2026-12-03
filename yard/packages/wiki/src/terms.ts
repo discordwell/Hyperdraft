@@ -39,6 +39,10 @@ const EXTRA_FORMS: Readonly<Record<string, readonly string[]>> = {
   "optional step": ["optional steps"],
   Rewrite: ["Rewrites", "Rewritten"],
   "split lead": ["split leads"],
+  // The bill's words as rules and texts say them (2026-12-03).
+  Bill: ["bill", "bills"],
+  Blurred: ["Blur", "Blurs"],
+  misses: ["miss", "missed"],
 };
 
 function displayName(bold: string): string {
