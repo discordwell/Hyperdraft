@@ -214,7 +214,17 @@ export type TurnClassBands = {
   readonly scale: number;
 };
 
-export const TURN_BANDS: TurnClassBands = { forced: 15, clear: 3, trap: 8, scale: 10 };
+/**
+ * Set 2026-12-03 from the gaps of 9,337 T2 turns (dev[0..300), plans told
+ * apart up to symmetry, turn-search.ts): 11% have no distinct second plan, a
+ * body runs from 0 to about 12 HP-equivalents (median 1.2), a valley follows
+ * ([12, 30) holds 1.5%), and 18% sit in a cluster from 30 up (winning the
+ * fight now or not). Forced is past the valley (20). Close is a second plan
+ * within one HP-equivalent: the leaf value of a plan without a draw is the
+ * same on every sample (no sampling noise to set it by), so the eval's unit is
+ * its resolution. A trap is G1's line losing a forced-sized amount (20).
+ */
+export const TURN_BANDS: TurnClassBands = { forced: 20, clear: 1, trap: 20, scale: 10 };
 
 export type TurnClass = "forced" | "clear" | "close" | "trap";
 

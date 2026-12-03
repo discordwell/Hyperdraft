@@ -26,11 +26,8 @@ export type RunWeights = {
   /** Rest: times the missing share of max HP, minus `restBase`. */
   readonly rest: number;
   readonly restBase: number;
-  /** Study: flat, when a card can be upgraded, plus `studyPerDay` per board day left (an early upgrade plays in more fights). */
+  /** Study: flat, when a card can be upgraded. */
   readonly study: number;
-  readonly studyPerDay: number;
-  /** Every off-duty action: times off-duty actions left per board day left (rule 109: the act's unused ones are lost). */
-  readonly offDutyUrgency: number;
   /** The Fence: flat plus per gold above `fenceGold`. */
   readonly fence: number;
   readonly fenceGold: number;
@@ -55,32 +52,38 @@ export type RunWeights = {
   readonly removeBelow: number;
 };
 
+/**
+ * Fitted 2026-12-03 to P4's lookahead labels (bin/run-labels.ts fit, least
+ * value lost over 1,175 labeled choices from 58 dev runs, two rounds: the
+ * second labeled the states the first fit reaches). The first weights almost
+ * never went off duty and lost the act's four off-duty days; these rest, study
+ * and visit the Fence. On whole runs of the confirm pool: T2 +3.3 win points
+ * [0.4, 6.1] and +4.6 final HP over 400 pairs, greedy +50 points over 50.
+ */
 export const RUN_WEIGHTS: RunWeights = {
-  follow: 10,
-  hintMatch: 4,
-  expiring: 2,
+  follow: 5,
+  hintMatch: 2.1875,
+  expiring: 1,
   eliteHealthy: 3,
   eliteHurt: -8,
-  eliteHpAbove: 0.65,
+  eliteHpAbove: 0.9141,
   soured: -3,
-  rest: 30,
-  restBase: 2,
-  study: 7,
-  studyPerDay: 0,
-  offDutyUrgency: 0,
-  fence: 6,
+  rest: 63.2813,
+  restBase: -0.0938,
+  study: 10.5,
+  fence: 9,
   fenceGold: 150,
   fencePerGold: 0.04,
-  cardWorth: 1,
-  cardSymbol: 0.5,
-  cardDeckSymbol: 1.5,
+  cardWorth: 0.875,
+  cardSymbol: 0.6328,
+  cardDeckSymbol: 3.1641,
   archetypeHome: 5,
   archetypeOff: -6,
   skipBelow: 2,
   bloat: 0.4,
   deckTarget: 16,
-  pointsPerGold: 0.04,
-  buyCardAbove: 4,
+  pointsPerGold: 0.0006,
+  buyCardAbove: 6.75,
   relicValue: 14,
   buyRelicAbove: 2,
   removeBelow: 3,
@@ -152,8 +155,6 @@ export function scoreRunActions(game: Game, obs: Observation, w: RunWeights = RU
   switch (screen.view) {
     case "board": {
       const { share } = deckProfile(obs);
-      // Board days left, today included: the last day is the boss case's.
-      const daysLeft = Math.max(1, game.content.economy.daysPerAct - obs.run.day);
       for (const legal of obs.legal) {
         const a = legal.action;
         let score = -100;
@@ -169,9 +170,8 @@ export function scoreRunActions(game: Game, obs: Observation, w: RunWeights = RU
           }
         } else if (a.t === "offDuty") {
           if (a.what === "rest") score = w.rest * (1 - hpFrac) - w.restBase;
-          else if (a.what === "study") score = obs.run.deck.some((c) => !c.upgraded && c.type !== "junk") ? w.study + w.studyPerDay * daysLeft : -50;
+          else if (a.what === "study") score = obs.run.deck.some((c) => !c.upgraded && c.type !== "junk") ? w.study : -50;
           else score = obs.run.gold >= w.fenceGold ? w.fence + (obs.run.gold - w.fenceGold) * w.fencePerGold : -50;
-          score += (w.offDutyUrgency * screen.offDutyLeft) / Math.max(1, daysLeft);
         } else if (a.t === "walkBeat") {
           score = 0;
         }

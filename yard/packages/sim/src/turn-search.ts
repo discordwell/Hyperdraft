@@ -146,7 +146,7 @@ export function expectedScryObjective(es: EncSim, policy: "greedy" | "exact", li
 }
 
 /** Objective evaluations an exact scry placement may spend before it falls back to greedy insertion. */
-export const SCRY_EXACT_LIMIT = 4000;
+export const SCRY_EXACT_LIMIT = 10_000;
 
 /** Rule 86 by expectimax over the unseen pile (Fork 10's alternative), or greedy insertion when that is too big to search. */
 export function scryExact(es: EncSim): Action {
