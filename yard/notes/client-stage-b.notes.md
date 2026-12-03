@@ -63,3 +63,4 @@ Run: 2026-12-03. Paths: yard/packages/client/** (skin files only for what the st
   colour in var(--stage-shade) via color-mix (a hex in markup tripped guided.test's /#\d/ check).
 - Unit: 135 of 136 pass; the one failure is tools/art's in-progress story/packet change (catalog.test "builds a
   prompt": Augie's prompt no longer says "cupping a match"), not a client path.
+- Final: full client e2e on ce82c072 (port 4574): 63 passed in 28.5 min. pnpm typecheck clean. Build ok.
