@@ -121,7 +121,8 @@ describe("the image jobs", () => {
   it("builds a prompt for every image from each style packet and the story", () => {
     const marks = { A: "Style: stark graphic-novel ink illustration.", B: "pulp-magazine cover illustration", C: "1940s theatrical cel animation", D: "Style: shadow theatre." } as const;
     for (const skin of SKINS) {
-      const cat = buildArtCatalog({ content, rows, story, recipe: readPacket(skin, packetPath(skin)), paths: tempPaths() });
+      const recipe = readPacket(skin, packetPath(skin));
+      const cat = buildArtCatalog({ content, rows, story, recipe, paths: tempPaths() });
       const all = [...cat.sheets, ...cat.jobs];
       expect(new Set(all.map((j) => j.out)).size, skin).toBe(all.length);
       for (const j of all) expect(j.prompt, `${skin} ${j.key}`).toContain(marks[skin]);
@@ -133,7 +134,8 @@ describe("the image jobs", () => {
         expect(idle!.transparent).toBe(true);
         expect(idle!.refs).toEqual([cat.sheets.find((s) => s.key === `sheet/${def.id}`)!.out]);
       }
-      for (const pose of Object.keys(story.augiePoses)) expect(cat.jobs.find((j) => j.key === `char/augie/${pose}`)!.prompt).toContain(story.augiePoses[pose]!);
+      // A packet may give its own words for one of the detective's poses (B stands him upright for idle); the story's hold otherwise.
+      for (const pose of Object.keys(story.augiePoses)) expect(cat.jobs.find((j) => j.key === `char/augie/${pose}`)!.prompt).toContain(recipe.pose(`detective ${pose}`) ?? story.augiePoses[pose]!);
       for (const j of cat.jobs.filter((x) => x.kind === "bgCase" || x.kind === "bgDistrict")) expect([j.size, j.transparent]).toEqual([[1672, 941], false]);
       // Made rows and skipped rows together are the whole catalog, once each.
       expect(cat.jobs.length + cat.skipped.length).toBe(rows.length);
