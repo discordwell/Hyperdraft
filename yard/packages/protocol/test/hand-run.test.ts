@@ -40,9 +40,10 @@ describe("the verifier's seed 3 run, replayed", () => {
     expect(state.run.relics).toContain("late_hours");
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
   });
-  it("T1: a relic is narrated by name", () => {
-    expect(narration).toContain("Relic: Index Box.");
-    expect(narration.filter((l) => /^Relic: [a-z_]+\.$/.test(l))).toEqual([]);
+  it("T1: a relic is narrated by name, a case's drawn relic as drawn (rule 100) and a chosen boss relic as itself", () => {
+    expect(narration).toContain("Relic, drawn at random (rule 100): Index Box.");
+    expect(narration).toContain("Relic: Late Hours.");
+    expect(narration.filter((l) => /^Relic[^:]*: [a-z_]+\.$/.test(l))).toEqual([]);
   });
   it("T2: a lead going cold is named", () => {
     expect(narration.filter((l) => l.startsWith("A lead goes"))).toEqual([]);

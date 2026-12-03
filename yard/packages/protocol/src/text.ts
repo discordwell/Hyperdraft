@@ -1,16 +1,17 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, Statuses, StepView } from "@yard/core";
+import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, StatusId, Statuses, StepView } from "@yard/core";
 import { STATUSES, midSentence } from "@yard/core";
 import { actionNames } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
 export type RenderOptions = {
   /**
-   * The brief form: card texts already shown (as `cardTextKey` gives them),
-   * which the encounter screen leaves out. A card whose text changed since
-   * (new combat numbers) is shown again.
+   * The brief form: card texts already shown (as `cardTextKey` gives them)
+   * and status notes already shown (as `statusNoteKey` gives them), which the
+   * encounter screen leaves out. A card whose text changed since (new combat
+   * numbers) is shown again.
    */
   readonly known?: ReadonlySet<string>;
   /**
@@ -25,13 +26,44 @@ export function cardTextKey(c: CardFaceView): string {
   return `${c.name}${c.upgraded ? "+" : ""}: ${c.text}`;
 }
 
-/** The card texts an encounter screen shows: hand, window, Habits and a card a scry is placing. */
+/** A status note's identity for the brief form. */
+export function statusNoteKey(id: StatusId): string {
+  return `status: ${id}`;
+}
+
+/** The card texts and status notes an encounter screen shows: hand, window, Habits, a card a scry is placing, and each status on the board. */
 export function shownCardTexts(obs: Observation): string[] {
   const s = obs.screen;
   if (s.view !== "encounter") return [];
   const cards: CardFaceView[] = [...s.hand, ...s.window, ...s.habits];
   if (s.pending !== null && s.pending.choice === "scryPlace") cards.push(s.pending.card);
-  return cards.map(cardTextKey);
+  return [...cards.map(cardTextKey), ...statusesOnBoard(s).map(statusNoteKey)];
+}
+
+/**
+ * What each status does, in the words of rules 73 to 77, for the note under
+ * the enemies. Players read "Exposed 3" as three times the damage and could
+ * not see why a number moved (tier 2 pilot 1, missing information 7 and 17).
+ */
+const STATUS_NOTES: Readonly<Record<StatusId, string>> = {
+  grit: "Grit adds 1 damage per stack to each hit of its owner's attacks, until the encounter ends (rule 73).",
+  exposed: "Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).",
+  shaken: "Shaken makes its owner deal 25% less attack damage, and loses 1 stack at the end of its owner's side's turn (rules 75, 76).",
+  bleeding: "Bleeding makes its owner lose HP equal to its stacks as its turn starts, and then loses 1 stack (rule 77).",
+};
+
+/** The statuses on you or any enemy, in rule 78's order. */
+function statusesOnBoard(v: EncounterView): StatusId[] {
+  const all = [v.statuses, ...v.enemies.map((e) => e.statuses)];
+  return STATUSES.filter((id) => all.some((st) => st[id] > 0));
+}
+
+/** "*cufflink*" in a printed reward or result, with what the flag records (rule 103) after it. */
+function withFlagMeanings(text: string, meanings: Readonly<Record<string, string>>): string {
+  return text.replace(/\*([a-z0-9_]+)\*/g, (whole, id: string) => {
+    const meaning = meanings[id];
+    return meaning === undefined ? whole : `${whole} (${meaning.replace(/\.$/, "")})`;
+  });
 }
 
 function capital(s: string): string {
@@ -67,12 +99,19 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
   return [`${label}:`, ...cards.map((c) => `  ${card(c)}`)];
 }
 
-/** "intends Bite 2"; an actor with no shown intent (a Scene without a pattern, an action that does nothing, rule 155) does nothing; under V34f an enemy's intent is hidden. */
-function intent(i: IntentView | null, hidden: boolean): string {
+/**
+ * "intends Bite 2", with the statuses its hit counts that differ from the
+ * screen's (rule 47); an action that does nothing shows no intent (rule 155)
+ * but is named, since players read a bare "does nothing" as Hesitate (tier 2
+ * pilot 1, wording 3); a Scene without a pattern does nothing; under V34f an
+ * enemy's intent is hidden.
+ */
+function intent(i: IntentView | null, idle: string | null, hidden: boolean): string {
   if (hidden) return "intent hidden";
-  if (i === null) return "does nothing";
+  if (i === null) return idle === null ? "does nothing" : `no intent: “${idle}” does nothing now (rule 155)`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
-  return `intends ${midSentence(i.text)}`;
+  const counts = i.byThen.length === 0 ? "" : ` (counts ${i.byThen.join(" and ")} by then, rule 47)`;
+  return `intends ${midSentence(i.text)}${counts}`;
 }
 
 function step(s: StepView, n: string): string {
@@ -83,30 +122,32 @@ function step(s: StepView, n: string): string {
   return `  ${mark} ${n}${s.name}: ${s.text}${progress}${onFill}`;
 }
 
-function encounter(v: EncounterView, known: ReadonlySet<string> | undefined): string[] {
+function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined): string[] {
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
-  const you = [`Energy ${v.energy}`, `Block ${v.block}`, `Drunk ${v.drunk}`, `Spend limit ${v.spendLimit}`];
+  const you = [`Energy ${v.energy}`, `Block ${v.block}`, `Drunk ${v.drunk}${v.drunkStays === null ? "" : " (does not drop)"}`, `Spend limit ${v.spendLimit}`];
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn} (Heat on turn ${v.heatTurn})`, `You: ${you.join(", ")}`, "Case:"];
   v.steps.forEach((s, i) => lines.push(step(s, `${i + 1}. `)));
-  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ")}. Reward: ${sentence(v.optional.reward)}`);
-  if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(v.meter.result)} Meter ${v.meter.filled} of ${v.meter.size}`);
+  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ")}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
+  if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {
     const st = statusText(e.statuses);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, v.intentsHidden)}`);
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, e.idle, v.intentsHidden)}`);
   }
-  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false)}`);
-  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (${v.stalling.why === "longFight" ? "the fight has gone on too long" : "no enemy on the board"})`);
+  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, v.scene.idle, false)}`);
+  // Rule 153's "ever": two players could not tell whether it meant that turn or the whole encounter (tier 2 pilot 1, wording 16).
+  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (${v.stalling.why === "longFight" ? "the fight has gone on too long" : "no enemy will be on the board at any point in that enemy turn"})`);
+  for (const id of statusesOnBoard(v)) if (known === undefined || !known.has(statusNoteKey(id))) lines.push(`Note: ${STATUS_NOTES[id]}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene and Stalling still show on their own lines.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.playable ? "" : " [cannot play]"}`);
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
@@ -120,6 +161,8 @@ function encounter(v: EncounterView, known: ReadonlySet<string> | undefined): st
     lines.push(`The current step takes no symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
+  // H1 in tier 2 pilot 1: a player at Drunk 4 under Hair of the Dog ended turn after turn with no way to spend.
+  if (v.drunkStays !== null && v.drunkStays.spendLimit === 0) lines.push("Your Drunk does not drop, so your spend limit stays 0 in your later turns this encounter unless an effect raises it (rules 82, 84).");
   // Rule 160: shown once the count nears the limit.
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;
@@ -136,14 +179,26 @@ function encounter(v: EncounterView, known: ReadonlySet<string> | undefined): st
   return lines;
 }
 
+/** Rules 120 and 132, said where the board offers only one lead (tier 2 pilot 1, missing information 11). */
+const MUST_FOLLOW: Readonly<Record<120 | 132, string>> = {
+  120: "the act's midpoint lead must be followed on day 11 if it is still open (rule 120)",
+  132: "on Hard the act's first elite lead must be followed by day 10 (rule 132)",
+};
+
 function board(v: BoardView): string[] {
   const lines = [`Leads (${v.offDutyLeft} off-duty actions left):`];
   if (v.leads.length === 0) lines.push("  none");
+  const forced = v.mustFollow === null ? undefined : v.leads.find((l) => l.lead === v.mustFollow!.lead);
+  if (v.mustFollow !== null && forced !== undefined) lines.push(`  Today you can only follow ${forced.title}: ${MUST_FOLLOW[v.mustFollow.rule]}.`);
   for (const l of v.leads) {
     const tags = [l.redPencil ? "red pencil" : "", l.soured ? "soured" : ""].filter((t) => t !== "");
     lines.push(`  ${l.title}${tags.length === 0 ? "" : ` (${tags.join(", ")})`}: ${l.text}`);
-    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}. Reward: ${sentence(l.reward)} Cold: ${sentence(l.cold)}`);
+    // Rule 116: a lead's last day is not a promise while the board is full (tier 2 pilot 1, wording 9).
+    const pushed = l.pushedOutNext ? " Tomorrow's new lead pushes it off the board if the board is still full then (rule 116)." : "";
+    lines.push(`    Hints: ${l.hints.join(", ")}. Open until day ${l.lastDay}.${pushed} Reward: ${sentence(l.reward)} Cold: ${sentence(l.cold)}`);
     if (l.routes.length > 0) lines.push(`    Routes: ${l.routes.join(" or ")}`);
+    // Rule 122: players counted two texts of one case as two cases (tier 2 pilot 1, missing information 6).
+    if (l.sameCase.length > 0) lines.push(`    Leads to the same case as ${l.sameCase.join(" and ")}, and a case is played only once (rule 122).`);
   }
   return lines;
 }
@@ -175,7 +230,7 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
   const s = obs.screen;
   switch (s.view) {
     case "encounter":
-      lines.push(...encounter(s, opts.known));
+      lines.push(...encounter(s, r.flagMeanings, opts.known));
       break;
     case "board":
       lines.push(...board(s));
@@ -187,7 +242,8 @@ export function renderObservation(obs: Observation, opts: RenderOptions = {}): s
       lines.push(...fence(s));
       break;
     case "study":
-      lines.push(`Study: ${s.left} upgrades left. Upgraded, they read:`);
+      // Four players batched "finish studying" after the last upgrade, which had already ended it (tier 2 pilot 1, missing information 10).
+      lines.push(`Study: ${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
       for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
       break;
     case "over":

@@ -61,7 +61,7 @@ export async function main(argv: readonly string[]): Promise<void> {
     const cmd = line.trim();
     if (cmd === "quit" || cmd === "exit") break;
     if (cmd === "") continue;
-    const parsed = parseCommand(cmd, named);
+    const parsed = parseCommand(cmd, named, obs);
     if (!parsed.ok) {
       complain(parsed.error);
       continue;

@@ -5,13 +5,14 @@
 // such a lead leave the board on day 12 with no line saying so, while the
 // leads beside it each got "goes cold and is gone" (opus-4 118, opus-2 128).
 //
-// The lead keeps its raw last day (its arrival day plus its lifespan, less 1).
-// The arrival event, which the narration prints, carries that day. The board
-// (leadInfo) caps it at 11, because day 12 is the boss's (rule 106). Day 12
-// then sends cold only the leads whose raw day has passed (rule 115), so a
-// lead the board showed open until day 11 is neither followed nor gone cold:
-// it disappears into the boss case. Both tests below are it.fails until the
-// lead's last day is one number everywhere; flip them to it() then.
+// The lead kept its raw last day (its arrival day plus its lifespan, less 1).
+// The arrival event, which the narration prints, carried that day. The board
+// (leadInfo) capped it at 11, because day 12 is the boss's (rule 106). Day 12
+// then sent cold only the leads whose raw day had passed (rule 115), so a
+// lead the board showed open until day 11 was neither followed nor gone cold:
+// it disappeared into the boss case. Fixed in core/run/leads.ts: a lead's last
+// day is capped as it joins the board (lastOpenDay), so the arrival, the board
+// and going cold read one number.
 
 import { describe, expect, it } from "vitest";
 import type { BoardView, GameEvent, GameState } from "@yard/core";
@@ -45,7 +46,7 @@ function rest(s: GameState): { state: GameState; events: GameEvent[] } {
 const shownLastDay = (s: GameState): number | undefined => (observe(G, s).screen as BoardView).leads.find((l) => l.lead === A1_3B)?.lastDay;
 
 describe("D1: a lead's last day, as announced, as shown and as kept (rules 112, 115, 158)", () => {
-  // Pins the setup the two it.fails tests share, so they can only pass for the defect itself.
+  // Pins the setup the two tests below share, so they can only pass for the defect itself.
   it("setup: day 10's new lead is The Brakeman's Tab, and the board shows it open until day 11 on days 10 and 11", () => {
     const d10 = rest(day9());
     expect(d10.state.run.day).toBe(10);
@@ -59,13 +60,13 @@ describe("D1: a lead's last day, as announced, as shown and as kept (rules 112, 
     expect(d12.state.screen.screen).toBe("encounter");
   });
 
-  it.fails("the line that announces the lead gives the last day the board shows (pilot 1: 'open until day 13' over 'Open until day 11')", () => {
+  it("the line that announces the lead gives the last day the board shows (pilot 1: 'open until day 13' over 'Open until day 11')", () => {
     const { state, events } = rest(day9());
     const arrived = events.find((e) => e.e === "leadArrived" && e.lead === A1_3B);
     expect(arrived?.e === "leadArrived" ? arrived.lastDay : null).toBe(shownLastDay(state));
   });
 
-  it.fails("a lead the board showed open until day 11 goes cold, with its line, as day 12 starts (rule 115)", () => {
+  it("a lead the board showed open until day 11 goes cold, with its line, as day 12 starts (rule 115)", () => {
     const d11 = rest(rest(day9()).state).state;
     const d12 = rest(d11);
     expect(d12.events.filter((e) => e.e === "leadGone").map((e) => (e.e === "leadGone" ? e.lead : null))).toContain(A1_3B);

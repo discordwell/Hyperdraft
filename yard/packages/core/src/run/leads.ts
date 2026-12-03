@@ -176,9 +176,21 @@ function lastDayOf(game: Game, run: RunState, lead: LeadDef, day: number): numbe
   return day + leadLifespan(game, run, lead) - 1;
 }
 
+/**
+ * Rules 107, 108 and 112: a lead can be followed on days 2 to 11 only, the
+ * act's last day being the boss's, so the last day it is open is never later
+ * than the day before it. A lifespan that runs past it ends there, and the
+ * lead goes cold as the boss's day starts (rule 115), with its line.
+ */
+function lastOpenDay(game: Game, day: number): number {
+  return Math.min(day, game.content.economy.daysPerAct - 1);
+}
+
+/** Puts a lead on the board, its last day capped by lastOpenDay, the one day the arrival, the board and going cold all read. */
 function addLead(sim: Sim, open: OpenLead): void {
-  sim.state.run.leads.push(open);
-  sim.log.emit({ e: "leadArrived", lead: open.lead, lastDay: open.lastDay, soured: open.soured });
+  const placed = { ...open, lastDay: lastOpenDay(sim.game, open.lastDay) };
+  sim.state.run.leads.push(placed);
+  sim.log.emit({ e: "leadArrived", lead: placed.lead, lastDay: placed.lastDay, soured: placed.soured });
 }
 
 function offer(sim: Sim, lead: LeadDef, lastDay: number): void {
@@ -235,7 +247,7 @@ export function shiftOpenLeads(sim: Sim, change: () => void): void {
   change();
   run.leads.forEach((open, i) => {
     if (neverCold(game, run, open.lead)) return;
-    open.lastDay += openDays(game, run, open) - before[i]!;
+    open.lastDay = lastOpenDay(game, open.lastDay + openDays(game, run, open) - before[i]!);
   });
 }
 
@@ -280,14 +292,27 @@ export function capped(game: Game, run: RunState): OpenLead[] {
  * it never goes cold). At most two leads are exempt, so a full board always
  * has one to push out.
  */
-function evictee(game: Game, run: RunState): OpenLead {
+function evictee(game: Game, run: RunState, board: readonly OpenLead[] = capped(game, run)): OpenLead {
   let out: OpenLead | null = null;
-  for (const open of capped(game, run)) {
+  for (const open of board) {
     if (neverCold(game, run, open.lead)) continue;
     if (out === null || open.lastDay < out.lastDay) out = open;
   }
   if (out === null) throw new Error("unreachable: a full board with no lead to push out");
   return out;
+}
+
+/**
+ * Rules 115 and 116, read a day ahead for the board: the lead tomorrow's new
+ * lead pushes out if the board the cap counts is still full once tomorrow's
+ * cold leads have left, or null when tomorrow brings no new lead or room is
+ * left.
+ */
+function pushedOutTomorrow(game: Game, run: RunState): LeadId | null {
+  const tomorrow = run.day + 1;
+  if (!(ARRIVAL_DAYS as readonly number[]).includes(tomorrow)) return null;
+  const staying = capped(game, run).filter((open) => neverCold(game, run, open.lead) || open.lastDay >= tomorrow);
+  return staying.length < game.content.economy.leadCap ? null : evictee(game, run, staying).lead;
 }
 
 /**
@@ -407,6 +432,10 @@ export type LeadInfo = {
   readonly redPencil: boolean;
   /** Rule 105: flags it reads that are set. */
   readonly flagsShown: readonly string[];
+  /** Rule 122: the other open leads that lead to one of its cases. */
+  readonly sameCase: readonly LeadId[];
+  /** Rule 116: tomorrow's new lead pushes it out if the board is still full then. */
+  readonly pushedOutNext: boolean;
 };
 
 /** Rules 100, 118: what a case of this tier pays; a soured lead pays no card. */
@@ -432,11 +461,14 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
         : "vanishes";
   return {
     hints: cases.map(hintSymbol),
-    // The last day of the act is the boss's (rule 106), so no lead can be followed after the day before it.
-    lastDay: Math.min(open.lastDay, game.content.economy.daysPerAct - 1),
+    lastDay: open.lastDay,
     reward: rewards.join(" or "),
     cold,
     redPencil: cases.some((c) => c.tier === "elite"),
     flagsShown: def.reads.filter((f) => hasFlag(run, f)),
+    sameCase: run.leads
+      .filter((other) => other.lead !== open.lead && routeCases(leadDef(game.content, other.lead)).some((c) => cases.some((mine) => mine.id === c)))
+      .map((other) => other.lead),
+    pushedOutNext: pushedOutTomorrow(game, run) === open.lead,
   };
 }

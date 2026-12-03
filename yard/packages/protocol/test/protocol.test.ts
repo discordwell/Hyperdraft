@@ -38,6 +38,7 @@ describe("action names", () => {
       screen: {
         view: "board",
         offDutyLeft: 4,
+        mustFollow: null,
         leads: [
           {
             lead: leadId("letter"),
@@ -50,6 +51,8 @@ describe("action names", () => {
             cold: "the letter burns",
             redPencil: false,
             soured: false,
+            sameCase: [],
+            pushedOutNext: false,
           },
         ],
       },
@@ -130,7 +133,8 @@ describe("the text screen", () => {
   it("rule 153: shows Stalling like an intent when it will happen", () => {
     const obs = encounterObservation();
     const stalled = { ...obs, screen: { ...obs.screen, stalling: { loss: 2, text: "Stalling: you lose 2 HP" } } } as typeof obs;
-    expect(renderObservation(stalled).split("\n")).toContain("Stalling: you lose 2 HP at the end of the enemy turn (no enemy on the board)");
+    // Rule 153's "ever", which two pilot 1 players could not place: the whole enemy turn, not the encounter.
+    expect(renderObservation(stalled).split("\n")).toContain("Stalling: you lose 2 HP at the end of the enemy turn (no enemy will be on the board at any point in that enemy turn)");
     // Rule 159: from the 12th Heat turn Stalling comes with enemies on the board, so the screen gives that reason.
     const late = { ...obs, screen: { ...obs.screen, stalling: { loss: 12, text: "Stalling: you lose 12 HP", why: "longFight" } } } as typeof obs;
     expect(renderObservation(late).split("\n")).toContain("Stalling: you lose 12 HP at the end of the enemy turn (the fight has gone on too long)");
@@ -142,7 +146,8 @@ describe("the text screen", () => {
     expect(lines.slice(at + 1, at + 4)).toEqual([
       "  Jab #1 (1) [boot]: Deal 6 damage.",
       "  Snoop #2 (1) [lens]: Scry 3.",
-      "  Shot of Rye #3 (0) [lips]: Gain 1 energy. Drink. [Paired] [cannot play]",
+      // A card that cannot be played says why (tier 2 pilot 1, wording 5).
+      "  Shot of Rye #3 (0) [lips]: Gain 1 energy. Drink. [Paired] [cannot play: it would take your Drunk above 4 (rule 81)]",
     ]);
   });
 
@@ -187,9 +192,9 @@ describe("the Ashworth Study screen", () => {
   });
   const lines = renderObservation(observe(noir, state)).split("\n");
 
-  it("prints the optional step's reward and the rival's result beside the case", () => {
-    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink*.");
-    expect(lines).toContain("  Rival: The letter burns: Rewrite step 3 to 3 of book, and set *letter_burned*. Meter 0 of 4");
+  it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
+    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
+    expect(lines).toContain("  Rival: The letter burns: Rewrite step 3 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
   });
 
   it("shows the Scene doing nothing on turn 1", () => {

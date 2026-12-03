@@ -13,16 +13,20 @@ import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
-import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
+import { cardDef, caseDef, defOf, deckCards, encSim, enemyByUid, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
+import { cannotPlay } from "./engine/encounter.ts";
 import { legalActions } from "./engine/step.ts";
 import type { ActorForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
+import { patternOf } from "./engine/intents.ts";
+import type { IntentActor } from "./rng-keys.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
-import { capitalize, withVoice } from "./text/grammar.ts";
+import { capitalize, statusName, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
+import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 
 /** A card as printed: what an offer shows. */
@@ -42,7 +46,12 @@ export type CardFaceView = {
 /** A card the player owns. */
 export type CardView = CardFaceView & { readonly uid: CardUid };
 
-export type HandCardView = CardView & { readonly paired: boolean; readonly playable: boolean };
+export type HandCardView = CardView & {
+  readonly paired: boolean;
+  readonly playable: boolean;
+  /** Why it cannot be played now ("it costs 2 energy and you have 1 (rule 15)"), or null when it can (engine/encounter.ts cannotPlay). */
+  readonly why: string | null;
+};
 
 export type IntentView = {
   readonly action: ActionId;
@@ -52,6 +61,12 @@ export type IntentView = {
   readonly hesitate: boolean;
   /** For an attack: damage per hit as it will land (rule 47), before Block, and hits. */
   readonly attack: { readonly perHit: number; readonly hits: number } | null;
+  /**
+   * Rule 47 made visible: the statuses its hit counts that are not the ones on
+   * the screen now, because Heat, the intents before it or the end of your
+   * turn change them first ("its Grit 11", "your Exposed 2"); empty when none.
+   */
+  readonly byThen: readonly string[];
 };
 
 export type EnemyView = {
@@ -64,6 +79,8 @@ export type EnemyView = {
   readonly block: number;
   readonly statuses: Statuses;
   readonly intent: IntentView | null;
+  /** Rule 155: the action it comes to act with when that does nothing, so no intent shows, as printed ("Call the Boys: 1 Goon arrives, up to 2 Goons"); null otherwise. */
+  readonly idle: string | null;
 };
 
 export type StepView = {
@@ -88,6 +105,8 @@ export type EncounterView = {
   readonly heatTurn: number;
   readonly energy: number;
   readonly drunk: number;
+  /** V34d (Hair of the Dog): your Drunk does not drop at the start of your turn, so the spend limit your later turns start from, with no change this turn counted; null when Drunk drops (rule 82). */
+  readonly drunkStays: { readonly spendLimit: number } | null;
   readonly spendLimit: number;
   readonly block: number;
   readonly statuses: Statuses;
@@ -99,7 +118,7 @@ export type EncounterView = {
   readonly exhausted: readonly CardView[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
-  readonly scene: { readonly name: string; readonly intent: IntentView | null };
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly idle: string | null };
   readonly steps: readonly StepView[];
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
   readonly optional: (StepView & { readonly reward: string }) | null;
@@ -149,12 +168,18 @@ export type LeadView = {
   readonly cold: string;
   readonly redPencil: boolean;
   readonly soured: boolean;
+  /** Rule 122: the titles of the other open leads that lead to one of its cases, which can be played only once. */
+  readonly sameCase: readonly string[];
+  /** Rule 116: the lead tomorrow's new lead pushes off the board if the board is still full then. */
+  readonly pushedOutNext: boolean;
 };
 
 export type BoardView = {
   readonly view: "board";
   readonly leads: readonly LeadView[];
   readonly offDutyLeft: number;
+  /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
+  readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
 };
 
 export type RewardView = {
@@ -188,6 +213,8 @@ export type RunView = {
   readonly relics: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[];
   readonly deck: readonly CardView[];
   readonly flags: readonly FlagId[];
+  /** Rule 103: what each of the game's flags records, by id, so a printed *flag* (a reward, a rival's result, a flag just set) can be read. */
+  readonly flagMeanings: Readonly<Record<string, string>>;
 };
 
 export type Observation = {
@@ -269,11 +296,44 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
  * both Debtors standing, an Advance on a full meter. Hesitate is the
  * exception, an intent rule 57 names.
  */
-function intentView(f: ActorForecast): IntentView | null {
+function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const n = intentNumbers(f.at, f.actor, f.intent);
   const text = actionText({ game: f.at.game, combat: { es: f.at, ctx: n.ctx } }, n.def, f.actor.actor);
-  return { action: n.def.id, name: n.def.name, text, hesitate: f.intent.hesitate, attack: n.attack };
+  return { action: n.def.id, name: n.def.name, text, hesitate: f.intent.hesitate, attack: n.attack, byThen: n.attack === null ? [] : statusesByThen(now, f) };
+}
+
+/**
+ * Rule 155: the action an actor comes to act with that does nothing now, as
+ * printed, so its condition shows ("Call the Boys: 1 Goon arrives, up to 2
+ * Goons" with the Goons at their cap); null when it shows an intent, has none,
+ * hides it (V34f), never does anything (a Scene's Quiet), or was a random pick
+ * (rule 48), which the screen shows only as the intent it is: a pick shown as
+ * nothing stays unknown (engine/public-sample.ts redraws it).
+ */
+function idleAction(now: EncSim, f: ActorForecast, hidden: boolean): string | null {
+  if (f.intent === null || f.shown || (hidden && f.actor.actor === "enemy") || pickedAtRandom(now, f.actor)) return null;
+  const def = intentNumbers(f.at, f.actor, f.intent).def;
+  return def.effect.length === 0 ? null : actionText({ game: f.at.game, combat: null }, def, f.actor.actor);
+}
+
+/** Whether the actor's intent now came from its pattern's random pick, not its opener or cycle (rule 48). */
+function pickedAtRandom(es: EncSim, actor: IntentActor): boolean {
+  const pattern = patternOf(es.game, es, actor);
+  const cursor = actor.actor === "scene" ? es.enc.scene.cursor : enemyByUid(es, actor.uid)?.cursor;
+  return pattern !== null && cursor !== undefined && pattern.then.kind === "pick" && cursor.taken - 1 >= pattern.opener.length;
+}
+
+/** Rules 47 and 65: an enemy attacker's Grit and Shaken, and your Exposed, as its hit lands, where they differ from now; the Scene's damage is no attack (rule 64). */
+function statusesByThen(now: EncSim, f: ActorForecast): string[] {
+  if (f.actor.actor === "scene") return [];
+  const out: string[] = [];
+  const a = enemyByUid(now, f.actor.uid)?.statuses;
+  const b = enemyByUid(f.at, f.actor.uid)?.statuses;
+  if (a !== undefined && b !== undefined) for (const s of ["grit", "shaken"] as const) if (a[s] !== b[s]) out.push(`its ${statusName(s)} ${b[s]}`);
+  const yours = (es: EncSim) => es.enc.player.statuses.exposed;
+  if (yours(now) !== yours(f.at)) out.push(`your ${statusName("exposed")} ${yours(f.at)}`);
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -291,10 +351,11 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const hidden = hasStatic(es, "hideIntents");
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
-    const intent = intentView(fc.enemies.get(e.uid)!);
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
+    const f = fc.enemies.get(e.uid)!;
+    const intent = intentView(es, f);
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, idle: idleAction(es, f, hidden) };
   });
-  const scene = intentView(fc.scene);
+  const scene = intentView(es, fc.scene);
   const stall = fc.stalling;
 
   const kase = caseDef(game.content, enc.caseId);
@@ -360,17 +421,19 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     heatTurn: enc.heatTurn,
     energy: enc.player.energy,
     drunk: enc.player.drunk,
+    // The limit with this turn's changes taken out, Drunk as it stays.
+    drunkStays: hasStatic(es, "drunkStays") ? { spendLimit: game.rules.caseTrack.spendLimit({ ...es, enc: { ...enc, turnState: { ...enc.turnState, spendDelta: 0 } } }) } : null,
     spendLimit: game.rules.caseTrack.spendLimit(es),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
-    hand: enc.piles.hand.map((h) => ({ ...combatCardView(es, h.uid, "hand"), paired: h.paired, playable: playable.has(h.uid) })),
+    hand: enc.piles.hand.map((h) => ({ ...combatCardView(es, h.uid, "hand"), paired: h.paired, playable: playable.has(h.uid), why: cannotPlay(es, h.uid) })),
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
     exhausted: enc.piles.exhausted.map(cview),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
-    scene: { name: kase.scene.name, intent: scene },
+    scene: { name: kase.scene.name, intent: scene, idle: idleAction(es, fc.scene, false) },
     steps,
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
@@ -409,6 +472,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return {
         view: "board",
         offDutyLeft: run.offDutyLeft,
+        mustFollow: mustFollow(game, state),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);
           const info = leadInfo(game, run, open);
@@ -425,6 +489,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             cold: info.cold,
             redPencil: info.redPencil,
             soured: open.soured,
+            sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),
+            pushedOutNext: info.pushedOutNext,
           };
         }),
       };
@@ -474,6 +540,7 @@ export function observe(game: Game, state: GameState): Observation {
       relics: run.relics.map((r) => relicView(game, r)),
       deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds)),
       flags: [...run.flags],
+      flagMeanings: Object.fromEntries(Object.values(game.content.flags).map((f) => [f.id, f.meaning])),
     },
     screen: screenView(game, state, legal, wilds),
     legal,

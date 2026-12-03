@@ -19,6 +19,8 @@ type Names = {
   lead(id: string): string;
   /** The intent an enemy shows on the later screen, or null. */
   intentNow(uid: number): string | null;
+  /** Rule 103: what a flag records, or null. */
+  flagMeaning(id: string): string | null;
 };
 
 /** "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122). */
@@ -78,6 +80,7 @@ function namesOf(before: Observation, after: Observation): Names {
     caseName: (id) => cases.get(id) ?? id,
     lead: (id) => leads.get(id) ?? id,
     intentNow: (uid) => intents.get(uid) ?? null,
+    flagMeaning: (id) => after.run.flagMeanings[id] ?? before.run.flagMeanings[id] ?? null,
   };
 }
 
@@ -93,6 +96,35 @@ function triggerName(n: Names, by: TriggerSource): string {
 }
 
 type Flat = { readonly e: GameEvent; readonly actor: string; readonly within: readonly BlockKind[] };
+
+/** Where a pool of symbols and wilds being placed came from: spent cards (with Hunch's wilds or not), the Floor, or a Fill as a card or trigger runs (rule 38). */
+type PoolFrom = "spent" | "spentHunch" | "floor" | "fill";
+
+/** Rule 28's loss, saying what was lost: a wild lost on a step that takes no symbols read as a spent symbol (tier 2 pilot 1, wording 8). */
+function lostLine(n: number, from: PoolFrom): string {
+  const what =
+    from === "spent"
+      ? `${n} spent ${n === 1 ? "symbol" : "symbols"}`
+      : from === "spentHunch"
+        ? `${n} of the spent symbols and Hunch's wilds`
+        : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
+  return `${what} lost: no step could take ${n === 1 ? "it" : "them"}.`;
+}
+
+/** Where a card that joins the deck mid-encounter lands. */
+function pileName(to: string): string | null {
+  switch (to) {
+    case "discard":
+      return "into your discard pile";
+    case "hand":
+      return "into your hand";
+    case "window":
+    case "unseen":
+      return "on top of your draw pile";
+    default:
+      return null;
+  }
+}
 
 /** Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it, outermost first. */
 function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[]): Flat[] {
@@ -114,14 +146,25 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   };
   // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
   let triggeredThisTurnStart = false;
+  let pool: PoolFrom = "spent";
+  // A card that just joined the deck: its line waits for the move that puts it in a pile.
+  const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [])) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     const by = actor === "" ? "" : `${actor}: `;
+    const inSpend = within.includes("spend");
     switch (e.e) {
-      case "cardMoved":
-        if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
+      case "cardMoved": {
+        const join = joined.get(e.card);
+        const pile = join === undefined || e.from !== "deck" ? null : pileName(e.to);
+        if (join !== undefined && pile !== null) {
+          // The Ragpicker's Rags said only "Bruise joins your deck", naming neither who nor which pile (tier 2 pilot 1, wording 14).
+          lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
+          joined.delete(e.card);
+        } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
         else if (e.to === "revealed") lines.push(`Scry reveals ${n.card(e.card)}.`);
         break;
+      }
       case "shuffled":
         lines.push(e.from === "deck" ? `Your deck is shuffled into a draw pile of ${e.order.length}.` : `The discard pile is shuffled into a new draw pile of ${e.order.length}.`);
         break;
@@ -166,19 +209,23 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.enemy(e.enemy)} ${e.how === "fled" ? "flees" : "is defeated"}.`);
         break;
       case "spent":
+        pool = "spent";
         lines.push(`Spent ${e.cards.map(n.card).join(" + ")}: ${e.symbols.length === 0 ? "no symbols" : e.symbols.join(", ")}.`);
         break;
       case "hunch":
+        pool = "spentHunch";
         lines.push(`Hunch: ${e.wilds} wild.`);
         break;
       case "floor":
+        pool = "floor";
         lines.push(`The Floor: ${e.wilds} wild.`);
         break;
       case "placed":
-        lines.push(`${e.n} on ${n.step(e.step)} (${e.after}).`);
+        // Outside the spend, only a Fill places wilds (rule 38); a player could not tell whether a card's Fill had happened.
+        lines.push(`${inSpend ? "" : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
         break;
       case "symbolsLost":
-        lines.push(`${e.n} spent ${e.n === 1 ? "symbol" : "symbols"} lost: no step could take ${e.n === 1 ? "it" : "them"}.`);
+        lines.push(lostLine(e.n, inSpend ? pool : "fill"));
         break;
       case "survived":
         lines.push(`${n.step(e.step)}: ${e.after} survived.`);
@@ -208,15 +255,22 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "gold":
         lines.push(`${e.delta >= 0 ? "+" : ""}${e.delta} gold, ${e.after} in all.`);
         break;
-      case "flag":
-        lines.push(`Flag set: ${e.flag}.`);
+      case "flag": {
+        // Players saw only the flag's id (tier 2 pilot 1, missing information 4).
+        const meaning = n.flagMeaning(e.flag);
+        lines.push(`Flag set: *${e.flag}*${meaning === null ? "." : `: ${meaning}`}`);
         break;
+      }
       case "relic":
-        lines.push(`Relic: ${n.relic(e.relic)}.`);
+        // Rule 100: a case's relic is drawn, not chosen; players read "a relic" on the lead as a choice (tier 2 pilot 1, wording 13).
+        lines.push(within.includes("encounterEnd") ? `Relic, drawn at random (rule 100): ${n.relic(e.relic)}.` : `Relic: ${n.relic(e.relic)}.`);
         break;
-      case "cardGained":
-        lines.push(`${n.card(e.card)} joins your deck${e.lifetime === "run" ? "" : ` (leaves at the end of the ${e.lifetime})`}.`);
+      case "cardGained": {
+        const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;
+        joined.set(e.card, { at: lines.length, by, leaves });
+        lines.push(`${by}${n.card(e.card)} joins your deck${leaves}.`);
         break;
+      }
       case "day":
         lines.push(`Act ${e.act}, day ${e.day}.`);
         break;

@@ -83,7 +83,8 @@ describe("rules 118 and 158: a souring lead (Big Sal's Back Office, A1-9)", () =
     expect(coldShown(s, A1_9)).toBe("sours");
     const { state } = rest(s);
     expect(state.run.day).toBe(11);
-    expect(state.run.leads).toEqual([{ lead: A1_9, lastDay: 12, soured: true }]);
+    // Open 2 days from day 11, but day 12 is the boss's, so its last day is 11 (rules 108, 112; tier 2 pilot 1, D1).
+    expect(state.run.leads).toEqual([{ lead: A1_9, lastDay: 11, soured: true }]);
     expect(legalActions(G, state).some((l) => l.action.t === "follow" && l.action.lead === A1_9)).toBe(true);
   });
 });

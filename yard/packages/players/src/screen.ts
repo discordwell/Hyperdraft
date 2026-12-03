@@ -35,7 +35,7 @@ export function extras(game: Game, state: GameState): string {
   const lines = ["Relics:"];
   if (obs.run.relics.length === 0) lines.push("  none");
   for (const r of obs.run.relics) lines.push(`  ${r.name}: ${r.text}`);
-  lines.push(`Flags set: ${obs.run.flags.length === 0 ? "none" : obs.run.flags.join(", ")}`);
+  lines.push(obs.run.flags.length === 0 ? "Flags set: none" : "Flags set:", ...obs.run.flags.map((f) => `  *${f}*: ${obs.run.flagMeanings[f] ?? ""}`.trimEnd()));
   lines.push(`Deck (${obs.run.deck.length}):`, ...obs.run.deck.map(cardLine));
   if (obs.screen.view === "encounter") {
     const s = obs.screen;

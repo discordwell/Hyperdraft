@@ -11,7 +11,7 @@ import type { ActionKey, GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { cardTextKey } from "@yard/protocol";
 import { rand } from "@yard/sim";
-import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, sessionScreen, summarize, where } from "../src/index.ts";
+import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, replayKeys, sessionScreen, summarize, where } from "../src/index.ts";
 import { freshDir, greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
 
 /** What `act` does for one call: load, apply, record. */
@@ -121,6 +121,28 @@ describe("session driver", () => {
     expect(() => replay(noir, readMeta(dir), tampered)).toThrow(/line 2/);
     const swapped = lines.map((l) => (l.line === 3 ? { ...l, key: "play:99" as ActionKey } : l));
     expect(() => replay(noir, readMeta(dir), swapped)).toThrow(/line 3/);
+  });
+
+  // Tier 2 pilot 1: the logs had to be read against a tree whose content had changed, which the hash-checked replay refuses.
+  it("a replay by keys alone applies every line it can, names the first line where the run stands elsewhere, and stops at a key that is not legal", () => {
+    const { dir, state } = start(3);
+    act(dir, [quietPlay(state).name]);
+    act(dir, ["end turn"]);
+    act(dir, ["end turn"]);
+    const lines = readLog(dir);
+    const clean = replayKeys(noir, readMeta(dir), lines);
+    expect([clean.replayed, clean.stop, clean.drift]).toEqual([3, null, null]);
+    expect(clean.state).toEqual(current(dir));
+    // Hashes are not read: a log from changed content still replays.
+    const hashless = lines.map((l) => ({ ...l, before: "0000000000000000", after: "0000000000000000" }));
+    expect(replayKeys(noir, { ...readMeta(dir), contentHash: "elsewhere" }, hashless).replayed).toBe(3);
+    // The position logged before line 2 is not where the rebuilt run stands.
+    const moved = lines.map((l) => (l.line === 2 ? { ...l, at: { ...l.at, hp: l.at.hp - 1 } } : l));
+    expect(replayKeys(noir, readMeta(dir), moved).drift?.line).toBe(2);
+    const swapped = lines.map((l) => (l.line === 3 ? { ...l, key: "play:99" as ActionKey } : l));
+    const stopped = replayKeys(noir, readMeta(dir), swapped);
+    expect(stopped.replayed).toBe(2);
+    expect(stopped.stop).toMatch(/^line 3: .* is not a legal action in the rebuilt state$/);
   });
 
   it("the brief screen leaves out card text already shown this encounter, and only that", () => {

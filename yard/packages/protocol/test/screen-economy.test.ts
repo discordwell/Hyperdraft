@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, Observation, UnitRef } from "@yard/core";
-import { newRun, observe, relicId, seed } from "@yard/core";
+import { cardUid, newRun, observe, relicId, seed } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, cardTextKey, narrate, parseCommand, renderObservation, shownCardTexts } from "../src/index.ts";
 import type { NamedAction } from "../src/index.ts";
@@ -115,8 +115,8 @@ describe("what the smoke playtest found hard to read", () => {
   });
 
   it("line 7: lost symbols say why", () => {
-    const events: EventBlock[] = [{ block: "endTurn", label: "", children: [{ e: "symbolsLost", n: 1 }] }];
-    expect(narrate(events, obs, obs)).toEqual(["1 spent symbol lost: no step could take it."]);
+    const events: EventBlock[] = [{ block: "endTurn", label: "", children: [{ block: "spend", label: "spend", children: [{ e: "spent", cards: [cardUid(2)], symbols: ["lens"] }, { e: "symbolsLost", n: 1 }] }] }];
+    expect(narrate(events, obs, obs)).toEqual(["Spent Snoop: lens.", "1 spent symbol lost: no step could take it."]);
   });
 
   it("line 11: a pending scry says where each window position puts the card", () => {

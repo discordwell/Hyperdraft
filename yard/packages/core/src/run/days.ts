@@ -97,6 +97,21 @@ function followActions(game: Game, run: RunState, lead: LeadId): Action[] {
 }
 
 /**
+ * The lead that must be followed today, with a route still playable, and the
+ * rule that says so: the midpoint on day 11 (rule 120), or Hard's first elite
+ * from day 10 (rule 132). Null on a free day.
+ */
+export function mustFollow(game: Game, state: GameState): { readonly lead: LeadId; readonly rule: 120 | 132 } | null {
+  const run = state.run;
+  const eco = game.content.economy;
+  for (const l of run.leads) {
+    const rule = isForcedElite(game, run, l.lead) && run.day >= eco.hard.firstEliteBy ? 132 : isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1 ? 120 : null;
+    if (rule !== null && followActions(game, run, l.lead).length > 0) return { lead: l.lead, rule };
+  }
+  return null;
+}
+
+/**
  * The board's legal actions: follow each open lead (each route of a split
  * lead); off duty while run.offDutyLeft > 0; walkBeat only when neither exists
  * (rule 111). Day 11 with the midpoint open allows only following it (rule
@@ -104,16 +119,8 @@ function followActions(game: Game, run: RunState, lead: LeadId): Action[] {
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;
-  const eco = game.content.economy;
-  const forced = run.leads.find(
-    (l) =>
-      (isForcedElite(game, run, l.lead) && run.day >= eco.hard.firstEliteBy) ||
-      (isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1),
-  );
-  if (forced !== undefined) {
-    const only = followActions(game, run, forced.lead);
-    if (only.length > 0) return only;
-  }
+  const forced = mustFollow(game, state);
+  if (forced !== null) return followActions(game, run, forced.lead);
   const out = run.leads.flatMap((l) => followActions(game, run, l.lead));
   if (run.offDutyLeft > 0) {
     out.push({ t: "offDuty", what: "rest" }, { t: "offDuty", what: "study" }, { t: "offDuty", what: "fence" });

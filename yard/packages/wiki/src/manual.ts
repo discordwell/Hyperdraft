@@ -19,6 +19,7 @@
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
 import type { CardFacts, EnemyFacts, Model } from "./model.ts";
+import type { CaseFacts } from "./cases.ts";
 import { RARITY_ORDER } from "./model.ts";
 import type { Rule } from "./rules.ts";
 
@@ -86,6 +87,14 @@ function cardRows(model: Model, rarity: Rarity): string[][] {
     });
 }
 
+/** An Act 1 case whose Scene does something, as a row: Scene, case, what it does (rule 48). */
+function sceneRow(c: CaseFacts): string[] | null {
+  const b = c.scene.behaviour;
+  if (b === null) return null;
+  const said = b.sentences.map(plainSentence).join(" ");
+  return /^On every turn it does nothing\.?$|^It does nothing\.?$/.test(said) ? null : [c.scene.name, c.def.name, said];
+}
+
 function enemyRow(e: EnemyFacts): string[] {
   const hard = e.hpHard.map((h) => h.hp).filter((hp, i, all) => all.indexOf(hp) === i);
   const hp = hard.length === 1 && hard[0] === e.hpRegular ? String(e.hpRegular) : `${e.hpRegular} (Hard ${hard.join(" or ")})`;
@@ -105,6 +114,11 @@ export function buildManual(model: Model): Manual {
   for (const n of starter) counts.set(n, (counts.get(n) ?? 0) + 1);
   const deckText = [...counts].map(([n, k]) => (k === 1 ? n : `${k} ${n}`)).join(", ");
   const hardJunk = model.game.content.cards[model.game.content.hardJunk]?.name ?? "Hangover";
+  const acts = model.game.content.acts.map((a) => a.act);
+  // Twelve of fifteen newcomers read rule 102's three acts and played on for acts the build does not have (tier 2 pilot 1, missing information 1).
+  const lastAct = Math.max(...acts);
+  const buildActs: [string, string][] =
+    acts.length === 3 ? [] : [["This build", `${acts.length === 1 ? `Act ${lastAct} only` : `Acts ${acts.join(" and ")} only`}: the run is won when you close the Act ${lastAct} boss's case and take its rewards. The rules are written for all three acts (rule 102).`]];
 
   const sections: ManualSection[] = [
     {
@@ -125,6 +139,7 @@ export function buildManual(model: Model): Manual {
             ["You start with", `${eco.maxHp} HP (also your maximum), ${eco.startGold} gold and ${starter.length} cards: ${deckText}. On Hard the deck also holds ${hardJunk}.`],
             ["Each turn", `${eco.energy} energy, ${tuning.draw} cards drawn, and up to ${tuning.spendLimit} cards spent at the end of the turn. Your hand holds at most ${eco.handCap} cards.`],
             ["Each act", `${eco.daysPerAct} days, at most ${eco.offDutyPerAct} of them off duty.`],
+            ...buildActs,
           ],
         },
       ],
@@ -192,6 +207,21 @@ export function buildManual(model: Model): Manual {
         text: "What each enemy does, exactly where it is fixed and in rough odds where it is random. An intent's number is printed before statuses; in a fight the screen shows the hit as it will land (rule 47). Hard HP is given where it differs (rule 137).",
       },
       { kind: "table", head: ["Enemy", "Role", "HP", "What it does"], rows: act1.map(enemyRow) },
+    ],
+  });
+
+  // Rule 48 puts each Scene's pattern on its wiki page, which a newcomer reading only the manual never sees (tier 2 pilot 1, missing information 12).
+  const scenes = model.cases
+    .filter((c) => c.def.act === 1)
+    .map(sceneRow)
+    .filter((r): r is string[] => r !== null)
+    .sort((a, b) => a[0]!.localeCompare(b[0]!) || a[1]!.localeCompare(b[1]!));
+  sections.push({
+    id: "scenes-act-1",
+    title: "Act 1 Scenes",
+    blocks: [
+      { kind: "p", text: "What each Act 1 Scene does (rule 48), with the case it is in. A Scene not listed does nothing." },
+      { kind: "table", head: ["Scene", "Case", "What it does"], rows: scenes },
     ],
   });
 

@@ -128,7 +128,7 @@ function cardView(n: number, name: string, symbols: CardView["symbols"], text: s
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
-  return { ...c, paired, playable };
+  return { ...c, paired, playable, why: playable ? null : "it would take your Drunk above 4 (rule 81)" };
 }
 
 const JAB = { ...cardView(1, "Jab", ["boot"], "Deal 6 damage.", 1), type: "attack" as const };
@@ -146,7 +146,7 @@ export const LEGAL: readonly LegalAction[] = [
 
 /** The observation of encounterState(), written out by hand. */
 export function encounterObservation(): Observation {
-  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, attack: { perHit: 2, hits: 1 } };
+  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, attack: { perHit: 2, hits: 1 }, byThen: [] };
   return {
     run: {
       act: 1,
@@ -158,6 +158,7 @@ export function encounterObservation(): Observation {
       relics: [],
       deck: [JAB, SNOOP, SHOT, DUCK],
       flags: [],
+      flagMeanings: {},
     },
     screen: {
       view: "encounter",
@@ -166,6 +167,7 @@ export function encounterObservation(): Observation {
       heatTurn: 5,
       energy: 3,
       drunk: 0,
+      drunkStays: null,
       spendLimit: 2,
       plays: null,
       block: 0,
@@ -186,8 +188,9 @@ export function encounterObservation(): Observation {
         block: 0,
         statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
         intent: n === 2 ? { ...bite, text: "Bite 1", attack: { perHit: 1, hits: 1 } } : bite,
+        idle: null,
       })),
-      scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null } },
+      scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null, byThen: [] }, idle: null },
       steps: [
         { key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", placed: 1, size: 1, survived: 0, filled: true, current: false, onFill: null },
         { key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", placed: 1, size: 2, survived: 0, filled: false, current: true, onFill: null },

@@ -173,20 +173,27 @@ export function finishEncounter(es: EncSim): void {
 
 /** Whether the card in hand can be played now: rules 9, 15, 71, 81 (via rules.drink.canPlay), 160, and no pending choice. */
 export function canPlayCard(es: EncSim, uid: CardUid): boolean {
+  return cannotPlay(es, uid) === null;
+}
+
+/**
+ * Why the card in hand cannot be played now, as the screen gives it beside
+ * the card ("it costs 2 energy and you have 1 (rule 15)"), or null when it can.
+ */
+export function cannotPlay(es: EncSim, uid: CardUid): string | null {
   const { enc } = es;
-  if (enc.outcome !== null || enc.pending !== null || enc.phase !== "player") return false;
+  if (enc.outcome !== null || enc.phase !== "player") return "it is not your turn";
+  if (enc.pending !== null) return enc.pending.choice.choice === "scryPlace" ? "place the scried card first" : "finish the choice on the screen first";
   // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
-  if (enc.turnState.played >= es.game.content.economy.playsPerTurn.limit) return false;
-  if (!enc.piles.hand.some((h) => h.uid === uid)) return false;
+  const limit = es.game.content.economy.playsPerTurn.limit;
+  if (enc.turnState.played >= limit) return `you have played ${limit} cards this turn (rule 160)`;
+  if (!enc.piles.hand.some((h) => h.uid === uid)) return "it is not in your hand";
   const face = faceOf(es.game, es.run, uid);
-  // Rule 9: Junk cannot be played.
-  if (face === null) return false;
-  // Rule 15.
-  if (face.cost > enc.player.energy) return false;
-  // Rule 71.
-  if (needsTarget(face) && enc.enemies.length === 0) return false;
-  // Rule 81.
-  return es.game.rules.drink.canPlay(es, face);
+  if (face === null) return "Junk cannot be played (rule 9)";
+  if (face.cost > enc.player.energy) return `it costs ${face.cost} energy and you have ${enc.player.energy} (rule 15)`;
+  if (needsTarget(face) && enc.enemies.length === 0) return "it targets an enemy and none is on the board (rule 71)";
+  if (!es.game.rules.drink.canPlay(es, face)) return `it would take your Drunk above ${es.game.content.economy.drunkCap} (rule 81)`;
+  return null;
 }
 
 /** Whether any value inside this data names the `chosen` selector. */

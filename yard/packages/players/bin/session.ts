@@ -5,6 +5,7 @@
 //   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
 //   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
 //   replay  --dir D [--to LINE]         rebuild the state from the seed and log, checking every hash
+//   replay  --dir D --keys              rebuild it by the logged keys alone, against changed content: where it parts from the log
 //   summary --dir D                     the result so far, as JSON, from a replay
 //   check   --dir D                     validate D/report.json against the schema and the log
 
@@ -12,6 +13,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { noir } from "@yard/content-noir";
 import type { Game, GameState } from "@yard/core";
+import type { LogLine, SessionMeta, Where } from "../src/index.ts";
 import {
   FILES,
   ReplayError,
@@ -29,6 +31,7 @@ import {
   record,
   recordRejection,
   replay,
+  replayKeys,
   sessionScreen,
   splitCommands,
   stateHash,
@@ -44,6 +47,7 @@ const USAGE = `usage:
   session act     --dir D [--brief] "<command>; <command>; ..."
   session show    --dir D [--brief] [--all]
   session replay  --dir D [--to LINE]
+  session replay  --dir D --keys
   session summary --dir D
   session check   --dir D`;
 
@@ -63,7 +67,7 @@ function parseArgs(argv: readonly string[]): Args {
       const v = tail[++i];
       if (v === undefined) throw new UsageError(`${a} needs a value`);
       values.set(a, v);
-    } else if (a === "--hard" || a === "--brief" || a === "--all") flags.add(a);
+    } else if (a === "--hard" || a === "--brief" || a === "--all" || a === "--keys") flags.add(a);
     else if (a.startsWith("--")) throw new UsageError(`unknown option ${a}`);
     else rest.push(a);
   }
@@ -144,10 +148,22 @@ function cmdShow(a: Args): void {
   if (a.flags.has("--all")) out(extras(game, loaded.state));
 }
 
+const whereText = (w: Where): string => `act ${w.act} day ${w.day}, HP ${w.hp}, ${w.screen}${w.turn === null ? "" : ` turn ${w.turn}`}${w.case === null ? "" : ` of ${w.case}`}`;
+
+function cmdReplayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): void {
+  const r = replayKeys(game, meta, lines);
+  out(`Replayed lines 1 to ${r.replayed} of ${lines.length} from seed ${meta.seed} by their keys alone, with no hash checked.`);
+  out(r.drift === null ? "The rebuilt run stood where the log did before every line." : `Before line ${r.drift.line} the run stands elsewhere: logged ${whereText(r.drift.logged)}; now ${whereText(r.drift.now)}.`);
+  if (r.stop !== null) out(`Stopped at ${r.stop}.`);
+  out("");
+  out(sessionScreen(game, r.state, r.replayed, false, { encounter: null, texts: [] }).text);
+}
+
 function cmdReplay(a: Args): void {
   const meta = readMeta(a.dir);
   const game = gameOf(meta.game);
   const lines = readLog(a.dir);
+  if (a.flags.has("--keys")) return cmdReplayKeys(game, meta, lines);
   const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
   const state = replay(game, meta, lines, { to });
   out(`Replayed lines 1 to ${to} of ${lines.length} from seed ${meta.seed}: every hash matches.`);

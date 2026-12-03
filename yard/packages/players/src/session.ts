@@ -121,7 +121,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
     if (i > 0 && /^\d+$/.test(command)) return reject(`"${command}" is a number, and a number names a line of the screen you last saw; command ${i} changed that screen. Use the action's name in a batch.`);
     const before = observe(game, current);
     const named = actionNames(before);
-    const parsed = parseCommand(command, named);
+    const parsed = parseCommand(command, named, before);
     if (!parsed.ok) return reject(parsed.error);
     const result = step(game, current, parsed.legal.action);
     if (!result.ok) return reject(`rejected by the game: ${result.rejected.reason}`);
@@ -176,4 +176,42 @@ export function replay(game: Game, meta: SessionMeta, lines: readonly LogLine[],
     state = result.state;
   }
   return state;
+}
+
+/** The first line before which the rebuilt run stood somewhere other than the log recorded. */
+export type Drift = { readonly line: number; readonly logged: Where; readonly now: Where };
+
+export type KeyReplay = {
+  /** Lines 1 to this one were applied, each by a key legal in the rebuilt state. */
+  readonly replayed: number;
+  /** Why the replay stopped before the log's end, or null when every line applied. */
+  readonly stop: string | null;
+  /** The first line at whose start the rebuilt position (act, day, HP, screen, turn, case) differs from the logged one, or null. */
+  readonly drift: Drift | null;
+  readonly state: GameState;
+};
+
+const sameWhere = (a: Where, b: Where): boolean =>
+  a.act === b.act && a.day === b.day && a.hp === b.hp && a.screen === b.screen && a.turn === b.turn && a.case === b.case;
+
+/**
+ * Rebuilds a run from the seed by the logged action keys alone, checking no
+ * hash, so an old log can be read against changed content or rules. It
+ * stops at the first key that is not legal in the rebuilt state, and names
+ * the first line where the rebuilt run already stood somewhere else.
+ */
+export function replayKeys(game: Game, meta: SessionMeta, lines: readonly LogLine[]): KeyReplay {
+  let state = newRun(game, { seed: seed(meta.seed), difficulty: meta.difficulty, coldOpen: meta.coldOpen });
+  let drift: Drift | null = null;
+  for (const l of lines) {
+    const now = where(state);
+    if (drift === null && !sameWhere(now, l.at)) drift = { line: l.line, logged: l.at, now };
+    const legal = legalActions(game, state).find((a) => a.key === l.key);
+    const stop = (why: string): KeyReplay => ({ replayed: l.line - 1, stop: `line ${l.line}: "${l.action}" (${l.key}) ${why}`, drift, state });
+    if (legal === undefined) return stop("is not a legal action in the rebuilt state");
+    const result = step(game, state, legal.action);
+    if (!result.ok) return stop(`was rejected: ${result.rejected.reason}`);
+    state = result.state;
+  }
+  return { replayed: lines.length, stop: null, drift, state };
 }

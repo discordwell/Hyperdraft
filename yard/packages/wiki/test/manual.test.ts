@@ -41,6 +41,19 @@ describe("the manual", () => {
     for (const e of model.enemies.filter((x) => x.def.acts.includes(1))) expect(md, e.def.name).toContain(`| ${e.def.name} |`);
   });
 
+  // Tier 2 pilot 1, missing information 1: twelve newcomers read rule 102's three acts and played on for acts this build does not have.
+  it("says when the build has fewer than three acts, and which boss's case wins the run", () => {
+    expect(model.game.content.acts.map((a) => a.act)).toEqual([1]);
+    expect(md).toContain("- **This build:** Act 1 only: the run is won when you close the Act 1 boss's case and take its rewards. The rules are written for all three acts (rule 102).");
+  });
+
+  // Tier 2 pilot 1, missing information 12: rule 48 puts each Scene's pattern on its wiki page, which a newcomer never sees.
+  it("lists what every Act 1 Scene with a pattern does, beside its case", () => {
+    const acting = model.cases.filter((c) => c.def.act === 1 && c.scene.behaviour !== null);
+    expect(acting.length).toBeGreaterThan(10);
+    for (const c of acting) expect(md, c.def.name).toContain(`| ${c.scene.name} | ${c.def.name} | `);
+  });
+
   it("counts words, not Markdown marks", () => {
     expect(wordCount("| A | B |\n|---|---|\n- **12.** Two words")).toBe(5);
   });

@@ -1,0 +1,237 @@
+// Tier 2, pilot 1 (yard/notes/tier2-pilot-1.md): fifteen newcomers played Act
+// 1 and named what the screen left out or said badly. Each test here is one
+// of those items, checked on the real rules: the screen now gives the fact,
+// and the fact is true.
+
+import { describe, expect, it } from "vitest";
+import type { BoardView, EventBlock, Game, GameState, LeadId, StudyView } from "@yard/core";
+import { cardUid, legalActions, newRun, observe, seed, step } from "@yard/core";
+import { actionNames, narrate, parseCommand, renderObservation, shownCardTexts, statusNoteKey } from "../src/index.ts";
+import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen, skill, start } from "./truth/helpers.ts";
+
+const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
+
+describe("wording 3: an action that does nothing is named, and still shows no intent (rule 155)", () => {
+  // Big Sal's Back Office: the Scene brings a second Goon at the end of turn 1, so Big Sal's Call the Boys on turn 2 brings no one.
+  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }));
+
+  it("Big Sal's Call the Boys with the Goons at their cap", () => {
+    const v = screen(noir, turn2);
+    expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
+    const sal = v.enemies.find((e) => e.name === "Big Sal")!;
+    expect(sal.intent).toBeNull();
+    expect(sal.idle).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
+    expect(lines(turn2).find((l) => l.startsWith("  Big Sal"))).toMatch(/; no intent: “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now \(rule 155\)$/);
+    // It does nothing indeed: no Goon arrives in the enemy turn.
+    const after = act(noir, turn2, { t: "endTurn", spend: [], optionalFirst: false });
+    expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
+  });
+
+  it("a Scene's Quiet is not named: it never does anything", () => {
+    expect(screen(noir, turn2).scene.idle).toBeNull();
+    expect(lines(turn2)).toContain("Scene: The Back Office; does nothing");
+  });
+});
+
+describe("missing information 7 and wording 17: what moves a number", () => {
+  const game = gameWith({ cases: [caseOf("t2_heat", { enemies: [BITER], steps: [{ key: "big", goals: [{ goal: "symbols", accepts: ["boot"], count: 40 }] as never }], heatTurn: 1 })] });
+  const s = edit(start(game, { case: "t2_heat", deck: ["duck", "duck", "duck", "duck", "duck", "duck"] }), (c) => {
+    enc(c).player.statuses.exposed = 1;
+  });
+
+  it("an intent says which statuses its hit counts that differ from the screen's (rule 47): Heat's Grit, your Exposed gone", () => {
+    const biter = screen(game, s).enemies[0]!;
+    expect(biter.intent?.byThen).toEqual(["its Grit 1", "your Exposed 0"]);
+    expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 4 (counts its Grit 1 and your Exposed 0 by then, rule 47)");
+    // The hit lands as shown: 3 + 1 Grit, and no Exposed after your turn ends.
+    const hits = flat(act(game, s, { t: "endTurn", spend: [], optionalFirst: false }).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
+    expect(hits).toEqual([4]);
+  });
+
+  it("each status on the board gets one note saying what it does, once per encounter in the brief form", () => {
+    expect(lines(s, game)).toContain("Note: Exposed makes its owner take 50% more attack damage, and loses 1 stack at the end of its owner's side's turn (rules 74, 76).");
+    expect(lines(s, game).filter((l) => l.startsWith("Note: Grit"))).toEqual([]);
+    const known = new Set(shownCardTexts(observe(game, s)));
+    expect(known.has(statusNoteKey("exposed"))).toBe(true);
+    expect(renderObservation(observe(game, s), { known })).not.toContain("Note: Exposed");
+  });
+});
+
+
+describe("wording 5: a card that cannot be played, and a refused command, say why", () => {
+  const s = start(noir, { case: "ninth_street_shakedown", deck: ["jab", "rough_up", "snoop", "duck", "jab", "duck"] });
+
+  it("too little energy (rule 15)", () => {
+    const broke = edit(s, (c) => {
+      enc(c).player.energy = 1;
+    });
+    const rough = screen(noir, broke).hand.find((h) => h.name === "Rough Up")!;
+    expect(rough.playable).toBe(false);
+    expect(rough.why).toBe("it costs 2 energy and you have 1 (rule 15)");
+    expect(lines(broke).find((l) => l.includes("Rough Up #2"))).toMatch(/\[cannot play: it costs 2 energy and you have 1 \(rule 15\)\]$/);
+    const obs = observe(noir, broke);
+    expect(parseCommand("play Rough Up #2 -> Mugger 1", actionNames(obs), obs)).toEqual({
+      ok: false,
+      error: `"play Rough Up #2 -> Mugger 1" cannot be done now: Rough Up #2 cannot be played now: it costs 2 energy and you have 1 (rule 15)`,
+    });
+  });
+
+  it("no enemy to target (rule 71), and a scry waiting", () => {
+    const empty = edit(s, (c) => {
+      enc(c).enemies = [];
+    });
+    expect(screen(noir, empty).hand.find((h) => h.name === "Jab")!.why).toBe("it targets an enemy and none is on the board (rule 71)");
+    const scrying = act(noir, s, { t: "play", card: cardUid(3), target: null }).state;
+    expect(enc(scrying).pending?.choice.choice).toBe("scryPlace");
+    expect(screen(noir, scrying).hand.every((h) => h.why === "place the scried card first")).toBe(true);
+  });
+
+  it("every card the screen marks can be played is played, and every card it refuses is refused", () => {
+    for (const st of [s, edit(s, (c) => void (enc(c).player.energy = 0))]) {
+      const legal = legalActions(noir, st);
+      for (const h of screen(noir, st).hand) expect(h.why === null, h.name).toBe(legal.some((l) => l.action.t === "play" && l.action.card === h.uid));
+    }
+  });
+
+  it("a target that is not on the board, a spend over the limit, and `show` typed as an action", () => {
+    const obs = observe(noir, s);
+    const named = actionNames(obs);
+    expect(parseCommand("play Jab #1 -> Goon 7", named, obs)).toMatchObject({ ok: false, error: expect.stringContaining("Goon 7 is not on the board") });
+    expect(parseCommand("spend Jab #1 + Duck #4 + Jab #5", named, obs)).toMatchObject({ ok: false, error: expect.stringContaining("your spend limit is 2 this turn") });
+    expect(parseCommand("show", named, obs)).toMatchObject({ ok: false, error: expect.stringContaining(`"show" is not an action here`) });
+    // Without the screen, the old answer stands.
+    expect(parseCommand("show", named)).toMatchObject({ ok: false, error: expect.stringContaining("unknown command") });
+  });
+});
+
+describe("wording 8: wilds lost are not called spent symbols, and a Fill says it happened", () => {
+  const filler = skill("t2_filler", [], [{ op: "fill", n: 1 }]);
+  const game = gameWith({ cards: [filler], cases: [caseOf("t2_defeat", { enemies: [POST], steps: [{ key: "beat_it", goals: [{ goal: "defeat", enemy: "all" }] as never }] })] });
+  const s = start(game, { case: "t2_defeat", deck: ["t2_filler", "jab", "snoop", "duck", "jab"] });
+
+  it("a Fill on a step that takes no symbols", () => {
+    const r = act(game, s, { t: "play", card: cardUid(1), target: null });
+    expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("1 Fill wild lost: no step could take it.");
+  });
+
+  it("the Floor's wild after two spent cards", () => {
+    const r = act(game, s, { t: "endTurn", spend: [cardUid(2), cardUid(3)], optionalFirst: false });
+    const said = narrate(r.events, observe(game, s), observe(game, r.state));
+    expect(said).toContain("2 spent symbols lost: no step could take them.");
+    expect(said).toContain("The Floor: 1 wild.");
+    expect(said).toContain("1 Floor wild lost: no step could take it.");
+  });
+});
+
+describe("wording 14: a Junk card an enemy adds names the enemy and the pile", () => {
+  it("the Ragpicker's Rags puts a Bruise in your discard pile", () => {
+    const game = gameWith({ cases: [caseOf("t2_rags", { enemies: ["ragpicker" as never], steps: [{ key: "big", goals: [{ goal: "symbols", accepts: ["boot"], count: 40 }] as never }] })] });
+    const s = edit(start(game, { case: "t2_rags", deck: ["duck", "duck", "duck", "duck", "duck", "duck"] }), (c) => {
+      enc(c).enemies[0]!.intent = { action: "rags" as never, hesitate: false };
+    });
+    const r = act(game, s, { t: "endTurn", spend: [], optionalFirst: false });
+    expect(narrate(r.events, observe(game, s), observe(game, r.state))).toContain("Ragpicker: Bruise goes into your discard pile (it leaves at the end of the encounter).");
+    // It went to the discard pile, as the intent said ("Rags: adds a Bruise to your discard pile").
+    const moves = flat(r.events).filter((e) => e.e === "cardMoved" && e.from === "deck");
+    expect(moves.map((e) => (e.e === "cardMoved" ? e.to : null))).toEqual(["discard"]);
+  });
+});
+
+describe("missing information 4: a flag says what it records (rule 103)", () => {
+  it("as it is set", () => {
+    const obs = observe(noir, newRun(noir, { seed: seed(1), difficulty: "regular" }));
+    const events: EventBlock[] = [{ block: "reward", label: "", children: [{ e: "flag", flag: "cufflink" as never }] }];
+    expect(narrate(events, obs, obs)).toEqual(["Flag set: *cufflink*: Augie pocketed the cufflink in the Ashworth study."]);
+  });
+});
+
+describe("the lead board (rules 116, 120, 122)", () => {
+  const board = (day: number, leads: { lead: string; lastDay: number }[]): GameState => {
+    const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+    s.screen = { screen: "board" };
+    s.run.day = day;
+    s.run.leads = leads.map((l) => ({ lead: l.lead as LeadId, lastDay: l.lastDay, soured: false }));
+    s.run.offered = leads.map((l) => l.lead as LeadId);
+    return s;
+  };
+  const view = (s: GameState) => observe(noir, s).screen as BoardView;
+  const SORKIN = "a1_8_sorkin_writes_everything_down";
+  const BAND = "a1_8b_a_wedding_band";
+
+  it("missing information 6: two leads to one case say so", () => {
+    const s = board(5, [{ lead: SORKIN, lastDay: 8 }, { lead: BAND, lastDay: 7 }, { lead: "a1_3_chalk_on_the_water_tower", lastDay: 8 }]);
+    const v = view(s);
+    expect(v.leads.find((l) => l.lead === SORKIN)!.sameCase).toEqual(["A Wedding Band"]);
+    expect(v.leads.find((l) => l.lead === BAND)!.sameCase).toEqual(["Sorkin Writes Everything Down"]);
+    expect(v.leads.find((l) => l.lead === "a1_3_chalk_on_the_water_tower")!.sameCase).toEqual([]);
+    expect(lines(s)).toContain("    Leads to the same case as A Wedding Band, and a case is played only once (rule 122).");
+  });
+
+  it("wording 9: the lead tomorrow's new lead pushes off a full board is marked, and is the one pushed", () => {
+    const s = board(6, [
+      { lead: "a1_1_wine_cellar", lastDay: 8 },
+      { lead: "a1_3_chalk_on_the_water_tower", lastDay: 9 },
+      { lead: "a1_6_ninth_street", lastDay: 9 },
+      { lead: SORKIN, lastDay: 10 },
+    ]);
+    expect(view(s).leads.filter((l) => l.pushedOutNext).map((l) => l.lead)).toEqual(["a1_1_wine_cellar"]);
+    expect(lines(s).find((l) => l.includes("Open until day 8"))).toContain("Tomorrow's new lead pushes it off the board if the board is still full then (rule 116).");
+    const r = step(noir, s, { t: "offDuty", what: "rest" });
+    if (!r.ok) throw new Error("rest refused");
+    const gone = flat(r.events).flatMap((e) => (e.e === "leadGone" ? [{ lead: e.lead, why: e.why }] : []));
+    expect(gone).toEqual([{ lead: "a1_1_wine_cellar", why: "pushedOut" }]);
+    // With room on the board, nothing is marked.
+    expect(view(board(6, [{ lead: "a1_1_wine_cellar", lastDay: 8 }])).leads.some((l) => l.pushedOutNext)).toBe(false);
+  });
+
+  it("missing information 11: day 11 says why only the midpoint can be followed (rule 120)", () => {
+    const mid = "a1_midpoint_the_jungle_under_the_viaduct";
+    const s = board(11, [{ lead: mid, lastDay: 11 }, { lead: SORKIN, lastDay: 11 }]);
+    expect(view(s).mustFollow).toEqual({ lead: mid, rule: 120 });
+    expect(lines(s)).toContain("  Today you can only follow The Jungle Under the Viaduct: the act's midpoint lead must be followed on day 11 if it is still open (rule 120).");
+    expect(legalActions(noir, s).map((l) => l.key)).toEqual([`follow:${mid}`]);
+    expect(view(board(10, [{ lead: mid, lastDay: 11 }, { lead: SORKIN, lastDay: 11 }])).mustFollow).toBeNull();
+  });
+});
+
+describe("missing information 10: Study says it ends after the last upgrade", () => {
+  it("and it does", () => {
+    let s = newRun(noir, { seed: seed(3), difficulty: "regular" });
+    s = { ...s, screen: { screen: "board" }, run: { ...s.run, day: 2 } };
+    const r = step(noir, s, { t: "offDuty", what: "study" });
+    if (!r.ok) throw new Error("study refused");
+    expect(lines(r.state)).toContain(`Study: 2 upgrades left. Study ends by itself after the last one, or now with "finish studying". Upgraded, they read:`);
+    let st = r.state;
+    for (let i = 0; i < 2; i++) {
+      const up = (observe(noir, st).screen as StudyView).upgrades[0]!;
+      const next = step(noir, st, { t: "upgrade", card: up.uid });
+      if (!next.ok) throw new Error("upgrade refused");
+      st = next.state;
+    }
+    expect(st.screen.screen).not.toBe("study");
+  });
+});
+
+describe("missing information 18 and H1: Drunk that does not drop, and the spend limit it holds at 0", () => {
+  const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck", "jab", "duck", "jab", "duck"], relics: ["hair_of_the_dog"] }), (c) => {
+    enc(c).player.drunk = 4;
+  });
+
+  it("the screen says the Drunk stays and the spend limit stays 0 in later turns, and both hold", () => {
+    const v = screen(noir, s);
+    expect(v.spendLimit).toBe(0);
+    expect(v.drunkStays).toEqual({ spendLimit: 0 });
+    expect(lines(s)).toContain("You: Energy 3, Block 0, Drunk 4 (does not drop), Spend limit 0");
+    expect(lines(s)).toContain("Your Drunk does not drop, so your spend limit stays 0 in your later turns this encounter unless an effect raises it (rules 82, 84).");
+    const next = end(noir, s);
+    expect([screen(noir, next).drunk, screen(noir, next).spendLimit]).toEqual([4, 0]);
+  });
+
+  it("without Hair of the Dog nothing is said", () => {
+    const plain = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => {
+      enc(c).player.drunk = 4;
+    });
+    expect(screen(noir, plain).drunkStays).toBeNull();
+    expect(lines(plain).some((l) => l.startsWith("Your Drunk does not drop"))).toBe(false);
+  });
+});

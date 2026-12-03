@@ -104,8 +104,49 @@ export function nameActions(game: Game, state: GameState, legal: readonly LegalA
 
 export type ParseResult = { readonly ok: true; readonly legal: LegalAction } | { readonly ok: false; readonly error: string };
 
-/** Accepts the action's number in the list (from 1, as the screen shows it), its exact name, or its ActionKey. */
-export function parseCommand(input: string, named: readonly NamedAction[]): ParseResult {
+/**
+ * Why a play or a spend the player typed is not on the list, from the screen
+ * it was typed on, or null when the command names no card in a way this can
+ * read. Players got only "unknown command" for a card they could not afford,
+ * a target that had fled, a spend over the limit and `show` typed as an
+ * action (tier 2 pilot 1, wording 5).
+ */
+function whyNot(s: string, obs: Observation): string | null {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (/^show\b/i.test(t)) return `"show" is not an action here: it is its own driver command, as in "session show"`;
+  const v = obs.screen;
+  if (v.view !== "encounter") return null;
+  const same = (a: string, b: string) => a.trim().toLowerCase() === b.toLowerCase();
+  const handName = (c: { name: string; upgraded: boolean; uid: number }) => `${c.name}${c.upgraded ? "+" : ""} #${c.uid}`;
+  const inHand = (name: string) => v.hand.find((h) => same(name, handName(h)));
+  const play = /^play (.+?)(?: -> (.+))?$/i.exec(t);
+  if (play !== null) {
+    const card = inHand(play[1]!);
+    if (card === undefined) return `${play[1]} is not a card in your hand`;
+    if (card.why !== null) return `${handName(card)} cannot be played now: ${card.why}`;
+    const target = play[2];
+    if (target !== undefined && !v.enemies.some((e) => same(target, `${e.cast ?? e.name} ${e.uid}`))) return `${target} is not on the board`;
+    return null;
+  }
+  const spend = /^spend (.+?)(, optional step first)?$/i.exec(t);
+  if (spend !== null) {
+    if (v.pending !== null) return "finish the choice on the screen first";
+    const cards = spend[1]!.split(" + ");
+    const missing = cards.find((c) => inHand(c) === undefined);
+    if (missing !== undefined) return `${missing} is not a card in your hand`;
+    if (cards.length > v.spendLimit) return `your spend limit is ${v.spendLimit} this turn (rules 22, 23)`;
+    if (spend[2] !== undefined && v.optional === null) return "there is no optional step";
+    return null;
+  }
+  return null;
+}
+
+/**
+ * Accepts the action's number in the list (from 1, as the screen shows it),
+ * its exact name, or its ActionKey. With the screen it was typed on, a play
+ * or spend that is not legal says why.
+ */
+export function parseCommand(input: string, named: readonly NamedAction[], obs?: Observation): ParseResult {
   const s = input.trim();
   if (s === "") return { ok: false, error: "empty command" };
   if (/^\d+$/.test(s)) {
@@ -126,5 +167,7 @@ export function parseCommand(input: string, named: readonly NamedAction[]): Pars
   const want = canon(s);
   const loose = named.filter((n) => canon(n.name) === want);
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
+  const why = obs === undefined ? null : whyNot(s, obs);
+  if (why !== null) return { ok: false, error: `"${s}" cannot be done now: ${why}` };
   return { ok: false, error: `unknown command "${s}": type an action's number, its name, or its key` };
 }

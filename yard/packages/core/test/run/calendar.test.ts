@@ -97,10 +97,11 @@ describe("a scripted act (rules 106-109, 114-118, 120, 121)", () => {
       // p2 soured for 2 days; then e2 arrived on a full board and pushed out p3 (last day 7, older than soured p2), which vanished.
       6: { arrivals: 1, board: ["mid:11", "e1:8", "p2!:7", "e2:9"] },
       7: { arrivals: 1, board: ["mid:11", "e1:8", "e2:9", "p5:10"] },
-      8: { arrivals: 1, board: ["mid:11", "e2:9", "p5:10", "p6:13"] },
-      9: { arrivals: 1, board: ["mid:11", "p5:10", "p6:13", "p7:10"] },
-      10: { arrivals: 1, board: ["mid:11", "p6:13", "p7:10", "p8:13"] },
-      11: { arrivals: 0, board: ["mid:11", "p6:13", "p8:13"] },
+      // p6 and p8's lifespans run past day 11, the last day a lead can be followed, so their last day is 11 (rules 108, 112).
+      8: { arrivals: 1, board: ["mid:11", "e2:9", "p5:10", "p6:11"] },
+      9: { arrivals: 1, board: ["mid:11", "p5:10", "p6:11", "p7:10"] },
+      10: { arrivals: 1, board: ["mid:11", "p6:11", "p7:10", "p8:11"] },
+      11: { arrivals: 0, board: ["mid:11", "p6:11", "p8:11"] },
     });
     // p3 was pushed out at the cap, so it vanished without setting its consequence flag (rule 116).
     expect(s.state.run.flags).toEqual([]);
@@ -411,6 +412,8 @@ describe("the board (rules 108-111, 119, 147)", () => {
       cold: "sours",
       redPencil: true,
       flagsShown: ["cufflink"],
+      sameCase: [],
+      pushedOutNext: false,
     });
     expect(leadInfo(game, s.state.run, open("sal", 7, true))).toMatchObject({ reward: "30 gold and a relic", cold: "vanishes" });
     expect(leadInfo(game, s.state.run, open("mid", 11))).toMatchObject({ reward: "15 gold and a card", cold: "never goes cold", redPencil: false });
