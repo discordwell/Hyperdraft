@@ -6,7 +6,7 @@
 
 import type { Example } from "@yard/core";
 import { actionId, cardId } from "@yard/core";
-import { BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
+import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
 
 const CROSS_REFERENCE = cardId("cross_reference");
 const MARK = cardId("mark");
@@ -265,4 +265,42 @@ const bothAndPocket: Example = {
   ],
 };
 
-export const wikiExamples: readonly Example[] = [gritAndShaken, exposedRounding, hunchAndFloor, bleedingAndExhaust, drinking, scryWindow, bothAndPocket];
+/** The Ashworth study: an optional step filled first, the Butler's meter, and a Rewrite that keeps the progress on its step. */
+const studyRewrite: Example = {
+  id: "optional-rival-rewrite",
+  title: "An optional step, a rival's meter, and a Rewrite",
+  teaches: [23, 28, 30, 32, 41, 42, 43, 44, 60],
+  setup: {
+    ...regular,
+    case: ASHWORTH_STUDY,
+    deck: [card("SweetTalk", SWEET_TALK), card("Duck", DUCK), card("Jab", JAB), card("CaseFile", CASE_FILE), card("Snoop", SNOOP)],
+    shuffles: [
+      ["SweetTalk", "Duck", "Jab", "CaseFile", "Snoop"],
+      ["SweetTalk", "Duck", "Jab", "CaseFile", "Snoop"],
+      ["SweetTalk", "Duck", "Jab", "CaseFile", "Snoop"],
+    ],
+    picks: [
+      { actor: "Goon", turn: 1, action: actionId("punch") },
+      { actor: "Goon", turn: 2, action: actionId("punch") },
+      { actor: "Goon", turn: 3, action: actionId("punch") },
+    ],
+    enemies: { Butler: 1, Goon: 2 },
+  },
+  script: [
+    { expect: [{ check: "case", steps: [[0, 1], [0, 3], [0, 2]] }, { check: "optional", is: [0, 1] }, { check: "meter", is: 0 }, { check: "spendLimit", is: 2 }] },
+    play("Jab", "Goon"),
+    { expect: [{ check: "enemyHp", enemy: "Goon", is: 8 }] },
+    // The optional step goes first: it takes the key it needs, and the lips go on to the case.
+    { act: { do: "endTurn", spend: ["SweetTalk", "Duck"], optionalFirst: true } },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [0, 3], [0, 2]] }, { check: "meter", is: 1 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "scene", is: "The lights go out: Rewrite step 2 to 3 of lens" }] },
+    endTurn("Snoop"),
+    // The lights go out: step 2 now takes lens only, and keeps the 1 already on it.
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [1, 3], [0, 2]] }, { check: "meter", is: 2 }] },
+    // Case File shows lens and book; the rewritten step takes the lens, and the book is lost.
+    endTurn("CaseFile"),
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 2]] }, { check: "meter", is: 3 }] },
+  ],
+};
+
+export const wikiExamples: readonly Example[] = [gritAndShaken, exposedRounding, hunchAndFloor, bleedingAndExhaust, drinking, scryWindow, bothAndPocket, studyRewrite];

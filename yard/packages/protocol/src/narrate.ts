@@ -8,17 +8,22 @@ import { statusName } from "@yard/core";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
-type Names = { card(uid: CardUid): string; unit(u: UnitRef): string; enemy(uid: number): string; step(key: string): string };
+type Names = { card(uid: CardUid): string; unit(u: UnitRef): string; enemy(uid: number): string; step(key: string): string; goals(key: string): string | null };
 
 function namesOf(before: Observation, after: Observation): Names {
   const cards = new Map<number, string>();
   const enemies = new Map<number, string>();
   const steps = new Map<string, string>();
+  // A step's goals as the later screen shows them, so a Rewrite says what the step asks for now.
+  const goals = new Map<string, string>();
   for (const obs of [before, after]) {
     for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""}`);
     if (obs.screen.view === "encounter") {
       for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
-      for (const s of obs.screen.steps) steps.set(s.key, s.name);
+      for (const s of obs.screen.steps) {
+        steps.set(s.key, s.name);
+        goals.set(s.key, s.text);
+      }
       if (obs.screen.optional !== null) steps.set(obs.screen.optional.key, obs.screen.optional.name);
     }
   }
@@ -28,6 +33,7 @@ function namesOf(before: Observation, after: Observation): Names {
     enemy,
     unit: (u) => (u.unit === "player" ? "you" : enemy(u.uid)),
     step: (key) => steps.get(key) ?? key,
+    goals: (key) => goals.get(key) ?? null,
   };
 }
 
@@ -116,7 +122,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${n.step(e.step)} is filled.`);
         break;
       case "rewritten":
-        lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name}.`);
+        lines.push(`${n.step(e.step)} is Rewritten to ${e.to.name === n.step(e.step) ? (n.goals(e.step) ?? e.to.name) : e.to.name}.`);
         break;
       case "meter":
         lines.push(`The rival's meter: ${e.after}.`);

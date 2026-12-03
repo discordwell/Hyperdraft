@@ -106,8 +106,10 @@ export function describePattern(game: Game, pattern: PatternDef): Behaviour {
   if (then.kind === "cycle") {
     const order = then.order.map(part);
     claims.push({ kind: "cycle", order: then.order, after: k });
+    // An action that sends the enemy away happens once: "then Leave: flees", not "every turn".
+    const leaves = actionOf(pattern, then.order[0]).effect.some((op) => op.op === "flee" && op.target.sel === "self");
     if (order.length === 1) {
-      sentences.push(k > 0 ? [...lead.slice(0, -1), ", then ", order[0]!, " every turn."] : ["Every turn: ", order[0]!, "."]);
+      sentences.push(k > 0 ? [...lead.slice(0, -1), ", then ", order[0]!, leaves ? "." : " every turn."] : ["Every turn: ", order[0]!, "."]);
     } else if (order.length === 2) {
       sentences.push(
         k > 0

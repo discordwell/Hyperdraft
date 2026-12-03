@@ -290,7 +290,8 @@ function termPage(model: Model, t: Term): string {
   const relics = model.relics.filter((r) => r.terms.includes(t));
   const enemies = model.enemies.filter((e) => e.terms.includes(t) && !e.spoiler);
   const used = (label: string, items: string[]) => (items.length === 0 ? "" : `<h3>${label}</h3><p class="chips">${items.join(" ")}</p>`);
-  const rules = [...t.definedBy, ...t.usedBy];
+  // Examples of the rule that defines the term: an example of a rule that only mentions it (Pocket in rule 21's order) need not show it.
+  const rules = t.definedBy;
   const body = `<h2>Definition</h2>
 ${ruleList(model, from, t.definedBy, t.slug)}
 ${t.usedBy.length === 0 ? "" : `<h2>Rules that use it</h2>${ruleList(model, from, t.usedBy, t.slug)}`}
