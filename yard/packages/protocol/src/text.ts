@@ -40,8 +40,8 @@ function cardList(label: string, cards: readonly CardView[]): string[] {
 /** "intends Bite 2"; an actor with no shown intent (a Scene without a pattern, an arrival before rule 53) does nothing. */
 function intent(i: IntentView | null): string {
   if (i === null) return "does nothing";
-  const text = i.attack === null || i.attack.hits === 1 ? i.text : `${i.text} (${i.attack.perHit} x ${i.attack.hits})`;
-  return `intends ${text}`;
+  // The intent's text already carries its numbers ("Two Swings 7x2").
+  return `intends ${i.text}`;
 }
 
 function step(s: StepView, n: string): string {
@@ -77,6 +77,13 @@ function encounter(v: EncounterView): string[] {
   if (v.intentsHidden) lines.push("Enemy intents are hidden.");
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
+  if (v.floorOff) lines.push("No Floor this turn: something already went onto a step (rule 29).");
+  const current = v.steps.find((s) => s.current);
+  if (current !== undefined && current.size === null) {
+    const optional = v.optional !== null && !v.optional.filled && v.optional.size !== null;
+    lines.push(`The current step takes no symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
+  }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   const p = v.pending;
   if (p !== null) {
@@ -138,7 +145,8 @@ export function renderObservation(obs: Observation): string {
       lines.push(...fence(s));
       break;
     case "study":
-      lines.push(`Study: ${s.left} upgrades left`);
+      lines.push(`Study: ${s.left} upgrades left. Upgraded, they read:`);
+      for (const c of s.upgrades) lines.push(`  ${cardHead(c)}: ${c.text}`);
       break;
     case "over":
       lines.push(s.result === "won" ? "The run is won." : "The run is lost.");

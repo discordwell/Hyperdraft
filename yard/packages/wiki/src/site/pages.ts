@@ -204,6 +204,37 @@ function claimLine(e: EnemyFacts, results: readonly ClaimResult[] | undefined, s
   return `<p class="verified ${held === results.length ? "ok" : "bad"}"><span class="stamp">${held === results.length ? "Checked" : "Failing"}</span> ${held} of ${results.length} statements above held over ${seeds} seeds of simulated fights.${oddsText}</p>`;
 }
 
+/**
+ * Who stands beside the enemy when its cases start, so a sentence like the
+ * Ragman's "always opens with Open the Ledger: 1 Debtor arrives" is read with
+ * the Debtor already there. Each distinct set of companions, with how many of
+ * the enemy's cases start with it; slots that need a flag are left out.
+ */
+function startsBeside(model: Model, from: string, e: EnemyFacts): string {
+  const sets = new Map<string, number>();
+  let cases = 0;
+  for (const c of Object.values(model.game.content.cases)) {
+    if (!c.enemies.some((s) => s.enemy === e.def.id && s.ifFlag === undefined)) continue;
+    cases += 1;
+    let own = false;
+    const others: string[] = [];
+    for (const s of c.enemies) {
+      if (s.ifFlag !== undefined) continue;
+      if (s.enemy === e.def.id && !own) {
+        own = true;
+        continue;
+      }
+      const other = model.enemies.find((x) => x.def.id === s.enemy);
+      if (other !== undefined) others.push(other.spoiler ? "an Act 3 enemy" : a(from, enemyPath(other), esc(other.def.name)));
+    }
+    const key = others.length === 0 ? "nobody" : others.join(", ");
+    sets.set(key, (sets.get(key) ?? 0) + 1);
+  }
+  if (cases === 0) return "";
+  const parts = [...sets].map(([who, n]) => `${who} (${n === cases ? (cases === 1 ? "its one case" : `all ${cases} of its cases`) : `${n} of ${cases} cases`})`);
+  return `<dt>Starts beside</dt><dd>${parts.join("; ")}</dd>`;
+}
+
 function enemyPage(model: Model, e: EnemyFacts, claims: ReadonlyMap<EnemyId, readonly ClaimResult[]> | null, seeds: number): string {
   const from = enemyPath(e);
   const d = e.def;
@@ -216,6 +247,7 @@ function enemyPage(model: Model, e: EnemyFacts, claims: ReadonlyMap<EnemyId, rea
 <dt>Role</dt><dd>${esc(cap(d.role))}</dd>
 <dt>HP, Regular</dt><dd>${e.hpRegular}</dd>
 <dt>HP, Hard</dt><dd>${esc(hardText(e))}</dd>
+${startsBeside(model, from, e)}
 </dl>
 <h2>What it does</h2>
 ${behaviourHtml(e)}

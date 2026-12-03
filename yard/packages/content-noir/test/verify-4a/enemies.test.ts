@@ -1,0 +1,171 @@
+// Step 2 of the part 4 verification: every Act 1 enemy, elite and the boss,
+// read from its wiki sentence, then 400 simulated fights each in the real
+// cases that hold it. Checks every "always", "every turn", "alternates",
+// "repeats in order", "never twice in a row", stated chance and number,
+// and rule 47 (the shown number is the hit as it lands).
+
+import { describe, expect, it } from "vitest";
+import { enemiesOfCase } from "@yard/core";
+import { game, playFight } from "./enemy-sim.ts";
+import type { Executed, Fight } from "./enemy-sim.ts";
+
+const FIGHTS = 400;
+
+function casesWith(enemy: string): string[] {
+  return Object.values(game.content.cases).filter((c) => [...enemiesOfCase(game.content, c)].includes(enemy as never)).map((c) => c.id as string);
+}
+
+const cache = new Map<string, Fight[]>();
+function fights(enemy: string, flags: (n: number) => string[] = () => []): Fight[] {
+  const key = enemy + flags(0).join(",") + flags(1).join(",");
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const cases = casesWith(enemy);
+  const out: Fight[] = [];
+  for (let n = 0; n < FIGHTS; n++) {
+    const policy = (["passive", "duck", "random"] as const)[n % 3]!;
+    out.push(playFight(game, cases[n % cases.length]!, 1000 + n, { difficulty: n % 2 === 0 ? "regular" : "hard", policy, flags: flags(n) }));
+  }
+  cache.set(key, out);
+  return out;
+}
+
+const seqsOf = (fs: Fight[], enemy: string) => fs.flatMap((f) => [...f.shownSeq.values()].filter((r) => r.enemy === enemy).map((r) => r.seq.filter((x) => x !== "(none)")));
+const execOf = (fs: Fight[], enemy: string): Executed[] => fs.flatMap((f) => f.executed.filter((x) => x.enemy === enemy));
+
+/** Rule 65 for an enemy's hit on you. */
+const land = (n: number, x: Executed) => Math.floor((n + x.before.grit) * (x.before.playerExposed > 0 ? 1.5 : 1) * (x.before.shaken > 0 ? 0.75 : 1));
+
+type Want = { hits?: number[]; per?: (x: Executed) => number[]; status?: Record<string, number>; block?: number; grit?: number; arrive?: { enemy: string; upTo: number | null }; flee?: boolean; card?: string; meter?: number };
+const WANT: Record<string, Want> = {
+  Shakedown: { hits: [8] }, Punch: { hits: [5] }, Bite: { hits: [2] }, Shove: { hits: [3] }, Swing: { hits: [3] }, Jostle: { hits: [4] }, Hook: { hits: [5] }, Bottle: { hits: [5] },
+  "Hooked Pole": { hits: [10] }, "Two Swings": { hits: [7, 7] },
+  Razor: { hits: [5], status: { bleeding: 2 } }, Grab: { hits: [2], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [8], status: { shaken: 2 } },
+  Distract: { hits: [], status: { exposed: 2 } },
+  Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
+  "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
+  "Hold Forth": { hits: [], block: 12 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [], block: 12, grit: 1 },
+  Swig: { hits: [], grit: 2 }, "Size Up": { hits: [], grit: 1 },
+  "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 2 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
+  "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: null } },
+  "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 } },
+  Rags: { hits: [], card: "bruise" }, Leave: { hits: [], flee: true }, "Feeds the Fire": { hits: [], meter: 1 },
+};
+
+/** Every executed action against its intent text; returns the mismatches. */
+function checkActions(xs: Executed[]): string[] {
+  const bad: string[] = [];
+  for (const x of xs) {
+    if (x.action === "Hesitate" || x.action === "(none)") { if (x.hits.length > 0) bad.push(`${x.enemy} hesitated but hit`); continue; }
+    if (x.ended) continue; // the rest of an effect after you hit 0 HP never happens
+    const w = WANT[x.action];
+    if (w === undefined) { bad.push(`no expectation for ${x.action}`); continue; }
+    const base = w.per ? w.per(x) : w.hits ?? [];
+    const want = base.map((n) => land(n, x));
+    const got = x.hits.map((h) => h.amount);
+    if (JSON.stringify(want) !== JSON.stringify(got)) bad.push(`${x.enemy} ${x.action} turn ${x.turn}: hits ${JSON.stringify(got)} want ${JSON.stringify(want)} (grit ${x.before.grit}, you Exposed ${x.before.playerExposed}, it Shaken ${x.before.shaken})`);
+    for (const [s, n] of Object.entries(w.status ?? {})) if ((x.playerStatus[s] ?? 0) !== n) bad.push(`${x.enemy} ${x.action}: ${s} ${x.playerStatus[s] ?? 0} want ${n}`);
+    if ((w.block ?? 0) !== x.selfBlock) bad.push(`${x.enemy} ${x.action}: Block ${x.selfBlock} want ${w.block ?? 0}`);
+    if ((w.grit ?? 0) !== x.selfGrit) bad.push(`${x.enemy} ${x.action}: Grit ${x.selfGrit} want ${w.grit ?? 0}`);
+    if (w.arrive) {
+      const before = x.before.enemyCounts[w.arrive.enemy] ?? 0;
+      const want1 = w.arrive.upTo === null || before < w.arrive.upTo ? [w.arrive.enemy] : [];
+      if (JSON.stringify(x.arrived) !== JSON.stringify(want1)) bad.push(`${x.enemy} ${x.action} with ${before} ${w.arrive.enemy}: arrived ${JSON.stringify(x.arrived)} want ${JSON.stringify(want1)}`);
+    } else if (x.arrived.length > 0) bad.push(`${x.enemy} ${x.action}: unexpected arrival ${x.arrived}`);
+    if (!!w.flee !== x.fled) bad.push(`${x.enemy} ${x.action}: fled ${x.fled}`);
+    if (w.card !== undefined && !x.cardsGained.includes(w.card)) bad.push(`${x.enemy} ${x.action}: no ${w.card} added`);
+    if ((w.meter ?? 0) !== x.meter && !(w.meter && x.meter === 0)) bad.push(`${x.enemy} ${x.action}: meter ${x.meter}`);
+    // Rule 47: the number shown is the hit as it lands.
+    if (x.shown !== null && x.hits.length > 0 && x.hits.some((h) => h.amount !== x.shown!.perHit)) bad.push(`${x.enemy} ${x.action} turn ${x.turn}: showed ${x.shown.perHit}x${x.shown.hits}, landed ${JSON.stringify(x.hits.map((h) => h.amount))}`);
+    if (x.shown !== null && x.shown.hits !== x.hits.length && x.hits.length > 0) bad.push(`${x.enemy} ${x.action}: showed ${x.shown.hits} hits, landed ${x.hits.length}`);
+  }
+  return [...new Set(bad)].slice(0, 12);
+}
+
+/** A sequence as the wiki states it: an opener then a repeating cycle. */
+function follows(seq: string[], opener: string[], cycle: string[]): boolean {
+  return seq.every((a, i) => (i < opener.length ? a === opener[i] : a === cycle[(i - opener.length) % cycle.length]));
+}
+function badSeqs(seqs: string[][], opener: string[], cycle: string[]): string[] {
+  return seqs.filter((s) => !follows(s, opener, cycle)).slice(0, 3).map((s) => s.join(">"));
+}
+
+function hpOf(fs: Fight[], enemy: string): Set<string> {
+  const out = new Set<string>();
+  for (const f of fs) for (const r of f.shownSeq.values()) if (r.enemy === enemy) out.add(`${f.difficulty}:${r.maxHp}`);
+  return out;
+}
+
+describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
+  const simple: [string, string, string[], string[], string[]][] = [
+    // enemy, wiki sentence, opener, cycle, HP regular/hard
+    ["sewer_rat", "Every turn: Bite 2.", [], ["Bite"], ["regular:5", "hard:5"]],
+    ["debtor", "Every turn: Shove 3.", [], ["Shove"], ["regular:8", "hard:8"]],
+    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and Bottle 5, starting with Swig: gains 2 Grit.", [], ["Swig", "Bottle"], ["regular:12", "hard:12"]],
+    ["mack", "Alternates Razor: 5 damage and 2 Bleeding on you and Patience: gains 8 Block, starting with Razor.", [], ["Razor", "Patience"], ["regular:12", "hard:12"]],
+    ["mugger", "Always opens with Size Up: gains 1 Grit, then Swing 3 every turn.", ["Size Up"], ["Swing"], ["regular:26", "hard:26"]],
+    ["pickpocket", "Always opens with Jostle 4, then alternates Duck Away: gains 6 Block and Jostle 4.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:14", "hard:14"]],
+    ["ragpicker", "Alternates Hook 5 and Rags: adds a Bruise to your discard pile, starting with Hook 5.", [], ["Hook", "Rags"], ["regular:14", "hard:14"]],
+    ["butler", "Every turn: Feeds the Fire: Advance 1.", [], ["Feeds the Fire"], ["regular:18", "hard:18"]],
+    ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 8 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:16", "hard:16"]],
+    ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, Distract: 2 Exposed on you then Distract, then Leave: flees.", ["Whistle", "Distract", "Distract", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
+    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:56", "hard:62"]],
+    ["peacoat", "Alternates Two Swings 7x2 and Laugh It Off: gains 12 Block and 2 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:52", "hard:58"]],
+    ["professor", "Repeats in order: Class Is in Session, Rap the Knuckles, Hold Forth.", [], ["Class Is in Session", "Rap the Knuckles", "Hold Forth"], ["regular:44", "hard:49"]],
+  ];
+  for (const [enemy, sentence, opener, cycle, hps] of simple) {
+    it(`${enemy}: "${sentence}" — pattern, numbers, HP`, () => {
+      const fs = fights(enemy);
+      const seqs = seqsOf(fs, enemy);
+      expect(seqs.length).toBeGreaterThan(100);
+      expect(badSeqs(seqs, opener, cycle)).toEqual([]);
+      expect(checkActions(execOf(fs, enemy))).toEqual([]);
+      expect([...hpOf(fs, enemy)].sort()).toEqual([...hps].sort());
+    });
+  }
+
+  it('goon: "Each turn it picks at random: Punch 5 (about 65%) or Grab (about 35%). It never uses Grab twice in a row."', () => {
+    const fs = fights("goon");
+    const seqs = seqsOf(fs, "goon");
+    const twice = seqs.filter((s) => s.some((a, i) => i > 0 && a === "Grab" && s[i - 1] === "Grab"));
+    expect(twice.length).toBe(0);
+    const all = seqs.flat();
+    const punch = all.filter((a) => a === "Punch").length / all.length;
+    expect(all.length).toBeGreaterThan(1000);
+    expect(Math.abs(punch - 0.65)).toBeLessThan(0.05);
+    expect(all.every((a) => a === "Punch" || a === "Grab")).toBe(true);
+    expect(checkActions(execOf(fs, "goon"))).toEqual([]);
+  });
+
+  it('ragman: opens with Open the Ledger, then repeats Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt; Count It Twice replaces Call in a Debt once "Read the debts" fills', () => {
+    const fs = fights("ragman");
+    let swapped = 0;
+    const bad: string[] = [];
+    for (const f of fs) {
+      const rec = [...f.shownSeq.values()].find((r) => r.enemy === "ragman")!;
+      const readAt = f.filled.get("Read the debts");
+      rec.seq.forEach((a, i) => {
+        const turn = i + 1;
+        let want = i === 0 ? "Open the Ledger" : ["Hooked Pole", "Foreclose", "Call in a Debt"][(i - 1) % 3]!;
+        // Shown at the start of `turn`; the swap holds from the moment the step filled (rule 139).
+        if (want === "Call in a Debt" && readAt !== undefined && readAt < turn) { want = "Count It Twice"; swapped++; }
+        if (a !== want) bad.push(`${f.caseId} turn ${turn}: ${a} want ${want} (read ${readAt})`);
+      });
+    }
+    expect(bad.slice(0, 5)).toEqual([]);
+    expect(swapped).toBeGreaterThan(0);
+    // Rule 139: when Read the debts fills during your end of turn, the Call in a
+    // Debt shown that turn becomes Count It Twice at once, before it acts.
+    const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (x.action === "Call in a Debt" && f.filled.get("Read the debts") === x.turn ? { ...x, action: "Count It Twice" } : x)));
+    expect(checkActions(ex)).toEqual([]);
+    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:121", "regular:110"]);
+  });
+
+  it("ragman with cufflink: Hesitate replaces Open the Ledger for the whole fight (no Debtor on turn 1)", () => {
+    const fs = fights("ragman", () => ["cufflink"]);
+    const firsts = new Set(fs.map((f) => [...f.shownSeq.values()].find((r) => r.enemy === "ragman")!.seq[0]));
+    expect([...firsts]).toEqual(["Hesitate"]);
+    const turn1 = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman" && x.turn === 1));
+    expect(turn1.every((x) => x.arrived.length === 0 && x.hits.length === 0)).toBe(true);
+  });
+});

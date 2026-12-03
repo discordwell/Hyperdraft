@@ -18,7 +18,7 @@ import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef
 import { legalActions } from "./engine/step.ts";
 import { computeHit, isAttack } from "./engine/damage.ts";
 import { HESITATE, actionDef, patternOf } from "./engine/intents.ts";
-import { forecast, forecastAct, livesToAct, stallingAhead } from "./engine/forecast.ts";
+import { arriving, forecast, forecastAct, livesToAct, stallingAhead } from "./engine/forecast.ts";
 import { evalAmount, evalCondition } from "./engine/interpreter.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
 import { energyCarryCap } from "./engine/turn.ts";
@@ -116,6 +116,10 @@ export type EncounterView = {
   readonly nextTurn: readonly string[];
   /** V16: "Your next card has Both" while the marker is set. */
   readonly nextPlayHasBoth: boolean;
+  /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
+  readonly bothSpends: readonly CardView[];
+  /** Rule 29: something already went onto a step this turn, so the Floor cannot happen. */
+  readonly floorOff: boolean;
   /** V34e: the energy rule 17 would keep if you ended your turn now, or null without energyCarry. */
   readonly energyCarry: number | null;
   /** Rule 153, shown like an intent: the HP Stalling will take at the end of the coming enemy turn ("Stalling: you lose 2 HP"), or null. */
@@ -162,7 +166,8 @@ export type FenceView = {
   readonly removalUsed: boolean;
 };
 
-export type StudyView = { readonly view: "study"; readonly left: number };
+/** `upgrades`: the upgraded face of each card Study can upgrade now, so the choice needs no wiki. */
+export type StudyView = { readonly view: "study"; readonly left: number; readonly upgrades: readonly CardView[] };
 export type OverView = { readonly view: "over"; readonly result: "won" | "lost" };
 
 export type ScreenView = EncounterView | BoardView | RewardView | FenceView | StudyView | OverView;
@@ -238,7 +243,8 @@ function combatCardView(es: EncSim, uid: CardUid, paired: boolean): CardView {
 // ---------------------------------------------------------------------------
 // Intents (rule 47: the hit as it will land, read from engine/forecast.ts's copy)
 
-type IntentNumbers = { attack: { perHit: number; hits: number } | null; toPlayer: number };
+/** `acts`: whether any part of the effect does something now (rule 155); an attack or damage with 0 hits, or a summon that brings no one, does not. */
+type IntentNumbers = { attack: { perHit: number; hits: number } | null; toPlayer: number; acts: boolean };
 
 /** Walks an intent's effect as it would run now, `if` branches decided by the current state. */
 function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null, out: IntentNumbers): void {
@@ -249,11 +255,21 @@ function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Status
     } else if (op.op === "attack") {
       const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "attack"));
       const hits = Math.max(0, evalAmount(es, op.times, ctx));
+      if (hits === 0) continue;
+      out.acts = true;
       if (out.attack === null) out.attack = { perHit, hits };
       out.toPlayer += perHit * hits;
     } else if (op.op === "damage" && op.target.sel === "player") {
       const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "damage"));
-      out.toPlayer += perHit * Math.max(0, evalAmount(es, op.times, ctx));
+      const hits = Math.max(0, evalAmount(es, op.times, ctx));
+      if (hits === 0) continue;
+      out.acts = true;
+      out.toPlayer += perHit * hits;
+    } else if (op.op === "summon") {
+      // A summon with the board at its cap brings no one.
+      if (arriving(es, op) > 0) out.acts = true;
+    } else {
+      out.acts = true;
     }
   }
 }
@@ -261,15 +277,18 @@ function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Status
 /**
  * An intent as shown. An action that does nothing shows as no intent, as a
  * Scene without a pattern does: section 6.5's Ashworth Scene "otherwise
- * nothing". Hesitate is the exception, an intent rule 57 names.
+ * nothing", or an attack whose hits come to 0 as it would run (rule 155).
+ * Hesitate is the exception, an intent rule 57 names.
  */
 function intentView(es: EncSim, who: IntentActor, shown: ShownIntent | null, source: EffectSource, actor: Statuses | null): { view: IntentView | null; toPlayer: number } {
   if (shown === null) return { view: null, toPlayer: 0 };
   const def: ActionDef = shown.hesitate ? HESITATE : actionDef(patternOf(es.game, es, who), shown.action);
-  if (def.effect.length === 0 && def.id !== HESITATE.id) return { view: null, toPlayer: 0 };
   const ctx: EffectCtx = { source, target: null, subject: null, paired: false };
-  const numbers: IntentNumbers = { attack: null, toPlayer: 0 };
+  const numbers: IntentNumbers = { attack: null, toPlayer: 0, acts: false };
   intentNumbers(es, def.effect, ctx, actor, numbers);
+  // Rule 155: the Ragman's Foreclose with no Debtor ("4, once for each Debtor") hits 0 times and shows nothing;
+  // so does Call in a Debt with both Debtors standing.
+  if (!numbers.acts && def.id !== HESITATE.id) return { view: null, toPlayer: 0 };
   const text = actionText({ game: es.game, combat: { es, ctx } }, def, who.actor);
   return { view: { action: def.id, name: def.name, text, hesitate: shown.hesitate, attack: numbers.attack }, toPlayer: numbers.toPlayer };
 }
@@ -366,6 +385,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     intentsHidden: hidden,
     nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false } }, voice: "you" }, d.effect)}`),
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
+    bothSpends: enc.turnState.bothPlayed.map(cview),
+    floorOff: enc.turnState.placed,
     energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP` },
     // Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess; Stalling is HP lost, past Block.
@@ -422,8 +443,16 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         removalPrice: screen.stock.removalPrice,
         removalUsed: screen.stock.removalUsed,
       };
-    case "study":
-      return { view: "study", left: screen.left };
+    case "study": {
+      const upgrades = legal.flatMap((l) => {
+        if (l.action.t !== "upgrade") return [];
+        const uid = l.action.card;
+        const def = defOf(game, run, uid);
+        const symbols = printedSymbols(def).map((x) => (wilds.has(x) ? "wild" : x));
+        return [cardViewOf({ game, combat: null }, uid, def, true, symbols)];
+      });
+      return { view: "study", left: screen.left, upgrades };
+    }
     case "over":
       return { view: "over", result: screen.result };
   }

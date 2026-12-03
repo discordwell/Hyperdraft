@@ -10,7 +10,7 @@ export function formDrawPile(es: EncSim): void {
   es.enc.shuffles = 1;
   es.enc.piles.window = [];
   es.enc.piles.unseen = order;
-  es.log.emit({ e: "shuffled", order });
+  es.log.emit({ e: "shuffled", from: "deck", order });
 }
 
 export function drawCards(es: EncSim, n: number): number {

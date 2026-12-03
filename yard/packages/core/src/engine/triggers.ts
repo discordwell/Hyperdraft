@@ -10,7 +10,7 @@ import type { EncSim } from "../rules.ts";
 import type { TriggerSource } from "../events.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
-import { evalCondition, pushEffect } from "./interpreter.ts";
+import { evalCondition, pushTrigger } from "./interpreter.ts";
 import { opsIn } from "../query.ts";
 
 export type HookEvent =
@@ -75,26 +75,25 @@ function subjectOf(event: HookEvent): Subject | null {
 }
 
 /**
- * Pushes a frame for every matching trigger whose condition holds, so they run
- * before the current frame continues (rule 79). Order (rule 13): relics in the
- * order got, then Habits in the order played, then enemies left to right.
- * Frames are pushed in reverse so the first runs first.
+ * Pushes a frame for every matching trigger, so they run before the current
+ * frame continues (rule 79). Order (rule 13): relics in the order got, then
+ * Habits in the order played, then enemies left to right. Frames are pushed in
+ * reverse so the first runs first. Each trigger's condition is read when its
+ * frame starts, so it sees what the triggers before it did (Union Card's draw
+ * completes the hand Index Box looks at).
  */
 export function fireHook(es: EncSim, event: HookEvent): void {
   if (es.enc.outcome !== null) return;
   const subject = subjectOf(event);
-  const firing: { readonly effect: Trigger["effect"]; readonly ctx: EffectCtx }[] = [];
+  const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
   for (const { trigger, source } of activeTriggers(es)) {
     if (!matches(trigger, source, event)) continue;
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
-    const ctx: EffectCtx = { source, target: null, subject, paired: event.on === "cardSpent" && event.paired };
-    if (trigger.when !== null && !evalCondition(es, trigger.when, ctx)) continue;
-    es.log.emit({ e: "triggered", by: source, on: trigger.on });
-    firing.push({ effect: trigger.effect, ctx });
+    firing.push({ trigger, source, ctx: { source, target: null, subject, paired: event.on === "cardSpent" && event.paired } });
   }
   for (let i = firing.length - 1; i >= 0; i--) {
-    const f = firing[i]!;
-    pushEffect(es, f.effect, f.ctx, null);
+    const { trigger, source, ctx } = firing[i]!;
+    pushTrigger(es, trigger.effect, ctx, { when: trigger.when, by: source, on: trigger.on });
   }
 }
 

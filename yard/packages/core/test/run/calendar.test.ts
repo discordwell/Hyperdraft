@@ -152,7 +152,7 @@ describe("going cold and arrivals (rules 115-118)", () => {
     expect(board(s)).toEqual(["p3:8", "p4:8", "p5:8", "p6:9"]);
     expect(s.state.run.flags).toEqual([]);
     const gone = s.log.events.filter((e) => e.e === "leadGone").map((e) => (e.e === "leadGone" ? `${e.lead}:${e.why}` : ""));
-    expect(gone).toEqual(["p1:vanish", "p2:vanish"]);
+    expect(gone).toEqual(["p1:pushedOut", "p2:pushedOut"]);
   });
 
   it("rule 116: follow-ups do not count toward the cap, so 3 leads and a follow-up take a fourth without pushing one out", () => {

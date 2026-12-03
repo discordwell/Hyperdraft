@@ -83,7 +83,7 @@ describe("foldEvents", () => {
     a.piles.hand.push({ uid: uid(5), paired: false });
     const events: EventBlock[] = [
       block("play", [
-        { e: "shuffled", order: [uid(5), uid(6), uid(4)] },
+        { e: "shuffled", from: "discard", order: [uid(5), uid(6), uid(4)] },
         { e: "cardMoved", card: uid(5), from: "unseen", to: "hand", index: 3 },
       ]),
     ];

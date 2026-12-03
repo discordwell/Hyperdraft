@@ -137,7 +137,8 @@ describe("Act 1 enemies (story section 10)", () => {
 
   it("Nightbird: Whistle brings no Mack while one is on the board (up to 1), and she deals no damage", () => {
     const { log } = watch(begin("t_nightbird_mack"), 2);
-    expect(log[0]!.intents).toEqual(["Whistle: no Macks arrive", "Razor: 5 damage and 2 Bleeding on you"]);
+    // Rule 155: a Whistle that brings no one does nothing, so it shows no intent.
+    expect(log[0]!.intents).toEqual([null, "Razor: 5 damage and 2 Bleeding on you"]);
     expect(col(log, "enemies")).toEqual([["Nightbird", "Mack"], ["Nightbird", "Mack"]]);
     // Turn 1: only the Razor's 5 and its 2 Bleeding (lost as turn 2 starts).
     expect(col(log, "hp")).toEqual([70, 63]);
@@ -220,21 +221,23 @@ describe("Act 1 elites (story section 10)", () => {
   it("The Professor: the class holds 2 Pickpockets at most", () => {
     const { log } = watch(begin("t_class_full"), 5);
     expect(col(log, "enemies").map((e) => e.length)).toEqual([3, 3, 3, 3, 3]);
-    expect([first(log)[0], first(log)[3]]).toEqual(["Class Is in Session: no Pickpockets arrive", "Class Is in Session: no Pickpockets arrive"]);
+    // Rule 155: a full class makes Class Is in Session do nothing, so it shows no intent.
+    expect([first(log)[0], first(log)[3]]).toEqual([null, null]);
   });
 });
 
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
   it("the Ragman: 110 HP; Open the Ledger (a Debtor arrives), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2), repeating", () => {
     const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
+    // Rule 155: Call in a Debt with both Debtors standing brings no one, so it shows no intent (null).
     expect(log.map((l) => l.intents)).toEqual([
       ["Shove 3", "Open the Ledger: 1 Debtor arrives"],
       ["Shove 3", "Hooked Pole 10", "Shove 3"],
       ["Shove 3", "Foreclose 4x2", "Shove 3"],
-      ["Shove 3", "Call in a Debt: no Debtors arrive", "Shove 3"],
+      ["Shove 3", null, "Shove 3"],
       ["Shove 3", "Hooked Pole 10", "Shove 3"],
       ["Shove 3", "Foreclose 4x2", "Shove 3"],
-      ["Shove 3", "Call in a Debt: no Debtors arrive", "Shove 3"],
+      ["Shove 3", null, "Shove 3"],
     ]);
     expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 16, 14, 6]);
     // A player who does nothing falls on the enemy turn 7 (70 HP against 75).
@@ -268,7 +271,8 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     let o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    expect(o.screen.enemies.map((e) => e.intent?.text)).toEqual(["Shove 3", "Call in a Debt: no Debtors arrive", "Shove 3"]);
+    // Rule 155: a Call in a Debt that brings no one does nothing, so it shows no intent.
+    expect(o.screen.enemies.map((e) => e.intent?.text)).toEqual(["Shove 3", undefined, "Shove 3"]);
     s = endTurn(s, [16]);
     const ragman = enc(s).enemies;
     expect(ragman.map((e) => e.enemy)).toEqual([RAGMAN]);
@@ -276,7 +280,8 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(ragman[0]!.statuses.grit).toBe(1);
     // He calls no more: the next Call in a Debt is Count It Twice, and Foreclose has no Debtor to count.
     const { log } = watch(s, 3);
-    expect(first(log)).toEqual(["Hooked Pole 11", "Foreclose 5x0", "Count It Twice: gains 12 Block and 1 Grit"]);
+    // Rule 155: Foreclose with no Debtor hits 0 times, so it shows no intent.
+    expect(first(log)).toEqual(["Hooked Pole 11", null, "Count It Twice: gains 12 Block and 1 Grit"]);
     expect(col(log, "incoming")).toEqual([11, 0, 0]);
   });
 

@@ -30,7 +30,8 @@ export type GameEvent =
   /** `index` is the position in the destination zone after the move. */
   | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number }
   /** Rule 19: the discard pile became the draw pile in this order, top first. */
-  | { readonly e: "shuffled"; readonly order: readonly CardUid[] }
+  /** `from`: the whole deck as the encounter starts (rule 95), or the discard pile (rule 19). */
+  | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
   /** Rule 91. */
   | { readonly e: "paired"; readonly cards: readonly CardUid[] }
   /** Rule 18: a draw stopped because the hand is full. */
@@ -79,7 +80,9 @@ export type GameEvent =
   | { readonly e: "relic"; readonly relic: RelicId }
   | { readonly e: "day"; readonly act: ActNo; readonly day: number }
   | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }
-  | { readonly e: "leadGone"; readonly lead: LeadId; readonly why: "followed" | "closedRoute" | ColdOutcome["cold"] }
+  /** `pushedOut`: rule 116, the board was full. `closedRoute`: rule 122, every case it leads to is closed. */
+  /** `title`: the lead as the board showed it, for narration after it has left the board. */
+  | { readonly e: "leadGone"; readonly lead: LeadId; readonly title: string; readonly why: "followed" | "closedRoute" | "pushedOut" | ColdOutcome["cold"] }
   | { readonly e: "runEnded"; readonly result: "won" | "lost" };
 
 export type GameEventKind = GameEvent["e"];

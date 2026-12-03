@@ -12,7 +12,7 @@ import { encounterKey, rngKeys } from "../rng-keys.ts";
 import { contentHash } from "../rng.ts";
 import { caseDef, deckCards } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { step } from "../engine/step.ts";
+import { finishEndedEncounters, step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
 import type { View } from "../view.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
@@ -114,7 +114,9 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
   }
 
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
-  startEncounter({ game, state, log: quietLog }, { caseId: setup.case, soured: false, street });
+  const sim = { game, state, log: quietLog };
+  startEncounter(sim, { caseId: setup.case, soured: false, street });
+  finishEndedEncounters(sim);
   return state;
 }
 

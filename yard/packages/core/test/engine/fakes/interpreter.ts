@@ -29,6 +29,10 @@ export function pushEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Fra
   es.stack.push({ effect, next: 0, ctx, done });
 }
 
+export function pushTrigger(es: EncSim, effect: Effect, ctx: EffectCtx, gate: NonNullable<Frame["gate"]>): void {
+  es.stack.push({ effect, next: 0, ctx, done: null, gate });
+}
+
 export function drive(es: EncSim): void {
   driveDownTo(es, 0);
 }
@@ -36,6 +40,15 @@ export function drive(es: EncSim): void {
 function driveDownTo(es: EncSim, floor: number): void {
   while (es.stack.length > floor && es.enc.pending === null && es.enc.outcome === null) {
     const frame = es.stack[es.stack.length - 1]!;
+    if (frame.gate !== undefined) {
+      const gate = frame.gate;
+      delete frame.gate;
+      if (gate.when !== null && !evalCondition(es, gate.when, frame.ctx)) {
+        es.stack.pop();
+        continue;
+      }
+      es.log.emit({ e: "triggered", by: gate.by, on: gate.on });
+    }
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();

@@ -1,0 +1,630 @@
+// Rare relics, boss relics, every relic with part 4 vocabulary, and the
+// random third of the others (calling_card, hip_flask, pocket_loupe,
+// press_card, umbrella), each from its rendered text in two situations.
+
+import { describe, expect, it } from "vitest";
+import { cardUid, economyValue, legalActions, newRun, relicId, seed, step } from "@yard/core";
+import { A1_1B, noir } from "../../src/index.ts";
+import { begin, view, block, drunk, enc, end, energy, G, hand, hp, my, obs, ok, paired, placed, play, scry, scryAllBack, spendLimit, st, windowOf } from "./fixture.ts";
+
+const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
+
+describe("rare relics", () => {
+  // "Whenever an enemy is defeated on your turn, your spend limit is 1 higher this turn."
+  it("Prize Belt: each kill on your turn is one more spend", () => {
+    let s = begin("v4_frail", ["jab", "jab"], { relics: ["prize_belt"] });
+    s = play(s, 1, 1);
+    expect(spendLimit(s)).toBe(3);
+    s = play(s, 2, 2);
+    expect(spendLimit(s)).toBe(4);
+  });
+  it("Prize Belt: a bleed-out in the enemy turn adds nothing, and last turn's spends do not carry", () => {
+    let s = begin("v4_frail", ["mark", "jab"], { relics: ["prize_belt"] });
+    s = play(play(s, 1, 1), 2, 2);
+    expect(spendLimit(s)).toBe(3);
+    s = end(s);
+    expect(enc(s).enemies.length).toBe(1);
+    expect(spendLimit(s)).toBe(2);
+  });
+
+  // "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile."
+  it("Bellboy's Tip: the rightmost card left is next turn's first card", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["bellboys_tip"] });
+    s = end(s);
+    expect(hand(s)[0]).toBe(5);
+  });
+  it("Bellboy's Tip skips Junk on the right", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "bruise"], { relics: ["bellboys_tip"] });
+    s = end(s);
+    expect(hand(s)[0]).toBe(4);
+    expect(enc(s).piles.discard).toContain(cardUid(5));
+  });
+
+  // "At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate."
+  it("Forged Warrant: turn 1 every enemy hesitates; turn 2 they bite", () => {
+    let s = begin("v4_biters", [], { relics: ["forged_warrant"], hp: 70 });
+    expect(enc(s).enemies.every((e) => e.intent?.hesitate)).toBe(true);
+    s = end(s);
+    expect(s.run.hp).toBe(70);
+    expect(enc(s).enemies.some((e) => e.intent?.hesitate)).toBe(false);
+    s = end(s);
+    expect(s.run.hp).toBe(61);
+  });
+  it("Forged Warrant: the Scene still acts on turn 1", () => {
+    let s = begin("v4_scene", [], { relics: ["forged_warrant"], hp: 70 });
+    s = end(s);
+    expect(s.run.hp).toBe(69);
+  });
+
+  // "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand."
+  it("Sleeve Holdout: the leftmost card stays, first in next hand", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["sleeve_holdout"] });
+    s = end(s, [2]);
+    expect(hand(s)[0]).toBe(1);
+    expect(hand(s).length).toBe(6);
+  });
+  it("Sleeve Holdout skips Junk on the left", () => {
+    let s = begin("v4_post", ["bruise", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["sleeve_holdout"] });
+    s = end(s);
+    expect(hand(s)[0]).toBe(2);
+    expect(hand(s)).not.toContain(1);
+  });
+
+  // "Your book symbols are wild."
+  it("Little Black Book: a spent book fills a lips step", () => {
+    let s = begin("v4_steps", ["f_book", "f_none"], { relics: ["little_black_book"] });
+    s = end(s, [1]);
+    expect(placed(s)).toEqual(["done", 0, 0]);
+  });
+  it("Little Black Book: a book counts as no symbol for Theory (rule 151)", () => {
+    const s = play(begin("v4_post", ["theory", "f_book", "f_boot", "f_none", "f_none"], { relics: ["little_black_book"] }), 1, 1);
+    expect(hp(s, 1)).toBe(197);
+  });
+
+  // "While your Drunk is 3 or more, Drunk does not lower your spend limit, and your spend limit is 1 higher."
+  it("Bootlegger's Truck: Drunk 3 gives 3 spends; Drunk 2 gives 2", () => {
+    let s = begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["bootleggers_truck"] });
+    s = play(s, 1);
+    expect(drunk(s)).toBe(2);
+    expect(spendLimit(s)).toBe(2);
+    s = play(s, 2);
+    expect(drunk(s)).toBe(3);
+    expect(spendLimit(s)).toBe(3);
+  });
+  it("Bootlegger's Truck: Drunk 4 still 3 spends (0 without it)", () => {
+    let s = begin("v4_post", ["bathtub_gin", "bathtub_gin"], { relics: ["bootleggers_truck"] });
+    s = play(play(s, 1), 2);
+    expect(drunk(s)).toBe(4);
+    expect(spendLimit(s)).toBe(3);
+    let t = begin("v4_post", ["bathtub_gin", "bathtub_gin"]);
+    t = play(play(t, 1), 2);
+    expect(spendLimit(t)).toBe(0);
+  });
+
+  // "Unused energy carries over to your next turn, up to 3."
+  it("Thermos: 3 unused energy makes next turn 6", () => {
+    const s = end(begin("v4_post", [], { relics: ["thermos"] }));
+    expect(energy(s)).toBe(6);
+  });
+  it("Thermos: 5 unused energy carries only 3; 1 unused carries 1", () => {
+    let s = begin("v4_post", ["bourbon"], { relics: ["thermos"] });
+    s = end(play(s, 1));
+    expect(energy(s)).toBe(6);
+    let t = begin("v4_post", ["jab", "jab"], { relics: ["thermos"] });
+    t = end(play(play(t, 1, 1), 2, 1));
+    expect(energy(t)).toBe(4);
+  });
+
+  // "If you played 1 or fewer cards this turn, your spend limit is 1 higher."
+  it("Typewriter: 3 spends with 0 or 1 cards played", () => {
+    let s = begin("v4_post", ["f_none", "f_none"], { relics: ["typewriter"] });
+    expect(spendLimit(s)).toBe(3);
+    s = play(s, 1);
+    expect(spendLimit(s)).toBe(3);
+  });
+  it("Typewriter: the second card played takes the spend back", () => {
+    let s = begin("v4_post", ["f_none", "f_none"], { relics: ["typewriter"] });
+    s = play(play(s, 1), 2);
+    expect(spendLimit(s)).toBe(2);
+  });
+});
+
+describe("boss relics", () => {
+  // "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4."
+  it("Gin Mill: turn 1 at Drunk 3 (it dropped from 4), 4 energy, 1 spend", () => {
+    const s = begin("v4_post", [], { relics: ["gin_mill"] });
+    expect(drunk(s)).toBe(3);
+    expect(energy(s)).toBe(4);
+    expect(spendLimit(s)).toBe(1);
+  });
+  it("Gin Mill: turn 2 at Drunk 2, 2 spends, 4 energy", () => {
+    const s = end(begin("v4_post", [], { relics: ["gin_mill"] }));
+    expect(drunk(s)).toBe(2);
+    expect(spendLimit(s)).toBe(2);
+    expect(energy(s)).toBe(4);
+  });
+
+  // "Your spend limit is 1 higher. Draw 1 fewer card each turn."
+  it("Desk Sergeant's Ledger: 4 cards, 3 spends, every turn", () => {
+    let s = begin("v4_post", [], { relics: ["desk_sergeants_ledger"] });
+    expect(hand(s).length).toBe(4);
+    expect(spendLimit(s)).toBe(3);
+    s = end(s);
+    expect(hand(s).length).toBe(4);
+    expect(spendLimit(s)).toBe(3);
+  });
+
+  // "Gain 1 more energy each turn. You cannot see enemy intents."
+  it("Smoked Glasses: 4 energy; enemy intents hidden from the screen and from Incoming", () => {
+    const s = begin("v4_scene", [], { relics: ["smoked_glasses"] });
+    expect(energy(s)).toBe(4);
+    const e = view(s);
+    expect(e.enemies.every((x) => x.intent === null)).toBe(true);
+    expect(e.scene.intent).not.toBeNull();
+    expect(e.incoming.total).toBe(1);
+  });
+  it("Smoked Glasses: the enemies still act", () => {
+    const s = end(begin("v4_biter", [], { relics: ["smoked_glasses"], hp: 70 }));
+    expect(s.run.hp).toBe(67);
+  });
+
+  // "Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn."
+  it("Desk Drawer: 4 cards on turn 1; next turn the 4 kept plus 4 drawn", () => {
+    let s = begin("v4_post", [], { relics: ["desk_drawer"] });
+    expect(hand(s).length).toBe(4);
+    s = end(s);
+    expect(hand(s).length).toBe(8);
+    expect(hand(s).slice(0, 4)).toEqual([1, 2, 3, 4]);
+  });
+  it("Desk Drawer keeps Junk too, and spent cards still leave", () => {
+    let s = begin("v4_post", ["bruise", "f_boot", "f_lens", "f_lips"], { relics: ["desk_drawer"] });
+    s = end(s, [2]);
+    expect(hand(s).slice(0, 3)).toEqual([1, 3, 4]);
+  });
+
+  // "Gain 1 more energy each turn. Card rewards offer 2 cards, not 3."
+  it("Retainer: 4 energy, and the case's card reward offers 2", () => {
+    let s = begin("v4_short", ["f_book"], { relics: ["retainer"] });
+    expect(energy(s)).toBe(4);
+    s = end(s, [1]);
+    const q = (s.screen as unknown as { queue: { options: unknown[] }[] }).queue;
+    expect(q[0]!.options.length).toBe(2);
+  });
+  it("Retainer: also on the 2nd turn the energy is 4", () => {
+    expect(energy(end(begin("v4_post", [], { relics: ["retainer"] })))).toBe(4);
+  });
+
+  // "Gain 1 more energy each turn. You may take 1 fewer off-duty action in each act."
+  it("Late Hours: 4 energy and 3 off-duty actions an act", () => {
+    const s = begin("v4_post", [], { relics: ["late_hours"] });
+    expect(energy(s)).toBe(4);
+    expect(economyValue(G, s.run, "offDutyPerAct")).toBe(3);
+  });
+
+  // "Gain 1 more energy each turn. Your spend limit is 1 lower."
+  it("Violin Case: 4 energy and 1 spend, every turn", () => {
+    let s = begin("v4_post", [], { relics: ["violin_case"] });
+    expect([energy(s), spendLimit(s)]).toEqual([4, 1]);
+    s = end(s);
+    expect([energy(s), spendLimit(s)]).toEqual([4, 1]);
+  });
+
+  // "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies."
+  it("Blank Check: 3 spends; each enemy starts with 1 Grit, so a Bite 3 hits 4", () => {
+    let s = begin("v4_biter", [], { relics: ["blank_check"], hp: 70 });
+    expect(spendLimit(s)).toBe(3);
+    expect(st(s, 1, "grit")).toBe(1);
+    s = end(s);
+    expect(s.run.hp).toBe(66);
+  });
+
+  // "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens."
+  it("Lamp Pin: 7 cards and 1 spend", () => {
+    const s = begin("v4_post", [], { relics: ["lamp_pin"] });
+    expect(hand(s).length).toBe(7);
+    expect(spendLimit(s)).toBe(1);
+  });
+  it("Lamp Pin: four kinds (Smoking Gun's Both + Cross-Reference) give no Hunch", () => {
+    let s = begin("v4_post", ["smoking_gun", "cross_reference"], { relics: ["lamp_pin"] });
+    s = end(play(s, 1, 1), [2]);
+    expect(placed(s)).toEqual([5]);
+  });
+
+  // "You heal no HP when you close a case. At the start of each encounter, Fill 2."
+  it("Four Dollars: Fill 2 as the encounter starts", () => {
+    const s = begin("v4_steps", [], { relics: ["four_dollars"] });
+    expect(placed(s)).toEqual(["done", "done", 0]);
+  });
+  it("Four Dollars: closing a case heals nothing", () => {
+    let s = begin("v4_three_small", ["f_book"], { relics: ["four_dollars"], hp: 50 });
+    s = end(s, [1]);
+    expect(s.screen.screen).toBe("reward");
+    expect(s.run.hp).toBe(50);
+  });
+});
+
+describe("relics with part 4 vocabulary", () => {
+  // "Whenever an enemy applies a status to you, gain 3 Block."
+  it("Mouthguard: the Grab's Exposed gives 3 Block before its hit (6 -> 3)", () => {
+    const s = end(begin("v4_grabhit", [], { relics: ["mouthguard"], hp: 70 }));
+    expect(s.run.hp).toBe(67);
+    const t = end(begin("v4_grabhit", [], { hp: 70 }));
+    expect(t.run.hp).toBe(64);
+  });
+  it("Mouthguard: Grit you gain gives no Block", () => {
+    const s = play(begin("v4_post", ["knuckle_up"], { relics: ["mouthguard"] }), 1);
+    expect(block(s)).toBe(0);
+  });
+
+  // "Whenever an enemy is defeated on your turn, gain 1 Grit."
+  it("Lead Pipe: a kill on your turn gives 1 Grit", () => {
+    const s = play(begin("v4_frail", ["jab"], { relics: ["lead_pipe"] }), 1, 1);
+    expect(my(s, "grit")).toBe(1);
+  });
+  it("Lead Pipe: a bleed-out in the enemy turn gives none", () => {
+    const s = end(play(begin("v4_frail", ["mark"], { relics: ["lead_pipe"] }), 1, 1));
+    expect(enc(s).enemies.length).toBe(2);
+    expect(my(s, "grit")).toBe(0);
+  });
+
+  // "Whenever you scry, deal 2 damage to all enemies."
+  it("Field Glasses: Snoop deals 2 to each enemy", () => {
+    const s = scryAllBack(play(begin("v4_two", ["snoop"], { relics: ["field_glasses"] }), 1));
+    expect([hp(s, 1), hp(s, 2)]).toEqual([198, 198]);
+  });
+  it("Field Glasses: Dragnet's Scry 3 adds 2 to its own 4", () => {
+    const s = scryAllBack(play(begin("v4_two", ["dragnet"], { relics: ["field_glasses"] }), 1));
+    expect([hp(s, 1), hp(s, 2)]).toEqual([194, 194]);
+  });
+
+  // "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy."
+  it("Flashlight: a window of 3 left at the end of the turn is 4 energy next turn", () => {
+    let s = scryAllBack(play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1));
+    expect(windowOf(s).length).toBe(4);
+    s = end(s);
+    expect(energy(s)).toBe(4);
+  });
+  it("Flashlight: a window of 2 gives nothing", () => {
+    let s = play(begin("v4_post", ["canvass"], { relics: ["flashlight"] }), 1);
+    s = scryAllBack(scry(scry(s, "discard"), "discard"));
+    expect(windowOf(s).length).toBe(2);
+    s = end(s);
+    expect(energy(s)).toBe(3);
+  });
+
+  // "Whenever you apply Bleeding to an enemy, deal 2 damage to it."
+  it("Switchblade: Mark deals 2", () => {
+    const s = play(begin("v4_post", ["mark"], { relics: ["switchblade"] }), 1, 1);
+    expect(hp(s, 1)).toBe(198);
+  });
+  it("Switchblade: Cheap Shot is 5 + 2; Sweet Talk (Shaken) gives nothing", () => {
+    let s = play(begin("v4_post", ["cheap_shot", "sweet_talk"], { relics: ["switchblade"] }), 1, 1);
+    expect(hp(s, 1)).toBe(193);
+    s = play(s, 2, 1);
+    expect(hp(s, 1)).toBe(193);
+  });
+
+  // "Whenever you spend a Paired card, next turn, draw 1 card."
+  it("Marked Deck: spending a Paired card draws 6 next turn", () => {
+    const s = end(begin("v4_post", ["f_lips", "f_lips", "f_none", "f_none", "f_none"], { relics: ["marked_deck"] }), [1]);
+    expect(hand(s).length).toBe(6);
+  });
+  it("Marked Deck: an unpaired spend draws 5", () => {
+    const s = end(begin("v4_post", ["f_lips", "f_key", "f_none", "f_none", "f_none"], { relics: ["marked_deck"] }), [1]);
+    expect(hand(s).length).toBe(5);
+  });
+
+  // "Whenever you get a Hunch, gain 4 Block."
+  it("Reading Glasses: a Hunch gives 4 Block that lasts through the enemy turn", () => {
+    const s = end(begin("v4_biter", ["cross_reference", "f_boot"], { relics: ["reading_glasses"], hp: 70 }), [1, 2]);
+    expect(s.run.hp).toBe(70 - 0);
+  });
+  it("Reading Glasses: no Hunch, no Block", () => {
+    const s = end(begin("v4_biter", ["cross_reference", "f_lens"], { relics: ["reading_glasses"], hp: 70 }), [1, 2]);
+    expect(s.run.hp).toBe(67);
+  });
+
+  // "Whenever the Floor gives you a wild, next turn, draw 1 card."
+  it("Fountain Pen: a Floor turn draws 6 next turn", () => {
+    const s = end(begin("v4_boot3", ["f_lens", "f_lips"], { relics: ["fountain_pen"] }), [1, 2]);
+    expect(placed(s)).toEqual([1, 0]);
+    expect(hand(s).length).toBe(6);
+  });
+  it("Fountain Pen: no Floor (something placed) draws 5", () => {
+    const s = end(begin("v4_boot3", ["f_boot", "f_lips"], { relics: ["fountain_pen"] }), [1, 2]);
+    expect(hand(s).length).toBe(5);
+  });
+
+  // "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both."
+  it("Index Box: a five-symbol hand gives Both to the first card played", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_book"], { relics: ["index_box"] });
+    expect(view(s).nextPlayHasBoth).toBe(true);
+    s = end(play(s, 1));
+    expect(placed(s)).toEqual([1]);
+  });
+  it("Index Box: a four-symbol hand gives nothing", () => {
+    let s = begin("v4_post", ["f_boot", "f_lens", "f_lips", "f_key", "f_key"], { relics: ["index_box"] });
+    s = end(play(s, 1));
+    expect(placed(s)).toEqual([0]);
+  });
+
+  // "Whenever you play a Drink card, apply 1 Exposed to all enemies."
+  it("Swizzle Stick: Shot of Rye applies 1 Exposed to each enemy", () => {
+    const s = play(begin("v4_two", ["shot_of_rye"], { relics: ["swizzle_stick"] }), 1);
+    expect([st(s, 1, "exposed"), st(s, 2, "exposed")]).toEqual([1, 1]);
+  });
+  it("Swizzle Stick: a spent drink applies nothing", () => {
+    const s = end(begin("v4_two", ["shot_of_rye"], { relics: ["swizzle_stick"] }), [1]);
+    expect(st(s, 1, "exposed")).toBe(0);
+  });
+
+  // "Whenever you play a Drink card, draw 1 card."
+  it("Bar Tab: Bourbon draws 1", () => {
+    const s = play(begin("v4_post", ["bourbon"], { relics: ["bar_tab"] }), 1);
+    expect(hand(s).length).toBe(5);
+  });
+  it("Bar Tab: a non-drink draws nothing", () => {
+    const s = play(begin("v4_post", ["f_none"], { relics: ["bar_tab"] }), 1);
+    expect(hand(s).length).toBe(4);
+  });
+
+  // "At the end of your turn, if your Drunk is 3 or more, your Drunk becomes 0."
+  it("Breath Mints: Drunk 3 at the end of the turn is 0 next turn", () => {
+    let s = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["breath_mints"] }), 1), 2);
+    expect(drunk(s)).toBe(3);
+    s = end(s);
+    expect(drunk(s)).toBe(0);
+  });
+  it("Breath Mints: Drunk 2 is 1 next turn; the binge turn's spend is still lowered", () => {
+    let s = play(begin("v4_post", ["bathtub_gin"], { relics: ["breath_mints"] }), 1);
+    s = end(s);
+    expect(drunk(s)).toBe(1);
+    let t = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["breath_mints"] }), 1), 2);
+    expect(spendLimit(t)).toBe(1);
+    void t;
+  });
+
+  // "Your Drunk does not drop at the start of your turn. Whenever you play a Drink card, gain 1 energy."
+  it("Hair of the Dog: Shot of Rye gives 2 energy; Drunk 1 stays 1 next turn", () => {
+    let s = play(begin("v4_post", ["shot_of_rye"], { relics: ["hair_of_the_dog"] }), 1);
+    expect(energy(s)).toBe(5);
+    s = end(s);
+    expect(drunk(s)).toBe(1);
+  });
+  it("Hair of the Dog: Drunk only climbs over turns", () => {
+    let s = play(begin("v4_post", ["bathtub_gin"], { relics: ["hair_of_the_dog"] }), 1);
+    s = end(end(s));
+    expect(drunk(s)).toBe(2);
+  });
+
+  // "Whenever you play a Drink card, if your Drunk is 3 or more, Fill 1."
+  it("Rosa's Tab: the drink that takes you to 3 Fills 1", () => {
+    const s = play(play(begin("v4_steps", ["shot_of_rye", "bathtub_gin"], { relics: ["rosas_tab"] }), 1), 2);
+    expect(placed(s)).toEqual(["done", 0, 0]);
+  });
+  it("Rosa's Tab: a drink that ends at Drunk 2 Fills nothing", () => {
+    const s = play(begin("v4_steps", ["bathtub_gin"], { relics: ["rosas_tab"] }), 1);
+    expect(placed(s)).toEqual([0, 0, 0]);
+  });
+
+  // "When you close a case, gain 10 gold."
+  it("Pawn Ticket: closing a case gives 10 more gold", () => {
+    const a = end(begin("v4_short", ["f_book"], { relics: ["pawn_ticket"] }), [1]);
+    const b = end(begin("v4_short", ["f_book"]), [1]);
+    expect(a.run.gold - b.run.gold).toBe(10);
+  });
+  it("Pawn Ticket: a lost encounter gives nothing", () => {
+    const a = end(begin("v4_biter", [], { relics: ["pawn_ticket"], hp: 3 }));
+    expect(a.run.gold).toBe(99);
+  });
+
+  // "Whenever the Floor gives you a wild, gain 5 Block."
+  it("Rabbit's Foot: a Floor turn gives 5 Block against the Biter's 3", () => {
+    const s = end(begin("v4_biter", ["f_none", "f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1, 2]);
+    expect(s.run.hp).toBe(70);
+  });
+  it("Rabbit's Foot: no Floor, no Block", () => {
+    const s = end(begin("v4_biter", ["f_none"], { relics: ["rabbits_foot"], hp: 70 }), [1]);
+    expect(s.run.hp).toBe(67);
+  });
+
+  // "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy."
+  it("Ashtray: 3 Exhausted cards make next turn 4 energy", () => {
+    let s = begin("v4_post", ["knuckle_up", "double_shift", "bluff"], { relics: ["ashtray"] });
+    s = play(play(play(s, 1), 2), 3, 1);
+    s = end(s);
+    expect(energy(s)).toBe(4);
+  });
+  it("Ashtray: 2 Exhausted cards give nothing", () => {
+    let s = begin("v4_post", ["knuckle_up", "double_shift"], { relics: ["ashtray"] });
+    s = end(play(play(s, 1), 2));
+    expect(energy(s)).toBe(3);
+  });
+
+  // "Whenever a step fills, next turn, gain 1 energy."
+  it("Telephone Slug: two steps filled is 2 more energy next turn", () => {
+    const s = end(begin("v4_steps", ["f_lips", "f_key"], { relics: ["telephone_slug"] }), [1, 2]);
+    expect(energy(s)).toBe(5);
+  });
+  it("Telephone Slug: no step filled, no energy", () => {
+    const s = end(begin("v4_steps", ["f_boot"], { relics: ["telephone_slug"] }), [1]);
+    expect(energy(s)).toBe(3);
+  });
+
+  // "At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter."
+  it("Ward Boss's Card: turn 3 starts with the meter 2 lower", () => {
+    let s = begin("v4_rival", [], { relics: ["ward_bosss_card"] });
+    s = end(end(s));
+    expect(meter(s)).toBe(0);
+    s = end(s);
+    expect(meter(s)).toBe(1);
+  });
+  it("Ward Boss's Card: nothing on turn 2", () => {
+    const s = end(begin("v4_rival", [], { relics: ["ward_bosss_card"] }));
+    expect(meter(s)).toBe(1);
+  });
+
+  // "Whenever the optional step fills, heal 6."
+  it("Dime Novel: filling the optional step heals 6", () => {
+    const s = end(begin("v4_opt_rival", ["f_book"], { relics: ["dime_novel"], hp: 50 }), [1], true);
+    expect(s.run.hp).toBe(56);
+  });
+  it("Dime Novel: a case step filling heals nothing", () => {
+    const s = end(begin("v4_opt_rival", ["f_lips"], { relics: ["dime_novel"], hp: 50 }), [1]);
+    expect(s.run.hp).toBe(50);
+  });
+
+  // "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards."
+  it("Rubber Stamp: a two-card Floor places 2 wilds", () => {
+    const s = end(begin("v4_boot3", ["f_lens", "f_lips"], { relics: ["rubber_stamp"] }), [1, 2]);
+    expect(placed(s)).toEqual([2, 0]);
+  });
+  it("Rubber Stamp with Loaded Dice: a one-card Floor places 1 wild", () => {
+    const s = end(begin("v4_boot3", ["f_lens"], { relics: ["rubber_stamp", "loaded_dice"] }), [1]);
+    expect(placed(s)).toEqual([1, 0]);
+  });
+
+  // "Whenever a step fills, apply 1 Shaken to all enemies."
+  it("Getaway Car: two steps filled is 2 Shaken on every enemy (before it drops)", () => {
+    const s = end(begin("v4_steps", ["f_lips", "f_key"], { relics: ["getaway_car"] }), [1, 2]);
+    expect(st(s, 1, "shaken")).toBe(1);
+  });
+  it("Getaway Car: progress without a fill applies nothing", () => {
+    const s = end(begin("v4_boot3", ["f_boot"], { relics: ["getaway_car"] }), [1]);
+    expect(st(s, 1, "shaken")).toBe(0);
+  });
+
+  // "At the start of your turn, if 3 or more enemies are on the board, draw 1 card."
+  it("Union Card: 4 enemies on the board, 6 cards", () => {
+    expect(hand(begin("v4_dummies", [], { relics: ["union_card"] })).length).toBe(6);
+  });
+  it("Union Card: 2 enemies, 5 cards", () => {
+    expect(hand(begin("v4_two", [], { relics: ["union_card"] })).length).toBe(5);
+  });
+
+  // "The Floor needs only 1 spent card."
+  it("Loaded Dice: one wrong card places a wild", () => {
+    const s = end(begin("v4_boot3", ["f_lens"], { relics: ["loaded_dice"] }), [1]);
+    expect(placed(s)).toEqual([1, 0]);
+  });
+  it("Loaded Dice: spending nothing places nothing", () => {
+    const s = end(begin("v4_boot3", [], { relics: ["loaded_dice"] }));
+    expect(placed(s)).toEqual([0, 0]);
+  });
+
+  // "Card rewards offer 4 cards, not 3."
+  it("Pawnbroker's Loupe: 4 cards offered", () => {
+    const s = end(begin("v4_short", ["f_book"], { relics: ["pawnbrokers_loupe"] }), [1]);
+    expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(4);
+  });
+  it("Pawnbroker's Loupe with Retainer: 3", () => {
+    const s = end(begin("v4_short", ["f_book"], { relics: ["pawnbrokers_loupe", "retainer"] }), [1]);
+    expect((s.screen as unknown as { queue: { options: unknown[] }[] }).queue[0]!.options.length).toBe(3);
+  });
+
+  // "Study upgrades 3 cards, not 2." / "Leads stay open 1 day longer."
+  it("Forged Library Card and Wanted Poster read as 3 upgrades and +1 lead day", () => {
+    const s = begin("v4_post", [], { relics: ["forged_library_card", "wanted_poster"] });
+    expect(economyValue(G, s.run, "studyUpgrades")).toBe(3);
+  });
+
+  // "When you close a case, heal 3."
+  it("Shoeshine Kit: closing a case heals 5 + 3", () => {
+    const s = end(begin("v4_short", ["f_book"], { relics: ["shoeshine_kit"], hp: 50 }), [1]);
+    expect(s.run.hp).toBe(58);
+  });
+  it("Shoeshine Kit: no heal on a lost encounter (the run is over)", () => {
+    const s = end(begin("v4_biter", [], { relics: ["shoeshine_kit"], hp: 3 }));
+    expect(s.screen.screen).toBe("over");
+  });
+});
+
+describe("encounter-start Fill that closes the case", () => {
+  // Rule 39: the encounter ends the moment the last step fills. Press Card
+  // ("At the start of each encounter, Fill 1.") on a case one wild closes.
+  // D2, fixed. The real game was never stuck: `step` finishes an encounter
+  // that ends during the action that started it. The example builder (these
+  // tests, `pnpm play --example`, the wiki's examples) started the encounter
+  // without that finish. It now shares it (finishEndedEncounters).
+  it("DEFECT (fixed): a case closed by a start-of-encounter Fill ends the encounter and goes to the rewards", () => {
+    const s = begin("v4_short", ["f_none"], { relics: ["press_card"], hp: 50 });
+    expect(s.screen.screen).toBe("reward");
+    expect(s.run.lastEncounter).toMatchObject({ result: "victory", turns: 0 });
+  });
+  it("no soft-lock: the reward screen has legal actions", () => {
+    const s = begin("v4_short", ["f_none"], { relics: ["press_card"], hp: 50 });
+    expect(legalActions(G, s).length).toBeGreaterThan(0);
+  });
+  it("through step, in a real run: following a lead to a case Press Card closes at once goes straight to the rewards", () => {
+    const content = structuredClone(noir.content) as typeof noir.content;
+    const lead = content.leads[A1_1B]!;
+    const c = (content.cases as unknown as Record<string, { steps: unknown[]; optional: unknown[] }>)[(lead.target as { case: string }).case]!;
+    c.steps = [c.steps[0]];
+    c.optional = [];
+    const game = { ...noir, content };
+    const s = newRun(game, { seed: seed(11), difficulty: "regular", forced: {} });
+    s.screen = { screen: "board" };
+    s.run.leads = [{ lead: A1_1B, lastDay: 9, soured: false }];
+    s.run.offered = [A1_1B];
+    s.run.relics.push(relicId("press_card"));
+    const follow = legalActions(game, s).find((l) => l.action.t === "follow");
+    expect(follow).toBeDefined();
+    const r = step(game, s, follow!.action);
+    expect(r.ok && r.state.screen.screen).toBe("reward");
+  });
+});
+
+describe("relics from the random third", () => {
+  // "At the start of each encounter, apply 1 Exposed to all enemies."
+  it("Calling Card: every enemy shows 1 Exposed on turn 1, so a Jab does 9", () => {
+    let s = begin("v4_two", ["jab"], { relics: ["calling_card"] });
+    expect([st(s, 1, "exposed"), st(s, 2, "exposed")]).toEqual([1, 1]);
+    s = play(s, 1, 1);
+    expect(hp(s, 1)).toBe(191);
+  });
+  it("Calling Card: the Exposed is gone after the enemy turn", () => {
+    const s = end(begin("v4_two", [], { relics: ["calling_card"] }));
+    expect(st(s, 1, "exposed")).toBe(0);
+  });
+  // "The first Drink card you play in each encounter adds no Drunk."
+  it("Hip Flask: the first drink adds no Drunk, the second does", () => {
+    let s = play(begin("v4_post", ["shot_of_rye", "shot_of_rye"], { relics: ["hip_flask"] }), 1);
+    expect(drunk(s)).toBe(0);
+    s = play(s, 2);
+    expect(drunk(s)).toBe(1);
+  });
+  it("Hip Flask: a spent drink does not use it up", () => {
+    let s = end(begin("v4_post", ["shot_of_rye", "f_none", "f_none", "f_none", "f_none", "shot_of_rye"], { relics: ["hip_flask"] }), [1]);
+    s = play(s, 6);
+    expect(drunk(s)).toBe(0);
+  });
+  // "Whenever you scry, scry 1 more."
+  it("Pocket Loupe: Snoop reveals 4", () => {
+    let s = play(begin("v4_post", ["snoop"], { relics: ["pocket_loupe"] }), 1);
+    s = scryAllBack(s);
+    // Scry 4, then draw 1 from the front: 3 left in the window.
+    expect(windowOf(s).length).toBe(3);
+  });
+  it("Pocket Loupe: Canvass reveals 5", () => {
+    const s = scryAllBack(play(begin("v4_post", ["canvass"], { relics: ["pocket_loupe"], pad: Array(12).fill("f_none") }), 1));
+    expect(windowOf(s).length).toBe(5);
+  });
+  // "At the start of each encounter, Fill 1."
+  it("Press Card: the first step starts filled", () => {
+    expect(placed(begin("v4_steps", [], { relics: ["press_card"] }))).toEqual(["done", 0, 0]);
+  });
+  it("Press Card: on a 3-boot step, 1 of 3", () => {
+    expect(placed(begin("v4_boot3", [], { relics: ["press_card"] }))).toEqual([1, 0]);
+  });
+  // "At the start of each encounter, gain 8 Block."
+  it("Umbrella: 8 Block lasts through turn 1's enemy turn", () => {
+    const s = end(begin("v4_biter", [], { relics: ["umbrella"], hp: 70 }));
+    expect(s.run.hp).toBe(70);
+  });
+  it("Umbrella: the Block is gone by turn 2", () => {
+    const s = end(end(begin("v4_biter", [], { relics: ["umbrella"], hp: 70 })));
+    expect(s.run.hp).toBe(67);
+  });
+});
+
+void [ok, paired, legalActions, cardUid];

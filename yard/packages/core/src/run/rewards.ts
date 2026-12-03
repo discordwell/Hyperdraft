@@ -18,7 +18,7 @@ import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterBoss, healAfterCase } from "./difficulty.ts";
 import { endDay } from "./days.ts";
-import { addFollowUps, shiftOpenLeads } from "./leads.ts";
+import { addFollowUps, dropClosedLeads, shiftOpenLeads } from "./leads.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -158,14 +158,17 @@ function fireCaseClosed(es: EncSim): void {
  * (V27); gold; an elite's relic;
  * bonus grants from `reward` operations; run.closed; then the reward screen
  * with the card choice (and, after an Act 1 or 2 boss, rule 101's heal, boss
- * relic choice and rare card choice). The last act's boss wins the run (102).
+ * relic choice and rare card choice, by act number). The last act's boss
+ * wins the run once those choices are made (102).
  */
 export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
   const eco = game.content.economy;
   const def = caseDef(game.content, enc.caseId);
   const soured = enc.soured;
-  const bossWithExtras = def.tier === "boss" && !isLastAct(game, run);
+  // Rule 101 names the Act 1 and Act 2 bosses, whatever act the content ends
+  // on: content that stops at Act 1 still pays them, then wins (rule 102).
+  const bossWithExtras = def.tier === "boss" && run.act !== 3;
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
   healRun(es, healAfterCase(game, run));
@@ -209,6 +212,7 @@ function finishRewards(sim: Sim): void {
   const screen = sim.state.screen;
   if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
   addFollowUps(sim, screen.followUps);
+  dropClosedLeads(sim);
   if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) {
     sim.state.screen = { screen: "over", result: "won" };
     sim.log.emit({ e: "runEnded", result: "won" });

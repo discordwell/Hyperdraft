@@ -7,7 +7,8 @@
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
 import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./content.ts";
-import type { ActorRef, Effect, RewardGrant } from "./ops.ts";
+import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
+import type { TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 
@@ -274,6 +275,12 @@ export type Frame = {
   readonly ctx: EffectCtx;
   /** What the engine does when this frame finishes (rule 16: a played card moves on). */
   readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | null;
+  /**
+   * A trigger's frame: its condition is read when the frame starts, after the
+   * triggers before it on the same hook have run (rule 13: relics in the order
+   * you got them), and the frame is dropped if it fails. Cleared once read.
+   */
+  gate?: { readonly when: Condition | null; readonly by: TriggerSource; readonly on: Trigger["on"] };
 };
 
 /**

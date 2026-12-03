@@ -454,6 +454,11 @@ the engine and its tests changed to match (marked **Ruled**).
   application.
 - **Rule 139.** A flag swap is in force only if its flag was set when the
   encounter started; a step swap applies the moment the step fills.
+- **Ruled, rules 13 and 79, a trigger's condition.** A trigger's "if" is read
+  when its own effect is about to run, after the triggers before it on the
+  same hook have run (`Frame.gate`), so the order you got relics matters:
+  Union Card's draw can complete the hand Index Box reads. A trigger whose
+  condition fails then does nothing and emits no `triggered` event.
 - **Ruled, rule 13 against encounter-start Block.** Block gained before your
   first turn is kept through turn 1 (rules 13, 72). It was removed as turn 1
   started.
@@ -484,7 +489,10 @@ the engine and its tests changed to match (marked **Ruled**).
 - **Intent text (rule 155).** An enemy's arrival keeps its action name ("Call the Boys:
   1 Goon arrives"); a Scene's reads as the arrival alone ("1 Sewer Rat
   arrives", section 7.2). An action that does nothing shows no intent ("does
-  nothing"), except Hesitate (rule 57). A turn-scaled amount reads by turns
+  nothing"), except Hesitate (rule 57). "Does nothing" is read as the action
+  would run when it acts: an attack or damage with 0 hits (Foreclose with no
+  Debtor) or a summon that brings no one (Call the Boys with the Goons at
+  their cap) shows no intent. A turn-scaled amount reads by turns
   ("2 damage to you on turn 1, and 2 more each turn after").
 - **Rules 43 and 61, printed (presentation; the rules already say "printed").** The screen shows the optional step's reward
   about the step ("sets *cufflink*") and the rival's result as orders
@@ -516,8 +524,10 @@ the engine and its tests changed to match (marked **Ruled**).
   common price.
 - **Rule 100.** An elite's relic is uniform over the common, uncommon and rare
   relics not owned; a soured elite still pays it.
-- **Rules 101 and 102.** The last act's boss still pays rule 96's rewards, and
-  the run is won after that choice.
+- **Rules 101 and 102.** Rule 101 goes by act number: an Act 1 or Act 2
+  boss pays its heal, boss relic and rares even when its act is the last one
+  the content has. The last act's boss wins the run once its rewards are
+  chosen.
 - **Rules 136 and 148.** "Largest symbol step" includes a two-way step's
   symbol way, and Hard and souring add up.
 - **Rule 113.** A case with no symbol step and no Defeat step hints boot.

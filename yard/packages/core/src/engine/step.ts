@@ -94,14 +94,23 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
       inBlock(sim, "study", action.t, () => studyAction(sim, action));
       break;
   }
-  // An encounter can end during any action, including one that started it
-  // (Press Card filling the last step), and closing it can lead to the next.
+  finishEndedEncounters(sim);
+  return { ok: true, state: sim.state, events: sim.log.take() };
+}
+
+/**
+ * Rule 39 at the edge of an action: an encounter can end during any action,
+ * including the one that started it (Press Card filling the last step), and
+ * closing it can lead to the next. Anything that starts an encounter outside
+ * `step` (an example's starting state) calls this too, or a case closed at
+ * its start is left on a screen with no legal action.
+ */
+export function finishEndedEncounters(sim: Sim): void {
   for (;;) {
     const s = sim.state.screen;
     if (s.screen !== "encounter" || s.enc.outcome === null) break;
     finishEncounter(encSim(sim));
   }
-  return { ok: true, state: sim.state, events: sim.log.take() };
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */

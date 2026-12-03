@@ -26,7 +26,7 @@ export function formDrawPile(es: EncSim): void {
   es.enc.shuffles = 1;
   piles.window = [];
   piles.unseen = order;
-  es.log.emit({ e: "shuffled", order: [...order] });
+  es.log.emit({ e: "shuffled", from: "deck", order: [...order] });
 }
 
 /**
@@ -84,7 +84,7 @@ export function shuffleDiscardIntoDraw(es: EncSim): void {
   piles.discard = [];
   piles.window = [];
   piles.unseen = order;
-  es.log.emit({ e: "shuffled", order: [...order] });
+  es.log.emit({ e: "shuffled", from: "discard", order: [...order] });
 }
 
 /**

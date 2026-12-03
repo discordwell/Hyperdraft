@@ -225,7 +225,7 @@ describe("forming the draw pile (rule 95)", () => {
     expect(names(b, b.es.enc.piles.unseen)).toEqual(order);
     expect(b.es.enc.piles.window).toEqual([]);
     expect(b.es.enc.shuffles).toBe(1);
-    expect(b.events).toEqual([{ e: "shuffled", order: order.map(b.u) }]);
+    expect(b.events).toEqual([{ e: "shuffled", from: "deck", order: order.map(b.u) }]);
   });
 });
 

@@ -154,7 +154,7 @@ export function goCold(sim: Sim, open: OpenLead, canSour: boolean): void {
   const cold = leadDef(game.content, open.lead).cold;
   const sours = cold.cold === "sour" && !open.soured && canSour;
   const why = cold.cold === "consequence" ? "consequence" : sours ? "sour" : "vanish";
-  sim.log.emit({ e: "leadGone", lead: open.lead, why });
+  sim.log.emit({ e: "leadGone", lead: open.lead, title: leadDef(game.content, open.lead).title, why });
   if (cold.cold === "consequence") setFlag(sim, cold.flag);
   if (sours) addLead(sim, { lead: open.lead, lastDay: run.day + daysOpen(game, run, SOURED_DAYS) - 1, soured: true });
 }
@@ -245,7 +245,7 @@ export function newLeadArrives(sim: Sim): void {
   if (capped(game, run).length >= game.content.economy.leadCap) {
     const out = evictee(game, run);
     run.leads.splice(run.leads.indexOf(out), 1);
-    sim.log.emit({ e: "leadGone", lead: out.lead, why: "vanish" });
+    sim.log.emit({ e: "leadGone", lead: out.lead, title: leadDef(game.content, out.lead).title, why: "pushedOut" });
   }
   offer(sim, lead, lastDayOf(game, run, lead, day));
 }
@@ -283,6 +283,21 @@ export function addFollowUps(sim: Sim, leads: readonly LeadId[]): void {
   for (const id of leads) offer(sim, leadDef(game.content, id), run.day + leadLifespan(game, run, leadDef(game.content, id)));
 }
 
+/**
+ * Rule 122: a lead none of whose routes can still be played (its case closed
+ * through another lead) leaves the board as its case closes, instead of
+ * staying open with no way to follow it.
+ */
+export function dropClosedLeads(sim: Sim): void {
+  const { game, state } = sim;
+  const run = state.run;
+  for (const open of [...run.leads]) {
+    if (routeCases(leadDef(game.content, open.lead)).some((c) => caseIsPlayable(game, run, c))) continue;
+    run.leads.splice(run.leads.indexOf(open), 1);
+    sim.log.emit({ e: "leadGone", lead: open.lead, title: leadDef(game.content, open.lead).title, why: "closedRoute" });
+  }
+}
+
 /** Rule 119: removes the lead (the other route closes) and starts the route's case, soured if the lead is. */
 export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
   const { game, state } = sim;
@@ -291,7 +306,7 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
   if (open === undefined) throw new Error(`lead ${lead} is not open`);
   const target = routeCase(leadDef(game.content, lead), route);
   run.leads.splice(run.leads.indexOf(open), 1);
-  sim.log.emit({ e: "leadGone", lead, why: "followed" });
+  sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed" });
   playCase(sim, target, open.soured);
 }
 
@@ -347,7 +362,8 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
         : def.cold.says;
   return {
     hints: cases.map(hintSymbol),
-    lastDay: open.lastDay,
+    // The last day of the act is the boss's (rule 106), so no lead can be followed after the day before it.
+    lastDay: Math.min(open.lastDay, game.content.economy.daysPerAct - 1),
     reward: rewards.join(" or "),
     cold,
     redPencil: cases.some((c) => c.tier === "elite"),

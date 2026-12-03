@@ -149,14 +149,15 @@ describe("bosses (rules 101, 102, 133)", () => {
     expect(s.state.run.hp).toBe(53);
   });
 
-  it("rule 102: closing the last act's boss wins the run once its card is chosen, with no boss relic or boss heal", () => {
+  it("rules 101, 102: the last act's boss still pays rule 101 when it is an Act 1 or 2 boss, and the run is won once its choices are made", () => {
     const s = sim(game2(), { hp: 30 });
     s.state.run.act = 2;
     closeOn(s, "boss2", { day: 12 });
-    expect(s.state.run.hp).toBe(35);
+    expect(s.state.run.hp).toBe(61);
     const screen = s.state.screen;
     if (screen.screen !== "reward") throw new Error("expected the reward screen");
-    expect(screen.queue.map((c) => c.choice)).toEqual(["card"]);
+    expect(screen.queue.map((c) => c.choice)).toEqual(["bossRelic", "card"]);
+    rewardAction(s, rewardActions(s.game, s.state)[0]!);
     rewardAction(s, { t: "skipCard" });
     expect(s.state.screen).toEqual({ screen: "over", result: "won" });
     expect(s.log.events.at(-1)).toEqual({ e: "runEnded", result: "won" });

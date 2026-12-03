@@ -197,6 +197,8 @@ export function encounterObservation(): Observation {
       intentsHidden: false,
       nextTurn: [],
       nextPlayHasBoth: false,
+      bothSpends: [],
+      floorOff: false,
       energyCarry: null,
       stalling: null,
       incoming: { total: 3, afterBlock: 3 },
