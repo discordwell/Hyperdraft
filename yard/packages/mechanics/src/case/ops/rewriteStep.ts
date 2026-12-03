@@ -2,14 +2,33 @@
 // Execute: Rules 44-45, 142: progress.rewriteStep with the acting enemy.
 // Text, for example: rewrite step 2 to 3 of lens
 
-import type { OpModule } from "@yard/core";
-import { notImplemented } from "@yard/core";
+import type { OpModule, StepKey, TextCtx } from "@yard/core";
+import { rewriteStep as rewrite } from "../progress.ts";
+import { describeStep } from "../text.ts";
 
 export const rewriteStep: OpModule<"rewriteStep"> = {
   execute(op, ctx, es) {
-    notImplemented("rewriteStep.execute");
+    rewrite(es, op.step, op.to, ctx.source.src === "enemy" ? ctx.source.enemy : null);
   },
   text(op, tc) {
-    return notImplemented("rewriteStep.text");
+    const which = op.step.step === "own" ? "its case's step" : `step ${stepNumber(tc, op.step.key)}`;
+    return `rewrite ${which} to ${describeStep(tc.game, op.to)}`;
   },
 };
+
+/**
+ * The step's position, counted from 1. In an encounter it comes from the case
+ * being played; outside one (the wiki), from the first case that has a step
+ * with this key, since a step key is unique only within its case.
+ */
+function stepNumber(tc: TextCtx, key: StepKey): string {
+  if (tc.combat !== null) {
+    const i = tc.combat.es.enc.progress.steps.findIndex((s) => s.key === key);
+    if (i !== -1) return String(i + 1);
+  }
+  for (const c of Object.values(tc.game.content.cases)) {
+    const i = c.steps.findIndex((s) => s.key === key);
+    if (i !== -1) return String(i + 1);
+  }
+  return key;
+}

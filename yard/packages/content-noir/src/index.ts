@@ -32,4 +32,8 @@ export const noir: Game = { content, rules };
 
 export * from "./cards/starter.ts";
 export { WINE_CELLAR, ONE_RAT, TWO_RATS } from "./cases/wine-cellar.ts";
-export { SEWER_RAT } from "./enemies.ts";
+export { NINTH_STREET, TAR_STREET, BIG_SAL_OFFICE, ASHWORTH_STUDY, ANCHOR } from "./cases/act1.ts";
+export { FULTON_STREET, JUNGLE, PEACOAT_CASE, CABLE_STREET, RAGMAN_LOFT, STREET_BEAT } from "./cases/provisional.ts";
+export { SEWER_RAT, MUGGER, PICKPOCKET, GOON, BIG_SAL, BUTLER, CHORISTER, JUNGLE_BUZZARD, YARD_BULL, PEACOAT, PROFESSOR, RAGMAN, DEBTOR } from "./enemies.ts";
+export { LETTER_BURNED, LETTER_FOUND, CUFFLINK, FIRE_UNANSWERED, TUESDAY_TAUGHT } from "./flags.ts";
+export { A1_1, A1_2, A1_6, A1_7, A1_9, A1_10, A1_11, A1_MIDPOINT, STREET } from "./leads.ts";

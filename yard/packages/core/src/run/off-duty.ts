@@ -2,25 +2,56 @@
 
 import type { Action } from "../actions.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { GameState } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import type { CardInstance, GameState, RunState } from "../state.ts";
+import { cardDef, cardOf, deckCards } from "../engine/lookup.ts";
+import { mulBps } from "../math.ts";
+import { endDay } from "./days.ts";
+import { healRun } from "./rewards.ts";
+
+/** Rule 109: an off-duty action is used. */
+export function spendOffDuty(run: RunState): void {
+  if (run.offDutyLeft <= 0) throw new Error("no off-duty action left");
+  run.offDutyLeft -= 1;
+}
 
 /** Rest: heal 30% of max HP rounded down, spend an off-duty action, end the day. */
 export function rest(sim: Sim): void {
-  notImplemented("rest");
+  const run = sim.state.run;
+  spendOffDuty(run);
+  healRun(sim, mulBps(run.maxHp, sim.game.content.economy.restHeal));
+  endDay(sim);
 }
 
 /** Study: spend an off-duty action and show the study screen with economy.studyUpgrades upgrades to make. */
 export function openStudy(sim: Sim): void {
-  notImplemented("openStudy");
+  spendOffDuty(sim.state.run);
+  sim.state.screen = { screen: "study", left: sim.game.content.economy.studyUpgrades };
+}
+
+/** Rule 11: a playable card not yet upgraded. Junk has no upgrade. */
+function upgradable(game: Game, run: RunState): CardInstance[] {
+  return deckCards(run).filter((c) => !c.upgraded && cardDef(game.content, c.card).type !== "junk");
 }
 
 /** upgrade per not-yet-upgraded playable card, and finishStudy. */
 export function studyActions(game: Game, state: GameState): Action[] {
-  return notImplemented("studyActions");
+  if (state.screen.screen !== "study") return [];
+  const out: Action[] = upgradable(game, state.run).map((c) => ({ t: "upgrade", card: c.uid }));
+  out.push({ t: "finishStudy" });
+  return out;
 }
 
 /** Upgrades one card (rule 11); the day ends when none are left or on finishStudy. */
 export function studyAction(sim: Sim, action: Action): void {
-  notImplemented("studyAction");
+  const { game, state } = sim;
+  const screen = state.screen;
+  if (screen.screen !== "study") throw new Error(`not on the study screen (${screen.screen})`);
+  if (action.t === "finishStudy") return endDay(sim);
+  if (action.t !== "upgrade") throw new Error(`not a study action: ${action.t}`);
+  const card = cardOf(state.run, action.card);
+  if (card.upgraded || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
+  card.upgraded = true;
+  sim.log.emit({ e: "cardUpgraded", card: card.uid });
+  screen.left -= 1;
+  if (screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);
 }

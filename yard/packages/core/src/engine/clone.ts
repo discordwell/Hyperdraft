@@ -1,10 +1,104 @@
 // One typed deep copy per step (tech-core rec 6). Not structuredClone, which
 // measured 50x slower. Unit: engine (U1).
+//
+// Every level is copied with a spread first, so a scalar field added to a
+// state type later is carried without a change here. Objects marked readonly
+// in state.ts (content defs, forced rolls, frames' effects and contexts) are
+// never mutated, so they are shared.
 
-import type { GameState } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import type {
+  CardInstance,
+  EncounterState,
+  EnemyState,
+  FenceStock,
+  GameState,
+  OpenLead,
+  RunState,
+  Screen,
+} from "../state.ts";
+import type { CardUid } from "../ids.ts";
+
+function cloneDeck(deck: Record<CardUid, CardInstance>): Record<CardUid, CardInstance> {
+  const out: Record<CardUid, CardInstance> = {};
+  for (const card of Object.values(deck)) out[card.uid] = { ...card };
+  return out;
+}
+
+function cloneRun(r: RunState): RunState {
+  return {
+    ...r,
+    deck: cloneDeck(r.deck),
+    relics: [...r.relics],
+    flags: [...r.flags],
+    leads: r.leads.map((l): OpenLead => ({ ...l })),
+    offered: [...r.offered],
+    closed: [...r.closed],
+  };
+}
+
+function cloneEnemy(e: EnemyState): EnemyState {
+  return {
+    ...e,
+    statuses: { ...e.statuses },
+    cursor: { ...e.cursor },
+    intent: e.intent === null ? null : { ...e.intent },
+  };
+}
+
+function cloneEncounter(enc: EncounterState): EncounterState {
+  const p = enc.piles;
+  const pr = enc.progress;
+  return {
+    ...enc,
+    player: { ...enc.player, statuses: { ...enc.player.statuses } },
+    piles: {
+      ...p,
+      window: [...p.window],
+      unseen: [...p.unseen],
+      hand: p.hand.map((h) => ({ ...h })),
+      discard: [...p.discard],
+      exhausted: [...p.exhausted],
+      habits: [...p.habits],
+    },
+    enemies: enc.enemies.map(cloneEnemy),
+    scene: { ...enc.scene, cursor: { ...enc.scene.cursor }, intent: enc.scene.intent === null ? null : { ...enc.scene.intent } },
+    progress: {
+      ...pr,
+      steps: pr.steps.map((s) => ({ ...s })),
+      optional: pr.optional === null ? null : { ...pr.optional },
+      meter: pr.meter === null ? null : { ...pr.meter },
+    },
+    swaps: [...enc.swaps],
+    turnState: { ...enc.turnState, bothPlayed: [...enc.turnState.bothPlayed] },
+    bonusRewards: [...enc.bonusRewards],
+    pending: enc.pending === null ? null : { ...enc.pending, stack: enc.pending.stack.map((f) => ({ ...f })) },
+  };
+}
+
+function cloneFence(stock: FenceStock): FenceStock {
+  return {
+    ...stock,
+    cards: stock.cards.map((c) => ({ ...c })),
+    relics: stock.relics.map((r) => ({ ...r })),
+  };
+}
+
+function cloneScreen(s: Screen): Screen {
+  switch (s.screen) {
+    case "encounter":
+      return { ...s, enc: cloneEncounter(s.enc) };
+    case "reward":
+      return { ...s, queue: [...s.queue] };
+    case "fence":
+      return { ...s, stock: cloneFence(s.stock) };
+    case "study":
+    case "board":
+    case "over":
+      return { ...s };
+  }
+}
 
 /** A deep copy sharing nothing mutable with `s`. Content references (ids, StepDef values from content) may be shared because nothing mutates them. */
 export function cloneState(s: GameState): GameState {
-  return notImplemented("cloneState");
+  return { ...s, run: cloneRun(s.run), screen: cloneScreen(s.screen) };
 }

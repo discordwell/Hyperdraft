@@ -1,11 +1,13 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { Amount, CardFace, CaseStepDef, DamageOp, Effect, Goal, Keyword, Op, PatternDef, StatusId, StepGoals, Sym } from "@yard/core";
+import type { ActionDef, Amount, CardFace, CaseStepDef, DamageOp, DefeatGoal, EnemyId, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
 export const allEnemies = { sel: "allEnemies" } as const;
+export const self = { sel: "self" } as const;
+export const player = { sel: "player" } as const;
 
 export function face(cost: number, effect: Effect, keywords: readonly Keyword[] = []): CardFace {
   return { cost, keywords, effect };
@@ -27,8 +29,29 @@ export const drink = (n: 1 | 2 = 1): Op => ({ op: "drink", n });
 export const fill = (n: Amount): Op => ({ op: "fill", n });
 export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
 
-export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): Goal {
+export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
+
+// Enemy and Scene operations (section 8).
+export const attack = (amount: number, times = 1): Op => ({ op: "attack", amount, times });
+export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, target: self });
+export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
+export const advance = (n: number): Op => ({ op: "advance", n });
+export const fleeAll = (enemy: EnemyId): Op => ({ op: "flee", target: { sel: "named", enemy } });
+export function rewrite(key: string, to: StepDef): Op {
+  return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
+}
+
+export function symbols(count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal {
   return { goal: "symbols", accepts, count };
+}
+
+export function defeat(enemy: EnemyId | "all"): DefeatGoal {
+  return { goal: "defeat", enemy };
+}
+
+/** A step a Rewrite puts in place (rule 44). */
+export function rewritten(name: string, goals: StepGoals): StepDef {
+  return { name, goals, onFill: [], startProgress: [] };
 }
 
 export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress">> = {}): CaseStepDef {
@@ -39,4 +62,50 @@ export function step(key: string, name: string, goals: StepGoals, extra: Partial
 export function always(id: string, name: string, effect: Effect): PatternDef {
   const a = actionId(id);
   return { actions: [{ id: a, name, effect }], opener: [], then: { kind: "cycle", order: [a] }, swaps: [] };
+}
+
+export function action(id: string, name: string, effect: Effect): ActionDef {
+  return { id: actionId(id), name, effect };
+}
+
+/** Every action a pattern names, each once, in first-use order. */
+function actionsOf(used: readonly ActionDef[]): NonEmpty<ActionDef> {
+  const out: ActionDef[] = [];
+  for (const a of used) {
+    const prior = out.find((b) => b.id === a.id);
+    if (prior === undefined) out.push(a);
+    else if (prior !== a) throw new Error(`two actions named ${a.id}`);
+  }
+  const [first, ...rest] = out;
+  if (first === undefined) throw new Error("a pattern needs an action");
+  return [first, ...rest];
+}
+
+type Swap = { readonly when: PatternSwap["when"]; readonly from: ActionDef; readonly to: ActionDef };
+
+function swapsOf(swaps: readonly Swap[]): PatternSwap[] {
+  return swaps.map((s) => ({ when: s.when, from: s.from.id, to: s.to.id }));
+}
+
+/** Rule 48: an opener done once in order, then a cycle repeated. */
+export function cycle(opener: readonly ActionDef[], order: NonEmpty<ActionDef>, swaps: readonly Swap[] = []): PatternDef {
+  const [first, ...rest] = order;
+  return {
+    actions: actionsOf([...opener, ...order, ...swaps.flatMap((s) => [s.from, s.to])]),
+    opener: opener.map((a) => a.id),
+    then: { kind: "cycle", order: [first.id, ...rest.map((a) => a.id)] },
+    swaps: swapsOf(swaps),
+  };
+}
+
+/** Rule 48: an opener, then a weighted pick rolled when the intent is shown. */
+export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly action: ActionDef; readonly weight: number; readonly notTwice: boolean }>): PatternDef {
+  const [first, ...rest] = options;
+  const option = (o: typeof first): PickOption => ({ action: o.action.id, weight: o.weight, notTwice: o.notTwice });
+  return {
+    actions: actionsOf([...opener, ...options.map((o) => o.action)]),
+    opener: opener.map((a) => a.id),
+    then: { kind: "pick", options: [option(first), ...rest.map(option)] },
+    swaps: [],
+  };
 }

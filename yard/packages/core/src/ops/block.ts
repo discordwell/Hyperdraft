@@ -3,13 +3,16 @@
 // Text, for example: gain 5 Block
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { addBlock } from "../engine/damage.ts";
+import { evalAmount } from "../engine/interpreter.ts";
+import { quantity, words } from "../text/grammar.ts";
 
 export const block: OpModule<"block"> = {
   execute(op, ctx, es) {
-    notImplemented("block.execute");
+    const n = evalAmount(es, op.amount, ctx);
+    if (n > 0) addBlock(es, { unit: "player" }, n);
   },
   text(op, tc) {
-    return notImplemented("block.text");
+    return words("gain", quantity(tc, op.amount, () => "Block"));
   },
 };

@@ -5,8 +5,10 @@ import { actionId } from "../ids.ts";
 import type { ActionDef, PatternDef } from "../content.ts";
 import type { EncSim, Game } from "../rules.ts";
 import type { IntentActor } from "../rng-keys.ts";
-import type { PatternCursor } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import { rngKeys } from "../rng-keys.ts";
+import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
+import { rollPick } from "../rng.ts";
+import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -17,35 +19,103 @@ export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate",
  * rngKeys.intent(enc, actor, turn) and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
-  return notImplemented("nextAction");
+  const index = cursor.taken;
+  cursor.taken += 1;
+  const opened = pattern.opener[index];
+  if (opened !== undefined) return opened;
+  const then = pattern.then;
+  if (then.kind === "cycle") {
+    const id = then.order[(index - pattern.opener.length) % then.order.length];
+    if (id === undefined) throw new Error("unreachable: empty cycle");
+    return id;
+  }
+  const picked = rollPick(es.run, rngKeys.intent(es.enc.key, actor, turn), then.options, cursor.lastPick);
+  cursor.lastPick = picked;
+  return picked;
 }
 
-/** Rule 139: the action after pattern swaps (by filled step or set flag) and `enc.swaps`. */
+/** Whether an active swap names this actor. */
+function swapActorIs(es: EncSim, swap: ActiveSwap, actor: IntentActor): boolean {
+  if (swap.actor.actor === "scene" || actor.actor === "scene") return swap.actor.actor === actor.actor;
+  const e = enemyByUid(es, actor.uid);
+  return e !== null && e.enemy === swap.actor.enemy;
+}
+
+/** Whether a step (or the optional step) with this key has filled. */
+function stepFilled(es: EncSim, key: string): boolean {
+  const p = es.enc.progress;
+  if (p.steps.some((s) => s.key === key && s.filled)) return true;
+  return p.optional !== null && p.optional.def.key === key && p.optional.filled;
+}
+
+/**
+ * Rule 139: the action after pattern swaps (by filled step or set flag) and `enc.swaps`.
+ * Flag swaps are in force "from the start of the encounter", so startEncounter
+ * copies the ones whose flag was set then into `enc.swaps`; step swaps are read
+ * from the case now. Chained swaps apply in turn; a cycle of swaps stops after
+ * one pass over every swap.
+ */
 export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId): ActionId {
-  return notImplemented("effectiveAction");
+  const pattern = patternOf(es.game, es, actor);
+  const swaps: { readonly from: ActionId; readonly to: ActionId }[] = [
+    ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
+    ...es.enc.swaps.filter((s) => swapActorIs(es, s, actor)),
+  ];
+  let action = picked;
+  for (let pass = 0; pass <= swaps.length; pass++) {
+    const swap = swaps.find((s) => s.from === action);
+    if (swap === undefined) break;
+    action = swap.to;
+  }
+  return action;
+}
+
+function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ShownIntent {
+  const picked = nextAction(es, actor, pattern, cursor, turn);
+  const intent: ShownIntent = { action: effectiveAction(es, actor, picked), hesitate: false };
+  es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: intent.action, hesitate: false });
+  return intent;
 }
 
 /** Rule 53 (and rule 95's first intents): every enemy and the Scene show their intents for `turn`. */
 export function showIntents(es: EncSim, turn: number): void {
-  notImplemented("showIntents");
+  for (const e of es.enc.enemies) showEnemyIntent(es, e.uid, turn);
+  const scene: IntentActor = { actor: "scene" };
+  const pattern = patternOf(es.game, es, scene);
+  es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
 }
 
 /** Shows one enemy's intent for `turn` (an arrival during the player's turn). */
 export function showEnemyIntent(es: EncSim, uid: EnemyUid, turn: number): void {
-  notImplemented("showEnemyIntent");
+  const e = enemyByUid(es, uid);
+  if (e === null) throw new Error(`enemy ${uid} is not on the board`);
+  e.intent = show(es, { actor: "enemy", uid }, enemyDef(es.game.content, e.enemy).pattern, e.cursor, turn);
 }
 
 /** Rule 139 "at once": re-derive shown intents after a swap became active. */
 export function refreshSwappedIntents(es: EncSim): void {
-  notImplemented("refreshSwappedIntents");
+  const refresh = (actor: IntentActor, intent: ShownIntent | null): void => {
+    if (intent === null) return;
+    const to = effectiveAction(es, actor, intent.action);
+    if (to === intent.action) return;
+    intent.action = to;
+    es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: to, hesitate: intent.hesitate });
+  };
+  for (const e of es.enc.enemies) refresh({ actor: "enemy", uid: e.uid }, e.intent);
+  refresh({ actor: "scene" }, es.enc.scene.intent);
 }
 
 /** The ActionDef for an id in a pattern, or HESITATE. */
 export function actionDef(pattern: PatternDef | null, id: ActionId): ActionDef {
-  return notImplemented("actionDef");
+  if (id === HESITATE.id) return HESITATE;
+  const found = pattern?.actions.find((a) => a.id === id);
+  if (found === undefined) throw new Error(`action ${id} is not in the pattern`);
+  return found;
 }
 
 /** The pattern of an enemy or the Scene. */
 export function patternOf(game: Game, es: EncSim, actor: IntentActor): PatternDef | null {
-  return notImplemented("patternOf");
+  if (actor.actor === "scene") return caseDef(game.content, es.enc.caseId).scene.pattern;
+  const e = enemyByUid(es, actor.uid);
+  return e === null ? null : enemyDef(game.content, e.enemy).pattern;
 }

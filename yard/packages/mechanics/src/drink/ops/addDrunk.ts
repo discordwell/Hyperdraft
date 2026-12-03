@@ -3,13 +3,13 @@
 // Text, for example: adds 1 Drunk
 
 import type { OpModule } from "@yard/core";
-import { notImplemented } from "@yard/core";
+import { addDrunk as addDrunkTo } from "../drunk.ts";
 
 export const addDrunk: OpModule<"addDrunk"> = {
-  execute(op, ctx, es) {
-    notImplemented("addDrunk.execute");
+  execute(op, _ctx, es) {
+    addDrunkTo(es, op.n);
   },
-  text(op, tc) {
-    return notImplemented("addDrunk.text");
+  text(op) {
+    return `adds ${op.n} Drunk`;
   },
 };

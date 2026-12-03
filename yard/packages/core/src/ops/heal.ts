@@ -3,13 +3,18 @@
 // Text, for example: heal 5 HP
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { healPlayer } from "../engine/damage.ts";
+import { evalAmount } from "../engine/interpreter.ts";
+import { quantity, words } from "../text/grammar.ts";
 
 export const heal: OpModule<"heal"> = {
   execute(op, ctx, es) {
-    notImplemented("heal.execute");
+    const n = evalAmount(es, op.amount, ctx);
+    if (n <= 0) return;
+    const healed = healPlayer(es.run, n);
+    if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
   },
   text(op, tc) {
-    return notImplemented("heal.text");
+    return words("heal", quantity(tc, op.amount, () => "HP"));
   },
 };

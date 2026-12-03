@@ -1,6 +1,7 @@
 // Rules 26-28, 31, 33, 42: Hunch and placement. Unit: case track (U3).
 
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import { stepKey } from "@yard/core";
 import type { CaseProgress, Goal, StepGoals, Sym, SymbolsGoal } from "@yard/core";
 import { hunchWilds, planPlacement } from "../src/case/index.ts";
@@ -109,5 +110,84 @@ describe("hunchWilds (rule 26)", () => {
   it("Eureka adds to a Hunch that fires, and only then", () => {
     expect(hunchWilds([["boot"], ["lens", "key"], ["lips"]], 1, 2, 1)).toBe(2);
     expect(hunchWilds([["boot"], ["lens"]], 1, 2, 1)).toBe(0);
+  });
+});
+
+describe("planPlacement against a brute-force oracle (rule 27)", () => {
+  const symArb = fc.constantFrom<Sym>("boot", "lens", "lips", "key", "book");
+  const goalArb = fc.record({
+    accepts: fc.uniqueArray(symArb, { minLength: 1, maxLength: 2 }),
+    count: fc.integer({ min: 1, max: 3 }),
+    placed: fc.integer({ min: 0, max: 2 }),
+  });
+  const caseArb = fc.array(goalArb, { minLength: 1, maxLength: 3 });
+  const poolArb = fc.record({ symbols: fc.array(symArb, { maxLength: 5 }), wilds: fc.integer({ min: 0, max: 2 }) });
+
+  type G = { accepts: Sym[]; count: number; placed: number };
+  const build = (goals: G[]) =>
+    progress(goals.map((g, i) => ({ key: `s${i}`, goals: [sym(g.count, ...(g.accepts as [Sym, ...Sym[]]))], placed: Math.min(g.placed, g.count - 1) })));
+
+  /** Every way to send each symbol to a step or to nowhere; the best legal score by rule 27. */
+  function oracle(goals: G[], pool: { symbols: Sym[]; wilds: number }): [number, number] {
+    const items: (Sym | "wild")[] = [...pool.symbols, ...Array<"wild">(pool.wilds).fill("wild")];
+    const needs = goals.map((g) => g.count - Math.min(g.placed, g.count - 1));
+    let best: [number, number] = [-1, -1];
+    const dest = items.map(() => -1);
+    const visit = (i: number): void => {
+      if (i === items.length) {
+        const got = goals.map((_, s) => dest.filter((d) => d === s).length);
+        let filled = 0;
+        while (filled < goals.length && got[filled] === needs[filled]) filled++;
+        // Only the current step takes progress: nothing beyond the step left current, and no overfill.
+        if (got.some((n, s) => s > filled && n > 0) || got.some((n, s) => n > needs[s]!)) return;
+        const progress = filled < goals.length ? goals[filled]!.count - needs[filled]! + got[filled]! : 0;
+        if (filled > best[0] || (filled === best[0] && progress > best[1])) best = [filled, progress];
+        return;
+      }
+      for (let d = -1; d < goals.length; d++) {
+        const item = items[i]!;
+        if (d >= 0 && item !== "wild" && !goals[d]!.accepts.includes(item)) continue;
+        dest[i] = d;
+        visit(i + 1);
+      }
+    };
+    visit(0);
+    return best;
+  }
+
+  function scoreOf(goals: G[], alloc: ReturnType<typeof planPlacement>): [number, number] {
+    const p = build(goals);
+    let filled = 0;
+    for (const s of p.steps) {
+      const n = alloc.steps.find((a) => a.key === s.key)?.n ?? 0;
+      const size = (s.def.goals[0] as SymbolsGoal).count;
+      if (s.placed + n >= size && filled === p.steps.indexOf(s)) filled++;
+      else return [filled, s.placed + n];
+    }
+    return [filled, 0];
+  }
+
+  it("rule 27: finishes as many steps, and leaves as much progress, as the best of every possible placement", () => {
+    fc.assert(
+      fc.property(caseArb, poolArb, (goals, pool) => {
+        const alloc = planPlacement(build(goals), pool, false, []);
+        expect(scoreOf(goals, alloc)).toEqual(oracle(goals, pool));
+        const placed = alloc.steps.reduce((n, s) => n + s.n, 0);
+        expect(placed + alloc.lost).toBe(pool.symbols.length + pool.wilds);
+      }),
+      { numRuns: 300 },
+    );
+  });
+
+  it("rule 27: the order of the spent symbols never matters", () => {
+    fc.assert(
+      fc.property(caseArb, poolArb, fc.integer({ min: 0, max: 1000 }), (goals, pool, rot) => {
+        const n = pool.symbols.length;
+        const rotated = n === 0 ? [] : [...pool.symbols.slice(rot % n), ...pool.symbols.slice(0, rot % n)].reverse();
+        const p = build(goals);
+        expect(planPlacement(p, { symbols: rotated, wilds: pool.wilds }, false, [])).toEqual(planPlacement(p, pool, false, []));
+      }),
+      { numRuns: 300 },
+    );
   });
 });

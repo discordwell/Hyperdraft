@@ -3,13 +3,16 @@
 // Text, for example: gains 10 Block
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { addBlock } from "../engine/damage.ts";
+import { selectEnemies } from "../engine/interpreter.ts";
+import { words } from "../text/grammar.ts";
 
 export const gainBlock: OpModule<"gainBlock"> = {
   execute(op, ctx, es) {
-    notImplemented("gainBlock.execute");
+    if (op.amount <= 0) return;
+    for (const uid of selectEnemies(es, op.target, ctx)) addBlock(es, { unit: "enemy", uid }, op.amount);
   },
-  text(op, tc) {
-    return notImplemented("gainBlock.text");
+  text(op) {
+    return words(op.target.sel === "self" ? "gains" : "the enemy on its left gains", `${op.amount} Block`);
   },
 };

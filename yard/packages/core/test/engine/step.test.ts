@@ -1,0 +1,143 @@
+// step, legalActions and actionKey (bible part 3 section 2). Unit: engine (U1).
+
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { A, C, E, K, game, gameState, uid } from "./harness.ts";
+import { setFinishCardPlay } from "./fakes/interpreter.ts";
+import { actionKey, legalActions, step } from "../../src/engine/step.ts";
+import { finishCardPlay } from "../../src/engine/encounter.ts";
+import { cloneState } from "../../src/engine/clone.ts";
+import { enemyUid } from "../../src/ids.ts";
+import type { GameState } from "../../src/state.ts";
+import type { EventBlock } from "../../src/events.ts";
+
+vi.mock("../../src/engine/interpreter.ts", () => import("./fakes/interpreter.ts"));
+vi.mock("../../src/engine/zones.ts", () => import("./fakes/zones.ts"));
+vi.mock("../../src/run/difficulty.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes/run.ts")).difficulty }));
+vi.mock("../../src/run/rewards.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes/run.ts")).rewards }));
+vi.mock("../../src/engine/scry.ts", async (orig) => ({
+  ...(await orig<object>()),
+  scryOptions: (enc: { piles: { window: unknown[] } }) => [...enc.piles.window.map((_, i) => i), enc.piles.window.length, "discard"],
+}));
+
+beforeAll(() => setFinishCardPlay(finishCardPlay));
+
+const e = enemyUid;
+
+function fight(): GameState {
+  return gameState({
+    caseId: K.fight,
+    deck: [C.jab, C.duck, C.bruise, C.jab, C.duck, C.jab],
+    hand: [1, 2, 3],
+    unseen: [4, 5, 6],
+    enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: A.jab }],
+    sceneIntent: A.smoke,
+  });
+}
+
+const json = (s: GameState): unknown => JSON.parse(JSON.stringify(s));
+
+describe("legalActions", () => {
+  it("lists plays in hand order and target order, then spends by size and uid; Junk is neither", () => {
+    expect(legalActions(game, fight()).map((l) => l.key)).toEqual([
+      "play:1:e1",
+      "play:1:e2",
+      "play:2",
+      "endTurn:",
+      "endTurn:1",
+      "endTurn:2",
+      "endTurn:1,2",
+    ]);
+  });
+
+  it("offers only the scry placements while a scry is pending", () => {
+    const s = fight();
+    if (s.screen.screen !== "encounter") throw new Error();
+    s.screen.enc.piles.window = [uid(4)];
+    s.screen.enc.pending = { choice: { choice: "scryPlace", card: uid(5), remaining: 0 }, stack: [] };
+    expect(legalActions(game, s).map((l) => l.key)).toEqual(["scryPlace:0", "scryPlace:1", "scryPlace:discard"]);
+  });
+
+  it("is empty only when the run is over", () => {
+    const s = fight();
+    s.screen = { screen: "over", result: "lost" };
+    expect(legalActions(game, s)).toEqual([]);
+  });
+});
+
+describe("actionKey", () => {
+  it("is canonical: a spend set in any order has one key", () => {
+    expect(actionKey({ t: "endTurn", spend: [uid(9), uid(4)], optionalFirst: true })).toBe("endTurn:4,9:opt");
+    expect(actionKey({ t: "endTurn", spend: [uid(4), uid(9)], optionalFirst: true })).toBe("endTurn:4,9:opt");
+    expect(actionKey({ t: "play", card: uid(12), target: e(3) })).toBe("play:12:e3");
+  });
+});
+
+describe("step", () => {
+  it("rejects an action that is not legal, with the legal list, and changes nothing", () => {
+    const s = fight();
+    const before = json(s);
+    const result = step(game, s, { t: "play", card: uid(3), target: null });
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.rejected).toEqual({ reason: "illegal", key: "play:3" });
+    expect(result.legal).toEqual(legalActions(game, s));
+    expect(json(s)).toEqual(before);
+  });
+
+  it("rejects everything once the run is over", () => {
+    const s = fight();
+    s.screen = { screen: "over", result: "won" };
+    expect(step(game, s, { t: "walkBeat" })).toEqual({ ok: false, rejected: { reason: "over" }, legal: [] });
+  });
+
+  it("never mutates the state it is given, and wraps a play in one top-level block", () => {
+    const s = fight();
+    const before = json(s);
+    const result = step(game, s, { t: "play", card: uid(1), target: e(1) });
+    expect(json(s)).toEqual(before);
+    if (!result.ok) throw new Error("rejected");
+    expect(result.events.map((b) => b.block)).toEqual(["play"]);
+    const enc = result.state.screen.screen === "encounter" ? result.state.screen.enc : null;
+    expect(enc?.enemies[0]!.hp).toBe(14);
+  });
+
+  it("ends a turn with top-level endTurn, enemyTurn and turnStart blocks, so a view can stop at the next turn's start", () => {
+    const result = step(game, fight(), { t: "endTurn", spend: [uid(2)], optionalFirst: false });
+    if (!result.ok) throw new Error("rejected");
+    expect(result.events.map((b: EventBlock) => b.block)).toEqual(["endTurn", "enemyTurn", "turnStart"]);
+  });
+
+  it("gives the same state with the event log off", () => {
+    const s = fight();
+    for (const action of legalActions(game, s)) {
+      const loud = step(game, s, action.action);
+      const quiet = step(game, s, action.action, { events: false });
+      expect(quiet.ok && quiet.state).toEqual(loud.ok && loud.state);
+      expect(quiet.ok && quiet.events).toEqual([]);
+    }
+  });
+
+  it("finishes the encounter in the same step that ends it (rules 39, 97)", () => {
+    const s = gameState({ caseId: K.fight, deck: [C.jab], hand: [1], enemies: [{ enemy: E.dummy, hp: 6, intent: A.jab }] });
+    const result = step(game, s, { t: "play", card: uid(1), target: e(1) });
+    if (!result.ok) throw new Error("rejected");
+    expect(result.state.screen.screen).toBe("board");
+    expect(result.state.run.lastEncounter).toEqual({ case: K.fight, result: "victory", turns: 1 });
+    expect(result.events.map((b) => b.block)).toEqual(["play", "encounterEnd"]);
+  });
+
+  it("a returned state is a deep copy: cloning shares nothing mutable", () => {
+    const s = fight();
+    const copy = cloneState(s);
+    expect(copy).toEqual(s);
+    if (copy.screen.screen !== "encounter" || s.screen.screen !== "encounter") throw new Error();
+    copy.screen.enc.enemies[0]!.statuses.grit = 5;
+    copy.screen.enc.piles.hand[0]!.paired = true;
+    copy.run.deck[uid(1)]!.upgraded = true;
+    copy.screen.enc.progress.steps[0]!.placed = 2;
+    expect(s.screen.enc.enemies[0]!.statuses.grit).toBe(0);
+    expect(s.screen.enc.piles.hand[0]!.paired).toBe(false);
+    expect(s.run.deck[uid(1)]!.upgraded).toBe(false);
+    expect(s.screen.enc.progress.steps[0]!.placed).toBe(0);
+  });
+});

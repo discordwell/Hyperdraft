@@ -1,0 +1,226 @@
+// Text rendered from operations: the grammar helpers, the card, relic and
+// intent forms of text/render.ts, and rule 47's shown numbers. The bible's own
+// strings are checked by content-noir's text test. Unit: operations and text (U2).
+
+import { describe, expect, it } from "vitest";
+import type { ActionDef, CardDef, CardFace, Effect, HabitFace, Keyword, Op, Passives, RelicDef, TextCtx } from "../../src/index.ts";
+import {
+  actionId,
+  actionText,
+  andList,
+  cardId,
+  cardText,
+  effectText,
+  enemyUid,
+  flagId,
+  orList,
+  plural,
+  relicId,
+  relicText,
+  sentence,
+  times,
+  upgradeText,
+} from "../../src/index.ts";
+import { GOON, RAT, cardCtx, ctxFrom, makeEs, makeGame } from "../ops/fixture.ts";
+
+const tc: TextCtx = { game: makeGame(), combat: null };
+const chosen = { sel: "chosen" } as const;
+const allEnemies = { sel: "allEnemies" } as const;
+const dmg = (amount: number, extra: Partial<Extract<Op, { op: "damage" }>> = {}): Op => ({ op: "damage", amount, times: 1, target: chosen, ...extra });
+const apply = (status: "grit" | "exposed" | "shaken" | "bleeding", stacks: number, target: Extract<Op, { op: "applyStatus" }>["target"] = chosen): Op => ({
+  op: "applyStatus",
+  status,
+  stacks,
+  target,
+});
+const draw = (n: number): Op => ({ op: "draw", n });
+const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if", cond: { cond: "paired" }, then, else: otherwise });
+
+function face(cost: number, effect: Effect, keywords: readonly Keyword[] = []): CardFace {
+  return { cost, keywords, effect };
+}
+
+function skill(base: CardFace, upgraded: CardFace = base): CardDef {
+  return { id: cardId("test"), name: "Test", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"], base, upgraded };
+}
+
+function habit(base: HabitFace, upgraded: HabitFace = base): CardDef {
+  return { id: cardId("test"), name: "Test", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["key"], base, upgraded };
+}
+
+const text = (effect: Effect) => effectText(tc, effect, null);
+
+describe("grammar", () => {
+  it("plurals, lists, counts and sentences", () => {
+    expect(plural(1, "card", "cards")).toBe("1 card");
+    expect(plural(2, "card", "cards")).toBe("2 cards");
+    expect(andList(["a"])).toBe("a");
+    expect(andList(["a", "b"])).toBe("a and b");
+    expect(andList(["a", "b", "c"])).toBe("a, b and c");
+    expect(orList(["a", "b", "c"])).toBe("a, b or c");
+    expect([1, 2, 3].map(times)).toEqual(["once", "twice", "3 times"]);
+    expect(sentence("deal 6 damage")).toBe("Deal 6 damage.");
+  });
+});
+
+describe("card text forms", () => {
+  it("Both and Pocket come first and Exhaust last", () => {
+    expect(cardText(tc, skill(face(1, [dmg(8)], ["exhaust", "both"])), false)).toBe("Both. Deal 8 damage. Exhaust.");
+    expect(cardText(tc, skill(face(0, [ifPaired([draw(2)])], ["pocket"])), false)).toBe("Pocket. Paired: draw 2 cards.");
+  });
+
+  it("each operation is a sentence, in the order written", () => {
+    expect(text([{ op: "gainEnergy", n: 1 }, draw(1), { op: "drink", n: 1 }])).toBe("Gain 1 energy. Draw 1 card. Drink.");
+    expect(text([{ op: "scry", n: 3 }, draw(1)])).toBe("Scry 3. Draw 1 card.");
+    expect(text([dmg(4), { op: "block", amount: 4 }])).toBe("Deal 4 damage. Gain 4 Block.");
+  });
+
+  it("consecutive statuses on one target join into one sentence; on different targets they do not", () => {
+    expect(text([apply("shaken", 2, allEnemies), apply("exposed", 2, allEnemies)])).toBe("Apply 2 Shaken and 2 Exposed to all enemies.");
+    expect(text([apply("shaken", 2), apply("exposed", 1, allEnemies)])).toBe("Apply 2 Shaken. Apply 1 Exposed to all enemies.");
+    expect(text([dmg(9), apply("exposed", 1)])).toBe("Deal 9 damage. Apply 1 Exposed.");
+  });
+
+  it("Paired forms: instead, plain, and again", () => {
+    expect(text([ifPaired([draw(2)], [draw(1)])])).toBe("Draw 1 card. Paired: draw 2 cards instead.");
+    expect(text([{ op: "block", amount: 6 }, ifPaired([{ op: "gainEnergy", n: 1 }])])).toBe("Gain 6 Block. Paired: gain 1 energy.");
+    expect(text([dmg(7), ifPaired([dmg(7)])])).toBe("Deal 7 damage. Paired: deal 7 damage again.");
+    expect(text([dmg(7), ifPaired([dmg(9)])])).toBe("Deal 7 damage. Paired: deal 9 damage.");
+  });
+
+  it("other conditions read as if and unless", () => {
+    expect(text([{ op: "if", cond: { cond: "turnIs", turn: 2 }, then: [draw(1)], else: [] }])).toBe("If it is turn 2, draw 1 card.");
+    expect(text([{ op: "if", cond: { cond: "flag", flag: flagId("letter_burned"), set: false }, then: [{ op: "setFlag", flag: flagId("letter_found") }], else: [] }])).toBe(
+      "Unless the letter burned, set letter_found.",
+    );
+  });
+
+  it("damage forms: hits, targets and amounts that scale", () => {
+    expect(text([dmg(3, { times: 3 })])).toBe("Deal 3 damage 3 times.");
+    expect(text([dmg(4, { times: 2, target: allEnemies })])).toBe("Deal 4 damage to all enemies twice.");
+    expect(text([dmg(0, { amount: { base: 0, per: 3, of: { count: "windowSize" } } })])).toBe("Deal 3 damage for each card in your window.");
+    expect(text([dmg(0, { amount: { base: 4, per: 4, of: { count: "differentStatusesOn", target: chosen } } })])).toBe(
+      "Deal 4 damage, plus 4 for each different status on the target.",
+    );
+    expect(text([dmg(0, { amount: { base: 0, per: 3, of: { count: "differentSymbolsInOtherCards" } } })])).toBe(
+      "Deal 3 damage for each different symbol among the other cards in your hand.",
+    );
+    expect(text([{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }])).toBe("Gain Grit equal to your Drunk.");
+  });
+
+  it("an upgrade that changes the cost prints Costs N first", () => {
+    const def = skill(face(1, [draw(2)]), face(0, [draw(2)]));
+    expect(upgradeText(tc, def)).toBe("Costs 0. Draw 2 cards.");
+    expect(upgradeText(tc, skill(face(1, [draw(2)]), face(1, [draw(3)])))).toBe("Draw 3 cards.");
+  });
+
+  it("a Habit prints its passives at its own upgrade level", () => {
+    const passives = (n: number): Passives => ({ triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [dmg(n, { target: { sel: "subject" } })] }], statics: [] });
+    const def = habit({ ...face(2, []), passives: passives(3) }, { ...face(1, []), passives: passives(4) });
+    expect(cardText(tc, def, false)).toBe("Whenever you apply a status to an enemy, deal 3 damage to it.");
+    expect(upgradeText(tc, def)).toBe("Costs 1. Whenever you apply a status to an enemy, deal 4 damage to it.");
+  });
+
+  it("Junk says when it leaves your deck", () => {
+    const def = tc.game.content.cards[cardId("bruise")]!;
+    expect(cardText(tc, def, false)).toBe("Leaves your deck when the encounter ends.");
+  });
+});
+
+describe("relic text forms", () => {
+  const relic = (passives: Passives): RelicDef => ({ id: relicId("r"), name: "R", rarity: "common", passives });
+  const relicOf = (passives: Passives) => relicText(tc, relic(passives));
+
+  it("statics come before triggers, each a sentence", () => {
+    expect(
+      relicOf({
+        triggers: [{ on: "encounterStart", when: null, effect: [{ op: "setDrunk", n: 3 }] }],
+        statics: [{ mod: "energyPerTurn", delta: 1 }],
+      }),
+    ).toBe("Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 3.");
+    expect(relicOf({ triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1 }, { mod: "drawPerTurn", delta: -1 }] })).toBe(
+      "Your spend limit is 1 higher. Draw 1 fewer card each turn.",
+    );
+  });
+
+  it("keyword operations keep their capital mid-sentence; Grit at the start of an encounter reads Start each encounter with", () => {
+    expect(relicOf({ triggers: [{ on: "encounterStart", when: null, effect: [{ op: "fill", n: 1 }] }], statics: [] })).toBe("At the start of each encounter, Fill 1.");
+    expect(relicOf({ triggers: [{ on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: 1 }] }], statics: [] })).toBe("Start each encounter with 1 Grit.");
+  });
+
+  it("a trigger's condition follows its hook", () => {
+    const trigger = { on: "turnStart", when: { cond: "statusesOnEnemies", statuses: ["exposed", "shaken", "bleeding"] }, effect: [{ op: "gainEnergy", n: 1 }] } as const;
+    expect(relicOf({ triggers: [trigger], statics: [] })).toBe(
+      "At the start of your turn, if Exposed, Shaken and Bleeding are each on at least one enemy, gain 1 energy.",
+    );
+    expect(relicOf({ triggers: [{ on: "cardDrawnPaired", when: null, effect: [{ op: "block", amount: 2 }] }], statics: [] })).toBe(
+      "Whenever a card you draw becomes Paired, gain 2 Block.",
+    );
+    expect(relicOf({ triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] })).toBe("Each card you draw is Paired.");
+  });
+});
+
+describe("intent text forms", () => {
+  const action = (name: string, effect: Effect): ActionDef => ({ id: actionId("a"), name, effect });
+
+  it("one attack reads as its name and number; other actions as name: what it does", () => {
+    expect(actionText(tc, action("Bite", [{ op: "attack", amount: 2, times: 1 }]))).toBe("Bite 2");
+    expect(actionText(tc, action("Two Swings", [{ op: "attack", amount: 7, times: 2 }]))).toBe("Two Swings 7x2");
+    expect(actionText(tc, action("Size Up", [apply("grit", 1, { sel: "self" })]))).toBe("Size Up: gains 1 Grit");
+    expect(actionText(tc, action("Count the Money", [{ op: "gainBlock", amount: 10, target: { sel: "self" } }, apply("grit", 1, { sel: "self" })]))).toBe(
+      "Count the Money: gains 10 Block and 1 Grit",
+    );
+    expect(actionText(tc, action("Grab", [{ op: "attack", amount: 2, times: 1 }, apply("exposed", 2, { sel: "player" })]))).toBe("Grab: 2 damage and 2 Exposed on you");
+    expect(actionText(tc, action("Hold the Note", [apply("grit", 1, allEnemies)]))).toBe("Hold the Note: every enemy gains 1 Grit");
+    expect(actionText(tc, action("Fire", [dmg(2, { target: { sel: "player" } })]))).toBe("Fire: 2 damage to you");
+    expect(actionText(tc, action("Hesitate", []))).toBe("Hesitate");
+  });
+
+  it("an arrival reads as the arrival, with its cap outside combat", () => {
+    expect(actionText(tc, action("Rats", [{ op: "summon", enemy: RAT, count: 1, upTo: 6 }]))).toBe("1 Sewer Rat arrives, up to 6 Sewer Rats");
+    expect(actionText(tc, action("Rats", [{ op: "summon", enemy: RAT, count: 2, upTo: null }]))).toBe("2 Sewer Rats arrive");
+  });
+});
+
+describe("rule 47: numbers shown in combat include current statuses", () => {
+  it("an enemy's attack intent counts its Grit and Shaken and your Exposed (the cellar's Bite 2 at 1 Shaken shows 1)", () => {
+    const es = makeEs({ enemies: [{ statuses: { shaken: 1 } }, { statuses: { grit: 1 } }] });
+    const bite = { id: actionId("bite"), name: "Bite", effect: [{ op: "attack", amount: 2, times: 1 }] } as const;
+    const shown = (n: number) => actionText({ game: es.game, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: enemyUid(n) }) } }, bite);
+    expect(shown(1)).toBe("Bite 1");
+    expect(shown(2)).toBe("Bite 3");
+    es.enc.player.statuses.exposed = 1;
+    expect(shown(2)).toBe("Bite 4");
+  });
+
+  it("a card's damage counts your Grit, your Shaken and its target's Exposed; Skill damage counts none", () => {
+    const es = makeEs({ enemies: [{ statuses: { exposed: 1 } }] });
+    es.enc.player.statuses.grit = 1;
+    const shown = (ctx: ReturnType<typeof cardCtx>) => effectText({ game: es.game, combat: { es, ctx } }, [dmg(9)], null);
+    expect(shown(cardCtx(1))).toBe("Deal 15 damage.");
+    expect(shown(cardCtx(null))).toBe("Deal 10 damage.");
+    expect(shown(cardCtx(1, { attack: false }))).toBe("Deal 9 damage.");
+  });
+
+  it("an amount that scales shows the number it comes to now", () => {
+    const es = makeEs({ enemies: [{ statuses: { exposed: 1, shaken: 1 } }] });
+    es.enc.piles.window = [1, 2].map((n) => n as never);
+    const ctx = cardCtx(1, { attack: false });
+    const tcc: TextCtx = { game: es.game, combat: { es, ctx } };
+    expect(effectText(tcc, [dmg(0, { amount: { base: 0, per: 3, of: { count: "windowSize" } } })], null)).toBe("Deal 6 damage.");
+    expect(effectText(tcc, [dmg(0, { amount: { base: 4, per: 4, of: { count: "differentStatusesOn", target: chosen } } })], null)).toBe("Deal 12 damage.");
+    // Before a target is chosen, a count read from the target keeps its printed form.
+    expect(effectText({ game: es.game, combat: { es, ctx: cardCtx(null, { attack: false }) } }, [dmg(0, { amount: { base: 4, per: 4, of: { count: "differentStatusesOn", target: chosen } } })], null)).toBe(
+      "Deal 4 damage, plus 4 for each different status on the target.",
+    );
+  });
+
+  it("rule 55: an arrival shows how many will come under the cap", () => {
+    const es = makeEs({ enemies: [{ enemy: GOON }, {}] });
+    const scene = { game: es.game, combat: { es, ctx: ctxFrom({ src: "scene" }) } };
+    const call = { id: actionId("a"), name: "Call", effect: [{ op: "summon", enemy: GOON, count: 2, upTo: 2 }] } as const;
+    expect(actionText(scene, call)).toBe("1 Goon arrives");
+    es.enc.enemies.push({ ...es.enc.enemies[0]!, uid: enemyUid(3) });
+    expect(actionText(scene, call)).toBe("no Goons arrive");
+  });
+});

@@ -3,13 +3,19 @@
 // Text, for example: change an enemy's intent to Hesitate
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { selectEnemies } from "../engine/interpreter.ts";
 
 export const changeIntent: OpModule<"changeIntent"> = {
   execute(op, ctx, es) {
-    notImplemented("changeIntent.execute");
+    for (const uid of selectEnemies(es, op.target, ctx)) {
+      const enemy = es.enc.enemies.find((e) => e.uid === uid);
+      const intent = enemy?.intent;
+      if (intent === null || intent === undefined || intent.hesitate) continue;
+      intent.hesitate = true;
+      es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: true });
+    }
   },
-  text(op, tc) {
-    return notImplemented("changeIntent.text");
+  text() {
+    return "change an enemy's intent to Hesitate";
   },
 };

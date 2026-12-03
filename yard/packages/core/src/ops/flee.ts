@@ -1,15 +1,32 @@
 // The `flee` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Rule 58: encounter.defeatEnemy(how: fled), then encounter.settle.
 // Text, for example: flees
+//
+// Several enemies flee one at a time, left to right, each settled before the
+// next (rule 40: victory is checked after every enemy that is defeated).
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { defeatEnemy, settle } from "../engine/encounter.ts";
+import { selectEnemies } from "../engine/interpreter.ts";
+import { enemyName, voiceOf } from "../text/grammar.ts";
 
 export const flee: OpModule<"flee"> = {
   execute(op, ctx, es) {
-    notImplemented("flee.execute");
+    for (const uid of selectEnemies(es, op.target, ctx)) {
+      if (es.enc.outcome !== null) return;
+      if (!es.enc.enemies.some((e) => e.uid === uid)) continue;
+      defeatEnemy(es, uid, "fled");
+      settle(es);
+    }
   },
   text(op, tc) {
-    return notImplemented("flee.text");
+    switch (op.target.sel) {
+      case "self":
+        return voiceOf(tc) === "it" ? "flees" : "it flees";
+      case "named":
+        return `every ${enemyName(tc, op.target.enemy)} flees`;
+      case "allEnemies":
+        return "every enemy flees";
+    }
   },
 };

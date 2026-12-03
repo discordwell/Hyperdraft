@@ -3,13 +3,13 @@
 // Text, for example: your Drunk becomes 3
 
 import type { OpModule } from "@yard/core";
-import { notImplemented } from "@yard/core";
+import { setDrunkTo } from "../drunk.ts";
 
 export const setDrunk: OpModule<"setDrunk"> = {
-  execute(op, ctx, es) {
-    notImplemented("setDrunk.execute");
+  execute(op, _ctx, es) {
+    setDrunkTo(es, op.n);
   },
-  text(op, tc) {
-    return notImplemented("setDrunk.text");
+  text(op) {
+    return `your Drunk becomes ${op.n}`;
   },
 };

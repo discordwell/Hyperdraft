@@ -3,13 +3,17 @@
 // Text, for example: gain 1 energy
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { evalAmount } from "../engine/interpreter.ts";
+import { quantity, words } from "../text/grammar.ts";
 
 export const gainEnergy: OpModule<"gainEnergy"> = {
   execute(op, ctx, es) {
-    notImplemented("gainEnergy.execute");
+    const n = evalAmount(es, op.n, ctx);
+    if (n <= 0) return;
+    es.enc.player.energy += n;
+    es.log.emit({ e: "energy", delta: n, after: es.enc.player.energy });
   },
   text(op, tc) {
-    return notImplemented("gainEnergy.text");
+    return words("gain", quantity(tc, op.n, () => "energy"));
   },
 };

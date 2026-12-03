@@ -3,13 +3,14 @@
 // Text, for example: advance 1
 
 import type { OpModule } from "@yard/core";
-import { notImplemented } from "@yard/core";
+import { advanceMeter, advancingActor } from "../rival.ts";
 
 export const advance: OpModule<"advance"> = {
   execute(op, ctx, es) {
-    notImplemented("advance.execute");
+    const actor = advancingActor(es, ctx);
+    if (actor !== null) advanceMeter(es, actor, op.n);
   },
-  text(op, tc) {
-    return notImplemented("advance.text");
+  text(op) {
+    return `advance ${op.n}`;
   },
 };

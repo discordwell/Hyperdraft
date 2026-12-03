@@ -3,13 +3,16 @@
 // Text, for example: drink; drink 2
 
 import type { OpModule } from "@yard/core";
-import { notImplemented } from "@yard/core";
+import { addDrunk, nextDrinkFree } from "../drunk.ts";
 
 export const drink: OpModule<"drink"> = {
-  execute(op, ctx, es) {
-    notImplemented("drink.execute");
+  execute(op, _ctx, es) {
+    const free = nextDrinkFree(es);
+    es.enc.player.firstDrinkUsed = true;
+    if (!free) addDrunk(es, op.n);
   },
-  text(op, tc) {
-    return notImplemented("drink.text");
+  text(op) {
+    // Rule 80: "Drink" alone means Drink 1.
+    return op.n === 1 ? "drink" : `drink ${op.n}`;
   },
 };

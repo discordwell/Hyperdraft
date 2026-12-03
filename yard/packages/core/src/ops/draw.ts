@@ -3,13 +3,16 @@
 // Text, for example: draw 1 card; draw 2 cards
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { drawCards } from "../engine/zones.ts";
+import { evalAmount } from "../engine/interpreter.ts";
+import { quantity, words } from "../text/grammar.ts";
 
 export const draw: OpModule<"draw"> = {
   execute(op, ctx, es) {
-    notImplemented("draw.execute");
+    const n = evalAmount(es, op.n, ctx);
+    if (n > 0) drawCards(es, n);
   },
   text(op, tc) {
-    return notImplemented("draw.text");
+    return words("draw", quantity(tc, op.n, (n) => (n === 1 ? "card" : "cards")));
   },
 };

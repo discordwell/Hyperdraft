@@ -1,17 +1,251 @@
-// Content integrity and the static authoring lints of bible part 1 section 5.
-// Unit: noir content (U6) extends this to every lint it can check statically.
+// Content integrity, the static authoring lints of bible part 1 section 5,
+// and the numbers section 6 states, checked against the data.
+// Unit: noir content (U6).
 
 import { describe, expect, it } from "vitest";
-import type { Effect, Op } from "@yard/core";
-import { OPS_ALLOWED_IN } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
+import { OPS_ALLOWED_IN, mulBps } from "@yard/core";
 import { content } from "../src/index.ts";
+
+// ---------------------------------------------------------------------------
+// Walking the content
 
 /** Every operation in an effect, `if` branches included. */
 function opsIn(effect: Effect): Op[] {
   return effect.flatMap((op) => (op.op === "if" ? [op, ...opsIn(op.then), ...opsIn(op.else)] : [op]));
 }
 
-describe("noir content", () => {
+type Slot = keyof typeof OPS_ALLOWED_IN;
+type Located = { readonly where: string; readonly slot: Slot; readonly effect: Effect };
+
+const cases = Object.values(content.cases);
+const enemies = Object.values(content.enemies);
+const leads = Object.values(content.leads);
+
+function patternEffects(where: string, pattern: PatternDef | null): Located[] {
+  return pattern === null ? [] : pattern.actions.map((a) => ({ where: `${where} ${a.id}`, slot: "intent", effect: a.effect }));
+}
+
+function stepEffects(where: string, s: StepDef): Located[] {
+  return [{ where: `${where} onFill`, slot: "caseEffect", effect: s.onFill }];
+}
+
+/** Every effect in the content, with the slot whose operations it may use. Rewrite targets' on-fill effects included. */
+function allEffects(): Located[] {
+  const out: Located[] = [];
+  for (const card of Object.values(content.cards)) {
+    if (card.type === "junk") continue;
+    for (const [level, f] of [["base", card.base], ["upgraded", card.upgraded]] as const) {
+      out.push({ where: `card ${card.id} ${level}`, slot: "card", effect: f.effect });
+      if ("passives" in f) for (const t of f.passives.triggers) out.push({ where: `card ${card.id} ${level} ${t.on}`, slot: "passive", effect: t.effect });
+    }
+  }
+  for (const relic of Object.values(content.relics)) {
+    for (const t of relic.passives.triggers) out.push({ where: `relic ${relic.id} ${t.on}`, slot: "passive", effect: t.effect });
+  }
+  for (const e of enemies) {
+    out.push(...patternEffects(`enemy ${e.id}`, e.pattern));
+    for (const t of e.triggers) out.push({ where: `enemy ${e.id} ${t.on}`, slot: "intent", effect: t.effect });
+  }
+  for (const c of cases) {
+    out.push(...patternEffects(`case ${c.id} scene`, c.scene.pattern));
+    for (const s of c.steps) out.push(...stepEffects(`case ${c.id} step ${s.key}`, s));
+    if (c.optional !== null) out.push({ where: `case ${c.id} optional`, slot: "caseEffect", effect: c.optional.reward });
+    if (c.rival !== null) out.push({ where: `case ${c.id} rival`, slot: "caseEffect", effect: c.rival.result });
+    out.push({ where: `case ${c.id} onClose`, slot: "caseEffect", effect: c.onClose });
+  }
+  for (let i = 0; i < out.length; i++) {
+    const { where, effect } = out[i]!;
+    for (const op of opsIn(effect)) if (op.op === "rewriteStep") out.push(...stepEffects(`${where} rewrite`, op.to));
+  }
+  return out;
+}
+
+/** Every step a case can show: its own steps and every step a Rewrite in it puts in place. */
+function rewritesIn(c: CaseDef): { where: string; op: Extract<Op, { op: "rewriteStep" }> }[] {
+  const sources: [string, Effect][] = [
+    ...(c.scene.pattern?.actions.map((a): [string, Effect] => [`scene ${a.id}`, a.effect]) ?? []),
+    ...c.steps.map((s): [string, Effect] => [`step ${s.key} onFill`, s.onFill]),
+    ...(c.rival === null ? [] : [["rival", c.rival.result] as [string, Effect]]),
+    ...c.enemies.flatMap((slot) => enemyOf(slot.enemy).pattern.actions.map((a): [string, Effect] => [`enemy ${slot.enemy} ${a.id}`, a.effect])),
+  ];
+  return sources.flatMap(([where, effect]) => opsIn(effect).flatMap((op) => (op.op === "rewriteStep" ? [{ where, op }] : [])));
+}
+
+function enemyOf(id: string): EnemyDef {
+  const e = enemies.find((x) => x.id === id);
+  if (e === undefined) throw new Error(`no enemy ${id}`);
+  return e;
+}
+
+function caseOf(id: string): CaseDef {
+  const c = content.cases[id as CaseDef["id"]];
+  if (c === undefined) throw new Error(`no case ${id}`);
+  return c;
+}
+
+function conditionsIn(effect: Effect): Condition[] {
+  return opsIn(effect).flatMap((op) => (op.op === "if" ? [op.cond] : []));
+}
+
+function triggerConditions(): Condition[] {
+  const triggers = [
+    ...Object.values(content.relics).flatMap((r) => r.passives.triggers),
+    ...Object.values(content.cards).flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
+    ...enemies.flatMap((e) => e.triggers),
+  ];
+  return triggers.flatMap((t) => (t.when === null ? [] : [t.when]));
+}
+
+/** Rule 105's "reads": every place a flag changes what happens. */
+function flagReads(): { flag: FlagId; where: string }[] {
+  const out: { flag: FlagId; where: string }[] = [];
+  const conds = (where: string, cs: readonly Condition[]) => {
+    for (const c of cs) if (c.cond === "flag") out.push({ flag: c.flag, where });
+  };
+  for (const { where, effect } of allEffects()) conds(where, conditionsIn(effect));
+  conds("triggers", triggerConditions());
+  const swaps = (where: string, p: PatternDef | null) => {
+    for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.push({ flag: s.when.flag, where });
+  };
+  for (const e of enemies) swaps(`enemy ${e.id}`, e.pattern);
+  for (const c of cases) {
+    swaps(`case ${c.id} scene`, c.scene.pattern);
+    const steps: StepDef[] = [...c.steps, ...rewritesIn(c).map((r) => r.op.to)];
+    for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
+  }
+  for (const lead of leads) for (const flag of lead.reads) out.push({ flag, where: `lead ${lead.id}` });
+  for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
+  return out;
+}
+
+/** Rules 104, 118: setFlag operations and consequence leads. */
+function flagWrites(): { flag: FlagId; where: string }[] {
+  const out: { flag: FlagId; where: string }[] = [];
+  for (const { where, effect } of allEffects()) for (const op of opsIn(effect)) if (op.op === "setFlag") out.push({ flag: op.flag, where });
+  for (const lead of leads) if (lead.cold.cold === "consequence") out.push({ flag: lead.cold.flag, where: `lead ${lead.id} cold` });
+  return out;
+}
+
+/** A step as the bible writes it: "Defeat all enemies, or 5 of boot or lips". */
+function goalsText(goals: StepGoals): string {
+  const one = (g: Goal): string => {
+    if (g.goal === "symbols") return `${g.count} of ${g.accepts.join(" or ")}`;
+    if (g.goal === "survive") return `Survive ${g.turns} enemy turns`;
+    return g.enemy === "all" ? "Defeat all enemies" : `Defeat ${enemyOf(g.enemy).name.replace(/^The /, "the ")}`;
+  };
+  return goals.map(one).join(", or ");
+}
+
+function stepText(s: CaseStepDef): string {
+  const goals = goalsText(s.goals);
+  return goals.toLowerCase() === s.name.toLowerCase() ? s.name : `${s.name}: ${goals}`;
+}
+
+// ---------------------------------------------------------------------------
+// The first turns, without a player. Enough of rules 47-55 and 65 to read off
+// a case's incoming damage and rival advances; it plays no cards, so nothing
+// fills and no flag is set. Incoming is counted as each hit lands, after your
+// Exposed drops at the end of your turn. The engine's own computation is U1's
+// and U7's; this one checks the content without depending on theirs.
+
+type Unit = { readonly uid: number; readonly enemy: EnemyDef; grit: number; acted: number; readonly picks: ActionId[] };
+
+/** Rule 48: the action a pattern shows on its `n`th turn (from 1). A pick is stated, as the bible's examples state rolls. */
+function patternAction(pattern: PatternDef, n: number, stated: string | undefined, picks: ActionId[]): ActionDef {
+  let id: ActionId;
+  if (n <= pattern.opener.length) id = pattern.opener[n - 1]!;
+  else if (pattern.then.kind === "cycle") id = pattern.then.order[(n - pattern.opener.length - 1) % pattern.then.order.length]!;
+  else {
+    const option = pattern.then.options.find((o) => o.action === stated);
+    if (option === undefined) throw new Error(`turn ${n}: a pick must be stated (got ${stated})`);
+    if (option.notTwice && picks[picks.length - 1] === option.action) throw new Error(`turn ${n}: ${option.action} twice in a row`);
+    picks.push(option.action);
+    id = option.action;
+  }
+  const action = pattern.actions.find((a) => a.id === id);
+  if (action === undefined) throw new Error(`no action ${id}`);
+  return action;
+}
+
+type Run = { incoming: number[]; meter: number[]; scene: ActionDef[]; enemies: string[] };
+
+/** Picks are keyed `<enemy uid>/<turn>`; uids count arrivals from 1 (DESIGN.md 2.1). */
+function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = {}): Run {
+  const run: Run = { incoming: [], meter: [], scene: [], enemies: [] };
+  const units: Unit[] = [];
+  let uid = 0;
+  const arrive = (enemy: EnemyDef) => units.push({ uid: ++uid, enemy, grit: 0, acted: 0, picks: [] });
+  for (const slot of c.enemies) arrive(enemyOf(slot.enemy));
+  let exposed = 0;
+  let meter = 0;
+  const advances = (actor: { actor: "scene" } | { actor: "enemy"; enemy: string }) =>
+    c.rival !== null && c.rival.advancedBy.some((a) => (a.actor === "scene" ? actor.actor === "scene" : actor.actor === "enemy" && a.enemy === actor.enemy));
+  const act = (effect: Effect, self: Unit | null, actor: Parameters<typeof advances>[0]) => {
+    for (const op of effect) {
+      if (op.op === "if") throw new Error("conditional intents are not simulated");
+      if (op.op === "applyStatus" && op.status === "grit") {
+        const n = typeof op.stacks === "number" ? op.stacks : 0;
+        if (op.target.sel === "self" && self !== null) self.grit += n;
+        else if (op.target.sel === "allEnemies") for (const u of units) u.grit += n;
+        else throw new Error(`grit on ${op.target.sel}`);
+      }
+      if (op.op === "applyStatus" && op.status === "exposed" && op.target.sel === "player") exposed += typeof op.stacks === "number" ? op.stacks : 0;
+      if (op.op === "summon") {
+        const room = op.upTo === null ? op.count : Math.max(0, Math.min(op.count, op.upTo - units.filter((u) => u.enemy.id === op.enemy).length));
+        for (let i = 0; i < room; i++) arrive(enemyOf(op.enemy));
+      }
+      if (op.op === "advance" && advances(actor)) meter += op.n;
+    }
+  };
+  for (let turn = 1; turn <= turns; turn++) {
+    if (turn >= c.heatTurn) throw new Error("the Heat turn is not simulated");
+    // Shown intents (rules 48, 53).
+    const shown = units.map((u) => ({ u, a: patternAction(u.enemy.pattern, u.acted + 1, stated[`${u.uid}/${turn}`], u.picks) }));
+    const sceneAction = c.scene.pattern === null ? null : patternAction(c.scene.pattern, turn, stated[`scene/${turn}`], []);
+    // End of your turn (rule 21): your Exposed drops by 1 before the enemies act (rule 76).
+    exposed = Math.max(0, exposed - 1);
+    // Each hit as it lands (rule 65): the enemy's Grit added, times 1.5 while you are Exposed, rounded down.
+    let incoming = 0;
+    for (const { u, a } of shown) {
+      for (const op of a.effect) if (op.op === "attack") incoming += op.times * mulBps(op.amount + u.grit, exposed > 0 ? 15000 : 10000);
+    }
+    for (const op of sceneAction?.effect ?? []) {
+      if (op.op === "damage" && op.target.sel === "player") {
+        const amount = op.amount;
+        incoming += typeof amount === "number" ? amount : amount.of.count === "turn" ? amount.base + amount.per * turn : NaN;
+      }
+    }
+    run.incoming.push(incoming);
+    if (sceneAction !== null) run.scene.push(sceneAction);
+    // Enemy turn (rule 51): left to right, then the Scene.
+    for (const { u, a } of shown) {
+      act(a.effect, u, { actor: "enemy", enemy: u.enemy.id });
+      u.acted++;
+    }
+    if (sceneAction !== null) act(sceneAction.effect, null, { actor: "scene" });
+    run.meter.push(meter);
+  }
+  run.enemies = units.map((u) => u.enemy.id);
+  return run;
+}
+
+/** The action names a lone enemy shows on its first `n` turns. */
+function sequence(id: string, n: number, stated: readonly string[] = []): string[] {
+  const e = enemyOf(id);
+  const picks: ActionId[] = [];
+  return Array.from({ length: n }, (_, i) => patternAction(e.pattern, i + 1, stated[i], picks).name);
+}
+
+function actionOf(enemy: string, name: string): ActionDef {
+  const a = enemyOf(enemy).pattern.actions.find((x) => x.name === name);
+  if (a === undefined) throw new Error(`${enemy} has no ${name}`);
+  return a;
+}
+
+// ---------------------------------------------------------------------------
+
+describe("noir content integrity", () => {
   it("every id it references exists", () => {
     const missing: string[] = [];
     const need = (table: object, id: string, where: string) => {
@@ -19,13 +253,20 @@ describe("noir content", () => {
     };
     for (const id of content.starterDeck) need(content.cards, id, "starterDeck");
     need(content.cards, content.hardJunk, "hardJunk");
-    for (const c of Object.values(content.cases)) {
+    for (const c of cases) {
       for (const slot of c.enemies) need(content.enemies, slot.enemy, `case ${c.id}`);
       for (const lead of c.followUps) need(content.leads, lead, `case ${c.id} followUps`);
+      for (const slot of c.enemies) if (slot.cast?.cast === "fromClosed") for (const ch of slot.cast.choices) need(content.cases, ch.case, `case ${c.id} cast`);
     }
-    for (const lead of Object.values(content.leads)) {
-      const cases = lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);
-      for (const id of cases) need(content.cases, id, `lead ${lead.id}`);
+    for (const { where, effect } of allEffects()) {
+      for (const op of opsIn(effect)) {
+        if (op.op === "summon") need(content.enemies, op.enemy, where);
+        if (op.op === "addJunk" || op.op === "addCard") need(content.cards, op.card, where);
+      }
+    }
+    for (const lead of leads) {
+      const ids = lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);
+      for (const id of ids) need(content.cases, id, `lead ${lead.id}`);
     }
     for (const act of content.acts) {
       for (const id of act.coldOpens) need(content.cases, id, `act ${act.act} coldOpens`);
@@ -33,20 +274,138 @@ describe("noir content", () => {
       for (const v of act.boss.variants) need(content.cases, v.case, `act ${act.act} boss variant`);
       for (const id of [act.midpoint, ...act.elites, ...act.pool, ...act.street]) need(content.leads, id, `act ${act.act}`);
     }
+    for (const { flag, where } of [...flagReads(), ...flagWrites()]) need(content.flags, flag, where);
     expect(missing).toEqual([]);
   });
 
-  it("cards use only card operations, and Drink at most once", () => {
+  it("each pattern's opener, cycle, picks and swaps name its own actions", () => {
     const bad: string[] = [];
-    for (const card of Object.values(content.cards)) {
-      if (card.type === "junk") continue;
-      for (const face of [card.base, card.upgraded]) {
-        const ops = opsIn(face.effect);
-        for (const op of ops) if (!(OPS_ALLOWED_IN.card as readonly string[]).includes(op.op)) bad.push(`${card.id}: ${op.op}`);
-        if (ops.filter((op) => op.op === "drink").length > 1) bad.push(`${card.id}: two drink ops`);
+    const check = (where: string, p: PatternDef | null) => {
+      if (p === null) return;
+      const ids = new Set(p.actions.map((a) => a.id));
+      const used = [...p.opener, ...(p.then.kind === "cycle" ? p.then.order : p.then.options.map((o) => o.action)), ...p.swaps.flatMap((s) => [s.from, s.to])];
+      for (const id of used) if (!ids.has(id)) bad.push(`${where}: ${id}`);
+    };
+    for (const e of enemies) check(`enemy ${e.id}`, e.pattern);
+    for (const c of cases) check(`case ${c.id}`, c.scene.pattern);
+    expect(bad).toEqual([]);
+  });
+
+  it("rule 139: a swap on a filled step names a step of every case the actor appears in", () => {
+    const bad: string[] = [];
+    for (const c of cases) {
+      const keys = new Set(c.steps.map((s) => s.key));
+      const patterns = [["scene", c.scene.pattern] as const, ...c.enemies.map((s) => [s.enemy, enemyOf(s.enemy).pattern] as const)];
+      for (const [who, p] of patterns) for (const s of p?.swaps ?? []) if (s.when.swap === "stepFilled" && !keys.has(s.when.step)) bad.push(`${c.id} ${who}: ${s.when.step}`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("step keys are unique within a case, the optional step's included", () => {
+    for (const c of cases) {
+      const keys = [...c.steps.map((s) => s.key), ...(c.optional === null ? [] : [c.optional.key])];
+      expect(new Set(keys).size, c.id).toBe(keys.length);
+    }
+  });
+
+  it("section 3.2: every lead is open 2, 4 or 6 days", () => {
+    for (const lead of leads) expect([2, 4, 6], lead.id).toContain(lead.lifespan);
+  });
+
+  it("every flag in the table is read or written somewhere", () => {
+    const used = new Set([...flagReads(), ...flagWrites()].map((f) => f.flag));
+    expect(Object.keys(content.flags).filter((f) => !used.has(f as FlagId))).toEqual([]);
+  });
+});
+
+describe("operations per slot (OPS_ALLOWED_IN)", () => {
+  it.each(Object.keys(OPS_ALLOWED_IN) as Slot[])("%s effects use only their slot's operations", (slot) => {
+    const allowed: readonly string[] = OPS_ALLOWED_IN[slot];
+    const located = allEffects().filter((l) => l.slot === slot);
+    expect(located.length).toBeGreaterThan(0);
+    const bad = located.flatMap((l) => opsIn(l.effect).filter((op) => !allowed.includes(op.op)).map((op) => `${l.where}: ${op.op}`));
+    expect(bad).toEqual([]);
+  });
+
+  it("a card has Drink at most once per face", () => {
+    const bad = allEffects()
+      .filter((l) => l.slot === "card" && opsIn(l.effect).filter((op) => op.op === "drink").length > 1)
+      .map((l) => l.where);
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("authoring lints (part 1 section 5)", () => {
+  it("lint 2: a case's last step asks for 2+ symbols or is a Defeat or Survive step, after any Rewrite too (the wine cellar excepted)", () => {
+    const fails = (goals: StepGoals) => goals.every((g) => g.goal === "symbols" && g.count < 2);
+    const bad: string[] = [];
+    for (const c of cases) {
+      const last = c.steps[c.steps.length - 1]!;
+      const shapes = [last.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === last.key).map((r) => r.op.to.goals)];
+      if (c.id !== "wine_cellar" && shapes.some(fails)) bad.push(c.id);
+    }
+    expect(bad).toEqual([]);
+    const cellar = caseOf("wine_cellar");
+    expect(fails(cellar.steps[cellar.steps.length - 1]!.goals), "the exception is still needed").toBe(true);
+  });
+
+  it("lint 4: each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts", () => {
+    const bad: string[] = [];
+    const rewrites = (a: ActionDef) => opsIn(a.effect).some((op) => op.op === "rewriteStep");
+    const once = (where: string, p: PatternDef | null) => {
+      if (p === null) return;
+      for (const a of p.actions.filter(rewrites)) {
+        const inOpener = p.opener.filter((id) => id === a.id).length;
+        const repeats = p.then.kind === "cycle" ? p.then.order.includes(a.id) : p.then.options.some((o) => o.action === a.id);
+        const swappedIn = p.swaps.some((s) => s.to === a.id);
+        if (inOpener !== 1 || repeats || swappedIn) bad.push(`${where} ${a.id}: not once`);
+      }
+    };
+    for (const e of enemies) once(`enemy ${e.id}`, e.pattern);
+    for (const c of cases) {
+      once(`case ${c.id} scene`, c.scene.pattern);
+      for (const { where, op } of rewritesIn(c)) {
+        const owners = where.startsWith("enemy ") ? c.enemies.filter((s) => where.startsWith(`enemy ${s.enemy} `)) : [];
+        const key = op.step.step === "key" ? op.step.key : owners[0]?.ownStep ?? null;
+        const index = c.steps.findIndex((s) => s.key === key);
+        if (index < 0) {
+          bad.push(`${c.id} ${where}: aims at no step of the case`);
+          continue;
+        }
+        // Rule 142: an "its case's step" Rewrite needs every slot of that enemy to name one.
+        if (op.step.step === "own" && owners.some((s) => s.ownStep === null)) bad.push(`${c.id} ${where}: a slot names no step`);
+        // Steps fill left to right (rule 31): an on-fill Rewrite must aim to the right of the filling step.
+        const filling = where.match(/^step (\S+) onFill$/)?.[1];
+        if (filling !== undefined && index <= c.steps.findIndex((s) => s.key === filling)) bad.push(`${c.id} ${where}: aims at a filled step`);
+        // Rule 141: a step that can start the encounter full is never unfilled.
+        const target = c.steps[index]!;
+        const size = target.goals.flatMap((g) => (g.goal === "symbols" ? [g.count] : []))[0];
+        const head = target.startProgress.reduce((n, sp) => n + sp.amount, 0);
+        if (size !== undefined && head >= size) bad.push(`${c.id} ${where}: target can start full`);
       }
     }
     expect(bad).toEqual([]);
+  });
+
+  /**
+   * Flags whose only readers are in acts not yet authored. Each names the
+   * story's reader; the list must shrink to nothing as Acts 2 and 3 land.
+   */
+  const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {
+    letter_found: "story part 2 A2-4, The Hill Account: step 2 starts with 1",
+    tuesday_taught: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
+  };
+
+  it("lint 6: every flag read has a writer, and every flag written has a reader", () => {
+    const reads = new Set(flagReads().map((f) => f.flag as string));
+    const writes = new Set(flagWrites().map((f) => f.flag as string));
+    expect([...reads].filter((f) => !writes.has(f))).toEqual([]);
+    expect([...writes].filter((f) => !reads.has(f) && !(f in READ_IN_LATER_ACTS))).toEqual([]);
+    // The exemptions are still needed: each is written and has no reader yet.
+    for (const f of Object.keys(READ_IN_LATER_ACTS)) {
+      expect(writes.has(f), f).toBe(true);
+      expect(reads.has(f), f).toBe(false);
+    }
   });
 
   it("lint 9: Pocket appears on at most 4 cards", () => {
@@ -54,15 +413,71 @@ describe("noir content", () => {
     expect(pocket.length).toBeLessThanOrEqual(4);
   });
 
-  it("lint 2: a case's last step asks for 2+ symbols or is a Defeat or Survive step (the wine cellar excepted)", () => {
-    const bad = Object.values(content.cases)
-      .filter((c) => c.id !== "wine_cellar")
-      .filter((c) => {
-        const last = c.steps[c.steps.length - 1]!;
-        return last.goals.every((g) => g.goal === "symbols" && g.count < 2);
-      })
-      .map((c) => c.id);
+  it("rule 105: a lead lists every flag its case reads when the encounter starts", () => {
+    const startReads = (c: CaseDef): FlagId[] => {
+      const swaps = [c.scene.pattern, ...c.enemies.map((s) => enemyOf(s.enemy).pattern)].flatMap((p) => p?.swaps ?? []);
+      return [
+        ...swaps.flatMap((s) => (s.when.swap === "flag" ? [s.when.flag] : [])),
+        ...c.steps.flatMap((s) => s.startProgress.map((sp) => sp.flag)),
+      ];
+    };
+    const bad: string[] = [];
+    for (const lead of leads) {
+      const ids = lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);
+      for (const id of ids) for (const f of startReads(caseOf(id))) if (!lead.reads.includes(f)) bad.push(`${lead.id}: ${f}`);
+    }
     expect(bad).toEqual([]);
+  });
+});
+
+describe("section 6.1 to 6.3 tables", () => {
+  // [id, type, cost, symbols, rarity, archetype]
+  const CARDS: readonly [string, string, number, string[], string, string][] = [
+    ["jab", "attack", 1, ["boot"], "starter", "starter"],
+    ["duck", "skill", 1, ["key"], "starter", "starter"],
+    ["rough_up", "attack", 2, ["boot"], "starter", "starter"],
+    ["snoop", "skill", 1, ["lens"], "starter", "starter"],
+    ["sweet_talk", "skill", 1, ["lips"], "starter", "starter"],
+    ["shot_of_rye", "skill", 0, ["lips"], "starter", "starter"],
+    ["case_file", "skill", 1, ["book", "lens"], "starter", "starter"],
+    ["gumshoe", "attack", 1, ["lens", "key"], "starter", "starter"],
+    ["flurry", "attack", 1, ["boot", "key"], "common", "bruiser"],
+    ["haymaker", "attack", 2, ["boot"], "common", "bruiser"],
+    ["knuckle_up", "skill", 1, ["boot"], "uncommon", "bruiser"],
+    ["bar_brawl", "attack", 2, ["boot", "lips"], "uncommon", "bridge"],
+    ["dutch_courage", "skill", 0, ["boot"], "rare", "bruiser"],
+    ["canvass", "skill", 1, ["lens", "lips"], "common", "legwork"],
+    ["paper_trail", "attack", 2, ["lens", "book"], "uncommon", "legwork"],
+    ["smoking_gun", "attack", 1, ["boot", "lens"], "rare", "neutral"],
+    ["bluff", "skill", 1, ["lips", "lips"], "common", "grifter"],
+    ["mark", "skill", 1, ["lips", "key"], "uncommon", "grifter"],
+    ["rumor_mill", "skill", 2, ["lips", "book"], "uncommon", "bridge"],
+    ["con_artist", "habit", 2, ["lips"], "rare", "grifter"],
+    ["every_angle", "attack", 1, ["lips", "lens"], "uncommon", "grifter"],
+    ["pick_the_lock", "skill", 0, ["key"], "common", "fixer"],
+    ["inside_man", "skill", 1, ["key", "lens"], "common", "fixer"],
+    ["grease_palm", "skill", 1, ["key", "lips"], "uncommon", "fixer"],
+    ["double_cross", "attack", 1, ["key", "boot"], "uncommon", "bridge"],
+    ["ace_in_the_hole", "skill", 0, ["key", "lips"], "uncommon", "fixer"],
+    ["master_plan", "habit", 2, ["key", "key"], "rare", "fixer"],
+    ["cross_reference", "skill", 1, ["book", "lens", "key"], "common", "scholar"],
+    ["deduce", "skill", 1, ["book"], "common", "scholar"],
+    ["theory", "attack", 1, ["book", "boot"], "uncommon", "bridge"],
+    ["eureka", "habit", 1, ["book", "book"], "rare", "scholar"],
+    ["bourbon", "skill", 0, ["lips"], "common", "drink"],
+    ["bathtub_gin", "skill", 0, ["wild"], "uncommon", "drink"],
+  ];
+
+  it.each(CARDS)("%s: type, cost, symbols, rarity and archetype", (id, type, cost, syms, rarity, archetype) => {
+    const card = content.cards[id as keyof typeof content.cards];
+    if (card === undefined || card.type === "junk") throw new Error(`no playable card ${id}`);
+    expect([card.type, card.base.cost, [...card.symbols], card.rarity, card.archetype]).toEqual([type, cost, syms, rarity, archetype]);
+  });
+
+  it("section 6.2 has 25 reward cards and section 6.1 8 distinct starters", () => {
+    const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
+    expect(playable.filter((c) => c.rarity === "starter").length).toBe(8);
+    expect(playable.filter((c) => c.rarity !== "starter").length).toBe(25);
   });
 
   it("the starter deck has 10 cards and 12 symbols covering all five", () => {
@@ -73,5 +488,233 @@ describe("noir content", () => {
     expect(content.starterDeck.length).toBe(10);
     expect(symbols.length).toBe(12);
     expect(new Set(symbols)).toEqual(new Set(["boot", "lens", "lips", "key", "book"]));
+  });
+
+  it("section 6.3: relic rarities", () => {
+    expect(Object.fromEntries(Object.values(content.relics).map((r) => [r.id, r.rarity]))).toEqual({
+      brass_knuckles: "common", pocket_loupe: "common", rap_sheet: "uncommon", matchbook: "common", little_black_book: "rare",
+      press_card: "uncommon", hip_flask: "common", iron_liver: "uncommon", gin_mill: "boss", desk_sergeants_ledger: "boss",
+    });
+  });
+
+  it("section 5: three Junk cards, each saying when it leaves (rules 9, 135, 145)", () => {
+    const junk = Object.values(content.cards).flatMap((c) => (c.type === "junk" ? [[c.id, c.leaves]] : []));
+    expect(Object.fromEntries(junk)).toEqual({ bruise: "encounter", hangover: "never", chalked_palm: "act" });
+    expect(content.hardJunk).toBe("hangover");
+  });
+
+  it("section 3.1: the economy", () => {
+    const e = content.economy;
+    expect([e.maxHp, e.startGold, e.energy, e.draw, e.handCap, e.spendLimit, e.drunkFree, e.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 4]);
+    expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
+    expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
+      { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },
+    ]);
+    expect([e.offerOdds, e.rarePity, e.upgradedOfferByAct]).toEqual([
+      { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } }, { start: -500, perCommon: 100 }, [0, 2500, 5000],
+    ]);
+  });
+});
+
+describe("section 6.4: seven enemies", () => {
+  it("hit points", () => {
+    const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 26, pickpocket: 14, goon: 14, big_sal: 56, butler: 18, chorister: 34 });
+  });
+
+  it("rule 48: the Sewer Rat always bites for 2", () => {
+    expect(sequence("sewer_rat", 3)).toEqual(["Bite", "Bite", "Bite"]);
+    expect(actionOf("sewer_rat", "Bite").effect).toEqual([{ op: "attack", amount: 2, times: 1 }]);
+  });
+
+  it("rule 48: the Mugger opens with Size Up (gains 1 Grit), then swings for 3 every turn", () => {
+    expect(sequence("mugger", 4)).toEqual(["Size Up", "Swing", "Swing", "Swing"]);
+    expect(actionOf("mugger", "Size Up").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
+    expect(actionOf("mugger", "Swing").effect).toEqual([{ op: "attack", amount: 3, times: 1 }]);
+  });
+
+  it("rule 48: the Pickpocket opens with Jostle (4), then alternates Duck Away (6 Block) and Jostle", () => {
+    expect(sequence("pickpocket", 5)).toEqual(["Jostle", "Duck Away", "Jostle", "Duck Away", "Jostle"]);
+    expect(actionOf("pickpocket", "Jostle").effect).toEqual([{ op: "attack", amount: 4, times: 1 }]);
+    expect(actionOf("pickpocket", "Duck Away").effect).toEqual([{ op: "gainBlock", amount: 6, target: { sel: "self" } }]);
+  });
+
+  it("rule 48: the Goon punches for 5 about half the time, otherwise grabs (2 and 2 Exposed on you), never twice in a row", () => {
+    const p = enemyOf("goon").pattern;
+    expect(p.opener).toEqual([]);
+    expect(p.then).toEqual({ kind: "pick", options: [{ action: "punch", weight: 1, notTwice: false }, { action: "grab", weight: 1, notTwice: true }] });
+    expect(actionOf("goon", "Punch").effect).toEqual([{ op: "attack", amount: 5, times: 1 }]);
+    // Rule 68: the hit comes before the Exposed, so the grab does not boost itself.
+    expect(actionOf("goon", "Grab").effect).toEqual([{ op: "attack", amount: 2, times: 1 }, { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]);
+    expect(sequence("goon", 4, ["grab", "punch", "punch", "grab"])).toEqual(["Grab", "Punch", "Punch", "Grab"]);
+    expect(() => sequence("goon", 2, ["grab", "grab"])).toThrow(/twice in a row/);
+    expect(sequence("goon", 2, ["punch", "punch"])).toEqual(["Punch", "Punch"]);
+  });
+
+  it("rules 48, 55: Big Sal opens with Shakedown (8), then repeats Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+    expect(sequence("big_sal", 7)).toEqual(["Shakedown", "Call the Boys", "Count the Money", "Shakedown", "Call the Boys", "Count the Money", "Shakedown"]);
+    expect(actionOf("big_sal", "Shakedown").effect).toEqual([{ op: "attack", amount: 8, times: 1 }]);
+    expect(actionOf("big_sal", "Call the Boys").effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: 2 }]);
+    expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
+  });
+
+  it("rule 60: the Butler Feeds the Fire (Advance 1) every turn and never attacks", () => {
+    expect(sequence("butler", 4)).toEqual(["Feeds the Fire", "Feeds the Fire", "Feeds the Fire", "Feeds the Fire"]);
+    expect(enemyOf("butler").pattern.actions.flatMap((a) => a.effect)).toEqual([{ op: "advance", n: 1 }]);
+  });
+
+  it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6) and Hold the Note", () => {
+    expect(sequence("chorister", 5)).toEqual(["Hold the Note", "Hymnal", "Hold the Note", "Hymnal", "Hold the Note"]);
+    expect(actionOf("chorister", "Hold the Note").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "allEnemies" } }]);
+    expect(actionOf("chorister", "Hymnal").effect).toEqual([{ op: "attack", amount: 6, times: 1 }]);
+  });
+});
+
+describe("section 6.5: four encounters", () => {
+  const steps = (id: string) => caseOf(id).steps.map(stepText);
+  const hpOnBoard = (id: string) => caseOf(id).enemies.reduce((n, s) => n + enemyOf(s.enemy).hp, 0);
+
+  it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, Heat 5, one step", () => {
+    const c = caseOf("ninth_street_shakedown");
+    expect([c.tier, c.heatTurn, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", 5, null, ["mugger", "pickpocket"], 40]);
+    expect(steps(c.id)).toEqual(["Run them off: Defeat all enemies, or 5 of boot or lips"]);
+  });
+
+  it("Smoke Over Tar Street: no enemies, the fire, Heat 5, three steps", () => {
+    const c = caseOf("smoke_over_tar_street");
+    expect([c.tier, c.heatTurn, c.enemies]).toEqual(["normal", 5, []]);
+    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 2 of key or boot", "Out the window: 2 of boot or key"]);
+    // The fire is the Scene's damage, never an attack (rule 64): base 0, plus 2 per turn number.
+    expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([[{ op: "damage", amount: { base: 0, per: 2, of: { count: "turn" } }, times: 1, target: { sel: "player" } }]]);
+  });
+
+  it("Big Sal's Back Office: Big Sal and a Goon (70 HP, 84 with a called Goon), elite, Heat 7", () => {
+    const c = caseOf("big_sals_back_office");
+    expect([c.tier, c.heatTurn, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", 7, null, ["big_sal", "goon"], 70]);
+    expect(hpOnBoard(c.id) + enemyOf("goon").hp).toBe(84);
+    expect(steps(c.id)).toEqual(["Past the door: 3 of key or lips", "Defeat Big Sal", "The ledger: 3 of lens or book"]);
+  });
+
+  it("the Ashworth Study: the Butler's meter of 4, a Goon, Heat 5, the cufflink, three steps", () => {
+    const c = caseOf("ashworth_study");
+    expect([c.tier, c.heatTurn, c.enemies.map((s) => s.enemy)]).toEqual(["normal", 5, ["butler", "goon"]]);
+    expect(steps(c.id)).toEqual(["Past the housekeeper: 1 of lips or key", "Search the study: 3 of lens or book", "The writing desk: 2 of key"]);
+    expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "setFlag", flag: "cufflink" }] });
+  });
+
+  it("rule 61: the Ashworth Study's rival result Rewrites step 3 to 3 of book and sets letter_burned", () => {
+    const rival = caseOf("ashworth_study").rival;
+    expect(rival?.meter).toBe(4);
+    expect(rival?.advancedBy).toEqual([{ actor: "enemy", enemy: "butler" }]);
+    const [rw, flag] = rival?.result ?? [];
+    expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_writing_desk" });
+    expect(rw?.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("3 of book");
+    expect(flag).toEqual({ op: "setFlag", flag: "letter_burned" });
+  });
+
+  it("rule 104: closing the Ashworth Study sets letter_found unless letter_burned is set", () => {
+    expect(caseOf("ashworth_study").onClose).toEqual([
+      { op: "if", cond: { cond: "flag", flag: "letter_burned", set: false }, then: [{ op: "setFlag", flag: "letter_found" }], else: [] },
+    ]);
+  });
+
+  it("rule 48: the Ashworth Study's lights go out on turn 2 (Rewrite step 2 to 3 of lens), and otherwise nothing", () => {
+    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "punch", "2/3": "punch", "2/4": "punch" });
+    expect(run.scene.map((a) => a.effect.length)).toEqual([0, 1, 0, 0]);
+    const lights = run.scene[1]!.effect[0]!;
+    expect(lights.op === "rewriteStep" && lights.step).toEqual({ step: "key", key: "search_the_study" });
+    expect(lights.op === "rewriteStep" && goalsText(lights.to.goals)).toBe("3 of lens");
+  });
+
+  it("rule 60: the Butler's meter fills on enemy turn 4, so a 3-turn case wins the race", () => {
+    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "grab", "2/3": "punch", "2/4": "punch" });
+    expect(run.meter).toEqual([1, 2, 3, 4]);
+    expect(run.meter.findIndex((m) => m >= 4) + 1).toBe(4);
+  });
+
+  describe("stated incoming damage over turns 1 to 3 (rules 47, 65)", () => {
+    it("Ninth Street Shakedown: 4, 4, 8 (the Mugger's Size Up Grit adds 1 to each swing)", () => {
+      expect(firstTurns(caseOf("ninth_street_shakedown"), 3).incoming).toEqual([4, 4, 8]);
+    });
+
+    it("Smoke Over Tar Street: 2, 4, 6", () => {
+      expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([2, 4, 6]);
+    });
+
+    it("Big Sal's Back Office: 13, 5, 10 with the Goons punching, the called Goon first acting on turn 3 (rule 54)", () => {
+      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "punch", "2/2": "punch", "2/3": "punch", "3/3": "punch" });
+      expect(run.incoming).toEqual([13, 5, 10]);
+      expect(run.enemies).toEqual(["big_sal", "goon", "goon"]);
+    });
+
+    it("rule 55: Big Sal's second Call the Boys brings no Goon while 2 are on the board", () => {
+      const punches = Object.fromEntries([1, 2, 3, 4, 5].flatMap((t) => [[`2/${t}`, "punch"], [`3/${t}`, "punch"]]));
+      expect(firstTurns(caseOf("big_sals_back_office"), 5, punches).enemies).toEqual(["big_sal", "goon", "goon"]);
+    });
+
+    it("rule 65: a grab's 2 Exposed lasts to the next enemy turn and multiplies the attacks there by 1.5", () => {
+      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "grab", "2/2": "punch", "2/3": "punch", "3/3": "punch" });
+      // Turn 1: 8 + 2. Turn 2: the punch, 5 × 1.5 = 7.5, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
+      expect(grab.incoming).toEqual([10, 7, 10]);
+    });
+  });
+});
+
+describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () => {
+  const steps = (id: string) => caseOf(id).steps.map(stepText);
+  const lead = (id: string) => {
+    const l = content.leads[id as keyof typeof content.leads];
+    if (l === undefined) throw new Error(`no lead ${id}`);
+    return l;
+  };
+
+  it("each 6.5 lead's lifespan, cold outcome and kind", () => {
+    const shape = (id: string) => [lead(id).kind, lead(id).lifespan, lead(id).cold];
+    expect(shape("a1_1_wine_cellar")).toEqual(["pool", 4, { cold: "vanish" }]);
+    expect(shape("a1_6_ninth_street")).toEqual(["pool", 4, { cold: "vanish" }]);
+    expect(shape("a1_7_tar_street")).toEqual(["pool", 2, { cold: "consequence", flag: "fire_unanswered", says: "The act's midpoint case gains a Goon." }]);
+    expect(shape("a1_9_big_sal")).toEqual(["elite", 4, { cold: "sour" }]);
+  });
+
+  it("rules 96, 147: the wine cellar's follow-up is the split lead A1-2, docks route then house route", () => {
+    expect(caseOf("wine_cellar").followUps).toEqual(["a1_2_employers_letter"]);
+    const a12 = lead("a1_2_employers_letter");
+    expect([a12.kind, a12.lifespan, a12.cold]).toEqual(["followUp", 2, { cold: "consequence", flag: "letter_burned", says: "The butler burns the Alderman's papers." }]);
+    expect(a12.target).toEqual({
+      kind: "split",
+      routes: [{ name: "Closing Time at the Anchor", case: "closing_time_at_the_anchor" }, { name: "The Ashworth Study", case: "ashworth_study" }],
+    });
+  });
+
+  it("rule 146: the docks route has 3 Goons, the first shown as Fritz Haller, and closing it sets letter_found", () => {
+    const c = caseOf("closing_time_at_the_anchor");
+    expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }], ["goon", null], ["goon", null]]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Goon", "Who wants the letter: 2 of lips or boot"]);
+    expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
+  });
+
+  it("rule 139: the midpoint gains a Goon from turn 1 when fire_unanswered is set, and shows that flag (rule 105)", () => {
+    const mid = content.acts[0].midpoint;
+    expect(lead(mid).reads).toEqual(["fire_unanswered"]);
+    const target = lead(mid).target;
+    const p = caseOf(target.kind === "case" ? target.case : "").scene.pattern!;
+    const swap = p.swaps.find((s) => s.when.swap === "flag" && s.when.flag === "fire_unanswered");
+    expect(swap?.from).toBe(p.opener[0]);
+    expect(p.actions.find((a) => a.id === swap?.to)?.effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: null }]);
+  });
+
+  it("rule 139: with cufflink, the boss's first intent becomes Hesitate", () => {
+    const boss = caseOf(content.acts[0].boss.fallback);
+    const ragman = boss.enemies.map((s) => enemyOf(s.enemy)).find((e) => e.id === "ragman")!;
+    const swap = ragman.pattern.swaps.find((s) => s.when.swap === "flag" && s.when.flag === "cufflink");
+    expect(swap?.from).toBe(ragman.pattern.opener[0]);
+    expect(ragman.pattern.actions.find((a) => a.id === swap?.to)?.effect).toEqual([]);
+  });
+
+  it("the provisional skeleton: every act-1 spine and street id is marked provisional", () => {
+    const act = content.acts[0];
+    const ids = [...act.coldOpens, act.boss.fallback, act.midpoint, ...act.street, ...act.elites.slice(1)];
+    expect(ids.filter((id) => !id.includes("provisional"))).toEqual([]);
+    expect(act.elites.length).toBe(content.economy.hard.elites);
   });
 });

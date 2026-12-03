@@ -1,18 +1,32 @@
 // Card zones: drawing, shuffling, discarding, the hand cap (rules 8, 14,
 // 16-20, 25, 63, 88-89, 144). Unit: drink, scry and pairs (U4).
+//
+// Every move goes through `take` and emits one `cardMoved` (or `shuffled`), so
+// the event fold sees every zone change. A card in no pile, such as one just
+// created, moves `from: "deck"`.
 
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import type { Zone } from "../events.ts";
-import { notImplemented } from "../todo.ts";
+import { rollShuffle } from "../rng.ts";
+import { rngKeys } from "../rng-keys.ts";
+import { deckCards, faceOf } from "./lookup.ts";
+import { fireHook } from "./triggers.ts";
+import { drive } from "./interpreter.ts";
+import { checkPairOnDraw } from "./pairs.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
  * (rngKeys.shuffle(enc.key, 1), forced orders honoured). Window empty.
  */
 export function formDrawPile(es: EncSim): void {
-  notImplemented("formDrawPile");
+  const piles = es.enc.piles;
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, 1), deckCards(es.run).map((c) => c.uid));
+  es.enc.shuffles = 1;
+  piles.window = [];
+  piles.unseen = order;
+  es.log.emit({ e: "shuffled", order: [...order] });
 }
 
 /**
@@ -21,42 +35,170 @@ export function formDrawPile(es: EncSim): void {
  * pile in (rule 19) unless it is empty too, which ends the draw (rule 20); a
  * full hand ends the draw and leaves the card on top (rule 18). After each
  * card: pairs.checkPairOnDraw, then `cardDrawn` triggers. Returns cards drawn.
+ *
+ * Each card's triggers finish before the next card is drawn, on a stack of
+ * their own, so Master Plan pairs a card before the next card is checked
+ * against it, and the running effect's stack is not touched. Triggers never
+ * pause (DESIGN.md section 5, choice 8). A trigger that ends the encounter
+ * ends the draw (rule 39).
  */
 export function drawCards(es: EncSim, n: number): number {
-  return notImplemented("drawCards");
+  const piles = es.enc.piles;
+  const hooks: EncSim = { ...es, stack: [] };
+  let drawn = 0;
+  while (drawn < n) {
+    // Rule 18 before rule 19: with a full hand nothing is drawn, so nothing is shuffled.
+    if (piles.hand.length >= es.game.content.economy.handCap) {
+      es.log.emit({ e: "handFull" });
+      break;
+    }
+    if (piles.window.length === 0 && piles.unseen.length === 0) {
+      if (piles.discard.length === 0) break; // rule 20
+      shuffleDiscardIntoDraw(es); // rule 19
+    }
+    const fromWindow = piles.window.length > 0; // rule 88
+    const uid = fromWindow ? piles.window.shift() : piles.unseen.shift();
+    if (uid === undefined) throw new Error("drawCards: draw pile emptied under us");
+    piles.hand.push({ uid, paired: false });
+    const index = piles.hand.length - 1;
+    es.log.emit({ e: "cardMoved", card: uid, from: fromWindow ? "window" : "unseen", to: "hand", index });
+    drawn += 1;
+    checkPairOnDraw(hooks, index);
+    runHooks(hooks);
+    fireHook(hooks, { on: "cardDrawn", card: uid });
+    runHooks(hooks);
+    if (es.enc.outcome !== null) break;
+  }
+  return drawn;
 }
 
 /** Rule 19: the discard pile becomes the unseen draw pile in rolled order; the window is empty then. */
 export function shuffleDiscardIntoDraw(es: EncSim): void {
-  notImplemented("shuffleDiscardIntoDraw");
+  const piles = es.enc.piles;
+  if (piles.window.length > 0 || piles.unseen.length > 0) {
+    throw new Error("shuffleDiscardIntoDraw: the draw pile is not empty (rule 19 shuffles only an empty one)");
+  }
+  const n = es.enc.shuffles + 1;
+  const order = rollShuffle(es.run, rngKeys.shuffle(es.enc.key, n), piles.discard);
+  es.enc.shuffles = n;
+  piles.discard = [];
+  piles.window = [];
+  piles.unseen = order;
+  es.log.emit({ e: "shuffled", order: [...order] });
 }
 
-/** Takes a card out of the hand (rule 16 / 25). Throws if it is not there. */
+/**
+ * Rule 16: a played card leaves the hand at once into `piles.resolving`.
+ * Throws if it is not in the hand or another card is resolving. A spent card
+ * (rule 25) goes straight to the discard pile with `toDiscard`.
+ */
 export function removeFromHand(es: EncSim, uid: CardUid): void {
-  notImplemented("removeFromHand");
+  const piles = es.enc.piles;
+  if (!piles.hand.some((h) => h.uid === uid)) throw new Error(`removeFromHand: card ${uid} is not in the hand`);
+  if (piles.resolving !== null) throw new Error(`removeFromHand: card ${piles.resolving} is still resolving`);
+  move(es, uid, "resolving", () => {
+    piles.resolving = uid;
+    return 0;
+  });
 }
 
 /** Puts a card on the discard pile from wherever it is. */
 export function toDiscard(es: EncSim, uid: CardUid): void {
-  notImplemented("toDiscard");
+  const piles = es.enc.piles;
+  move(es, uid, "discard", () => piles.discard.push(uid) - 1);
 }
 
 /** Rule 89: on top of the draw pile, joining the front of the window. */
 export function toDrawTop(es: EncSim, uid: CardUid): void {
-  notImplemented("toDrawTop");
+  const piles = es.enc.piles;
+  move(es, uid, "window", () => {
+    piles.window.unshift(uid);
+    return 0;
+  });
 }
 
-/** Rule 144: to the right end of the hand, or the discard pile if the hand is full. */
+/**
+ * Rule 144: to the right end of the hand, or the discard pile if the hand is
+ * full. Adding a card is not drawing it, so rule 91 does not pair it.
+ */
 export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
-  notImplemented("toHandOrDiscard");
+  const piles = es.enc.piles;
+  if (piles.hand.length >= es.game.content.economy.handCap) {
+    toDiscard(es, uid);
+    return;
+  }
+  move(es, uid, "hand", () => piles.hand.push({ uid, paired: false }) - 1);
 }
 
-/** Rule 21's "the rest of your hand is discarded except Pocket cards" (rule 8). */
+/**
+ * Rule 21's "the rest of your hand is discarded except Pocket cards" (rule 8).
+ * Spent cards have already left the hand. Cards go left to right; a Pocket
+ * card stays where it is in the row and stays Paired (rule 93: it has not left
+ * the hand).
+ */
 export function discardHandAtEndOfTurn(es: EncSim): void {
-  notImplemented("discardHandAtEndOfTurn");
+  const leaving = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
+  for (const h of leaving) toDiscard(es, h.uid);
 }
 
-/** Where a card is now. */
+/** Where a card is now. A card in no pile (just created, or outside the encounter) is in the "deck". */
 export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
-  return notImplemented("zoneOf");
+  const piles = enc.piles;
+  if (piles.window.includes(uid)) return "window";
+  if (piles.unseen.includes(uid)) return "unseen";
+  if (piles.hand.some((h) => h.uid === uid)) return "hand";
+  if (piles.discard.includes(uid)) return "discard";
+  if (piles.exhausted.includes(uid)) return "exhausted";
+  if (piles.habits.includes(uid)) return "habits";
+  if (piles.resolving === uid) return "resolving";
+  if (enc.pending?.choice.card === uid) return "revealed";
+  return "deck";
+}
+
+/** Runs the trigger frames a draw pushed onto its own stack. */
+function runHooks(hooks: EncSim): void {
+  if (hooks.stack.length === 0) return;
+  drive(hooks);
+  if (hooks.enc.pending !== null) throw new Error("a trigger paused during a draw; only card effects may pause");
+}
+
+/** Takes the card out of its zone, lets `put` place it and return its index, and emits the move. */
+function move(es: EncSim, uid: CardUid, to: Zone, put: () => number): void {
+  const from = take(es.enc, uid);
+  const index = put();
+  es.log.emit({ e: "cardMoved", card: uid, from, to, index });
+}
+
+function take(enc: EncounterState, uid: CardUid): Zone {
+  const piles = enc.piles;
+  const from = zoneOf(enc, uid);
+  switch (from) {
+    case "window":
+      piles.window = piles.window.filter((u) => u !== uid);
+      break;
+    case "unseen":
+      piles.unseen = piles.unseen.filter((u) => u !== uid);
+      break;
+    case "hand":
+      piles.hand = piles.hand.filter((h) => h.uid !== uid);
+      break;
+    case "discard":
+      piles.discard = piles.discard.filter((u) => u !== uid);
+      break;
+    case "exhausted":
+      piles.exhausted = piles.exhausted.filter((u) => u !== uid);
+      break;
+    case "habits":
+      piles.habits = piles.habits.filter((u) => u !== uid);
+      break;
+    case "resolving":
+      piles.resolving = null;
+      break;
+    case "revealed":
+      throw new Error(`card ${uid} is being placed by a scry; only placeScried moves it`);
+    case "deck":
+    case "gone":
+      break;
+  }
+  return from;
 }

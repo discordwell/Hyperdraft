@@ -1,0 +1,159 @@
+// Starting a run and difficulty (rules 98, 103, 128, 130-137, 148, 150).
+// Unit: run layer (U5).
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { CaseDef, EnemyDef } from "../../src/index.ts";
+import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
+import { effectiveCase, enemyMaxHp, symbolsWay, healAfterBoss, healAfterCase, leadLifespan } from "../../src/run/difficulty.ts";
+import { hasFlag, setFlag } from "../../src/run/flags.ts";
+import { initialRun, newRun } from "../../src/run/new-run.ts";
+import { resetFakes, started } from "./fakes.ts";
+import { C, F, mkAct, mkCase, mkLead, sim, sym, world } from "./world.ts";
+
+vi.mock("../../src/rng.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).rngFakes }));
+vi.mock("../../src/engine/encounter.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).encounterFakes }));
+vi.mock("../../src/engine/damage.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).damageFakes }));
+vi.mock("../../src/engine/log.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).logFakes }));
+vi.mock("../../src/engine/interpreter.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).interpreterFakes }));
+
+beforeEach(resetFakes);
+
+/** Symbol counts of each step's symbol way, 0 for a step without one. */
+const sizes = (def: CaseDef) => def.steps.map((s) => symbolsWay(s.goals)?.count ?? 0);
+
+const cases = [
+  mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]], heat: 6 }),
+  mkCase("run_off", { steps: [[{ goal: "defeat", enemy: "all" }, sym(5, "boot", "lips")]], heat: 5 }),
+  mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]], heat: 7 }),
+];
+const game = world({ cases, acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
+
+const runAt = (difficulty: "regular" | "hard", act: 1 | 2 | 3 = 1) => {
+  const run = sim(game, { difficulty }).state.run;
+  run.act = act;
+  return run;
+};
+
+describe("Hard (rules 131-137)", () => {
+  it("rule 131: on Hard every lead is open 1 day less, never less than 1", () => {
+    const lifespans = [1, 2, 4, 6];
+    const hard = runAt("hard");
+    const regular = runAt("regular");
+    expect(lifespans.map((n) => leadLifespan(game, hard, mkLead("x", { lifespan: n })))).toEqual([1, 1, 3, 5]);
+    expect(lifespans.map((n) => leadLifespan(game, regular, mkLead("x", { lifespan: n })))).toEqual(lifespans);
+  });
+
+  it("rule 133: on Hard you heal 3 after a case and 50% of missing HP after a boss, rounded down", () => {
+    const hard = runAt("hard");
+    hard.hp = 31;
+    const regular = runAt("regular");
+    regular.hp = 31;
+    expect([healAfterCase(game, regular), healAfterCase(game, hard)]).toEqual([5, 3]);
+    // 39 missing: 75% is 29.25, 50% is 19.5.
+    expect([healAfterBoss(game, regular), healAfterBoss(game, hard)]).toEqual([29, 19]);
+  });
+
+  it("rule 134: on Hard every Heat turn comes 1 turn earlier", () => {
+    expect(effectiveCase(game, runAt("regular"), C("sal"), false).heatTurn).toBe(7);
+    expect(effectiveCase(game, runAt("hard"), C("sal"), false).heatTurn).toBe(6);
+  });
+
+  it("rule 135: on Hard the starting deck holds Hangover", () => {
+    const deck = (d: "regular" | "hard") => Object.values(initialRun(game, { seed: seed(1), difficulty: d }).deck).map((c) => `${c.uid}:${c.card}:${c.lifetime}`);
+    expect(deck("regular")).toEqual(["1:jab:run", "2:jab:run", "3:duck:run"]);
+    expect(deck("hard")).toEqual(["1:jab:run", "2:jab:run", "3:duck:run", "4:hangover:run"]);
+  });
+
+  it("rule 136: on Hard in Acts 2 and 3 the largest symbol step asks for 1 more, the earliest on a tie", () => {
+    expect(sizes(effectiveCase(game, runAt("hard", 1), C("street3"), false))).toEqual([2, 3, 3, 1]);
+    expect(sizes(effectiveCase(game, runAt("hard", 2), C("street3"), false))).toEqual([2, 4, 3, 1]);
+    expect(sizes(effectiveCase(game, runAt("hard", 3), C("sal"), false))).toEqual([4, 0, 3]);
+    expect(sizes(effectiveCase(game, runAt("regular", 3), C("sal"), false))).toEqual([3, 0, 3]);
+  });
+
+  it("rule 136: a step whose other way is Defeat counts by its symbol way", () => {
+    const def = effectiveCase(game, runAt("hard", 2), C("run_off"), false);
+    expect(def.steps[0].goals).toEqual([{ goal: "defeat", enemy: "all" }, sym(6, "boot", "lips")]);
+  });
+
+  it("rule 137: on Hard, elites and bosses have 10% more HP, rounded up", () => {
+    const wait = actionId("wait");
+    const enemy = (hp: number): EnemyDef => ({
+      id: enemyId("big_sal"),
+      name: "Big Sal",
+      acts: [1],
+      role: "elite",
+      hp,
+      pattern: { actions: [{ id: wait, name: "wait", effect: [] }], opener: [], then: { kind: "cycle", order: [wait] }, swaps: [] },
+      triggers: [],
+    });
+    const hp = (d: "regular" | "hard", tier: "normal" | "elite" | "boss", base: number) => enemyMaxHp(game, runAt(d), tier, enemy(base));
+    expect([hp("hard", "elite", 56), hp("hard", "boss", 100), hp("hard", "normal", 56), hp("regular", "elite", 56)]).toEqual([62, 110, 56, 56]);
+  });
+});
+
+describe("souring (rule 148)", () => {
+  it("rule 148: a soured case has Heat 1 turn earlier and its largest symbol step asks for 1 more", () => {
+    const def = effectiveCase(game, runAt("regular"), C("street3"), true);
+    expect([def.heatTurn, ...sizes(def)]).toEqual([5, 2, 4, 3, 1]);
+  });
+
+  it("rules 134, 136 and 148 add up on a soured Hard case in Act 2", () => {
+    const def = effectiveCase(game, runAt("hard", 2), C("street3"), true);
+    expect([def.heatTurn, ...sizes(def)]).toEqual([4, 2, 5, 3, 1]);
+  });
+
+  it("leaves the content's case untouched", () => {
+    effectiveCase(game, runAt("hard", 2), C("street3"), true);
+    expect(sizes(game.content.cases[C("street3")]!)).toEqual([2, 3, 3, 1]);
+  });
+});
+
+describe("a new run (rules 98, 128, 130, 150)", () => {
+  it("rules 98 and 128: a run starts at 70 of 70 HP with 99 gold and 4 off-duty actions", () => {
+    expect(initialRun(game, { seed: seed(1), difficulty: "regular" })).toMatchObject({ act: 1, day: 1, hp: 70, maxHp: 70, gold: 99, offDutyLeft: 4, rarePity: -500 });
+  });
+
+  it("takes the setup's deck, HP, gold, relics, flags and forced rolls, with uids 1..n in the listed order", () => {
+    const run = initialRun(game, {
+      seed: seed(2),
+      difficulty: "hard",
+      deck: [{ card: cardId("duck"), upgraded: true }, { card: cardId("jab"), upgraded: false }],
+      hp: 50,
+      gold: 10,
+      relics: [relicId("rc1")],
+      flags: [F("cufflink")],
+    });
+    expect(Object.values(run.deck)).toEqual([
+      { uid: 1, card: "duck", upgraded: true, lifetime: "run" },
+      { uid: 2, card: "jab", upgraded: false, lifetime: "run" },
+    ]);
+    expect(run).toMatchObject({ hp: 50, gold: 10, relics: ["rc1"], flags: ["cufflink"], nextCardUid: 3 });
+  });
+
+  it("rule 150: Act 1's cold open is the setup's variant, the first listed by default, and must be one of the act's", () => {
+    const g = world({ cases: [mkCase("cold_b")], acts: [mkAct({ coldOpens: ["cold", "cold_b"] })] });
+    expect(initialRun(g, { seed: seed(1), difficulty: "regular" }).coldOpen).toBe("cold");
+    expect(initialRun(g, { seed: seed(1), difficulty: "regular", coldOpen: C("cold_b") }).coldOpen).toBe("cold_b");
+    expect(() => initialRun(g, { seed: seed(1), difficulty: "regular", coldOpen: C("sal") })).toThrow();
+  });
+
+  it("rule 107: newRun starts day 1's cold open", () => {
+    const state = newRun(game, { seed: seed(9), difficulty: "regular" });
+    expect(started).toEqual([{ caseId: C("cold"), soured: false, street: null }]);
+    expect(state.screen.screen).toBe("encounter");
+    expect(state.contentHash).toBe("test-content");
+  });
+});
+
+describe("flags (rule 103)", () => {
+  it("a flag is set once, in order, and lasts", () => {
+    const s = sim(game);
+    expect(setFlag(s, F("a"))).toBe(true);
+    expect(setFlag(s, F("b"))).toBe(true);
+    expect(setFlag(s, F("a"))).toBe(false);
+    expect(s.state.run.flags).toEqual([F("a"), F("b")]);
+    expect(s.log.events).toEqual([{ e: "flag", flag: "a" }, { e: "flag", flag: "b" }]);
+    expect([hasFlag(s.state.run, F("a")), hasFlag(s.state.run, F("c"))]).toEqual([true, false]);
+  });
+});

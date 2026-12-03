@@ -1,14 +1,34 @@
 // Statuses (rules 73-79). Unit: engine (U1).
 
 import type { EncSim } from "../rules.ts";
-import type { EffectCtx } from "../state.ts";
+import type { EffectCtx, Subject } from "../state.ts";
 import type { StatusId, Statuses } from "../statuses.ts";
+import { STATUSES } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
-import { notImplemented } from "../todo.ts";
+import { enemyByUid } from "./lookup.ts";
+import { fireHook } from "./triggers.ts";
+import { loseHp } from "./damage.ts";
 
 /** The unit's statuses (player or enemy). */
 export function statusesOf(es: EncSim, unit: UnitRef): Statuses {
-  return notImplemented("statusesOf");
+  if (unit.unit === "player") return es.enc.player.statuses;
+  const e = enemyByUid(es, unit.uid);
+  if (e === null) throw new Error(`enemy ${unit.uid} is not on the board`);
+  return e.statuses;
+}
+
+function isGone(es: EncSim, unit: UnitRef): boolean {
+  return unit.unit === "enemy" && enemyByUid(es, unit.uid) === null;
+}
+
+/** Changes a unit's stacks by `delta` (never below 0) and emits `status`. No triggers. */
+export function changeStacks(es: EncSim, unit: UnitRef, status: StatusId, delta: number): void {
+  const s = statusesOf(es, unit);
+  const after = Math.max(0, s[status] + delta);
+  const change = after - s[status];
+  if (change === 0) return;
+  s[status] = after;
+  es.log.emit({ e: "status", unit, status, delta: change, after });
 }
 
 /**
@@ -17,20 +37,34 @@ export function statusesOf(es: EncSim, unit: UnitRef): Statuses {
  * their frames on top of the stack).
  */
 export function applyStatus(es: EncSim, unit: UnitRef, status: StatusId, stacks: number, ctx: EffectCtx): void {
-  notImplemented("applyStatus");
+  // Rule 70: nothing happens to an enemy that is gone; applying nothing is not an application.
+  if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
+  changeStacks(es, unit, status, stacks);
+  const subject: Subject = unit.unit === "player" ? { subj: "player" } : { subj: "enemy", uid: unit.uid };
+  fireHook(es, { on: "statusApplied", subject, by: ctx.source });
 }
 
 /** Rule 76: Exposed and Shaken lose 1 stack for the player, or for every enemy. */
 export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
-  notImplemented("decayStatuses");
+  const units: UnitRef[] = side === "player" ? [{ unit: "player" }] : es.enc.enemies.map((e) => ({ unit: "enemy", uid: e.uid }));
+  for (const unit of units) {
+    changeStacks(es, unit, "exposed", -1);
+    changeStacks(es, unit, "shaken", -1);
+  }
 }
 
 /** Rule 77: lose HP equal to Bleeding, then Bleeding loses 1. Block does not stop it. */
 export function bleed(es: EncSim, unit: UnitRef): void {
-  notImplemented("bleed");
+  if (isGone(es, unit)) return;
+  const n = statusesOf(es, unit).bleeding;
+  if (n <= 0) return;
+  loseHp(es, unit, n);
+  // A unit that died of it is gone, and an ended encounter changes nothing more (rule 39).
+  if (isGone(es, unit) || es.enc.outcome !== null) return;
+  changeStacks(es, unit, "bleeding", -1);
 }
 
 /** How many of the four statuses have at least one stack (Every Angle). */
 export function differentStatuses(s: Statuses): number {
-  return notImplemented("differentStatuses");
+  return STATUSES.filter((id) => s[id] > 0).length;
 }

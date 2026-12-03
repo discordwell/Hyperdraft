@@ -1,8 +1,14 @@
 // Scry and the window (rules 85-90). Unit: drink, scry and pairs (U4).
+//
+// The window is a prefix of the draw pile (state.ts Piles), so rule 87's
+// stacking needs no bookkeeping: a later scry reveals the next unseen card and
+// may put it anywhere among the cards an earlier scry left in the window.
 
+import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import { drive, pause } from "./interpreter.ts";
+import { staticTotal } from "./triggers.ts";
 
 /**
  * Rule 86 plus scryBonus statics: reveals the next unseen card and pauses
@@ -11,7 +17,11 @@ import { notImplemented } from "../todo.ts";
  * never shuffles (rule 90).
  */
 export function beginScry(es: EncSim, n: number): void {
-  notImplemented("beginScry");
+  const total = n + staticTotal(es, "scryBonus");
+  if (total <= 0) return;
+  const card = revealNext(es);
+  if (card === null) return; // rule 90
+  pause(es, { choice: "scryPlace", card, remaining: remainingAfter(es.enc, total - 1) });
 }
 
 /**
@@ -20,10 +30,49 @@ export function beginScry(es: EncSim, n: number): void {
  * card, or clears `pending` and drives the restored stack (interpreter.drive).
  */
 export function placeScried(es: EncSim, at: number | "discard"): void {
-  notImplemented("placeScried");
+  const enc = es.enc;
+  const pending = enc.pending;
+  if (pending === null) throw new Error("placeScried: no scry is pending");
+  const piles = enc.piles;
+  const { card, remaining } = pending.choice;
+  if (at === "discard") {
+    piles.discard.push(card);
+    es.log.emit({ e: "cardMoved", card, from: "revealed", to: "discard", index: piles.discard.length - 1 });
+  } else {
+    if (!Number.isSafeInteger(at) || at < 0 || at > piles.window.length) {
+      throw new Error(`placeScried: index ${at} is outside the window (0..${piles.window.length})`);
+    }
+    piles.window.splice(at, 0, card);
+    es.log.emit({ e: "cardMoved", card, from: "revealed", to: "window", index: at });
+  }
+  const next = remaining > 0 ? revealNext(es) : null;
+  if (next !== null) {
+    enc.pending = { choice: { choice: "scryPlace", card: next, remaining: remainingAfter(enc, remaining - 1) }, stack: pending.stack };
+    return;
+  }
+  enc.pending = null;
+  es.stack.push(...pending.stack);
+  drive(es);
 }
 
 /** The legal answers to a pending scry: 0..window.length, then "discard". */
 export function scryOptions(enc: EncounterState): (number | "discard")[] {
-  return notImplemented("scryOptions");
+  if (enc.pending?.choice.choice !== "scryPlace") return [];
+  const options: (number | "discard")[] = [];
+  for (let i = 0; i <= enc.piles.window.length; i++) options.push(i);
+  options.push("discard");
+  return options;
+}
+
+/** Takes the next unseen card out of the draw pile as the revealed card, or null when none is left (rule 90). */
+function revealNext(es: EncSim): CardUid | null {
+  const card = es.enc.piles.unseen.shift();
+  if (card === undefined) return null;
+  es.log.emit({ e: "cardMoved", card, from: "unseen", to: "revealed", index: 0 });
+  return card;
+}
+
+/** Rule 90: no more cards are left to reveal than the unseen pile holds. */
+function remainingAfter(enc: EncounterState, wanted: number): number {
+  return Math.max(0, Math.min(wanted, enc.piles.unseen.length));
 }

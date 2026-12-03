@@ -3,13 +3,13 @@
 // Text, for example: set letter_burned
 
 import type { OpModule } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { setFlag as setRunFlag } from "../run/flags.ts";
 
 export const setFlag: OpModule<"setFlag"> = {
-  execute(op, ctx, es) {
-    notImplemented("setFlag.execute");
+  execute(op, _ctx, es) {
+    setRunFlag(es, op.flag);
   },
-  text(op, tc) {
-    return notImplemented("setFlag.text");
+  text(op) {
+    return `set ${op.flag}`;
   },
 };

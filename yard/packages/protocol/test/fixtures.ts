@@ -1,0 +1,199 @@
+// Small hand-built states and observations for protocol tests. They use no
+// engine function, so these tests run whatever the engine's state.
+
+import type {
+  ActionKey,
+  CardUid,
+  CardView,
+  EncounterState,
+  EnemyUid,
+  GameState,
+  HandCardView,
+  LegalAction,
+  Observation,
+  StepDef,
+} from "@yard/core";
+import { actionId, cardId, caseId, enemyId, noStatuses, seed, stepKey } from "@yard/core";
+
+export const uid = (n: number) => n as CardUid;
+export const euid = (n: number) => n as EnemyUid;
+export const key = (s: string) => s as ActionKey;
+
+export function symbolStep(name: string, count: number): StepDef {
+  return { name, goals: [{ goal: "symbols", accepts: ["lips"], count }], onFill: [], startProgress: [] };
+}
+
+const RAT = enemyId("sewer_rat");
+
+/**
+ * Wine-cellar-like turn 2: hand Jab #1 and Snoop #2 and Shot #3 (Shot Paired),
+ * window [#4], unseen [#5], discard [#6], rats 1 and 2, step 1 done, step 2 at 1 of 2.
+ */
+export function encounterState(): GameState {
+  const enc: EncounterState = {
+    key: "wine_cellar" as EncounterState["key"],
+    caseId: caseId("wine_cellar"),
+    tier: "normal",
+    heatTurn: 5,
+    turn: 2,
+    phase: "player",
+    outcome: null,
+    player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
+    piles: {
+      window: [uid(4)],
+      unseen: [uid(5)],
+      hand: [
+        { uid: uid(1), paired: false },
+        { uid: uid(2), paired: false },
+        { uid: uid(3), paired: true },
+      ],
+      discard: [uid(6)],
+      exhausted: [],
+      habits: [],
+      resolving: null,
+    },
+    enemies: [1, 2].map((n) => ({
+      uid: euid(n),
+      enemy: RAT,
+      cast: null,
+      ownStep: null,
+      hp: 5,
+      maxHp: 5,
+      block: 0,
+      statuses: noStatuses(),
+      cursor: { taken: 1, lastPick: null },
+      intent: { action: actionId("bite"), hesitate: false },
+    })),
+    nextEnemyUid: 3,
+    scene: { cursor: { taken: 1, lastPick: null }, intent: null },
+    progress: {
+      steps: [
+        { key: stepKey("calm_her"), def: symbolStep("Calm her", 1), placed: 1, survived: 0, filled: true },
+        { key: stepKey("find_the_bottle"), def: symbolStep("Find the bottle", 2), placed: 1, survived: 0, filled: false },
+      ],
+      optional: null,
+      meter: null,
+    },
+    swaps: [],
+    turnState: { spendDelta: 0, bothPlayed: [] },
+    encounterSpendDelta: 0,
+    shuffles: 1,
+    bonusRewards: [],
+    pending: null,
+  };
+  const deck: GameState["run"]["deck"] = {};
+  const cards = ["jab", "snoop", "shot_of_rye", "duck", "case_file", "gumshoe"];
+  cards.forEach((c, i) => {
+    deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run" };
+  });
+  return {
+    schema: 1,
+    contentHash: "test",
+    run: {
+      seed: seed(0),
+      forced: {},
+      difficulty: "regular",
+      coldOpen: caseId("wine_cellar"),
+      act: 1,
+      day: 1,
+      hp: 68,
+      maxHp: 70,
+      gold: 99,
+      deck,
+      nextCardUid: 7,
+      relics: [],
+      flags: [],
+      leads: [],
+      offered: [],
+      closed: [],
+      offDutyLeft: 4,
+      removals: 0,
+      rarePity: -500,
+      fenceVisits: 0,
+      lastEncounter: null,
+    },
+    screen: { screen: "encounter", enc },
+  };
+}
+
+/** A deep copy, so a test can make "the state after" by hand. */
+export function copy<T>(x: T): T {
+  return JSON.parse(JSON.stringify(x)) as T;
+}
+
+function cardView(n: number, name: string, symbols: CardView["symbols"], text: string, cost: number): CardView {
+  return { uid: uid(n), card: cardId(name.toLowerCase().replace(/ /g, "_")), name, type: "skill", cost, symbols, upgraded: false, text };
+}
+
+function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
+  return { ...c, paired, playable };
+}
+
+const JAB = { ...cardView(1, "Jab", ["boot"], "Deal 6 damage.", 1), type: "attack" as const };
+const SNOOP = cardView(2, "Snoop", ["lens"], "Scry 3.", 1);
+const SHOT = cardView(3, "Shot of Rye", ["lips"], "Gain 1 energy. Drink.", 0);
+const DUCK = cardView(4, "Duck", ["key"], "Gain 5 Block.", 1);
+
+export const LEGAL: readonly LegalAction[] = [
+  { key: key("play:1:e1"), action: { t: "play", card: uid(1), target: euid(1) } },
+  { key: key("play:1:e2"), action: { t: "play", card: uid(1), target: euid(2) } },
+  { key: key("play:2"), action: { t: "play", card: uid(2), target: null } },
+  { key: key("endTurn::"), action: { t: "endTurn", spend: [], optionalFirst: false } },
+  { key: key("endTurn:2,3:"), action: { t: "endTurn", spend: [uid(2), uid(3)], optionalFirst: false } },
+];
+
+/** The observation of encounterState(), written out by hand. */
+export function encounterObservation(): Observation {
+  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, attack: { perHit: 2, hits: 1 } };
+  return {
+    run: {
+      act: 1,
+      day: 1,
+      difficulty: "regular",
+      hp: 68,
+      maxHp: 70,
+      gold: 99,
+      relics: [],
+      deck: [JAB, SNOOP, SHOT, DUCK],
+      flags: [],
+    },
+    screen: {
+      view: "encounter",
+      case: { id: caseId("wine_cellar"), name: "Down in the Wine Cellar" },
+      turn: 2,
+      heatTurn: 5,
+      energy: 3,
+      drunk: 0,
+      spendLimit: 2,
+      block: 0,
+      statuses: noStatuses(),
+      hand: [hand(JAB, false, true), hand(SNOOP, false, true), hand(SHOT, true, false)],
+      window: [DUCK],
+      unseenCount: 1,
+      discard: [],
+      exhausted: [],
+      habits: [],
+      enemies: [1, 2].map((n) => ({
+        uid: euid(n),
+        enemy: RAT,
+        name: "Sewer Rat",
+        cast: null,
+        hp: 5,
+        maxHp: 5,
+        block: 0,
+        statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
+        intent: n === 2 ? { ...bite, text: "Bite 1", attack: { perHit: 1, hits: 1 } } : bite,
+      })),
+      scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null } },
+      steps: [
+        { key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", placed: 1, size: 1, survived: 0, filled: true, current: false },
+        { key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", placed: 1, size: 2, survived: 0, filled: false, current: true },
+      ],
+      optional: null,
+      meter: null,
+      pending: null,
+      incoming: { total: 3, afterBlock: 3 },
+    },
+    legal: LEGAL,
+  };
+}

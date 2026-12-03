@@ -5,14 +5,28 @@
 // screen and action type; if the encounter's outcome got set, finishEncounter;
 // return the new state and the event blocks.
 //   encounter: play -> playCard, endTurn -> endTurn, scryPlace -> placeScried
-//   board / reward / fence / study -> run layer (run/days.ts dayAction, run/rewards.ts rewardAction,
-//   run/fence.ts fenceAction, run/study.ts studyAction)
+//   board / reward / fence / study -> run layer (run/days.ts boardAction, run/rewards.ts rewardAction,
+//   run/fence.ts fenceAction, run/off-duty.ts studyAction)
+//
+// Every top-level event block comes from here or from the turn functions:
+// `play` for a card or a scry answer, `endTurn` / `enemyTurn` / `turnStart`
+// for the end of a turn, `encounterEnd` when the encounter ends, and a block
+// named for the screen around a run-layer action.
 
 import type { Action, ActionKey, LegalAction, RejectReason } from "../actions.ts";
-import type { EventBlock } from "../events.ts";
-import type { Game } from "../rules.ts";
+import type { BlockKind, EventBlock } from "../events.ts";
+import type { EncSim, Game, Sim } from "../rules.ts";
 import type { GameState } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import { cloneState } from "./clone.ts";
+import { createLog } from "./log.ts";
+import { defOf, encSim, faceOf } from "./lookup.ts";
+import { canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
+import { endTurn, spendSets } from "./turn.ts";
+import { placeScried, scryOptions } from "./scry.ts";
+import { boardAction, boardActions } from "../run/days.ts";
+import { rewardAction, rewardActions } from "../run/rewards.ts";
+import { fenceAction, fenceActions } from "../run/fence.ts";
+import { studyAction, studyActions } from "../run/off-duty.ts";
 
 export type StepOptions = {
   /** Build the event log (default true). The simulator turns it off; the state must be identical either way. */
@@ -23,9 +37,93 @@ export type StepResult =
   | { readonly ok: true; readonly state: GameState; readonly events: readonly EventBlock[] }
   | { readonly ok: false; readonly rejected: RejectReason; readonly legal: readonly LegalAction[] };
 
+function inBlock(sim: Sim, block: BlockKind, label: string, body: () => void): void {
+  sim.log.open(block, label);
+  body();
+  sim.log.close();
+}
+
+function encounterAction(es: EncSim, action: Action): void {
+  switch (action.t) {
+    case "play": {
+      const name = defOf(es.game, es.run, action.card).name;
+      inBlock(es, "play", name, () => playCard(es, action.card, action.target));
+      return;
+    }
+    case "scryPlace":
+      inBlock(es, "play", "scry", () => placeScried(es, action.at));
+      return;
+    case "endTurn":
+      endTurn(es, action.spend, action.optionalFirst);
+      return;
+    default:
+      throw new Error(`action ${action.t} is not an encounter action`);
+  }
+}
+
 /** Applies one action. Never mutates `state`. Throws only on a bug, never on an illegal action. */
 export function step(game: Game, state: GameState, action: Action, opts?: StepOptions): StepResult {
-  return notImplemented("step");
+  if (state.screen.screen === "over") return { ok: false, rejected: { reason: "over" }, legal: [] };
+  const legal = legalActions(game, state);
+  const key = actionKey(action);
+  if (!legal.some((l) => l.key === key)) return { ok: false, rejected: { reason: "illegal", key }, legal };
+
+  const sim: Sim = { game, state: cloneState(state), log: createLog(opts?.events ?? true) };
+  const screen = sim.state.screen.screen;
+  switch (screen) {
+    case "encounter":
+      encounterAction(encSim(sim), action);
+      break;
+    case "board":
+      inBlock(sim, "day", action.t, () => boardAction(sim, action));
+      break;
+    case "reward":
+      inBlock(sim, "reward", action.t, () => rewardAction(sim, action));
+      break;
+    case "fence":
+      inBlock(sim, "fence", action.t, () => fenceAction(sim, action));
+      break;
+    case "study":
+      inBlock(sim, "study", action.t, () => studyAction(sim, action));
+      break;
+  }
+  // An encounter can end during any action, including one that started it
+  // (Press Card filling the last step), and closing it can lead to the next.
+  for (;;) {
+    const s = sim.state.screen;
+    if (s.screen !== "encounter" || s.enc.outcome === null) break;
+    finishEncounter(encSim(sim));
+  }
+  return { ok: true, state: sim.state, events: sim.log.take() };
+}
+
+/** The encounter screen's actions: a scry answer while one is pending, else plays then spends. */
+function encounterActions(es: EncSim): LegalAction[] {
+  const { enc } = es;
+  if (enc.outcome !== null) return [];
+  if (enc.pending !== null) {
+    return scryOptions(enc).map((at) => legal({ t: "scryPlace", at }));
+  }
+  const out: LegalAction[] = [];
+  for (const { uid } of enc.piles.hand) {
+    if (!canPlayCard(es, uid)) continue;
+    const face = faceOf(es.game, es.run, uid);
+    if (face !== null && needsTarget(face)) {
+      for (const e of enc.enemies) out.push(legal({ t: "play", card: uid, target: e.uid }));
+    } else {
+      out.push(legal({ t: "play", card: uid, target: null }));
+    }
+  }
+  const optional = es.game.rules.caseTrack.hasOpenOptional(es);
+  for (const spend of spendSets(es)) {
+    out.push(legal({ t: "endTurn", spend, optionalFirst: false }));
+    if (optional) out.push(legal({ t: "endTurn", spend, optionalFirst: true }));
+  }
+  return out;
+}
+
+function legal(action: Action): LegalAction {
+  return { key: actionKey(action), action };
 }
 
 /**
@@ -35,10 +133,53 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
  * Empty only on the `over` screen.
  */
 export function legalActions(game: Game, state: GameState): LegalAction[] {
-  return notImplemented("legalActions");
+  switch (state.screen.screen) {
+    case "over":
+      return [];
+    case "encounter":
+      // Read-only: nothing below mutates the state, and the log is off.
+      return encounterActions(encSim({ game, state, log: createLog(false) }));
+    case "board":
+      return boardActions(game, state).map(legal);
+    case "reward":
+      return rewardActions(game, state).map(legal);
+    case "fence":
+      return fenceActions(game, state).map(legal);
+    case "study":
+      return studyActions(game, state).map(legal);
+  }
 }
 
 /** The canonical key of an action (actions.ts ActionKey). Spend sets are sorted. */
 export function actionKey(action: Action): ActionKey {
-  return notImplemented("actionKey");
+  return keyText(action) as ActionKey;
+}
+
+function keyText(a: Action): string {
+  switch (a.t) {
+    case "play":
+      return a.target === null ? `play:${a.card}` : `play:${a.card}:e${a.target}`;
+    case "endTurn":
+      return `endTurn:${[...a.spend].sort((x, y) => x - y).join(",")}${a.optionalFirst ? ":opt" : ""}`;
+    case "scryPlace":
+      return `scryPlace:${a.at}`;
+    case "follow":
+      return a.route === null ? `follow:${a.lead}` : `follow:${a.lead}:${a.route}`;
+    case "offDuty":
+      return `offDuty:${a.what}`;
+    case "walkBeat":
+    case "skipCard":
+    case "leaveFence":
+    case "finishStudy":
+      return a.t;
+    case "takeCard":
+    case "buyCard":
+      return `${a.t}:${a.card}`;
+    case "takeRelic":
+    case "buyRelic":
+      return `${a.t}:${a.relic}`;
+    case "removeCard":
+    case "upgrade":
+      return `${a.t}:${a.card}`;
+  }
 }

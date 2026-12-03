@@ -3,13 +3,15 @@
 // Text, for example: your spend limit is 1 higher this turn
 
 import type { OpModule } from "@yard/core";
-import { notImplemented } from "@yard/core";
 
 export const spendLimit: OpModule<"spendLimit"> = {
-  execute(op, ctx, es) {
-    notImplemented("spendLimit.execute");
+  execute(op, _ctx, es) {
+    if (op.lasts === "turn") es.enc.turnState.spendDelta += op.delta;
+    else es.enc.encounterSpendDelta += op.delta;
+    es.log.emit({ e: "spendLimit", delta: op.delta, lasts: op.lasts });
   },
-  text(op, tc) {
-    return notImplemented("spendLimit.text");
+  text(op) {
+    const way = op.delta >= 0 ? "higher" : "lower";
+    return `your spend limit is ${Math.abs(op.delta)} ${way} this ${op.lasts}`;
   },
 };

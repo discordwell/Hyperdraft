@@ -1,13 +1,17 @@
 // Pairs (rules 91-94). Unit: drink, scry and pairs (U4).
+// Rule 94 ("Paired:" text) is the interpreter's `paired` condition, read from
+// EffectCtx.paired as the card left the hand.
 
 import type { CardUid } from "../ids.ts";
 import type { CardSymbol } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
-import { notImplemented } from "../todo.ts";
+import { effectiveSymbols, fireHook } from "./triggers.ts";
 
 /** Rule 92: a wild shares with any card that has a symbol; a card with no symbols shares none. */
 export function sharesSymbol(a: readonly CardSymbol[], b: readonly CardSymbol[]): boolean {
-  return notImplemented("sharesSymbol");
+  if (a.length === 0 || b.length === 0) return false;
+  if (a.includes("wild") || b.includes("wild")) return true;
+  return a.some((s) => b.includes(s));
 }
 
 /**
@@ -17,10 +21,24 @@ export function sharesSymbol(a: readonly CardSymbol[], b: readonly CardSymbol[])
  * became Paired. Called by drawCards before the `cardDrawn` hook.
  */
 export function checkPairOnDraw(es: EncSim, handIndex: number): void {
-  notImplemented("checkPairOnDraw");
+  const hand = es.enc.piles.hand;
+  const left = hand[handIndex - 1];
+  const drawn = hand[handIndex];
+  if (left === undefined || drawn === undefined) return;
+  if (!sharesSymbol(effectiveSymbols(es, left.uid), effectiveSymbols(es, drawn.uid))) return;
+  left.paired = true;
+  drawn.paired = true;
+  es.log.emit({ e: "paired", cards: [left.uid, drawn.uid] });
+  // DESIGN.md section 5, choice 2: the hook is for the drawn card, not its left neighbour.
+  fireHook(es, { on: "cardDrawnPaired", card: drawn.uid });
 }
 
 /** Master Plan's setPaired: makes a card in hand Paired and fires `cardDrawnPaired` if it was not already. */
 export function makePaired(es: EncSim, uid: CardUid): void {
-  notImplemented("makePaired");
+  const card = es.enc.piles.hand.find((h) => h.uid === uid);
+  // Rule 93: Paired lives only in the hand, so a card that has left it is not made Paired.
+  if (card === undefined || card.paired) return;
+  card.paired = true;
+  es.log.emit({ e: "paired", cards: [uid] });
+  fireHook(es, { on: "cardDrawnPaired", card: uid });
 }

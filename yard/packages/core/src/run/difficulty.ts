@@ -2,36 +2,77 @@
 // 133-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseTier, EnemyDef, LeadDef } from "../content.ts";
+import type { CaseDef, CaseStepDef, CaseTier, EnemyDef, LeadDef, StepGoals, SymbolsGoal } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import { caseDef } from "../engine/lookup.ts";
+import { mulBps, mulBpsCeil } from "../math.ts";
+
+/** The symbol way of a step, if it has one (rule 37 allows at most one). */
+export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
+  for (const g of goals) if (g.goal === "symbols") return g;
+  return null;
+}
+
+/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie; -1 if none. */
+export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
+  let best = -1;
+  let bestCount = 0;
+  steps.forEach((step, i) => {
+    const way = symbolsWay(step.goals);
+    if (way !== null && way.count > bestCount) {
+      best = i;
+      bestCount = way.count;
+    }
+  });
+  return best;
+}
+
+function withExtraSymbols(step: CaseStepDef, extra: number): CaseStepDef {
+  const goals = step.goals.map((g) => (g.goal === "symbols" ? { ...g, count: g.count + extra } : g)) as unknown as StepGoals;
+  return { ...step, goals };
+}
 
 /**
  * The case as played: Heat 1 earlier on Hard (134) and when soured (148); the
  * largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured (148).
- * "Largest" ties go to the earliest step.
+ * "Largest" ties go to the earliest step. The two changes add up, and Heat
+ * never comes before turn 1.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
-  return notImplemented("effectiveCase");
+  const def = caseDef(game.content, caseId);
+  const hard = game.content.economy.hard;
+  const isHard = run.difficulty === "hard";
+  const heatEarlier = (isHard ? hard.heatTurn : 0) + (soured ? 1 : 0);
+  const extra = (isHard && run.act >= 2 ? hard.largestStepExtra : 0) + (soured ? 1 : 0);
+  if (heatEarlier === 0 && extra === 0) return def;
+  const largest = extra === 0 ? -1 : largestSymbolStep(def.steps);
+  const [first, ...rest] = def.steps.map((step, i) => (i === largest ? withExtraSymbols(step, extra) : step));
+  return { ...def, heatTurn: Math.max(1, def.heatTurn - heatEarlier), steps: [first!, ...rest] };
 }
 
 /** Rule 137: elites and bosses +10% HP on Hard, rounded up. */
 export function enemyMaxHp(game: Game, run: RunState, tier: CaseTier, enemy: EnemyDef): number {
-  return notImplemented("enemyMaxHp");
+  if (run.difficulty === "hard" && tier !== "normal") return mulBpsCeil(enemy.hp, game.content.economy.hard.eliteBossHp);
+  return enemy.hp;
 }
 
 /** Rule 131. */
 export function leadLifespan(game: Game, run: RunState, lead: LeadDef): number {
-  return notImplemented("leadLifespan");
+  return daysOpen(game, run, lead.lifespan);
+}
+
+/** Rule 131 on any number of days, such as a soured lead's 2 (rule 118). */
+export function daysOpen(game: Game, run: RunState, days: number): number {
+  return run.difficulty === "hard" ? Math.max(1, days - game.content.economy.hard.leadLifespan) : days;
 }
 
 /** Rules 96 and 133: HP healed after closing a case. */
 export function healAfterCase(game: Game, run: RunState): number {
-  return notImplemented("healAfterCase");
+  return game.content.economy.healAfterCase[run.difficulty];
 }
 
 /** Rules 101 and 133: HP healed after an Act 1 or Act 2 boss (a share of missing HP, rounded down). */
 export function healAfterBoss(game: Game, run: RunState): number {
-  return notImplemented("healAfterBoss");
+  return mulBps(run.maxHp - run.hp, game.content.economy.bossHealMissing[run.difficulty]);
 }

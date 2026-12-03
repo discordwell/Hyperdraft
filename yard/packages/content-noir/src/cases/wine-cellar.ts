@@ -2,7 +2,7 @@
 // the first executable example. Unit: noir content (U6).
 
 import type { CaseDef } from "@yard/core";
-import { actionId, caseId } from "@yard/core";
+import { actionId, caseId, leadId } from "@yard/core";
 import { step, symbols } from "../dsl.ts";
 import { SEWER_RAT } from "../enemies.ts";
 
@@ -47,6 +47,6 @@ export const wineCellar: CaseDef = {
   optional: null,
   rival: null,
   onClose: [],
-  // U6: the split follow-up lead "Her Employer's Letter" (story A1-2), docks and house routes.
-  followUps: [],
+  // Rule 147: the split lead "Her Employer's Letter" (story A1-2), docks and house routes.
+  followUps: [leadId("a1_2_employers_letter")],
 };

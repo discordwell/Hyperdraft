@@ -5,7 +5,7 @@ import type { CardDef } from "@yard/core";
 import { cardId } from "@yard/core";
 import { allEnemies, apply, block, damage, draw, drink, face, fill, gainEnergy, ifPaired, scry } from "../dsl.ts";
 
-const self = { sel: "subject" } as const;
+const subject = { sel: "subject" } as const;
 
 export const rewardCards: readonly CardDef[] = [
   {
@@ -67,11 +67,11 @@ export const rewardCards: readonly CardDef[] = [
     id: cardId("con_artist"), name: "Con Artist", rarity: "rare", archetype: "grifter", type: "habit", symbols: ["lips"],
     base: {
       ...face(2, []),
-      passives: { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [damage(3, { target: self })] }], statics: [] },
+      passives: { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [damage(3, { target: subject })] }], statics: [] },
     },
     upgraded: {
       ...face(1, []),
-      passives: { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [damage(3, { target: self })] }], statics: [] },
+      passives: { triggers: [{ on: "statusApplied", to: "enemy", when: null, effect: [damage(3, { target: subject })] }], statics: [] },
     },
   },
   {

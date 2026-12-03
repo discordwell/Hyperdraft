@@ -8,9 +8,20 @@ import type { ActNo, CardType, Difficulty } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
-import type { Game } from "./rules.ts";
-import type { GameState } from "./state.ts";
-import { notImplemented } from "./todo.ts";
+import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
+import type { CardOffer, EffectCtx, EffectSource, GameState, RunState, ShownIntent } from "./state.ts";
+import type { ActionDef, CardDef } from "./content.ts";
+import type { Effect } from "./ops.ts";
+import type { IntentActor } from "./rng-keys.ts";
+import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
+import { legalActions } from "./engine/step.ts";
+import { computeHit, isAttack } from "./engine/damage.ts";
+import { HESITATE, actionDef, patternOf } from "./engine/intents.ts";
+import { evalAmount, evalCondition } from "./engine/interpreter.ts";
+import { effectiveSymbols } from "./engine/triggers.ts";
+import { cardText, relicText, actionText } from "./text/render.ts";
+import { leadInfo } from "./run/leads.ts";
+import { stepSize } from "./view.ts";
 
 export type CardView = {
   readonly uid: CardUid;
@@ -147,6 +158,233 @@ export type Observation = {
   readonly legal: readonly LegalAction[];
 };
 
+/** A log that records nothing: observing never changes state. */
+const quietLog: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
+
+/** Symbols as the case reads them: a symbolIsWild static (Little Black Book) on a relic shows as "wild". */
+function relicWilds(game: Game, run: RunState): ReadonlySet<CardSymbol> {
+  const wild = new Set<CardSymbol>();
+  for (const r of run.relics) for (const m of relicDef(game.content, r).passives.statics) if (m.mod === "symbolIsWild") wild.add(m.symbol);
+  return wild;
+}
+
+function printedSymbols(def: CardDef): readonly CardSymbol[] {
+  return def.type === "junk" ? [] : def.symbols;
+}
+
+function faceCost(def: CardDef, upgraded: boolean): number | null {
+  if (def.type === "junk") return null;
+  return (upgraded ? def.upgraded : def.base).cost;
+}
+
+function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {
+  return { uid, card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text: cardText(tc, def, upgraded) };
+}
+
+/** A deck card outside an encounter (the run's deck list). */
+function deckCardView(game: Game, run: RunState, uid: CardUid, wilds: ReadonlySet<CardSymbol>): CardView {
+  const def = defOf(game, run, uid);
+  const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
+  return cardViewOf({ game, combat: null }, uid, def, run.deck[uid]!.upgraded, symbols);
+}
+
+/**
+ * An offered card (reward or Fence). It has no uid yet; CardView requires one,
+ * so it carries the placeholder 0 (reported to the integrator).
+ */
+function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>): CardView {
+  const def = cardDef(game.content, offer.card);
+  const symbols = printedSymbols(def).map((s) => (wilds.has(s) ? "wild" : s));
+  return cardViewOf({ game, combat: null }, 0 as CardUid, def, offer.upgraded, symbols);
+}
+
+/** A card in an encounter: combat numbers, and symbols after the statics in force (Habits included). */
+function combatCardView(es: EncSim, uid: CardUid, paired: boolean): CardView {
+  const inst = es.run.deck[uid]!;
+  const def = cardDef(es.game.content, inst.card);
+  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired };
+  return cardViewOf({ game: es.game, combat: { es, ctx } }, uid, def, inst.upgraded, effectiveSymbols(es, uid));
+}
+
+// ---------------------------------------------------------------------------
+// Intents (rule 47: numbers include the current statuses of the actor and of you)
+
+type IntentNumbers = { attack: { perHit: number; hits: number } | null; toPlayer: number };
+
+/** Walks an intent's effect as it would run now, `if` branches decided by the current state. */
+function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null, out: IntentNumbers): void {
+  const you = es.enc.player.statuses;
+  for (const op of effect) {
+    if (op.op === "if") {
+      intentNumbers(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx, actor, out);
+    } else if (op.op === "attack") {
+      const perHit = computeHit(op.amount, actor, you, isAttack(ctx.source, "attack"));
+      if (out.attack === null) out.attack = { perHit, hits: op.times };
+      out.toPlayer += perHit * op.times;
+    } else if (op.op === "damage" && op.target.sel === "player") {
+      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "damage"));
+      out.toPlayer += perHit * op.times;
+    }
+  }
+}
+
+function intentView(es: EncSim, who: IntentActor, shown: ShownIntent | null, source: EffectSource, actor: Statuses | null): { view: IntentView | null; toPlayer: number } {
+  if (shown === null) return { view: null, toPlayer: 0 };
+  const def: ActionDef = shown.hesitate ? HESITATE : actionDef(patternOf(es.game, es, who), shown.action);
+  const ctx: EffectCtx = { source, target: null, subject: null, paired: false };
+  const numbers: IntentNumbers = { attack: null, toPlayer: 0 };
+  intentNumbers(es, def.effect, ctx, actor, numbers);
+  const text = actionText({ game: es.game, combat: { es, ctx } }, def);
+  return { view: { action: def.id, name: def.name, text, hesitate: shown.hesitate, attack: numbers.attack }, toPlayer: numbers.toPlayer };
+}
+
+// ---------------------------------------------------------------------------
+// Screens
+
+function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView {
+  const { game, enc } = es;
+  const cview = (uid: CardUid) => combatCardView(es, uid, false);
+  const playable = new Set<number>();
+  for (const l of legal) if (l.action.t === "play") playable.add(l.action.card);
+
+  let incoming = 0;
+  const enemies: EnemyView[] = enc.enemies.map((e) => {
+    const def = enemyDef(game.content, e.enemy);
+    const intent = intentView(es, { actor: "enemy", uid: e.uid }, e.intent, { src: "enemy", enemy: e.uid }, e.statuses);
+    incoming += intent.toPlayer;
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent: intent.view };
+  });
+  const scene = intentView(es, { actor: "scene" }, enc.scene.intent, { src: "scene" }, null);
+  incoming += scene.toPlayer;
+
+  const kase = caseDef(game.content, enc.caseId);
+  const current = enc.progress.steps.findIndex((s) => !s.filled);
+  const steps: StepView[] = enc.progress.steps.map((s, i) => ({
+    key: s.key,
+    name: s.def.name,
+    text: game.rules.caseTrack.describeStep(game, s.def),
+    placed: s.placed,
+    size: stepSize(s.def),
+    survived: s.survived,
+    filled: s.filled,
+    current: i === current,
+  }));
+  const opt = enc.progress.optional;
+  const optional: StepView | null =
+    opt === null
+      ? null
+      : {
+          key: opt.def.key,
+          name: opt.def.name,
+          text: game.rules.caseTrack.describeGoal(game, opt.def.goal),
+          placed: opt.placed,
+          size: opt.def.goal.count,
+          survived: 0,
+          filled: opt.filled,
+          current: !opt.filled,
+        };
+  const meter = enc.progress.meter;
+  const pending = enc.pending;
+  return {
+    view: "encounter",
+    case: { id: enc.caseId, name: kase.name },
+    turn: enc.turn,
+    heatTurn: enc.heatTurn,
+    energy: enc.player.energy,
+    drunk: enc.player.drunk,
+    spendLimit: game.rules.caseTrack.spendLimit(es),
+    block: enc.player.block,
+    statuses: { ...enc.player.statuses },
+    hand: enc.piles.hand.map((h) => ({ ...combatCardView(es, h.uid, h.paired), paired: h.paired, playable: playable.has(h.uid) })),
+    window: enc.piles.window.map(cview),
+    unseenCount: enc.piles.unseen.length,
+    discard: enc.piles.discard.map(cview),
+    exhausted: enc.piles.exhausted.map(cview),
+    habits: enc.piles.habits.map(cview),
+    enemies,
+    scene: { name: kase.scene.name, intent: scene.view },
+    steps,
+    optional,
+    meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, filled: meter.filled, size: meter.size },
+    pending: pending === null ? null : { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining },
+    // Shown numbers only (rule 47); Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess.
+    incoming: { total: incoming, afterBlock: incoming > enc.player.block ? incoming - enc.player.block : 0 },
+  };
+}
+
+function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; text: string } {
+  const def = relicDef(game.content, relic);
+  return { relic, name: def.name, text: relicText({ game, combat: null }, def) };
+}
+
+function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
+  const run = state.run;
+  const screen = state.screen;
+  switch (screen.screen) {
+    case "encounter":
+      return encounterView(encSim({ game, state, log: quietLog }), legal);
+    case "board":
+      return {
+        view: "board",
+        offDutyLeft: run.offDutyLeft,
+        leads: run.leads.map((open): LeadView => {
+          const def = leadDef(game.content, open.lead);
+          const info = leadInfo(game, run, open);
+          const shown = info.flagsShown.length === 0 ? "" : ` ${info.flagsShown.join(" ")}`;
+          return {
+            lead: open.lead,
+            title: def.title,
+            text: def.text + shown,
+            hints: info.hints,
+            routes: def.target.kind === "split" ? def.target.routes.map((r) => r.name) : [],
+            lastDay: info.lastDay,
+            reward: info.reward,
+            cold: info.cold,
+            redPencil: info.redPencil,
+            soured: open.soured,
+          };
+        }),
+      };
+    case "reward": {
+      const choice = screen.queue[0];
+      if (choice === undefined || choice.choice === "card") {
+        const options = choice === undefined ? [] : choice.options.map((o) => ({ ...offerView(game, o, wilds), offer: true as const }));
+        return { view: "reward", choice: { choice: "card", options } };
+      }
+      return { view: "reward", choice: { choice: "bossRelic", options: choice.options.map((r) => relicView(game, r)) } };
+    }
+    case "fence":
+      return {
+        view: "fence",
+        cards: screen.stock.cards.map((c) => ({ card: offerView(game, c.offer, wilds), price: c.price, sold: c.sold })),
+        relics: screen.stock.relics.map((r) => ({ ...relicView(game, r.relic), price: r.price, sold: r.sold })),
+        removalPrice: screen.stock.removalPrice,
+        removalUsed: screen.stock.removalUsed,
+      };
+    case "study":
+      return { view: "study", left: screen.left };
+    case "over":
+      return { view: "over", result: screen.result };
+  }
+}
+
 export function observe(game: Game, state: GameState): Observation {
-  return notImplemented("observe");
+  const run = state.run;
+  const legal = legalActions(game, state);
+  const wilds = relicWilds(game, run);
+  return {
+    run: {
+      act: run.act,
+      day: run.day,
+      difficulty: run.difficulty,
+      hp: run.hp,
+      maxHp: run.maxHp,
+      gold: run.gold,
+      relics: run.relics.map((r) => relicView(game, r)),
+      deck: deckCards(run).map((c) => deckCardView(game, run, c.uid, wilds)),
+      flags: [...run.flags],
+    },
+    screen: screenView(game, state, legal, wilds),
+    legal,
+  };
 }

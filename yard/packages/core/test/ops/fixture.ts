@@ -1,0 +1,287 @@
+// Small hand-built games and encounters for the operation, interpreter and
+// text tests. Unit: operations and text (U2).
+//
+// The game holds only what these tests need: a few cards, two enemy types and
+// one case. The mechanics package's operations (fill, spendLimit, rewriteStep,
+// advance, drink, setDrunk, addDrunk) are stand-ins here, because core's tests
+// cannot depend on the mechanics package.
+
+import type {
+  CardDef,
+  CardId,
+  CardUid,
+  CaseDef,
+  Content,
+  Economy,
+  EffectCtx,
+  EffectSource,
+  EncSim,
+  EncounterState,
+  EnemyDef,
+  EnemyId,
+  EnemyUid,
+  EventBlock,
+  EventLog,
+  Game,
+  GameEvent,
+  GameState,
+  OpKind,
+  OpOf,
+  OpModule,
+  OpRegistry,
+  RelicDef,
+  Rules,
+  Statuses,
+  Symbols,
+} from "../../src/index.ts";
+import { actionId, caseId, cardId, cardUid, enemyId, enemyUid, encounterKey, indexById, noStatuses, seed, stepKey } from "../../src/index.ts";
+import { coreOps } from "../../src/ops/index.ts";
+
+export const RAT = enemyId("rat");
+export const GOON = enemyId("goon");
+export const CASE = caseId("test_case");
+
+function card(id: string, name: string, type: "attack" | "skill", symbols: Symbols): CardDef {
+  const face = { cost: 1, keywords: [], effect: [] };
+  return { id: cardId(id), name, rarity: "common", archetype: "neutral", type, symbols, base: face, upgraded: face };
+}
+
+const cards: CardDef[] = [
+  card("jab", "Jab", "attack", ["boot"]),
+  card("snoop", "Snoop", "skill", ["lens"]),
+  card("ledger", "Ledger", "skill", ["book", "lens"]),
+  card("ace", "Ace", "skill", ["wild"]),
+  { type: "junk", id: cardId("bruise"), name: "Bruise", rarity: "special", leaves: "encounter" },
+  { type: "junk", id: cardId("hangover"), name: "Hangover", rarity: "special", leaves: "never" },
+  { type: "junk", id: cardId("chalked_palm"), name: "Chalked Palm", rarity: "special", leaves: "act" },
+];
+
+function enemy(id: EnemyId, name: string, hp: number): EnemyDef {
+  const bite = actionId("bite");
+  return {
+    id,
+    name,
+    acts: [1],
+    role: "test",
+    hp,
+    pattern: {
+      actions: [
+        { id: bite, name: "Bite", effect: [{ op: "attack", amount: 2, times: 1 }] },
+        { id: actionId("lurk"), name: "Lurk", effect: [] },
+      ],
+      opener: [],
+      then: { kind: "cycle", order: [bite] },
+      swaps: [],
+    },
+    triggers: [],
+  };
+}
+
+const testCase: CaseDef = {
+  id: CASE,
+  name: "Test Case",
+  act: 1,
+  tier: "normal",
+  street: false,
+  enemies: [
+    { enemy: RAT, cast: null, ownStep: null },
+    { enemy: GOON, cast: { cast: "fixed", name: "Vinnie" }, ownStep: stepKey("second") },
+  ],
+  scene: { name: "The Room", pattern: null },
+  heatTurn: 5,
+  steps: [
+    { key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [] },
+    { key: stepKey("second"), name: "Second", goals: [{ goal: "symbols", accepts: ["key"], count: 2 }], onFill: [], startProgress: [] },
+  ],
+  optional: null,
+  rival: null,
+  onClose: [],
+  followUps: [],
+};
+
+export const relics: RelicDef[] = [];
+
+const economy = { handCap: 10, drunkFree: 2, drunkCap: 4 } as Economy;
+
+export const content: Content = {
+  name: "test",
+  economy,
+  cards: indexById(cards),
+  relics: indexById(relics),
+  enemies: indexById([enemy(RAT, "Sewer Rat", 5), enemy(GOON, "Goon", 14)]),
+  cases: indexById([testCase]),
+  leads: {},
+  flags: indexById([{ id: "letter_burned" as never, meaning: "the letter burned" }]),
+  acts: [
+    {
+      act: 1,
+      name: "Act 1",
+      coldOpens: [CASE],
+      boss: { variants: [], fallback: CASE },
+      midpoint: "m" as never,
+      elites: ["e" as never],
+      pool: [],
+      street: ["s" as never],
+    },
+  ],
+  starterDeck: [],
+  hardJunk: cardId("hangover"),
+};
+
+function standIn<K extends OpKind>(text: (op: OpOf<K>) => string): OpModule<K> {
+  return {
+    execute() {
+      throw new Error("stand-in operation executed");
+    },
+    text,
+  };
+}
+
+/** Core's operations plus stand-ins for the mechanics package's, with the texts the bible prints. */
+export const ops: OpRegistry = {
+  ...coreOps,
+  fill: standIn<"fill">((op) => `fill ${op.n}`),
+  spendLimit: standIn<"spendLimit">((op) => `your spend limit is ${op.delta} higher this turn`),
+  rewriteStep: standIn<"rewriteStep">(() => "rewrite step 2 to 3 of lens"),
+  advance: standIn<"advance">((op) => `advance ${op.n}`),
+  drink: standIn<"drink">((op) => (op.n === 1 ? "drink" : `drink ${op.n}`)),
+  setDrunk: standIn<"setDrunk">((op) => `your Drunk becomes ${op.n}`),
+  addDrunk: standIn<"addDrunk">((op) => `adds ${op.n} Drunk`),
+};
+
+const unused = () => {
+  throw new Error("not used by these tests");
+};
+
+export function makeGame(overrides: Partial<OpRegistry> = {}): Game {
+  const rules: Rules = {
+    ops: { ...ops, ...overrides },
+    caseTrack: {
+      init: unused,
+      spendLimit: unused,
+      hasOpenOptional: unused,
+      endTurnSpend: unused,
+      afterEnemyTurn: unused,
+      settle: unused,
+      describeStep: unused,
+      describeGoal: unused,
+    },
+    drink: { canPlay: unused, turnStart: unused, spendPenalty: unused },
+  };
+  return { content, rules };
+}
+
+/** A log that keeps every event in order, blocks flattened. */
+export type TestLog = EventLog & { readonly events: GameEvent[] };
+
+export function makeLog(): TestLog {
+  const events: GameEvent[] = [];
+  return {
+    enabled: true,
+    events,
+    emit: (e) => void events.push(e),
+    open: () => {},
+    close: () => {},
+    take: (): EventBlock[] => [],
+  };
+}
+
+export type EnemySpec = { readonly enemy?: EnemyId; readonly hp?: number; readonly statuses?: Partial<Statuses> };
+
+/** An encounter on turn 1 with these enemies (uids 1, 2, ...) and these cards in the run's deck. */
+export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly string[]; game?: Game } = {}): EncSim & { readonly log: TestLog } {
+  const game = opts.game ?? makeGame();
+  const deck: GameState["run"]["deck"] = {};
+  (opts.deck ?? []).forEach((id, i) => {
+    const uid = cardUid(i + 1);
+    deck[uid] = { uid, card: cardId(id), upgraded: false, lifetime: "run" };
+  });
+  const enemies = (opts.enemies ?? [{}, {}]).map((spec, i) => {
+    const type = spec.enemy ?? RAT;
+    const hp = spec.hp ?? 5;
+    return {
+      uid: enemyUid(i + 1),
+      enemy: type,
+      cast: null,
+      ownStep: null,
+      hp,
+      maxHp: hp,
+      block: 0,
+      statuses: { ...noStatuses(), ...spec.statuses },
+      cursor: { taken: 1, lastPick: null },
+      intent: { action: actionId("bite"), hesitate: false },
+    };
+  });
+  const enc: EncounterState = {
+    key: encounterKey(CASE, null),
+    caseId: CASE,
+    tier: "normal",
+    heatTurn: 5,
+    turn: 1,
+    phase: "player",
+    outcome: null,
+    player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
+    piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
+    enemies,
+    nextEnemyUid: enemies.length + 1,
+    scene: { cursor: { taken: 0, lastPick: null }, intent: null },
+    progress: {
+      steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, survived: 0, filled: false })),
+      optional: null,
+      meter: null,
+    },
+    swaps: [],
+    turnState: { spendDelta: 0, bothPlayed: [] },
+    encounterSpendDelta: 0,
+    shuffles: 1,
+    bonusRewards: [],
+    pending: null,
+  };
+  const state: GameState = {
+    schema: 1,
+    contentHash: "test",
+    run: {
+      seed: seed(1),
+      forced: {},
+      difficulty: "regular",
+      coldOpen: CASE,
+      act: 1,
+      day: 2,
+      hp: 50,
+      maxHp: 70,
+      gold: 99,
+      deck,
+      nextCardUid: (opts.deck ?? []).length + 1,
+      relics: [],
+      flags: [],
+      leads: [],
+      offered: [],
+      closed: [],
+      offDutyLeft: 4,
+      removals: 0,
+      rarePity: -500,
+      fenceVisits: 0,
+      lastEncounter: null,
+    },
+    screen: { screen: "encounter", enc },
+  };
+  const log = makeLog();
+  return { game, state, log, enc, run: state.run, stack: [] };
+}
+
+export const uid = (n: number): EnemyUid => enemyUid(n);
+export const card1 = (n: number): CardUid => cardUid(n);
+export const cid = (s: string): CardId => cardId(s);
+
+export function cardCtx(target: number | null, opts: { paired?: boolean; attack?: boolean } = {}): EffectCtx {
+  return {
+    source: { src: "card", card: cardUid(1), attack: opts.attack ?? true },
+    target: target === null ? null : enemyUid(target),
+    subject: null,
+    paired: opts.paired ?? false,
+  };
+}
+
+export function ctxFrom(source: EffectSource, extra: Partial<EffectCtx> = {}): EffectCtx {
+  return { source, target: null, subject: null, paired: false, ...extra };
+}

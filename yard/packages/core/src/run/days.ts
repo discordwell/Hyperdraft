@@ -1,9 +1,40 @@
 // The calendar (rules 106-111, 114-115, 120, 132). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
+import type { CaseId, LeadId } from "../ids.ts";
 import type { Game, Sim } from "../rules.ts";
-import type { GameState } from "../state.ts";
-import { notImplemented } from "../todo.ts";
+import type { GameState, RunState } from "../state.ts";
+import { rngKeys } from "../rng-keys.ts";
+import { rollIndex } from "../rng.ts";
+import { deckCards, leadDef } from "../engine/lookup.ts";
+import { runCondition } from "./flags.ts";
+import {
+  actDef,
+  caseIsPlayable,
+  followLead,
+  goCold,
+  isForcedElite,
+  isMidpoint,
+  leadsGoCold,
+  newLeadArrives,
+  openingLeads,
+  playCase,
+  routeCase,
+} from "./leads.ts";
+import { openStudy, rest } from "./off-duty.ts";
+import { openFence } from "./fence.ts";
+
+/** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
+function coldOpen(game: Game, run: RunState): CaseId {
+  return run.act === game.content.acts[0].act ? run.coldOpen : actDef(game, run).coldOpens[0];
+}
+
+/** Rule 107: the boss case, by the first variant whose flags all hold (rule 105). */
+export function bossCase(game: Game, run: RunState): CaseId {
+  const boss = actDef(game, run).boss;
+  const variant = boss.variants.find((v) => v.when.every((c) => runCondition(run, c)));
+  return variant === undefined ? boss.fallback : variant.case;
+}
 
 /**
  * Starts `run.day`: day 1 starts the cold open (act 1: run.coldOpen); day 12
@@ -12,12 +43,56 @@ import { notImplemented } from "../todo.ts";
  * arrives; day 2: the opening leads) and show the board.
  */
 export function startDay(sim: Sim): void {
-  notImplemented("startDay");
+  const { game, state } = sim;
+  const run = state.run;
+  const lastDay = game.content.economy.daysPerAct;
+  sim.log.open("day", `act ${run.act} day ${run.day}`);
+  sim.log.emit({ e: "day", act: run.act, day: run.day });
+  if (run.day >= 3) leadsGoCold(sim);
+  if (run.day === 2) openingLeads(sim);
+  // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.
+  else if (run.day >= 3 && run.day <= lastDay - 2) newLeadArrives(sim);
+  sim.log.close();
+  if (run.day === 1) playCase(sim, coldOpen(game, run), false);
+  else if (run.day === lastDay) playCase(sim, bossCase(game, run), false);
+  else state.screen = { screen: "board" };
 }
 
-/** Ends the day's one action (rule 106): the next day, or after day 12 the next act (off-duty count reset, act-lifetime cards removed, rule 145). */
+/**
+ * Ends the day's one action (rule 106): the next day, or after day 12 the next
+ * act. Rule 109: unused off-duty actions are lost. Rule 145: act-long cards
+ * leave once the boss case has closed. Leads still open go cold, with no days
+ * left to sour.
+ */
 export function endDay(sim: Sim): void {
-  notImplemented("endDay");
+  const { game, state } = sim;
+  const run = state.run;
+  run.day += 1;
+  if (run.day > game.content.economy.daysPerAct) {
+    for (const open of [...run.leads]) goCold(sim, open, false);
+    const acts = game.content.acts;
+    const next = acts[acts.findIndex((a) => a.act === run.act) + 1];
+    if (next === undefined) throw new Error(`act ${run.act} is the last act; its boss ends the run`);
+    run.act = next.act;
+    run.day = 1;
+    run.offDutyLeft = game.content.economy.offDutyPerAct;
+    run.fenceVisits = 0;
+    for (const card of deckCards(run)) {
+      if (card.lifetime !== "act") continue;
+      delete run.deck[card.uid];
+      sim.log.emit({ e: "cardRemoved", card: card.uid });
+    }
+  }
+  startDay(sim);
+}
+
+/** Follow actions for one open lead: one per playable route (rules 119, 122, 147). */
+function followActions(game: Game, run: RunState, lead: LeadId): Action[] {
+  const def = leadDef(game.content, lead);
+  const routes: (0 | 1 | null)[] = def.target.kind === "case" ? [null] : [0, 1];
+  return routes
+    .filter((route) => caseIsPlayable(game, run, routeCase(def, route)))
+    .map((route) => ({ t: "follow", lead, route }));
 }
 
 /**
@@ -27,10 +102,48 @@ export function endDay(sim: Sim): void {
  * 120); on Hard the first elite must be followed by day 10 (rule 132).
  */
 export function boardActions(game: Game, state: GameState): Action[] {
-  return notImplemented("boardActions");
+  const run = state.run;
+  const eco = game.content.economy;
+  const forced = run.leads.find(
+    (l) =>
+      (isForcedElite(game, run, l.lead) && run.day >= eco.hard.firstEliteBy) ||
+      (isMidpoint(game, run, l.lead) && run.day >= eco.daysPerAct - 1),
+  );
+  if (forced !== undefined) {
+    const only = followActions(game, run, forced.lead);
+    if (only.length > 0) return only;
+  }
+  const out = run.leads.flatMap((l) => followActions(game, run, l.lead));
+  if (run.offDutyLeft > 0) {
+    out.push({ t: "offDuty", what: "rest" }, { t: "offDuty", what: "study" }, { t: "offDuty", what: "fence" });
+  }
+  if (out.length === 0) out.push({ t: "walkBeat" });
+  return out;
+}
+
+/** Rule 111: a random street case, rolled with rngKeys.street(act, day). */
+function walkBeat(sim: Sim): void {
+  const { game, state } = sim;
+  const run = state.run;
+  const cases = actDef(game, run).street.flatMap((id) => {
+    const def = leadDef(game.content, id);
+    return def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case);
+  });
+  playCase(sim, cases[rollIndex(run, rngKeys.street(run.act, run.day), cases.length)]!, false);
 }
 
 /** Applies a board action: leads.followLead, rest.rest, study, fence.openFence, or a street case. */
 export function boardAction(sim: Sim, action: Action): void {
-  notImplemented("boardAction");
+  switch (action.t) {
+    case "follow":
+      return followLead(sim, action.lead, action.route);
+    case "offDuty":
+      if (action.what === "rest") return rest(sim);
+      if (action.what === "study") return openStudy(sim);
+      return openFence(sim);
+    case "walkBeat":
+      return walkBeat(sim);
+    default:
+      throw new Error(`not a board action: ${action.t}`);
+  }
 }

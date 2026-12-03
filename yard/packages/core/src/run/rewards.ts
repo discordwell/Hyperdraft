@@ -1,11 +1,147 @@
 // Closing a case and its rewards (rules 96, 100-102, 123-125). Unit: run layer (U5).
 
 import type { Action } from "../actions.ts";
-import type { CaseTier } from "../content.ts";
+import type { ByRarity, CaseTier, PlayableCardDef, RelicRarity } from "../content.ts";
+import type { RelicId } from "../ids.ts";
+import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RunState } from "../state.ts";
+import type { CardOffer, GameState, RewardChoice, RunState } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
-import { notImplemented } from "../todo.ts";
+import { rngKeys } from "../rng-keys.ts";
+import { rollBelow } from "../rng.ts";
+import { caseDef, createCard } from "../engine/lookup.ts";
+import { healPlayer } from "../engine/damage.ts";
+import { runEffect } from "../engine/interpreter.ts";
+import { clamp } from "../math.ts";
+import type { Bps } from "../math.ts";
+import { effectiveCase, healAfterBoss, healAfterCase } from "./difficulty.ts";
+import { endDay } from "./days.ts";
+import { addFollowUps } from "./leads.ts";
+
+type RewardRarity = keyof ByRarity<number>;
+export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
+
+/** Roll counters within one offer stream: three per card (rarity, pick, upgrade). Bonus offers start further along. */
+const ROLLS_PER_CARD = 3;
+const BONUS_STREAM_STEP = 100;
+
+// ---------------------------------------------------------------------------
+// Run-level changes with their events
+
+/** Rule 98: heals up to max HP and emits `hp`. Returns the HP healed. */
+export function healRun(sim: Sim, n: number): number {
+  const run = sim.state.run;
+  const healed = healPlayer(run, n);
+  if (healed > 0) sim.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: run.hp, cause: "heal" });
+  return healed;
+}
+
+export function gainGold(sim: Sim, delta: number): void {
+  const run = sim.state.run;
+  run.gold += delta;
+  sim.log.emit({ e: "gold", delta, after: run.gold });
+}
+
+export function giveRelic(sim: Sim, relic: RelicId): void {
+  sim.state.run.relics.push(relic);
+  sim.log.emit({ e: "relic", relic });
+}
+
+// ---------------------------------------------------------------------------
+// Pools and rolls
+
+/** The reward pool: playable cards that are common, uncommon or rare. */
+export function rewardCards(game: Game): RewardCard[] {
+  const out: RewardCard[] = [];
+  for (const def of Object.values(game.content.cards)) {
+    if (def.type === "junk") continue;
+    const rarity = def.rarity;
+    if (rarity === "common" || rarity === "uncommon" || rarity === "rare") out.push({ ...def, rarity });
+  }
+  return out;
+}
+
+/** Relics of these rarities the player does not own, in content order. */
+export function relicPool(game: Game, run: RunState, rarities: readonly RelicRarity[]): RelicId[] {
+  return Object.values(game.content.relics)
+    .filter((r) => rarities.includes(r.rarity) && !run.relics.includes(r.id))
+    .map((r) => r.id);
+}
+
+/**
+ * Rules 123-124: the rarity a roll in [0, 10000) lands on. Pity is added to the
+ * rare chance and taken from the common chance, and neither goes below 0.
+ */
+export function rollRarity(odds: ByRarity<Bps>, pity: Bps, roll: number): RewardRarity {
+  const rare = clamp(odds.rare + pity, 0, 10000 - odds.uncommon);
+  if (roll < rare) return "rare";
+  if (roll < rare + odds.uncommon) return "uncommon";
+  return "common";
+}
+
+function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare", start: number): CardOffer[] {
+  const eco = game.content.economy;
+  const pool = rewardCards(game);
+  const out: CardOffer[] = [];
+  for (let i = 0; i < eco.offerSize; i++) {
+    const n = start + ROLLS_PER_CARD * i;
+    const left = pool.filter((c) => !out.some((o) => o.card === c.id));
+    if (left.length === 0) break;
+    const wanted =
+      tier === "rare" || tier === "boss" ? "rare" : rollRarity(eco.offerOdds[tier], run.rarePity, rollBelow(run.seed, key, n, 10000));
+    const ofRarity = left.filter((c) => c.rarity === wanted);
+    const from = ofRarity.length > 0 ? ofRarity : left;
+    const card = from[rollBelow(run.seed, key, n + 1, from.length)]!;
+    if (card.rarity === "common") run.rarePity += eco.rarePity.perCommon;
+    if (card.rarity === "rare") run.rarePity = eco.rarePity.start;
+    const chance = card.rarity === "rare" ? 0 : eco.upgradedOfferByAct[run.act - 1]!;
+    out.push({ card: card.id, upgraded: chance > 0 && rollBelow(run.seed, key, n + 2, 10000) < chance });
+  }
+  return out;
+}
+
+/** Rules 123-125: 3 different cards by rarity odds with rare pity, maybe upgraded by act. Updates run.rarePity. */
+export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare"): CardOffer[] {
+  return rollOffer(game, run, key, tier, 0);
+}
+
+/** Up to `count` different relics from the pool, rolled from `start` on the key's stream. */
+function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, start: number): RelicId[] {
+  const out: RelicId[] = [];
+  for (let i = 0; i < count && pool.length > 0; i++) out.push(pool.splice(rollBelow(run.seed, key, start + i, pool.length), 1)[0]!);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Closing a case
+
+/**
+ * The encounter does not record whether its lead was soured, but rule 148's
+ * Heat turn does: a soured case starts Heat one turn earlier than the same
+ * case unsoured.
+ */
+function wasSoured(es: EncSim): boolean {
+  const plain = effectiveCase(es.game, es.run, es.enc.caseId, false).heatTurn;
+  return es.enc.heatTurn !== plain && es.enc.heatTurn === effectiveCase(es.game, es.run, es.enc.caseId, true).heatTurn;
+}
+
+/**
+ * The case's own closing effect. Rule 39 stops effects once the case has
+ * closed, and this effect belongs to the closing itself, so it runs with the
+ * outcome cleared and the outcome is put back after.
+ */
+function runCloseEffect(es: EncSim, effect: Effect): void {
+  if (effect.length === 0) return;
+  const outcome = es.enc.outcome;
+  es.enc.outcome = null;
+  runEffect(es, effect, { source: { src: "case" }, target: null, subject: null, paired: false }, null);
+  es.enc.outcome = outcome;
+}
+
+export function isLastAct(game: Game, run: RunState): boolean {
+  const acts = game.content.acts;
+  return acts[acts.length - 1]!.act === run.act;
+}
 
 /**
  * Rule 96, called by encounter.finishEncounter on victory, while the encounter
@@ -15,20 +151,90 @@ import { notImplemented } from "../todo.ts";
  * relic choice and rare card choice). The last act's boss wins the run (102).
  */
 export function closeCase(es: EncSim): void {
-  notImplemented("closeCase");
+  const { game, run, enc } = es;
+  const eco = game.content.economy;
+  const def = caseDef(game.content, enc.caseId);
+  const soured = wasSoured(es);
+  const bossWithExtras = def.tier === "boss" && !isLastAct(game, run);
+  es.log.open("reward", def.name);
+  runCloseEffect(es, def.onClose);
+  healRun(es, healAfterCase(game, run));
+  gainGold(es, eco.gold[def.tier]);
+  if (def.tier === "elite") {
+    for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
+  }
+  // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
+  const bonus: RewardChoice[] = [];
+  enc.bonusRewards.forEach((grant, i) => {
+    const start = BONUS_STREAM_STEP * (i + 1);
+    if (grant.grant === "card") bonus.push({ choice: "card", options: rollOffer(game, run, rngKeys.offer(enc.key), grant.tier, start) });
+    if (grant.grant === "relic" && grant.tier === "normal") {
+      for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, start)) giveRelic(es, relic);
+    }
+    if (grant.grant === "relic" && grant.tier === "boss") {
+      bonus.push({ choice: "bossRelic", options: rollRelics(run, rngKeys.bossRelics(run.act), relicPool(game, run, ["boss"]), eco.offerSize, start) });
+    }
+  });
+  if (!run.closed.includes(def.id)) run.closed.push(def.id);
+  const queue: RewardChoice[] = [];
+  if (bossWithExtras) {
+    healRun(es, healAfterBoss(game, run));
+    queue.push({ choice: "bossRelic", options: rollRelics(run, rngKeys.bossRelics(run.act), relicPool(game, run, ["boss"]), eco.offerSize, 0) });
+  }
+  if (!soured) queue.push({ choice: "card", options: rollCardOffer(game, run, rngKeys.offer(enc.key), def.tier) });
+  queue.push(...bonus);
+  es.log.close();
+  es.state.screen = {
+    screen: "reward",
+    queue: queue.filter((c) => c.options.length > 0),
+    followUps: def.followUps,
+    bossClosed: def.tier === "boss",
+  };
+  if (es.state.screen.queue.length === 0) finishRewards(es);
 }
 
-/** Rules 123-125: 3 different cards by rarity odds with rare pity, maybe upgraded by act. Updates run.rarePity. */
-export function rollCardOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rare"): CardOffer[] {
-  return notImplemented("rollCardOffer");
+/** Rule 96's last part: follow-ups join; then the day ends, or the last act's boss wins the run (rule 102). */
+function finishRewards(sim: Sim): void {
+  const screen = sim.state.screen;
+  if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
+  addFollowUps(sim, screen.followUps);
+  if (screen.bossClosed && isLastAct(sim.game, sim.state.run)) {
+    sim.state.screen = { screen: "over", result: "won" };
+    sim.log.emit({ e: "runEnded", result: "won" });
+    return;
+  }
+  endDay(sim);
 }
 
 /** takeCard per option and skipCard, or takeRelic per boss relic, for the head of the queue. */
 export function rewardActions(game: Game, state: GameState): Action[] {
-  return notImplemented("rewardActions");
+  const screen = state.screen;
+  if (screen.screen !== "reward") return [];
+  const head = screen.queue[0];
+  if (head === undefined) return [];
+  if (head.choice === "bossRelic") return head.options.map((relic) => ({ t: "takeRelic", relic }));
+  const out: Action[] = head.options.map((o) => ({ t: "takeCard", card: o.card }));
+  out.push({ t: "skipCard" });
+  return out;
 }
 
 /** Answers the head of the queue; when the queue empties, follow-ups join (leads.addFollowUps) and the day ends, the act moves on, or the run is won. */
 export function rewardAction(sim: Sim, action: Action): void {
-  notImplemented("rewardAction");
+  const screen = sim.state.screen;
+  if (screen.screen !== "reward") throw new Error(`not on the reward screen (${screen.screen})`);
+  const head = screen.queue[0];
+  if (head === undefined) throw new Error("no reward choice is open");
+  if (head.choice === "card" && action.t === "takeCard") {
+    const offer = head.options.find((o) => o.card === action.card);
+    if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
+    const uid = createCard(sim.state.run, offer.card, offer.upgraded, "run");
+    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, upgraded: offer.upgraded, lifetime: "run", to: "deck" });
+  } else if (head.choice === "bossRelic" && action.t === "takeRelic") {
+    if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
+    giveRelic(sim, action.relic);
+  } else if (!(head.choice === "card" && action.t === "skipCard")) {
+    throw new Error(`${action.t} does not answer a ${head.choice} choice`);
+  }
+  screen.queue.shift();
+  if (screen.queue.length === 0) finishRewards(sim);
 }
