@@ -1,29 +1,60 @@
-// Act 1's regular enemies, story part 2 section 10 ("Act 1, the street").
-// The section 6.4 samples (Sewer Rat, Pickpocket, Mugger, Goon, The Butler)
-// live in ../enemies.ts and are not repeated here; the Debtor is the
-// Ragman's and lives in boss.ts. Cases meet lint 8 (part 1 section 3.3) by
-// staging arrivals, so only the Mack, which only Night Court uses, is tuned.
-// Ids are the story names in snake case (core ids allow no hyphen).
-// Unit: Act 1 enemies and spine.
+// Act 1's ten regular enemies, story part 2 section 10 ("Act 1, the street"),
+// in the section's order. Sewer Rat, Pickpocket, Mugger, Goon and The Butler
+// are part 1 section 6.4's samples. The Debtor is the Ragman's and lives in
+// boss.ts. Cases meet lint 8 (part 1 section 3.3) by staging arrivals, so only
+// the Mack, which only Night Court uses, is tuned. Ids are the story names in
+// snake case (core ids allow no hyphen).
 
 import type { EnemyDef, Op } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
-import { action, apply, attack, cycle, gainBlock, player, self } from "../dsl.ts";
+import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, self } from "../dsl.ts";
 
+export const SEWER_RAT = enemyId("sewer_rat");
+export const PICKPOCKET = enemyId("pickpocket");
+export const MUGGER = enemyId("mugger");
+export const GOON = enemyId("goon");
 export const NIGHTBIRD = enemyId("nightbird");
 export const MACK = enemyId("mack");
 export const JUNGLE_BUZZARD = enemyId("jungle_buzzard");
 export const YARD_BULL = enemyId("yard_bull");
 export const RAGPICKER = enemyId("ragpicker");
+export const BUTLER = enemyId("butler");
 
 /** The Mack the Nightbird whistles up in Night Court (story section 5). */
 export const LEON_HATCH = "Leon Hatch";
 
 const distract = action("distract", "Distract", [apply("exposed", 2, player)]);
 const leave: Op = { op: "flee", target: self };
+const jostle = action("jostle", "Jostle", [attack(4)]);
+const punch = action("punch", "Punch", [attack(5)]);
+const grab = action("grab", "Grab", [attack(2), apply("exposed", 2, player)]);
 
 export const act1Enemies: readonly EnemyDef[] = [
+  {
+    id: SEWER_RAT, name: "Sewer Rat", acts: [1, 3], role: "swarm", hp: 5,
+    pattern: always("bite", "Bite", [attack(2)]),
+    triggers: [],
+  },
+  {
+    id: PICKPOCKET, name: "Pickpocket", acts: [1], role: "skirmisher", hp: 14,
+    pattern: cycle([jostle], [action("duck_away", "Duck Away", [gainBlock(6)]), jostle]),
+    triggers: [],
+  },
+  {
+    id: MUGGER, name: "Mugger", acts: [1], role: "bruiser", hp: 26,
+    pattern: cycle([action("size_up", "Size Up", [apply("grit", 1, self)])], [action("swing", "Swing", [attack(3)])]),
+    triggers: [],
+  },
+  {
+    // Section 6.4: "at even odds, but it never grabs twice in a row, so it
+    // punches about 2 turns in 3". A Grab forces a Punch, and after a Punch it
+    // is a coin flip, so the long-run share is 1 / (1 + 1/2) = 2/3 punches.
+    // content-noir/test/odds.test.ts holds every stated odds to 5 points.
+    id: GOON, name: "Goon", acts: [1, 2], role: "minion", hp: 14,
+    pattern: pick([], [{ action: punch, weight: 1, notTwice: false }, { action: grab, weight: 1, notTwice: true }]),
+    triggers: [],
+  },
   {
     // "Never attacks. Whistle (a Mack arrives, up to 1), then Distract (2
     // Exposed on you); leaves on turn 4." Her Mack is shown as Leon Hatch
@@ -75,6 +106,12 @@ export const act1Enemies: readonly EnemyDef[] = [
       action("hook", "Hook", [attack(5)]),
       action("rags", "Rags", [{ op: "addJunk", card: BRUISE, to: "discard" }]),
     ]),
+    triggers: [],
+  },
+  {
+    // A rival: the Ashworth study's letter burns as he feeds the fire.
+    id: BUTLER, name: "The Butler", acts: [1], role: "rival", hp: 18,
+    pattern: always("feeds_the_fire", "Feeds the Fire", [advance(1)]),
     triggers: [],
   },
 ];

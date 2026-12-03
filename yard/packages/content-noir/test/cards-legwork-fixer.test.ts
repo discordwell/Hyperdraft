@@ -8,7 +8,7 @@ import type { CardDef, Effect, GameState } from "@yard/core";
 import { cardDef, cardId, cardText, cardUid, legalActions, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
 import { fixerCards } from "../src/cards/fixer.ts";
 import { legworkCards } from "../src/cards/legwork.ts";
-import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, symbolsGoal } from "./verify/helpers.ts";
+import { act, caseOf, notSample, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const arena = caseOf("lf_arena", { enemies: [POST, POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
@@ -96,7 +96,7 @@ const designed: Record<string, readonly [string, string]> = {
 };
 
 describe("bible part 4 sections 2 and 4: text", () => {
-  const mine: CardDef[] = [...legworkCards, ...fixerCards];
+  const mine: CardDef[] = [...legworkCards, ...fixerCards].filter(notSample);
   it("covers every card written, and no sample twice", () => {
     expect(mine.map((c) => c.id).sort()).toEqual(Object.keys(designed).sort());
     const samples = ["canvass", "paper_trail", "pick_the_lock", "inside_man", "grease_palm", "ace_in_the_hole", "master_plan"];

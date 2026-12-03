@@ -1,47 +1,32 @@
-// Act 1's variant cases that story part 2 section 8 lists and src/cases does
-// not yet hold: the chain (A1-3 to A1-5), Sorkin (A1-8), and the final late
-// and Hard elites (A1-10, A1-11), which replace the provisional ones. The wine
-// cellar, the split lead's two routes, Ninth Street, Tar Street and Big Sal
-// already exist as samples in src/cases.
+// Act 1's twelve variant cases (story part 2 section 8, A1-1 to A1-11): the
+// wine cellar (wine-cellar.ts), both routes of the split lead A1-2, the chain
+// (A1-3 to A1-5), Ninth Street, Tar Street, Sorkin, and the three elites.
+// Ninth Street, Tar Street, Big Sal's office and the Ashworth study are part 1
+// section 6.5's samples.
 //
 // Enemy lineups and Scene openers are tuned so the first three turns sit in
 // part 1 section 3.3's Act 1 band (lint 8): where the story's lineup attacks
 // all at once, the Scene brings the same enemies in one at a time. Each case
 // notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot, FlagDef } from "@yard/core";
-import { caseId, enemyId, flagId, leadId, stepKey } from "@yard/core";
-import { action, advance, cycle, defeat, setFlag, step, summon, symbols } from "../dsl.ts";
+import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
+import { caseId, leadId, stepKey } from "@yard/core";
+import { action, advance, always, cycle, damage, defeat, player, rewrite, rewritten, setFlag, step, summon, symbols } from "../dsl.ts";
+import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
+import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
+import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 
-// Story part 2 section 10's enemy names as content ids: snake case, since
-// `isContentId` allows no hyphen. Their definitions are another author's.
+/** Act 1's enemy ids by story name, for the cases here and in street.ts. */
 export const E = {
-  sewerRat: enemyId("sewer_rat"),
-  pickpocket: enemyId("pickpocket"),
-  mugger: enemyId("mugger"),
-  jungleBuzzard: enemyId("jungle_buzzard"),
-  yardBull: enemyId("yard_bull"),
-  ragpicker: enemyId("ragpicker"),
-  peacoat: enemyId("peacoat"),
-  professor: enemyId("professor"),
+  sewerRat: SEWER_RAT,
+  pickpocket: PICKPOCKET,
+  mugger: MUGGER,
+  jungleBuzzard: JUNGLE_BUZZARD,
+  yardBull: YARD_BULL,
+  ragpicker: RAGPICKER,
+  peacoat: PEACOAT,
+  professor: PROFESSOR,
 } as const;
-
-export const MARK_COPIED = flagId("mark_copied");
-export const JOE_NAMED = flagId("joe_named");
-export const SORKIN_TICKETS = flagId("sorkin_tickets");
-export const RAGMAN_WARNED = flagId("ragman_warned");
-
-/**
- * Flags these cases write. sorkin_tickets and ragman_warned choose the
- * Ragman's case (spine.ts imports them from here); mark_copied and joe_named
- * are read in Act 3 (the Reading Room, the Man in the Rain).
- */
-export const act1CaseFlags: readonly FlagDef[] = [
-  { id: MARK_COPIED, meaning: "Augie copied the chalk mark off the Kessler yards water tower." },
-  { id: JOE_NAMED, meaning: "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer." },
-  { id: SORKIN_TICKETS, meaning: "Augie read Abe Sorkin's pawn tickets." },
-  { id: RAGMAN_WARNED, meaning: "The Ragman's runner got word to the Ragman first." },
-];
 
 export const WATER_TOWER = caseId("chalk_on_the_water_tower");
 export const GRAY_HOMBURG = caseId("the_gray_homburg");
@@ -59,6 +44,91 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const quiet = action("quiet", "Quiet", []);
 const bullOut = action("bull_out", "Another bull", [summon(E.yardBull, 1)]);
 const pickers = action("pickers", "The Ragman's people", [summon(E.ragpicker, 1)]);
+
+export const NINTH_STREET = caseId("ninth_street_shakedown");
+export const TAR_STREET = caseId("smoke_over_tar_street");
+export const BIG_SAL_OFFICE = caseId("big_sals_back_office");
+export const ASHWORTH_STUDY = caseId("ashworth_study");
+export const ANCHOR = caseId("closing_time_at_the_anchor");
+
+export const ninthStreet: CaseDef = {
+  id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
+  enemies: [slot(MUGGER), slot(PICKPOCKET)],
+  scene: { name: "Ninth Street", pattern: null },
+  heatTurn: 5,
+  steps: [step("run_them_off", "Run them off", [defeat("all"), symbols(5, "boot", "lips")])],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** "Fire: 2 damage to you" on turn 1, and 2 more each turn after: 2 × the turn number. */
+export const tarStreet: CaseDef = {
+  id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
+  enemies: [],
+  scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
+  heatTurn: 5,
+  steps: [
+    step("find_her", "Find her", [symbols(2, "lens", "lips")]),
+    step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),
+    step("out_the_window", "Out the window", [symbols(2, "boot", "key")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+export const bigSalOffice: CaseDef = {
+  id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
+  enemies: [slot(BIG_SAL), slot(GOON)],
+  scene: { name: "The Back Office", pattern: null },
+  heatTurn: 7,
+  steps: [
+    step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
+    step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]),
+    step("the_ledger", "The ledger", [symbols(3, "lens", "book")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+export const ashworthStudy: CaseDef = {
+  id: ASHWORTH_STUDY, name: "The Ashworth Study", act: 1, tier: "normal", street: false,
+  enemies: [slot(BUTLER), slot(GOON)],
+  scene: {
+    name: "The Study",
+    // On turn 2 the lights go out; otherwise nothing.
+    pattern: cycle([quiet, action("lights_out", "The lights go out", [rewrite("search_the_study", rewritten("Search the study", [symbols(3, "lens")]))])], [quiet]),
+  },
+  heatTurn: 5,
+  steps: [
+    step("past_the_housekeeper", "Past the housekeeper", [symbols(1, "lips", "key")]),
+    step("search_the_study", "Search the study", [symbols(3, "lens", "book")]),
+    step("the_writing_desk", "The writing desk", [symbols(2, "key")]),
+  ],
+  optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [setFlag(CUFFLINK)] },
+  rival: {
+    name: "The letter burns",
+    meter: 4,
+    advancedBy: [{ actor: "enemy", enemy: BUTLER }],
+    result: [rewrite("the_writing_desk", rewritten("The writing desk", [symbols(3, "book")])), setFlag(LETTER_BURNED)],
+  },
+  onClose: [{ op: "if", cond: { cond: "flag", flag: LETTER_BURNED, set: false }, then: [setFlag(LETTER_FOUND)], else: [] }],
+  followUps: [],
+};
+
+/** The docks route of A1-2. "Defeat Haller" names the one Goon shown as Fritz Haller (rules 35, 146). */
+const HALLER = "Fritz Haller";
+
+export const anchor: CaseDef = {
+  id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
+  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }, slot(GOON), slot(GOON)],
+  scene: { name: "The Anchor", pattern: null },
+  heatTurn: 5,
+  steps: [
+    step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
+    step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
+    step("who_wants_the_letter", "Who wants the letter", [symbols(2, "boot", "lips")]),
+  ],
+  optional: null, rival: null,
+  onClose: [setFlag(LETTER_FOUND)],
+  followUps: [],
+};
 
 /**
  * A1-3, chain 1 of 3. Story: 2 Yard Bulls, and 1 more on turn 3. Two bulls in
@@ -193,4 +263,5 @@ export const cableStreetSchool: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-export const act1VariantCases: readonly CaseDef[] = [waterTower, grayHomburg, cleanHands, sorkin, twelveDollars, cableStreetSchool];
+/** Every Act 1 variant case but the wine cellar, in story order. */
+export const act1VariantCases: readonly CaseDef[] = [anchor, ashworthStudy, waterTower, grayHomburg, cleanHands, ninthStreet, tarStreet, sorkin, bigSalOffice, twelveDollars, cableStreetSchool];

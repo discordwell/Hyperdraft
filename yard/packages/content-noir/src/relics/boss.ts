@@ -1,11 +1,23 @@
-// Bible part 4 section 8.5: the boss relics. Gin Mill and Desk Sergeant's
-// Ledger, the other two, are part 1 samples and live in ../relics.ts.
+// Bible part 4 section 8.5: the 10 boss relics, in the section's table order.
+// Gin Mill and Desk Sergeant's Ledger are part 1 section 6.3's samples; Gin
+// Mill's Drunk 4 is part 4's.
 
 import type { RelicDef } from "@yard/core";
 import { relicId } from "@yard/core";
 import { allEnemies, apply, fill } from "../dsl.ts";
 
 export const bossRelics: readonly RelicDef[] = [
+  {
+    id: relicId("gin_mill"), name: "Gin Mill", rarity: "boss",
+    passives: {
+      triggers: [{ on: "encounterStart", when: null, effect: [{ op: "setDrunk", n: 4 }] }],
+      statics: [{ mod: "energyPerTurn", delta: 1 }],
+    },
+  },
+  {
+    id: relicId("desk_sergeants_ledger"), name: "Desk Sergeant's Ledger", rarity: "boss",
+    passives: { triggers: [], statics: [{ mod: "spendLimitAlways", delta: 1 }, { mod: "drawPerTurn", delta: -1 }] },
+  },
   {
     id: relicId("smoked_glasses"), name: "Smoked Glasses", rarity: "boss",
     passives: { triggers: [], statics: [{ mod: "energyPerTurn", delta: 1 }, { mod: "hideIntents" }] },

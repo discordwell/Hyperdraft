@@ -1,5 +1,5 @@
-// Bible part 4 section 8.3: the case and neutral relics. Press Card, the
-// thirteenth, is a part 1 sample and lives in ../relics.ts.
+// Bible part 4 section 8.3: the 13 case and neutral relics, in the section's
+// table order. Press Card is part 1 section 6.3's sample.
 
 import type { RelicDef } from "@yard/core";
 import { relicId } from "@yard/core";
@@ -21,6 +21,10 @@ export const neutralRelics: readonly RelicDef[] = [
   {
     id: relicId("ashtray"), name: "Ashtray", rarity: "common",
     passives: { triggers: [{ on: "turnStart", when: { cond: "compare", of: { count: "exhausted" }, atLeast: 3 }, effect: [gainEnergy(1)] }], statics: [] },
+  },
+  {
+    id: relicId("press_card"), name: "Press Card", rarity: "uncommon",
+    passives: { triggers: [{ on: "encounterStart", when: null, effect: [{ op: "fill", n: 1 }] }], statics: [] },
   },
   {
     id: relicId("telephone_slug"), name: "Telephone Slug", rarity: "uncommon",

@@ -124,10 +124,9 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     expect(upgradeText(tc, def)).toBe(upgraded);
   });
 
-  it("the set is 22 cards here, and with rewards.ts's three samples the section's 25: 10 common, 10 uncommon, 5 rare, 8 drinks, 29 symbols, 8 wild", () => {
-    const samples = ["bourbon", "bathtub_gin", "smoking_gun"].map((id) => game.content.cards[id as never]!);
-    const all = [...neutralCards, ...samples];
-    expect(neutralCards).toHaveLength(22);
+  it("the section's 25 with its three samples: 10 common, 10 uncommon, 5 rare, 8 drinks, 29 symbols, 8 wild", () => {
+    const all = neutralCards;
+    expect(neutralCards).toHaveLength(25);
     const rarity = (r: string) => all.filter((c) => c.rarity === r).length;
     expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([10, 10, 5]);
     expect(all.filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.name).sort()).toEqual(

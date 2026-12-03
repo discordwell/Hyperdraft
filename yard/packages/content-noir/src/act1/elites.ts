@@ -1,18 +1,29 @@
-// Act 1's elites, story part 2 section 10, as designed. Big Sal is the
-// section 6.4 sample in ../enemies.ts and is not repeated here. Their cases
-// (cases.ts, story A1-10 and A1-11) stage arrivals so turns 1 to 3 pass
-// lint 8. Ids follow the samples' convention (The Butler is `butler`).
-// Unit: Act 1 enemies and spine.
+// Act 1's three elites, story part 2 section 10, as designed. Big Sal is part
+// 1 section 6.4's sample. The Peacoat's and the Professor's cases (cases.ts,
+// story A1-10 and A1-11) stage arrivals so turns 1 to 3 pass lint 8. Ids
+// follow the samples' convention (The Butler is `butler`).
 
 import type { EnemyDef } from "@yard/core";
 import { enemyId } from "@yard/core";
-import { PICKPOCKET } from "../enemies.ts";
+import { GOON, PICKPOCKET } from "./enemies.ts";
 import { action, apply, attack, cycle, gainBlock, player, self, summon } from "../dsl.ts";
 
+export const BIG_SAL = enemyId("big_sal");
 export const PEACOAT = enemyId("peacoat");
 export const PROFESSOR = enemyId("professor");
 
+const shakedown = action("shakedown", "Shakedown", [attack(8)]);
+
 export const act1Elites: readonly EnemyDef[] = [
+  {
+    id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 56,
+    pattern: cycle([shakedown], [
+      action("call_the_boys", "Call the Boys", [summon(GOON, 1, 2)]),
+      action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 1, self)]),
+      shakedown,
+    ]),
+    triggers: [],
+  },
   {
     // "Two Swings (7 twice), Laugh It Off (12 Block, 2 Grit), repeating."
     id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 52,

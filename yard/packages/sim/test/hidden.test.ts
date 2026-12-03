@@ -29,7 +29,9 @@ function twin(state: GameState, k: number): GameState {
   s.run = { ...s.run, seed: seed((state.run.seed ^ (0x9e3779b9 + k)) >>> 0), forced: {} };
   if (s.screen.screen === "encounter") {
     const piles = s.screen.enc.piles;
-    piles.unseen = shuffled(seed(k + 5), "test/twin" as RngKey, piles.unseen);
+    const order = shuffled(seed(k + 5), "test/twin" as RngKey, piles.unseen);
+    // A short pile can shuffle back into its own order; rotate it then, so the twin always differs.
+    piles.unseen = order.every((u, i) => u === piles.unseen[i]) ? [...order.slice(1), ...order.slice(0, 1)] : order;
   }
   return s;
 }

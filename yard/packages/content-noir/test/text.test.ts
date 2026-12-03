@@ -31,7 +31,8 @@ const CARDS: readonly [string, string, string][] = [
   ["every_angle", "Deal 4 damage, plus 4 for each different status on the target.", "Deal 5 damage, plus 5 for each different status on the target."],
   ["pick_the_lock", "Draw 1 card. Paired: draw 2 cards instead.", "Draw 2 cards. Paired: draw 3 cards instead."],
   ["inside_man", "Gain 6 Block. Paired: gain 1 energy.", "Gain 9 Block. Paired: gain 1 energy."],
-  ["grease_palm", "Your spend limit is 1 higher this turn. Draw 1 card.", "Costs 0. Your spend limit is 1 higher this turn. Draw 1 card."],
+  // Part 4 section 0 changes the upgrade (cost 0 made a free spend that draws).
+  ["grease_palm", "Your spend limit is 1 higher this turn. Draw 1 card.", "Your spend limit is 1 higher this turn. Draw 2 cards."],
   ["double_cross", "Deal 7 damage. Paired: deal 7 damage again.", "Deal 9 damage. Paired: deal 9 damage again."],
   ["ace_in_the_hole", "Pocket. Paired: draw 2 cards.", "Pocket. Paired: draw 3 cards."],
   ["master_plan", "Each card you draw is Paired.", "Costs 1. Each card you draw is Paired."],
@@ -52,7 +53,8 @@ const RELICS: readonly [string, string][] = [
   ["press_card", "At the start of each encounter, Fill 1."],
   ["hip_flask", "The first Drink card you play in each encounter adds no Drunk."],
   ["iron_liver", "Drunk lowers your spend limit by your Drunk minus 3, not minus 2."],
-  ["gin_mill", "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 3."],
+  // Part 4 section 0 changes Drunk 3 to 4 (its drawback cost a non-drinking deck nothing).
+  ["gin_mill", "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4."],
   ["desk_sergeants_ledger", "Your spend limit is 1 higher. Draw 1 fewer card each turn."],
 ];
 

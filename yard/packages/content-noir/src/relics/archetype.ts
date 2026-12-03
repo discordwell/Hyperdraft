@@ -1,7 +1,7 @@
 // Bible part 4 section 8.1: the archetype relics, four for each of the five
-// archetypes. The five samples of part 1 section 6.3 (Brass Knuckles, Pocket
-// Loupe, Rap Sheet, Matchbook, Little Black Book) live in ../relics.ts and are
-// not repeated here. Text is rendered from this data (core text/render.ts).
+// archetypes, in the section's table order. Brass Knuckles, Pocket Loupe, Rap
+// Sheet, Matchbook and Little Black Book are part 1 section 6.3's samples.
+// Text is rendered from this data (core text/render.ts).
 
 import type { Condition, Count, Effect, RelicDef, RelicRarity, StaticMod, Trigger } from "@yard/core";
 import { relicId } from "@yard/core";
@@ -18,6 +18,10 @@ const spendOneMore: Effect = [{ op: "spendLimit", delta: 1, lasts: "turn" }];
 
 // Bruiser (boot)
 
+export const BRASS_KNUCKLES = relic("brass_knuckles", "Brass Knuckles", "common", [
+  { on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: 1 }] },
+]);
+
 export const MOUTHGUARD = relic("mouthguard", "Mouthguard", "common", [
   { on: "statusApplied", to: "player", by: "enemy", when: null, effect: [block(3)] },
 ]);
@@ -31,6 +35,8 @@ export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
 ]);
 
 // Legwork (lens)
+
+export const POCKET_LOUPE = relic("pocket_loupe", "Pocket Loupe", "common", [], [{ mod: "scryBonus", n: 1 }]);
 
 export const FIELD_GLASSES = relic("field_glasses", "Field Glasses", "common", [
   { on: "scried", when: null, effect: [{ op: "damage", amount: 2, times: 1, target: allEnemies }] },
@@ -54,11 +60,19 @@ export const SWITCHBLADE = relic("switchblade", "Switchblade", "common", [
   { on: "statusApplied", to: "enemy", status: "bleeding", when: null, effect: [{ op: "damage", amount: 2, times: 1, target: { sel: "subject" } }] },
 ]);
 
+export const RAP_SHEET = relic("rap_sheet", "Rap Sheet", "uncommon", [
+  { on: "turnStart", when: { cond: "statusesOnEnemies", statuses: ["exposed", "shaken", "bleeding"] }, effect: [gainEnergy(1)] },
+]);
+
 export const FORGED_WARRANT = relic("forged_warrant", "Forged Warrant", "rare", [
   { on: "turnStart", when: turnOne, effect: [{ op: "changeIntent", target: allEnemies, to: "hesitate" }] },
 ]);
 
 // Fixer (key)
+
+export const MATCHBOOK = relic("matchbook", "Matchbook", "common", [
+  { on: "cardDrawnPaired", when: null, effect: [block(2)] },
+]);
 
 export const SKELETON_KEY = relic("skeleton_key", "Skeleton Key", "common", [
   { on: "turnStart", when: turnOne, effect: spendOneMore },
@@ -86,10 +100,12 @@ export const INDEX_BOX = relic("index_box", "Index Box", "uncommon", [
   { on: "turnStart", when: atLeast({ count: "differentSymbols", in: "hand" }, 5), effect: [{ op: "giveBoth" }] },
 ]);
 
+export const LITTLE_BLACK_BOOK = relic("little_black_book", "Little Black Book", "rare", [], [{ mod: "symbolIsWild", symbol: "book" }]);
+
 export const archetypeRelics: readonly RelicDef[] = [
-  MOUTHGUARD, LEAD_PIPE, PRIZE_BELT,
-  FIELD_GLASSES, FLASHLIGHT, BELLBOYS_TIP,
-  CALLING_CARD, SWITCHBLADE, FORGED_WARRANT,
-  SKELETON_KEY, MARKED_DECK, SLEEVE_HOLDOUT,
-  READING_GLASSES, FOUNTAIN_PEN, INDEX_BOX,
+  BRASS_KNUCKLES, MOUTHGUARD, LEAD_PIPE, PRIZE_BELT,
+  POCKET_LOUPE, FIELD_GLASSES, FLASHLIGHT, BELLBOYS_TIP,
+  CALLING_CARD, SWITCHBLADE, RAP_SHEET, FORGED_WARRANT,
+  MATCHBOOK, SKELETON_KEY, MARKED_DECK, SLEEVE_HOLDOUT,
+  READING_GLASSES, FOUNTAIN_PEN, INDEX_BOX, LITTLE_BLACK_BOOK,
 ];

@@ -8,7 +8,7 @@ import type { CardDef, Effect, EnemyDef, GameState, HabitFace, Op } from "@yard/
 import { actionId, cardText, enemyId, observe, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
 import { bruiserCards } from "../src/cards/bruiser.ts";
 import { grifterCards } from "../src/cards/grifter.ts";
-import { act, ADVANCER, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, start, symbolsGoal } from "./verify/helpers.ts";
+import { act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, start, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -101,7 +101,8 @@ const table: Row[] = [
   { id: "everybody_freeze", rarity: "rare", cost: 1, type: "skill", symbols: ["lips", "book"], text: "Change every enemy's intent to Hesitate. Exhaust.", upgraded: "Costs 0. Change every enemy's intent to Hesitate. Exhaust." },
 ];
 
-const defs = [...bruiserCards, ...grifterCards];
+/** This file's cards; part 1's samples are checked in content-plan.test.ts. */
+const defs = [...bruiserCards, ...grifterCards].filter(notSample);
 const tc = { game: G, combat: null } as const;
 
 describe("bible part 4 sections 1 and 3: the tables", () => {

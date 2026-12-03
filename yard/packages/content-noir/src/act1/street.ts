@@ -8,7 +8,7 @@
 // Act 1 numbers (section 3.3, normal, later cases): enemy HP 28-53, incoming
 // 4-8 a turn, single hits 2-8, 4-7 symbols in 2-4 steps or Defeat, Heat 5.
 
-import type { CaseDef, EnemyId, EnemySlot, LeadDef } from "@yard/core";
+import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
 import { action, advance, always, cycle, damage, defeat, fleeAll, player, rewrite, rewritten, step, summon, symbols } from "../dsl.ts";
 import { E } from "./cases.ts";
@@ -144,7 +144,7 @@ const streetLead = (id: string, title: string, c: CaseDef["id"], text: string): 
 });
 
 /** Street leads (rule 149), written in story part 2 section 8's voice. */
-export const streetLeads: readonly LeadDef[] = [
+export const streetLeads: NonEmpty<LeadDef> = [
   streetLead("street_shell_game_act1", "The Shell Game", SHELL_GAME,
     "There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man moving the shells has fast hands and a friend with a length of pipe. The beat cop gets a dollar a day to like card tricks."),
   streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR,

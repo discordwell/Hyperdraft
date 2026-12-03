@@ -1,5 +1,5 @@
-// Bible part 4 section 5: the Scholar's reward cards. Cross-Reference, Deduce
-// and Eureka are part 1 samples and live in rewards.ts.
+// Bible part 4 section 5: the 13 Scholar (book) reward cards, in the section's
+// table order. Cross-Reference, Deduce and Eureka are part 1's samples.
 
 import type { CardDef, Count, Effect } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -11,6 +11,16 @@ const windowSymbols: Count = { count: "differentSymbols", in: "window" };
 const nextTurn = (...effect: Effect): Effect => [{ op: "delay", effect }];
 
 export const scholarCards: readonly CardDef[] = [
+  {
+    id: cardId("cross_reference"), name: "Cross-Reference", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lens", "key", "book"],
+    base: face(1, [draw(2)]),
+    upgraded: face(1, [draw(3)]),
+  },
+  {
+    id: cardId("deduce"), name: "Deduce", rarity: "common", archetype: "scholar", type: "skill", symbols: ["book"],
+    base: face(1, [fill(1)], ["exhaust"]),
+    upgraded: face(1, [fill(2)], ["exhaust"]),
+  },
   {
     id: cardId("index_cards"), name: "Index Cards", rarity: "common", archetype: "scholar", type: "skill", symbols: ["boot", "lips", "book"],
     base: { ...face(1, [block(6)]), spent: [block(2)] },
@@ -50,6 +60,11 @@ export const scholarCards: readonly CardDef[] = [
     id: cardId("elementary"), name: "Elementary", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["lens"],
     base: face(1, [damage({ base: 0, per: 3, of: windowSymbols })]),
     upgraded: face(1, [damage({ base: 0, per: 4, of: windowSymbols })]),
+  },
+  {
+    id: cardId("eureka"), name: "Eureka", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "book"],
+    base: { ...face(1, []), passives: { triggers: [], statics: [{ mod: "hunchBonus", n: 1 }] } },
+    upgraded: { ...face(0, []), passives: { triggers: [], statics: [{ mod: "hunchBonus", n: 1 }] } },
   },
   {
     id: cardId("leap_of_logic"), name: "Leap of Logic", rarity: "rare", archetype: "scholar", type: "skill", symbols: ["book"],

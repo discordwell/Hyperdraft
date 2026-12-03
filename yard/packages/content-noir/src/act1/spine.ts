@@ -1,15 +1,13 @@
 // Act 1's spine (story part 2 section 5, "The Pruitt Girl"): the three cold
 // opens, the midpoint and the Ragman's three boss cases, chosen by flags.
-// Ids are the story names in snake case. Unit: Act 1 enemies and spine.
+// Ids are the story names in snake case.
 
 import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty } from "@yard/core";
 import { caseId, stepKey } from "@yard/core";
-import { GOON, MUGGER, PICKPOCKET } from "../enemies.ts";
-import { FIRE_UNANSWERED, TUESDAY_TAUGHT } from "../flags.ts";
+import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
 import { action, cycle, defeat, fleeAll, setFlag, step, summon, symbols } from "../dsl.ts";
-import { JUNGLE_BUZZARD, NIGHTBIRD, RAGPICKER, YARD_BULL } from "./enemies.ts";
+import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
-import { RAGMAN_WARNED, SORKIN_TICKETS } from "./cases.ts";
 
 export { NIGHT_COURT };
 export const SOMEBODYS_BEEN_IN_HER_ROOM = caseId("somebodys_been_in_her_room");
@@ -51,8 +49,8 @@ export const nightCourt: CaseDef = {
   scene: { name: "Night Court", pattern: null },
   heatTurn: 5,
   steps: [
-    step("the_desk_sergeant", "The desk sergeant", [symbols(2, "key", "lips")]),
-    step("junes_story", "June's story", [symbols(2, "lips", "lens")]),
+    step("the_desk_sergeant", "The desk sergeant", [symbols(2, "lips", "key")]),
+    step("junes_story", "June's story", [symbols(2, "lens", "lips")]),
     step("out_before_the_ragmans_lawyer", "Out before the Ragman's lawyer", [defeat("all"), symbols(2, "boot", "book")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
@@ -67,7 +65,7 @@ export const fultonStreetAtDawn: CaseDef = {
   steps: [
     step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
     step("corner_them", "Corner them", [defeat("all"), symbols(3, "boot", "key")]),
-    step("what_dot_took", "What Dot took", [symbols(2, "book", "lips")]),
+    step("what_dot_took", "What Dot took", [symbols(2, "lips", "book")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -101,7 +99,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
   steps: [
     step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] }),
     step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")]),
-    step("out_before_dark", "Out before dark", [defeat("all"), symbols(3, "key", "lips")]),
+    step("out_before_dark", "Out before dark", [defeat("all"), symbols(3, "lips", "key")]),
   ],
   optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
   rival: null, onClose: [], followUps: [],
@@ -128,7 +126,7 @@ function bossCase(id: CaseDef["id"], name: string, steps: NonEmpty<CaseStepDef>)
 
 export const sorkinsVault = bossCase(SORKINS_VAULT, "Sorkin's Vault", [
   step("the_vault_door", "The vault door", [symbols(2, "key")]),
-  step("the_tickets", "The tickets", [symbols(3, "book", "lens")]),
+  step("the_tickets", "The tickets", [symbols(3, "lens", "book")]),
   readTheDebts,
   defeatTheRagman,
   step("the_loft_stairs", "The loft stairs", [symbols(4, "boot", "lips")]),
@@ -143,7 +141,7 @@ export const theRoofs = bossCase(THE_ROOFS, "The Roofs", [
 ]);
 
 export const theLedgerCage = bossCase(THE_LEDGER_CAGE, "The Ledger Cage", [
-  step("the_wire_cage", "The wire cage", [symbols(3, "key", "boot")]),
+  step("the_wire_cage", "The wire cage", [symbols(3, "boot", "key")]),
   readTheDebts,
   defeatTheRagman,
   step("dots_page", "Dot's page", [symbols(3, "lens", "book")]),

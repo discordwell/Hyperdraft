@@ -217,8 +217,10 @@ export function metChance(before: ChanceMark, es: EncSim): boolean {
 
 /**
  * A transposition key for a player-phase sample: everything that can change
- * what the rest of the turn does. The unseen order is not in it: inside one
- * sample it never changes without a chance mark.
+ * what the rest of the turn does. The unseen and discard orders are in it:
+ * with chance plays searched like any other (`chanceSamples: 0`), two orders
+ * of plays can shuffle the discard (rule 18) in different orders and so draw
+ * different cards.
  */
 export function nodeKey(es: EncSim): string {
   const enc = es.enc;
@@ -226,7 +228,7 @@ export function nodeKey(es: EncSim): string {
   const ts = enc.turnState;
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${p.statuses.grit},${p.statuses.exposed},${p.statuses.shaken},${p.statuses.bleeding}|${p.firstDrinkUsed ? 1 : 0}|`;
   for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""},`;
-  k += `|${enc.piles.window.join(",")}|${enc.piles.discard.length}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.length}|`;
+  k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
     const s = e.statuses;
     k += `${e.uid}:${e.hp}:${e.block}:${s.grit},${s.exposed},${s.shaken},${s.bleeding}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")};`;

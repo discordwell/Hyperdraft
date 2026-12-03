@@ -140,7 +140,8 @@ export function spendOptions(es: EncSim, all = false): SpendChoice[] {
     if (known !== undefined) return known;
     const face = faceOf(es.game, es.run, uid);
     const tagged = everyCard || !inHand.has(uid) || face === null || face.spent !== undefined || face.keywords.includes("pocket");
-    const s = tagged ? `#${uid}` : effectiveSymbols(es, uid).join("+");
+    // A card with no symbols still counts as a spent card (the Floor, rule 29), so it never shares the empty spend's signature.
+    const s = tagged ? `#${uid}` : `(${effectiveSymbols(es, uid).join("+")})`;
     sig.set(uid, s);
     return s;
   };

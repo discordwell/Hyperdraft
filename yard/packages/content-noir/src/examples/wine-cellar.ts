@@ -5,7 +5,7 @@
 
 import type { Example } from "@yard/core";
 import { CASE_FILE, DUCK, GUMSHOE, JAB, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK } from "../cards/starter.ts";
-import { ONE_RAT, TWO_RATS, WINE_CELLAR } from "../cases/wine-cellar.ts";
+import { ONE_RAT, TWO_RATS, WINE_CELLAR } from "../act1/wine-cellar.ts";
 
 export const wineCellarExample: Example = {
   id: "wine-cellar",

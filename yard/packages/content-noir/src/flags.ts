@@ -9,6 +9,10 @@ export const LETTER_FOUND = flagId("letter_found");
 export const CUFFLINK = flagId("cufflink");
 export const FIRE_UNANSWERED = flagId("fire_unanswered");
 export const TUESDAY_TAUGHT = flagId("tuesday_taught");
+export const MARK_COPIED = flagId("mark_copied");
+export const JOE_NAMED = flagId("joe_named");
+export const SORKIN_TICKETS = flagId("sorkin_tickets");
+export const RAGMAN_WARNED = flagId("ragman_warned");
 
 export const flags: readonly FlagDef[] = [
   { id: LETTER_BURNED, meaning: "The Ashworth butler burned the Alderman's papers." },
@@ -16,4 +20,10 @@ export const flags: readonly FlagDef[] = [
   { id: CUFFLINK, meaning: "Augie pocketed the cufflink in the Ashworth study." },
   { id: FIRE_UNANSWERED, meaning: "Nobody answered the fire on Tar Street." },
   { id: TUESDAY_TAUGHT, meaning: "Old Tuesday taught Augie the hobo marks." },
+  // sorkin_tickets and ragman_warned choose the Ragman's case; mark_copied and
+  // joe_named are read in Act 3 (the Reading Room, the Man in the Rain).
+  { id: MARK_COPIED, meaning: "Augie copied the chalk mark off the Kessler yards water tower." },
+  { id: JOE_NAMED, meaning: "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer." },
+  { id: SORKIN_TICKETS, meaning: "Augie read Abe Sorkin's pawn tickets." },
+  { id: RAGMAN_WARNED, meaning: "The Ragman's runner got word to the Ragman first." },
 ];

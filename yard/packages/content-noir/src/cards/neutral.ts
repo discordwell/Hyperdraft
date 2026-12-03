@@ -1,6 +1,6 @@
-// Bible part 4 section 7: the neutral reward cards, the 8 drinks among them.
-// Bourbon, Bathtub Gin and Smoking Gun are part 1's samples and live in
-// rewards.ts; this file holds the other 22.
+// Bible part 4 section 7: the 25 neutral reward cards, the 8 drinks among
+// them, in the section's table order. Bourbon, Bathtub Gin and Smoking Gun are
+// part 1's samples.
 
 import type { CardDef, Count, Effect, HabitFace, Keyword, Op, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -23,7 +23,11 @@ const nightShift: Passives = {
 };
 
 export const neutralCards: readonly CardDef[] = [
-  // Commons
+  {
+    id: cardId("bourbon"), name: "Bourbon", rarity: "common", archetype: "drink", type: "skill", symbols: ["lips"],
+    base: face(0, [gainEnergy(2), drink()]),
+    upgraded: face(0, [gainEnergy(2), draw(1), drink()]),
+  },
   {
     id: cardId("needle_beer"), name: "Needle Beer", rarity: "common", archetype: "drink", type: "attack", symbols: ["boot"],
     base: face(0, [damage(5), gainEnergy(1), drink()]),
@@ -69,8 +73,11 @@ export const neutralCards: readonly CardDef[] = [
     base: face(1, [block(5), delay(block(5))]),
     upgraded: face(1, [block(7), delay(block(7))]),
   },
-
-  // Uncommons
+  {
+    id: cardId("bathtub_gin"), name: "Bathtub Gin", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
+    base: face(0, [gainEnergy(3), drink(2)], ["exhaust"]),
+    upgraded: face(0, [gainEnergy(3), drink(2)]),
+  },
   {
     id: cardId("sacramental_wine"), name: "Sacramental Wine", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["book"],
     base: face(0, [gainEnergy(1), fill(1), drink(2)], ["exhaust"]),
@@ -116,8 +123,11 @@ export const neutralCards: readonly CardDef[] = [
     base: face(1, [block(per({ count: "enemies" }, 3))]),
     upgraded: face(1, [block(per({ count: "enemies" }, 4))]),
   },
-
-  // Rares
+  {
+    id: cardId("smoking_gun"), name: "Smoking Gun", rarity: "rare", archetype: "neutral", type: "attack", symbols: ["boot", "lens"],
+    base: face(1, [damage(8)], ["both"]),
+    upgraded: face(1, [damage(12)], ["both"]),
+  },
   {
     id: cardId("double_shift"), name: "Double Shift", rarity: "rare", archetype: "neutral", type: "skill", symbols: ["wild"],
     base: face(1, [{ op: "spendLimit", delta: 2, lasts: "turn" }], ["exhaust"]),

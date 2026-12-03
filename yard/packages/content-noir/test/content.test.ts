@@ -7,6 +7,7 @@ import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, Enem
 import { OPS_ALLOWED_IN, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
+import { SAMPLE_RELICS } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
 // Walking the content
@@ -432,6 +433,8 @@ describe("authoring lints (part 1 section 5)", () => {
   const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {
     letter_found: "story part 2 A2-4, The Hill Account: step 2 starts with 1",
     tuesday_taught: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
+    mark_copied: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
+    joe_named: "story part 2 A3-1, The Man in the Rain: step 3 starts with 2",
   };
 
   it("lint 6: every flag read has a writer, and every flag written has a reader", () => {
@@ -513,10 +516,9 @@ describe("section 6.1 to 6.3 tables", () => {
     expect([card.type, card.base.cost, [...card.symbols], card.rarity, card.archetype]).toEqual([type, cost, syms, rarity, archetype]);
   });
 
-  it("section 6.2 has 25 reward cards and section 6.1 8 distinct starters", () => {
+  it("section 6.1 has 8 distinct starters (part 4's 100 reward cards are counted in content-plan.test.ts)", () => {
     const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
     expect(playable.filter((c) => c.rarity === "starter").length).toBe(8);
-    expect(playable.filter((c) => c.rarity !== "starter").length).toBe(25);
   });
 
   it("the starter deck has 10 cards and 12 symbols covering all five", () => {
@@ -530,7 +532,7 @@ describe("section 6.1 to 6.3 tables", () => {
   });
 
   it("section 6.3: relic rarities", () => {
-    expect(Object.fromEntries(Object.values(content.relics).map((r) => [r.id, r.rarity]))).toEqual({
+    expect(Object.fromEntries(Object.values(content.relics).filter((r) => SAMPLE_RELICS.has(r.id)).map((r) => [r.id, r.rarity]))).toEqual({
       brass_knuckles: "common", pocket_loupe: "common", rap_sheet: "uncommon", matchbook: "common", little_black_book: "rare",
       press_card: "uncommon", hip_flask: "common", iron_liver: "uncommon", gin_mill: "boss", desk_sergeants_ledger: "boss",
     });
@@ -735,12 +737,15 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 
-  it("the midpoint starts with a Goon when fire_unanswered is set, and shows that flag (rule 105)", () => {
+  it("the midpoint gains a Goon when fire_unanswered is set, and shows that flag (rule 105)", () => {
     const mid = content.acts[0].midpoint;
     expect(lead(mid).reads).toEqual(["fire_unanswered"]);
     const target = lead(mid).target;
     const c = caseOf(target.kind === "case" ? target.case : "");
-    expect(c.enemies.filter((s) => s.ifFlag === "fire_unanswered").map((s) => s.enemy)).toEqual(["goon"]);
+    const pattern = c.scene.pattern!;
+    const swap = pattern.swaps.find((s) => s.when.swap === "flag" && s.when.flag === "fire_unanswered")!;
+    const summoned = pattern.actions.find((a) => a.id === swap.to)!.effect.flatMap((op) => (op.op === "summon" ? [op.enemy] : []));
+    expect(summoned).toContain("goon");
   });
 
   it("rule 139: with cufflink, the boss's first intent becomes Hesitate", () => {
@@ -751,10 +756,10 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     expect(ragman.pattern.actions.find((a) => a.id === swap?.to)?.effect).toEqual([]);
   });
 
-  it("the provisional skeleton: every act-1 spine and street id is marked provisional", () => {
+  it("no provisional placeholder is left, and the act lists as many elites as Hard plays", () => {
     const act = content.acts[0];
-    const ids = [...act.coldOpens, act.boss.fallback, act.midpoint, ...act.street, ...act.elites.slice(1)];
-    expect(ids.filter((id) => !id.includes("provisional"))).toEqual([]);
+    const ids = [...Object.keys(content.cases), ...Object.keys(content.leads), ...Object.keys(content.enemies)];
+    expect(ids.filter((id) => id.includes("provisional"))).toEqual([]);
     expect(act.elites.length).toBe(content.economy.hard.elites);
   });
 });

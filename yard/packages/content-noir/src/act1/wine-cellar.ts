@@ -4,7 +4,7 @@
 import type { CaseDef } from "@yard/core";
 import { actionId, caseId, leadId } from "@yard/core";
 import { step, symbols } from "../dsl.ts";
-import { SEWER_RAT } from "../enemies.ts";
+import { SEWER_RAT } from "./enemies.ts";
 
 export const WINE_CELLAR = caseId("wine_cellar");
 export const ONE_RAT = actionId("one_rat");

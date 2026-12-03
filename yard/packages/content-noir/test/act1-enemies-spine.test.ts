@@ -7,13 +7,11 @@ import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
 import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, seed, startEncounter, step } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { PICKPOCKET } from "../src/enemies.ts";
-import { ANCHOR } from "../src/cases/act1.ts";
-import { CUFFLINK, FIRE_UNANSWERED, TUESDAY_TAUGHT } from "../src/flags.ts";
-import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
+import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
+import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
 import { act1Elites, PEACOAT, PROFESSOR } from "../src/act1/elites.ts";
 import { act1Boss, DEBTOR, RAGMAN, READ_THE_DEBTS } from "../src/act1/boss.ts";
-import { act1CaseFlags, act1VariantCases, CABLE_STREET_SCHOOL, RAGMAN_WARNED, SORKIN_TICKETS } from "../src/act1/cases.ts";
+import { act1VariantCases, ANCHOR, CABLE_STREET_SCHOOL } from "../src/act1/cases.ts";
 import {
   act1BossDef, act1ColdOpens, act1SpineCases,
   FULTON_STREET_AT_DAWN, NIGHT_COURT, SOMEBODYS_BEEN_IN_HER_ROOM, SORKINS_VAULT,
@@ -22,7 +20,7 @@ import {
 import { caseOf, edit, enc, start, sym, symbolsGoal, testEnemies } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
-// The game: noir with this unit's content in place of the provisional entries.
+// The game: noir with this file's test lineups and one-symbol cards added.
 
 const SYMS = ["boot", "lens", "lips", "key", "book"] as const;
 const BIG = [{ key: "big", goals: [symbolsGoal(40, ...SYMS)] }] as never;
@@ -69,8 +67,6 @@ function act1Game(): Game {
     // The leads' variant cases (cases.ts) are here because the Debtors' faces name one of them.
     cases: { ...c.cases, ...indexById([...act1SpineCases, ...act1VariantCases, ...lineups]) },
     cards: { ...c.cards, ...indexById([...SYMS.flatMap(monoCards), LIPS]) },
-    flags: { ...c.flags, ...indexById(act1CaseFlags) },
-    acts: [{ ...c.acts[0], coldOpens: act1ColdOpens, boss: act1BossDef }],
   };
   return { content, rules: noir.rules };
 }

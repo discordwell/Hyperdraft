@@ -10,7 +10,7 @@ import { neutralRelics } from "../src/relics/neutral.ts";
 import { fenceRelics } from "../src/relics/fence.ts";
 import { bossRelics } from "../src/relics/boss.ts";
 import { A1_6 } from "../src/index.ts";
-import { act, ADVANCER, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
+import { act, ADVANCER, notSample, BITER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, setHand, skill, start, sym, symbolsGoal } from "./verify/helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
@@ -43,7 +43,8 @@ const cases = [
   caseOf("r_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
 ];
 
-const ours: RelicDef[] = [...neutralRelics, ...fenceRelics, ...bossRelics];
+/** This file's relics; part 1's samples are checked in content-plan.test.ts. */
+const ours: RelicDef[] = [...neutralRelics, ...fenceRelics, ...bossRelics].filter(notSample);
 const G = gameWith({ cases, cards, relics: ours });
 
 const pad = Array.from({ length: 12 }, () => "r_book");
@@ -98,10 +99,10 @@ describe("text: every relic prints the bible's text", () => {
 
   it("covers 12 case and neutral, 5 Fence-only and 8 boss relics, with the bible's rarities", () => {
     expect(Object.keys(designed).sort()).toEqual(ours.map((r) => r.id).sort());
-    expect([neutralRelics.length, fenceRelics.length, bossRelics.length]).toEqual([12, 5, 8]);
+    expect([neutralRelics, fenceRelics, bossRelics].map((rs) => rs.filter(notSample).length)).toEqual([12, 5, 8]);
     expect(fenceRelics.every((r) => r.rarity === "fence")).toBe(true);
     expect(bossRelics.every((r) => r.rarity === "boss")).toBe(true);
-    const rarity = Object.fromEntries(neutralRelics.map((r) => [r.id, r.rarity]));
+    const rarity = Object.fromEntries(neutralRelics.filter(notSample).map((r) => [r.id, r.rarity]));
     expect(rarity).toEqual({
       pawn_ticket: "common", rabbits_foot: "common", umbrella: "common", ashtray: "common",
       telephone_slug: "uncommon", ward_bosss_card: "uncommon", dime_novel: "uncommon", rubber_stamp: "uncommon", getaway_car: "uncommon", union_card: "uncommon",

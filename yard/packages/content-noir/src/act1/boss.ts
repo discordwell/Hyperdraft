@@ -1,11 +1,9 @@
 // The Act 1 boss, Silas Fenn the Ragman, and his Debtors (story part 2
-// sections 5 and 10). His three cases are in spine.ts. Unit: Act 1 enemies
-// and spine.
+// sections 5 and 10). His three cases are in spine.ts.
 
 import type { CastRef, EnemyDef } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
-import { ANCHOR } from "../cases/act1.ts";
-import { CABLE_STREET_SCHOOL } from "./cases.ts";
+import { ANCHOR, CABLE_STREET_SCHOOL } from "./cases.ts";
 import { CUFFLINK } from "../flags.ts";
 import { action, always, apply, attack, cycle, gainBlock, self } from "../dsl.ts";
 

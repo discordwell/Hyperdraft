@@ -1,18 +1,25 @@
 // @yard/content-noir: the noir game as data, and the Game that runs it.
 
-import type { Content, Game } from "@yard/core";
+import type { Content, Example, Game } from "@yard/core";
 import { indexById } from "@yard/core";
 import { rules } from "@yard/mechanics";
 import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
-import { rewardCards } from "./cards/rewards.ts";
+import { rewardCards } from "./cards/index.ts";
 import { junkCards, HANGOVER } from "./cards/junk.ts";
-import { relics } from "./relics.ts";
-import { enemies } from "./enemies.ts";
-import { cases } from "./cases/index.ts";
-import { leads } from "./leads.ts";
+import { relics } from "./relics/index.ts";
+import { act1Enemies } from "./act1/enemies.ts";
+import { act1Elites } from "./act1/elites.ts";
+import { act1Boss } from "./act1/boss.ts";
+import { act3Enemies } from "./act3/enemies.ts";
+import { wineCellar } from "./act1/wine-cellar.ts";
+import { act1VariantCases } from "./act1/cases.ts";
+import { act1SpineCases } from "./act1/spine.ts";
+import { streetCases, streetLeads } from "./act1/street.ts";
+import { act1Leads } from "./act1/leads.ts";
 import { flags } from "./flags.ts";
 import { acts } from "./acts.ts";
+import { wineCellarExample } from "./examples/wine-cellar.ts";
 
 export const content: Content = {
   name: "noir",
@@ -20,9 +27,9 @@ export const content: Content = {
   tuning,
   cards: indexById([...starterCards, ...rewardCards, ...junkCards]),
   relics: indexById(relics),
-  enemies: indexById(enemies),
-  cases: indexById(cases),
-  leads: indexById(leads),
+  enemies: indexById([...act1Enemies, ...act1Elites, ...act1Boss, ...act3Enemies]),
+  cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases]),
+  leads: indexById([...act1Leads, ...streetLeads]),
   flags: indexById(flags),
   acts,
   starterDeck,
@@ -31,11 +38,21 @@ export const content: Content = {
 
 export const noir: Game = { content, rules };
 
+/** Every executable example the noir content carries; the build and the wiki run them all (lint 10). */
+export const examples: readonly Example[] = [wineCellarExample];
+
 export * from "./cards/starter.ts";
-export { WINE_CELLAR, ONE_RAT, TWO_RATS } from "./cases/wine-cellar.ts";
-export { NINTH_STREET, TAR_STREET, BIG_SAL_OFFICE, ASHWORTH_STUDY, ANCHOR } from "./cases/act1.ts";
-export { FULTON_STREET, JUNGLE, PEACOAT_CASE, CABLE_STREET, RAGMAN_LOFT, STREET_BEAT } from "./cases/provisional.ts";
-export { SEWER_RAT, MUGGER, PICKPOCKET, GOON, BIG_SAL, BUTLER, CHORISTER, JUNGLE_BUZZARD, YARD_BULL, PEACOAT, PROFESSOR, RAGMAN, DEBTOR, RAGPICKER } from "./enemies.ts";
+export * from "./cards/index.ts";
+export * from "./cards/junk.ts";
+export * from "./relics/index.ts";
+export * from "./act1/enemies.ts";
+export * from "./act1/elites.ts";
+export * from "./act1/boss.ts";
+export * from "./act3/enemies.ts";
+export * from "./act1/wine-cellar.ts";
+export * from "./act1/cases.ts";
+export * from "./act1/spine.ts";
+export * from "./act1/street.ts";
+export * from "./act1/leads.ts";
+export * from "./flags.ts";
 export { wineCellarExample } from "./examples/wine-cellar.ts";
-export { LETTER_BURNED, LETTER_FOUND, CUFFLINK, FIRE_UNANSWERED, TUESDAY_TAUGHT } from "./flags.ts";
-export { A1_1, A1_2, A1_6, A1_7, A1_9, A1_10, A1_11, A1_MIDPOINT, STREET } from "./leads.ts";

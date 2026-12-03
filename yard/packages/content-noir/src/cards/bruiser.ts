@@ -1,5 +1,6 @@
-// Bible part 4 section 1: the Bruiser reward cards. The section's four samples
-// (Flurry, Haymaker, Knuckle Up, Dutch Courage) live in rewards.ts.
+// Bible part 4 section 1: the 13 Bruiser (boot) reward cards, in the section's
+// table order. Flurry, Haymaker, Knuckle Up and Dutch Courage are part 1's
+// samples.
 
 import type { Amount, CardDef, Count, Effect, HabitFace, Op, Trigger } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -21,6 +22,16 @@ const backAlley: Trigger = { on: "enemyDefeated", when: null, effect: [gainEnerg
 
 export const bruiserCards: readonly CardDef[] = [
   {
+    id: cardId("flurry"), name: "Flurry", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "key"],
+    base: face(1, [damage(3, { times: 3 })]),
+    upgraded: face(1, [damage(4, { times: 3 })]),
+  },
+  {
+    id: cardId("haymaker"), name: "Haymaker", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot"],
+    base: face(2, [damage(15)]),
+    upgraded: face(2, [damage(20)]),
+  },
+  {
     id: cardId("spit_on_your_hands"), name: "Spit on Your Hands", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "key"],
     base: { ...face(1, [damage(5)]), spent: [gainGrit(1)] },
     upgraded: { ...face(1, [damage(8)]), spent: [gainGrit(1)] },
@@ -29,6 +40,11 @@ export const bruiserCards: readonly CardDef[] = [
     id: cardId("sucker_punch"), name: "Sucker Punch", rarity: "common", archetype: "bruiser", type: "attack", symbols: ["boot", "lens"],
     base: face(1, [apply("exposed", 1), damage(3, { times: 2 })]),
     upgraded: face(1, [apply("exposed", 2), damage(3, { times: 2 })]),
+  },
+  {
+    id: cardId("knuckle_up"), name: "Knuckle Up", rarity: "uncommon", archetype: "bruiser", type: "skill", symbols: ["boot"],
+    base: face(1, [{ op: "gainGrit", n: 2 }], ["exhaust"]),
+    upgraded: face(1, [{ op: "gainGrit", n: 3 }], ["exhaust"]),
   },
   {
     id: cardId("combination"), name: "Combination", rarity: "uncommon", archetype: "bruiser", type: "attack", symbols: ["boot"],
@@ -54,6 +70,11 @@ export const bruiserCards: readonly CardDef[] = [
     id: cardId("throw_him_out"), name: "Throw Him Out", rarity: "uncommon", archetype: "bruiser", type: "attack", symbols: ["boot", "wild"],
     base: face(2, [damage(12), ifDefeated([fill(1)])]),
     upgraded: face(2, [damage(16), ifDefeated([fill(2)])]),
+  },
+  {
+    id: cardId("dutch_courage"), name: "Dutch Courage", rarity: "rare", archetype: "bruiser", type: "skill", symbols: ["boot"],
+    base: face(0, [{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }], ["exhaust"]),
+    upgraded: face(0, [{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }, gainEnergy(1)], ["exhaust"]),
   },
   {
     id: cardId("bad_temper"), name: "Bad Temper", rarity: "rare", archetype: "bruiser", type: "habit", symbols: ["boot", "key"],

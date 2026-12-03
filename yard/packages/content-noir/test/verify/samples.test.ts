@@ -352,9 +352,9 @@ describe("section 6.3 relics", () => {
     expect([limit(3, []), limit(4, [])]).toEqual([1, 0]);
     expect([limit(3, ["iron_liver"]), limit(4, ["iron_liver"])]).toEqual([2, 1]);
   });
-  it("Gin Mill: 4 energy each turn, and Drunk 3 at the start of each encounter, 2 as turn 1 starts", () => {
+  it("Gin Mill: 4 energy each turn, and Drunk 4 at the start of each encounter, 3 as turn 1 starts (part 4 section 0)", () => {
     const s = at(["gin_mill"]);
-    expect([enc(s).player.energy, enc(s).player.drunk]).toEqual([4, 2]);
+    expect([enc(s).player.energy, enc(s).player.drunk]).toEqual([4, 3]);
   });
   it("Desk Sergeant's Ledger: spend limit 3, and 4 cards drawn each turn", () => {
     let s = at(["desk_sergeants_ledger"]);

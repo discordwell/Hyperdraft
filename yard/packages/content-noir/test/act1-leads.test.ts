@@ -11,18 +11,17 @@ import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
 import { SCHEMA, actionText, caseDef, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, seed, startEncounter, step, withVoice } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { WINE_CELLAR } from "../src/cases/wine-cellar.ts";
-import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/cases/act1.ts";
-import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/leads.ts";
+import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
+import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
+import { A1_1, A1_2, A1_6, A1_7, A1_9 } from "../src/act1/leads.ts";
+import { JOE_NAMED, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../src/flags.ts";
 import * as C from "../src/act1/cases.ts";
 import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
-import { act1Enemies } from "../src/act1/enemies.ts";
-import { act1Elites } from "../src/act1/elites.ts";
 import { attackCard, caseShape, enc, end, edit, play, skill, start, sym } from "./verify/helpers.ts";
 
 // ---------------------------------------------------------------------------
-// The game: noir plus this file's content and a few plain test cards.
+// The game: noir plus a few plain test cards.
 
 const SYMS: readonly Sym[] = ["boot", "lens", "lips", "key", "book"];
 const hit = (s: Sym) => `one_${s}_hit`;
@@ -35,25 +34,16 @@ const testCards: CardDef[] = SYMS.flatMap((s) => [
   sym(plain(s), s),
 ]);
 
-// The Act 1 enemies as their author tuned them (src/act1/enemies.ts and
-// elites.ts) stand in for the provisional ones of the same id.
-const act1Roster = [...act1Enemies, ...act1Elites];
-const enemies = [...Object.values(noir.content.enemies).filter((e) => !act1Roster.some((a) => a.id === e.id)), ...act1Roster];
-
 const content: Content = {
   ...noir.content,
-  enemies: indexById(enemies),
   cards: indexById([...Object.values(noir.content.cards), ...testCards]),
-  cases: indexById([...Object.values(noir.content.cases), ...C.act1VariantCases, ...S.streetCases]),
-  leads: indexById([...Object.values(noir.content.leads), ...L.act1Leads, ...S.streetLeads]),
-  flags: indexById([...Object.values(noir.content.flags), ...C.act1CaseFlags]),
 };
 const game: Game = { content, rules: noir.rules };
 
 const SAMPLE_CASES: readonly CaseId[] = [WINE_CELLAR, ANCHOR, ASHWORTH_STUDY, NINTH_STREET, TAR_STREET, BIG_SAL_OFFICE];
-const NEW_VARIANTS: readonly CaseId[] = C.act1VariantCases.map((c) => c.id);
 /** Story part 2 section 8's twelve Act 1 variant cases. */
-const VARIANTS: readonly CaseId[] = [...SAMPLE_CASES, ...NEW_VARIANTS];
+const VARIANTS: readonly CaseId[] = [WINE_CELLAR, ...C.act1VariantCases.map((c) => c.id)];
+const NEW_VARIANTS: readonly CaseId[] = VARIANTS.filter((c) => !SAMPLE_CASES.includes(c));
 const STREET: readonly CaseId[] = S.streetCases.map((c) => c.id);
 
 // ---------------------------------------------------------------------------
@@ -259,10 +249,10 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
   it("filling the optional step (book first) sets mark_copied at once; without it the flag stays unset", () => {
     const s0 = start(game, { case: C.WATER_TOWER, deck: deckOf(plain("book"), plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key")) });
     const withIt = end(game, s0, [1, 2], true);
-    expect(withIt.run.flags).toContain(C.MARK_COPIED);
+    expect(withIt.run.flags).toContain(MARK_COPIED);
     expect(caseShape(withIt)).toEqual(["1/2", "0/1", "0/3"]);
     const without = end(game, s0, [1, 2], false);
-    expect(without.run.flags).not.toContain(C.MARK_COPIED);
+    expect(without.run.flags).not.toContain(MARK_COPIED);
     expect(caseShape(without)).toEqual(["done", "0/1", "0/3"]);
   });
   it("closing it puts the chain's next link, The Gray Homburg, on the board", () => {
@@ -292,7 +282,7 @@ describe("A Clean Pair of Hands (story A1-5)", () => {
   it("closing it sets joe_named", () => {
     const s = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
     expect(won(s)).toBe(true);
-    expect(s.run.flags).toContain(C.JOE_NAMED);
+    expect(s.run.flags).toContain(JOE_NAMED);
   });
 });
 
@@ -304,12 +294,12 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     let s = begin(C.SORKIN, 1, STARTER);
     const meter: number[] = [];
     for (let t = 1; t <= 3; t++) {
-      expect(s.run.flags).not.toContain(C.RAGMAN_WARNED);
+      expect(s.run.flags).not.toContain(RAGMAN_WARNED);
       s = pass(s);
       meter.push(view(s).meter!.filled);
     }
     expect(meter).toEqual([1, 2, 3]);
-    expect(s.run.flags).toContain(C.RAGMAN_WARNED);
+    expect(s.run.flags).toContain(RAGMAN_WARNED);
     expect(view(s).meter?.result).toBe("Set *ragman_warned*");
   });
   it("a reader who closes it on turn 3 beats the runner: sorkin_tickets, and no ragman_warned", () => {
@@ -319,8 +309,8 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     expect(caseShape(s)).toEqual(["done", "done", "1/2"]);
     s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
     expect(won(s)).toBe(true);
-    expect(s.run.flags).toContain(C.SORKIN_TICKETS);
-    expect(s.run.flags).not.toContain(C.RAGMAN_WARNED);
+    expect(s.run.flags).toContain(SORKIN_TICKETS);
+    expect(s.run.flags).not.toContain(RAGMAN_WARNED);
   });
 });
 
@@ -473,7 +463,7 @@ describe("Act 1 leads", () => {
     const reach = (c: CaseId) => all.filter((l) => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case)).includes(c)).length;
     for (const c of VARIANTS) expect([1, 2], caseDef(content, c).name).toContain(reach(c));
     expect(reach(WINE_CELLAR)).toBe(2);
-    // A1-1, A1-2, A1-6, A1-7 and A1-9 are the samples in src/leads.ts.
+    // A1-1, A1-2, A1-6, A1-7 and A1-9 are part 1 section 6.5's samples.
     expect([A1_1, A1_2, A1_6, A1_7, A1_9].every((id) => content.leads[id] !== undefined)).toBe(true);
   });
 
@@ -495,7 +485,7 @@ describe("Act 1 leads", () => {
   });
 
   it("every flag this content writes has a meaning in the table", () => {
-    for (const f of [C.MARK_COPIED, C.JOE_NAMED, C.SORKIN_TICKETS, C.RAGMAN_WARNED]) expect(content.flags[f]).toBeDefined();
+    for (const f of [MARK_COPIED, JOE_NAMED, SORKIN_TICKETS, RAGMAN_WARNED]) expect(content.flags[f]).toBeDefined();
   });
 });
 

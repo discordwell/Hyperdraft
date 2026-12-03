@@ -99,13 +99,19 @@ export function caseOf(id: string, opts: {
   };
 }
 
+/** The table's items plus `extra`, skipping an extra item that is the very object the table already holds (a test may list real content). */
+function withExtra<K extends string, T extends { readonly id: K }>(table: Readonly<Record<K, T>>, extra: readonly T[]): Record<K, T> {
+  const all: T[] = Object.values(table);
+  return indexById([...all, ...extra.filter((x) => !all.includes(x))]);
+}
+
 export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards?: CardDef[]; relics?: RelicDef[] }): Game {
   const content: Content = {
     ...noir.content,
-    cards: indexById([...Object.values(noir.content.cards), ...(extra.cards ?? [])]),
-    relics: indexById([...Object.values(noir.content.relics), ...(extra.relics ?? [])]),
-    enemies: indexById([...Object.values(noir.content.enemies), ...testEnemies, ...(extra.enemies ?? [])]),
-    cases: indexById([...Object.values(noir.content.cases), ...(extra.cases ?? [])]),
+    cards: withExtra(noir.content.cards, extra.cards ?? []),
+    relics: withExtra(noir.content.relics, extra.relics ?? []),
+    enemies: withExtra(noir.content.enemies, [...testEnemies, ...(extra.enemies ?? [])]),
+    cases: withExtra(noir.content.cases, extra.cases ?? []),
   };
   return { content, rules: noir.rules };
 }
@@ -231,3 +237,14 @@ export function setHand(s: GameState, uids: number[], paired: number[] = []): Ga
     p.hand = uids.map((u) => ({ uid: cardUid(u), paired: paired.includes(u) }));
   });
 }
+
+/** Part 1 section 6.2's 25 sample reward cards and section 6.3's 10 sample relics, which now sit in part 4's files beside the rest. */
+export const SAMPLE_CARDS: ReadonlySet<string> = new Set([
+  "flurry", "haymaker", "knuckle_up", "dutch_courage", "canvass", "paper_trail", "bluff", "mark", "every_angle", "con_artist",
+  "pick_the_lock", "inside_man", "grease_palm", "ace_in_the_hole", "master_plan", "cross_reference", "deduce", "eureka",
+  "bar_brawl", "double_cross", "theory", "rumor_mill", "bourbon", "bathtub_gin", "smoking_gun",
+]);
+export const SAMPLE_RELICS: ReadonlySet<string> = new Set([
+  "brass_knuckles", "pocket_loupe", "rap_sheet", "matchbook", "little_black_book", "press_card", "hip_flask", "iron_liver", "gin_mill", "desk_sergeants_ledger",
+]);
+export const notSample = (x: { readonly id: string }): boolean => !SAMPLE_CARDS.has(x.id) && !SAMPLE_RELICS.has(x.id);

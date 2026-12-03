@@ -1,5 +1,5 @@
-// Bible part 4 section 2: the Legwork (lens) reward cards. Canvass and Paper
-// Trail are part 1's samples and live in rewards.ts.
+// Bible part 4 section 2: the 13 Legwork (lens) reward cards, in the section's
+// table order. Canvass and Paper Trail are part 1's samples.
 
 import type { CardDef, Condition, Count, Passives } from "@yard/core";
 import { cardId } from "@yard/core";
@@ -14,6 +14,11 @@ const caseBoard: Passives = { triggers: [], statics: [{ mod: "spendLimitAlways",
 
 export const legworkCards: readonly CardDef[] = [
   {
+    id: cardId("canvass"), name: "Canvass", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens", "lips"],
+    base: face(1, [scry(4)]),
+    upgraded: face(1, [scry(6)]),
+  },
+  {
     id: cardId("shoe_leather"), name: "Shoe Leather", rarity: "common", archetype: "legwork", type: "attack", symbols: ["lens"],
     base: face(1, [damage(5), scry(2)]),
     upgraded: face(1, [damage(7), scry(3)]),
@@ -27,6 +32,11 @@ export const legworkCards: readonly CardDef[] = [
     id: cardId("stakeout"), name: "Stakeout", rarity: "common", archetype: "legwork", type: "skill", symbols: ["lens"],
     base: face(1, [block({ base: 3, per: 1, of: window })]),
     upgraded: face(1, [block({ base: 4, per: 2, of: window })]),
+  },
+  {
+    id: cardId("paper_trail"), name: "Paper Trail", rarity: "uncommon", archetype: "legwork", type: "attack", symbols: ["lens", "book"],
+    base: face(2, [damage({ base: 0, per: 3, of: { count: "windowSize" } })]),
+    upgraded: face(2, [damage({ base: 0, per: 4, of: { count: "windowSize" } })]),
   },
   {
     id: cardId("follow_the_trail"), name: "Follow the Trail", rarity: "uncommon", archetype: "legwork", type: "skill", symbols: ["lens"],
