@@ -1,4 +1,4 @@
-// Starting a run (rules 98, 128, 130, 135, 150). Unit: run layer (U5).
+// Starting a run (rules 98, 128, 130, 135, 150, 161). Unit: run layer (U5).
 
 import type { CardId, CaseId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { CardDef, Difficulty } from "../content.ts";
@@ -6,16 +6,40 @@ import type { Game, Sim } from "../rules.ts";
 import type { CardLifetime, ForcedRoll, GameState, RunState } from "../state.ts";
 import { SCHEMA } from "../state.ts";
 import type { RngKey } from "../rng-keys.ts";
-import { contentHash } from "../rng.ts";
+import { rngKeys } from "../rng-keys.ts";
+import { contentHash, rollBelow } from "../rng.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
 import { createLog } from "../engine/log.ts";
 import { startDay } from "./days.ts";
 
+/**
+ * Rule 150: what the game keeps about a player between runs, as plain data
+ * the client stores and passes to newRun. It chooses Act 1's cold-open
+ * variant and never anything a seed deals.
+ */
+export type Profile = {
+  /** Runs finished, won or lost. */
+  readonly runsPlayed: number;
+  /** Act 1's cold-open variants this player has started. */
+  readonly coldOpensSeen: readonly CaseId[];
+};
+
+/** A player who has never played. */
+export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
+
+/** The profile once this run has ended (rule 150): one more run finished, and its cold open seen. */
+export function profileAfterRun(profile: Profile, state: GameState): Profile {
+  const seen = profile.coldOpensSeen.includes(state.run.coldOpen) ? profile.coldOpensSeen : [...profile.coldOpensSeen, state.run.coldOpen];
+  return { runsPlayed: profile.runsPlayed + 1, coldOpensSeen: seen };
+}
+
 export type RunSetup = {
   readonly seed: Seed;
   readonly difficulty: Difficulty;
-  /** Rule 150: Act 1's cold-open variant; default the first listed. */
+  /** Rule 150: a seeded replay names Act 1's cold-open variant, over any profile. */
   readonly coldOpen?: CaseId;
+  /** Rule 150: the player's profile chooses the variant; without one, as in a simulation, a roll on the seed does (rule 161). */
+  readonly profile?: Profile;
   readonly forced?: Partial<Record<RngKey, ForcedRoll>>;
   // Overrides for examples and tests. Defaults: the content's starter deck (plus Hangover on Hard), max HP, start gold, nothing else.
   readonly deck?: readonly { readonly card: CardId; readonly upgraded: boolean }[];
@@ -32,6 +56,26 @@ function lifetimeOf(def: CardDef): CardLifetime {
 }
 
 /**
+ * Act 1's cold-open variant (rules 150, 161): the one a seeded replay names;
+ * else, with a profile, the first listed that the player has not seen, and
+ * once all are seen, the next in turn by runs played; else a roll on the
+ * seed, which a forced `index` can state. A single variant needs no roll.
+ */
+export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "coldOpen" | "profile" | "forced">): CaseId {
+  const opens = game.content.acts[0].coldOpens;
+  if (setup.coldOpen !== undefined) return setup.coldOpen;
+  if (opens.length === 1) return opens[0];
+  const profile = setup.profile;
+  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? opens[profile.runsPlayed % opens.length]!;
+  const forced = setup.forced?.[rngKeys.coldOpen()];
+  if (forced !== undefined && forced.forced !== "index") throw new Error(`forced roll ${rngKeys.coldOpen()} is a ${forced.forced}, not an index`);
+  const at = forced?.forced === "index" ? forced.index : rollBelow(setup.seed, rngKeys.coldOpen(), 0, opens.length);
+  const open = opens[at];
+  if (open === undefined) throw new Error(`forced index ${at} for ${rngKeys.coldOpen()} is outside [0, ${opens.length})`);
+  return open;
+}
+
+/**
  * The run before day 1 starts: act 1, day 1, deck cards with uids 1..n in the
  * listed order. A `deck` override replaces the whole starting deck, Hangover
  * included.
@@ -40,7 +84,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   const content = game.content;
   const eco = content.economy;
   const act1 = content.acts[0];
-  const coldOpen = setup.coldOpen ?? act1.coldOpens[0];
+  const coldOpen = coldOpenFor(game, setup);
   if (!act1.coldOpens.includes(coldOpen)) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
   const deck = setup.deck ?? [
     ...content.starterDeck.map((card) => ({ card, upgraded: false })),

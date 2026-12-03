@@ -34,6 +34,8 @@ type EncounterTrack = {
   turns: number;
   zero: number;
   progressThisTurn: boolean;
+  /** Rule 51: enemy turns from the Heat turn on. */
+  heat: number;
   /** Card ids played in it, for `inLosses`. */
   readonly played: string[];
 };
@@ -50,7 +52,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   const startEncounter = (s: GameState) => {
     if (s.screen.screen !== "encounter") return;
     encounters++;
-    enc = { caseId: s.screen.enc.caseId, hpStart: s.run.hp, turns: 0, zero: 0, progressThisTurn: false, played: [] };
+    enc = { caseId: s.screen.enc.caseId, hpStart: s.run.hp, turns: 0, zero: 0, progressThisTurn: false, heat: 0, played: [] };
   };
   startEncounter(state);
   recordStart(stats.coverage, state);
@@ -166,6 +168,9 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
             cur.progressThisTurn = false;
           }
           break;
+        case "heat":
+          if (cur !== null) cur.heat++;
+          break;
         case "leadArrived":
           leadStat(stats, e.lead).offered++;
           break;
@@ -192,6 +197,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       if (!cur.progressThisTurn && ended?.result !== "victory") cur.zero++;
       es.turns += cur.turns;
       es.zeroProgressTurns += cur.zero;
+      es.heatTurnsAll.push(cur.heat);
       if (ended?.result === "loss") {
         es.deaths++;
         for (const id of cur.played) cardStat(stats, id).inLosses++;

@@ -7,8 +7,14 @@ export const economy: Economy = {
   startGold: 99,
   energy: 3,
   handCap: 10,
+  // 2026-12-03 maintainer's ruling on loops: "You can play at most 30 cards in one turn", shown on screen only from the 20th play.
+  playsPerTurn: { limit: 30, shownFrom: 20 },
   drunkCap: 4,
   heatGrit: 1,
+  // 2026-12-03 maintainer's ruling on fights that cannot end: Stalling every enemy turn from the 6th Heat turn,
+  // or, if more than 1 encounter in 200 reaches it under T2, the smallest Heat turn that stays under that.
+  // Measured (1,000 T2 dev runs, 10,898 encounters): 433 reach a 6th Heat turn, 75 an 11th, 50 a 12th (1 in 218).
+  stallingEveryTurnFrom: 12,
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
   restHeal: 3000,

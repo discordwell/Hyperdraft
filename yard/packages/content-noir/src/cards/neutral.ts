@@ -50,8 +50,10 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("black_coffee"), name: "Black Coffee", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"],
-    base: face(1, [{ op: "setDrunk", n: 0 }, draw(2)]),
-    upgraded: face(1, [{ op: "setDrunk", n: 0 }, draw(3)]),
+    // 2026-12-03 maintainer's ruling on loops: Exhaust, so Drunk is reset once a fight. Repeated, it let any
+    // energy drink pay for it and draw it back (Bourbon upgraded with Black Coffee: 1 energy and 2 cards a cycle).
+    base: face(1, [{ op: "setDrunk", n: 0 }, draw(2)], ["exhaust"]),
+    upgraded: face(1, [{ op: "setDrunk", n: 0 }, draw(3)], ["exhaust"]),
   },
   {
     id: cardId("walk_it_off"), name: "Walk It Off", rarity: "common", archetype: "neutral", type: "skill", symbols: ["book"],

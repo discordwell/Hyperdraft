@@ -51,8 +51,10 @@ export const fixerCards: readonly CardDef[] = [
   },
   {
     id: cardId("under_the_table"), name: "Under the Table", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips"],
-    base: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(2)]),
-    upgraded: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(3)]),
+    // 2026-12-03 maintainer's ruling on loops: Exhaust, so it declares one fight turn. Repeated, two copies gave
+    // 1 energy and 1 card a play and drew each other back for ever.
+    base: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(2)], ["exhaust"]),
+    upgraded: face(1, [{ op: "spendLimit", delta: -1, lasts: "turn" }, gainEnergy(2), draw(3)], ["exhaust"]),
   },
   {
     id: cardId("rainy_day_fund"), name: "Rainy Day Fund", rarity: "uncommon", archetype: "fixer", type: "habit", symbols: ["key"],

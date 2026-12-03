@@ -11,6 +11,7 @@ export * from "./math.ts";
 export * from "./ops.ts";
 export * from "./content.ts";
 export * from "./query.ts";
+export * from "./loops.ts";
 export * from "./state.ts";
 export * from "./actions.ts";
 export * from "./events.ts";

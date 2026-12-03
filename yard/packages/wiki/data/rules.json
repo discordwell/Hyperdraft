@@ -33,7 +33,10 @@
         19,
         20,
         21,
-        152
+        152,
+        160,
+        162,
+        164
       ]
     },
     {
@@ -96,7 +99,8 @@
         63,
         153,
         154,
-        155
+        155,
+        159
       ]
     },
     {
@@ -153,7 +157,8 @@
         92,
         93,
         94,
-        157
+        157,
+        163
       ]
     },
     {
@@ -246,7 +251,8 @@
         147,
         148,
         149,
-        150
+        150,
+        161
       ]
     }
   ],
@@ -294,7 +300,7 @@
     {
       "n": 6,
       "section": "2.1",
-      "text": "**Exhaust:** after you play this card, it leaves your deck until the encounter ends.",
+      "text": "**Exhaust:** after you play this card, or after it is Exhausted from your hand by an effect, it leaves your deck until the encounter ends.",
       "order": false,
       "terms": [
         "Exhaust"
@@ -334,7 +340,7 @@
     {
       "n": 10,
       "section": "2.1",
-      "text": "Spending a card never does what its text says, so a spent Drink adds no Drunk and gives no energy.",
+      "text": "Spending a card never does what its text says, except its Spent: text, so a spent Drink adds no Drunk and gives no energy.",
       "order": false,
       "terms": [],
       "cites": []
@@ -358,7 +364,7 @@
     {
       "n": 13,
       "section": "2.2",
-      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, and then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them.",
+      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
       "order": true,
       "terms": [],
       "cites": []
@@ -422,7 +428,7 @@
     {
       "n": 21,
       "section": "2.2",
-      "text": "Your turn ends in this order: you choose the cards to spend and, if an optional step is open, whether it goes first; Hunch is checked; your symbols are placed; the Floor is checked; the rest of your hand is discarded except Pocket cards; and your Exposed and Shaken each drop by 1.",
+      "text": "Your turn ends in this order: you choose the cards to spend and, if an optional step is open, whether it goes first; end-of-turn effects happen; Hunch is checked, and then effects that watch for a Hunch happen; your symbols are placed, with any wilds those two steps gave; the Floor is checked, and then effects that watch for the Floor happen; each spent card's Spent: text happens, each followed by the effects that watch for that card being spent; the rest of your hand is discarded except Pocket cards and cards an effect keeps; and your Exposed and Shaken each drop by 1.",
       "order": true,
       "terms": [],
       "cites": []
@@ -564,12 +570,14 @@
     {
       "n": 38,
       "section": "2.4",
-      "text": "**Fill N** puts N wilds on the case at once, placed like spent symbols.",
+      "text": "**Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.",
       "order": false,
       "terms": [
         "Fill N"
       ],
-      "cites": []
+      "cites": [
+        21
+      ]
     },
     {
       "n": 39,
@@ -1494,7 +1502,7 @@
     {
       "n": 146,
       "section": "2.15",
-      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, and the name never changes what the enemy does.",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1586,7 +1594,7 @@
     {
       "n": 156,
       "section": "2.6",
-      "text": "A status \"you apply\" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone.",
+      "text": "A status \"you apply\" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone, unless it names an enemy.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1603,6 +1611,56 @@
       "n": 158,
       "section": "2.11",
       "text": "Leads still open when the act ends go cold, and one that would sour vanishes instead.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 159,
+      "section": "2.5",
+      "text": "From the 12th Heat turn on, Stalling (rule 153) is paid at the end of every enemy turn, whether or not an enemy is on the board.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        153
+      ]
+    },
+    {
+      "n": 160,
+      "section": "2.2",
+      "text": "You can play at most 30 cards in one turn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 161,
+      "section": "2.15",
+      "text": "Without a profile, as in a simulation, Act 1's cold-open variant is chosen by a roll on the run's seed.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 162,
+      "section": "2.2",
+      "text": "Effects that happen next turn are shown until they happen.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 163,
+      "section": "2.9",
+      "text": "A spent card counts as Paired if it was Paired when it left your hand.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 164,
+      "section": "2.2",
+      "text": "\"Cards you played this turn\" never counts the card that reads it.",
       "order": false,
       "terms": [],
       "cites": []

@@ -37,6 +37,8 @@ export type EncounterStat = {
   closedOther: number;
   /** Player turns in which the case took nothing (no symbol placed, no step filled, no enemy defeated, no turn survived). */
   zeroProgressTurns: number;
+  /** Heat turns (rule 51) each encounter played reached: enemy turns from its Heat turn on. */
+  heatTurnsAll: number[];
 };
 
 export type CardStat = {
@@ -132,7 +134,7 @@ export function newStats(): Stats {
 export function encounterStat(s: Stats, id: string): EncounterStat {
   return (s.encounters[id] ??= {
     played: 0, deaths: 0, hpLost: 0, hpLostAll: [], noDamage: 0, turns: 0,
-    closedBySymbols: 0, closedByKills: 0, closedBySurvive: 0, closedOther: 0, zeroProgressTurns: 0,
+    closedBySymbols: 0, closedByKills: 0, closedBySurvive: 0, closedOther: 0, zeroProgressTurns: 0, heatTurnsAll: [],
   });
 }
 export function cardStat(s: Stats, id: string): CardStat {
@@ -258,6 +260,11 @@ export function formatStats(s: Stats, label: string): string {
         `${String(e.closedBySymbols).padStart(5)}/${e.closedByKills}/${e.closedBySurvive}${e.closedOther > 0 ? `/${e.closedOther}?` : ""}`.padEnd(26) +
         `  ${pct(e.zeroProgressTurns, e.turns)}`,
     );
+  }
+  const heat = Object.values(s.encounters).flatMap((e) => e.heatTurnsAll);
+  if (heat.length > 0) {
+    const reaching = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `${k}: ${heat.filter((h) => h >= k).length}`);
+    line(`   encounters reaching each Heat turn (of ${heat.length}): ${reaching.join(", ")}; most ${Math.max(...heat)}`);
   }
   line();
   line("   card                        offered picked  bought  drawn  played/drawn  spent/held  played:spent");

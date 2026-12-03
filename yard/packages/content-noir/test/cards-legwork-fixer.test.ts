@@ -80,8 +80,8 @@ const designed: Record<string, readonly [string, string]> = {
   jimmy: ["Gain 4 Block, plus 2 for each Paired card in your hand.", "Gain 5 Block, plus 3 for each Paired card in your hand."],
   inside_job: ["The next card you play this turn has Both. Draw 1 card.", "The next card you play this turn has Both. Draw 2 cards."],
   under_the_table: [
-    "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards.",
-    "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards.",
+    "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. Exhaust.",
+    "Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. Exhaust.",
   ],
   rainy_day_fund: ["At the end of your turn, gain 3 Block for each energy you have.", "Costs 0. At the end of your turn, gain 3 Block for each energy you have."],
   marked_bill: [

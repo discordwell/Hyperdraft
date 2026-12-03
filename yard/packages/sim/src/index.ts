@@ -21,3 +21,4 @@ export * from "./task.ts";
 export * from "./pool.ts";
 export * from "./ab.ts";
 export * from "./cli.ts";
+export * from "./loops.ts";

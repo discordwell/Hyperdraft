@@ -122,7 +122,7 @@ describe("rule 153: Stalling", () => {
     let r = endTurn(s);
     expect(r.stalling).toBe(0);
     s = r.state;
-    expect(screen(s).stalling).toEqual({ loss: 1, text: "Stalling: you lose 1 HP" });
+    expect(screen(s).stalling).toEqual({ loss: 1, text: "Stalling: you lose 1 HP", why: "noEnemy" });
     expect(screen(s).incoming).toEqual({ total: 1, afterBlock: 1 });
     r = endTurn(s);
     expect(r.stalling).toBe(1);
@@ -157,5 +157,51 @@ describe("rule 153: Stalling", () => {
     expect(screen(s).stalling).toBeNull();
     const r = endTurn(s);
     expect(r.stalling).toBe(0);
+  });
+});
+
+describe("rule 159: from the 12th Heat turn on, Stalling is paid every enemy turn", () => {
+  const FROM = g.content.economy.stallingEveryTurnFrom;
+  /** Ends turns with a Dummy on the board (it does nothing) until the coming enemy turn is the nth Heat turn. */
+  function toHeatTurn(n: number): GameState {
+    let s = start(g, { case: "f_dummy", deck: DUCKS });
+    for (let t = 1; t < n; t++) s = endTurn(s).state;
+    return s;
+  }
+
+  it("is the 12th Heat turn in the noir game", () => {
+    expect(FROM).toBe(12);
+  });
+
+  it("costs nothing with an enemy on the board before that Heat turn", () => {
+    let s = start(g, { case: "f_dummy", deck: DUCKS });
+    for (let t = 1; t < FROM; t++) {
+      expect(screen(s).stalling).toBeNull();
+      const r = endTurn(s);
+      expect(r.stalling).toBe(0);
+      s = r.state;
+    }
+    expect(s.run.hp).toBe(70);
+  });
+
+  it("from it on, costs the Heat turns so far with an enemy on the board, past Block, and the screen shows it", () => {
+    let s = toHeatTurn(FROM);
+    expect(enc(s).enemies).toHaveLength(1);
+    s = edit(s, (x) => { enc(x).player.block = 30; });
+    expect(screen(s).stalling).toEqual({ loss: FROM, text: `Stalling: you lose ${FROM} HP`, why: "longFight" });
+    expect(screen(s).incoming).toEqual({ total: FROM, afterBlock: FROM });
+    let r = endTurn(s);
+    expect(r.stalling).toBe(FROM);
+    expect(r.state.run.hp).toBe(70 - FROM);
+    expect(screen(r.state).stalling?.loss).toBe(FROM + 1);
+    r = endTurn(r.state);
+    expect(r.stalling).toBe(FROM + 1);
+  });
+
+  it("is paid even when the Scene brings an enemy in", () => {
+    let s = start(g, { case: "f_arrivals", deck: DUCKS });
+    for (let t = 1; t < FROM; t++) s = endTurn(s).state;
+    expect(screen(s).stalling?.loss).toBe(FROM);
+    expect(endTurn(s).stalling).toBe(FROM);
   });
 });

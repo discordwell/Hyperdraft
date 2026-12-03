@@ -10,7 +10,7 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **The choice.** A card is played for its effect or spent for its symbols, never both, except a few premium cards marked Both. With 5 cards, 3 energy and 2 spends, a hand is usually used up exactly, so most turns ask which two cards the case needs more than the fight does.
 
-**The encounter.** Every encounter has a case: a row of steps filled left to right. A step asks for symbols ("2 of key"), a kill ("Defeat Big Sal") or survival ("Survive 2 enemy turns"). The encounter ends the moment the last step fills, and at no other time; a fight is a case whose step is "Defeat all enemies". The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten. From the Heat turn on, enemies grow stronger every turn, and with no enemy on the board you lose HP every enemy turn instead, so stalling never pays. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
+**The encounter.** Every encounter has a case: a row of steps filled left to right. A step asks for symbols ("2 of key"), a kill ("Defeat Big Sal") or survival ("Survive 2 enemy turns"). The encounter ends the moment the last step fills, and at no other time; a fight is a case whose step is "Defeat all enemies". The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten. From the Heat turn on, enemies grow stronger every turn, and with no enemy on the board you lose HP every enemy turn instead, so stalling never pays; a fight that runs to its 12th Heat turn costs HP every enemy turn, enemies or not, so every fight ends. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
 
 **Drink.** Drinks are the energy cards. Drunk up to 2 is free, and each point above 2 removes one spend, so a drink is free in a "Defeat all enemies" case and expensive with three symbol steps left.
 
@@ -29,18 +29,18 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 3. Every card shows 0 to 3 symbols, and most show 1 or 2.
 4. Every card is an Attack, a Skill, a Habit or Junk.
 5. A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.
-6. **Exhaust:** after you play this card, it leaves your deck until the encounter ends.
+6. **Exhaust:** after you play this card, or after it is Exhausted from your hand by an effect, it leaves your deck until the encounter ends.
 7. **Both:** when you play this card, its symbols are also spent at the end of the turn, and it does not count toward your spend limit.
 8. **Pocket:** if this card is still in your hand at the end of your turn and you did not spend it, it stays in your hand, ahead of the cards you draw next, and stays Paired if it was.
 9. **Junk** cards cannot be played or spent, show no symbols, and each one says when it leaves your deck.
-10. Spending a card never does what its text says, so a spent Drink adds no Drunk and gives no energy.
+10. Spending a card never does what its text says, except its Spent: text, so a spent Drink adds no Drunk and gives no energy.
 11. Every card has one upgraded version, printed in full, and a card can be upgraded once.
 151. A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.
 
 ### 2.2 The turn
 
 12. Turn 1 is your first turn in an encounter, and each turn number covers your turn and the enemy turn after it.
-13. **(order)** Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, and then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them.
+13. **(order)** Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.
 14. Your hand is a row, and each card you draw goes to its right end.
 15. You may play cards in any order while you have the energy to pay for them, and you end your turn when you choose.
 16. A card you play leaves your hand at once and reaches your discard pile only after its text has finished.
@@ -48,8 +48,11 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 18. Your hand holds at most 10 cards, and a card you would draw into a full hand stays on top of your draw pile and ends that draw.
 19. When you need to draw, your hand is not full and your draw pile is empty, your discard pile is shuffled to form a new draw pile.
 20. If your draw pile and your discard pile are both empty, the rest of that draw is lost.
-21. **(order)** Your turn ends in this order: you choose the cards to spend and, if an optional step is open, whether it goes first; Hunch is checked; your symbols are placed; the Floor is checked; the rest of your hand is discarded except Pocket cards; and your Exposed and Shaken each drop by 1.
+21. **(order)** Your turn ends in this order: you choose the cards to spend and, if an optional step is open, whether it goes first; end-of-turn effects happen; Hunch is checked, and then effects that watch for a Hunch happen; your symbols are placed, with any wilds those two steps gave; the Floor is checked, and then effects that watch for the Floor happen; each spent card's Spent: text happens, each followed by the effects that watch for that card being spent; the rest of your hand is discarded except Pocket cards and cards an effect keeps; and your Exposed and Shaken each drop by 1.
 152. When you draw several cards, the effects of each drawn card, such as Master Plan's and Matchbook's, finish before the next card is drawn.
+160. You can play at most 30 cards in one turn.
+162. Effects that happen next turn are shown until they happen.
+164. "Cards you played this turn" never counts the card that reads it.
 
 ### 2.3 Spending
 
@@ -72,7 +75,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 35. A Defeat step fills whenever it is current and no enemy it names is on the board: no enemy at all for "all enemies", no enemy of that type for a type's name, and not the one enemy shown under a character's name for that name.
 36. A "Survive N enemy turns" step gains 1 at the end of each enemy turn during which it is the current step.
 37. A step with two ways, such as "Defeat all enemies, or 5 of boot or lips", fills when either way is complete.
-38. **Fill N** puts N wilds on the case at once, placed like spent symbols.
+38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated.
 41. An **optional step** sits beside the case, never has to be filled, and disappears when the encounter ends.
@@ -104,6 +107,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 153. **Stalling:** from the Heat turn on, at the end of an enemy turn in which no enemy was ever on the board, you lose HP equal to the number of Heat turns so far (1 on the Heat turn, 2 on the turn after, and so on), Block does not stop it, and the screen shows it beside the intents whenever it will happen.
 154. **Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, plus Stalling, given in all and after your current Block absorbs what it can of the hits.
 155. An intent shows its action's name and what it does, such as "Bite 2" or "Call the Boys: 1 Goon arrives", except that a Scene's arrival shows only what arrives ("1 Sewer Rat arrives"), and an action that does nothing shows no intent unless it is Hesitate.
+159. From the 12th Heat turn on, Stalling (rule 153) is paid at the end of every enemy turn, whether or not an enemy is on the board.
 
 ### 2.6 Damage and statuses
 
@@ -123,7 +127,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 77. **Bleeding** makes its owner lose HP equal to its stacks when the owner's turn starts (for an enemy, when it acts), then loses 1 stack, and Block does not stop it.
 78. The statuses are Grit, Exposed, Shaken and Bleeding (Block and Drunk are not statuses), and statuses of the same name add their stacks together.
 79. Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds, such as Heat's Grit, triggers nothing.
-156. A status "you apply" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone.
+156. A status "you apply" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone, unless it names an enemy.
 
 ### 2.7 Drink
 
@@ -149,6 +153,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 93. A card stays Paired until it leaves your hand, and playing or spending its neighbour does not change that.
 94. "Paired:" text on a card applies only while that card is Paired.
 157. A card that "becomes Paired" as you draw it is the drawn card only, not the card to its left that it pairs with, so Matchbook gives Block once per draw.
+163. A spent card counts as Paired if it was Paired when it left your hand.
 
 ### 2.10 Encounters and the run
 
@@ -221,11 +226,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 143. Some enemy intents add Drunk to you, never taking it above 4.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
 145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.
-146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, and the name never changes what the enemy does.
+146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does.
 147. A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.
 148. The harder version of a soured lead is its case with the Heat turn 1 earlier and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.
 149. Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left.
 150. Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene and Act 1's cold-open variant (an unseen one first), and a seeded replay names that variant, so the profile never changes what a seed deals.
+161. Without a profile, as in a simulation, Act 1's cold-open variant is chosen by a roll on the run's seed.
 
 ## 3. The numbers
 
@@ -365,6 +371,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 9. Pocket appears on at most 4 cards.
 10. Every wiki rule has an executable example, and the build runs them all.
 11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
+12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
 
 ## 6. Content samples
 
@@ -404,7 +411,7 @@ Symbols: boot 3, lens 3, lips 2, key 3, book 1. Starters pay 5 to 6 per energy *
 | 13 | Every Angle | Uncommon, Grifter | Attack, 1 | Deal 4 damage, plus 4 for each different status on the target. | [lens, lips] | Deal 5 damage, plus 5 for each different status on the target. |
 | 14 | Pick the Lock | Common, Fixer | Skill, 0 | Draw 1 card. Paired: draw 2 cards instead. | [key] | Draw 2 cards. Paired: draw 3 cards instead. |
 | 15 | Inside Man | Common, Fixer | Skill, 1 | Gain 6 Block. Paired: gain 1 energy. | [lens, key] | Gain 9 Block. Paired: gain 1 energy. |
-| 16 | Grease Palm | Uncommon, Fixer | Skill, 1 | Your spend limit is 1 higher this turn. Draw 1 card. | [lips, key] | Costs 0. Your spend limit is 1 higher this turn. Draw 1 card. |
+| 16 | Grease Palm | Uncommon, Fixer | Skill, 1 | Your spend limit is 1 higher this turn. Draw 1 card. | [lips, key] | Your spend limit is 1 higher this turn. Draw 2 cards. |
 | 17 | Double Cross | Uncommon, bridge | Attack, 1 | Deal 7 damage. Paired: deal 7 damage again. | [boot, key] | Deal 9 damage. Paired: deal 9 damage again. |
 | 18 | Ace in the Hole | Uncommon, Fixer | Skill, 0 | Pocket. Paired: draw 2 cards. | [lips, key] | Pocket. Paired: draw 3 cards. |
 | 19 | Master Plan | Rare, Fixer | Habit, 2 | Each card you draw is Paired. | [key, key] | Costs 1. Each card you draw is Paired. |
@@ -429,10 +436,10 @@ Strong effects carry 1 symbol and weak utility 2 or 3 **[R: dual-use rec 4]**, s
 | Press Card | Uncommon | At the start of each encounter, Fill 1. | Any |
 | Hip Flask | Common | The first Drink card you play in each encounter adds no Drunk. | Drinking |
 | Iron Liver | Uncommon | Drunk lowers your spend limit by your Drunk minus 3, not minus 2. | Drinking |
-| Gin Mill | Boss | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 3. | Drinking, fighters |
+| Gin Mill | Boss | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4. | Drinking, fighters |
 | Desk Sergeant's Ledger | Boss | Your spend limit is 1 higher. Draw 1 fewer card each turn. | Case crackers |
 
-Gin Mill's 3 drops to 2 as turn 1 starts (rule 13). Little Black Book's wilds never count as a different symbol (rule 2), so its finder stops chasing Hunch and goes all-in on book.
+Gin Mill's 4 drops to 3 as turn 1 starts (rule 13), so turn 1 starts at Drunk 3, one spend short. Little Black Book's wilds never count as a different symbol (rule 2), so its finder stops chasing Hunch and goes all-in on book.
 
 ### 6.4 Seven enemies
 
@@ -460,7 +467,7 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3, it costs 6 HP before Block.
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Hint lips. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: Big Sal, Goon (70 HP, 84 with a called Goon). Scene: does nothing. Heat turn 7. Incoming over turns 1 to 3: 13, 5, 10.
+- Enemies: Big Sal, Goon (70 HP, 84 once the second Goon is in). Scene: on enemy turn 1 a second Goon comes in from the door, and after that nothing. Heat turn 7. Incoming over turns 1 to 3, as the screen shows it: 13, 10, 10 when the Goons punch, and from 5 to 14 as they grab (on average 11.5, 9.8, 10.8 over 400 seeds); Call the Boys brings a Goon only after one has fallen.
 - Case: (1) *Past the door*: 3 of lips or key. (2) *Defeat Big Sal*. (3) *The ledger*: 3 of lens or book.
 - Symbols are useless while Sal lives once the door is open (rule 31), so the middle turns are pure fighting.
 
@@ -631,6 +638,14 @@ Building the core found places where these rules were silent, wrong or at odds w
 - **Ruled by the maintainer, engine changed:** rule 47, a shown intent is the hit as it will land (your Exposed and Shaken after they drop, Heat, and earlier intents in the same enemy turn); new rule 153, **Stalling**, so stalling pays nothing even with no enemy left (placed by rules 51 and 53, shown in §1 and on Smoke Over Tar Street), and rule 154, **Incoming**; rule 116, at most 4 leads that are not follow-ups, and a lead pushed out vanishes; rules 13 and 72, Block from before turn 1 lasts through it; §6.4's Goon now states what its pattern does (even odds, never two grabs, so 2 punches in 3), within 5 points over 400 seeds, as every stated odds must be.
 - **The engine's readings, written down:** rules 2, 8, 19, 25, 35, 39, 42, 54, 67, 68, 79, 81, 84, 90, 100, 102, 113, 117, 118, 121, 124, 126, 127, 129, 132, 136, 139, 141, 142, 144, 146, 148; new rules 151 (wilds everywhere), 152 (draws one at a time), 155 (intent text), 156 ("you apply"), 157 (Matchbook), 158 (leads at the end of an act); lint 11 (only cards scry); §8 lists the `cardDrawn` hook.
 - **Printing:** §6 and §7 list symbols in rule 1's order, and §7.2's two discard piles are the ones the rules produce (spent cards go in hand order, rule 25).
+
+### 11.6 The maintainer's rulings of 2026-12-03
+
+Four holes the part 4 integration left (`yard/notes/integrate-4a.notes.md`), each built in the engine and recorded in `yard/notes/balance-rulings.notes.md`.
+- **Fights that cannot end.** A random deck could neither close its case nor lose (two Night Shifts against swarm arrivals; no Attack against a Defeat step). The ruling was Stalling every enemy turn from the 6th Heat turn, unless more than 1 encounter in 200 reaches it under the turn-search bot. Over 1,000 dev runs, 433 of 10,898 encounters reached a 6th Heat turn (Big Sal's office alone 339 of 1,000), and 50 reached a 12th (1 in 218), so new rule 159 starts at the 12th.
+- **Loops.** New rule 160 caps a turn at 30 plays, and the screen shows the count from the 20th. New lint 12 counts what each play gives back. The loop finder (`pnpm sim:loops`) found that two loops paid for themselves, Under the Table on its own and Black Coffee with any drink that gives energy, so both cards now Exhaust (part 4 §0). The free draw cards that only break even still loop, up to rule 160.
+- **The cold open.** The profile is data the client passes to a new run (rule 150), and new rule 161 rolls the variant on the seed when there is none, as in a simulation.
+- **Part 4's debts.** Rules 6, 10, 13, 21, 38, 146 and 156 take part 4's wording, and its three new rules are 162 to 164. §6.2's Grease Palm and §6.3's Gin Mill take part 4's numbers, and §6.5's Big Sal takes the door Goon and the Incoming the engine shows.
 
 ## 12. Referee
 

@@ -371,7 +371,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 41-43 | `mechanics/case/place.ts`, `steps.ts` fillStep |
 | 44-45, 142 | `mechanics/case/progress.ts` rewriteStep; `case/ops/rewriteStep.ts` |
 | 46-48, 53, 56-57, 155 | `engine/intents.ts`; `ops/changeIntent.ts`; `text/render.ts` (155) |
-| 47, 153, 154 | `engine/forecast.ts` forecast, stallingAhead; `engine/enemy-turn.ts` (153); `observe.ts` |
+| 47, 153, 154, 159 | `engine/forecast.ts` forecast, stallingAhead; `engine/enemy-turn.ts` (153, 159, with `economy.stallingEveryTurnFrom`); `observe.ts` |
 | 49-52, 54-55 | `engine/enemy-turn.ts`; `engine/encounter.ts` addEnemy; `ops/summon.ts` |
 | 58-59 | `engine/encounter.ts` defeatEnemy; `ops/flee.ts` |
 | 60-62 | `mechanics/case/rival.ts`; `case/ops/advance.ts` |
@@ -391,14 +391,19 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 112-122, 147, 149 | `run/leads.ts` |
 | 123-125 | `run/rewards.ts` rollCardOffer |
 | 126-127 | `run/fence.ts` |
-| 128, 135, 150 | `run/new-run.ts` |
+| 128, 135, 150, 161 | `run/new-run.ts` (Profile, coldOpenFor, profileAfterRun; `rngKeys.coldOpen`) |
 | 129 | `rng.ts`, `rng-keys.ts` |
 | 130-134, 136-137, 148 | `run/difficulty.ts`; `run/days.ts` (132) |
 | 138, 140 | `mechanics/case/steps.ts` fillStep |
 | 139 | `engine/intents.ts` effectiveAction, refreshSwappedIntents; `ops/swapAction.ts` |
 | 141 | `mechanics/case/progress.ts` initCase |
 | 144 | `ops/addCard.ts`; `engine/zones.ts` toHandOrDiscard |
-| 146 | `engine/encounter.ts` startEncounter (rngKeys.cast) |
+| 146 | `engine/encounter.ts` startEncounter (rngKeys.cast), arrivals (rngKeys.arrivalCast) |
+| 160 | `engine/encounter.ts` canPlayCard (`economy.playsPerTurn`); `observe.ts` playsView |
+| 162 | `observe.ts` nextTurn (V11) |
+| 163 | `mechanics/case/spend.ts` (V19's Paired as the card left the hand) |
+| 164 | `engine/interpreter.ts` evalCount `playedThisTurn` (V2) |
+| Lint 12 | `core/src/loops.ts` loopsIn, loopOf; `content-noir/test/lints.test.ts`; the loop finder `sim/src/loops.ts`, `sim/bin/loops.ts` |
 | Section 8 | `core/src/ops.ts`; one module per operation in `core/src/ops/`, `mechanics/src/case/ops/`, `mechanics/src/drink/ops/` |
 | Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `turn.ts` spendSets (V34a), `statuses.ts` (V34b), `drink/drunk.ts` (V34c, V34d), `turn.ts` (V34e), `observe.ts` (V34f); tuning: `content.ts` Tuning, read in `turn.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
 
@@ -620,13 +625,48 @@ Tier 0 check).
   (enemy turn 3), and a second Goon comes into Big Sal's office on enemy turn 1.
 - **Chains.** Part 1's "at most 2 chain starters" counts the cases that start a
   chain, since a pool case may have two lead texts.
-- **Open for the owner.** No rule ends a fight that a deck can neither close nor
+- **Open for the owner** (ruled on 2026-12-03, section 5.4). No rule ended a fight that a deck can neither close nor
   lose: two Night Shifts make the spend limit 0 in a symbol-only case, or a deck
   with no damage meets a Defeat step behind stacking Block (Talk Him Down's
   Shaken, Iron Jaw's Grit). Heat adds 1 Grit a turn, which linear Block matches,
   and swarm arrivals start at 0. Free draw cards in a thin deck (Pick the Lock,
   Night Owl, a Paired Inside Man) can also loop without end, which with
   Combination is unbounded damage.
+
+### 5.4 Readings taken for the maintainer's rulings (2026-12-03)
+
+- **Rule 159, Stalling past Heat.** The ruling named the 6th Heat turn unless
+  more than 1 encounter in 200 reaches it under T2. The sim counts Heat turns
+  per encounter (`EncounterStat.heatTurnsAll`, a line in `pnpm sim:runs`).
+  Over 1,000 T2 dev runs, 433 of 10,898 encounters reached a 6th Heat turn and
+  50 a 12th (1 in 218, the 11th is 1 in 145), so `economy.stallingEveryTurnFrom`
+  is 12. Big Sal's office is most of it: 34% of its T2 fights reach a 6th Heat
+  turn. The observation's `stalling.why` tells rule 153's empty board
+  (`noEnemy`) from rule 159 (`longFight`). The 12 sits near the line, so a
+  content change that lengthens fights should measure it again.
+- **Lint 12 and loops.** "Nets energy and cards at once" is read as one cycle
+  giving back more energy and more cards than it uses. A play's yield is read
+  at its best (every `if` on its better branch, every count at its bound) with
+  the per-play hooks of the passives in the set, so the lint can over-report
+  (Peephole with Long Way Round cannot really loop: a scry's draw never
+  reshuffles), never under-report; the loop finder plays the real engine with
+  rule 160 lifted and confirms. Loops that only break even (Pick the Lock,
+  Night Owl, Ace in the Hole, Lateral Thinking, Tip-Off, the upgraded Loose
+  Thread and Case File) are left to rule 160.
+- **Rule 160.** `turnState.played` counts plays whose text has finished, so the
+  31st play is refused before it starts. The observation's `plays` is null
+  before `economy.playsPerTurn.shownFrom` (20) plays.
+- **Rules 150 and 161, the profile.** `Profile` is `{ runsPlayed,
+  coldOpensSeen }`, the two facts the cold-open choice reads; Room 9 adds what
+  it needs when it is built. A replay's named variant wins, then the profile's
+  first unseen variant in listed order, and once all are seen the variant at
+  `runsPlayed` mod 3. With no profile, `rngKeys.coldOpen` rolls it, and a
+  forced `index` can state it. `profileAfterRun` is the client's update after a
+  run ends. The sim passes no profile, so its runs now open on all three.
+- **Hidden-intent samples.** `publicSample` already rolls a hidden intent again
+  from the pick before it (`PatternCursor.prevPick`), so "never twice in a row"
+  holds in samples; `sim/test/hidden.test.ts` checks a Goon never shows a
+  second grab in any sample, and fails with the pick forgotten.
 
 ## 6. Units
 

@@ -71,7 +71,7 @@ export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
   readonly difficulty: Difficulty;
-  /** Rule 150: Act 1's cold-open variant, chosen outside the seed. */
+  /** Rules 150, 161: Act 1's cold-open variant, chosen by the profile, or without one by a roll on the seed. */
   readonly coldOpen: CaseId;
   act: ActNo;
   /** 1 to 12 (rule 106). */

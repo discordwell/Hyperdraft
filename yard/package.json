@@ -16,6 +16,7 @@
     "sim:runs": "node packages/sim/bin/sim-runs.ts",
     "sim:ab": "node packages/sim/bin/sim-ab.ts",
     "sim:coverage": "node packages/sim/bin/coverage.ts",
+    "sim:loops": "node packages/sim/bin/loops.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
     "play:session": "node packages/players/bin/session.ts",

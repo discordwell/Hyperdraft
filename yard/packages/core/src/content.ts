@@ -294,8 +294,12 @@ export type Economy = {
   readonly startGold: number; // 99 (rule 128)
   readonly energy: number; // 3 (rule 13)
   readonly handCap: number; // 10 (rule 18)
+  /** Rule 160: cards you can play in one turn, and the play from which the screen shows the count. */
+  readonly playsPerTurn: { readonly limit: number; readonly shownFrom: number }; // 30, 20
   readonly drunkCap: number; // 4 (rule 81)
   readonly heatGrit: number; // 1 (rule 51)
+  /** Rule 159: from this Heat turn on (counted as rule 153 counts them), Stalling is paid every enemy turn, enemies on the board or not. */
+  readonly stallingEveryTurnFrom: number; // 12
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)

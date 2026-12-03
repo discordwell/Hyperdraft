@@ -96,7 +96,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Coffee Royale", "Gain 1 energy. Scry 3. Drink.", "Gain 1 energy. Scry 5. Drink."],
     ["Applejack", "Gain 1 energy. Gain 4 Block. Drink.", "Gain 1 energy. Gain 7 Block. Drink."],
     ["Rotgut", "Gain 1 energy, plus 1 for each Drunk you have. Drink 2.", "Gain 2 energy, plus 1 for each Drunk you have. Drink 2."],
-    ["Black Coffee", "Your Drunk becomes 0. Draw 2 cards.", "Your Drunk becomes 0. Draw 3 cards."],
+    ["Black Coffee", "Your Drunk becomes 0. Draw 2 cards. Exhaust.", "Your Drunk becomes 0. Draw 3 cards. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 2 on the optional step. Exhaust."],

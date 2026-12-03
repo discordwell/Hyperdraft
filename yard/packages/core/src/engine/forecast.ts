@@ -84,13 +84,16 @@ function applyStatuses(fes: EncSim, effect: Effect, ctx: EffectCtx): void {
 /**
  * Rule 153 as the screen shows it: the HP Stalling will take at the end of the
  * coming enemy turn, or 0. It happens when the Heat turn has come, no enemy is
- * on the board, and the Scene's shown intent brings none.
+ * on the board, and the Scene's shown intent brings none; or, by rule 159,
+ * whenever economy.stallingEveryTurnFrom Heat turns have come.
  */
 export function stallingAhead(es: EncSim): number {
   const enc = es.enc;
-  if (enc.phase !== "player" || enc.outcome !== null || enc.enemies.length > 0) return 0;
+  if (enc.phase !== "player" || enc.outcome !== null) return 0;
   const loss = heatTurnsSoFar(enc, enc.turn);
   if (loss === 0) return 0;
+  if (loss >= es.game.content.economy.stallingEveryTurnFrom) return loss;
+  if (enc.enemies.length > 0) return 0;
   const shown = enc.scene.intent;
   if (shown !== null && !shown.hesitate) {
     const effect = actionDef(patternOf(es.game, es, { actor: "scene" }), shown.action).effect;

@@ -120,10 +120,16 @@ export type EncounterView = {
   readonly bothSpends: readonly CardView[];
   /** Rule 29: something already went onto a step this turn, so the Floor cannot happen. */
   readonly floorOff: boolean;
+  /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
+  readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
   /** V34e: the energy rule 17 would keep if you ended your turn now, or null without energyCarry. */
   readonly energyCarry: number | null;
-  /** Rule 153, shown like an intent: the HP Stalling will take at the end of the coming enemy turn ("Stalling: you lose 2 HP"), or null. */
-  readonly stalling: { readonly loss: number; readonly text: string } | null;
+  /**
+   * Rule 153, shown like an intent: the HP Stalling will take at the end of the
+   * coming enemy turn ("Stalling: you lose 2 HP"), or null. `why` is "noEnemy"
+   * for rule 153's empty board and "longFight" for rule 159's late Heat turns.
+   */
+  readonly stalling: { readonly loss: number; readonly text: string; readonly why: "noEnemy" | "longFight" } | null;
   /**
    * Rule 154: what the coming enemy turn will do to you if you end your turn
    * now: the shown hits of the enemies that live to act and of the Scene, plus
@@ -189,6 +195,12 @@ export type Observation = {
   readonly screen: ScreenView;
   readonly legal: readonly LegalAction[];
 };
+
+/** Rule 160 on the screen: null until the count reaches economy.playsPerTurn.shownFrom. */
+function playsView(game: Game, played: number): EncounterView["plays"] {
+  const { limit, shownFrom } = game.content.economy.playsPerTurn;
+  return played < shownFrom ? null : { played, limit, text: `Plays this turn: ${played} of ${limit}` };
+}
 
 /** A log that records nothing: observing never changes state. */
 const quietLog: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
@@ -387,8 +399,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
     bothSpends: enc.turnState.bothPlayed.map(cview),
     floorOff: enc.turnState.placed,
+    plays: playsView(game, enc.turnState.played),
     energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
-    stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP` },
+    stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP`, why: stall >= game.content.economy.stallingEveryTurnFrom ? "longFight" : "noEnemy" },
     // Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess; Stalling is HP lost, past Block.
     incoming: { total: hits + stall, afterBlock: (hits > enc.player.block ? hits - enc.player.block : 0) + stall },
   };

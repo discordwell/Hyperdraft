@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import { extractFromBible, extractRules, loadRules, numberingProblems } from "../src/rules.ts";
 
 describe("rules extraction", () => {
-  it("finds every numbered rule of the bible, 1 to 158, each once, in 15 sections", () => {
+  it("finds every numbered rule of the bible, 1 to 164, each once, in 15 sections", () => {
     const book = extractFromBible();
-    expect(book.rules.length).toBe(158);
-    expect(book.rules.map((r) => r.n)).toEqual(Array.from({ length: 158 }, (_, i) => i + 1));
+    expect(book.rules.length).toBe(164);
+    expect(book.rules.map((r) => r.n)).toEqual(Array.from({ length: 164 }, (_, i) => i + 1));
     expect(book.sections.map((s) => s.id)).toEqual(Array.from({ length: 15 }, (_, i) => `2.${i + 1}`));
     expect(numberingProblems(book)).toEqual([]);
   });

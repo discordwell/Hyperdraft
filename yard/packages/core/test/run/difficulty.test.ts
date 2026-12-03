@@ -1,4 +1,4 @@
-// Starting a run and difficulty (rules 98, 103, 128, 130-137, 148, 150).
+// Starting a run and difficulty (rules 98, 103, 128, 130-137, 148, 150, 161).
 // Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,8 +6,8 @@ import type { CaseDef, EnemyDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterBoss, healAfterCase, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
-import { initialRun, newRun } from "../../src/run/new-run.ts";
-import { resetFakes, started } from "./fakes.ts";
+import { NEW_PROFILE, initialRun, newRun, profileAfterRun } from "../../src/run/new-run.ts";
+import { resetFakes, rolls, script, started } from "./fakes.ts";
 import { C, F, mkAct, mkCase, mkLead, sim, sym, world } from "./world.ts";
 
 vi.mock("../../src/rng.ts", async (orig) => ({ ...(await orig<object>()), ...(await import("./fakes.ts")).rngFakes }));
@@ -132,11 +132,44 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
     expect(run).toMatchObject({ hp: 50, gold: 10, relics: ["rc1"], flags: ["cufflink"], nextCardUid: 3 });
   });
 
-  it("rule 150: Act 1's cold open is the setup's variant, the first listed by default, and must be one of the act's", () => {
-    const g = world({ cases: [mkCase("cold_b")], acts: [mkAct({ coldOpens: ["cold", "cold_b"] })] });
-    expect(initialRun(g, { seed: seed(1), difficulty: "regular" }).coldOpen).toBe("cold");
-    expect(initialRun(g, { seed: seed(1), difficulty: "regular", coldOpen: C("cold_b") }).coldOpen).toBe("cold_b");
-    expect(() => initialRun(g, { seed: seed(1), difficulty: "regular", coldOpen: C("sal") })).toThrow();
+  describe("Act 1's cold open (rules 150, 161)", () => {
+    const g = world({ cases: [mkCase("cold_b"), mkCase("cold_c")], acts: [mkAct({ coldOpens: ["cold", "cold_b", "cold_c"] })] });
+    const open = (setup: Partial<Parameters<typeof initialRun>[1]>) => initialRun(g, { seed: seed(1), difficulty: "regular", ...setup }).coldOpen;
+
+    it("a replay names its variant, over any profile, and it must be one of the act's", () => {
+      expect(open({ coldOpen: C("cold_b"), profile: NEW_PROFILE })).toBe("cold_b");
+      expect(() => open({ coldOpen: C("sal") })).toThrow();
+    });
+
+    it("with a profile, the first variant listed that the player has not seen", () => {
+      expect(open({ profile: NEW_PROFILE })).toBe("cold");
+      expect(open({ profile: { runsPlayed: 1, coldOpensSeen: [C("cold")] } })).toBe("cold_b");
+      expect(open({ profile: { runsPlayed: 2, coldOpensSeen: [C("cold"), C("cold_c")] } })).toBe("cold_b");
+      expect(rolls).toEqual([]);
+    });
+
+    it("with a profile that has seen them all, the next in turn by runs played", () => {
+      const all = [C("cold"), C("cold_b"), C("cold_c")];
+      expect([3, 4, 5, 6].map((runsPlayed) => open({ profile: { runsPlayed, coldOpensSeen: all } }))).toEqual(["cold", "cold_b", "cold_c", "cold"]);
+    });
+
+    it("with no profile, as in a simulation, a roll on the seed's coldOpen stream", () => {
+      script.set("coldOpen#0", 2);
+      expect(open({})).toBe("cold_c");
+      expect(rolls).toEqual([{ key: "coldOpen", n: 0, bound: 3 }]);
+    });
+
+    it("a forced index states the roll, as an example states its shuffles", () => {
+      expect(open({ forced: { ["coldOpen" as never]: { forced: "index", index: 1 } } })).toBe("cold_b");
+    });
+
+    it("after a run, the profile counts it and has seen its cold open, once", () => {
+      const state = newRun(g, { seed: seed(1), difficulty: "regular", profile: NEW_PROFILE });
+      const after = profileAfterRun(NEW_PROFILE, state);
+      expect(after).toEqual({ runsPlayed: 1, coldOpensSeen: ["cold"] });
+      expect(profileAfterRun(after, state)).toEqual({ runsPlayed: 2, coldOpensSeen: ["cold"] });
+      expect(open({ profile: after })).toBe("cold_b");
+    });
   });
 
   it("rule 107: newRun starts day 1's cold open", () => {

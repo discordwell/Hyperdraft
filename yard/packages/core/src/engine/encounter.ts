@@ -171,10 +171,12 @@ export function finishEncounter(es: EncSim): void {
   log.close();
 }
 
-/** Whether the card in hand can be played now: rules 9, 15, 71, 81 (via rules.drink.canPlay), and no pending choice. */
+/** Whether the card in hand can be played now: rules 9, 15, 71, 81 (via rules.drink.canPlay), 160, and no pending choice. */
 export function canPlayCard(es: EncSim, uid: CardUid): boolean {
   const { enc } = es;
   if (enc.outcome !== null || enc.pending !== null || enc.phase !== "player") return false;
+  // Rule 160: turnState.played counts plays whose text has finished, and no play can start while another is unfinished.
+  if (enc.turnState.played >= es.game.content.economy.playsPerTurn.limit) return false;
   if (!enc.piles.hand.some((h) => h.uid === uid)) return false;
   const face = faceOf(es.game, es.run, uid);
   // Rule 9: Junk cannot be played.

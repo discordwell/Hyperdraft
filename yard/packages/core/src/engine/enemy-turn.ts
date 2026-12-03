@@ -13,7 +13,8 @@ import { heatTurnsSoFar } from "./forecast.ts";
  * Grit; each enemy on the board when the turn began acts left to right (rule
  * 52: Block removed, Bleeding, then its intent, Hesitate doing nothing); then
  * the Scene acts. Then rule 153, Stalling: if no enemy was on the board at any
- * point of the turn, you lose HP equal to the Heat turns so far. Then rule 53: caseTrack.afterEnemyTurn (Survive), every
+ * point of the turn, or (rule 159) from economy.stallingEveryTurnFrom Heat
+ * turns on, you lose HP equal to the Heat turns so far. Then rule 53: caseTrack.afterEnemyTurn (Survive), every
  * enemy's Exposed and Shaken drop by 1, and every enemy and the Scene show
  * their next intents. Stops at once if the encounter ends.
  */
@@ -67,9 +68,10 @@ function enemyPhase(es: EncSim): void {
     if (enc.outcome !== null) return;
   }
 
-  // Rule 153: Stalling.
+  // Rule 153: Stalling, and rule 159: every enemy turn once the fight has run long.
   const stalling = heatTurnsSoFar(enc, enc.turn);
-  if (emptyAtStart && enc.enemies.length === 0 && stalling > 0) {
+  const empty = emptyAtStart && enc.enemies.length === 0;
+  if (stalling > 0 && (empty || stalling >= es.game.content.economy.stallingEveryTurnFrom)) {
     loseHp(es, { unit: "player" }, stalling, "stalling");
     if (enc.outcome !== null) return;
   }

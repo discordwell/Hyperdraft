@@ -1,11 +1,11 @@
 // Part 1 section 5's authoring lints over every case, card and relic the game
-// holds. Lints 1 (a one-symbol deck closes each case) and 2, 4, 6 and 9 run in
+// holds, lint 12 (loops) included. Lints 1 (a one-symbol deck closes each case) and 2, 4, 6 and 9 run in
 // act1-leads.test.ts, act1-enemies-spine.test.ts and content.test.ts; lint 10
 // is the wiki's (packages/wiki, `pnpm wiki:check`).
 
 import { describe, expect, it } from "vitest";
-import type { CaseDef, CaseId, CaseTier, Effect, FlagId, GameState, Trigger } from "@yard/core";
-import { OPS_ALLOWED_IN, SCHEMA, contentHash, createLog, encSim, finishEncounter, initialRun, observe, opsIn, seed, startEncounter, step } from "@yard/core";
+import type { CardDef, CaseDef, CaseId, CaseTier, Content, Effect, FlagId, GameState, Trigger } from "@yard/core";
+import { OPS_ALLOWED_IN, SCHEMA, cardId, contentHash, createLog, encSim, finishEncounter, initialRun, loopsIn, observe, opsIn, seed, startEncounter, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
 
@@ -115,5 +115,32 @@ describe("lint 11: only a card's own text scries", () => {
     const bad = effects.filter(([, e]) => opsIn(e).some((op) => op.op === "scry")).map(([n]) => n);
     expect(bad).toEqual([]);
     for (const slot of ["passive", "spent", "intent", "caseEffect", "run"] as const) expect(OPS_ALLOWED_IN[slot] as readonly string[], slot).not.toContain("scry");
+  });
+});
+
+describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back more energy and more cards than it uses", () => {
+  const named = (c: Content) => loopsIn(c, 3).map((l) => `${[...l.pieces].sort().join(" + ")}: ${l.cycle.join(", ")}`);
+
+  it("every card, Habit and relic", () => {
+    expect(named(content)).toEqual([]);
+  });
+
+  it("finds the loops the loop finder found before Black Coffee and Under the Table took Exhaust", () => {
+    const noExhaust = (c: CardDef): CardDef => {
+      if (c.type !== "skill") throw new Error(`${c.id} is not a skill`);
+      const strip = (f: typeof c.base) => ({ ...f, keywords: f.keywords.filter((k) => k !== "exhaust") });
+      return { ...c, base: strip(c.base), upgraded: strip(c.upgraded) };
+    };
+    const cards = { ...content.cards };
+    for (const id of [cardId("black_coffee"), cardId("under_the_table")]) cards[id] = noExhaust(content.cards[id]!);
+    const before: Content = { ...content, cards };
+    const found = loopsIn(before, 3).map((l) => [...l.pieces].sort().join(" + "));
+    expect(found).toEqual(expect.arrayContaining(["under_the_table", "black_coffee + bourbon", "black_coffee + shot_of_rye", "absinthe + black_coffee + hair_of_the_dog"]));
+  });
+
+  it("leaves loops that only break even to rule 160: the free draw cards", () => {
+    const even = loopsIn(content, 3, true).map((l) => [...l.pieces].sort().join(" + "));
+    expect(even).toEqual(expect.arrayContaining(["pick_the_lock", "night_owl", "loose_thread"]));
+    expect(loopsIn(content, 3, true).every((l) => l.energy === 0 || l.cards === 0)).toBe(true);
   });
 });
