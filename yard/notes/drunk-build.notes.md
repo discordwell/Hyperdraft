@@ -77,3 +77,32 @@ Run notes for building the bill (bible part 1 rules 13, 23, 78, 82-84, 129,
   rules covered, 0 neither); wiki:build 340 files; wiki:manual 11996 words; sim:coverage problems 0; sim 2000 200
   problems 0. Not built as designed: see the run's report (economy.drunkCap and drunkStays mirrors for the
   client; no new event kinds; manual trims).
+
+## Fix run: the independent check's findings (2026-12-03)
+
+Report: `drunk-verify.md` (23 findings). Scripts: `verify-drunk/` (uncommitted, the checker's).
+
+- [x] F1/F8 narration of Blurred under Rosa's Tab, Iron Liver, blurSpendable
+- [x] F10 narration: Hair ended Reeling
+- [x] F2/F9 forecast "then" under an enemy that pours each turn (rule 172)
+- [x] F6 rule 129 (Blur keyed by place); F7 rule 171 (playing never rolls)
+- [x] F12 rule 143 / part 4 §12 Bootlegger's Bottle unreachable
+- [x] F11/F21 BRIEF 5.1 spend wording; F18 SPEC.md; F19 drafts; F22 DESIGN.md:874; F23 cellar comment
+- [ ] F4 T2 leaf ignores Rosa's Tab and the Truck
+- [ ] F13-F17 fire gate: Black Coffee, Hair, Gin Mill, Truck, Iron Liver, Sacramental Wine, Mean Drunk
+- [ ] F3 Reeling small by Fork 3's bar (maintainer's call)
+- [ ] F5 bot cost
+- [ ] F20 client: out of scope (no edits to packages/client)
+- [ ] Finish: typecheck, test, lint, wiki:check, sim:coverage
+
+### Progress
+
+- Reproduced F1 with `verify-drunk/narr2.ts`: Rosa's Tab + Iron Liver, "Snoop comes up Blurred: no play or spend
+  this turn." while the legal list spends it and the hand plays it at cost + 1. Hair's cure prints no line.
+- 7d50dabb: `BillView.blurred` ({playExtra, spend}) and `next.thenMayRise`; narration's Blurred line built from it;
+  "You are no longer Reeling." after the trigger whose relic text speaks of Reeling; "then ... if no enemy adds
+  Drunk" when an enemy on the board can pour. Rules 129 (place in rule 13's draw), 171 (clause dropped), 172.
+  Manual 11998 words (rule 171's clause cut paid for 129 and 172). Tests in protocol/test/truth/bill.test.ts: 7 new,
+  all 7 fail on the old code.
+- b34fca52: BRIEF 5.1 decision, SPEC (6.5, preview row, teach line, K4, K5), drafts' superseded note, part 4 §12,
+  cellar comment. DESIGN.md:874 and 5.6 went in 7d50dabb.
