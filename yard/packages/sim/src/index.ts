@@ -1,5 +1,5 @@
-// @yard/sim: bots, the worker pool and metrics (bible part 3 Tier 1). An empty
-// shell for now; the Tier 0 property tests in test/ drive the engine with a
-// random policy through the public functions only.
+// @yard/sim: bots and metrics (bible part 3 Tier 1). The random-policy bot
+// plays through the public functions only and checks Tier 0's invariants on
+// every step; bin/random-runs.ts drives it at volume and bin/bench.ts times it.
 
-export {};
+export * from "./bot.ts";

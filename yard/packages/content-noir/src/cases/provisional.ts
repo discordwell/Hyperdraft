@@ -8,7 +8,7 @@
 import type { CaseDef, EnemySlot } from "@yard/core";
 import { caseId, stepKey } from "@yard/core";
 import { action, cycle, defeat, fleeAll, setFlag, step, summon, symbols } from "../dsl.ts";
-import { DEBTOR, GOON, JUNGLE_BUZZARD, MUGGER, PEACOAT, PICKPOCKET, PROFESSOR, RAGMAN, READ_THE_DEBTS, YARD_BULL } from "../enemies.ts";
+import { DEBTOR, GOON, JUNGLE_BUZZARD, MUGGER, PEACOAT, PICKPOCKET, PROFESSOR, RAGMAN, RAGPICKER, READ_THE_DEBTS, YARD_BULL } from "../enemies.ts";
 import { FIRE_UNANSWERED, TUESDAY_TAUGHT } from "../flags.ts";
 import { ANCHOR } from "./act1.ts";
 
@@ -115,7 +115,7 @@ export const ragmanLoft: CaseDef = {
 /** Walking the beat (rule 111). Invented here: the story has no street cases yet. */
 export const streetBeat: CaseDef = {
   id: STREET_BEAT, name: "Trouble on the Beat", act: 1, tier: "normal", street: true,
-  enemies: [slot(MUGGER)],
+  enemies: [slot(MUGGER), slot(RAGPICKER)],
   scene: { name: "The Beat", pattern: null },
   heatTurn: 5,
   steps: [

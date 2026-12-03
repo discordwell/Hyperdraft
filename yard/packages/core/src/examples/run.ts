@@ -134,7 +134,7 @@ function showStep(c: StepCheck): string {
   return c === "done" ? "done" : `${c[0]}/${c[1]}`;
 }
 
-/** Returns null when the check holds, or what was found instead. `obs` is null for an `afterEnemyTurn` check, which reads the view fold. */
+/** Returns null when the check holds, or what was found instead. `obs` is what the player sees, when the step can show it (`expect` only). */
 function failsCheck(check: Check, view: View, state: GameState, labels: Labels, obs: Observation | null): string | null {
   const enc = view.encounter;
   const ended = state.run.lastEncounter;
@@ -233,7 +233,8 @@ export function runExample(game: Game, example: Example): ExampleReport {
         events.push(...result.events);
       } else if ("expect" in s) {
         const view = projectView(state);
-        const obs = observe(game, state);
+        // Only intent and incoming checks need what the player sees.
+        const obs = s.expect.some((c) => c.check === "intent" || c.check === "incoming") ? observe(game, state) : null;
         for (const check of s.expect) {
           const actual = failsCheck(check, view, state, labels, obs);
           if (actual !== null) failures.push({ at, check, actual });

@@ -6,6 +6,7 @@
 import type { EnemyDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CUFFLINK } from "./flags.ts";
+import { BRUISE } from "./cards/junk.ts";
 import { action, advance, allEnemies, always, apply, attack, cycle, gainBlock, pick, player, self, summon } from "./dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");
@@ -23,6 +24,7 @@ export const PEACOAT = enemyId("peacoat");
 export const PROFESSOR = enemyId("professor");
 export const RAGMAN = enemyId("ragman");
 export const DEBTOR = enemyId("debtor");
+export const RAGPICKER = enemyId("ragpicker");
 
 // The boss case's step whose filling swaps the Ragman's Call in a Debt (rule 139).
 export const READ_THE_DEBTS = stepKey("read_the_debts");
@@ -117,6 +119,12 @@ export const provisionalEnemies: readonly EnemyDef[] = [
       { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: action("count_it_twice", "Count It Twice", [gainBlock(12), apply("grit", 1, self)]) },
       { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: action("hesitate", "Hesitate", []) },
     ]),
+    triggers: [],
+  },
+  {
+    // Story section 10: Hook (5) alternating with Rags (a Bruise into your discard). Hit points untuned.
+    id: RAGPICKER, name: "Ragpicker", acts: [1], role: "nuisance", hp: 14,
+    pattern: cycle([], [action("hook", "Hook", [attack(5)]), action("rags", "Rags", [{ op: "addJunk", card: BRUISE, to: "discard" }])]),
     triggers: [],
   },
   {

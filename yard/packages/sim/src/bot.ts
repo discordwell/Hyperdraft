@@ -1,0 +1,349 @@
+// The random-policy bot (bible part 3 section 4, Tier 0 and the bottom rung of
+// Tier 1). It plays through the public functions only (legalActions, step),
+// checks the Tier 0 invariants on every step it takes, and counts how often
+// each mechanic happens, so a counter stuck at zero points at dead code or
+// dead content.
+
+import type { CardId, CardUid, CaseId, Difficulty, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
+import { SCHEMA, caseDef, contentHash, createLog, foldEvents, initialRun, legalActions, newRun, projectView, seed, startEncounter, step } from "@yard/core";
+
+// ---------------------------------------------------------------------------
+// A seeded generator for the bot's own choices (the engine's rolls are keyed
+// by the run seed and never see this).
+
+export type Rand = { next(): number; below(n: number): number; chance(p: number): boolean };
+
+export function rand(seedValue: number): Rand {
+  let a = seedValue >>> 0;
+  const next = (): number => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return { next, below: (n) => Math.floor(next() * n), chance: (p) => next() < p };
+}
+
+// ---------------------------------------------------------------------------
+// The policy
+
+/**
+ * Uniform over the kinds of action on offer (play a card, end the turn, place
+ * a scried card, or the screen's choices), then uniform within the kind. A
+ * plain uniform pick over every legal action would almost always end the turn,
+ * because a hand offers many spend sets and few plays.
+ */
+export function randomPolicy(r: Rand, legal: readonly LegalAction[]): LegalAction {
+  const kinds = [...new Set(legal.map((l) => l.action.t))];
+  const kind = kinds[r.below(kinds.length)]!;
+  const of = legal.filter((l) => l.action.t === kind);
+  return of[r.below(of.length)]!;
+}
+
+/**
+ * A little better than random, so whole runs reach the act's end: play cards
+ * while any can be played (an Attack on the weakest enemy first), spend as
+ * many cards as allowed, follow leads, rest when hurt, take the first card
+ * offered. It reads the state, which a Tier 1 bot may not; it exists to drive
+ * the run layer to its end, not to measure balance.
+ */
+export type Policy = (r: Rand, legal: readonly LegalAction[], state: GameState) => LegalAction;
+
+export const greedyPolicy: Policy = (r, legal, state) => {
+  const of = (t: LegalAction["action"]["t"]) => legal.filter((l) => l.action.t === t);
+  const any = (xs: readonly LegalAction[]) => xs[r.below(xs.length)]!;
+  const screen = state.screen;
+  if (screen.screen === "encounter") {
+    if (screen.enc.pending !== null) return any(legal);
+    const plays = of("play");
+    if (plays.length > 0) {
+      const weakest = [...screen.enc.enemies].sort((a, b) => a.hp - b.hp)[0];
+      const aimed = plays.filter((l) => l.action.t === "play" && weakest !== undefined && l.action.target === weakest.uid);
+      return any(aimed.length > 0 ? aimed : plays);
+    }
+    const ends = of("endTurn");
+    const most = Math.max(...ends.map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+    return any(ends.filter((l) => l.action.t === "endTurn" && l.action.spend.length === most));
+  }
+  if (screen.screen === "board") {
+    const rest = legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
+    if (rest !== undefined && state.run.hp < state.run.maxHp / 2) return rest;
+    const follow = of("follow");
+    return any(follow.length > 0 ? follow : legal);
+  }
+  if (screen.screen === "reward") return of("takeCard")[0] ?? of("takeRelic")[0] ?? legal[0]!;
+  if (screen.screen === "study") return of("upgrade")[0] ?? legal[0]!;
+  if (screen.screen === "fence") return of("leaveFence")[0] ?? legal[0]!;
+  return any(legal);
+};
+
+// ---------------------------------------------------------------------------
+// Counters
+
+export type Counters = {
+  actions: number;
+  turns: number;
+  stepsFilled: number;
+  optionalFilled: number;
+  hunch: number;
+  pairs: number;
+  /** Times Drunk reached 3 or more. */
+  drunk3: number;
+  /** Cards revealed by scry, and the longest window seen (rule 85). */
+  scried: number;
+  maxWindow: number;
+  floor: number;
+  rewrite: number;
+  meterFull: number;
+  pocketKept: number;
+  bothSpent: number;
+  symbolsLost: number;
+  enemiesKilled: number;
+  enemiesFled: number;
+  arrivals: number;
+  junkAdded: number;
+  flagsSet: number;
+};
+
+export function newCounters(): Counters {
+  return {
+    actions: 0, turns: 0, stepsFilled: 0, optionalFilled: 0, hunch: 0, pairs: 0, drunk3: 0, scried: 0, maxWindow: 0,
+    floor: 0, rewrite: 0, meterFull: 0, pocketKept: 0, bothSpent: 0, symbolsLost: 0, enemiesKilled: 0, enemiesFled: 0,
+    arrivals: 0, junkAdded: 0, flagsSet: 0,
+  };
+}
+
+export function addCounters(into: Counters, from: Counters): void {
+  for (const k of Object.keys(into) as (keyof Counters)[]) into[k] = k === "maxWindow" ? Math.max(into[k], from[k]) : into[k] + from[k];
+}
+
+function countEvents(c: Counters, entries: readonly LogEntry[]): void {
+  for (const entry of entries) {
+    if ("block" in entry) {
+      countEvents(c, entry.children);
+      continue;
+    }
+    switch (entry.e) {
+      case "stepFilled":
+        if (entry.optional) c.optionalFilled++;
+        else c.stepsFilled++;
+        break;
+      case "hunch":
+        c.hunch++;
+        break;
+      case "paired":
+        c.pairs++;
+        break;
+      case "drunk":
+        if (entry.after >= 3 && entry.after - entry.delta < 3) c.drunk3++;
+        break;
+      case "cardMoved":
+        if (entry.to === "revealed") c.scried++;
+        break;
+      case "floor":
+        c.floor++;
+        break;
+      case "rewritten":
+        c.rewrite++;
+        break;
+      case "meterFull":
+        c.meterFull++;
+        break;
+      case "symbolsLost":
+        c.symbolsLost += entry.n;
+        break;
+      case "defeated":
+        if (entry.how === "killed") c.enemiesKilled++;
+        else c.enemiesFled++;
+        break;
+      case "arrived":
+        c.arrivals++;
+        break;
+      case "turnStarted":
+        c.turns++;
+        break;
+      case "flag":
+        c.flagsSet++;
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+function flat(entries: readonly LogEntry[]): GameEvent[] {
+  const out: GameEvent[] = [];
+  for (const entry of entries) {
+    if ("block" in entry) out.push(...flat(entry.children));
+    else out.push(entry);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Invariants (Tier 0), checked on every step the bot takes
+
+export class InvariantError extends Error {}
+
+function census(state: GameState): string | null {
+  const deck = Object.values(state.run.deck).map((c) => c.uid);
+  if (state.screen.screen !== "encounter") return null;
+  const { piles, pending } = state.screen.enc;
+  const placed: CardUid[] = [
+    ...piles.window,
+    ...piles.unseen,
+    ...piles.hand.map((h) => h.uid),
+    ...piles.discard,
+    ...piles.exhausted,
+    ...piles.habits,
+    ...(piles.resolving === null ? [] : [piles.resolving]),
+    ...(pending === null ? [] : [pending.choice.card]),
+  ];
+  const a = [...deck].sort((x, y) => x - y).join(",");
+  const b = [...placed].sort((x, y) => x - y).join(",");
+  return a === b ? null : `card census: deck [${a}] zones [${b}]`;
+}
+
+/** One step with every Tier 0 check: legal, accepted, events fold to the new view, no card lost, HP in bounds, JSON round trip. */
+function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean): GameState {
+  const result = step(game, state, chosen.action);
+  if (!result.ok) throw new InvariantError(`legal action ${chosen.key} was rejected`);
+  const next = result.state;
+  c.actions++;
+  countEvents(c, result.events);
+  if (next.screen.screen === "encounter") c.maxWindow = Math.max(c.maxWindow, next.screen.enc.piles.window.length);
+  if (chosen.action.t === "endTurn" && state.screen.screen === "encounter") {
+    c.bothSpent += state.screen.enc.turnState.bothPlayed.length;
+    // Rule 8: the cards still in the hand when the end of the turn is done are Pocket cards kept.
+    const end = result.events.find((b) => b.block === "endTurn");
+    if (end !== undefined && next.screen.screen === "encounter") {
+      const left = flat(end.children).filter((e) => e.e === "cardMoved" && e.from === "hand").length;
+      c.pocketKept += state.screen.enc.piles.hand.length - left;
+    }
+  }
+  for (const e of flat(result.events)) if (e.e === "cardGained" && game.content.cards[e.def]?.type === "junk") c.junkAdded++;
+  if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
+  const lost = census(next);
+  if (lost !== null) throw new InvariantError(lost);
+  if (deep) {
+    const folded = JSON.stringify(foldEvents(projectView(state), result.events));
+    const projected = JSON.stringify(projectView(next));
+    if (folded !== projected) throw new InvariantError(`events do not add up after ${chosen.key}`);
+    if (JSON.stringify(JSON.parse(JSON.stringify(next))) !== JSON.stringify(next)) throw new InvariantError("state does not survive a JSON round trip");
+  }
+  if (legalActions(game, next).length === 0 && next.screen.screen !== "over") throw new InvariantError(`no legal action on the ${next.screen.screen} screen`);
+  return next;
+}
+
+// ---------------------------------------------------------------------------
+// Encounters
+
+export type EncounterSetup = {
+  readonly caseId: CaseId;
+  readonly difficulty: Difficulty;
+  readonly soured: boolean;
+  readonly deck: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  readonly relics: readonly RelicId[];
+  readonly flags: readonly FlagId[];
+  readonly hp: number;
+};
+
+/** A random encounter over everything the content holds: any case, a random deck of any cards, relics and flags. */
+export function randomEncounterSetup(game: Game, r: Rand): EncounterSetup {
+  const { content } = game;
+  const cases = Object.values(content.cases);
+  const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
+  const junk = Object.values(content.cards).filter((c) => c.type === "junk");
+  const relics = Object.values(content.relics);
+  const size = 8 + r.below(8);
+  const deck = Array.from({ length: size }, () => ({ card: playable[r.below(playable.length)]!.id, upgraded: r.chance(0.3) }));
+  if (r.chance(0.3)) deck.push({ card: junk[r.below(junk.length)]!.id, upgraded: false });
+  const pickedRelics = new Set<RelicId>();
+  const n = r.below(4);
+  for (let i = 0; i < n; i++) pickedRelics.add(relics[r.below(relics.length)]!.id);
+  return {
+    caseId: cases[r.below(cases.length)]!.id,
+    difficulty: r.chance(0.3) ? "hard" : "regular",
+    soured: r.chance(0.15),
+    deck,
+    relics: [...pickedRelics],
+    flags: Object.values(content.flags).filter(() => r.chance(0.3)).map((f) => f.id),
+    hp: 30 + r.below(41),
+  };
+}
+
+export function encounterState(game: Game, setup: EncounterSetup, runSeed: number): GameState {
+  const run = initialRun(game, {
+    seed: seed(runSeed),
+    difficulty: setup.difficulty,
+    forced: {},
+    deck: setup.deck,
+    hp: setup.hp,
+    gold: 99,
+    relics: setup.relics,
+    flags: setup.flags,
+  });
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
+  startEncounter({ game, state, log: createLog(false) }, { caseId: setup.caseId, soured: setup.soured, street });
+  return state;
+}
+
+export type Outcome = "victory" | "loss" | "capped";
+
+export type PlayResult = { readonly outcome: Outcome; readonly counters: Counters; readonly final: GameState };
+
+/** Plays one encounter to its end with the random policy. `cap` bounds the actions, so a state that never ends shows up as "capped". */
+export function playEncounter(game: Game, start: GameState, r: Rand, opts: { cap: number; deep: boolean }): PlayResult {
+  const c = newCounters();
+  let state = start;
+  if (state.screen.screen !== "encounter") return { outcome: state.run.lastEncounter?.result ?? "loss", counters: c, final: state };
+  for (let i = 0; i < opts.cap; i++) {
+    const legal = legalActions(game, state);
+    state = checkedStep(game, state, randomPolicy(r, legal), c, opts.deep);
+    if (state.screen.screen !== "encounter") {
+      const ended = state.run.lastEncounter;
+      if (ended === null) throw new InvariantError("an encounter ended with no result");
+      return { outcome: ended.result, counters: c, final: state };
+    }
+  }
+  return { outcome: "capped", counters: c, final: state };
+}
+
+// ---------------------------------------------------------------------------
+// Runs
+
+export type RunResult = {
+  readonly result: "won" | "lost" | "capped";
+  readonly counters: Counters;
+  readonly encounters: number;
+  readonly act: number;
+  readonly day: number;
+  readonly cases: readonly CaseId[];
+};
+
+/** Plays a whole run from newRun to the `over` screen with the random policy. */
+export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: Rand, opts: { cap: number; deep: boolean; policy: Policy }): RunResult {
+  const c = newCounters();
+  let state = newRun(game, { seed: seed(runSeed), difficulty });
+  let encounters = 0;
+  const cases: CaseId[] = [];
+  if (state.screen.screen === "encounter") {
+    encounters++;
+    cases.push(state.screen.enc.caseId);
+  }
+  for (let i = 0; i < opts.cap; i++) {
+    if (state.screen.screen === "over") {
+      return { result: state.screen.result, counters: c, encounters, act: state.run.act, day: state.run.day, cases };
+    }
+    const wasIn = state.screen.screen === "encounter";
+    const legal = legalActions(game, state);
+    state = checkedStep(game, state, opts.policy(r, legal, state), c, opts.deep);
+    if (!wasIn && state.screen.screen === "encounter") {
+      encounters++;
+      cases.push(state.screen.enc.caseId);
+    }
+  }
+  return { result: "capped", counters: c, encounters, act: state.run.act, day: state.run.day, cases };
+}
