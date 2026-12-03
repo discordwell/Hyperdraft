@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, EncSim, Effect, Amount, StepDef, Sym, Statuses } from "@yard/core";
-import { effectiveSymbols, faceOf, defOf, staticTotal } from "@yard/core";
+import { billOf, effectiveSymbols, faceOf, defOf, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -29,7 +29,12 @@ export type EvalWeights = {
   readonly optionalFilled: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
-  /** Per point of Drunk the next turn will carry above the free level. */
+  /**
+   * Per point of the bill the next turn starts with (rule 165: Drunk above the
+   * free line, read before it drops), plus half a point per point of the bill
+   * of the turn after it, when Drunk has dropped once more: a night at Drunk 4
+   * is paid over two turns, and a one-turn search sees neither turn.
+   */
   readonly drunkOver: number;
   /** Per point of window value (windowValue). */
   readonly window: number;
@@ -63,7 +68,10 @@ export const EVAL_WEIGHTS: EvalWeights = {
   survive: 8,
   optionalFilled: 6,
   meter: -8,
-  drunkOver: -3,
+  // The bill's term (2026-12-03), fitted with sim:ab on 300 dev pairs (HP as the boss starts: 0 -> -3 +0.40
+  // [-0.02, 0.82], -3 -> -6 +0.34 [0.01, 0.67]) and checked on 300 confirm pairs: -6 against 0 +0.76 [0.20, 1.31],
+  // wins +0.7 [-0.6, 2.0]. T2 wins 98% of runs, so the win rate barely moves.
+  drunkOver: -6,
   window: 0.175,
   kept: 0.3,
   junk: -1.5,
@@ -272,9 +280,10 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   if (o !== null && o.filled) v += w.optionalFilled;
   const m = enc.progress.meter;
   if (m !== null && m.size > 0 && !m.done) v += (w.meter * m.filled) / m.size;
-  // Rule 13 drops Drunk by 1 before the next turn; rule 84 charges what is left above the free level.
-  const free = es.game.content.tuning.drunkFree;
-  v += w.drunkOver * Math.max(0, enc.player.drunk - 1 - free);
+  // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
+  // it 1 lower, discounted a turn. An encounter that has ended returned above, so its Drunk is never billed (rule 83).
+  const tuning = es.game.content.tuning;
+  v += w.drunkOver * (billOf(enc.player.drunk, tuning) + 0.5 * billOf(enc.player.drunk - 1, tuning));
   const kept = enc.piles.hand;
   if (kept.length > 0) {
     const need = neededSymbols(es);

@@ -26,5 +26,6 @@ describe("Tier 0 with the section 10 vocabulary", () => {
     }
     expect(outcomes.victory + outcomes.loss + outcomes.capped).toBe(ENCOUNTERS);
     expect(outcomes.victory).toBeGreaterThan(0);
-  });
+    // About 2 s on an idle machine; the shared machine runs it at several times that (2026-12-03, load 90 on 16 cores).
+  }, Math.max(5_000, ENCOUNTERS * 50));
 });

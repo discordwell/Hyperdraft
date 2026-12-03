@@ -45,3 +45,26 @@ Run notes for building the bill (bible part 1 rules 13, 23, 78, 82-84, 129,
 - Tests rewritten for the bill: old penalty tests became regression tests that Drunk no longer touches the spend
   limit; pilot 1's lock test now proves the lock is gone. vocab-tier0 timed out at 5 s under full-suite load
   (1.9 s alone): measuring against the base next.
+- 2026-12-03: step 2 committed (49de39fc): protocol/test/truth/bill.test.ts (next bill = bill read, then = dry
+  turn, Blurred marked/unplayable/unspendable over random encounters, Miss. text, Smoked Glasses warning,
+  narration); sample.test.ts twins differing only in hidden rolls sample the same. Narration says Blur, Reeling, miss.
+- 2026-12-03: step 3's content landed with step 1; lint 12's historical loop test and sim's loop test now restore
+  the old Black Coffee/Hair of the Dog texts to prove the lint's power. Loop finder rerun pending.
+- 2026-12-03: step 4 committed (2f0abb12): rules.json, examples bill-paid and bill-never-paid (seed 1), drunk-cap on
+  seed 4 (Jab Blurred), wine cellar teaches 165 not 84; rule 84 `retired` in no-example; baseline 160.
+  Manual was 12314 words after the bible grew 619; cut to 11996 by joining glossary entries that share a rule,
+  dropping *(Order)* marks under Order of play, "Each turn" (repeats the brief), and two meta sentences.
+- 2026-12-03: step 6 committed (8bdd7ede): content-noir/test/bill.test.ts (order, odds at Drunk 2/3/4 over 600
+  seeds, kept/later clear, first Attack only, missed Flurry/Cheap Shot/Needle Beer, case closed on the drinking
+  turn, enemy Pour, Gin Mill 2 then 1, property: turn can end, Blur/Reeling never outlast the turn). DESIGN 5.6.
+- Loop finder after the change: 65 loops, 0 flagged; one new single-sample key (bourbon + double_shift+ +
+  night_owl x2 + peephole), cycle night_owl+ x2 energy +0 cards +0: the known break-even Night Owl loop with filler.
+- `pnpm sim 2000 200`: problems 0.
+- Step 5: T2 leaf `drunkOver` now scores bill(D) + 0.5 * bill(D - 1) for the Drunk D the next turn starts with
+  (was max(0, D - 1 - free), the old penalty after the drop). nodeKey gains blurred marks, reeling, drinksPlayed.
+  vocab-tier0 got a 20 s timeout: ~2 s alone, timed out at 5 s with the machine at load 90 on 16 cores.
+  A/B dev[0..300), A drunkOver=0, B -3: wins 294 vs 295 (+0.3 [-0.3, 1.0]); final HP +0.34 [-0.04, 0.72];
+  HP as the boss starts +0.40 [-0.02, 0.82]. T2 wins 98%, so run-level win rate is near its ceiling.
+  A/B dev[0..300), A -3, B -6: wins 295 vs 294; final HP -0.11 [-0.58, 0.37]; HP as the boss starts +0.34 [0.01, 0.67].
+  Confirm[0..300), A 0, B -6: wins 296 vs 298 (+0.7 [-0.6, 2.0]); final HP +0.76 [-0.14, 1.66]; HP as the boss
+  starts +0.76 [0.20, 1.31]. drunkOver set to -6.
