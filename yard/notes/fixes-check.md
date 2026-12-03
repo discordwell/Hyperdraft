@@ -51,7 +51,9 @@ from the encounter's arrival counter, and the intent key and an arrival's cast
 key use it. In Big Sal's back office, Call the Boys brings a Goon only while
 fewer than 2 stand, so killing a Goon earlier gives every later Goon another
 uid, and so other punches and grabs. Act 1's only random pattern is the Goon's,
-so F2 reaches play only there (and the boss's Debtors' cast names, cosmetic).
+so F2 reaches play only there. The boss's Debtors draw their faces on the
+same uid-keyed key (summon.ts), so a Debtor killed earlier can change a later
+Debtor's face: inferred from the code; the 300 seeds below saw no face move.
 
 Probe: packages/sim/test/rule129-probe.test.ts wraps rng.ts's six roll
 functions (vi.mock), logs every roll taken inside a real `step` or `newRun`,
@@ -83,7 +85,8 @@ the 300-seed run saw them (`YARD_PROBE_SEEDS=300` reruns the full check).
 
 Script: scratchpad `fixcheck/scripts/mutate.py` puts one line back (plus an
 import where the old line needs one), runs the fix's regression test, and
-restores the file from memory. 26 mutations:
+restores the file from memory. 24 mutations of the fixes (and three of
+public-sample.ts, for section 3's probe):
 
 | Fix | Mutation | Regression test |
 |---|---|---|
@@ -147,3 +150,79 @@ match. 60 runs: 7,891 seed twins and 5,210 unseen-order twins, 0 differences.
 (encounters 53000134, 53000150, 53000184), 0 differences; no twin was skipped
 for showing on the screen. Its teeth: a sample that keeps the true unseen
 order, the true seed, or a pick the screen shows as nothing each fails it.
+
+## 4. The main line merged (measured)
+
+`git merge hyperdraft-yard-design-64a80661` at a52db4b2 (12 commits: client
+skin B, art tools, notes, the Act 1 diagnosis docs) merged with no conflict:
+fe7e8549.
+
+On the merge: `pnpm typecheck` passes; `pnpm lint` passes (20 tests).
+`pnpm test` at load 100-205 on 16 cores: 17 failed of 2,677. Sixteen were
+timeouts (5 s, 6 s and one 120 s), and the same 11 files rerun at load 35-48
+with 3 workers pass (395 of 395). The 17th was real and the merge's:
+client/test/encounter/skin-b.test.ts (new on the main line) played Snoop from
+the cellar fixture's turn-3 hand, which an unforced reshuffle deals; rule
+129's keyed shuffle deals that turn Duck, Shot of Rye, Jab, Gumshoe, Jab.
+Fixed in 079e9e5b: the check takes the cellar's turn 1, whose hand the
+example's stated first shuffle deals.
+`pnpm wiki:check`: every check ok (174 rules, 55 examples, 59 enemy
+statements, manual 11,977 words, 14,893 links).
+`pnpm sim:coverage --workers 4`: exit 0, 0 problems, 0 stalemates; T2 493 of
+500 won. Never in a run: 3 cards, 17 relics (10 are boss relics, never held
+in a fight while Act 1 is the last act), 2 Habits, the Chorister's 2 actions
+(the Act 3 sample), the_paddy_wagon_act1 and its Scene action. Of those, only
+hair_of_the_dog and the Chorister's actions never fired in a sampled
+encounter either.
+`pnpm client:build`: builds.
+
+The main line alone (a52db4b2, a scratch worktree): typecheck passes, lint
+passes, `vitest run --maxWorkers=4` passes 2,638 of 2,638 at load 7-15.
+Nothing fails on the main line alone.
+
+## 5. The numbers after everything (measured)
+
+Base: 16582ba1 in a scratch worktree (removed after). Head: 079e9e5b (the
+fixes, this check's tests and the merge). Script: scratchpad
+`fixcheck/scripts/measure.ts` drives each commit's own engine and bots
+(`makeBot` from the same flags sim:runs takes) on dev[0..500) with 4 worker
+threads, and reads every number from the events `step` returns, so both
+commits are measured the same way whatever their harness books: Act 1 won (the
+boss's encounterEnded is a victory), HP at the boss's encounterStarted, HP at
+the act's last encounterEnded before any heal (0 on a loss), wall time per run.
+Paired by seed; intervals are 95%. Check on the script: its base T2 (493 won,
+boss-start HP 68.98) and base mid dial (451 won, 460 reach the boss, 57.41)
+equal the bots step's own "before" through the harness.
+
+| Bot | Act 1 won, base / head | Paired diff (points) | HP as the boss starts | Paired diff | HP as the last encounter ends | Paired diff |
+|---|---|---|---|---|---|---|
+| T2 | 493 / 493 | +0.0 [-1.5, +1.5] | 68.98 / 69.10 | +0.11 [-0.28, +0.50] (499 pairs) | 62.75 / 62.86 | +0.11 [-1.08, +1.30] |
+| Mid dial (T2 fallible 10) | 451 / 466 | +3.0 [-0.5, +6.5] | 57.41 / 58.84 | +1.64 [-0.00, +3.29] (435 pairs) | 41.35 / 44.74 | +3.39 [+0.94, +5.84] |
+| Greedy | 478 / 479 | +0.2 [-2.3, +2.7] | 60.05 / 59.92 | -0.07 [-1.50, +1.36] (466 pairs) | 48.50 / 48.76 | +0.25 [-1.80, +2.31] |
+
+Reading (inferred): T2 and greedy did not move; every interval holds 0. The
+mid dial is stronger: it ends Act 1's last fight 3.4 HP higher and the
+boss-start and win intervals sit at or just past 0. That matches the bots
+step's own reading: a turn now takes about half as many searches, and the
+fallible pick is made at each search, so epsilon 10 errs about half as often.
+The skill dial's table (balance-bots.notes.md) was measured on the
+re-planning bot and no longer says what epsilon 10 means.
+
+Time per run. The 500-seed passes ran one commit at a time while the
+machine's load swung from 8 to 69, so their times compare loads, not code
+(T2 1.05 -> 1.48 s, mid dial 4.15 -> 1.33 s; not used). Timed again with base
+and head running at once, 2 worker threads each, on dev[0..300) (load 16-25):
+
+| Bot | s per run, base / head | Paired diff | p90 base / head |
+|---|---|---|---|
+| T2 | 1.664 / 1.293 | -0.371 [-0.541, -0.201] | 2.91 / 2.33 |
+| Mid dial | 1.873 / 1.571 | -0.302 [-0.484, -0.120] | 3.12 / 2.70 |
+| Greedy | 0.061 / 0.060 | -0.001 [-0.003, +0.002] | 0.09 / 0.09 |
+
+T2 and the mid dial are about a fifth faster (the plan cache now hits);
+greedy, which never caches a plan, is unchanged. Each pass's outcomes agree
+seed by seed with the 500-seed pass on the 300 seeds both played (0 of 1,800
+rows differ), so the runs are deterministic and the timing pass measured the
+same games. On those 300 seeds alone the mid dial wins +4.7 points [+0.3, +9.1]
+and ends the last fight +4.40 HP [+1.29, +7.52]: the same direction as the
+500-seed table, which is the one to quote.
