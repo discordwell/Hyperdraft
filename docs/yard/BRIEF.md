@@ -330,3 +330,40 @@ What the answers change:
   expects a human expert to beat the model expert by a wide margin, so hard
   has to be hard for the model to be interesting for the owner. The owner will
   confirm by playing.
+
+## 6. What the research changed (2026-12-02)
+
+Sixteen briefs are in `docs/yard/research/`, each with a Verification section
+written by a second agent that re-opened the sources. `CONFLICTS.md` lists
+where briefs disagree.
+
+- **The expert has to be a harness, not a notes file.** In published studies,
+  strategy notes a model writes for itself moved its results by about 0 to 10
+  points, and 17% of the notes were false. The large gains came from short
+  triggered rules, helper code kept only when held-out seeds confirm it, and
+  search. So the model expert is the model plus those, and the owner's 75% on
+  regular is a hypothesis to test. If a validated expert plateaus lower, the
+  rate is reported and the game is not made more deterministic to hit it.
+- **Skill depth is measured three ways:** the spread across search budgets,
+  the spread across weaker and stronger models with no notes, and the
+  newcomer-to-expert gap last.
+- **The newcomer is calibrated, not declared.** A ladder of players is run and
+  the rung that matches a few human first runs of Act 1 becomes the newcomer.
+  Those human runs come from review stop 2.
+- **One win in four has a shape.** Spire's own run data gives survival through
+  the three acts of about 80%, 57% and 55% at that overall rate. Act 1 is
+  forgiving and Act 2 is where most runs end.
+- **Model players are too cautious.** They heal at two to three times the rate
+  humans do. The upgrade, heal and shop economy is tuned against search bots
+  as well, never on model choices alone.
+- **Fun is taken from numbers and from log-grounded reports.** Model ratings
+  of fun or boredom are not used.
+- **Art: one image per pose, never multi-frame sheets.** The earlier pipeline's
+  four-frame sheets failed on 67 of 120. References must reach the image tool
+  by path. A thousand images cost roughly a fifth of one week of the owner's
+  ChatGPT plan.
+- **Codex playtests run on the cheaper model.** About 50 runs a week fit beside
+  the art. The owner's ChatGPT subscription is recorded as running to
+  2026-12-12.
+- **Pools:** about 100 reward cards and 50 to 60 relics. A run shows 25 to 35
+  relics, so a pool of 30 would show nearly all of it every time.
