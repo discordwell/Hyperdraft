@@ -29,3 +29,5 @@ export * from "./jobs.ts";
 export * from "./forks.ts";
 export * from "./fork-meter.ts";
 export * from "./fork-matrix.ts";
+export * from "./fight-log.ts";
+export * from "./fight-table.ts";

@@ -4,6 +4,8 @@ import type { FightJob, FightResult, FightStart, HarvestJob } from "./fights.ts"
 import { fightJob, harvestJob } from "./fights.ts";
 import type { ForkJob, ForkResult } from "./forks.ts";
 import { forkJob } from "./forks.ts";
+import type { FightLogResult } from "./fight-log.ts";
+import { fightLogJob } from "./fight-log.ts";
 import type { ForkArmResult } from "./fork-meter.ts";
 import { forkArmJob } from "./fork-meter.ts";
 import type { LabelJob, LabelRecord } from "./labels.ts";
@@ -19,6 +21,7 @@ export type JobMap = {
   labels: [LabelJob, LabelRecord[]];
   forks: [ForkJob, ForkResult];
   forkArms: [Task, ForkArmResult];
+  fightLog: [Task, FightLogResult];
 };
 
 export type JobKind = keyof JobMap;
@@ -39,5 +42,7 @@ export function runJob(job: Job): Promise<unknown> {
       return forkJob(job.input);
     case "forkArms":
       return forkArmJob(job.input);
+    case "fightLog":
+      return fightLogJob(job.input);
   }
 }

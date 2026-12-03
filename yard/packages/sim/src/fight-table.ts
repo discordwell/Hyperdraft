@@ -1,0 +1,373 @@
+// Tables over fight-log.ts's rows: per case and per case kind (normal, elite,
+// boss), per run, and two arms paired by seed. A death counts the HP the fight
+// started with as lost. Every paired difference is B minus A with a 95%
+// interval over the pairs (a normal approximation, as ab.ts gives).
+
+import type { CaseTier } from "@yard/core";
+import type { FightRow, FightRunRow } from "./fight-log.ts";
+
+export const KINDS: readonly CaseTier[] = ["normal", "elite", "boss"];
+
+export type Spread = { readonly mean: number; readonly median: number; readonly p90: number };
+
+/** A mean with its 95% interval over `n`. */
+export type Mean = { readonly mean: number; readonly lo: number; readonly hi: number; readonly n: number };
+
+export type StepStat = {
+  readonly key: string;
+  /** Fights that filled it, the mean turn it filled, and the mean turns since the step before it filled (0 for the first). */
+  readonly filled: number;
+  readonly turn: number;
+  readonly span: number;
+};
+
+export type BillStat = {
+  /** Turns that started with a bill, Blurred cards and Reeling turns, each per turn played. */
+  readonly billTurns: number;
+  readonly blurred: number;
+  readonly reelingTurns: number;
+  readonly misses: number;
+  /** Enemy HP a miss cost, per miss; null with no miss. */
+  readonly lostPerMiss: number | null;
+};
+
+export type FightStat = {
+  /** A case id, or a kind. */
+  readonly key: string;
+  readonly tier: CaseTier;
+  readonly fights: number;
+  readonly deaths: number;
+  readonly hpLost: Spread;
+  readonly turns: Spread;
+  /** Fights won on turn 1. */
+  readonly oneTurn: number;
+  /** Turns with no progress, and turns that started on a step taking no symbols, each over turns played. */
+  readonly zeroShare: number;
+  readonly defeatShare: number;
+  /** HP lost to each source per fight, largest first. */
+  readonly dmg: readonly (readonly [string, number])[];
+  readonly healed: number;
+  /** Per step in the case's order; empty for a kind. */
+  readonly steps: readonly StepStat[];
+  readonly bill: BillStat;
+};
+
+export type RunStat = {
+  readonly runs: number;
+  readonly won: number;
+  /** Per act: HP lost over the act's fights, a death counting the HP going in. */
+  readonly actDamage: Readonly<Record<string, Mean>>;
+  readonly bossHp: Mean;
+  readonly bossEndHp: Mean;
+  readonly fightsPerRun: number;
+  readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
+  readonly follows: number;
+};
+
+export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[] };
+
+export const hpLost = (f: FightRow): number => Math.max(0, f.hpStart - f.hpEnd);
+
+export function meanOf(xs: readonly number[]): Mean {
+  const n = xs.length;
+  if (n === 0) return { mean: Number.NaN, lo: Number.NaN, hi: Number.NaN, n };
+  const mean = xs.reduce((a, b) => a + b, 0) / n;
+  const variance = n < 2 ? 0 : xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1);
+  const half = 1.96 * Math.sqrt(variance / n);
+  return { mean, lo: mean - half, hi: mean + half, n };
+}
+
+/** Mean, median (the middle two averaged) and 90th percentile (the value at rank 0.9 (n - 1), rounded down). */
+export function spread(xs: readonly number[]): Spread {
+  if (xs.length === 0) return { mean: Number.NaN, median: Number.NaN, p90: Number.NaN };
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = s.length >> 1;
+  const median = s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
+  return { mean: s.reduce((a, b) => a + b, 0) / s.length, median, p90: s[Math.floor(0.9 * (s.length - 1))]! };
+}
+
+function sum(xs: readonly number[]): number {
+  return xs.reduce((a, b) => a + b, 0);
+}
+
+function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSteps: boolean): FightStat {
+  const n = fs.length;
+  const turnsPlayed = sum(fs.map((f) => Math.max(1, f.turns)));
+  const dmg = new Map<string, number>();
+  for (const f of fs) for (const [k, v] of Object.entries(f.dmg)) dmg.set(k, (dmg.get(k) ?? 0) + v);
+  const steps: StepStat[] = [];
+  if (withSteps && n > 0) {
+    const order: string[] = [];
+    for (const f of fs) for (const k of f.steps) if (!order.includes(k)) order.push(k);
+    for (const k of order) {
+      const turns: number[] = [];
+      const spans: number[] = [];
+      for (const f of fs) {
+        const t = f.filled[k];
+        if (t === undefined) continue;
+        turns.push(t);
+        const i = f.steps.indexOf(k);
+        const prev = i <= 0 ? 0 : (f.filled[f.steps[i - 1]!] ?? 0);
+        spans.push(t - prev);
+      }
+      steps.push({ key: k, filled: turns.length, turn: turns.length === 0 ? Number.NaN : sum(turns) / turns.length, span: spans.length === 0 ? Number.NaN : sum(spans) / spans.length });
+    }
+  }
+  const misses = sum(fs.map((f) => f.bill.misses));
+  return {
+    key, tier, fights: n,
+    deaths: fs.filter((f) => f.result === "lost").length,
+    hpLost: spread(fs.map(hpLost)),
+    turns: spread(fs.map((f) => f.turns)),
+    oneTurn: n === 0 ? 0 : fs.filter((f) => f.result === "won" && f.turns <= 1).length / n,
+    zeroShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.zeroTurns)) / turnsPlayed,
+    defeatShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.defeatTurns)) / turnsPlayed,
+    dmg: [...dmg.entries()].map(([k, v]) => [k, v / Math.max(1, n)] as const).sort((a, b) => b[1] - a[1]),
+    healed: n === 0 ? 0 : sum(fs.map((f) => f.healed)) / n,
+    steps,
+    bill: {
+      billTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.billTurns)) / turnsPlayed,
+      blurred: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.blurred)) / turnsPlayed,
+      reelingTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.reelingTurns)) / turnsPlayed,
+      misses,
+      lostPerMiss: misses === 0 ? null : sum(fs.map((f) => f.bill.missLost)) / misses,
+    },
+  };
+}
+
+/** HP lost over each act's fights in a run. */
+export function actDamage(r: FightRunRow): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const f of r.fights) out[String(f.act)] = (out[String(f.act)] ?? 0) + hpLost(f);
+  return out;
+}
+
+function runStat(rows: readonly FightRunRow[]): RunStat {
+  const n = rows.length;
+  const acts = new Set(rows.flatMap((r) => Object.keys(actDamage(r))));
+  const ad: Record<string, Mean> = {};
+  for (const a of [...acts].sort()) ad[a] = meanOf(rows.map((r) => actDamage(r)[a] ?? 0));
+  const per = (f: (r: FightRunRow) => number) => (n === 0 ? 0 : sum(rows.map(f)) / n);
+  return {
+    runs: n,
+    won: rows.filter((r) => r.result === "won").length,
+    actDamage: ad,
+    bossHp: meanOf(rows.flatMap((r) => (r.bossHp === null ? [] : [r.bossHp]))),
+    bossEndHp: meanOf(rows.flatMap((r) => (r.bossEndHp === null ? [] : [r.bossEndHp]))),
+    fightsPerRun: per((r) => r.fights.length),
+    offDuty: { rest: per((r) => r.offDuty.rest), study: per((r) => r.offDuty.study), fence: per((r) => r.offDuty.fence) },
+    follows: per((r) => r.follows),
+  };
+}
+
+/** Per kind and per case (worst mean HP lost first), and per run. `only` keeps the named cases. */
+export function fightTable(rows: readonly FightRunRow[], only: ReadonlySet<string> | null = null): FightTable {
+  const all = rows.flatMap((r) => r.fights);
+  const byCase = new Map<string, FightRow[]>();
+  for (const f of all) {
+    if (only !== null && !only.has(f.case)) continue;
+    const list = byCase.get(f.case) ?? [];
+    list.push(f);
+    byCase.set(f.case, list);
+  }
+  const cases = [...byCase.entries()].map(([k, fs]) => fightStat(k, fs[0]!.tier, fs, true)).sort((a, b) => b.hpLost.mean - a.hpLost.mean);
+  const kinds = KINDS.map((t) => fightStat(t, t, all.filter((f) => f.tier === t), false)).filter((s) => s.fights > 0);
+  return { runs: runStat(rows), kinds, cases };
+}
+
+// ---------------------------------------------------------------------------
+// Two arms on the same seeds
+
+export type CasePair = {
+  readonly key: string;
+  readonly tier: CaseTier;
+  readonly a: FightStat;
+  readonly b: FightStat;
+  /** Over seeds where both arms played the fight (its k-th time in the run, for a street case played twice): B minus A. */
+  readonly hpLost: Mean;
+  readonly turns: Mean;
+  readonly died: Mean;
+};
+
+export type KindPair = {
+  readonly tier: CaseTier;
+  readonly a: FightStat;
+  readonly b: FightStat;
+  /** Per run, over every pair: HP lost in fights of this kind, and fights played, B minus A. */
+  readonly hpPerRun: Mean;
+  readonly fightsPerRun: Mean;
+};
+
+export type FightPairs = {
+  readonly pairs: number;
+  readonly a: RunStat;
+  readonly b: RunStat;
+  readonly won: Mean;
+  readonly actDamage: Readonly<Record<string, Mean>>;
+  /** Over pairs that both reached the boss. */
+  readonly bossHp: Mean;
+  readonly bossEndHp: Mean;
+  readonly offDuty: { readonly rest: Mean; readonly study: Mean; readonly fence: Mean };
+  readonly kinds: readonly KindPair[];
+  readonly cases: readonly CasePair[];
+};
+
+/** The k-th time each case was played in a run, keyed "case#k". */
+function byOccurrence(r: FightRunRow): Map<string, FightRow> {
+  const seen = new Map<string, number>();
+  const out = new Map<string, FightRow>();
+  for (const f of r.fights) {
+    const k = seen.get(f.case) ?? 0;
+    seen.set(f.case, k + 1);
+    out.set(`${f.case}#${k}`, f);
+  }
+  return out;
+}
+
+/** Pairs two arms' rows by seed (the same seeds in the same order). */
+export function pairFights(a: readonly FightRunRow[], b: readonly FightRunRow[], only: ReadonlySet<string> | null = null): FightPairs {
+  if (a.length !== b.length) throw new Error("paired rows differ in length");
+  for (let i = 0; i < a.length; i++) if (a[i]!.seed !== b[i]!.seed) throw new Error(`pair ${i} has seeds ${a[i]!.seed} and ${b[i]!.seed}`);
+  const ta = fightTable(a, only);
+  const tb = fightTable(b, only);
+  const diff = (f: (r: FightRunRow) => number) => meanOf(a.map((ra, i) => f(b[i]!) - f(ra)));
+  const both = (f: (r: FightRunRow) => number | null) => {
+    const xs: number[] = [];
+    a.forEach((ra, i) => {
+      const x = f(ra);
+      const y = f(b[i]!);
+      if (x !== null && y !== null) xs.push(y - x);
+    });
+    return meanOf(xs);
+  };
+  const acts = new Set([...Object.keys(ta.runs.actDamage), ...Object.keys(tb.runs.actDamage)]);
+  const ad: Record<string, Mean> = {};
+  for (const act of [...acts].sort()) ad[act] = diff((r) => actDamage(r)[act] ?? 0);
+
+  const kinds: KindPair[] = [];
+  for (const t of KINDS) {
+    const sa = ta.kinds.find((k) => k.key === t);
+    const sb = tb.kinds.find((k) => k.key === t);
+    if (sa === undefined && sb === undefined) continue;
+    const inKind = (r: FightRunRow) => r.fights.filter((f) => f.tier === t && (only === null || only.has(f.case)));
+    kinds.push({
+      tier: t, a: sa ?? fightStat(t, t, [], false), b: sb ?? fightStat(t, t, [], false),
+      hpPerRun: diff((r) => sum(inKind(r).map(hpLost))),
+      fightsPerRun: diff((r) => inKind(r).length),
+    });
+  }
+
+  const cases: CasePair[] = [];
+  const keys = [...new Set([...ta.cases.map((c) => c.key), ...tb.cases.map((c) => c.key)])];
+  for (const key of keys) {
+    const sa = ta.cases.find((c) => c.key === key);
+    const sb = tb.cases.find((c) => c.key === key);
+    const tier = (sa ?? sb)!.tier;
+    const hp: number[] = [];
+    const turns: number[] = [];
+    const died: number[] = [];
+    a.forEach((ra, i) => {
+      const oa = byOccurrence(ra);
+      const ob = byOccurrence(b[i]!);
+      for (const [k, fa] of oa) {
+        if (fa.case !== key) continue;
+        const fb = ob.get(k);
+        if (fb === undefined) continue;
+        hp.push(hpLost(fb) - hpLost(fa));
+        turns.push(fb.turns - fa.turns);
+        died.push((fb.result === "lost" ? 1 : 0) - (fa.result === "lost" ? 1 : 0));
+      }
+    });
+    cases.push({ key, tier, a: sa ?? fightStat(key, tier, [], true), b: sb ?? fightStat(key, tier, [], true), hpLost: meanOf(hp), turns: meanOf(turns), died: meanOf(died) });
+  }
+  cases.sort((x, y) => Math.max(y.a.hpLost.mean || 0, y.b.hpLost.mean || 0) - Math.max(x.a.hpLost.mean || 0, x.b.hpLost.mean || 0));
+
+  return {
+    pairs: a.length, a: ta.runs, b: tb.runs,
+    won: diff((r) => (r.result === "won" ? 1 : 0)),
+    actDamage: ad,
+    bossHp: both((r) => r.bossHp),
+    bossEndHp: both((r) => r.bossEndHp),
+    offDuty: { rest: diff((r) => r.offDuty.rest), study: diff((r) => r.offDuty.study), fence: diff((r) => r.offDuty.fence) },
+    kinds, cases,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Text
+
+const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : "-");
+const pc = (x: number) => (Number.isFinite(x) ? `${(100 * x).toFixed(0)}%` : "-");
+const ci = (m: Mean, scale = 1, digits = 1) => (m.n === 0 ? "-" : `${(m.mean * scale >= 0 ? "+" : "")}${(m.mean * scale).toFixed(digits)} [${(m.lo * scale).toFixed(digits)}, ${(m.hi * scale).toFixed(digits)}]`);
+
+function table(head: readonly string[], rows: readonly (readonly string[])[]): string[] {
+  const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? "").length)));
+  const line = (r: readonly string[]) => r.map((c, i) => (i === 0 ? c.padEnd(w[i]!) : c.padStart(w[i]!))).join("  ").trimEnd();
+  return [line(head), ...rows.map(line)];
+}
+
+const FIGHT_HEAD = ["", "fights", "deaths", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "no-symbol step"];
+
+function fightCells(s: FightStat): string[] {
+  return [s.key, String(s.fights), String(s.deaths), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.defeatShare)];
+}
+
+function damageLine(s: FightStat, top = 8): string {
+  const parts = s.dmg.slice(0, top).map(([k, v]) => `${k} ${v.toFixed(1)}`);
+  const rest = s.dmg.slice(top).reduce((a, [, v]) => a + v, 0);
+  if (rest > 0.05) parts.push(`others ${rest.toFixed(1)}`);
+  return parts.length === 0 ? "none" : parts.join(", ");
+}
+
+function stepsLine(s: FightStat): string {
+  return s.steps.map((st) => `${st.key} turn ${f1(st.turn)} (+${f1(st.span)})${st.filled < s.fights ? `, unfilled ${s.fights - st.filled}` : ""}`).join("; ");
+}
+
+function billLine(s: FightStat): string {
+  const b = s.bill;
+  return `bill turns ${pc(b.billTurns)}, Blurred ${b.blurred.toFixed(2)} a turn, Reeling ${pc(b.reelingTurns)} of turns, misses ${b.misses}${b.lostPerMiss === null ? "" : ` costing ${b.lostPerMiss.toFixed(1)} enemy HP each`}`;
+}
+
+function runLines(r: RunStat): string[] {
+  const ad = Object.entries(r.actDamage).map(([a, m]) => `act ${a} ${f1(m.mean)} [${f1(m.lo)}, ${f1(m.hi)}]`).join(", ");
+  return [
+    `runs ${r.runs}: won ${r.won} (${pc(r.won / Math.max(1, r.runs))}); ${r.fightsPerRun.toFixed(2)} fights a run`,
+    `act damage (HP lost over the act's fights, a death counting the HP going in): ${ad}`,
+    `HP as the boss starts ${f1(r.bossHp.mean)} (${r.bossHp.n} runs); as the boss fight ends, before its heal (0 if it killed) ${f1(r.bossEndHp.mean)}`,
+    `a run: leads followed ${r.follows.toFixed(2)}; off duty: Study ${r.offDuty.study.toFixed(2)}, Rest ${r.offDuty.rest.toFixed(2)}, Fence ${r.offDuty.fence.toFixed(2)}`,
+  ];
+}
+
+export function formatFightTable(t: FightTable, label: string): string {
+  const out = [label, ...runLines(t.runs), "", "By kind (HP lost per fight; turns as played; shares of turns played):"];
+  out.push(...table(FIGHT_HEAD, t.kinds.map(fightCells)));
+  out.push("", "By case:");
+  out.push(...table(FIGHT_HEAD, t.cases.map(fightCells)));
+  out.push("", "Damage by source, HP per fight (Heat: what Heat's Grit added to enemy attacks; self: your own cards):");
+  for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${damageLine(s)}${s.healed > 0.05 ? `; healed ${s.healed.toFixed(1)}` : ""}`);
+  out.push("", "Steps, the mean turn each filled (+ mean turns since the step before it):");
+  for (const s of t.cases) out.push(`  ${s.key}: ${stepsLine(s)}`);
+  out.push("", "The bill:");
+  for (const s of t.kinds) out.push(`  ${s.key}: ${billLine(s)}`);
+  return out.join("\n");
+}
+
+export function formatFightPairs(p: FightPairs, labelA: string, labelB: string): string {
+  const out = [`A: ${labelA}`, `B: ${labelB}`, `pairs ${p.pairs}; every difference is B - A with its 95% interval`, ""];
+  out.push(`won: A ${p.a.won}, B ${p.b.won}; B - A ${ci(p.won, 100)} points`);
+  for (const [act, m] of Object.entries(p.actDamage)) out.push(`act ${act} damage: A ${f1(p.a.actDamage[act]?.mean ?? Number.NaN)}, B ${f1(p.b.actDamage[act]?.mean ?? Number.NaN)}; B - A ${ci(m)}`);
+  out.push(`HP as the boss starts: A ${f1(p.a.bossHp.mean)}, B ${f1(p.b.bossHp.mean)}; B - A ${ci(p.bossHp)} over ${p.bossHp.n} pairs that both reached it`);
+  out.push(`HP as the boss fight ends (0 if it killed): A ${f1(p.a.bossEndHp.mean)}, B ${f1(p.b.bossEndHp.mean)}; B - A ${ci(p.bossEndHp)}`);
+  out.push(`off duty a run, B - A: Study ${ci(p.offDuty.study, 1, 2)}, Rest ${ci(p.offDuty.rest, 1, 2)}, Fence ${ci(p.offDuty.fence, 1, 2)}`);
+  out.push("", "By kind: per fight in each arm, and per run paired (HP lost in that kind's fights, fights played):");
+  out.push(...table(["", "fights A/B", "deaths A/B", "HP lost A -> B", "turns A -> B", "HP a run B - A", "fights a run B - A"], p.kinds.map((k) => [
+    k.tier, `${k.a.fights}/${k.b.fights}`, `${k.a.deaths}/${k.b.deaths}`, `${f1(k.a.hpLost.mean)} -> ${f1(k.b.hpLost.mean)}`, `${f1(k.a.turns.median)} -> ${f1(k.b.turns.median)}`, ci(k.hpPerRun), ci(k.fightsPerRun, 1, 2),
+  ])));
+  out.push("", "By case: per fight in each arm, and paired over seeds where both played it:");
+  out.push(...table(["", "fights A/B", "deaths A/B", "HP lost A -> B", "turns A -> B", "paired", "HP lost B - A", "turns B - A", "deaths B - A (points)"], p.cases.map((c) => [
+    c.key, `${c.a.fights}/${c.b.fights}`, `${c.a.deaths}/${c.b.deaths}`, `${f1(c.a.hpLost.mean)} -> ${f1(c.b.hpLost.mean)}`, `${f1(c.a.turns.median)} -> ${f1(c.b.turns.median)}`, String(c.hpLost.n), ci(c.hpLost), ci(c.turns), ci(c.died, 100),
+  ])));
+  out.push("", "Damage by source, HP per fight, A then B:");
+  for (const c of p.cases) if (c.tier !== "normal") out.push(`  ${c.key}:`, `    A ${damageLine(c.a)}`, `    B ${damageLine(c.b)}`);
+  return out.join("\n");
+}
