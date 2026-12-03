@@ -167,6 +167,7 @@ export function encounterObservation(): Observation {
       energy: 3,
       drunk: 0,
       spendLimit: 2,
+      plays: null,
       block: 0,
       statuses: noStatuses(),
       hand: [hand(JAB, false, true), hand(SNOOP, false, true), hand(SHOT, true, false)],

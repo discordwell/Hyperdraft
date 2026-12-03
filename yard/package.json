@@ -7,7 +7,7 @@
     "node": ">=25"
   },
   "scripts": {
-    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/wiki && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/wiki && tsc -p packages/players && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint": "vitest run packages/core/test/determinism.test.ts",
     "play": "node packages/protocol/bin/play.ts",
@@ -17,7 +17,9 @@
     "sim:ab": "node packages/sim/bin/sim-ab.ts",
     "sim:coverage": "node packages/sim/bin/coverage.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
-    "wiki:check": "node packages/wiki/bin/check.ts"
+    "wiki:check": "node packages/wiki/bin/check.ts",
+    "play:session": "node packages/players/bin/session.ts",
+    "play:triage": "node packages/players/bin/triage.ts"
   },
   "devDependencies": {
     "@types/node": "25.9.12",

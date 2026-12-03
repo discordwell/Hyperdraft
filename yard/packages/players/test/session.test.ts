@@ -1,0 +1,149 @@
+// The session driver, through the same store and batch functions the CLI
+// calls: a whole run played with the greedy bot's choices replays to the
+// live state, a rejected command changes nothing, and replay fails loudly on
+// a tampered log.
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { observe } from "@yard/core";
+import type { ActionKey, GameState } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { cardTextKey } from "@yard/protocol";
+import { rand } from "@yard/sim";
+import { FILES, ReplayError, applyBatch, createStore, load, newSession, readLog, readMeta, readRejections, record, recordRejection, replay, sessionScreen, summarize, where } from "../src/index.ts";
+import { freshDir, greedyCommand, quietPlay, seedCrossingScreens } from "./helpers.ts";
+
+/** What `act` does for one call: load, apply, record. */
+function act(dir: string, commands: readonly string[]) {
+  const loaded = load(noir, dir);
+  const batch = applyBatch(noir, loaded.state, commands, loaded.lines.length + 1);
+  record(dir, batch.lines, batch.state);
+  if (batch.stop?.stop === "rejected") recordRejection(dir, { afterLine: loaded.lines.length + batch.lines.length, command: batch.stop.command, reason: batch.stop.reason, at: where(batch.state) });
+  return batch;
+}
+
+function start(seedN: number): { dir: string; state: GameState } {
+  const dir = freshDir("yard-session-");
+  const { meta, state } = newSession(noir, "noir", seedN, "regular");
+  createStore(dir, meta, state);
+  return { dir, state };
+}
+
+const current = (dir: string) => load(noir, dir).state;
+
+describe("session driver", () => {
+  it("plays a whole run with the greedy bot's choices, and the replay equals the live state", () => {
+    const runSeed = seedCrossingScreens(3);
+    const { dir } = start(runSeed);
+    const r = rand(runSeed);
+    let live = current(dir);
+    let steps = 0;
+    while (live.screen.screen !== "over") {
+      const batch = act(dir, [greedyCommand(live, r)]);
+      expect(batch.stop).toBeNull();
+      expect(batch.lines).toHaveLength(1);
+      live = batch.state;
+      steps++;
+      if (steps > 20_000) throw new Error("the greedy run did not end");
+    }
+    const lines = readLog(dir);
+    expect(lines).toHaveLength(steps);
+    expect(lines.map((l) => l.line)).toEqual(lines.map((_, i) => i + 1));
+    expect(new Set(lines.map((l) => l.at.screen)).size).toBeGreaterThanOrEqual(2);
+    const replayed = replay(noir, readMeta(dir), lines);
+    expect(replayed).toEqual(live);
+    expect(JSON.parse(readFileSync(join(dir, FILES.state), "utf8"))).toEqual(live);
+    const summary = summarize(noir, readMeta(dir), lines, 0);
+    expect(summary.result).toBe(live.screen.result);
+    expect(summary.encounters.length).toBeGreaterThan(0);
+    expect(summary.encounters.every((e) => e.result !== "in progress" && e.turns > 0)).toBe(true);
+  });
+
+  it("a rejected command changes nothing: not the state, not the log", () => {
+    const { dir, state } = start(3);
+    act(dir, [quietPlay(state).name]);
+    const stateBefore = readFileSync(join(dir, FILES.state), "utf8");
+    const logBefore = readFileSync(join(dir, FILES.log), "utf8");
+    const batch = act(dir, ["play Nothing #99"]);
+    expect(batch.stop).toMatchObject({ stop: "rejected", index: 0, command: "play Nothing #99" });
+    expect(batch.lines).toHaveLength(0);
+    expect(readFileSync(join(dir, FILES.state), "utf8")).toBe(stateBefore);
+    expect(readFileSync(join(dir, FILES.log), "utf8")).toBe(logBefore);
+    expect(readRejections(dir)).toEqual([expect.objectContaining({ afterLine: 1, command: "play Nothing #99" })]);
+  });
+
+  it("applies a batch up to the rejected command and nothing after it", () => {
+    const { dir, state } = start(3);
+    const first = quietPlay(state).name;
+    const batch = act(dir, [first, "play Nothing #99", "end turn"]);
+    expect(batch.lines.map((l) => l.action)).toEqual([first]);
+    expect(batch.stop).toMatchObject({ stop: "rejected", index: 1 });
+    expect(batch.notApplied).toEqual(["end turn"]);
+    expect(current(dir)).toEqual(applyBatch(noir, state, [first], 1).state);
+  });
+
+  it("refuses a number after the first command of a batch, since the screen it named has changed", () => {
+    const { dir, state } = start(3);
+    const batch = act(dir, [String(quietPlay(state).number), "1"]);
+    expect(batch.lines).toHaveLength(1);
+    expect(batch.stop).toMatchObject({ stop: "rejected", index: 1, command: "1" });
+  });
+
+  it("stops a batch when the turn ends, before commands written for the old hand", () => {
+    const { dir, state } = start(3);
+    const later = quietPlay(state).name;
+    const batch = act(dir, ["end turn", later]);
+    expect(batch.lines).toHaveLength(1);
+    expect(batch.stop).toEqual({ stop: "interrupted", index: 0, reason: "your turn ended" });
+    expect(batch.notApplied).toEqual([later]);
+  });
+
+  it("rebuilds a state.json that fell behind its log", () => {
+    const { dir, state } = start(3);
+    act(dir, [quietPlay(state).name]);
+    act(dir, ["end turn"]);
+    const live = current(dir);
+    writeFileSync(join(dir, FILES.state), JSON.stringify(state));
+    const loaded = load(noir, dir);
+    expect(loaded.rebuilt).not.toBeNull();
+    expect(loaded.state).toEqual(live);
+  });
+
+  it("replay fails loudly, naming the line, when the log does not match", () => {
+    const { dir, state } = start(3);
+    act(dir, [quietPlay(state).name]);
+    act(dir, ["end turn"]);
+    act(dir, ["end turn"]);
+    const lines = readLog(dir);
+    const tampered = lines.map((l) => (l.line === 2 ? { ...l, after: "0000000000000000" } : l));
+    expect(() => replay(noir, readMeta(dir), tampered)).toThrow(ReplayError);
+    expect(() => replay(noir, readMeta(dir), tampered)).toThrow(/line 2/);
+    const swapped = lines.map((l) => (l.line === 3 ? { ...l, key: "play:99" as ActionKey } : l));
+    expect(() => replay(noir, readMeta(dir), swapped)).toThrow(/line 3/);
+  });
+
+  it("the brief screen leaves out card text already shown this encounter, and only that", () => {
+    const { dir, state } = start(3);
+    const first = sessionScreen(noir, state, 0, true, { encounter: null, texts: [] });
+    const after = act(dir, [quietPlay(state).name]).state;
+    const obs = observe(noir, after);
+    if (obs.screen.view !== "encounter") throw new Error("the play left the encounter");
+    const brief = sessionScreen(noir, after, 1, true, first.shown).text.split("\n");
+    const full = sessionScreen(noir, after, 1, false, first.shown).text.split("\n");
+    // The hand's line for a card: "  Duck #3 (1) [key]...", never an action or the spend line.
+    const lineOf = (lines: readonly string[], uid: number) => lines.find((l) => new RegExp(`^  [^ ].* #${uid}( |$)`).test(l) && !/^\s+(\d+\.|spend )/.test(l))!;
+    let left = 0;
+    for (const h of obs.screen.hand) {
+      expect(lineOf(full, h.uid)).toContain(`: ${h.text}`);
+      if (!first.shown.texts.includes(cardTextKey(h))) continue;
+      expect(lineOf(brief, h.uid)).not.toContain(`: ${h.text}`);
+      left++;
+    }
+    expect(left).toBeGreaterThan(0);
+    // The intents, Incoming, the case track, the spend limit, Drunk and the Heat turn stay.
+    const text = brief.join("\n");
+    for (const kept of ["Incoming: ", "Case:", "[now]", "Spend limit ", "Drunk ", "Heat on turn "]) expect(text).toContain(kept);
+    for (const e of obs.screen.enemies) if (e.intent !== null) expect(text).toContain(`intends ${e.intent.text}`);
+  });
+});

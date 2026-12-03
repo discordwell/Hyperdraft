@@ -1,0 +1,50 @@
+{
+  "result": {
+    "outcome": "unfinished",
+    "summary": "Reached turn 4 of Somebody's Been in Her Room on Act 1, day 1, at 70/70 HP with two of three steps complete. I left the last step open on turn 3 and stopped when the encounter screen reached the smoke-test cutoff."
+  },
+  "observations": [
+    {
+      "kind": "wording",
+      "line": 3,
+      "expected": "I expected 'you take 5' to mean I lost 5 HP.",
+      "happened": "The Hook was fully blocked. The log still said 'you take 5' and put 'all into Block' in parentheses. My HP stayed at 70."
+    },
+    {
+      "kind": "missing information",
+      "line": 4,
+      "expected": "I expected Snoop's log to say whether its Scry found any cards before it drew.",
+      "happened": "With an empty draw pile, the log went straight to reshuffling and drawing a Duck. I had to check the manual to tell which part of Snoop caused the shuffle."
+    },
+    {
+      "kind": "missing information",
+      "line": 7,
+      "expected": "I expected the spend log to name the symbol that went unused.",
+      "happened": "The log listed boot, lens and key, placed two symbols on Down the stairs and said '1 lost.' I inferred from the step that it was lens."
+    },
+    {
+      "kind": "missing information",
+      "line": 11,
+      "expected": "I expected the scry actions to tell me which slot would put Jab #1 after Jab #2.",
+      "happened": "The actions only said 'scry: window 0' and 'scry: window 1.' I guessed 1, and the next screen confirmed that it put Jab #1 after Jab #2."
+    }
+  ],
+  "hardest": [
+    {
+      "line": 3,
+      "decision": "Spend Case File with Sweet Talk or use Case File to draw two cards.",
+      "why": "Sweet Talk and Case File could clear two steps together, but both Duck and Rough Up mattered if I wanted to block the Hook and make the first Ragpicker easier to finish."
+    },
+    {
+      "line": 4,
+      "decision": "Use Snoop before committing an attack or take the guaranteed kill on Ragpicker 1 first.",
+      "why": "Jab would prevent Rags, but I also wanted two boot or key symbols to spend and enough Block for Ragpicker 2. Drawing Duck before adding a Jab to the reshuffle let me do all three."
+    },
+    {
+      "line": 12,
+      "decision": "Put Shot of Rye in front of the two Jabs or leave a Jab first.",
+      "why": "Snoop would immediately draw the front card at zero energy. Putting Shot of Rye there kept both Jabs for turn 4, when either could defeat the 5 HP Ragpicker."
+    }
+  ],
+  "picks": []
+}

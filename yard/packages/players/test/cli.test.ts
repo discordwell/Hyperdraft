@@ -1,0 +1,71 @@
+// The session driver as a model player meets it: separate processes for
+// new, act, show, replay, summary and check on one run folder.
+
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import { load } from "../src/index.ts";
+import { freshDir, quietPlay } from "./helpers.ts";
+
+const BIN = fileURLToPath(new URL("../bin/session.ts", import.meta.url));
+const run = (...args: string[]) => spawnSync("node", [BIN, ...args], { encoding: "utf8" });
+const ok = (...args: string[]) => execFileSync("node", [BIN, ...args], { encoding: "utf8" });
+
+describe("session CLI", () => {
+  const dir = join(freshDir("yard-cli-"), "run");
+
+  it("starts a run, acts, refuses a bad command without touching the run, replays and summarizes", () => {
+    expect(ok("new", "--dir", dir, "--seed", "3")).toContain("== Screen after log line 0 ==");
+    expect(run("new", "--dir", dir, "--seed", "3").status).toBe(1);
+
+    const first = quietPlay(load(noir, dir).state).name;
+    const acted = ok("act", "--dir", dir, `${first}; end turn`);
+    expect(acted).toContain(`[1] ${first}\n`);
+    expect(acted).toContain("[2] end turn\n");
+    expect(acted).toContain("== Screen after log line 2 ==");
+
+    const state = readFileSync(join(dir, "state.json"), "utf8");
+    const rejected = ok("act", "--dir", dir, "play Jab #99 -> Nobody");
+    expect(rejected).toContain('Rejected command 1 of 1, "play Jab #99 -> Nobody"');
+    expect(rejected).toContain("Actions:");
+    expect(readFileSync(join(dir, "state.json"), "utf8")).toBe(state);
+    expect(readFileSync(join(dir, "log.jsonl"), "utf8").trim().split("\n")).toHaveLength(2);
+
+    expect(ok("replay", "--dir", dir)).toContain("Replayed lines 1 to 2 of 2 from seed 3: every hash matches.");
+    expect(ok("replay", "--dir", dir, "--to", "1")).toContain("== Screen after log line 1 ==");
+    const summary = JSON.parse(ok("summary", "--dir", dir)) as { result: string; lines: number; rejected: number; encounters: { turns: number }[] };
+    expect(summary).toMatchObject({ result: "in progress", lines: 2, rejected: 1 });
+    expect(summary.encounters[0]?.turns).toBe(2);
+    expect(ok("show", "--dir", dir, "--all")).toContain("Deck (");
+  });
+
+  it("replay fails loudly with a non-zero exit on a tampered log", () => {
+    const log = readFileSync(join(dir, "log.jsonl"), "utf8");
+    writeFileSync(join(dir, "log.jsonl"), log.replace(/"after":"[0-9a-f]{16}"/, '"after":"ffffffffffffffff"'));
+    const r = run("replay", "--dir", dir);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("REPLAY FAILED: line 1");
+    writeFileSync(join(dir, "log.jsonl"), log);
+  });
+
+  it("check validates report.json against the schema and the log", () => {
+    writeFileSync(join(dir, "report.json"), JSON.stringify({ result: { outcome: "won", summary: "x" }, observations: [], hardest: [], picks: [] }));
+    const bad = run("check", "--dir", dir);
+    expect(bad.status).toBe(1);
+    expect(bad.stdout).toContain("hardest must hold exactly 3 decisions");
+    const decision = { line: 1, decision: "which card first", why: "the intent was coming" };
+    writeFileSync(
+      join(dir, "report.json"),
+      JSON.stringify({
+        result: { outcome: "unfinished", summary: "Stopped on turn 2." },
+        observations: [{ kind: "wording", line: 2, expected: "a card to say when its Block goes", happened: "it does not say" }],
+        hardest: [decision, decision, decision],
+        picks: [],
+      }),
+    );
+    expect(ok("check", "--dir", dir)).toContain("is valid: 1 observations");
+  });
+});

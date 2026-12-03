@@ -3,7 +3,7 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { CardUid, EventBlock, GameEvent, LogEntry, Observation, UnitRef } from "@yard/core";
+import type { BlockKind, CardUid, EventBlock, GameEvent, LogEntry, Observation, TriggerSource, UnitRef } from "@yard/core";
 import { statusName } from "@yard/core";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
@@ -15,6 +15,10 @@ type Names = {
   step(key: string): string;
   goals(key: string): string | null;
   relic(id: string): string;
+  caseName(id: string): string;
+  lead(id: string): string;
+  /** The intent an enemy shows on the later screen, or null. */
+  intentNow(uid: number): string | null;
 };
 
 /** "“A Wedding Band” goes cold and is gone." `why` is a cold outcome, "pushedOut" (rule 116) or "closedRoute" (rule 122). */
@@ -42,11 +46,20 @@ function namesOf(before: Observation, after: Observation): Names {
   // A step's goals as the later screen shows them, so a Rewrite says what the step asks for now.
   const goals = new Map<string, string>();
   const relics = new Map<string, string>();
+  const cases = new Map<string, string>();
+  const leads = new Map<string, string>();
+  const intents = new Map<number, string | null>();
   for (const obs of [before, after]) {
     for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""}`);
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
+    if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
-      for (const e of obs.screen.enemies) enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+      cases.set(obs.screen.case.id, obs.screen.case.name);
+      for (const e of obs.screen.enemies) {
+        enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+        // The later screen's intent wins: it is the one a card just changed.
+        intents.set(e.uid, e.intent === null ? null : e.intent.text);
+      }
       for (const s of obs.screen.steps) {
         steps.set(s.key, s.name);
         goals.set(s.key, s.text);
@@ -62,14 +75,30 @@ function namesOf(before: Observation, after: Observation): Names {
     step: (key) => steps.get(key) ?? key,
     goals: (key) => goals.get(key) ?? null,
     relic: (id) => relics.get(id) ?? id,
+    caseName: (id) => cases.get(id) ?? id,
+    lead: (id) => leads.get(id) ?? id,
+    intentNow: (uid) => intents.get(uid) ?? null,
   };
 }
 
-/** Events in order, each with who is acting: an enemy's or the Scene's block label, else "". */
-function flatten(entries: readonly LogEntry[], actor: string, out: { e: GameEvent; actor: string }[]): { e: GameEvent; actor: string }[] {
+function triggerName(n: Names, by: TriggerSource): string {
+  switch (by.src) {
+    case "relic":
+      return n.relic(by.relic);
+    case "habit":
+      return `${n.card(by.card)} (Habit)`;
+    case "enemy":
+      return n.enemy(by.enemy);
+  }
+}
+
+type Flat = { readonly e: GameEvent; readonly actor: string; readonly within: readonly BlockKind[] };
+
+/** Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it, outermost first. */
+function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[]): Flat[] {
   for (const e of entries) {
-    if ("block" in e) flatten(e.children, e.block === "enemyAct" || e.block === "sceneAct" ? e.label : actor, out);
-    else out.push({ e, actor });
+    if ("block" in e) flatten(e.children, e.block === "enemyAct" || e.block === "sceneAct" ? e.label : actor, [...within, e.block], out);
+    else out.push({ e, actor, within });
   }
   return out;
 }
@@ -82,7 +111,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
     drawn = [];
   };
-  for (const { e, actor } of flatten(events, "", [])) {
+  // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
+  let triggeredThisTurnStart = false;
+  for (const { e, actor, within } of flatten(events, "", [], [])) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     const by = actor === "" ? "" : `${actor}: `;
     switch (e.e) {
@@ -100,8 +131,13 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push("Your hand is full.");
         break;
       case "hit": {
-        const absorbed = e.absorbed === 0 ? "" : e.absorbed === e.amount ? " (all into Block)" : ` (${e.absorbed} into Block)`;
-        lines.push(`${by}${e.target.unit === "player" ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${e.attack ? "" : " (not an attack)"}${absorbed}.`);
+        // A model player read "you take 5 (all into Block)" as 5 HP lost (playtest smoke-2026-12-03, line 3), so a hit says what reached HP.
+        const you = e.target.unit === "player";
+        const kind = e.attack ? "" : " (not an attack)";
+        const hp = e.amount - e.absorbed;
+        if (e.absorbed === 0) lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}.`);
+        else if (hp === 0) lines.push(`${by}${you ? "your" : `${n.unit(e.target)}'s`} Block stops all ${e.amount}${kind}; no HP lost.`);
+        else lines.push(`${by}${you ? "you take" : `${n.unit(e.target)} takes`} ${e.amount}${kind}: ${e.absorbed} into Block, ${hp} off ${you ? "your" : "its"} HP.`);
         break;
       }
       case "hp":
@@ -141,7 +177,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${e.n} on ${n.step(e.step)} (${e.after}).`);
         break;
       case "symbolsLost":
-        lines.push(`${e.n} lost.`);
+        lines.push(`${e.n} spent ${e.n === 1 ? "symbol" : "symbols"} lost: no step could take ${e.n === 1 ? "it" : "them"}.`);
         break;
       case "survived":
         lines.push(`${n.step(e.step)}: ${e.after} survived.`);
@@ -159,6 +195,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push("The rival's meter is full.");
         break;
       case "turnStarted":
+        triggeredThisTurnStart = false;
         lines.push(`Turn ${e.turn}.`);
         break;
       case "heat":
@@ -187,6 +224,36 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "runEnded":
         lines.push(e.result === "won" ? "The run is won." : "The run is over.");
+        break;
+      case "block":
+        // A loss of Block is a hit's "(n into Block)" or the turn's reset, which the screen shows.
+        if (e.delta > 0) lines.push(e.unit.unit === "player" ? `${by}you gain ${e.delta} Block (${e.after}).` : `${n.unit(e.unit)} gains ${e.delta} Block (${e.after}).`);
+        break;
+      case "energy":
+        if (e.delta > 0 && (within[within.length - 1] !== "turnStart" || triggeredThisTurnStart)) lines.push(`You gain ${e.delta} energy (${e.after}).`);
+        break;
+      case "triggered":
+        triggeredThisTurnStart = true;
+        lines.push(`${triggerName(n, e.by)} triggers.`);
+        break;
+      case "intent":
+        // Intents rolled at a turn's start are on the screen; one a card changes mid-turn is news.
+        if (within.includes("play") && e.actor !== null) {
+          const now = n.intentNow(e.actor);
+          lines.push(`${n.enemy(e.actor)} ${e.hesitate ? "will Hesitate" : "changes its intent"}${now === null ? "" : `: now ${now}`}.`);
+        }
+        break;
+      case "encounterStarted":
+        lines.push(`A case begins: ${n.caseName(e.case)}.`);
+        break;
+      case "leadArrived":
+        lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);
+        break;
+      case "cardRemoved":
+        lines.push(`${n.card(e.card)} leaves your deck.`);
+        break;
+      case "cardUpgraded":
+        lines.push(`${n.card(e.card)} is upgraded.`);
         break;
       default:
         break;

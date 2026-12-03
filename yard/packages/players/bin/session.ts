@@ -1,0 +1,242 @@
+// The session driver: `pnpm play:session <command> --dir D ...`. A model
+// player plays a whole run through it, one shell call per batch of actions.
+//
+//   new     --dir D --seed N [--hard]   start a run in D
+//   act     --dir D [--brief] "c1; c2"  apply commands in order; print what happened and the screen
+//   show    --dir D [--brief] [--all]   print the screen (--all adds relics, deck and piles)
+//   replay  --dir D [--to LINE]         rebuild the state from the seed and log, checking every hash
+//   summary --dir D                     the result so far, as JSON, from a replay
+//   check   --dir D                     validate D/report.json against the schema and the log
+
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { noir } from "@yard/content-noir";
+import type { Game, GameState } from "@yard/core";
+import {
+  FILES,
+  ReplayError,
+  StoreError,
+  applyBatch,
+  createStore,
+  extras,
+  load,
+  newSession,
+  parseReport,
+  readLog,
+  readMeta,
+  readRejections,
+  readShown,
+  record,
+  recordRejection,
+  replay,
+  sessionScreen,
+  splitCommands,
+  stateHash,
+  summarize,
+  where,
+  writeShown,
+} from "../src/index.ts";
+
+const GAMES: Record<string, Game> = { noir };
+
+const USAGE = `usage:
+  session new     --dir D --seed N [--hard]
+  session act     --dir D [--brief] "<command>; <command>; ..."
+  session show    --dir D [--brief] [--all]
+  session replay  --dir D [--to LINE]
+  session summary --dir D
+  session check   --dir D`;
+
+class UsageError extends Error {}
+
+type Args = { readonly verb: string; readonly dir: string; readonly flags: ReadonlySet<string>; readonly values: ReadonlyMap<string, string>; readonly rest: readonly string[] };
+
+function parseArgs(argv: readonly string[]): Args {
+  const [verb, ...tail] = argv;
+  if (verb === undefined) throw new UsageError("no command given");
+  const flags = new Set<string>();
+  const values = new Map<string, string>();
+  const rest: string[] = [];
+  for (let i = 0; i < tail.length; i++) {
+    const a = tail[i]!;
+    if (a === "--dir" || a === "--seed" || a === "--to") {
+      const v = tail[++i];
+      if (v === undefined) throw new UsageError(`${a} needs a value`);
+      values.set(a, v);
+    } else if (a === "--hard" || a === "--brief" || a === "--all") flags.add(a);
+    else if (a.startsWith("--")) throw new UsageError(`unknown option ${a}`);
+    else rest.push(a);
+  }
+  const dir = values.get("--dir");
+  if (dir === undefined) throw new UsageError("--dir is required");
+  return { verb, dir, flags, values, rest };
+}
+
+function integer(s: string | undefined, what: string, max: number): number {
+  const n = Number(s);
+  if (s === undefined || !/^\d+$/.test(s) || !Number.isSafeInteger(n) || n > max) throw new UsageError(`${what} takes a whole number from 0 to ${max}`);
+  return n;
+}
+
+function gameOf(name: string): Game {
+  const g = GAMES[name];
+  if (g === undefined) throw new StoreError(`unknown game "${name}"`);
+  return g;
+}
+
+const out = (s: string) => process.stdout.write(`${s}\n`);
+// A reader that stops early (`| head`) is not an error.
+process.stdout.on("error", (e: NodeJS.ErrnoException) => {
+  if (e.code === "EPIPE") process.exit(0);
+  throw e;
+});
+
+function printScreen(game: Game, dir: string, state: GameState, line: number, brief: boolean): void {
+  const screen = sessionScreen(game, state, line, brief, readShown(dir));
+  writeShown(dir, screen.shown);
+  out(screen.text);
+}
+
+function cmdNew(a: Args): void {
+  const runSeed = integer(a.values.get("--seed"), "--seed", 0xffffffff);
+  const { meta, state } = newSession(noir, "noir", runSeed, a.flags.has("--hard") ? "hard" : "regular");
+  createStore(a.dir, meta, state);
+  out(`New run: seed ${runSeed}, ${meta.difficulty}. Its log is ${join(a.dir, FILES.log)}; each action you take is a numbered line there.`);
+  out("");
+  printScreen(noir, a.dir, state, 0, false);
+}
+
+function cmdAct(a: Args): void {
+  const commands = splitCommands(a.rest.join(";"));
+  if (commands.length === 0) throw new UsageError('act needs commands, as in act --dir D "play Jab #2 -> Ragpicker 1; end turn"');
+  const meta = readMeta(a.dir);
+  const game = gameOf(meta.game);
+  const loaded = load(game, a.dir);
+  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  const first = loaded.lines.length + 1;
+  const batch = applyBatch(game, loaded.state, commands, first);
+  record(a.dir, batch.lines, batch.state);
+  for (const l of batch.lines) {
+    out(`[${l.line}] ${l.action}`);
+    for (const h of l.happened) out(`  > ${h}`);
+  }
+  const last = first + batch.lines.length - 1;
+  const rest = batch.notApplied.map((c) => `"${c}"`).join(", ");
+  const stop = batch.stop;
+  if (stop?.stop === "rejected") {
+    recordRejection(a.dir, { afterLine: last, command: stop.command, reason: stop.reason, at: where(batch.state) });
+    out(`Rejected command ${stop.index + 1} of ${commands.length}, "${stop.command}": ${stop.reason}`);
+    out(rest === "" ? "Nothing after it was sent." : `Not applied: ${rest}.`);
+    out("The legal actions are at the end of the screen below.");
+  } else if (stop?.stop === "interrupted") {
+    out(`Stopped after command ${stop.index + 1} of ${commands.length} (line ${last}): ${stop.reason}. Not applied: ${rest}. Read the screen below and send them again if they still fit.`);
+  }
+  out("");
+  printScreen(game, a.dir, batch.state, last, a.flags.has("--brief"));
+}
+
+function cmdShow(a: Args): void {
+  const meta = readMeta(a.dir);
+  const game = gameOf(meta.game);
+  const loaded = load(game, a.dir);
+  if (loaded.rebuilt !== null) out(`(${loaded.rebuilt}; it was rebuilt from the log.)`);
+  printScreen(game, a.dir, loaded.state, loaded.lines.length, a.flags.has("--brief"));
+  if (a.flags.has("--all")) out(extras(game, loaded.state));
+}
+
+function cmdReplay(a: Args): void {
+  const meta = readMeta(a.dir);
+  const game = gameOf(meta.game);
+  const lines = readLog(a.dir);
+  const to = a.values.has("--to") ? integer(a.values.get("--to"), "--to", lines.length) : lines.length;
+  const state = replay(game, meta, lines, { to });
+  out(`Replayed lines 1 to ${to} of ${lines.length} from seed ${meta.seed}: every hash matches.`);
+  if (to === lines.length) {
+    const path = join(a.dir, FILES.state);
+    const onDisk = existsSync(path) ? stateHash(JSON.parse(readFileSync(path, "utf8")) as GameState) : "missing";
+    if (onDisk !== stateHash(state)) throw new ReplayError(`${FILES.state} (${onDisk}) does not match the replayed state (${stateHash(state)})`);
+    out(`${FILES.state} matches the replayed state (${stateHash(state)}).`);
+  }
+  out("");
+  out(sessionScreen(game, state, to, false, { encounter: null, texts: [] }).text);
+}
+
+function cmdSummary(a: Args): void {
+  const meta = readMeta(a.dir);
+  out(JSON.stringify(summarize(gameOf(meta.game), meta, readLog(a.dir), readRejections(a.dir).length), null, 2));
+}
+
+function cmdCheck(a: Args): boolean {
+  const meta = readMeta(a.dir);
+  const lines = readLog(a.dir);
+  const path = join(a.dir, FILES.report);
+  if (!existsSync(path)) {
+    out(`No ${path} yet.`);
+    return false;
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  } catch (e) {
+    out(`${path} is not JSON: ${e instanceof Error ? e.message : String(e)}`);
+    return false;
+  }
+  const parsed = parseReport(raw, lines.length);
+  if (!parsed.ok) {
+    out(`${path} does not fit the report schema:`);
+    for (const e of parsed.errors) out(`  - ${e}`);
+    return false;
+  }
+  const truth = summarize(gameOf(meta.game), meta, lines, 0).result;
+  const said = parsed.value.result.outcome;
+  if ((truth === "in progress" ? "unfinished" : truth) !== said) {
+    out(`${path}: result.outcome is "${said}", but the log shows the run ${truth === "in progress" ? "unfinished" : truth}.`);
+    return false;
+  }
+  const r = parsed.value;
+  out(`${path} is valid: ${r.observations.length} observations, ${r.hardest.length} hardest decisions, ${r.picks.length} picks.`);
+  return true;
+}
+
+function main(argv: readonly string[]): number {
+  try {
+    const a = parseArgs(argv);
+    switch (a.verb) {
+      case "new":
+        cmdNew(a);
+        return 0;
+      case "act":
+        cmdAct(a);
+        return 0;
+      case "show":
+        cmdShow(a);
+        return 0;
+      case "replay":
+        cmdReplay(a);
+        return 0;
+      case "summary":
+        cmdSummary(a);
+        return 0;
+      case "check":
+        return cmdCheck(a) ? 0 : 1;
+      default:
+        throw new UsageError(`unknown command "${a.verb}"`);
+    }
+  } catch (e) {
+    if (e instanceof UsageError) {
+      process.stderr.write(`${e.message}\n${USAGE}\n`);
+      return 2;
+    }
+    if (e instanceof ReplayError) {
+      process.stderr.write(`REPLAY FAILED: ${e.message}\n`);
+      return 1;
+    }
+    if (e instanceof StoreError) {
+      process.stderr.write(`${e.message}\n`);
+      return 1;
+    }
+    throw e;
+  }
+}
+
+process.exitCode = main(process.argv.slice(2));

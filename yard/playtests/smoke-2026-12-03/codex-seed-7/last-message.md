@@ -1,0 +1,3 @@
+Stopped at turn 4 of the opening case with **70/70 HP**. I left the final step open to reach the three-turn cutoff and recorded the run as `unfinished`.
+
+`./session check` passed. The report cites four observations and three decisions. No picks were offered. [report.json](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/smoke-2026-12-03/codex-seed-7/report.json) · [notes.md](/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/playtests/smoke-2026-12-03/codex-seed-7/notes.md)

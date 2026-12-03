@@ -1,0 +1,66 @@
+# Playtests
+
+Model players play the game here (bible part 3 section 4, Tier 2). Each
+batch is a folder holding the manual its players read and one folder per run.
+
+```
+playtests/
+  <batch>/
+    manual.md          the manual every player in the batch read
+    triage.md          pnpm play:triage output: results per player tier, observations by kind
+    triage.json
+    <run>/
+      session.json     seed, difficulty and content hash
+      state.json       the current game state
+      log.jsonl        one line per action: the command, the action, state hashes before and after, what happened
+      rejects.jsonl    commands the game refused (not replayed)
+      player.json      who played: runner, model, brief (written by the runner, never the player)
+      notes.md         the player's notes
+      report.json      the player's report (packages/players/briefs/report.md)
+      transcript.jsonl the model's transcript (Codex runs)
+      DONE             written when the runner ends; holds why it ended
+```
+
+## Running a batch
+
+From `yard/`:
+
+1. Write the batch's manual:
+
+   ```
+   pnpm wiki:manual --out playtests/<batch>/manual.md
+   ```
+
+2. Start one Codex player per run. Each plays a whole run and stops at the end,
+   or after 3 hours:
+
+   ```
+   packages/players/bin/codex-player.sh playtests/<batch>/codex-seed-<N> <N>
+   ```
+
+   `PLAYER_MODEL`, `PLAYER_EFFORT`, `PLAYER_TIME_LIMIT`, `PLAYER_HARD` and
+   `PLAYER_SMOKE_TURNS` change the defaults; the script's header lists them.
+   Rerunning on a run folder continues its run.
+
+3. Triage the batch once every run folder holds `DONE`:
+
+   ```
+   pnpm play:triage --runs playtests/<batch>
+   ```
+
+   Every result comes from replaying the run's log, not from the report. Each
+   observation is printed beside the screen the player chose from at the line
+   it cites. A run whose log does not replay has its claims quarantined.
+
+## The session driver
+
+A player sees the game only through `pnpm play:session`:
+
+| Command | What it does |
+|---|---|
+| `new --dir D --seed N [--hard]` | Starts a run in D. |
+| `act --dir D [--brief] "c1; c2"` | Applies the commands in order and prints what happened, then the screen. Stops at the first command that is not legal, and after an action that revealed something the later commands could not have seen: the turn ended, the screen changed, a new case began, or a scry revealed a card. |
+| `show --dir D [--brief] [--all]` | Prints the screen. `--all` adds the relics with their text, the deck, and the discard and exhausted piles. |
+| `replay --dir D [--to LINE]` | Rebuilds the state from the seed and the log, checking every hash, and prints the screen after LINE. Exits 1 on a mismatch. |
+| `summary --dir D` | The result so far as JSON, from a replay: HP, deck, relics, and HP lost and turns per encounter. |
+| `check --dir D` | Validates `report.json` against the schema and the log. |

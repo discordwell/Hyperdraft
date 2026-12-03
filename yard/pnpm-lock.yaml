@@ -38,6 +38,22 @@ importers:
         specifier: workspace:*
         version: link:../core
 
+  packages/players:
+    dependencies:
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+    devDependencies:
+      '@yard/content-noir':
+        specifier: workspace:*
+        version: link:../content-noir
+      '@yard/sim':
+        specifier: workspace:*
+        version: link:../sim
+
   packages/protocol:
     dependencies:
       '@yard/core':

@@ -1,0 +1,138 @@
+[
+  {
+    "run": "codex-seed-7",
+    "tier": "newcomer, codex gpt-6.2-sol",
+    "done": true,
+    "seed": 7,
+    "difficulty": "regular",
+    "replay": "ok",
+    "summary": {
+      "seed": 7,
+      "difficulty": "regular",
+      "result": "in progress",
+      "act": 1,
+      "day": 1,
+      "hp": 70,
+      "maxHp": 70,
+      "gold": 99,
+      "deck": [
+        "Jab",
+        "Jab",
+        "Duck",
+        "Duck",
+        "Rough Up",
+        "Snoop",
+        "Sweet Talk",
+        "Shot of Rye",
+        "Case File",
+        "Gumshoe",
+        "Bruise"
+      ],
+      "relics": [],
+      "lines": 13,
+      "rejected": 0,
+      "encounters": [
+        {
+          "case": "somebodys_been_in_her_room",
+          "name": "Somebody's Been in Her Room",
+          "act": 1,
+          "day": 1,
+          "lines": [
+            1,
+            13
+          ],
+          "result": "in progress",
+          "turns": 4,
+          "hpStart": 70,
+          "hpEnd": 70,
+          "hpLost": 0
+        }
+      ]
+    },
+    "reported": "unfinished",
+    "reportErrors": [],
+    "offLimits": [],
+    "observations": [
+      {
+        "run": "codex-seed-7",
+        "kind": "wording",
+        "line": 3,
+        "expected": "I expected 'you take 5' to mean I lost 5 HP.",
+        "happened": "The Hook was fully blocked. The log still said 'you take 5' and put 'all into Block' in parentheses. My HP stayed at 70.",
+        "cited": {
+          "line": 3,
+          "screen": "Act 1, day 1 (regular). HP 70/70, gold 99, deck 10\nSomebody's Been in Her Room, turn 1 (Heat on turn 5)\nYou: Energy 0, Block 5, Drunk 0, Spend limit 2\nCase:\n  [now]  1. The landlady: 1 of lips, 0 of 1\n         2. The loose floorboard: 2 of lens or book, 0 of 2\n         3. Down the stairs: Defeat all enemies, or 3 of boot or key, 0 of 3\nEnemies:\n  Ragpicker 1: HP 5/14, Block 0, Exposed 1; intends Hook 5\nScene: Dot's Room; intends 1 Ragpicker arrives\nIncoming: 5, 0 after Block\nHand:\n  Sweet Talk #7 (1) [lips]: Apply 2 Shaken. [cannot play]\n  Case File #9 (1) [lens, book]: Draw 2 cards. [cannot play]\n  Duck #3 (1) [key]: Gain 5 Block. [cannot play]\nWindow: empty\nDraw pile: 5 (5 unseen). Discard: 2. Exhausted: 0.\nActions:\n  1. end turn\n  spend 1 to 2 of: Duck #3, Sweet Talk #7, Case File #9 (ends the turn; type \"spend A + B\" with the cards' names)",
+          "action": "spend Sweet Talk #7 + Case File #9",
+          "happened": [
+            "Spent Sweet Talk + Case File: lens, lips, book.",
+            "1 on The landlady (1).",
+            "The landlady is filled.",
+            "2 on The loose floorboard (2).",
+            "The loose floorboard is filled.",
+            "Ragpicker: you take 5 (all into Block).",
+            "Scene: Ragpicker 2 arrives (HP 14).",
+            "Ragpicker 1 has no Exposed.",
+            "Turn 2.",
+            "You draw Shot of Rye, Gumshoe, Jab, Jab.",
+            "Jab and Jab are Paired.",
+            "You draw Snoop."
+          ]
+        }
+      },
+      {
+        "run": "codex-seed-7",
+        "kind": "missing information",
+        "line": 4,
+        "expected": "I expected Snoop's log to say whether its Scry found any cards before it drew.",
+        "happened": "With an empty draw pile, the log went straight to reshuffling and drawing a Duck. I had to check the manual to tell which part of Snoop caused the shuffle.",
+        "cited": {
+          "line": 4,
+          "screen": "Act 1, day 1 (regular). HP 70/70, gold 99, deck 10\nSomebody's Been in Her Room, turn 2 (Heat on turn 5)\nYou: Energy 3, Block 0, Drunk 0, Spend limit 2\nCase:\n  [done] 1. The landlady: 1 of lips\n  [done] 2. The loose floorboard: 2 of lens or book\n  [now]  3. Down the stairs: Defeat all enemies, or 3 of boot or key, 0 of 3\nEnemies:\n  Ragpicker 1: HP 5/14, Block 0; intends Rags: adds a Bruise to your discard pile\n  Ragpicker 2: HP 14/14, Block 0; intends Hook 5\nScene: Dot's Room; does nothing\nIncoming: 5, 5 after Block\nHand:\n  Shot of Rye #8 (0) [lips]: Gain 1 energy. Drink.\n  Gumshoe #10 (1) [lens, key]: Deal 4 damage. Gain 4 Block.\n  Jab #2 (1) [boot]: Deal 6 damage. [Paired]\n  Jab #1 (1) [boot]: Deal 6 damage. [Paired]\n  Snoop #6 (1) [lens]: Scry 3. Draw 1 card.\nWindow: empty\nDraw pile: 0 (0 unseen). Discard: 5. Exhausted: 0.\nActions:\n  1. play Shot of Rye #8\n  2. play Gumshoe #10 -> Ragpicker 1\n  3. play Gumshoe #10 -> Ragpicker 2\n  4. play Jab #2 -> Ragpicker 1\n  5. play Jab #2 -> Ragpicker 2\n  6. play Jab #1 -> Ragpicker 1\n  7. play Jab #1 -> Ragpicker 2\n  8. play Snoop #6\n  9. end turn\n  spend 1 to 2 of: Jab #1, Jab #2, Snoop #6, Shot of Rye #8, Gumshoe #10 (ends the turn; type \"spend A + B\" with the cards' names)",
+          "action": "play Snoop #6",
+          "happened": [
+            "The discard pile is shuffled into a new draw pile of 5.",
+            "You draw Duck."
+          ]
+        }
+      },
+      {
+        "run": "codex-seed-7",
+        "kind": "missing information",
+        "line": 7,
+        "expected": "I expected the spend log to name the symbol that went unused.",
+        "happened": "The log listed boot, lens and key, placed two symbols on Down the stairs and said '1 lost.' I inferred from the step that it was lens.",
+        "cited": {
+          "line": 7,
+          "screen": "Act 1, day 1 (regular). HP 70/70, gold 99, deck 10\nSomebody's Been in Her Room, turn 2 (Heat on turn 5)\nYou: Energy 0, Block 5, Drunk 0, Spend limit 2\nCase:\n  [done] 1. The landlady: 1 of lips\n  [done] 2. The loose floorboard: 2 of lens or book\n  [now]  3. Down the stairs: Defeat all enemies, or 3 of boot or key, 0 of 3\nEnemies:\n  Ragpicker 2: HP 14/14, Block 0; intends Hook 5\nScene: Dot's Room; does nothing\nIncoming: 5, 0 after Block\nHand:\n  Shot of Rye #8 (0) [lips]: Gain 1 energy. Drink.\n  Gumshoe #10 (1) [lens, key]: Deal 4 damage. Gain 4 Block. [cannot play]\n  Jab #1 (1) [boot]: Deal 6 damage. [Paired] [cannot play]\nWindow: empty\nDraw pile: 4 (4 unseen). Discard: 3. Exhausted: 0.\nActions:\n  1. play Shot of Rye #8\n  2. end turn\n  spend 1 to 2 of: Jab #1, Shot of Rye #8, Gumshoe #10 (ends the turn; type \"spend A + B\" with the cards' names)",
+          "action": "spend Jab #1 + Gumshoe #10",
+          "happened": [
+            "Spent Gumshoe + Jab: boot, lens, key.",
+            "2 on Down the stairs (2).",
+            "1 lost.",
+            "Ragpicker: you take 5 (all into Block).",
+            "Turn 3.",
+            "You draw Duck, Sweet Talk, Rough Up, Case File.",
+            "The discard pile is shuffled into a new draw pile of 6.",
+            "You draw Snoop.",
+            "Case File and Snoop are Paired."
+          ]
+        }
+      },
+      {
+        "run": "codex-seed-7",
+        "kind": "missing information",
+        "line": 11,
+        "expected": "I expected the scry actions to tell me which slot would put Jab #1 after Jab #2.",
+        "happened": "The actions only said 'scry: window 0' and 'scry: window 1.' I guessed 1, and the next screen confirmed that it put Jab #1 after Jab #2.",
+        "cited": {
+          "line": 11,
+          "screen": "Act 1, day 1 (regular). HP 70/70, gold 99, deck 10\nSomebody's Been in Her Room, turn 3 (Heat on turn 5)\nYou: Energy 0, Block 0, Drunk 0, Spend limit 2\nCase:\n  [done] 1. The landlady: 1 of lips\n  [done] 2. The loose floorboard: 2 of lens or book\n  [now]  3. Down the stairs: Defeat all enemies, or 3 of boot or key, 2 of 3\nEnemies:\n  Ragpicker 2: HP 5/14, Block 0, Exposed 1; intends Rags: adds a Bruise to your discard pile\nScene: Dot's Room; does nothing\nIncoming: 0, 0 after Block\nHand:\n  Duck #3 (1) [key]: Gain 5 Block. [cannot play]\n  Sweet Talk #7 (1) [lips]: Apply 2 Shaken. [cannot play]\n  Case File #9 (1) [lens, book]: Draw 2 cards. [Paired] [cannot play]\nWindow:\n  Jab #2 (1) [boot]: Deal 6 damage.\nDraw pile: 4 (3 unseen). Discard: 1. Exhausted: 0.\nScry: place Jab #1 (1) [boot]: Deal 6 damage. (1 more to reveal)\nActions:\n  1. scry: window 0\n  2. scry: window 1\n  3. scry: discard",
+          "action": "scry: window 1",
+          "happened": [
+            "Scry reveals Shot of Rye."
+          ]
+        }
+      }
+    ]
+  }
+]

@@ -14,7 +14,8 @@ import { actionNames, narrate, parseCommand, renderObservation } from "../src/in
 const file = new URL("../../content-noir/test/verify-4a/hand-run-seed3.txt", import.meta.url);
 
 function replay(): { narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(3), difficulty: "regular" });
+  // The run was played on Act 1's first cold open, before rule 161 rolled one from the seed.
+  let state = newRun(noir, { seed: seed(3), difficulty: "regular", coldOpen: noir.content.acts[0].coldOpens[0] });
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(noir, state))];
   for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
