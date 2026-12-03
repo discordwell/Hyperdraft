@@ -287,9 +287,10 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     light: "A tall window high in the left wall, at the upper left, its curtains half drawn, is the one light source: the clear cream light of a street lamp outside falls through it in one slanted shape across the upper back wall.",
     focal: "Above the band in the middle of the back wall, a large gilt-framed mirror hangs over the mantel, its glass dark and showing nothing; it is the focal point.",
     others: [
-      "Below the mirror, a marble fireplace stands low and dark in the band, a fire laid in the grate and not lit.",
+      // Pulp looker (2026-12-03): "a marble fireplace ... low and dark" came back pale slate-grey to 44%, behind the Butler's grey trousers, and the armchair lit to 49% at the detective's slot.
+      "Below the mirror, a low fireplace of dark marble painted in the band's rich Prussian blue, as dark as the wall around it, never grey or white, stands in the band with its mantel shelf below the characters' waists, a fire laid in the grate and not lit.",
       `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", prussian, true)}`,
-      "A heavy leather armchair sits low and dark at the far left edge.",
+      "A plain plaster cornice runs along the top of the walls, above the band; the band at the far left, where the detective stands, is plain Prussian-blue wall with nothing in front of it.",
     ],
     ground: "The ground colour is a strong peacock teal: the walls above the band are a clear, saturated peacock teal.",
     band: prussian,
@@ -341,7 +342,8 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     others: [
       "A brass trumpet and a mantel clock with a blank face, no numerals or hands, sit on a high shelf on the left, above the band.",
       "A tall ledger desk stands low and dark in the middle of the band.",
-      "An old fur coat hangs empty on a hanger from a hook high on the right.",
+      // Pulp looker (2026-12-03): the coat "high on the right" hung from 2% to 50% of the height, behind the third enemy's head.
+      "An old fur coat lies folded on the high shelf at the left beside the trumpet and the clock, above the band; the right wall above and inside the band is plain.",
     ],
     ground: "The ground colour is a strong crimson: the old flock wallpaper of the upper walls is a clear, saturated crimson red.",
     band: bottle,
@@ -365,8 +367,9 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     light: bulb("the low brick vault"),
     focal: "An empty overcoat hangs from a hook high on the back wall, little brass bells sewn along its pockets, lit on its left; it is the focal point.",
     others: [
-      "A dark slate chalkboard hangs on the back wall at the right, wiped blank, its top above the band.",
-      "Low wooden school benches stand in a row in the middle of the band, low and dark.",
+      // Pulp looker (2026-12-03): the chalkboard came down to 47%, a near-black block behind the Professor's mortarboard, and benches ran the whole band with their feet below the characters'. Redo 1: "two benches between 30% and 55%" put the second under the first enemy slot, so one bench stands under the coat.
+      "A slate chalkboard, wiped blank, hangs high on the back wall at the right, wholly above the band, its bottom edge above 36% of the height.",
+      "One low wooden school bench stands against the back wall directly below the hanging coat, between 35% and 52% of the width, between where the characters stand, its seat below the characters' knees, low and dark; no other bench, desk or seat stands anywhere in the picture.",
       "A small barred window high in the left wall, at street level, is dark.",
     ],
     ground: "The ground colour is a strong chalk blue: the brick vault and the upper walls are a clear, light chalk blue.",
@@ -444,15 +447,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/the_ragmans_cart_act1": {
     place: "Pier Nine at night, beside a rag dealer's cart",
     light: lampPost("the top of the cart and the warehouse wall"),
-    focal: "In the middle, a tall wooden handcart heaped with bundles of old clothes rises above the band, the heap lit on its left by the lamp, its big wheels low and dark in the band; it is the focal point.",
+    // Pulp looker (2026-12-03): the heap came back lit from 31% to 55% of the height behind the detective's shoulder and the first enemy's head, the floor pale cream, and the harbour crane made it the Cut's look-alike.
+    focal: `In the middle, between 30% and 55% of the width, a tall wooden handcart heaped with bundles of old clothes rises above the band, only the top of the heap above 38% of the height lit on its left by the lamp; it is the focal point. ${darkBelow("The heap below 38% and the cart's big wheels", indigo, true)}`,
     others: [
-      "A harbour crane stands against the night sky on the right, above the band.",
+      "The warehouse's dark roofline and a squat wooden water tank on its roof stand against the night sky on the right, above the band.",
       "The long warehouse wall runs across the back of the band in shadow.",
       "The masts of a moored freighter show above the band on the left.",
     ],
     ground: paperCream("the night sky over the pier is a flat, clear cream"),
     band: indigo,
-    floor: planks(indigo),
+    floor: `${planks(indigo)} The floor across the bottom 18% is the band's deep indigo, dark, never cream or pale; only the sky is cream.`,
   },
   "bg/case/dips_on_the_trolley_act1": {
     place: "a trolley stop on a Flats street at night",

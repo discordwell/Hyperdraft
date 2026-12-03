@@ -56,6 +56,25 @@ export type ArtPaths = {
 /** The picture briefs (subjects/cards.json, subjects/relics.json): content id to what the picture shows. */
 export type Subjects = { readonly card: Readonly<Record<string, string>>; readonly relic: Readonly<Record<string, string>> };
 
+/**
+ * A change to one image's prompt (amendments.json), written when a looker
+ * rejected what the catalog's own words made, so the prompt of record is the
+ * one that worked. `why` is the reject it answers. `pose` replaces a sprite's
+ * pose words (facing included); `sheets` passes the model sheets of the cast
+ * members a card shows (enemy ids), after the detective's when it shows him;
+ * `replace` swaps text in the finished prompt, each `from` found exactly once.
+ * A card's or relic's subject is amended in its brief (subjects/), a plate's in
+ * its scene (scenes.ts).
+ */
+export type Amendment = {
+  readonly why: string;
+  readonly pose?: string;
+  readonly sheets?: readonly string[];
+  readonly replace?: readonly { readonly from: string; readonly to: string }[];
+};
+/** One style's amendments, by catalog key. */
+export type Amendments = Readonly<Record<string, Amendment>>;
+
 /** For cards and relics: which ids still use the old wording, and which briefs name an id content lacks. */
 export type BriefCount = { readonly total: number; readonly missing: readonly string[]; readonly unknown: readonly string[] };
 
@@ -125,8 +144,17 @@ const SHEET_FRAME = (facing: "left" | "right"): string =>
 const BUST_FRAME =
   "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.";
 
+/**
+ * A card's picture is cut to a window from its centre: skin B's face shows a
+ * 2:1 window, skin A's (and B's when long text shrinks it) a 3:1 strip, both
+ * object-fit cover, and the tool returns 3:1, 2:1 and 16:9 canvases for the
+ * same request. The middle two-thirds of the width and the middle half of the
+ * height is what both windows keep on every one of them. Pulp run (2026-12-03):
+ * "the middle third of the picture's height" alone lost eight cards' named
+ * things to the 2:1 window's sides or the 3:1 strip's top and bottom.
+ */
 const CARD_FRAME = (subject: string): string =>
-  sentence(`A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: ${subject}`);
+  sentence(`A card illustration for a noir detective card game, wide landscape format, with everything that matters in the middle of the picture, inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: ${subject}`);
 
 const ICON_FRAME = (subject: string): string => sentence(`A single object on its own for a game icon, centred, filling about 70% of a square canvas: ${subject}`);
 
@@ -362,6 +390,16 @@ function personText(id: PersonId, content: Content, story: Story, recipe: Recipe
   return { describe: `${p.name}, ${p.who ?? "a person from the story"}, an adult.${shown}`, accent: "one small detail of their clothes" };
 }
 
+const ORDINAL = ["first", "second", "third", "fourth"] as const;
+
+/** The reference sentence for the sheets a picture passes, in order: the packet's own for one, the same words in the plural for several. */
+function references(recipe: Recipe, whos: readonly string[]): string {
+  if (whos.length <= 1) return whos.length === 0 ? "" : recipe.reference(whos[0]!);
+  if (whos.length > ORDINAL.length) throw new Error(`a picture passes ${whos.length} model sheets; the reference sentence names at most ${ORDINAL.length}`);
+  const named = whos.map((w, i) => `the ${ORDINAL[i]} shows the ${w}`).join(", ");
+  return `The reference images are character model sheets, each showing one character from the front, in three-quarter view and in profile: ${named}. Draw those same characters, each matching that character's face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the references.`;
+}
+
 /** Whether a brief puts the detective in the picture ("The detective ..." opens many briefs). */
 const showsDetective = (brief: string): boolean => /\b(Augie|the detective)\b/i.test(brief);
 
@@ -402,9 +440,24 @@ const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
 const NO_SCENE = "no scene written for it in scenes.ts, which a packet that clears its pictures needs";
 
 /** Every image the catalog's rows need, as batch jobs. */
-export function buildArtCatalog(o: { readonly content: Content; readonly rows: readonly CatalogRow[]; readonly story: Story; readonly recipe: Recipe; readonly paths: ArtPaths; readonly subjects?: Subjects }): ArtCatalog {
+export function buildArtCatalog(o: {
+  readonly content: Content;
+  readonly rows: readonly CatalogRow[];
+  readonly story: Story;
+  readonly recipe: Recipe;
+  readonly paths: ArtPaths;
+  readonly subjects?: Subjects;
+  readonly amendments?: Amendments;
+}): ArtCatalog {
   const { content, rows, story, recipe, paths } = o;
   const subjects = o.subjects ?? NO_SUBJECTS;
+  const amends = o.amendments ?? {};
+  const amended = (key: string, text: string): string =>
+    (amends[key]?.replace ?? []).reduce((p, r) => {
+      const n = p.split(r.from).length - 1;
+      if (n !== 1) throw new Error(`amendments.json: ${key} replaces "${r.from}", which occurs ${n} times in its prompt, not once`);
+      return p.replace(r.from, () => r.to);
+    }, text);
   const byKey = new Map(rows.map((r) => [r.key, r]));
   const out = (file: string): string => relative(paths.jobsDir, join(paths.rawDir, file));
   const prompt = (parts: readonly string[]): string => parts.filter((p) => p.length > 0).join("\n");
@@ -453,7 +506,7 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
     const status = statusOf(row, byKey, paths);
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
     const job = (j: Omit<Job, "key" | "kind" | "file" | "status" | "out">): void =>
-      void jobs.push({ key: row.key, kind: row.kind, file: `${row.file}.png`, status, out: out(`${row.file}.png`), ...j });
+      void jobs.push({ key: row.key, kind: row.kind, file: `${row.file}.png`, status, out: out(`${row.file}.png`), ...j, prompt: amended(row.key, j.prompt) });
     const plate = (p: string | null): void => (p === null ? skip(NO_SCENE) : job({ size: SIZE.plate, transparent: false, prompt: p }));
     if (row.parent !== null) {
       skip(`shows ${row.parent}'s art (story §10, §13)`);
@@ -465,9 +518,10 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
         const name = row.pose ?? "idle";
         const own = row.contentId === "augie" ? recipe.pose(`detective ${name}`) : null;
         const pose =
-          row.contentId === "augie"
+          amends[row.key]?.pose ??
+          (row.contentId === "augie"
             ? `${own ?? `${story.augiePoses[name] ?? name}: ${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-right`
-            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name));
+            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name)));
         const ref = sheetOf(row.contentId, row.facing);
         job({
           size: c.wide ? SIZE.landscape : SIZE.portrait,
@@ -511,13 +565,13 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
       case "card": {
         const def = content.cards[row.contentId as keyof Content["cards"]]!;
         const subject = cardSubject(def, story, recipe, subjects.card[def.id]);
-        // The cleared treatment passes the detective's sheet to a card that shows him, as the probe's haymaker did.
-        const ref = recipe.cleared !== null && showsDetective(subject);
+        // The cleared treatment passes the detective's sheet to a card that shows him, as the probe's haymaker did, and an amendment the sheets of the cast members it shows.
+        const cast = [...(recipe.cleared !== null && showsDetective(subject) ? ["augie"] : []), ...(amends[row.key]?.sheets ?? [])];
         job({
           size: SIZE.card,
           transparent: false,
-          prompt: prompt([ref ? recipe.reference("detective") : "", CARD_FRAME(subject), ...style("card", 1, CARD_ACCENT), recipe.framing]),
-          ...(ref ? { refs: [sheetOf("augie", "right")] } : {}),
+          prompt: prompt([references(recipe, cast.map((id) => character(id, content, story, recipe).who)), CARD_FRAME(subject), ...style("card", 1, CARD_ACCENT), recipe.framing]),
+          ...(cast.length > 0 ? { refs: cast.map((id) => sheetOf(id, id === "augie" ? "right" : "left")) } : {}),
         });
         break;
       }
@@ -553,6 +607,13 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
     }
   }
 
+  const made = new Map(jobs.map((j) => [j.key, j.kind]));
+  for (const [key, a] of Object.entries(amends)) {
+    const kind = made.get(key);
+    if (kind === undefined) throw new Error(`amendments.json: ${key} is no image this catalog makes`);
+    if (a.pose !== undefined && kind !== "char") throw new Error(`amendments.json: ${key} amends a pose, but it is a ${kind}`);
+    if (a.sheets !== undefined && kind !== "card") throw new Error(`amendments.json: ${key} passes sheets, which only a card takes, but it is a ${kind}`);
+  }
   const unscened = skipped.filter((s) => s.why === NO_SCENE).map((s) => s.key);
   if (unscened.length > 0) notes.push(`not made until scenes.ts describes them: ${unscened.join(", ")}`);
   const groundless = recipe.cleared === null ? [] : Object.keys(content.cards).filter((id) => subjects.card[id] !== undefined && !namesGround(subjects.card[id]!));

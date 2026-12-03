@@ -1,0 +1,87 @@
+{
+ "B": {
+  "char/augie/drink": {
+   "why": "Pulp looker (2026-12-03, chars-1): the white tape came on his near right hand and the flask in his far left; the sheet and every other pose tape the left hand only. Redo attempt 2 (asking for the flask in the near right hand) drew the flask in the far hand again and a third, taped hand beside it: the model raises the flask with the far arm, so the flask goes in the taped left hand.",
+   "pose": "dented flask tipped back: head tipped back, drinking from a dented steel hip flask. He raises the flask to his mouth in his left hand, the far arm, on the screen-right side of his body, the white tape wound round that hand's knuckles as it grips the flask; his bare right hand, the near one on the screen-left side, is pushed into his coat pocket. He has two arms and two hands, no more; three-quarter view facing screen-right"
+  },
+  "char/chorister/attack": {
+   "why": "Pulp looker (2026-12-03, chars-1): the hymnal held low at the hip, the end of a downswing, read at 400 px as a choirboy lowering his book.",
+   "pose": "striking toward screen-left with the move called \"Hymnal\": the hymnal raised high above his head in both hands, about to smash down toward screen-left like a club, his body leaning toward screen-left over his front foot, his mouth still open in song, three-quarter view facing screen-left"
+  },
+  "char/mugger/attack": {
+   "why": "Pulp looker (2026-12-03, chars-1): the pipe held overhead with his weight centred, the top of a wind-up and nearly the idle's silhouette. The story's and the packet's 'lead pipe raised high' fixed the pose, as the Pickpocket's watch line did his.",
+   "pose": "striking toward screen-left with the move called \"Swing\": mid-swing, the lead pipe brought down in front of him in both hands to the height of his chest, aimed at screen-left, his arms reaching toward screen-left and his body lunging forward over his bent front knee; not the pipe held overhead, which is his idle; three-quarter view facing screen-left",
+   "replace": [
+    {
+     "from": "lead pipe raised high.",
+     "to": "lead pipe."
+    },
+    {
+     "from": "A lead pipe raised high in one hand.",
+     "to": "A lead pipe."
+    }
+   ]
+  },
+  "char/pickpocket/attack": {
+   "why": "Pulp looker (2026-12-03, chars-2): from the waist up the idle again (watch held out, the other hand in the pocket); the character line's fixed pose beat the attack words, so this pose drops it.",
+   "pose": "striking toward screen-left with the move called \"Jostle\": his near shoulder driven forward and down into someone at screen-left, his body bent low behind it, his face intent; in this pose the watch is out of sight and neither hand is in a pocket: his reaching hand is open and empty, darting in low at hip height toward a pocket at screen-left, his other arm tucked against his side; three-quarter view facing screen-left",
+   "replace": [
+    {
+     "from": " One arm reaches out ahead of him toward screen-left, its hand holding a lifted brass pocket watch on its chain; his other hand is in his coat pocket.",
+     "to": ""
+    }
+   ]
+  },
+  "bust/lottie": {
+   "why": "Pulp looker (2026-12-03, places): Lottie and Bridget came back as two young brunettes in blue puffed sleeves under white bib aprons; Bridget's uniform is her brief, Lottie's look is not fixed by the story.",
+   "replace": [
+    {
+     "from": "Lottie Brandt, a young woman who boards in a Flats tenement, a laundry worker, an adult.",
+     "to": "Lottie Brandt, a young woman who boards in a Flats tenement, a laundry worker, an adult. She wears a faded rose-pink cotton blouse with its sleeves rolled to the elbow and no apron, her brown hair tied up under a dusty violet kerchief knotted at the front, and holds a wicker laundry basket of white washing at chest height."
+    }
+   ]
+  },
+  "card/closing_in": {
+   "why": "Pulp looker (2026-12-03, cards-1): the cornered man was not the Ragman of his sheet (no grey cap, a young frightened face, small quilt patches for piled whole coats).",
+   "sheets": [
+    "ragman"
+   ]
+  },
+  "card/elementary": {
+   "why": "Pulp looker (2026-12-03, cards-2): the Professor came out plump and jowly, without his spectacles and side-whiskers, in a navy mortarboard with a teal tassel.",
+   "sheets": [
+    "professor"
+   ]
+  },
+  "card/gumshoe": {
+   "why": "Pulp looker (2026-12-03, cards-2): the pickpocket had no tweed cap or lemon scarf, and a sage-olive coat for his jade-green one.",
+   "sheets": [
+    "pickpocket"
+   ]
+  },
+  "card/get_under_his_skin": {
+   "why": "Pulp looker (2026-12-03, cards-2): Big Sal lost the grey fedora and blue tie of his sheet.",
+   "sheets": [
+    "big_sal"
+   ]
+  },
+  "card/low_blow": {
+   "why": "Pulp looker (2026-12-03, cards-2): the mack came out an older, heavier man in indigo pinstripe and a purple tie, not the lean man of his sheet in light slate blue with a yellow tie.",
+   "sheets": [
+    "mack"
+   ]
+  },
+  "card/rough_up": {
+   "why": "Pulp looker (2026-12-03, cards-3): the Mugger came out clean-shaven with a teal collar, where his sheet has a dark unshaven jaw and an off-white undershirt.",
+   "sheets": [
+    "mugger"
+   ]
+  },
+  "card/telegraphed": {
+   "why": "Pulp looker (2026-12-03, cards-3): the Peacoat came out in a white sailor cap with ginger hair and a round face, where his sheet has a red knit watch cap, dark hair and a square jaw.",
+   "sheets": [
+    "peacoat"
+   ]
+  }
+ }
+}

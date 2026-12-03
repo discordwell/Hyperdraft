@@ -10,7 +10,8 @@
 // Card and relic pictures take their subject from the briefs in
 // tools/art/subjects/cards.json and relics.json ({ "<content id>": "<brief>" })
 // where one exists; the rest keep the catalog's own wording, and the run
-// prints how many are missing.
+// prints how many are missing. tools/art/amendments.json changes single
+// images' prompts after a looker rejected them (jobs.ts, Amendment).
 //
 // Then, from the repository root:
 //   python3 yard/tools/art/codex_image.py batch art-runs/yard-noir/catalog/A/sheets.json
@@ -24,7 +25,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
-import type { ArtPaths, BriefCount, Job, Status, Subjects } from "./jobs.ts";
+import type { Amendment, Amendments, ArtPaths, BriefCount, Job, Status, Subjects } from "./jobs.ts";
 import { buildArtCatalog } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
@@ -64,6 +65,31 @@ export function readSubjects(dir: string): Subjects {
   return { card: readBriefs(join(dir, "cards.json")), relic: readBriefs(join(dir, "relics.json")) };
 }
 export const packetPath = (skin: SkinId): string => join(repo, `docs/yard/noir/style/packet-${skin}.md`);
+export const AMENDMENTS_PATH = join(repo, "yard/tools/art/amendments.json");
+
+/** One style's per-image amendments from amendments.json ({ "<skin>": { "<key>": amendment } }); none when the file or the skin is absent. */
+export function readAmendments(path: string, skin: SkinId): Amendments {
+  if (!existsSync(path)) return {};
+  const data: unknown = JSON.parse(readFileSync(path, "utf8"));
+  if (data === null || typeof data !== "object" || Array.isArray(data)) throw new Error(`${path} is not a JSON object of skin to amendments`);
+  const mine: unknown = (data as Record<string, unknown>)[skin] ?? {};
+  if (mine === null || typeof mine !== "object" || Array.isArray(mine)) throw new Error(`${path}: "${skin}" is not a JSON object of key to amendment`);
+  const text = (v: unknown): v is string => typeof v === "string" && v.trim() !== "";
+  const out: Record<string, Amendment> = {};
+  for (const [key, a] of Object.entries(mine as Record<string, Record<string, unknown>>)) {
+    const bad = (what: string): Error => new Error(`${path}: ${skin} ${key}: ${what}`);
+    if (!text(a["why"])) throw bad("needs a why, the reject it answers");
+    const extra = Object.keys(a).filter((k) => !["why", "pose", "sheets", "replace"].includes(k));
+    if (extra.length > 0) throw bad(`unknown fields ${extra.join(", ")}`);
+    if (a["pose"] !== undefined && !text(a["pose"])) throw bad("pose is not a non-empty string");
+    const sheets = a["sheets"];
+    if (sheets !== undefined && !(Array.isArray(sheets) && sheets.length > 0 && sheets.every(text))) throw bad("sheets is not a list of enemy ids");
+    const replace = a["replace"];
+    if (replace !== undefined && !(Array.isArray(replace) && replace.every((r: Record<string, unknown>) => text(r["from"]) && typeof r["to"] === "string"))) throw bad('replace is not a list of { "from", "to" }');
+    out[key] = a as Amendment;
+  }
+  return out;
+}
 
 function main(argv: readonly string[]): number {
   const skin = argv[0] as SkinId | undefined;
@@ -77,7 +103,15 @@ function main(argv: readonly string[]): number {
   };
   const only = flag("--only")?.split(",");
   const paths = artPaths(skin, flag("--out") === undefined ? undefined : resolve(flag("--out")!));
-  const cat = buildArtCatalog({ content: noir.content, rows: buildCatalog(noir.content), story: readStory(STORY_PATH), recipe: readPacket(skin, packetPath(skin)), paths, subjects: readSubjects(SUBJECTS_DIR) });
+  const cat = buildArtCatalog({
+    content: noir.content,
+    rows: buildCatalog(noir.content),
+    story: readStory(STORY_PATH),
+    recipe: readPacket(skin, packetPath(skin)),
+    paths,
+    subjects: readSubjects(SUBJECTS_DIR),
+    amendments: readAmendments(AMENDMENTS_PATH, skin),
+  });
   const jobs = only === undefined ? cat.jobs : cat.jobs.filter((j) => only.includes(j.kind));
   mkdirSync(paths.jobsDir, { recursive: true });
   writeFileSync(join(paths.jobsDir, "sheets.json"), `${JSON.stringify(cat.sheets, null, 1)}\n`);
