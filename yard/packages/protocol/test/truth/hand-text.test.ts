@@ -78,4 +78,14 @@ describe("hand card numbers", () => {
     expect(textOf(played, 3)).toBe("Gain 1 energy. Drink.");
     expect(textOf(begin(["shot_of_rye", "jab", "duck", "snoop", "jab"]), 1)).toBe("Gain 1 energy. Drink.");
   });
+
+  it("Fill on the optional step shows what it places: 0 with no optional step, 1 while it is open, 0 once it is filled", () => {
+    expect(textOf(begin(["off_the_books", "jab", "duck", "snoop", "jab"]), 1)).toBe("Fill 0 on the optional step. Exhaust.");
+    const s = start(noir, { case: "chalk_on_the_water_tower", deck: ["off_the_books", "off_the_books", "jab", "duck", "snoop"] });
+    expect(textOf(s, 1)).toBe("Fill 1 on the optional step. Exhaust.");
+    const played = playOut(s, 1, null);
+    expect(played.events.filter((e) => e.e === "placed").map((e) => e.e === "placed" && [e.optional, e.n])).toEqual([[true, 1]]);
+    expect(textOf(played.state, 2)).toBe("Fill 0 on the optional step. Exhaust.");
+    expect(playOut(played.state, 2, null).events.filter((e) => e.e === "placed")).toEqual([]);
+  });
 });

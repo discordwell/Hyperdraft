@@ -151,12 +151,17 @@ export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case
   placePool(es, { symbols: [], wilds: n }, false);
 }
 
-/** V15: wilds on the optional step, up to its size; a filled one gives its reward at once (rule 43). Nothing with no open optional step. */
+/** V15: how many wilds the optional step can take now, 0 with no open optional step. */
+export function optionalRoom(es: EncSim): number {
+  const opt = es.enc.progress.optional;
+  return opt === null || opt.filled ? 0 : opt.def.goal.count - opt.placed;
+}
+
+/** V15: wilds on the optional step, up to its room; a filled one gives its reward at once (rule 43). */
 function fillOptional(es: EncSim, n: number): void {
   const opt = es.enc.progress.optional;
-  if (opt === null || opt.filled) return;
-  const take = Math.min(n, opt.def.goal.count - opt.placed);
-  if (take <= 0) return;
+  const take = Math.min(n, optionalRoom(es));
+  if (opt === null || take <= 0) return;
   opt.placed += take;
   es.enc.turnState.placed = true;
   es.log.emit({ e: "placed", step: opt.def.key, optional: true, n: take, after: opt.placed });
