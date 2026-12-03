@@ -26,7 +26,7 @@ describe("the ladder", () => {
     const seeds = seedsOf("dev", 48);
     const kinds: BotKind[] = ["random", "greedy", "t2"];
     const tasks = kinds.flatMap((k) => chunk(seeds, 6).map((s) => task(k, s)));
-    const results = await runPool(tasks, 15);
+    const results = await runPool(tasks, 6);
     const rows = (k: BotKind): RunRow[] => results.filter((_, i) => tasks[i]!.spec.bot === k).flatMap((r) => r!.rows);
     const won = (k: BotKind) => rows(k).filter((r) => r.result === "won").length;
     expect(won("t2")).toBeGreaterThan(won("greedy"));

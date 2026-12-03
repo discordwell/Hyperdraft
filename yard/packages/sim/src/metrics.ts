@@ -17,6 +17,8 @@ export type RunRow = {
   readonly encounters: number;
   /** HP after each encounter, the start first. */
   readonly hpCurve: readonly number[];
+  /** HP as the act's boss case starts, or null when the run never reached it. */
+  readonly bossHp: number | null;
   /** Seconds the bot spent deciding over the run, and in all (with stepping and metrics). */
   readonly botSeconds: number;
   readonly seconds: number;
@@ -71,6 +73,9 @@ export type TurnStat = {
   /** Sum of the normalised gap between the best and second-best plan, over turns that had a second. */
   deltaSum: number;
   deltaN: number;
+  /** Each turn's gap between the best and second-best distinct first action (turns with a second), and best minus G1. */
+  gaps: number[];
+  greedyGaps: number[];
 };
 
 export type CostStat = {
@@ -95,6 +100,9 @@ export type Stats = {
   /** Sum of HP after encounter i, and how many runs reached it, for the mean health curve. */
   hpCurveSum: number[];
   hpCurveN: number[];
+  /** Runs that reached a boss case, and their HP as it started, summed. */
+  bossReached: number;
+  bossHpSum: number;
   encounters: Record<string, EncounterStat>;
   cards: Record<string, CardStat>;
   relics: Record<string, RelicStat>;
@@ -118,11 +126,13 @@ export function newStats(): Stats {
     daySum: 0,
     hpCurveSum: [],
     hpCurveN: [],
+    bossReached: 0,
+    bossHpSum: 0,
     encounters: {},
     cards: {},
     relics: {},
     leads: {},
-    turns: { turns: 0, plans: 0, maxPlans: 0, forced: 0, clear: 0, close: 0, trap: 0, capHits: 0, deltaSum: 0, deltaN: 0 },
+    turns: { turns: 0, plans: 0, maxPlans: 0, forced: 0, clear: 0, close: 0, trap: 0, capHits: 0, deltaSum: 0, deltaN: 0, gaps: [], greedyGaps: [] },
     cost: { decisions: 0, searches: 0, steps: 0, micros: 0, searchMicros: 0, maxSearchMicros: 0 },
     counters: newCounters(),
     coverage: newCoverage(),
@@ -167,6 +177,8 @@ export function mergeStats(into: Stats, from: Stats): void {
   into.capped += from.capped;
   for (const [k, v] of Object.entries(from.actReached)) into.actReached[k] = (into.actReached[k] ?? 0) + v;
   into.daySum += from.daySum;
+  into.bossReached += from.bossReached;
+  into.bossHpSum += from.bossHpSum;
   from.hpCurveSum.forEach((v, i) => (into.hpCurveSum[i] = (into.hpCurveSum[i] ?? 0) + v));
   from.hpCurveN.forEach((v, i) => (into.hpCurveN[i] = (into.hpCurveN[i] ?? 0) + v));
   mergeTable(into.encounters, from.encounters, (id) => encounterStat(into, id));
@@ -237,6 +249,7 @@ export function formatStats(s: Stats, label: string): string {
   line(`   ended in ${acts}; mean day ${(s.daySum / Math.max(1, s.runs)).toFixed(1)}`);
   const curve = s.hpCurveSum.map((v, i) => (v / Math.max(1, s.hpCurveN[i] ?? 1)).toFixed(0)).slice(0, 16);
   line(`   mean HP after each encounter: ${curve.join(" ")}`);
+  line(`   reached the boss: ${s.bossReached} (${pct(s.bossReached, s.runs).trim()}), mean HP as it started ${(s.bossHpSum / Math.max(1, s.bossReached)).toFixed(1)}`);
   const c = s.cost;
   line(
     `   cost: ${(s.seconds / Math.max(1, s.runs)).toFixed(3)} s per run (bot ${(s.botSeconds / Math.max(1, s.runs)).toFixed(3)} s), ` +

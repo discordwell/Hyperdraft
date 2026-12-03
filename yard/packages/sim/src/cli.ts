@@ -1,6 +1,6 @@
 // Flags shared by bin/sim-runs.ts and bin/sim-ab.ts.
 //
-//   --bot random|greedy|t2|c3   the bot (default t2)
+//   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
@@ -9,7 +9,11 @@
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --beam N --max-nodes N --samples N   T2's search numbers
+//   --exact-scry 0|1            place scries by expectimax over the unseen pile (Fork 10's alternative)
 //   --rollouts N                C3's skill dial
+//   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
+//   --run name=N                a RUN_WEIGHTS override, repeatable (skipBelow=3)
+//   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: cores - 1; 0 runs on this thread)
 //   --task-size N               seeds per task (default 100)
@@ -20,7 +24,7 @@ import type { Difficulty } from "@yard/core";
 import type { BotKind, BotSpec } from "./task.ts";
 import { isArchetype } from "./task.ts";
 import type { Override, Overrides } from "./overrides.ts";
-import { parseOverride } from "./overrides.ts";
+import { parseNumber, parseOverride } from "./overrides.ts";
 import type { PoolName } from "./seeds.ts";
 import { isPoolName } from "./seeds.ts";
 import { defaultWorkers } from "./pool.ts";
@@ -41,7 +45,7 @@ export type RunFlags = Config & {
   readonly tier0: "off" | "on" | "deep";
 };
 
-const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3"];
+const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
 
 function int(flag: string, v: string | undefined): number {
   const n = Number(v);
@@ -66,8 +70,11 @@ export function parseFlags(argv: readonly string[]): RunFlags {
   const prefer: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean } = {};
   let rollouts: number | undefined;
+  const evalW: Record<string, number> = {};
+  const runW: Record<string, number> = {};
+  const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number } } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
     const next = (): string => {
@@ -124,8 +131,36 @@ export function parseFlags(argv: readonly string[]): RunFlags {
       case "--samples":
         t2.chanceSamples = int(flag, next());
         break;
+      case "--exact-scry":
+        t2.exactScry = int(flag, next()) !== 0;
+        break;
       case "--rollouts":
         rollouts = int(flag, next());
+        break;
+      case "--eval": {
+        const [k, v] = parseNumber(next());
+        evalW[k] = v;
+        break;
+      }
+      case "--run": {
+        const [k, v] = parseNumber(next());
+        runW[k] = v;
+        break;
+      }
+      case "--la-samples":
+        la.samples = Math.max(1, int(flag, next()));
+        break;
+      case "--la-horizon":
+        la.horizon = int(flag, next());
+        break;
+      case "--la-boss":
+        la.boss = int(flag, next()) !== 0;
+        break;
+      case "--la-beam":
+        la.rollout = { ...la.rollout, beam: Math.max(1, int(flag, next())) };
+        break;
+      case "--la-nodes":
+        la.rollout = { ...la.rollout, maxNodes: Math.max(1, int(flag, next())) };
         break;
       case "--hard":
         difficulty = "hard";
@@ -157,6 +192,9 @@ export function parseFlags(argv: readonly string[]): RunFlags {
     ...(fallible === undefined ? {} : { fallible }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
+    ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
+    ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
+    ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
   return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out, tier0 };
 }
@@ -175,6 +213,9 @@ export function describeSpec(c: Config): string {
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
+  for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);
+  for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
+  if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);
   if (c.difficulty === "hard") parts.push("hard");

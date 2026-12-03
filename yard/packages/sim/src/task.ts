@@ -15,8 +15,13 @@ import { playMeasuredRun } from "./harness.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
+import { EVAL_WEIGHTS } from "./eval.ts";
+import { RUN_WEIGHTS } from "./run-policy.ts";
+import type { LookaheadParams } from "./lookahead.ts";
+import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
+import { withNumbers } from "./overrides.ts";
 
-export type BotKind = "random" | "greedy" | "t2" | "c3";
+export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4";
 
 /** A bot as data. */
 export type BotSpec = {
@@ -29,6 +34,12 @@ export type BotSpec = {
   readonly t2?: Partial<Omit<T2Params, "weights">>;
   /** C3's skill dial. */
   readonly rollouts?: number;
+  /** EVAL_WEIGHTS overrides by dotted path ("enemyHp", "enemyStatus.grit"). */
+  readonly eval?: Readonly<Record<string, number>>;
+  /** RUN_WEIGHTS overrides by name. */
+  readonly run?: Readonly<Record<string, number>>;
+  /** P4's lookahead numbers. */
+  readonly lookahead?: Partial<LookaheadParams>;
 };
 
 /** Where a worker finds the game: a module and its export. */
@@ -54,13 +65,19 @@ export function isArchetype(s: string): s is Sym {
   return (SYMBOLS as readonly string[]).includes(s);
 }
 
-export function makeBot(game: Game, spec: BotSpec): Bot {
-  const o: BotOptions = {
+/** The options a spec builds a bot with: its search numbers, weights, variant and fallibility. */
+export function botOptions(spec: BotSpec): BotOptions {
+  return {
     ...BOT_DEFAULTS,
-    t2: { ...BOT_DEFAULTS.t2, ...spec.t2 },
+    t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
+    run: withNumbers(RUN_WEIGHTS, spec.run),
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []) },
     fallible: spec.fallible ?? null,
   };
+}
+
+export function makeBot(game: Game, spec: BotSpec): Bot {
+  const o = botOptions(spec);
   switch (spec.bot) {
     case "random":
       return new RandomBot();
@@ -72,7 +89,13 @@ export function makeBot(game: Game, spec: BotSpec): Bot {
       const p = C3_DEFAULTS(o.t2);
       return new EncounterSearchBot(game, o, spec.rollouts === undefined ? p : { ...p, rollouts: spec.rollouts });
     }
+    case "p4":
+      return new LookaheadBot(game, o, lookaheadParams(spec.lookahead));
   }
+}
+
+export function lookaheadParams(over: Partial<LookaheadParams> | undefined): LookaheadParams {
+  return { ...LOOKAHEAD_DEFAULTS, ...over, rollout: { ...LOOKAHEAD_DEFAULTS.rollout, ...over?.rollout } };
 }
 
 const games = new Map<string, Game>();

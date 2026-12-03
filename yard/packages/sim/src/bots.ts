@@ -17,7 +17,7 @@ export type SearchInfo = {
   /** Distinct plans valued (end states after the transposition table). */
   readonly plans: number;
   readonly best: number;
-  /** The best plan whose first action differs from the best plan's, or null when every plan starts the same way. */
+  /** The best plan distinct from the best one up to symmetry (SearchResult.second), or null when there is none. */
   readonly second: number | null;
   /** G1's value in the same tree. */
   readonly greedy: number;
@@ -40,7 +40,11 @@ export interface Bot {
   decide(obs: Observation, model: PublicModel): Decision;
 }
 
-/** The fallible variant: picks among choices within `epsilon` of the best, uniformly, with a roll keyed by the public state. */
+/**
+ * The fallible variant, a skill dial for fights: picks among turn plans within
+ * `epsilon` (HP-equivalents, eval.ts) of the best, uniformly, with a roll
+ * keyed by the public state. Run decisions stay the policy's best.
+ */
 export type Fallible = { readonly epsilon: number; readonly salt: number };
 
 export type BotOptions = {
@@ -59,7 +63,7 @@ function legalFor(obs: Observation, action: Action): LegalAction {
   return found;
 }
 
-function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
+export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
   const best = items[0]!;
   if (f === null || items.length < 2) return best;
   const top = value(best);
@@ -67,11 +71,10 @@ function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible |
   return near[Math.floor(unit(mix(key, f.salt)) * near.length)]!;
 }
 
-/** The run policy's decision, honouring the fallible variant. */
-export function runDecision(game: Game, obs: Observation, model: PublicModel, o: BotOptions): Decision {
+/** The run policy's decision: the best-scored action. */
+export function runDecision(game: Game, obs: Observation, _model: PublicModel, o: BotOptions): Decision {
   const ranked: Scored[] = runChoice(game, obs, o.run, o.variant);
-  const chosen = pickNear(ranked, (s) => s.score, o.fallible, model.key);
-  return { key: chosen.legal.key, steps: 0, search: null };
+  return { key: ranked[0]!.legal.key, steps: 0, search: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -136,7 +139,7 @@ export class SearchBot implements Bot {
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);
-    if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es)).key, steps: 0, search: null };
+    if (es.enc.pending !== null) return { key: legalFor(obs, pendingChoice(es, this.params.exactScry === true)).key, steps: 0, search: null };
     const plan = this.plan;
     if (plan !== null && plan.next < plan.actions.length && plan.keys[plan.next] === nodeKey(es)) {
       const action = plan.actions[plan.next]!;
@@ -160,13 +163,6 @@ export function planActions(p: Plan): Action[] {
   return out;
 }
 
-function firstKey(p: Plan): string {
-  return actionKey(planActions(p)[0]!);
-}
-
 export function searchInfo(r: SearchResult, turnStart: boolean): SearchInfo {
-  const best = r.plans[0]!;
-  const lead = firstKey(best);
-  const other = r.plans.find((p) => firstKey(p) !== lead);
-  return { plans: r.plans.length, best: best.value, second: other === undefined ? null : other.value, greedy: r.greedy, capHit: r.capHit, turnStart };
+  return { plans: r.plans.length, best: r.plans[0]!.value, second: r.second, greedy: r.greedy, capHit: r.capHit, turnStart };
 }

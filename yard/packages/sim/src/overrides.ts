@@ -55,6 +55,24 @@ export function applyOverrides(game: Game, o: Overrides): Game {
   return { ...game, content: content as Game["content"] };
 }
 
+/** A copy of a weight table with dotted paths ("enemyStatus.grit") set to numbers. Fails on a path that does not exist. */
+export function withNumbers<T>(base: T, numbers: Readonly<Record<string, number>> | undefined): T {
+  if (numbers === undefined) return base;
+  let out: unknown = base;
+  for (const [path, value] of Object.entries(numbers)) {
+    if (!Number.isFinite(value)) throw new Error(`weight ${path} needs a number, got ${value}`);
+    out = setPath(out, path.split("."), value);
+  }
+  return out as T;
+}
+
+/** Parses `name=number` for a weight override. */
+export function parseNumber(text: string): [string, number] {
+  const o = parseOverride(text);
+  if (typeof o.value !== "number") throw new Error(`weight override "${text}" is not name=number`);
+  return [o.path.join("."), o.value];
+}
+
 export function describeOverrides(o: Overrides): string {
   const parts = [...o.tuning.map((t) => `tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`), ...o.content.map((c) => `${c.path.join(".")}=${JSON.stringify(c.value)}`)];
   return parts.length === 0 ? "defaults" : parts.join(" ");

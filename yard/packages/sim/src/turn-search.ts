@@ -20,10 +20,10 @@
 // window-value term (eval.ts windowValue) is highest, one card at a time.
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, playActionsOf, scryOptions, spendSets, staticsOf } from "@yard/core";
+import { activeTriggers, cloneState, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, placeScried, playActionsOf, scryOptions, spendSets, staticsOf } from "@yard/core";
 import type { EvalWeights } from "./eval.ts";
 import { EVAL_WEIGHTS, evaluate, handCardValue, windowValue } from "./eval.ts";
-import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf } from "./model.ts";
+import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 
 export type T2Params = {
   /** Nodes kept per depth. */
@@ -35,6 +35,10 @@ export type T2Params = {
   readonly chanceBeam: number;
   readonly chanceNodes: number;
   readonly weights: EvalWeights;
+  /** Score every legal spend at each leaf instead of one per signature (Fork 9's alternative). */
+  readonly fullSpends?: boolean;
+  /** Place a scry by expectimax at the bot's own decision (Fork 10's alternative); searches still place greedily. */
+  readonly exactScry?: boolean;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS };
@@ -58,23 +62,100 @@ function unseenAverage(es: EncSim): number {
   return v / unseen.length;
 }
 
-/** Rule 86, greedy insertion: the place for the revealed card that gives the best window. */
-export function scryChoice(es: EncSim): Action {
+/**
+ * The window value of putting the revealed card at `at` (or discarding it):
+ * windowValue of the window it makes, with the gap up to a full hand valued
+ * at the unseen pile's average card, as cards after the window are unseen.
+ */
+export function scryObjective(es: EncSim, at: number | "discard"): number {
   const pending = es.enc.pending;
-  if (pending === null || pending.choice.choice !== "scryPlace") throw new Error("scryChoice: no scry pending");
+  if (pending === null || pending.choice.choice !== "scryPlace") throw new Error("scryObjective: no scry pending");
   const card = pending.choice.card;
   const win = es.enc.piles.window;
-  const avg = unseenAverage(es);
-  const draw = es.game.content.tuning.draw;
-  // Cards after the window are unseen; value the gap up to a hand with the average card.
-  const pad = (n: number) => Math.max(0, draw - n) * avg;
+  const w = at === "discard" ? win : [...win.slice(0, at), card, ...win.slice(at)];
+  return windowValue(es, w) + Math.max(0, es.game.content.tuning.draw - w.length) * unseenAverage(es);
+}
+
+/** Rule 86, greedy insertion: the place for the revealed card that gives the best window. */
+export function scryChoice(es: EncSim): Action {
   let best: { at: number | "discard"; v: number } | null = null;
   for (const at of scryOptions(es.enc)) {
-    const w = at === "discard" ? win : [...win.slice(0, at), card, ...win.slice(at)];
-    const v = windowValue(es, w) + pad(w.length);
+    const v = scryObjective(es, at);
     if (best === null || v > best.v + 1e-9) best = { at, v };
   }
-  return { t: "scryPlace", at: best!.at };
+  if (best === null) throw new Error("scryChoice: no scry pending");
+  return { t: "scryPlace", at: best.at };
+}
+
+/** Whether the pending scry's card is its last reveal (or no scry is pending). */
+export function lastReveal(es: EncSim): boolean {
+  const p = es.enc.pending;
+  return p === null || p.choice.choice !== "scryPlace" || p.choice.remaining === 0 || es.enc.piles.unseen.length === 0;
+}
+
+class OverBudget extends Error {}
+
+/**
+ * The window objective at the last placement, expected over what the later
+ * reveals can be (each uniform over the unseen pile; cards of one id and
+ * upgrade grouped), placing by `policy`: greedy (scryChoice) or the best
+ * expected placement (expectimax). Returns the value and the first placement.
+ */
+function expectedScry(es: EncSim, policy: "greedy" | "exact", budget: { n: number }): { v: number; at: number | "discard" } {
+  const last = lastReveal(es);
+  const choice = scryChoice(es);
+  const options = policy === "greedy" && choice.t === "scryPlace" ? [choice.at] : scryOptions(es.enc);
+  let best: { v: number; at: number | "discard" } | null = null;
+  for (const at of options) {
+    if (--budget.n < 0) throw new OverBudget();
+    let v: number;
+    if (last) v = scryObjective(es, at);
+    else {
+      const unseen = es.enc.piles.unseen;
+      const groups = new Map<string, { uid: CardUid; count: number }>();
+      for (const uid of unseen) {
+        const c = es.run.deck[uid];
+        const k = c === undefined ? String(uid) : `${c.card}${c.upgraded ? "+" : ""}`;
+        const g = groups.get(k);
+        if (g === undefined) groups.set(k, { uid, count: 1 });
+        else g.count++;
+      }
+      v = 0;
+      for (const { uid, count } of groups.values()) {
+        const child = simOf(es.game, es.state);
+        const u = child.enc.piles.unseen;
+        u.splice(u.indexOf(uid), 1);
+        u.unshift(uid);
+        placeScried(child, at);
+        v += (count / unseen.length) * expectedScry(child, policy, budget).v;
+      }
+    }
+    if (best === null || v > best.v + 1e-9) best = { v, at };
+  }
+  return best!;
+}
+
+/** The expected window objective of a pending scry under `policy`, or null past `limit` objective evaluations. */
+export function expectedScryObjective(es: EncSim, policy: "greedy" | "exact", limit: number): number | null {
+  try {
+    return expectedScry(es, policy, { n: limit }).v;
+  } catch (e) {
+    if (e instanceof OverBudget) return null;
+    throw e;
+  }
+}
+
+/** Objective evaluations an exact scry placement may spend before it falls back to greedy insertion. */
+export const SCRY_EXACT_LIMIT = 4000;
+
+/** Rule 86 by expectimax over the unseen pile (Fork 10's alternative), or greedy insertion when that is too big to search. */
+export function scryExact(es: EncSim): Action {
+  try {
+    return { t: "scryPlace", at: expectedScry(es, "exact", { n: SCRY_EXACT_LIMIT }).at };
+  } catch (e) {
+    if (e instanceof OverBudget) return scryChoice(es);
+    throw e;
+  }
 }
 
 /** V12 and V13, one card at a time: put the best card on top; Exhaust Junk, then cards worth less than nothing. */
@@ -95,8 +176,10 @@ export function handChoice(es: EncSim): Action {
   return { t: "doneChoosing" };
 }
 
-export function pendingChoice(es: EncSim): Action {
-  return es.enc.pending?.choice.choice === "scryPlace" ? scryChoice(es) : handChoice(es);
+/** The answer to a pending choice; `exactScry` places a scry by expectimax (scryExact) instead of greedy insertion. */
+export function pendingChoice(es: EncSim, exactScry = false): Action {
+  if (es.enc.pending?.choice.choice === "scryPlace") return exactScry ? scryExact(es) : scryChoice(es);
+  return handChoice(es);
 }
 
 /** Answers every pending choice with the policies above. */
@@ -155,20 +238,21 @@ export function spendOptions(es: EncSim, all = false): SpendChoice[] {
   return out;
 }
 
-export type Leaf = { readonly value: number; readonly spend: SpendChoice };
+/** The best end of the turn: its value, its spend, and the outcomeKey of where it leaves the encounter. */
+export type Leaf = { readonly value: number; readonly spend: SpendChoice; readonly kind: string };
 
 /** The best end of the turn from a player-phase sample: each spend option, then rule 21 and the enemy turn, valued. */
 export function leafValue(game: Game, state: GameState, w: EvalWeights, counter: SearchCounter, all = false): Leaf {
   const es = simIn(game, state);
-  let best: Leaf | null = null;
+  let best: { value: number; spend: SpendChoice; sim: EncSim } | null = null;
   for (const option of spendOptions(es, all)) {
     const leaf = simOf(game, state);
     endTurnThroughEnemyTurn(leaf, option.spend, option.optionalFirst);
     counter.steps++;
     const v = evaluate(leaf, w);
-    if (best === null || v > best.value + 1e-9) best = { value: v, spend: option };
+    if (best === null || v > best.value + 1e-9) best = { value: v, spend: option, sim: leaf };
   }
-  return best!;
+  return { value: best!.value, spend: best!.spend, kind: outcomeKey(best!.sim) };
 }
 
 // ---------------------------------------------------------------------------
@@ -182,11 +266,15 @@ export type Plan = {
   readonly chance: boolean;
   /** nodeKey of the sample after each play, so a caller can tell when reality stops matching. */
   readonly keys: readonly string[];
+  /** outcomeKey of where the plan leaves the encounter (after the enemy turn, or where a play ended it): plans with one key are one plan. */
+  readonly kind: string;
 };
 
 export type SearchResult = {
   /** Every plan found, best first. */
   readonly plans: readonly Plan[];
+  /** The best value of a plan distinct from the best one (another outcomeKey), or null when there is none. */
+  readonly second: number | null;
   /** The value one-card-at-a-time greedy play reaches in the same tree (G1), for the trap class. */
   readonly greedy: number;
   /** Whether the node cap stopped the search before the beam ran out. */
@@ -203,13 +291,19 @@ type Node = {
 };
 
 function endPlan(node: Node): Plan {
-  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, keys: node.keys };
+  return { plays: node.plays, end: node.leaf.spend, value: node.leaf.value, chance: false, keys: node.keys, kind: node.leaf.kind };
 }
 
-/** The value of a chance play: the mean over re-drawn samples of a small search from the state it leads to. */
-function chanceValue(game: Game, parent: GameState, play: Action, params: T2Params, counter: SearchCounter, salt: number): number {
+/**
+ * The value of a chance play: the mean over re-drawn samples of a small search
+ * from the state it leads to. Its kind is where it ends on every sample: one
+ * outcomeKey if every sample ends the same way, else each sample's in turn, so
+ * two chance plays that end the same way on every sample are one plan.
+ */
+function chanceValue(game: Game, parent: GameState, play: Action, params: T2Params, counter: SearchCounter, salt: number): { value: number; kind: string } {
   const n = Math.max(1, params.chanceSamples);
   let total = 0;
+  const kinds: string[] = [];
   for (let k = 0; k < n; k++) {
     const sample = determinize(game, parent, mix(salt, k + 1));
     const es = simIn(game, sample);
@@ -218,12 +312,14 @@ function chanceValue(game: Game, parent: GameState, play: Action, params: T2Para
     resolvePending(es, counter);
     if (es.enc.outcome !== null) {
       total += evaluate(es, params.weights);
+      kinds.push(outcomeKey(es));
       continue;
     }
     const sub = searchTurn(game, sample, { ...params, beam: params.chanceBeam, maxNodes: params.chanceNodes, chanceSamples: 0 }, counter);
     total += sub.plans[0]!.value;
+    kinds.push(sub.plans[0]!.kind);
   }
-  return total / n;
+  return { value: total / n, kind: kinds.every((k) => k === kinds[0]) ? kinds[0]! : `chance|${kinds.join("~")}` };
 }
 
 /**
@@ -236,7 +332,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
   const seen = new Set<string>();
   const rootEs = simIn(game, root);
   seen.add(nodeKey(rootEs));
-  const rootNode: Node = { state: root, plays: [], keys: [], leaf: leafValue(game, root, w, counter), bestChild: null, bestChildValue: -Infinity };
+  const rootNode: Node = { state: root, plays: [], keys: [], leaf: leafValue(game, root, w, counter, params.fullSpends === true), bestChild: null, bestChildValue: -Infinity };
   const plans: Plan[] = [endPlan(rootNode)];
   let level: Node[] = [rootNode];
   let expanded = 0;
@@ -262,15 +358,16 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
         let value: number;
         if (ces.enc.outcome !== null) {
           value = evaluate(ces, w);
-          plans.push({ plays, end: null, value, chance: false, keys: [...node.keys, nodeKey(ces)] });
+          plans.push({ plays, end: null, value, chance: false, keys: [...node.keys, nodeKey(ces)], kind: outcomeKey(ces) });
         } else if (params.chanceSamples > 0 && metChance(mark, ces)) {
-          value = chanceValue(game, node.state, play, params, counter, mix(salt, plays.length, plans.length));
-          plans.push({ plays, end: null, value, chance: true, keys: [...node.keys, nodeKey(ces)] });
+          const c = chanceValue(game, node.state, play, params, counter, mix(salt, plays.length, plans.length));
+          value = c.value;
+          plans.push({ plays, end: null, value, chance: true, keys: [...node.keys, nodeKey(ces)], kind: c.kind });
         } else {
           const key = nodeKey(ces);
           if (seen.has(key)) continue;
           seen.add(key);
-          const leaf = leafValue(game, child, w, counter);
+          const leaf = leafValue(game, child, w, counter, params.fullSpends === true);
           const childNode: Node = { state: child, plays, keys: [...node.keys, key], leaf, bestChild: null, bestChildValue: -Infinity };
           plans.push(endPlan(childNode));
           next.push(childNode);
@@ -301,5 +398,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
     g = g.bestChild;
   }
   plans.sort((a, b) => b.value - a.value);
-  return { plans, greedy, capHit };
+  const best = plans[0]!.kind;
+  const other = plans.find((p) => p.kind !== best);
+  return { plans, second: other === undefined ? null : other.value, greedy, capHit };
 }

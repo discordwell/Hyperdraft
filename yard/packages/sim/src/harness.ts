@@ -49,8 +49,10 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
   const hpCurve: number[] = [state.run.hp];
   let encounters = 0;
   let enc: EncounterTrack | null = null;
+  let bossHp: number | null = null;
   const startEncounter = (s: GameState) => {
     if (s.screen.screen !== "encounter") return;
+    if (s.screen.enc.tier === "boss" && bossHp === null) bossHp = s.run.hp;
     encounters++;
     enc = { caseId: s.screen.enc.caseId, hpStart: s.run.hp, turns: 0, zero: 0, progressThisTurn: false, heat: 0, played: [] };
   };
@@ -88,7 +90,9 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
         if (s.second !== null) {
           t.deltaSum += (s.best - s.second) / TURN_BANDS.scale;
           t.deltaN++;
+          t.gaps.push(Math.round((s.best - s.second) * 1000) / 1000);
         }
+        t.greedyGaps.push(Math.round((s.best - s.greedy) * 1000) / 1000);
       }
     }
     const legal = obs.legal.find((l) => l.key === decision.key);
@@ -216,13 +220,13 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
 
   if (state.screen.screen === "over") result = state.screen.result;
   const seconds = (now() - t0) / 1e6;
-  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, botSeconds: botMicros / 1e6, seconds };
+  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, bossHp, botSeconds: botMicros / 1e6, seconds };
   addRun(stats, row, state);
   return row;
 }
 
 /** HP the moment the fight ended, before the case's heal (rule 96): the last `hp` event before `encounterEnded`. */
-function hpAfterFight(events: readonly GameEvent[], hpBefore: number): number {
+export function hpAfterFight(events: readonly GameEvent[], hpBefore: number): number {
   let hp = hpBefore;
   for (const e of events) {
     if (e.e === "encounterEnded") break;
@@ -250,6 +254,10 @@ function addRun(stats: Stats, row: RunRow, final: GameState): void {
   else stats.capped++;
   stats.actReached[String(row.act)] = (stats.actReached[String(row.act)] ?? 0) + 1;
   stats.daySum += row.day;
+  if (row.bossHp !== null) {
+    stats.bossReached++;
+    stats.bossHpSum += row.bossHp;
+  }
   row.hpCurve.forEach((hp, i) => {
     stats.hpCurveSum[i] = (stats.hpCurveSum[i] ?? 0) + hp;
     stats.hpCurveN[i] = (stats.hpCurveN[i] ?? 0) + 1;

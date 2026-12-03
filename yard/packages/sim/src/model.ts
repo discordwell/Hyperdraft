@@ -11,7 +11,7 @@
 // functions instead of `step`, which re-derives every legal action to check
 // the one given (the search only applies actions it enumerated itself).
 
-import type { Action, EncSim, Game, GameState } from "@yard/core";
+import type { Action, CardUid, EncSim, Game, GameState, Statuses } from "@yard/core";
 import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, publicSample, seed } from "@yard/core";
 
 // ---------------------------------------------------------------------------
@@ -162,5 +162,46 @@ export function nodeKey(es: EncSim): string {
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  return k;
+}
+
+function statusKey(s: Statuses): string {
+  return `${s.grit},${s.exposed},${s.shaken},${s.bleeding}`;
+}
+
+/**
+ * Where a plan leaves the encounter, up to symmetry, for telling plans apart
+ * (turn classes): a won fight by what it leaves the run (HP, gold, flags,
+ * rewards), a lost one as lost, and otherwise nodeKey with every uid replaced
+ * by what it is (a card by its id and upgrade, an enemy by everything that
+ * makes it act) and enemies and unordered piles sorted. Plans that hit either
+ * of two equal enemies, play either of two equal cards, play the same cards in
+ * another order, or win the fight in different ways with the same result get
+ * one key.
+ */
+export function outcomeKey(es: EncSim): string {
+  const enc = es.enc;
+  if (enc.outcome === "victory") return `won|${es.run.hp}|${es.run.gold}|${es.run.flags.join(",")}|${enc.bonusRewards.length}`;
+  if (enc.outcome === "loss" || es.run.hp <= 0) return "lost";
+  const p = enc.player;
+  const ts = enc.turnState;
+  const card = (uid: CardUid): string => {
+    const c = es.run.deck[uid];
+    return c === undefined ? "?" : c.upgraded ? `${c.card}+` : c.card;
+  };
+  const bag = (uids: readonly CardUid[]): string => uids.map(card).sort().join(",");
+  let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${statusKey(p.statuses)}|${p.firstDrinkUsed ? 1 : 0}|`;
+  k += enc.piles.hand.map((h) => card(h.uid) + (h.paired ? "p" : "")).join(",");
+  k += `|${enc.piles.window.map(card).join(",")}|${bag(enc.piles.discard)}:${bag(enc.piles.exhausted)}|${bag(enc.piles.habits)}|${bag(enc.piles.unseen)}|`;
+  k += enc.enemies
+    .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}`)
+    .sort()
+    .join(";");
+  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""}${st.survived},`;
+  const o = enc.progress.optional;
+  if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
+  const m = enc.progress.meter;
+  if (m !== null) k += `m${m.filled}`;
+  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${bag(ts.bothPlayed)},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   return k;
 }

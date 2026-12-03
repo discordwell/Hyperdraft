@@ -16,12 +16,15 @@ import {
   BOT_DEFAULTS,
   C3_DEFAULTS,
   EncounterSearchBot,
+  LOOKAHEAD_DEFAULTS,
+  LookaheadBot,
   RandomBot,
   SearchBot,
   encounterState,
   publicModel,
   rand,
   randomEncounterSetup,
+  runKind,
 } from "../src/index.ts";
 
 function twin(state: GameState, k: number): GameState {
@@ -106,6 +109,30 @@ describe("bots read only public information", () => {
     expect(checked).toBeGreaterThan(20);
     expect(changed).toBeGreaterThan(10);
   }, 60_000);
+
+  it("P4's lookahead decides the same on twins, on the board, rewards and the Fence", () => {
+    // Small numbers keep it quick; the samples, not their count, are what could leak.
+    const p = { ...LOOKAHEAD_DEFAULTS, samples: 2, horizon: 0, rollout: { beam: 2, maxNodes: 4, chanceSamples: 0 } };
+    const walker = new SearchBot(noir);
+    let state: GameState = newRun(noir, { seed: seed(515151), difficulty: "regular" });
+    let checked = 0;
+    for (let i = 0; i < 600 && state.screen.screen !== "over" && checked < 6; i++) {
+      const obs = observe(noir, state);
+      if (runKind(obs) !== null && obs.legal.length > 1) {
+        const other = twin(state, i);
+        expect(JSON.stringify(observe(noir, other))).toBe(JSON.stringify(obs));
+        const a = new LookaheadBot(noir, BOT_DEFAULTS, p).decide(obs, publicModel(noir, state));
+        const b = new LookaheadBot(noir, BOT_DEFAULTS, p).decide(observe(noir, other), publicModel(noir, other));
+        expect(b.key, `decision ${i} on ${state.screen.screen}`).toBe(a.key);
+        checked++;
+      }
+      const d = walker.decide(obs, publicModel(noir, state));
+      const res = step(noir, state, obs.legal.find((l) => l.key === d.key)!.action, { events: false });
+      if (!res.ok) throw new Error("rejected");
+      state = res.state;
+    }
+    expect(checked).toBe(6);
+  }, 120_000);
 
   it("decide the same through a whole run when the seed is swapped at every decision", () => {
     const t2 = new SearchBot(noir);

@@ -26,8 +26,11 @@ export type RunWeights = {
   /** Rest: times the missing share of max HP, minus `restBase`. */
   readonly rest: number;
   readonly restBase: number;
-  /** Study: flat, when a card can be upgraded. */
+  /** Study: flat, when a card can be upgraded, plus `studyPerDay` per board day left (an early upgrade plays in more fights). */
   readonly study: number;
+  readonly studyPerDay: number;
+  /** Every off-duty action: times off-duty actions left per board day left (rule 109: the act's unused ones are lost). */
+  readonly offDutyUrgency: number;
   /** The Fence: flat plus per gold above `fenceGold`. */
   readonly fence: number;
   readonly fenceGold: number;
@@ -63,6 +66,8 @@ export const RUN_WEIGHTS: RunWeights = {
   rest: 30,
   restBase: 2,
   study: 7,
+  studyPerDay: 0,
+  offDutyUrgency: 0,
   fence: 6,
   fenceGold: 150,
   fencePerGold: 0.04,
@@ -147,6 +152,8 @@ export function scoreRunActions(game: Game, obs: Observation, w: RunWeights = RU
   switch (screen.view) {
     case "board": {
       const { share } = deckProfile(obs);
+      // Board days left, today included: the last day is the boss case's.
+      const daysLeft = Math.max(1, game.content.economy.daysPerAct - obs.run.day);
       for (const legal of obs.legal) {
         const a = legal.action;
         let score = -100;
@@ -162,8 +169,9 @@ export function scoreRunActions(game: Game, obs: Observation, w: RunWeights = RU
           }
         } else if (a.t === "offDuty") {
           if (a.what === "rest") score = w.rest * (1 - hpFrac) - w.restBase;
-          else if (a.what === "study") score = obs.run.deck.some((c) => !c.upgraded && c.type !== "junk") ? w.study : -50;
+          else if (a.what === "study") score = obs.run.deck.some((c) => !c.upgraded && c.type !== "junk") ? w.study + w.studyPerDay * daysLeft : -50;
           else score = obs.run.gold >= w.fenceGold ? w.fence + (obs.run.gold - w.fenceGold) * w.fencePerGold : -50;
+          score += (w.offDutyUrgency * screen.offDutyLeft) / Math.max(1, daysLeft);
         } else if (a.t === "walkBeat") {
           score = 0;
         }

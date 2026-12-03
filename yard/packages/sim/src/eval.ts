@@ -43,11 +43,18 @@ export type EvalWeights = {
   readonly carried: number;
 };
 
+/**
+ * Tuned 2026-12-03 by coordinate search on fights (bin/tune-eval.ts: 2,099
+ * fights from 200 dev runs, score = HP when the fight ends, -100 for a loss):
+ * enemyHp 0.4 -> 0.6 and window 0.35 -> 0.175 moved deaths 39 -> 15; no other
+ * weight moved the score by two standard errors. Confirmed on whole runs of
+ * the confirm pool: T2 +5.7 win points [1.8, 9.6] over 280 pairs, greedy +34.
+ */
 export const EVAL_WEIGHTS: EvalWeights = {
   win: 150,
   loss: -1000,
   hp: 1,
-  enemyHp: 0.4,
+  enemyHp: 0.6,
   enemyAlive: 4,
   enemyStatus: { grit: -1.5, exposed: 2, shaken: 2, bleeding: 1 },
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
@@ -57,7 +64,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   optionalFilled: 6,
   meter: -8,
   drunkOver: -3,
-  window: 0.35,
+  window: 0.175,
   kept: 0.3,
   junk: -1.5,
   delayed: 3,
