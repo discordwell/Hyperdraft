@@ -63,7 +63,7 @@ function legalFor(obs: Observation, action: Action): LegalAction {
   return found;
 }
 
-export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
+function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
   const best = items[0]!;
   if (f === null || items.length < 2) return best;
   const top = value(best);
@@ -72,7 +72,7 @@ export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fal
 }
 
 /** The run policy's decision: the best-scored action. */
-export function runDecision(game: Game, obs: Observation, _model: PublicModel, o: BotOptions): Decision {
+export function runDecision(game: Game, obs: Observation, o: BotOptions): Decision {
   const ranked: Scored[] = runChoice(game, obs, o.run, o.variant);
   return { key: ranked[0]!.legal.key, steps: 0, search: null };
 }
@@ -135,7 +135,7 @@ export class SearchBot implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
       this.plan = null;
-      return runDecision(this.game, obs, model, this.o);
+      return runDecision(this.game, obs, this.o);
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);

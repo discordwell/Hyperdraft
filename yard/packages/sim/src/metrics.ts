@@ -73,7 +73,7 @@ export type TurnStat = {
   /** Sum of the normalised gap between the best and second-best plan, over turns that had a second. */
   deltaSum: number;
   deltaN: number;
-  /** Each turn's gap between the best and second-best distinct first action (turns with a second), and best minus G1. */
+  /** Each turn's gap between the best and second-best distinct plan (turns with a second), and best minus G1's value. */
   gaps: number[];
   greedyGaps: number[];
 };

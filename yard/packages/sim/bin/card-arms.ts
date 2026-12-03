@@ -7,7 +7,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { NOIR, chunk, describeSpec, parseFlags, runPool, seedsOf, summarise } from "../src/index.ts";
+import { NOIR, chunk, describeSpec, mergeStats, newStats, parseFlags, runPool, seedsOf, summarise } from "../src/index.ts";
 import type { AbSummary, BotSpec, RunRow, Stats, Task } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -45,7 +45,12 @@ const pc = (x: number) => `${(100 * x).toFixed(1)}`;
 const offers = (a: number, card: string) => statsOf(a).reduce((n, s) => n + (s.cards[card]?.offered ?? 0), 0);
 const picks = (a: number, card: string) => statsOf(a).reduce((n, s) => n + (s.cards[card]?.picked ?? 0) + (s.cards[card]?.bought ?? 0), 0);
 
+const baseStats = newStats();
+for (const s of statsOf(0)) mergeStats(baseStats, s);
+const t = baseStats.turns;
+const share = (n: number) => `${pc(n / Math.max(1, t.turns))}%`;
 console.log(`base: ${describeSpec({ spec: base, overrides: flags.overrides, difficulty: flags.difficulty })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length}): won ${won(baseRows)}/${baseRows.length} (${pc(won(baseRows) / baseRows.length)}%)`);
+console.log(`base turns: ${t.turns}; forced ${share(t.forced)}, clear ${share(t.clear)}, close ${share(t.close)}, trap ${share(t.trap)}`);
 console.log("card                         base picks  forced in: win B-A [95% CI] (B-only/A-only), final HP B-A [CI]      forced out: the same");
 const out: Record<string, { prefer: AbSummary; omit: AbSummary; basePicked: number; baseOffered: number }> = {};
 cards.forEach((card, i) => {
@@ -58,5 +63,5 @@ cards.forEach((card, i) => {
 console.log(`wall ${((performance.now() - t0) / 1000).toFixed(0)} s`);
 const file = resolve(flags.out ?? "packages/sim/out/card-arms.json");
 mkdirSync(dirname(file), { recursive: true });
-writeFileSync(file, JSON.stringify({ base: describeSpec({ spec: base, overrides: flags.overrides, difficulty: flags.difficulty }), seeds: [flags.pool, flags.from, seeds.length], cards: out }, null, 1));
+writeFileSync(file, JSON.stringify({ base: describeSpec({ spec: base, overrides: flags.overrides, difficulty: flags.difficulty }), seeds: [flags.pool, flags.from, seeds.length], baseTurns: { ...t, gaps: undefined, greedyGaps: undefined }, cards: out }, null, 1));
 console.log(`JSON: ${file}`);

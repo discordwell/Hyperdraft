@@ -17,13 +17,12 @@
 
 import type { Difficulty, EncSim, Game, GameState } from "@yard/core";
 import { cloneState, faceOf, newRun, observe, placeScried, scryOptions, seed, step } from "@yard/core";
-import { lastReveal } from "./turn-search.ts";
 import { evaluate } from "./eval.ts";
 import { publicModel, simIn } from "./model.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
 import type { Plan, T2Params } from "./turn-search.ts";
-import { expectedScryObjective, resolvePending, scryChoice, scryObjective, searchTurn } from "./turn-search.ts";
+import { expectedScryObjective, lastReveal, resolvePending, scryChoice, scryObjective, searchTurn } from "./turn-search.ts";
 
 export type SpendCase = {
   readonly tags: readonly string[];
@@ -92,7 +91,6 @@ function turnValue(game: Game, state: GameState, t2: T2Params): number {
   return searchTurn(game, state, { ...t2, chanceSamples: 0 }, { steps: 0 }).plans[0]!.value;
 }
 
-
 /** Every sequence of placements from a pending scry: each leaf's state and its window objective at the last placement. */
 function sequences(game: Game, state: GameState, out: { state: GameState; objective: number }[], limit: number): void {
   if (out.length > limit) return;
@@ -108,12 +106,12 @@ function sequences(game: Game, state: GameState, out: { state: GameState; object
   }
 }
 
+/** Objective evaluations past which the expectimax gives up. */
+const EXPECTIMAX_LIMIT = 300_000;
+
 function expected(game: Game, state: GameState, policy: "greedy" | "exact"): number | null {
   return expectedScryObjective(simIn(game, state), policy, EXPECTIMAX_LIMIT);
 }
-
-/** Objective evaluations past which the expectimax gives up. */
-const EXPECTIMAX_LIMIT = 300_000;
 
 /** Fork 10 on one sample whose first reveal of a scry is pending. */
 export function scryCase(game: Game, sample: GameState, t2: T2Params): ScryCase | null {

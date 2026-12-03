@@ -13,13 +13,12 @@ import { newStats } from "./metrics.ts";
 import type { RunOptions } from "./harness.ts";
 import { playMeasuredRun } from "./harness.ts";
 import type { Overrides } from "./overrides.ts";
-import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
+import { NO_OVERRIDES, applyOverrides, withNumbers } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
 import { EVAL_WEIGHTS } from "./eval.ts";
 import { RUN_WEIGHTS } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
-import { withNumbers } from "./overrides.ts";
 
 export type BotKind = "random" | "greedy" | "t2" | "c3" | "p4";
 

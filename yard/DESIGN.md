@@ -679,6 +679,50 @@ Tier 0 check).
   holds in samples; `sim/test/hidden.test.ts` checks a Goon never shows a
   second grab in any sample, and fails with the pick forgotten.
 
+### 5.5 Bot calibration (2026-12-03)
+
+The balance numbers are only as good as the bots, so the bots' free numbers
+are now measured rather than guessed. Details and every run are in
+`notes/balance-bots.notes.md`.
+
+- **P4, the lookahead run policy** (`sim/src/lookahead.ts`, `--bot p4`). For
+  a card reward, a relic choice, a board day and a Fence purchase, each option
+  is taken on the same resampled futures (`PublicModel.sample`, so common
+  random numbers pair the options) and played on for `horizon` days by a cheap
+  T2, then the act's boss case is played from there as a probe of the deck.
+  The value is the HP left, or -100 for a death. The cheap scorer still makes
+  the choices inside a rollout and picks which Fence removals get one.
+  Engine shuffles are position-keyed Fisher-Yates (`rng.ts`), so a card added
+  last moves one other card in the encounter's first shuffle: rollouts of two
+  options stay well paired.
+- **RUN_WEIGHTS** are fitted to P4's labels (`sim/bin/run-labels.ts`: label,
+  agree, fit), for the least value lost against the lookahead's best. A
+  choice whose options are equal on every sample (the reward after the act's
+  last boss) is no label. One label's repeatability, the agreement of its
+  first half of samples with its second, caps what any scorer can reach.
+- **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
+  `sim/bin/tune-eval.ts`): encounter starts harvested from whole runs and
+  replayed by each candidate from the same state, which removes the run-level
+  divergence of picks and leads. A weight moves only past two paired standard
+  errors, and stays only if whole runs on the confirm pool agree under T2 and
+  greedy.
+- **Turn classes** tell plans apart by where they leave the encounter
+  (`model.ts` outcomeKey): the state after the enemy turn with every uid
+  replaced by what it is, a won fight by what it leaves the run, a chance play
+  by its outcome on each sample. Playing either of two equal cards, hitting
+  either of two equal enemies, playing the same cards in another order or
+  winning in two ways with one result is one plan. The first-action test it
+  replaces counted mirrored targets as a second plan, and counting
+  transpositions under it would have made any two commuting plays a tie.
+  `TURN_BANDS` come from the measured gaps (`metrics.ts`).
+- **The skill dial** (`fallible`) picks uniformly among turn plans within
+  epsilon HP-equivalents of the best; run decisions take the policy's best,
+  so the dial is fight skill alone (`sim/bin/dial.ts`).
+- **Long jobs** run on a generic job pool (`sim/src/jobs.ts`: runs, harvest,
+  fights, labels, forks). The pool starts fresh workers for each batch and
+  they import the sources then, so a tuning run that lasts while the tree
+  changes must run from a copy.
+
 ### 5.5 Readings taken for the phase 4a review (2026-12-03)
 
 - **Rules 47, 154: "if you end your turn now".** The forecast ends the turn

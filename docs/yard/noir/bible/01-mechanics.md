@@ -578,6 +578,12 @@ Each fork ships with its default until phase 3 simulation clears the threshold o
 | 12 | Hard | Rules 131–137 | Drop any one change | Frozen expert win rate; expert-minus-greedy gap on Hard against Regular | Expert about 25%; a change that narrows the gap is dropped |
 | 13 | Status variety | Every Angle, Rap Sheet | A buff-variety reward | Pick rate and win delta per archetype | Owner decides (section 11.4) |
 
+**Measured 2026-12-03** (T2 on dev seeds after the bot calibration in `yard/notes/balance-bots.notes.md`):
+
+- **Fork 9 passes.** On 1,039 turn starts from 100 runs, scoring one spend per signature found the same best value and the same plan as scoring every spend on 100% of turns, including the turns holding Grease Palm (11), Both (5), Pocket (36), an open optional step (89) or a Spent: text (57). Grouping saves 13% of engine calls.
+- **Fork 10 fails its threshold.** On 723 scries, greedy insertion loses 3.46% of the expected window value that expectimax over the unseen pile finds (scry 2: 10.7%, scry 3: 3.3%). The exact search changes no outcome: on 400 paired runs it won 0.3 points less [−0.7, 0.2], so greedy stays the bot's default and the exact search is an option (`--exact-scry 1`).
+- **Turn classes**, with plans told apart up to symmetric enemies and cards: forced 28%, clear 32%, close 40% before traps are taken out (bands in `yard/packages/sim/src/metrics.ts`). Close sits in the 20–50% band; forced plus clear is above the 50% target.
+
 **Standing Tier 1 measurements, per bot:** zero-progress turn share per archetype (flag above 25%); spent rate per card (flag above 90% or below 5%); close-turn share (20 to 50%); step calls per decision and search cap hits per card; seconds per run, gated at 2.5 per thread **[R: gap-search-bot-cost rec 7]**.
 
 ## 10. What to cut first if playtests show overload

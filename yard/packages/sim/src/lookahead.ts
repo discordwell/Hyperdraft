@@ -44,12 +44,13 @@ export type LookaheadParams = {
   readonly kinds: readonly RunKind[];
 };
 
+/** Sized for a run under 6 s on one thread (about 7.7 s at a machine load of 40, where T2 took 1.5 s). The labels behind RUN_WEIGHTS used 12 to 16 samples and rollout beam 3, 12 nodes. */
 export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
-  samples: 4,
+  samples: 3,
   horizon: 1,
   boss: true,
   death: 100,
-  rollout: { beam: 3, maxNodes: 12, chanceSamples: 0 },
+  rollout: { beam: 2, maxNodes: 6, chanceSamples: 0 },
   removals: 1,
   kinds: RUN_KINDS,
 };
