@@ -276,7 +276,7 @@ export function enemyPose(def: EnemyDef, pose: string): string {
     const m = moves[n] ?? moves[0]!;
     const body = STRIKE[`${def.id}/${m.name}`];
     const lead = m.strikes ? `striking toward screen-left with the move called "${m.name}"` : `doing the move called "${m.name}", turned toward screen-left`;
-    return `${lead}${body === undefined ? "" : `: ${body}`}, weight thrown toward screen-left, three-quarter view facing screen-left`;
+    return `${lead}${body === undefined ? "" : `: ${body}`}${m.strikes ? ", weight thrown toward screen-left" : ""}, three-quarter view facing screen-left`;
   };
   switch (pose) {
     case "idle":

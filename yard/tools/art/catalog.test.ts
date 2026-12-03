@@ -52,7 +52,7 @@ describe("the detective (owner 2026-12-03: style C's dusty tan coat)", () => {
       expect(j.prompt, j.key).not.toContain("bottle green");
       // The small asymmetric details the story names, placed for the painter.
       expect(j.prompt, j.key).toContain("left hand only; his right hand is bare");
-      expect(j.prompt, j.key).toContain("mismatched brass police button is the top button on his right front");
+      expect(j.prompt, j.key).toContain("mismatched brass police button is the top button in the row of buttons down his right front edge");
     }
   });
 
