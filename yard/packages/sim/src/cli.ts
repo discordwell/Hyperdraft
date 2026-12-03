@@ -6,6 +6,7 @@
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
 //   --tuning path=value         a tuning override, repeatable (draw=6, hunch.threshold=3, floor=null)
 //   --content path=value        a content override, repeatable (cards.jab.base.cost=0)
+//   --relic id                  hold the relic from the run's start, repeatable
 //   --archetype boot|lens|lips|key|book   archetype-forced
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
@@ -91,6 +92,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let difficulty: Difficulty = "regular";
   const tuning: Override[] = [];
   const content: Override[] = [];
+  const relics: string[] = [];
   const omit: string[] = [];
   const prefer: string[] = [];
   let archetype: BotSpec["archetype"];
@@ -139,6 +141,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--content":
         content.push(parseOverride(next()));
+        break;
+      case "--relic":
+        relics.push(next());
         break;
       case "--archetype": {
         const v = next();
@@ -229,7 +234,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out, tier0, skill };
+  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }) }, difficulty, runs, pool, from, workers, taskSize, out, tier0, skill };
 }
 
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */
@@ -253,6 +258,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null }):
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);
+  for (const r of c.overrides.relics ?? []) parts.push(`relic=${r}`);
   if (c.difficulty === "hard") parts.push("hard");
   return parts.join(" ");
 }

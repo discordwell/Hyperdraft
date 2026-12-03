@@ -2,7 +2,8 @@
 // newcomer changes one line and every sim command follows.
 
 import { describe, expect, it } from "vitest";
-import { SKILLS, describeSpec, parseFlags, splitFlags } from "../src/index.ts";
+import { noir } from "@yard/content-noir";
+import { SKILLS, SEED_POOLS, describeSpec, makeBot, newStats, parseFlags, playMeasuredRun, splitFlags } from "../src/index.ts";
 
 const spelled = (flags: string) => parseFlags(splitFlags(flags));
 
@@ -38,5 +39,21 @@ describe("--skill", () => {
 
   it("refuses a skill the table does not hold", () => {
     expect(() => parseFlags(["--skill", "novice"])).toThrow(/expert, mid, newcomer, greedy/);
+  });
+});
+
+describe("--relic", () => {
+  it("starts the run holding the relic, and says so", () => {
+    const f = parseFlags(["--skill", "expert", "--relic", "rosas_tab"]);
+    expect(describeSpec(f)).toBe("expert: t2 relic=rosas_tab");
+    const held: string[][] = [];
+    playMeasuredRun(noir, SEED_POOLS.dev[0]!, makeBot(noir, f.spec), newStats(), {
+      difficulty: "regular",
+      cap: 1,
+      tier0: "off",
+      relics: f.overrides.relics ?? [],
+      onStep: (s) => void held.push([...s.before.run.relics]),
+    });
+    expect(held[0]).toEqual(["rosas_tab"]);
   });
 });

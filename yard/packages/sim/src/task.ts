@@ -117,7 +117,7 @@ export function runTaskWith(base: Game, task: Task): TaskResult {
   const bot = makeBot(game, task.spec);
   const stats = newStats();
   const rows: RunRow[] = [];
-  for (const s of task.seeds) rows.push(playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: task.tier0 ?? "off" }));
+  for (const s of task.seeds) rows.push(playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: task.tier0 ?? "off", relics: task.overrides?.relics ?? [] }));
   return { stats, rows };
 }
 
