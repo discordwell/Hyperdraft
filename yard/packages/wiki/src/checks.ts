@@ -2,17 +2,21 @@
 // - the rules data matches the bible, with every number from 1 to the last;
 // - rule coverage by examples never falls below the recorded baseline;
 // - every example passes through the real core;
-// - every "always", "never" and "about N%" an enemy page prints holds over
-//   400 seeds of simulated fights (odds within 5 points);
+// - every "always", "never", "about N%" and swap ("once the step fills", "if
+//   the flag is set") an enemy or Scene sentence states holds over 400 seeds
+//   of simulated fights (odds within 5 points);
+// - every step that does something when it fills says so on its case page,
+//   in the sentence the screen prints;
 // - no two cards have the same text and different effects, or the same
 //   effects and different text;
 // - every link on every page points at a page (and anchor) that exists.
 
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { ActionId, CardDef, CaseId, EnemyId } from "@yard/core";
+import type { ActionId, CardDef, CaseDef, CaseId, Content, EnemyId, PatternDef, StepKey } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
-import { cardText } from "@yard/core";
+import { cardText, enemiesOfCase } from "@yard/core";
+import { openingView } from "./cases.ts";
 import type { Model } from "./model.ts";
 import { textCtx } from "./model.ts";
 import type { RuleBook } from "./rules.ts";
@@ -129,7 +133,8 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
   const tally = (who: string, rs: readonly ClaimResult[]) => {
     for (const r of rs) {
       n++;
-      if (!r.ok) bad.push(`${who}: ${r.claim.kind} ${"action" in r.claim ? r.claim.action : ""} — ${r.detail}`);
+      const c = r.claim;
+      if (!r.ok) bad.push(`${who}: ${c.kind} ${c.kind === "swap" ? `${c.swap.from} to ${c.swap.to}` : "action" in c ? c.action : ""} — ${r.detail}`);
     }
   };
   for (const e of model.enemies) tally(e.def.name, results.enemies.get(e.def.id) ?? []);
@@ -140,6 +145,58 @@ export function checkBehaviour(model: Model, results: ClaimResults, seeds: numbe
     ok: bad.length === 0,
     summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points`,
     details: bad,
+  };
+}
+
+/** Who swaps an action the moment this step fills (rule 139): the Scene, and each kind of enemy the case can bring. */
+function swappersOn(content: Content, def: CaseDef, step: StepKey): ("scene" | EnemyId)[] {
+  const on = (p: PatternDef | null) => p?.swaps.some((s) => s.when.swap === "stepFilled" && s.when.step === step) === true;
+  return [...(on(def.scene.pattern) ? ["scene" as const] : []), ...[...enemiesOfCase(content, def)].filter((e) => on(content.enemies[e]?.pattern ?? null))];
+}
+
+/** The on-fill sentence a case page prints under the step, as plain text, or null for none. */
+function onFillOnPage(html: string, step: StepKey): string | null {
+  const start = html.indexOf(`<li data-step="${step}">`);
+  const span = start < 0 ? undefined : html.slice(start, html.indexOf("</li>", start)).match(/<span class="on-fill">(.*?)<\/span>/s)?.[1];
+  return span === undefined ? null : span.replace(/<[^>]*>/g, "").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+}
+
+/**
+ * Rule 138 (R33): every step that does something the moment it fills says so
+ * on its case page, in the sentence the screen prints for it, and no other
+ * step says anything. Whether a step does something is read from the content
+ * alone: its own effect, or a swap on it in the Scene's pattern or the
+ * pattern of an enemy the case can bring.
+ */
+export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): CheckResult {
+  const details: string[] = [];
+  let acting = 0;
+  for (const c of model.cases) {
+    const html = files.get(`cases/${c.slug}.html`) ?? "";
+    const screen = openingView(model.game, c.def);
+    c.def.steps.forEach((step, i) => {
+      const who = `${c.def.name}, step “${step.name}”`;
+      const swappers = swappersOn(model.game.content, c.def, step.key);
+      const acts = step.onFill.length > 0 || swappers.length > 0;
+      const printed = onFillOnPage(html, step.key);
+      // A flag in the sentence is a link on the page, without the screen's asterisks.
+      const said = screen.steps[i]?.onFill?.replace(/\*/g, "") ?? null;
+      if (acts) acting++;
+      if (acts && printed === null) details.push(`${who}: it does something when it fills, and its page says nothing`);
+      else if (!acts && printed !== null) details.push(`${who}: it does nothing when it fills, and its page says “${printed}”`);
+      else if (printed !== said) details.push(`${who}: its page says “${printed}”, the screen “${said}”`);
+      for (const e of swappers) {
+        if (e === "scene" || screen.enemies.some((x) => x.enemy === e)) continue;
+        details.push(`${who}: the ${model.game.content.enemies[e]?.name ?? e}'s swap when it fills is in no sentence, since none is on the board as the case opens`);
+      }
+    });
+  }
+  return {
+    id: "onFill",
+    title: "Every step's on-fill effect is on its case page, as the screen prints it",
+    ok: details.length === 0,
+    summary: `${acting} steps do something when they fill; each case page says what, in the screen's words`,
+    details,
   };
 }
 

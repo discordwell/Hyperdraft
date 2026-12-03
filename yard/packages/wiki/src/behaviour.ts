@@ -1,14 +1,15 @@
 // Enemy behaviour in plain sentences, generated from the pattern data (bible
 // part 3 section 3; BRIEF 1.7). Exact where the pattern is fixed ("Always
-// opens with", "repeats in order"), approximate where it is random ("about
-// 65%"), with "never twice in a row" stated where it applies. No state graphs
-// and no next-move tables.
+// opens with", "repeats in order", when a swap takes over), approximate where
+// it is random ("about 65%"), with "never twice in a row" stated where it
+// applies and a first pick's odds given apart when they differ from the later
+// ones. No state graphs and no next-move tables.
 //
 // Each sentence comes with the claims it makes, as data. The simulator checks
 // every claim across 400 seeds of real fights, so a sentence that says
-// "always" or "never" or "about N%" is held to it.
+// "always" or "never" or "about N%" or "once the step fills" is held to it.
 
-import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PickOption, TextCtx } from "@yard/core";
+import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PatternSwap, PickOption, TextCtx } from "@yard/core";
 import { actionText, capitalize, conditionText, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
@@ -20,10 +21,12 @@ export type Claim =
   | { readonly kind: "opens"; readonly actions: readonly ActionId[] }
   /** Always: from action number `after` on, the actions repeat in this order. */
   | { readonly kind: "cycle"; readonly order: readonly ActionId[]; readonly after: number }
-  /** About: the share of actions from number `after` on that are this one. */
-  | { readonly kind: "odds"; readonly action: ActionId; readonly percent: number; readonly exact: number; readonly after: number }
+  /** About: the share of actions numbered `from` to `through` (null: every one after `from`) that are this one. */
+  | { readonly kind: "odds"; readonly action: ActionId; readonly percent: number; readonly exact: number; readonly from: number; readonly through: number | null }
   /** Never: this action twice in a row, from action number `after` on. */
-  | { readonly kind: "neverTwice"; readonly action: ActionId; readonly after: number };
+  | { readonly kind: "neverTwice"; readonly action: ActionId; readonly after: number }
+  /** Rule 139: wherever the pattern gives `swap.from`, `swap.to` shows instead, exactly while `swap.when` holds. */
+  | { readonly kind: "swap"; readonly swap: PatternSwap };
 
 export type Behaviour = {
   readonly sentences: readonly Sentence[];
@@ -56,6 +59,13 @@ function listParts(parts: readonly Part[], last: string): Part[] {
   return out;
 }
 
+/** The chance of each option given the last pick (rng.ts rollPick): an option marked "never twice in a row" is left out after itself. */
+function pickChances(options: readonly PickOption[], last: number | null): number[] {
+  const allowed = options.map((o, i) => !(o.notTwice && i === last));
+  const total = options.reduce((s, o, i) => s + (allowed[i] ? o.weight : 0), 0);
+  return options.map((o, i) => (allowed[i] ? o.weight / total : 0));
+}
+
 /**
  * The long-run share of each option in a weighted pick with "never twice in a
  * row": the stationary distribution of the chain whose state is the last pick
@@ -63,18 +73,25 @@ function listParts(parts: readonly Part[], last: string): Part[] {
  */
 export function longRunShares(options: readonly PickOption[]): number[] {
   const n = options.length;
-  const next = (last: number | null): number[] => {
-    const allowed = options.map((o, i) => !(o.notTwice && i === last));
-    const total = options.reduce((s, o, i) => s + (allowed[i] ? o.weight : 0), 0);
-    return options.map((o, i) => (allowed[i] ? o.weight / total : 0));
-  };
-  let dist = next(null);
+  let dist = pickChances(options, null);
   for (let iter = 0; iter < 2000; iter++) {
     const nd = new Array<number>(n).fill(0);
-    dist.forEach((p, i) => next(i).forEach((q, j) => (nd[j]! += p * q)));
+    dist.forEach((p, i) => pickChances(options, i).forEach((q, j) => (nd[j]! += p * q)));
     dist = nd;
   }
   return dist;
+}
+
+/**
+ * A random pick's odds as the wiki states them: the long-run shares, and the
+ * first pick's apart (`first`, else null) when they read differently. The
+ * first pick has no last pick to rule out, so the Goon's first is Punch or
+ * Grab at even odds while over a fight Punch comes about 65% of the time (R37).
+ */
+export function pickOdds(options: readonly PickOption[]): { readonly first: readonly number[] | null; readonly later: readonly number[] } {
+  const first = pickChances(options, null);
+  const later = longRunShares(options);
+  return { first: first.some((s, i) => aboutPercent(s) !== aboutPercent(later[i]!)) ? first : null, later };
 }
 
 /** "About N%": the nearest 5, or the nearest 1 when that would read 0 or 100. */
@@ -123,16 +140,22 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
       sentences.push(k > 0 ? [...lead.slice(0, -1), ", then repeats in order: ", ...seq, "."] : ["Repeats in order: ", ...seq, "."]);
     }
   } else {
-    const shares = longRunShares(then.options);
-    const picks: Part[] = [];
-    then.options.forEach((o, i) => {
-      const percent = aboutPercent(shares[i]!);
-      claims.push({ kind: "odds", action: o.action, percent, exact: shares[i]!, after: k });
-      if (i > 0) picks.push(i === then.options.length - 1 ? " or " : ", ");
-      picks.push(part(o.action), ` (about ${percent}%)`);
-    });
-    const start = k > 0 ? [...lead, "After that, each turn it picks at random: "] : ["Each turn it picks at random: "];
-    sentences.push([...start, ...picks, "."]);
+    const odds = pickOdds(then.options);
+    // Each option with its odds, claimed over the actions numbered `from` to `through`.
+    const picks = (shares: readonly number[], from: number, through: number | null): Part[] =>
+      then.options.flatMap((o, i) => {
+        const percent = aboutPercent(shares[i]!);
+        claims.push({ kind: "odds", action: o.action, percent, exact: shares[i]!, from, through });
+        return [...(i === 0 ? [] : [i === then.options.length - 1 ? " or " : ", "]), part(o.action), ` (about ${percent}%)`];
+      });
+    if (odds.first === null) {
+      const start = k > 0 ? [...lead, "After that, each turn it picks at random: "] : ["Each turn it picks at random: "];
+      sentences.push([...start, ...picks(odds.later, k, null), "."]);
+    } else {
+      const start = k > 0 ? [...lead, "On its next turn it picks at random: "] : ["On its first turn it picks at random: "];
+      sentences.push([...start, ...picks(odds.first, k, k), "."]);
+      sentences.push(["After that, each turn it picks at random: ", ...picks(odds.later, k + 1, null), "."]);
+    }
     const never = then.options.filter((o) => o.notTwice);
     for (const o of never) claims.push({ kind: "neverTwice", action: o.action, after: k });
     if (never.length > 0) {
@@ -144,6 +167,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   const swapsBack = new Map<ActionId, ActionId>();
   for (const s of pattern.swaps) {
     swapsBack.set(s.to, s.from);
+    claims.push({ kind: "swap", swap: s });
     const to = part(s.to);
     const from = part(s.from);
     if (s.when.swap === "stepFilled") {

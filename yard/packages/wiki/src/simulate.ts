@@ -1,17 +1,19 @@
 // Simulated fights for the behaviour check: every case in the content, 400
 // seeds each, played by the random bot through the real `step`. After every
-// step it reads each enemy's pattern cursor and shown intent, so it records
-// which action each enemy took at each point of its pattern. The claims the
-// enemy pages print are then checked against what happened.
+// step it reads each actor's pattern cursor and shown intent, and as a turn
+// ends it reads each intent again right before it runs, so it records what
+// each enemy and Scene showed and did at each point of its pattern, with the
+// steps filled at the time. The claims the enemy and case pages print are
+// then checked against what happened.
 //
 // The player's HP is raised so fights run long enough to show patterns; no
 // pattern reads HP. An enemy that no case brings gets a plain arena of its
 // own, so every enemy on the wiki is simulated.
 
-import type { ActionId, CaseDef, CaseId, Content, EnemyId, FlagId, Game, GameState } from "@yard/core";
-import { caseId, enemiesOfCase, legalActions, step, stepKey } from "@yard/core";
+import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
-import type { Behaviour, Claim } from "./behaviour.ts";
+import type { Claim } from "./behaviour.ts";
 
 export const SEEDS = 400;
 export const TOLERANCE_POINTS = 5;
@@ -19,8 +21,22 @@ const TURN_CAP = 12;
 const ACTION_CAP = 600;
 const SIM_HP = 999;
 
-/** One enemy's or one Scene's pattern as one fight showed it: the action at each pattern position seen. */
-export type Track = { readonly actions: Map<number, ActionId> };
+/**
+ * One look at a pattern position: the action it showed, the action the
+ * pattern itself gives there before rule 139's swaps (the opener, the cycle,
+ * or the engine's pick), and the steps filled at that moment.
+ */
+export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string> };
+
+/** One enemy's or one Scene's pattern as one fight showed it. */
+export type Track = {
+  /** The action first shown at each pattern position. */
+  readonly actions: Map<number, ActionId>;
+  /** Each change in what a position shows, in order: a swap changes a shown intent at once (rule 139). */
+  readonly shown: Sighting[];
+  /** The flags set as the fight started, which decide its flag swaps for the whole fight. */
+  readonly flags: ReadonlySet<FlagId>;
+};
 
 /** Every enemy's tracks, and every case's Scene tracks. */
 export type Tracks = { readonly enemies: Map<EnemyId, Track[]>; readonly scenes: Map<CaseId, Track[]> };
@@ -57,54 +73,97 @@ function simGame(game: Game): { game: Game; cases: CaseId[] } {
   return { game: { content: simContent, rules: game.rules }, cases: Object.keys(cases) as CaseId[] };
 }
 
-type Live = { readonly enemy: EnemyId; readonly track: Track };
+/** One fight's tracks as they are recorded: each enemy's by uid, and the Scene's. */
+type Fight = { readonly content: Content; readonly enemies: Map<EnemyUid, { readonly enemy: EnemyId; readonly track: Track }>; readonly scene: Track; readonly flags: ReadonlySet<FlagId> };
 
-/** Records the shown action at each pattern position, as shown: a swapped action (rule 139) is matched to its claim by checkClaim. */
-function record(state: GameState, tracks: Map<number, Live>, scene: Track): void {
-  if (state.screen.screen !== "encounter") return;
-  for (const e of state.screen.enc.enemies) {
-    if (e.intent === null || e.cursor.taken === 0) continue;
-    let t = tracks.get(e.uid);
-    if (t === undefined) {
-      t = { enemy: e.enemy, track: { actions: new Map() } };
-      tracks.set(e.uid, t);
-    }
-    const at = e.cursor.taken - 1;
-    if (!t.track.actions.has(at)) t.track.actions.set(at, e.intent.action);
-  }
-  const sc = state.screen.enc.scene;
-  if (sc.intent !== null && sc.cursor.taken > 0 && !scene.actions.has(sc.cursor.taken - 1)) scene.actions.set(sc.cursor.taken - 1, sc.intent.action);
+/** The action the pattern gives the position just shown, before any swap: its opener, its cycle, or the engine's last pick (intents.ts nextAction). */
+function baseAction(pattern: PatternDef, cursor: PatternCursor): ActionId | null {
+  const at = cursor.taken - 1;
+  const opened = pattern.opener[at];
+  if (opened !== undefined) return opened;
+  const then = pattern.then;
+  return then.kind === "cycle" ? then.order[(at - pattern.opener.length) % then.order.length]! : cursor.lastPick;
 }
 
-/** Plays every case `seeds` times and returns every enemy's and every Scene's tracks. */
-export function simulateFights(game: Game, seeds = SEEDS): Tracks {
+function filledSteps(enc: EncounterState): ReadonlySet<string> {
+  const filled = new Set<string>(enc.progress.steps.filter((s) => s.filled).map((s) => s.key));
+  if (enc.progress.optional?.filled === true) filled.add(enc.progress.optional.def.key);
+  return filled;
+}
+
+/** Records one actor's look: checkClaim matches a swapped action (rule 139) to the claims of the action it replaced. */
+function see(fight: Fight, enc: EncounterState, actor: IntentActor, filled: ReadonlySet<string>): void {
+  const e = actor.actor === "enemy" ? enc.enemies.find((x) => x.uid === actor.uid) : undefined;
+  if (actor.actor === "enemy" && e === undefined) return;
+  const { cursor, intent } = e ?? enc.scene;
+  const pattern = e === undefined ? (fight.content.cases[enc.caseId]?.scene.pattern ?? null) : fight.content.enemies[e.enemy]!.pattern;
+  if (intent === null || pattern === null || cursor.taken === 0) return;
+  let track = fight.scene;
+  if (e !== undefined) {
+    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), shown: [], flags: fight.flags } };
+    fight.enemies.set(e.uid, live);
+    track = live.track;
+  }
+  const at = cursor.taken - 1;
+  if (!track.actions.has(at)) track.actions.set(at, intent.action);
+  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
+  const last = track.shown[track.shown.length - 1];
+  if (last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size) track.shown.push({ at, action: intent.action, base: baseAction(pattern, cursor), filled });
+}
+
+/** Records what every actor shows after a step. */
+function record(fight: Fight, state: GameState): void {
+  if (state.screen.screen !== "encounter") return;
+  const enc = state.screen.enc;
+  const filled = filledSteps(enc);
+  for (const e of enc.enemies) see(fight, enc, { actor: "enemy", uid: e.uid }, filled);
+  see(fight, enc, { actor: "scene" }, filled);
+}
+
+/**
+ * Records what each actor does as it acts: on a copy, ends the turn as
+ * `action` will, and looks at each intent right before it runs. A step that
+ * fills as the turn ends swaps an intent that no look after the step can see,
+ * such as the Jungle's opening arrival (rule 139).
+ */
+function recordActing(fight: Fight, game: Game, state: GameState, action: Extract<Action, { readonly t: "endTurn" }>): void {
+  const es = encSim({ game, state: cloneState(state), log: createLog(false) });
+  endTurnThroughEnemyTurn(es, action.spend, action.optionalFirst, (at, actor, moment) => {
+    if (moment === "runs") see(fight, at.enc, actor, filledSteps(at.enc));
+  });
+}
+
+/** Plays every case (or the ones named) `seeds` times and returns every enemy's and every Scene's tracks. */
+export function simulateFights(game: Game, seeds = SEEDS, only?: readonly CaseId[]): Tracks {
   const sim = simGame(game);
   const flagIds = Object.keys(game.content.flags) as FlagId[];
   const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
   const out = new Map<EnemyId, Track[]>();
   const sceneOut = new Map<CaseId, Track[]>();
-  for (const id of sim.cases) {
+  for (const id of only ?? sim.cases) {
     for (let s = 1; s <= seeds; s++) {
       const r = rand(s * 2654435761 + id.length);
       // Half the fights run with every flag set, so flag swaps and flag-gated enemies show up.
       const flags = s % 2 === 0 ? flagIds : [];
       let state = encounterState(sim.game, { caseId: id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: SIM_HP }, s);
-      const tracks = new Map<number, Live>();
-      const scene: Track = { actions: new Map() };
-      record(state, tracks, scene);
+      const started = new Set(flags);
+      const fight: Fight = { content: sim.game.content, enemies: new Map(), scene: { actions: new Map(), shown: [], flags: started }, flags: started };
+      record(fight, state);
       for (let i = 0; i < ACTION_CAP; i++) {
         if (state.screen.screen !== "encounter" || state.screen.enc.turn > TURN_CAP) break;
-        const result = step(sim.game, state, randomPolicy(r, legalActions(sim.game, state)).action, { events: false });
+        const action = randomPolicy(r, legalActions(sim.game, state)).action;
+        if (action.t === "endTurn") recordActing(fight, sim.game, state, action);
+        const result = step(sim.game, state, action, { events: false });
         if (!result.ok) throw new Error(`the simulator's own legal action was rejected in ${id}`);
         state = result.state;
-        record(state, tracks, scene);
+        record(fight, state);
       }
-      for (const t of tracks.values()) {
+      for (const t of fight.enemies.values()) {
         const list = out.get(t.enemy) ?? [];
         list.push(t.track);
         out.set(t.enemy, list);
       }
-      sceneOut.set(id, [...(sceneOut.get(id) ?? []), scene]);
+      sceneOut.set(id, [...(sceneOut.get(id) ?? []), fight.scene]);
     }
   }
   return { enemies: out, scenes: sceneOut };
@@ -156,13 +215,32 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let hits = 0;
       for (const t of tracks)
         for (const [i, got] of t.actions) {
-          if (i < claim.after) continue;
+          if (i < claim.from || (claim.through !== null && i > claim.through)) continue;
           seen++;
           if (is(got, claim.action)) hits++;
         }
       const measured = seen === 0 ? 0 : (100 * hits) / seen;
       const ok = seen > 0 && Math.abs(measured - claim.percent) <= TOLERANCE_POINTS;
-      return { claim, ok, seen, measured, detail: `stated about ${claim.percent}%, simulated ${measured.toFixed(1)}% over ${seen}` };
+      const which = claim.through === claim.from ? ` on action ${claim.from + 1}` : "";
+      return { claim, ok, seen, measured, detail: `stated about ${claim.percent}%${which}, simulated ${measured.toFixed(1)}% over ${seen}` };
+    }
+    case "swap": {
+      // Every look at a position the pattern gives `from`: it shows `to` while the swap holds and `from` otherwise.
+      // The swap must be seen both holding and not, or the sentence was never tested.
+      const { from, to, when } = claim.swap;
+      let seen = 0;
+      let held = 0;
+      let bad = 0;
+      for (const t of tracks)
+        for (const s of t.shown) {
+          if (s.base !== from) continue;
+          const holds = when.swap === "flag" ? t.flags.has(when.flag) : s.filled.has(when.step);
+          seen++;
+          if (holds) held++;
+          if (s.action !== (holds ? to : from)) bad++;
+        }
+      const ok = bad === 0 && held > 0 && held < seen;
+      return { claim, ok, seen, measured: null, detail: `${bad} of ${seen} looks wrong; it held in ${held} of them` };
     }
     case "neverTwice": {
       let seen = 0;

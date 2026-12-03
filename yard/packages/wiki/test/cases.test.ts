@@ -2,7 +2,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId } from "@yard/core";
+import { observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
+import { renderObservation } from "@yard/protocol";
+import { encounterState } from "@yard/sim";
 import { plainSentence } from "../src/behaviour.ts";
 import { caseFacts, describeScene, flagFacts } from "../src/cases.ts";
 
@@ -16,6 +19,41 @@ describe("Scene sentences", () => {
   it("word a repeating Scene and a swap into doing nothing", () => {
     expect(scene("wine_cellar")).toEqual(["Every turn, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%)."]);
     expect(scene("the_jungle_under_the_viaduct")).toContain("Once the step “Not a bull” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
+  });
+
+  // Review R37: a Scene's pick goes through the same odds as an enemy's, so its first pick is given apart too.
+  it("give a random Scene's first turn apart when its odds differ from the later turns'", () => {
+    const pattern = noir.content.cases["wine_cellar" as CaseId]!.scene.pattern!;
+    if (pattern.then.kind !== "pick") throw new Error("the Wine Cellar's Scene picks at random");
+    const [one, two] = pattern.then.options;
+    const notTwice = { ...pattern, then: { kind: "pick" as const, options: [one!, { ...two!, notTwice: true }] as const } };
+    expect(describeScene(noir, notTwice).sentences.map(plainSentence)).toEqual([
+      "Turn 1, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%).",
+      "From turn 2 on, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 65%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 35%).",
+      "It never does Rats twice in a row.",
+    ]);
+  });
+});
+
+// Regression (review R33): a step's on-fill effect (rule 138) was on no page, then on case pages in the wiki's own
+// words, without the swaps the screen names ("Every Debtor flees").
+describe("on-fill sentences", () => {
+  const facts = caseFacts(noir);
+  const steps = (id: string) => facts.find((c) => c.def.id === id)!.steps;
+
+  it("are the screen's, swaps included", () => {
+    expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice.");
+    expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and the Scene does nothing instead of “1 Jungle Buzzard arrives”.");
+  });
+
+  it("are printed word for word on the text screen of each case's first turn", () => {
+    const deck = noir.content.starterDeck.map((card) => ({ card, upgraded: false }));
+    const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
+    expect(withOnFill.map((c) => c.def.id).sort()).toEqual(["shell_game_act1", "sorkins_vault", "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs"]);
+    for (const c of withOnFill) {
+      const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 7))).split("\n");
+      for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
+    }
   });
 });
 

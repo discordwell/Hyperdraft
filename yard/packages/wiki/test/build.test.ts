@@ -3,11 +3,14 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { buildWiki, report } from "../src/build.ts";
-import { checkLinks, collisions } from "../src/checks.ts";
+import { checkLinks, checkOnFill, collisions } from "../src/checks.ts";
+import { buildModel } from "../src/model.ts";
+import { loadRules } from "../src/rules.ts";
 import { slugOf } from "../src/terms.ts";
 
+const result = buildWiki();
+
 describe("wiki build", () => {
-  const result = buildWiki();
 
   it("passes every check", () => {
     expect(result.checks.filter((c) => !c.ok).map((c) => `${c.title}: ${c.details.join("; ")}`)).toEqual([]);
@@ -40,6 +43,33 @@ describe("wiki build", () => {
       if (!path.endsWith(".html")) continue;
       expect([...html.matchAll(/\s(?:href|src)="\/(?!\/)/g)].length, path).toBe(0);
     }
+  });
+});
+
+// Regression (review R33): a step's on-fill effect (rule 138) was on no page, and nothing checked that it was.
+describe("on-fill check", () => {
+  const model = buildModel(noir, loadRules(), []);
+  const page = "cases/the-ledger-cage.html";
+  const withPage = (html: string) => new Map([...result.files, [page, html]]);
+  const html = result.files.get(page)!;
+
+  it("fails a case page that leaves out what a step does when it fills", () => {
+    expect(checkOnFill(model, withPage(html.replace(/<br><span class="on-fill">.*?<\/span>/s, ""))).details).toEqual([
+      "The Ledger Cage, step “Read the debts”: it does something when it fills, and its page says nothing",
+    ]);
+  });
+
+  it("fails one that words it apart from the screen, as the wiki once did", () => {
+    expect(checkOnFill(model, withPage(html.replace(/(<span class="on-fill">).*?(<\/span>)/s, "$1When it fills: Every Debtor flees$2"))).details).toEqual([
+      "The Ledger Cage, step “Read the debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice.”",
+    ]);
+  });
+
+  it("fails one that gives an on-fill effect to a step that has none", () => {
+    const wire = /(<li data-step="the_wire_cage">.*?)(<\/li>)/s;
+    expect(checkOnFill(model, withPage(html.replace(wire, '$1<br><span class="on-fill">When it fills, the Ragman leaves.</span>$2'))).details).toEqual([
+      "The Ledger Cage, step “The wire cage”: it does nothing when it fills, and its page says “When it fills, the Ragman leaves.”",
+    ]);
   });
 });
 
