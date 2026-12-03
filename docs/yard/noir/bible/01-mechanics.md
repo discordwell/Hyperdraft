@@ -12,7 +12,7 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **The encounter.** Every encounter has a case: a row of steps filled left to right. A step asks for symbols ("2 of key"), a kill ("Defeat Big Sal") or survival ("Survive 2 enemy turns"). The encounter ends the moment the last step fills, and at no other time; a fight is a case whose step is "Defeat all enemies". The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten. From the Heat turn on, enemies grow stronger every turn, and with no enemy on the board you lose HP every enemy turn instead, so stalling never pays; a fight that runs to its 12th Heat turn costs HP every enemy turn, enemies or not, so every fight ends. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
 
-**Drink.** Drinks are the energy cards. Drunk up to 2 is free, and each point above 2 removes one spend, so a drink is free in a "Defeat all enemies" case and expensive with three symbol steps left.
+**Drink.** Drinks are the energy cards, and they cost nothing on the turn you drink: you pay as your next turn starts **[owner, 2026-12-03]**. Your Drunk is read then, before it drops by 1, and each point above 2 gives each card you draw a 20% chance to come up Blurred (it cannot be played or spent that turn) and you a 25% chance to be Reeling (your first Attack misses). So a night at Drunk 4 is paid over two turns, a fight you end on the drinking turn is never paid for, and the bill is rolled and shown before you act, so you can plan round it.
 
 **The day, the act, the run.** Each day you follow one lead or take one off-duty action (Rest, Study, the Fence). A lead shows a hint text, one hint symbol, its reward, its last open day, what going cold will do, and a red pencil if an elite waits inside. An act is 12 days: a fixed cold open, 10 free days (at most 4 off duty) and the boss, so 8 encounters with all actions taken. Three acts (the street, the mob, the cult) make a 24-encounter win of about 75 minutes. Health carries over, and death ends the run.
 
@@ -40,7 +40,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.2 The turn
 
 12. Turn 1 is your first turn in an encounter, and each turn number covers your turn and the enemy turn after it.
-13. **(order)** Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.
+13. **(order)** Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read for your bill (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards and each is rolled for Blur as it joins your hand (rule 166), you are rolled for Reeling (rule 169), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.
 14. Your hand is a row, and each card you draw goes to its right end.
 15. You may play cards in any order while you have the energy to pay for them, and you end your turn when you choose.
 16. A card you play leaves your hand at once and reaches your discard pile only after its text has finished.
@@ -57,7 +57,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.3 Spending
 
 22. At the end of your turn you may spend cards from your hand, up to your spend limit.
-23. Your spend limit is 2, plus any increases, minus any Drunk penalty (rule 84), and never below 0.
+23. Your spend limit is 2, plus any increases and minus any decreases, and never below 0.
 24. A change to your spend limit lasts only for the current turn unless it says otherwise.
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
@@ -125,7 +125,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 75. **Shaken** makes its owner deal 25% less attack damage.
 76. Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts.
 77. **Bleeding** makes its owner lose HP equal to its stacks when the owner's turn starts (for an enemy, when it acts), then loses 1 stack, and Block does not stop it.
-78. The statuses are Grit, Exposed, Shaken and Bleeding (Block and Drunk are not statuses), and statuses of the same name add their stacks together.
+78. The statuses are Grit, Exposed, Shaken and Bleeding (Block, Drunk, Blurred and Reeling are not statuses), and statuses of the same name add their stacks together.
 79. Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds, such as Heat's Grit, triggers nothing.
 156. A status "you apply" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone, unless it names an enemy.
 
@@ -133,9 +133,17 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 80. A card with **Drink N** adds N Drunk when you play it, and "Drink" alone means Drink 1.
 81. You cannot play a Drink card that would take your Drunk above 4, so a Drink card that adds no Drunk, such as the one Hip Flask makes free, can be played at any Drunk.
-82. Your Drunk drops by 1 at the start of your turn (rule 13).
-83. Your Drunk resets to 0 when an encounter ends.
-84. Your spend limit is lower by your Drunk minus 2, never by less than 0, and an effect that raises that 2, such as Iron Liver's 3, replaces it, the largest such number counting.
+82. Your Drunk drops by 1 at the start of your turn, just after your bill has read it (rule 13).
+83. Your Drunk resets to 0 when an encounter ends, so Drunk you have not paid for by then is never paid.
+84. *Deleted 2026-12-03: Drunk no longer changes your spend limit; the bill (rules 165 to 172) replaced it.*
+165. **Bill:** your bill is your Drunk as your turn starts, read before it drops (rule 13), minus 2 and never below 0, so it is 1 at Drunk 3 and 2 at Drunk 4.
+166. **Blurred:** each card you draw in rule 13's draw comes up Blurred on a chance of 20% for each point of your bill, each card rolled on its own.
+167. A Blurred card cannot be played or spent, and its Blur ends when your turn has ended (after rule 21) or when it leaves your hand.
+168. Only rule 13's draw is rolled for Blur, so a card kept in your hand from the turn before, a card added to your hand and a card drawn later in the turn are never Blurred.
+169. **Reeling:** as your turn starts you are Reeling on a chance of 25% for each point of your bill, and while you are Reeling the first Attack card you play **misses**.
+170. A card that misses deals no damage, does the rest of its text and still counts as a played card, and your Reeling ends once a card has missed or your turn has ended.
+171. **(order)** Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, so playing a card never rolls anything, and while you are Reeling each Attack card in your hand says it will miss.
+172. Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with, as it stands if you end your turn now and counting the Drunk that shown intents will add, and its chances, such as "Next turn: bill 2, each card 40% Blurred, 50% Reeling".
 
 ### 2.8 Scry and the window
 
@@ -201,7 +209,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 ### 2.13 Randomness
 
-129. Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day), so a choice you make never changes how an unrelated roll falls.
+129. Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and card, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.
 
 ### 2.14 Difficulty
 
@@ -223,7 +231,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 140. **(order)** An enemy whose text says "when any step fills" does that after each step's own on-fill effect.
 141. A step can start the encounter with progress, up to its size, for each named flag that is set, counted in symbols on a symbol step and in turns survived on a Survive step.
 142. An enemy's Rewrite aimed at "its case's step" aims at the step its case names for that enemy, and an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.
-143. Some enemy intents add Drunk to you, never taking it above 4.
+143. Some enemy intents add Drunk to you, never taking it above 4, and your next bill reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
 145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.
 146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does.
@@ -242,7 +250,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Max HP | 70 | R: spire-economy rec 3 |
 | Energy, draw, hand cap | 3, 5, 10 | R: spire-economy rec 1 |
 | Spend limit | 2 | J; Fork 1 |
-| Drunk | free to 2, cap 4, −1 spend per point above 2 | owner; J |
+| Drunk | free to 2, cap 4, −1 a turn; each point above 2, read as the next turn starts: 20% Blur per drawn card, 25% Reeling | owner (2026-12-03); J: starting values in core `tuning`, Fork 3 |
 | Hunch | 4 different symbols → 1 wild, 5 → 2 | J; Fork 2 |
 | Floor | 2+ spent, nothing placed → 1 wild | J, all judges; Fork 4 |
 | Heal after a case | 5 (Hard 3) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
@@ -329,10 +337,10 @@ The hazards multiply to 80/57/55% act survival, one win in four **[R: gap-spire-
 
 Five archetypes, one per symbol, each of 13 cards (4 common, 6 uncommon, 3 rare) with about 40% of its symbols on its home symbol. Ten bridges, one per pair of archetypes, carry both home symbols and an effect both decks want. With 25 neutral cards (8 of them drinks) they make the 100 **[R: card-craft R1, R2]**. Drinking is not an archetype: relics carry it into whichever deck finds them. Every payoff reads a game quantity (Grit, Exposed, statuses on a target, window size, Drunk, Paired, different symbols in hand, the spend limit), never a card name, and enablers never mention their payoffs.
 
-- **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Seldom spends, so it shrugs off Drunk. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
+- **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Drinks for the turn that kills, often ending the fight before the bill comes, and on a Reeling turn throws its cheapest punch first. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
 - **Legwork (lens).** Builds a long known window, then draws the exact hand the case needs. Enablers: Snoop, Canvass, Pocket Loupe. Payoffs: Paper Trail, and every draw card, because it draws known cards. Bridges: the window sets draw order, building Fixer's pairs and Scholar's four symbols.
 - **Grifter (lips).** Weakens and stalls enemies while the case is cracked, and turns a rival's Advance into Hesitate. Enablers: Shaken, Exposed, Bleeding, Bluff. Payoffs: Con Artist; Every Angle and Rap Sheet, which pay for different statuses, the status-variety answer to relics that push one buff. Bridges: Exposed feeds Bruiser; "boot or lips" steps let it close fights by talking.
-- **Fixer (key).** Controls the hand with pairs, held cards and extra spends. Enablers: Pick the Lock, Grease Palm, two-symbol cards, Pocket. Payoffs: Inside Man, Double Cross, Ace in the Hole, Master Plan. A Pocket card sits at the left of the next hand and pairs with the first card drawn, and no card says so. Bridges: Legwork's window chooses pairs; extra spends offset Drunk, which ties Fixer to drinking relics.
+- **Fixer (key).** Controls the hand with pairs, held cards and extra spends. Enablers: Pick the Lock, Grease Palm, two-symbol cards, Pocket. Payoffs: Inside Man, Double Cross, Ace in the Hole, Master Plan. A Pocket card sits at the left of the next hand and pairs with the first card drawn, and no card says so. Bridges: Legwork's window chooses pairs; a card kept in hand from the turn before is never Blurred (rule 168), so Fixer's held cards are the part of a hand the bill cannot touch, which ties Fixer to drinking relics.
 - **Scholar (book).** Spends varied symbols for Hunch wilds. Enablers: Cross-Reference, Deduce, Little Black Book. Payoffs: Theory, Eureka. Bridges: Hunch needs four different symbols, so Scholar wants a little of every archetype, which is the owner's variety mechanism. Weak in fights, it leans on "boot or lips" steps and the Floor.
 
 ## 5. The content plan
@@ -436,11 +444,11 @@ Strong effects carry 1 symbol and weak utility 2 or 3 **[R: dual-use rec 4]**, s
 | Little Black Book | Rare | Your book symbols are wild. | Scholar; the owner's brain-to-any relic |
 | Press Card | Uncommon | At the start of each encounter, Fill 1. | Any |
 | Hip Flask | Common | The first Drink card you play in each encounter adds no Drunk. | Drinking |
-| Iron Liver | Uncommon | Drunk lowers your spend limit by your Drunk minus 3, not minus 2. | Drinking |
+| Iron Liver | Uncommon | You may play a Blurred card for 1 more energy. | Drinking |
 | Gin Mill | Boss | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4. | Drinking, fighters |
 | Desk Sergeant's Ledger | Boss | Your spend limit is 1 higher. Draw 1 fewer card each turn. | Case crackers |
 
-Gin Mill's 4 drops to 3 as turn 1 starts (rule 13), so turn 1 starts at Drunk 3, one spend short. Little Black Book's wilds never count as a different symbol (rule 2), so its finder stops chasing Hunch and goes all-in on book.
+Gin Mill's 4 is read as turn 1 starts, a bill of 2, before it drops to 3 (rules 13, 165), so turn 1 pays a bill of 2 and turn 2 a bill of 1 unless Black Coffee or Breath Mints clears it, and on turn 1 only a Drink 1 card fits under the cap. Iron Liver is the bill paid in energy: a Blurred card is still played, at a price the drinks pay for. Little Black Book's wilds never count as a different symbol (rule 2), so its finder stops chasing Hunch and goes all-in on book.
 
 ### 6.4 Seven enemies
 
@@ -513,11 +521,11 @@ Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]
 - Case File and Gumshoe, or Gumshoe and Sweet Talk: step 2 fills and step 3 reaches 1 of 2.
 - Duck B and Sweet Talk: nothing fits step 2, so the Floor's wild fills it, and the key is already lost [21, 28].
 
-Case File first. It has left the hand and is not in the discard pile [16]. The draw pile is empty, so the discard pile (Jab A, Rough Up, Snoop, Shot, Duck A) is shuffled [19, 25]. Shot lands right of Sweet Talk, and both show lips, so both become Paired [91], which no starter text uses. Duck A follows, not Paired. Energy 2. Shot: energy 3, Drunk 1, which is free [84]. Jab B kills R3. Duck A: 5 Block. Sweet Talk on R4: 2 Shaken. Energy 0.
+Case File first. It has left the hand and is not in the discard pile [16]. The draw pile is empty, so the discard pile (Jab A, Rough Up, Snoop, Shot, Duck A) is shuffled [19, 25]. Shot lands right of Sweet Talk, and both show lips, so both become Paired [91], which no starter text uses. Duck A follows, not Paired. Energy 2. Shot: energy 3, Drunk 1, which is not above 2, so it will be no bill [165]. Jab B kills R3. Duck A: 5 Block. Sweet Talk on R4: 2 Shaken. Energy 0.
 
 End of turn: Gumshoe and Duck B, lens and key, no Hunch. Lens fills step 2 and the keys fill step 3. Enemy turn 2: R4 bites for 2 × 0.75 = 1.5, rounded down to 1 [65], into Block (5 to 4). The Scene brings R5 and R6. After the Scene, R4's Shaken drops to 1 [76], and it shows "Bite 1" [47]. R5 and R6 show "Bite 2", and the Scene "1 Sewer Rat arrives". HP 68.
 
-**Turn 3.** Block is removed, and Drunk drops to 0. Snoop, Jab A and Rough Up are drawn, the discard pile (Case File, Shot, Jab B, Duck A, Sweet Talk, Duck B, Gumshoe) is shuffled, and Sweet Talk and Duck B are drawn. Rough Up shares boot with Jab A, so both are Paired. Spend Sweet Talk, the weakest play: lips fills step 4, the last step, and the encounter ends at once [39, 40], before the rats act.
+**Turn 3.** Block is removed, the bill reads Drunk 1, which is no bill, so nothing is rolled [165, 166, 169], and Drunk drops to 0 [13]. Snoop, Jab A and Rough Up are drawn, the discard pile (Case File, Shot, Jab B, Duck A, Sweet Talk, Duck B, Gumshoe) is shuffled, and Sweet Talk and Duck B are drawn. Rough Up shares boot with Jab A, so both are Paired. Spend Sweet Talk, the weakest play: lips fills step 4, the last step, and the encounter ends at once [39, 40], before the rats act.
 
 **Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 5, capped at 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
 
@@ -554,7 +562,17 @@ Every sample in section 6 is written with these, and its text is rendered from t
 - **Amounts (8):** a constant, `windowSize`, `drunk`, `turn`, `differentSymbolsInOtherCards`, `differentStatusesOn(target)`, `filledSteps`, `enemiesNamed(type)`, each usable as `base + per × count`.
 - **Conditions (5):** `paired`, `turnIs`, `flag(name)`, `statusesOnEnemies(set)`, `hasMeter`.
 - **Hooks (8):** `encounterStart`, `turnStart`, `cardDrawn` (Master Plan), `cardDrawnPaired`, `statusApplied`, `stepFilled` (a step's on-fill effect, rule 138), `anyStepFilled` (an enemy's, rule 140), `meterFull`.
-- **Static modifiers (8):** `symbolIsWild`, `drunkThreshold`, `scryBonus`, `hunchBonus`, `drawPerTurn`, `energyPerTurn`, `spendLimitAlways`, `firstDrinkFree`.
+- **Static modifiers (8):** `symbolIsWild`, `scryBonus`, `hunchBonus`, `drawPerTurn`, `energyPerTurn`, `spendLimitAlways`, `firstDrinkFree`, `blurPlayable` (Iron Liver).
+
+**The bill's pieces (2026-12-03).** `drunkThreshold` is deleted, since no card or relic reads a spend penalty any more; part 4's `drunkBoost` and `drunkStays` go with it. Part 4 §10 defines each new piece, and its text is:
+- `blurPlayable { extraCost }` (static, part 4 V34d): "You may play a Blurred card for 1 more energy." Iron Liver.
+- `blurredSpendWild` (static, part 4 V34c): "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols." Rosa's Tab.
+- `cardMissed` (hook, part 4 V35): "Whenever an Attack card misses, ...". Bootlegger's Truck.
+- `endReeling` (operation, part 4 V36): "you are no longer Reeling". Hair of the Dog.
+- `playedThisTurn` with `only: "drink"` (count, part 4 V2): "Drink card you played this turn", and as a condition "if you played no Drink card this turn". Breath Mints.
+- `addDrunk` with a negative n in a relic (operation, rule 143's, in a new slot): "your Drunk drops by 1", never below 0. Breath Mints.
+
+**The bill's numbers** live in core's `tuning` as integers, so the playtest bots can move them (Fork 3): `drunkFree` 2 (the free line), `drunkCap` 4 (rules 81, 143), `blurPerPoint` 2000 and `reelPerPoint` 2500 (basis points per point of bill, a chance never above 10000), and `blurSpendable`, false (whether a Blurred card can still be spent). Each roll is compared with its chance, so more Drunk only adds Blurs and never clears one.
 
 **Data.** A step is `{ accepts: Symbol[], count }`, `{ defeat: EnemyId | 'all' }` or `{ survive: n }`, or two of these as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 138, 141). An encounter holds its steps, an optional step and reward, an optional rival meter with size, the enemies or Scene that advance it, and result, its Heat turn, its Scene and its enemies, each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
 
@@ -566,7 +584,7 @@ Each fork ships with its default until phase 3 simulation clears the threshold o
 |---|---|---|---|---|---|
 | 1 | Spend limit | 2 spends, 5 draws | 2 on 6 draws; 3 on 5; A's file-the-rest | Close-turn share; agreement of the search bot with "play the costliest effects, spend the best symbols"; turns whose best plan plays one card or none | Close turns 20–50%; agreement under 80%; one-card turns under 15% |
 | 2 | Variety trigger | Hunch at 4 | Hunch at 3; C's margin (scry 1, draw 1 at 3 different symbols) | Fire rate per archetype bot; share of case progress from wilds | Wilds 10–25% overall, no archetype above 40%; fires on 5%+ of turns for every archetype |
-| 3 | Drunk penalty | Lost spends | A's Sloshed; C's leftmost-only spending | Drinks per turn and turns at Drunk 3+, by archetype and case type; Omit/Prefer on Bourbon | Splits differ (Bruiser drinks most in Defeat cases); +5 points from Prefer under every bot means auto-pick |
+| 3 | Drunk's bill | The bill (rules 165 to 172): read as the next turn starts, each point above 2 gives 20% Blur per drawn card and 25% Reeling, and a Blurred card can be neither played nor spent | A Blurred card can still be spent (`blurSpendable`); other chances per point (`blurPerPoint`, `reelPerPoint`) | Drinks per turn; turns started with a bill; Blurred cards and misses per turn; encounters won on a turn that drank past 2; by archetype and case type; Omit/Prefer on Bourbon and on each drinking relic | Splits differ (fighters drink past 2 mostly on a turn that ends the fight); bots with no drinking relic drink past 2 on some turns with a drink in hand (over 2%) and not on most (under 40%); +5 points from Prefer under every bot means auto-pick |
 | 4 | Floor | 2+ spent, nothing placed → 1 wild | A's 3-for-1; C's pay 2 energy; more printed wilds | Zero-progress turns per archetype; Floor share of spends | Under 25% for every archetype; Floor under 15% of spends |
 | 5 | Lead hints | 1 symbol | 2 symbols; text only | Newcomer lead-to-deck match; cold rate; a cheap model predicting the symbol from text | Cold rate 30–60%; text alone 70–90%; keep the smallest hint within 5 points of the best match |
 | 6 | Extra spends, Heat | As written | One step weaker each | Act 2 cases closed in 1 turn; deaths with Heat active before the target length | One-turn closes under 5%; Heat deaths under 10% of deaths |
@@ -596,7 +614,7 @@ Cut in this order and stop when newcomer runs and Tier 2 reports stop showing ov
 4. **Junk.** Enemies lose `addJunk`, and Hard trades Hangover for a heal of 2 per case.
 5. **Rivals and Rewrites.** They are content, so use them in fewer cases first and in none second.
 6. **Hunch**, replaced by more printed wilds. This removes the owner's variety mechanism, so it needs the owner's word.
-7. **Drunk last.** It alone connects the energy system to the case.
+7. **Drunk last.** It is the owner's play now, pay later, and it alone ties one turn's energy to the next turn's hand.
 
 ## 11. Change log
 
@@ -622,7 +640,7 @@ Cut in this order and stop when newcomer runs and Tier 2 reports stop showing ov
 1. **Two hint symbols** (proof graft 2, build graft 2): the maintainer and the play judge chose one, which keeps the owner's "the text hints". Two stays in Fork 5.
 2. **Shifts** (build graft 1): the evidence fixes the number of cases, not the time of day.
 3. **A's free filing, Hunch at 3, 3-for-1 substitution:** two playtests showed "play almost nothing" winning. They stay in Forks 2 and 4.
-4. **A's Sloshed, blackout, Edge, Beside, Double Duty, Marked, Stalled, two end modes:** B's spend loss, Both, Exposed, Hesitate and one end rule cover them with fewer concepts.
+4. **A's Sloshed, blackout, Edge, Beside, Double Duty, Marked, Stalled, two end modes:** B's spend loss, Both, Exposed, Hesitate and one end rule cover them with fewer concepts. (B's spend loss gave way to the bill on 2026-12-03, §11.8.)
 5. **The build judge's rejection of consequences:** its objection was bespoke code, and a consequence is now a flag read as data.
 6. **C's one filing a turn, off-suit filing, leftmost-only drunk filing, desk zone, removal-time neighbours, relic timing rules, linked lead slots, flat-Guard relics, one-card upgrade:** each multiplies search or shrinks the core choice. C's margin stays in Fork 2.
 7. **A's Hard Grit for enemies and gold ranges:** numbers only, or extra rolls for the same mean.
@@ -661,6 +679,17 @@ From `yard/notes/review-4a.md`, each with a regression test in the content or co
 - **Rule 158.** A lead that would sour on the boss's day vanishes, and says so, since no board is left to follow the harder version (R10).
 - **Lint 6** now searches every run the acts, leads and cases allow and asks that each write is read and each read can see its flag. The old lint passed while the Roofs could never be chosen (R14, R16); story section 5 now puts the Roofs before Sorkin's Vault.
 - **Lint 13** is new: an upgrade must do something its base does not. Off the Books and Second Opinion failed it (R19); part 4 gives them new upgrades.
+
+### 11.8 The owner's drinking direction (2026-12-03)
+
+The owner at review stop 1 (BRIEF §5.1): "drinking can have multiple costs, accumulating. the idea is that it affects you on the next turn (and you drop one drink/turn) so it's a 'play now pay later' that actually makes sense sometimes when you need to burst down an enemy or defend yourself. Costing you accumulated progress isn't great; maybe it has a % chance of blocking out some cards or of attacks missing that goes up as you get more drunk." The maintainer's ruling made that the bill. Part 4 §16 lists the cards and relics it changed.
+- **Gone: the spend penalty.** It landed on the turn you drank and it cost case progress, the two things the owner asked to avoid. Rule 84 is deleted with its number kept, rule 23 loses its Drunk clause, and `drunkThreshold` loses its last user.
+- **New: the bill, rules 165 to 172.** It is read from Drunk as the next turn starts, before the drop. Each point above 2 gives Blur (rules 166 to 168) and Reeling (rules 169, 170). Both are rolled only as the turn starts and shown before you act (rule 171), and the screen forecasts the next bill (rule 172).
+- **Rewritten in place:** §1's Drink paragraph; rule 13 (the bill read before the drop, Blur rolled on the draw, Reeling after it); rule 78 (Blurred and Reeling are not statuses); rule 82; rule 83 (Drunk not paid for when the encounter ends is never paid, the owner's burst); rule 129 (the bill's streams); rule 143; §3.1's Drunk row; §4's Bruiser and Fixer; §6.3's Iron Liver and Gin Mill note; §7.2's two citations of rule 84; §8; Fork 3; §10 item 7.
+- **Kept:** the cap of 4 (rules 81, 143), Drink 1 or 2 (lint 3), and Drunk clearing between encounters (rules 95, 97).
+- **Numbers** are starting values in core's `tuning` (§8), for Fork 3 to measure.
+- **Against BRIEF §5.1's first sketch,** a Blurred card cannot be spent either. `blurSpendable` is Fork 3's alternative, and Rosa's Tab turns it on for the player who finds it.
+- **Pilot 1's lock cannot recur.** Hair of the Dog stopped the drop, and with Gin Mill every case sat at a spend limit of 0. Now no relic stops the drop, and part 4 §16 checks every drinking relic for a state with no way out.
 
 ## 12. Referee
 
