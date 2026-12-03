@@ -452,9 +452,12 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
   it("Big Sal's Call the Boys keeps its name: 'Call the Boys: 1 Goon arrives', with the cap outside a fight", () => {
     const sal = enemyDef(g.content, enemyId("big_sal"));
     expect(actionText(outOfFight, actionOf(sal.pattern, "call_the_boys"), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
-    let s = start(g, { case: "big_sals_back_office", deck, picks: [{ actor: 2, turn: 1, action: "punch" }] });
-    s = end(g, s, []);
-    const o = observe(g, s);
+    // Big Sal with one Goon, as part 1 section 6.5 wrote his office before the door Goon (lint 8).
+    const office = caseOf("v_sal_office", { enemies: ["big_sal", "goon"] as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+    const gs = gameWith({ cases: [arena, noTargets, office] });
+    let s = start(gs, { case: "v_sal_office", deck, picks: [{ actor: 2, turn: 1, action: "punch" }] });
+    s = end(gs, s, []);
+    const o = observe(gs, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
     expect(o.screen.enemies[0]!.intent?.text).toBe("Call the Boys: 1 Goon arrives");
     // The Scene's arrivals still read as the arrival alone (section 7.2).

@@ -632,9 +632,11 @@ describe("section 6.5: four encounters", () => {
     expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([[{ op: "damage", amount: { base: 0, per: 2, of: { count: "turn" } }, times: 1, target: { sel: "player" } }]]);
   });
 
-  it("Big Sal's Back Office: Big Sal and a Goon (70 HP, 84 with a called Goon), elite, Heat 7", () => {
+  it("Big Sal's Back Office: Big Sal and a Goon (70 HP, 84 with the Goon from the door), elite, Heat 7", () => {
     const c = caseOf("big_sals_back_office");
-    expect([c.tier, c.heatTurn, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", 7, null, ["big_sal", "goon"], 70]);
+    expect([c.tier, c.heatTurn, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", 7, ["big_sal", "goon"], 70]);
+    // Tuned for lint 8: a second Goon comes in from the door on enemy turn 1.
+    expect(c.scene.pattern!.actions[0]!.effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: null }]);
     expect(hpOnBoard(c.id) + enemyOf("goon").hp).toBe(84);
     expect(steps(c.id)).toEqual(["Past the door: 3 of lips or key", "Defeat Big Sal", "The ledger: 3 of lens or book"]);
   });
@@ -685,9 +687,9 @@ describe("section 6.5: four encounters", () => {
       expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([2, 4, 6]);
     });
 
-    it("Big Sal's Back Office: 13, 5, 10 with the Goons punching, the called Goon first acting on turn 3 (rule 54)", () => {
-      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "punch", "2/2": "punch", "2/3": "punch", "3/3": "punch" });
-      expect(run.incoming).toEqual([13, 5, 10]);
+    it("Big Sal's Back Office: 13, 10, 10 with the Goons punching, the Goon from the door first acting on turn 2 (rule 54)", () => {
+      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "punch", "2/2": "punch", "2/3": "punch", "3/2": "punch", "3/3": "punch" });
+      expect(run.incoming).toEqual([13, 10, 10]);
       expect(run.enemies).toEqual(["big_sal", "goon", "goon"]);
     });
 
@@ -697,9 +699,9 @@ describe("section 6.5: four encounters", () => {
     });
 
     it("rule 65: a grab's 2 Exposed lasts to the next enemy turn and multiplies the attacks there by 1.5", () => {
-      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "grab", "2/2": "punch", "2/3": "punch", "3/3": "punch" });
-      // Turn 1: 8 + 2. Turn 2: the punch, 5 × 1.5 = 7.5, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
-      expect(grab.incoming).toEqual([10, 7, 10]);
+      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "grab", "2/2": "punch", "2/3": "punch", "3/2": "punch", "3/3": "punch" });
+      // Turn 1: 8 + 2. Turn 2: two punches, 5 × 1.5 = 7.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
+      expect(grab.incoming).toEqual([10, 14, 10]);
     });
   });
 });
@@ -732,7 +734,10 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
 
   it("rule 146: the docks route has 3 Goons, the first shown as Fritz Haller and named by its Defeat step (rule 35), and closing it sets letter_found", () => {
     const c = caseOf("closing_time_at_the_anchor");
-    expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }], ["goon", null], ["goon", null]]);
+    // Tuned for lint 8: Haller drinks alone, and his two friends come back at closing time, on enemy turn 3.
+    expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }]]);
+    const closing = c.scene.pattern!.actions.find((a) => a.id === c.scene.pattern!.opener[2]);
+    expect(closing?.effect).toEqual([{ op: "summon", enemy: "goon", count: 2, upTo: null }]);
     expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Fritz Haller", "Who wants the letter: 2 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });

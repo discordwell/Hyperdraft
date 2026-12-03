@@ -74,10 +74,16 @@ export const tarStreet: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+/**
+ * Part 1 section 6.5: Big Sal and a Goon. Tuned for lint 8 (elite 9 to 14):
+ * with one Goon turns 1 to 3 averaged 8.45, so a second of his boys comes in
+ * from the door at the end of enemy turn 1 (Call the Boys then adds none
+ * while two stand).
+ */
 export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
   enemies: [slot(BIG_SAL), slot(GOON)],
-  scene: { name: "The Back Office", pattern: null },
+  scene: { name: "The Back Office", pattern: cycle([action("from_the_door", "Another of his boys", [summon(GOON, 1)])], [quiet]) },
   heatTurn: 7,
   steps: [
     step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
@@ -115,10 +121,16 @@ export const ashworthStudy: CaseDef = {
 /** The docks route of A1-2. "Defeat Haller" names the one Goon shown as Fritz Haller (rules 35, 146). */
 const HALLER = "Fritz Haller";
 
+/**
+ * Story: 3 Goons, the first shown as Fritz Haller. Tuned for lint 8 (normal 4
+ * to 8): any two Goons in step show 10 or more, and 3 showed 15 to 21, so
+ * Haller drinks alone and his two friends come back to the bar at closing
+ * time, at the end of enemy turn 3.
+ */
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
-  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }, slot(GOON), slot(GOON)],
-  scene: { name: "The Anchor", pattern: null },
+  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
+  scene: { name: "The Anchor", pattern: cycle([quiet, quiet, action("closing_time", "Closing time", [summon(GOON, 2)])], [quiet]) },
   heatTurn: 5,
   steps: [
     step("through_his_friends", "Through his friends", [symbols(3, "boot")]),

@@ -86,6 +86,7 @@ const exposedRounding: Example = {
       { actor: "Goon", turn: 1, action: actionId("grab") },
       { actor: "Goon", turn: 2, action: actionId("punch") },
       { actor: "Goon", turn: 3, action: actionId("punch") },
+      { actor: "NewGoon", turn: 2, action: actionId("punch") },
       { actor: "NewGoon", turn: 3, action: actionId("punch") },
     ],
     enemies: { Sal: 1, Goon: 2, NewGoon: 3 },
@@ -95,22 +96,26 @@ const exposedRounding: Example = {
       expect: [
         { check: "intent", actor: "Sal", is: "Shakedown 8" },
         { check: "intent", actor: "Goon", is: "Grab: 2 damage and 2 Exposed on you" },
+        { check: "intent", actor: "scene", is: "1 Goon arrives" },
         { check: "incoming", is: 10 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "status", unit: "player", status: "exposed", is: 2 }] },
+    // The Goon from the door arrives in the enemy turn and shows its intent at once (rule 54).
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
-        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives" },
+        // Two Goons already stand, so Call the Boys brings none (rule 55).
+        { check: "intent", actor: "Sal", is: "Call the Boys: no Goons arrive" },
         { check: "intent", actor: "Goon", is: "Punch 7" },
-        { check: "incoming", is: 7 },
+        { check: "intent", actor: "NewGoon", is: "Punch 7" },
+        { check: "incoming", is: 14 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 53 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 46 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
     // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 5 again (rule 47).
     { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 5" }, { check: "intent", actor: "NewGoon", is: "Punch 5" }] },
   ],

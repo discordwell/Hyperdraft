@@ -186,20 +186,15 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   // The samples are not this file's to tune; these record where they stand.
-  it("the samples: Ninth Street, Tar Street and the Study pass; Big Sal averages under 9, and the cellar and the Anchor go over the top", () => {
+  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal and the Anchor pass; the cellar, the owner's encounter, goes over the top", () => {
     const at = (c: CaseId) => bandCheck(c);
-    for (const c of [NINTH_STREET, TAR_STREET, ASHWORTH_STUDY]) {
+    for (const c of [NINTH_STREET, TAR_STREET, ASHWORTH_STUDY, BIG_SAL_OFFICE, ANCHOR]) {
       const r = at(c);
       expect(r.max, caseDef(content, c).name).toBeLessThanOrEqual(r.band.high);
       expect(r.mean, caseDef(content, c).name).toBeGreaterThanOrEqual(r.band.low);
     }
-    // Big Sal: 13, 5, 10 with the Goon punching, but it grabs a third of the time (2 for 5).
-    expect(at(BIG_SAL_OFFICE).max).toBeLessThanOrEqual(BAND.elite.high);
-    expect(at(BIG_SAL_OFFICE).mean).toBeLessThan(BAND.elite.low);
     // Wine cellar: 3 rats bite for 6, and 1 or 2 more arrive each enemy turn (up to 6), so turn 3 can show 12.
     expect(at(WINE_CELLAR).max).toBe(12);
-    // The Anchor: 3 Goons punching together show 15 on turn 1.
-    expect(at(ANCHOR).max).toBeGreaterThan(BAND.normal.high);
   });
 });
 
