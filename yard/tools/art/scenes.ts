@@ -29,6 +29,14 @@ export type Scene = {
   readonly others: readonly [string, string, string] | readonly [string, string, string, string];
   /** The floor across the bottom of the picture. */
   readonly floor: string;
+  /**
+   * Whether it rains in this scene, so the client lays its rain over the plate
+   * (finals.ts carries it into manifest.json); absent is dry. The owner,
+   * 2026-12-03: "if you can do the rain effects for scenes where it's raining I
+   * kinda dig it. [...] Like, keep the style of B we just don't want rain all
+   * the time! Occasionally is good!" The art run sets which scenes rain.
+   */
+  readonly raining?: boolean;
 };
 
 export const sceneText = (s: Scene): string => `Scene: ${s.place}. ${[s.light, s.focal, ...s.others, s.floor].join(" ")}`;

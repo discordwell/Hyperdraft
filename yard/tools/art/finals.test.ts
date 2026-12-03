@@ -1,0 +1,265 @@
+// The finals step's promises (finals.ts): a pose swap does not move a
+// character's feet, the cast keeps its relative heights, a bust or relic is
+// centred on its square, a card, plate or panel loses nothing, every
+// background key says whether it rains, and the files land under the names
+// sync-art.ts copies. The last group runs the whole command on small painted
+// images, so it needs python3 with Pillow, as codex_image.py does.
+//
+// Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { noir } from "../../packages/content-noir/src/index.ts";
+import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
+import type { Box, Figure, Manifest } from "./finals.ts";
+import { DETECTIVE_HEIGHT, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals } from "./finals.ts";
+import type { Scene } from "./scenes.ts";
+import { PLATE_SCENES } from "./scenes.ts";
+
+const rows = buildCatalog(noir.content);
+
+/** A figure inside a source canvas of up to 2000 px: its box and a feet x inside it. */
+const figureArb: fc.Arbitrary<Figure> = fc
+  .record({ l: fc.integer({ min: 0, max: 1500 }), t: fc.integer({ min: 0, max: 1500 }), w: fc.integer({ min: 20, max: 1500 }), h: fc.integer({ min: 20, max: 1500 }), f: fc.double({ min: 0, max: 1, noNaN: true }) })
+  .map(({ l, t, w, h, f }) => ({ box: [l, t, l + w, t + h] as Box, feetX: l + f * w }));
+
+const posesArb = fc
+  .tuple(figureArb, fc.array(fc.tuple(fc.constantFrom("boot", "lens", "hit", "attack", "attack1", "defeat"), figureArb), { maxLength: 6 }))
+  .map(([idle, rest]) => new Map<string, Figure>([["idle", idle], ...rest]));
+
+describe("a character's poses share one canvas", () => {
+  it("puts every pose's lowest row on the baseline and its feet on the anchor, at one scale, inside a clear pad", () => {
+    fc.assert(
+      fc.property(posesArb, fc.integer({ min: 100, max: 1200 }), (poses, idlePx) => {
+        const lay = layoutCharacter(idlePx, poses);
+        expect(lay.poses.size).toBe(poses.size);
+        for (const [pose, f] of poses) {
+          const p = lay.poses.get(pose)!;
+          const [bw, bh] = [f.box[2] - f.box[0], f.box[3] - f.box[1]];
+          expect(p.canvas).toEqual(lay.canvas);
+          expect(p.at[1] + p.size[1]).toBe(lay.baseline);
+          // One constant: each pose's size is its box times the idle's scale, to the pixel.
+          expect(Math.abs(p.size[0] - bw * lay.scale)).toBeLessThanOrEqual(0.5 + 1e-9 + (bw * lay.scale < 1 ? 1 : 0));
+          expect(Math.abs(p.size[1] - bh * lay.scale)).toBeLessThanOrEqual(0.5 + 1e-9 + (bh * lay.scale < 1 ? 1 : 0));
+          // The feet's middle, carried through the crop and the resize, lands on the anchor.
+          const feet = p.at[0] + ((f.feetX - f.box[0]) * p.size[0]) / bw;
+          expect(Math.abs(feet - lay.anchor)).toBeLessThanOrEqual(1);
+          expect(p.at[0]).toBeGreaterThanOrEqual(PAD);
+          expect(p.at[1]).toBeGreaterThanOrEqual(PAD);
+          expect(p.at[0] + p.size[0]).toBeLessThanOrEqual(lay.canvas[0] - PAD);
+          expect(lay.baseline).toBe(lay.canvas[1] - PAD);
+        }
+        expect(lay.poses.get("idle")!.size[1]).toBe(Math.round(idlePx));
+      }),
+    );
+  });
+
+  it("takes the scale from the idle pose and refuses a character without one", () => {
+    const idle: Figure = { box: [100, 50, 400, 1050], feetX: 250 };
+    const lay = layoutCharacter(500, new Map([["idle", idle], ["boot", { box: [0, 0, 800, 800], feetX: 300 }]]));
+    expect(lay.scale).toBe(0.5);
+    expect(lay.poses.get("boot")!.size).toEqual([400, 400]);
+    expect(() => layoutCharacter(500, new Map([["boot", idle]]))).toThrow(/idle/);
+  });
+});
+
+describe("the cast's heights", () => {
+  const enemies = Object.keys(noir.content.enemies);
+
+  it("has a height for the detective and every enemy in content", () => {
+    expect(Object.keys(HEIGHTS).sort()).toEqual(["augie", ...enemies].sort());
+  });
+
+  it("keeps the story's sizes: ordinary adults at the detective's height, the rat small, Big Sal big, the Peacoat half again as tall", () => {
+    for (const id of ["pickpocket", "mugger", "goon", "nightbird", "mack", "yard_bull"]) expect(HEIGHTS[id]!.share).toBe(1);
+    expect(HEIGHTS["sewer_rat"]!.share).toBeLessThan(0.5);
+    expect(HEIGHTS["big_sal"]!.share).toBeGreaterThan(1);
+    expect(HEIGHTS["peacoat"]!.share).toBe(1.5);
+  });
+
+  it("stands the detective's idle from 40% to 82% of the background's height", () => {
+    expect(DETECTIVE_HEIGHT).toBeCloseTo(0.42, 10);
+  });
+});
+
+describe("squares and whole pictures", () => {
+  it("centres a bust or relic on its square, aspect kept, inside the margin", () => {
+    fc.assert(
+      fc.property(figureArb, fc.constantFrom(512, 1024), ({ box }, side) => {
+        const p = layoutSquare(box, side);
+        const [w, h] = p.size;
+        expect(p.canvas).toEqual([side, side]);
+        expect(Math.max(w, h)).toBe(side - 2 * Math.round(side * 0.03));
+        expect(Math.abs(p.at[0] - (side - w - p.at[0]))).toBeLessThanOrEqual(1);
+        expect(Math.abs(p.at[1] - (side - h - p.at[1]))).toBeLessThanOrEqual(1);
+        // Aspect kept: both sides are the box's times one scale, to the pixel.
+        const s = (side - 2 * Math.round(side * 0.03)) / Math.max(box[2] - box[0], box[3] - box[1]);
+        expect(Math.abs(w - (box[2] - box[0]) * s)).toBeLessThanOrEqual(0.5 + 1e-9);
+        expect(Math.abs(h - (box[3] - box[1]) * s)).toBeLessThanOrEqual(1);
+      }),
+    );
+  });
+
+  it("keeps a card, plate or panel whole at the catalog's width, never wider than the picture", () => {
+    expect(layoutFlat([2172, 724], [1536, 512])).toEqual({ box: null, size: [1536, 512], canvas: [1536, 512], at: [0, 0] });
+    expect(layoutFlat([1536, 1024], [1536, 512]).size).toEqual([1536, 1024]);
+    expect(layoutFlat([1774, 887], [1536, 512]).size).toEqual([1536, 768]);
+    expect(layoutFlat([1672, 941], [1672, 941]).size).toEqual([1672, 941]);
+    expect(layoutFlat([800, 450], [1672, 941]).size).toEqual([800, 450]);
+  });
+});
+
+describe("raining backgrounds", () => {
+  const dry = PLATE_SCENES["bg/case/the_paddy_wagon_act1"]!;
+  const scenes: Readonly<Record<string, Scene>> = { ...PLATE_SCENES, "bg/case/the_paddy_wagon_act1": { ...dry, raining: true } };
+  const bgKeys = rows.filter((r) => r.kind === "bgCase" || r.kind === "bgDistrict" || r.kind === "bgAct").map((r) => r.key);
+
+  it("names every background key, dry unless its scene says it rains", () => {
+    const b = backgroundsOf(rows, scenes);
+    expect(Object.keys(b).sort()).toEqual([...bgKeys].sort());
+    expect(b["bg/case/the_paddy_wagon_act1"]).toEqual({ raining: true });
+    expect(b["bg/case/night_court"]).toEqual({ raining: false });
+    expect(b["bg/act/1"]).toEqual({ raining: false });
+  });
+
+  it("gives a case staged on its district the district's weather, and lets the override file win", () => {
+    const staged = rows.find((r) => r.kind === "bgCase" && r.parent === "bg/district/flats")!;
+    const b = backgroundsOf(rows, { ...PLATE_SCENES, "bg/district/flats": { ...PLATE_SCENES["bg/district/flats"]!, raining: true } }, { "bg/district/narrows": true });
+    expect(b[staged.key]).toEqual({ raining: true });
+    expect(b["bg/district/narrows"]).toEqual({ raining: true });
+    expect(backgroundsOf(rows, scenes, { "bg/case/the_paddy_wagon_act1": false })["bg/case/the_paddy_wagon_act1"]).toEqual({ raining: false });
+    expect(() => backgroundsOf(rows, scenes, { "bg/case/no_such_case": true })).toThrow(/no background key/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The whole command on painted test images.
+
+/** Runs Python with Pillow on a script; its stdout's last line is JSON. */
+function py(code: string, ...args: string[]): unknown {
+  const r = spawnSync("python3", ["-c", code, ...args], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`python3 failed: ${r.stderr}`);
+  return JSON.parse(r.stdout.trim().split("\n").pop()!);
+}
+
+/**
+ * Painted test images: a figure is a body, red on its left half and blue on its
+ * right, on two green feet taller than the bottom 6% the feet are read from,
+ * on a clear canvas. The feet stand left of the body's middle, so an anchor on
+ * the box's middle would fail; the boot pose is drawn smaller, wider and
+ * elsewhere on a bigger canvas than the idle.
+ */
+const PAINT = `
+import json, sys
+from PIL import Image, ImageDraw
+raw = sys.argv[1]
+def figure(name, size, x, y, w, h, feet):
+    im = Image.new("RGBA", size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((x, y, x + w // 2 - 1, y + h - 31), fill=(220, 30, 30, 255))
+    d.rectangle((x + w // 2, y, x + w - 1, y + h - 31), fill=(30, 30, 220, 255))
+    for fx in feet:
+        d.rectangle((x + fx - 6, y + h - 30, x + fx + 5, y + h - 1), fill=(40, 200, 40, 255))
+    im.save(f"{raw}/{name}.png")
+figure("char.augie.idle", (300, 450), 100, 40, 80, 360, (20, 40))
+figure("char.augie.boot", (500, 400), 60, 100, 200, 240, (20, 70))
+figure("char.sewer_rat.idle", (500, 300), 50, 100, 300, 120, (40, 260))
+figure("bust.dot", (400, 300), 20, 40, 300, 200, (100, 200))
+figure("relic.lead_pipe", (300, 300), 100, 120, 60, 40, (30,))
+Image.new("RGB", (600, 300), (90, 60, 40)).save(f"{raw}/card.jab.png")
+Image.new("RGB", (836, 470), (20, 20, 60)).save(f"{raw}/bg.case.night_court.png")
+print(json.dumps("ok"))
+`;
+
+/** What a final shows: its size, alpha box, the middle of the green feet, and which side of the figure is red. */
+const READ = `
+import json, sys
+from PIL import Image
+out = {}
+for p in sys.argv[1:]:
+    im = Image.open(p)
+    rgba = im.convert("RGBA")
+    a = rgba.getchannel("A")
+    box = a.getbbox()
+    px = rgba.load()
+    w, h = im.size
+    feet = [x for y in range(h) for x in range(w) if px[x, y][3] > 128 and px[x, y][1] > 150 and px[x, y][0] < 100]
+    left = right = None
+    if box:
+        mid_y = (box[1] + box[3]) // 2
+        left = px[box[0] + 2, mid_y][:3]
+        right = px[box[2] - 3, mid_y][:3]
+    out[p] = {"size": [w, h], "format": im.format, "box": box, "feet": (sum(feet) / len(feet) + 0.5) if feet else None, "left": left, "right": right}
+print(json.dumps(out))
+`;
+
+describe("pnpm art:finals on painted images", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-test-"));
+  const raw = join(root, "raw", "T");
+  const out = join(root, "final", "T");
+  mkdirSync(raw, { recursive: true });
+  mkdirSync(out, { recursive: true });
+  py(PAINT, raw);
+  // A final left from an earlier run with no raw image now, and a file that is not a final.
+  writeFileSync(join(out, "char.goon.idle.webp"), "stale");
+  writeFileSync(join(out, "notes.txt"), "keep me");
+  writeFileSync(join(out, RAINING_OVERRIDE), JSON.stringify({ "bg/case/night_court": true }));
+  const rep = makeFinals({ style: "T", from: raw, out, j: 1 });
+  const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
+  const files = ["char.augie.idle", "char.augie.boot", "char.sewer_rat.idle", "bust.dot", "relic.lead_pipe", "card.jab", "bg.case.night_court"];
+  const seen = py(READ, ...files.map((f) => join(out, `${f}.webp`))) as Record<string, { size: [number, number]; format: string; box: Box | null; feet: number | null; left: number[]; right: number[] }>;
+  const at = (f: string) => seen[join(out, `${f}.webp`)]!;
+
+  it("writes WebP under the catalog's flat names, removes a stale final and keeps other files", () => {
+    for (const f of files) expect(at(f).format).toBe("WEBP");
+    expect(rep.written.map((w) => w.file).sort()).toEqual(files.map((f) => `${f}.webp`).sort());
+    expect(existsSync(join(out, "char.goon.idle.webp"))).toBe(false);
+    expect(rep.removed).toEqual(["char.goon.idle.webp"]);
+    expect(existsSync(join(out, "notes.txt"))).toBe(true);
+  });
+
+  it("stands both of the detective's poses on the manifest's baseline and anchor, unflipped, the idle at his height", () => {
+    const c = manifest.characters["augie"]!;
+    expect(c.height).toBeCloseTo(DETECTIVE_HEIGHT, 4);
+    expect(c.facing).toBe("right");
+    expect([...c.poses].sort()).toEqual(["boot", "idle"]);
+    for (const pose of ["idle", "boot"]) {
+      const s = at(`char.augie.${pose}`);
+      expect(s.size).toEqual([...c.canvas]);
+      expect(s.box![3]).toBe(c.baseline);
+      expect(Math.abs(s.feet! - c.anchor)).toBeLessThanOrEqual(1.5);
+      expect(s.left[0]).toBeGreaterThan(150); // red stays on the left
+      expect(s.right[2]).toBeGreaterThan(150); // blue on the right
+    }
+    expect(Math.abs(at("char.augie.idle").box![3] - at("char.augie.idle").box![1] - DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT)).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps the cast's relative heights: the rat at its share of the detective's", () => {
+    const rat = at("char.sewer_rat.idle");
+    expect(manifest.characters["sewer_rat"]!.height).toBeCloseTo(HEIGHTS["sewer_rat"]!.share * DETECTIVE_HEIGHT, 4);
+    expect(Math.abs(rat.box![3] - rat.box![1] - HEIGHTS["sewer_rat"]!.share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT)).toBeLessThanOrEqual(1);
+  });
+
+  it("centres the bust and the relic on their squares and keeps the card and the plate whole", () => {
+    expect(at("bust.dot").size).toEqual([1024, 1024]);
+    expect(at("relic.lead_pipe").size).toEqual([512, 512]);
+    for (const f of ["bust.dot", "relic.lead_pipe"]) {
+      const { size, box } = at(f);
+      expect(Math.abs(box![0] - (size[0] - box![2]))).toBeLessThanOrEqual(2);
+      expect(Math.abs(box![1] - (size[1] - box![3]))).toBeLessThanOrEqual(2);
+    }
+    expect(at("card.jab").size).toEqual([600, 300]);
+    expect(at("bg.case.night_court").size).toEqual([836, 470]);
+  });
+
+  it("writes the manifest: the stage, each character's geometry, the Debtor on the Mugger's art only when it exists, every background's weather", () => {
+    expect(manifest.stage).toEqual({ unit: "the background's height", head: 0.4, feet: 0.82, detectiveX: 0.17, enemyX: [0.62, 0.77, 0.92], spritePxPerUnit: SPRITE_PX_PER_UNIT });
+    expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "sewer_rat"]);
+    expect(manifest.backgrounds["bg/case/night_court"]).toEqual({ raining: true });
+    expect(manifest.backgrounds["bg/case/wine_cellar"]).toEqual({ raining: false });
+  });
+});

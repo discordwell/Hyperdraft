@@ -77,7 +77,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 // tool's 16:9 (packet A's backgrounds came back 1672 by 941); a card strip at
 // the face's 3:1 art window.
 
-const SIZE = {
+export const SIZE = {
   portrait: [1024, 1536],
   landscape: [1536, 1024],
   square: [1024, 1024],

@@ -30,6 +30,7 @@
     "client:art": "pnpm --filter @yard/client art",
     "client:sfx": "pnpm --filter @yard/client sfx",
     "art:catalog": "node tools/art/catalog.ts",
+    "art:finals": "node tools/art/finals.ts",
     "client:music": "pnpm --filter @yard/client music",
     "client:audio-report": "pnpm --filter @yard/client audio-report"
   },
