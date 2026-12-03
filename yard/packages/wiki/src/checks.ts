@@ -1,0 +1,203 @@
+// The checks that fail the wiki build (bible part 3 section 3; lint 10):
+// - the rules data matches the bible, with every number from 1 to the last;
+// - rule coverage by examples never falls below the recorded baseline;
+// - every example passes through the real core;
+// - every "always", "never" and "about N%" an enemy page prints holds over
+//   400 seeds of simulated fights (odds within 5 points);
+// - no two cards have the same text and different effects, or the same
+//   effects and different text;
+// - every link on every page points at a page (and anchor) that exists.
+
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { CardDef, EnemyId } from "@yard/core";
+import { cardText } from "@yard/core";
+import type { Model } from "./model.ts";
+import { textCtx } from "./model.ts";
+import type { RuleBook } from "./rules.ts";
+import { extractFromBible, numberingProblems } from "./rules.ts";
+import type { ClaimResult, Track } from "./simulate.ts";
+import { checkClaim } from "./simulate.ts";
+
+export type CheckResult = {
+  readonly id: string;
+  readonly title: string;
+  readonly ok: boolean;
+  readonly summary: string;
+  readonly details: readonly string[];
+};
+
+export const BASELINE_PATH = fileURLToPath(new URL("../data/coverage-baseline.json", import.meta.url));
+
+export function checkRulesCurrent(book: RuleBook): CheckResult {
+  const fresh = extractFromBible();
+  const details = numberingProblems(book);
+  if (JSON.stringify(fresh) !== JSON.stringify(book)) details.push("data/rules.json differs from the bible: run `pnpm --filter @yard/wiki rules`");
+  return {
+    id: "rules",
+    title: "The rules data matches the bible",
+    ok: details.length === 0,
+    summary: `${book.rules.length} numbered rules in ${book.sections.length} sections`,
+    details,
+  };
+}
+
+export type Coverage = { readonly total: number; readonly covered: readonly number[]; readonly uncovered: readonly number[] };
+
+export function coverage(model: Model): Coverage {
+  const all = model.book.rules.map((r) => r.n);
+  return { total: all.length, covered: all.filter((n) => model.covers.has(n)), uncovered: all.filter((n) => !model.covers.has(n)) };
+}
+
+export function readBaseline(): readonly number[] {
+  try {
+    return (JSON.parse(readFileSync(BASELINE_PATH, "utf8")) as { covered: number[] }).covered;
+  } catch {
+    return [];
+  }
+}
+
+/** Raises the baseline to today's coverage. It only ever adds rules. */
+export function raiseBaseline(cov: Coverage): readonly number[] {
+  const merged = [...new Set([...readBaseline(), ...cov.covered])].sort((a, b) => a - b);
+  writeFileSync(BASELINE_PATH, `${JSON.stringify({ note: "Rules that have a worked example. The wiki build fails if any of these loses its example. Raise with `pnpm wiki:check --raise-baseline`.", covered: merged }, null, 2)}\n`);
+  return merged;
+}
+
+export function checkCoverage(model: Model, baseline: readonly number[]): CheckResult {
+  const cov = coverage(model);
+  const lost = baseline.filter((n) => !model.covers.has(n));
+  const unknown = [...model.covers.keys()].filter((n) => !model.book.rules.some((r) => r.n === n));
+  const details = [
+    ...lost.map((n) => `rule ${n} had a worked example and has none now`),
+    ...unknown.map((n) => `an example teaches rule ${n}, which does not exist (${model.covers.get(n)!.join(", ")})`),
+  ];
+  const gained = cov.covered.filter((n) => !baseline.includes(n));
+  return {
+    id: "coverage",
+    title: "Every rule has a worked example (ratchet)",
+    ok: details.length === 0,
+    summary: `${cov.covered.length} of ${cov.total} rules covered; the build fails if fewer than the ${baseline.length} in the baseline are${gained.length > 0 ? `; ${gained.length} newly covered, raise the baseline with --raise-baseline` : ""}`,
+    details: [...details, `uncovered: ${cov.uncovered.join(", ") || "none"}`],
+  };
+}
+
+export function checkExamples(model: Model): CheckResult {
+  const failed = model.examples.filter((e) => !e.ok);
+  return {
+    id: "examples",
+    title: "Every example passes",
+    ok: failed.length === 0,
+    summary: `${model.examples.length - failed.length} of ${model.examples.length} examples pass`,
+    details: failed.flatMap((e) => e.failures.map((f) => `${e.example.id} at step ${f.at}: ${f.check === null ? "" : `${JSON.stringify(f.check)} -> `}${f.actual}`)),
+  };
+}
+
+export function claimResults(model: Model, tracks: ReadonlyMap<EnemyId, readonly Track[]>): Map<EnemyId, ClaimResult[]> {
+  return new Map(model.enemies.map((e) => [e.def.id, e.behaviour.claims.map((c) => checkClaim(c, tracks.get(e.def.id) ?? []))] as const));
+}
+
+export function checkBehaviour(model: Model, results: ReadonlyMap<EnemyId, readonly ClaimResult[]>, seeds: number): CheckResult {
+  const bad: string[] = [];
+  let n = 0;
+  for (const e of model.enemies) {
+    for (const r of results.get(e.def.id) ?? []) {
+      n++;
+      if (!r.ok) bad.push(`${e.def.name}: ${r.claim.kind} ${"action" in r.claim ? r.claim.action : ""} — ${r.detail}`);
+    }
+  }
+  return {
+    id: "behaviour",
+    title: "Enemy sentences hold in simulated fights",
+    ok: bad.length === 0,
+    summary: `${n - bad.length} of ${n} statements hold over ${seeds} seeds of every case; stated odds within 5 points`,
+    details: bad,
+  };
+}
+
+/** A card face's behaviour as data: what it does, not what it costs, shows or is called. */
+function effectKey(def: CardDef, upgraded: boolean): string {
+  if (def.type === "junk") return JSON.stringify({ junk: def.leaves });
+  const face = upgraded ? def.upgraded : def.base;
+  const passives = "passives" in face ? face.passives : null;
+  return JSON.stringify({ type: def.type, keywords: [...face.keywords].sort(), effect: face.effect, spent: face.spent ?? [], passives });
+}
+
+export type Face = { readonly who: string; readonly text: string; readonly effect: string };
+
+/** Pairs of faces whose text is the same and effects differ, or whose effects are the same and text differs. */
+export function collisions(faces: readonly Face[]): string[] {
+  const byText = new Map<string, Map<string, string[]>>();
+  const byEffect = new Map<string, Map<string, string[]>>();
+  const add = (m: Map<string, Map<string, string[]>>, k: string, v: string, who: string) => {
+    const inner = m.get(k) ?? new Map<string, string[]>();
+    inner.set(v, [...(inner.get(v) ?? []), who]);
+    m.set(k, inner);
+  };
+  for (const f of faces) {
+    add(byText, f.text, f.effect, f.who);
+    add(byEffect, f.effect, f.text, f.who);
+  }
+  const out: string[] = [];
+  for (const [text, effects] of byText) {
+    if (effects.size > 1) out.push(`same text, different effects: “${text}” on ${[...effects.values()].map((w) => w.join(", ")).join(" / ")}`);
+  }
+  for (const [, texts] of byEffect) {
+    if (texts.size > 1) out.push(`same effects, different text: ${[...texts].map(([t, w]) => `“${t}” (${w.join(", ")})`).join(" vs ")}`);
+  }
+  return out;
+}
+
+export function checkTextCollisions(model: Model): CheckResult {
+  const tc = textCtx(model.game);
+  const faces: Face[] = model.cards.flatMap((c) =>
+    (c.def.type === "junk" ? [false] : [false, true]).map((up) => ({ who: `${c.def.name}${up ? "+" : ""}`, text: cardText(tc, c.def, up), effect: effectKey(c.def, up) })),
+  );
+  const details = collisions(faces);
+  return {
+    id: "text",
+    title: "Card text and effects match one to one",
+    ok: details.length === 0,
+    summary: `${new Set(faces.map((f) => f.text)).size} distinct card texts over ${model.cards.length} cards and their upgrades`,
+    details,
+  };
+}
+
+/** Every href and src in the site resolves to a file it holds, and every #anchor to an id on that page. */
+export function checkLinks(files: ReadonlyMap<string, string>): CheckResult {
+  const details: string[] = [];
+  let n = 0;
+  const ids = new Map<string, Set<string>>();
+  const idsOf = (path: string) => {
+    let s = ids.get(path);
+    if (s === undefined) {
+      s = new Set([...(files.get(path) ?? "").matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!));
+      ids.set(path, s);
+    }
+    return s;
+  };
+  for (const [path, html] of files) {
+    if (!path.endsWith(".html")) continue;
+    for (const m of html.matchAll(/\s(?:href|src)="([^"]*)"/g)) {
+      const raw = m[1]!.replace(/&amp;/g, "&");
+      if (/^(https?:|mailto:|data:)/.test(raw)) continue;
+      n++;
+      const [target, frag] = raw.split("#") as [string, string | undefined];
+      let resolved = path;
+      if (target !== "") {
+        const parts = path.split("/").slice(0, -1);
+        for (const seg of target.split("/")) {
+          if (seg === "..") parts.pop();
+          else if (seg !== ".") parts.push(seg);
+        }
+        resolved = parts.join("/");
+      }
+      if (!files.has(resolved)) {
+        details.push(`${path}: link to ${raw}, which does not exist`);
+        continue;
+      }
+      if (frag !== undefined && frag !== "" && !idsOf(resolved).has(frag)) details.push(`${path}: link to ${raw}, whose anchor does not exist`);
+    }
+  }
+  return { id: "links", title: "Every link points to a page that exists", ok: details.length === 0, summary: `${n} links checked`, details };
+}

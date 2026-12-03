@@ -122,7 +122,7 @@ export function addCounters(into: Counters, from: Counters): void {
   for (const k of Object.keys(into) as (keyof Counters)[]) into[k] = k === "maxWindow" ? Math.max(into[k], from[k]) : into[k] + from[k];
 }
 
-function countEvents(c: Counters, entries: readonly LogEntry[]): void {
+export function countEvents(c: Counters, entries: readonly LogEntry[]): void {
   for (const entry of entries) {
     if ("block" in entry) {
       countEvents(c, entry.children);
@@ -179,7 +179,7 @@ function countEvents(c: Counters, entries: readonly LogEntry[]): void {
   }
 }
 
-function flat(entries: readonly LogEntry[]): GameEvent[] {
+export function flat(entries: readonly LogEntry[]): GameEvent[] {
   const out: GameEvent[] = [];
   for (const entry of entries) {
     if ("block" in entry) out.push(...flat(entry.children));

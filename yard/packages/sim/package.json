@@ -2,6 +2,10 @@
   "name": "@yard/sim",
   "private": true,
   "type": "module",
+  "scripts": {
+    "sim:runs": "node bin/sim-runs.ts",
+    "sim:ab": "node bin/sim-ab.ts"
+  },
   "exports": {
     ".": "./src/index.ts"
   },

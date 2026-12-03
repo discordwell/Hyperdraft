@@ -1,0 +1,280 @@
+// The measurements (bible part 3 section 4 Tier 1; auto-balance recs 3, 4, 8):
+// per run, per encounter, per card, per relic, per lead, per turn, each
+// mechanic's counter, and the cost of deciding. Every table is plain JSON and
+// adds up across tasks with `mergeStats`, so a worker returns compact stats
+// and the pool sums them.
+
+import type { Counters } from "./bot.ts";
+import { addCounters, newCounters } from "./bot.ts";
+
+export type RunRow = {
+  readonly seed: number;
+  readonly result: "won" | "lost" | "capped";
+  readonly act: number;
+  readonly day: number;
+  readonly encounters: number;
+  /** HP after each encounter, the start first. */
+  readonly hpCurve: readonly number[];
+  /** Seconds the bot spent deciding over the run, and in all (with stepping and metrics). */
+  readonly botSeconds: number;
+  readonly seconds: number;
+};
+
+export type EncounterStat = {
+  played: number;
+  deaths: number;
+  hpLost: number;
+  /** HP lost in each encounter played, for the 90th percentile. */
+  hpLostAll: number[];
+  noDamage: number;
+  turns: number;
+  /** How the won encounters closed: the last step by symbols, by kills or by surviving. */
+  closedBySymbols: number;
+  closedByKills: number;
+  closedBySurvive: number;
+  closedOther: number;
+  /** Player turns in which the case took nothing (no symbol placed, no step filled, no enemy defeated, no turn survived). */
+  zeroProgressTurns: number;
+};
+
+export type CardStat = {
+  offered: number;
+  picked: number;
+  bought: number;
+  drawn: number;
+  played: number;
+  /** In the hand when a turn ended. */
+  held: number;
+  spent: number;
+  /** Plays of this card in encounters that ended in a loss. */
+  inLosses: number;
+};
+
+export type RelicStat = { offered: number; picked: number; bought: number; runs: number; won: number };
+
+export type LeadStat = { offered: number; followed: number; cold: number };
+
+export type TurnStat = {
+  /** Searches at the start of a player turn. */
+  turns: number;
+  plans: number;
+  maxPlans: number;
+  forced: number;
+  clear: number;
+  close: number;
+  trap: number;
+  capHits: number;
+  /** Sum of the normalised gap between the best and second-best plan, over turns that had a second. */
+  deltaSum: number;
+  deltaN: number;
+};
+
+export type CostStat = {
+  decisions: number;
+  /** Decisions that ran a search. */
+  searches: number;
+  steps: number;
+  /** Microseconds the bot spent, over all decisions and over searches only. */
+  micros: number;
+  searchMicros: number;
+  maxSearchMicros: number;
+};
+
+export type Stats = {
+  runs: number;
+  won: number;
+  lost: number;
+  capped: number;
+  /** Runs ending in each act (1-based), and their days, summed. */
+  actReached: Record<string, number>;
+  daySum: number;
+  /** Sum of HP after encounter i, and how many runs reached it, for the mean health curve. */
+  hpCurveSum: number[];
+  hpCurveN: number[];
+  encounters: Record<string, EncounterStat>;
+  cards: Record<string, CardStat>;
+  relics: Record<string, RelicStat>;
+  leads: Record<string, LeadStat>;
+  turns: TurnStat;
+  cost: CostStat;
+  counters: Counters;
+  seconds: number;
+  botSeconds: number;
+};
+
+export function newStats(): Stats {
+  return {
+    runs: 0,
+    won: 0,
+    lost: 0,
+    capped: 0,
+    actReached: {},
+    daySum: 0,
+    hpCurveSum: [],
+    hpCurveN: [],
+    encounters: {},
+    cards: {},
+    relics: {},
+    leads: {},
+    turns: { turns: 0, plans: 0, maxPlans: 0, forced: 0, clear: 0, close: 0, trap: 0, capHits: 0, deltaSum: 0, deltaN: 0 },
+    cost: { decisions: 0, searches: 0, steps: 0, micros: 0, searchMicros: 0, maxSearchMicros: 0 },
+    counters: newCounters(),
+    seconds: 0,
+    botSeconds: 0,
+  };
+}
+
+export function encounterStat(s: Stats, id: string): EncounterStat {
+  return (s.encounters[id] ??= {
+    played: 0, deaths: 0, hpLost: 0, hpLostAll: [], noDamage: 0, turns: 0,
+    closedBySymbols: 0, closedByKills: 0, closedBySurvive: 0, closedOther: 0, zeroProgressTurns: 0,
+  });
+}
+export function cardStat(s: Stats, id: string): CardStat {
+  return (s.cards[id] ??= { offered: 0, picked: 0, bought: 0, drawn: 0, played: 0, held: 0, spent: 0, inLosses: 0 });
+}
+export function relicStat(s: Stats, id: string): RelicStat {
+  return (s.relics[id] ??= { offered: 0, picked: 0, bought: 0, runs: 0, won: 0 });
+}
+export function leadStat(s: Stats, id: string): LeadStat {
+  return (s.leads[id] ??= { offered: 0, followed: 0, cold: 0 });
+}
+
+function addNumbers<T extends Record<string, number | number[]>>(into: T, from: T): void {
+  for (const k of Object.keys(from) as (keyof T)[]) {
+    const v = from[k];
+    if (Array.isArray(v)) (into[k] as number[]).push(...v);
+    else (into[k] as number) = (into[k] as number) + (v as number);
+  }
+}
+
+function mergeTable<T extends Record<string, number | number[]>>(into: Record<string, T>, from: Record<string, T>, make: (id: string) => T): void {
+  for (const [id, v] of Object.entries(from)) addNumbers(into[id] ?? make(id), v);
+}
+
+/** Adds `from` into `into`. */
+export function mergeStats(into: Stats, from: Stats): void {
+  into.runs += from.runs;
+  into.won += from.won;
+  into.lost += from.lost;
+  into.capped += from.capped;
+  for (const [k, v] of Object.entries(from.actReached)) into.actReached[k] = (into.actReached[k] ?? 0) + v;
+  into.daySum += from.daySum;
+  from.hpCurveSum.forEach((v, i) => (into.hpCurveSum[i] = (into.hpCurveSum[i] ?? 0) + v));
+  from.hpCurveN.forEach((v, i) => (into.hpCurveN[i] = (into.hpCurveN[i] ?? 0) + v));
+  mergeTable(into.encounters, from.encounters, (id) => encounterStat(into, id));
+  mergeTable(into.cards, from.cards, (id) => cardStat(into, id));
+  mergeTable(into.relics, from.relics, (id) => relicStat(into, id));
+  mergeTable(into.leads, from.leads, (id) => leadStat(into, id));
+  const t = into.turns;
+  const f = from.turns;
+  const maxPlans = Math.max(t.maxPlans, f.maxPlans);
+  addNumbers(t, f);
+  t.maxPlans = maxPlans;
+  const c = into.cost;
+  const maxS = Math.max(c.maxSearchMicros, from.cost.maxSearchMicros);
+  addNumbers(c, from.cost);
+  c.maxSearchMicros = maxS;
+  addCounters(into.counters, from.counters);
+  into.seconds += from.seconds;
+  into.botSeconds += from.botSeconds;
+}
+
+// ---------------------------------------------------------------------------
+// Turn classes (auto-balance rec 8). Values are in the evaluation's HP units.
+
+export type TurnClassBands = {
+  /** A gap above this between the best plan and the best plan that starts differently is forced. */
+  readonly forced: number;
+  /** Above this, clear; at or below, close. */
+  readonly clear: number;
+  /** G1's plan this far below the best is a trap. */
+  readonly trap: number;
+  /** The gap is normalised by this (one normalised unit = this many HP-equivalents). */
+  readonly scale: number;
+};
+
+export const TURN_BANDS: TurnClassBands = { forced: 15, clear: 3, trap: 8, scale: 10 };
+
+export type TurnClass = "forced" | "clear" | "close" | "trap";
+
+export function turnClass(best: number, second: number | null, greedy: number, b: TurnClassBands = TURN_BANDS): TurnClass {
+  if (second === null) return "forced";
+  if (best - greedy > b.trap) return "trap";
+  const gap = best - second;
+  if (gap > b.forced) return "forced";
+  if (gap > b.clear) return "clear";
+  return "close";
+}
+
+// ---------------------------------------------------------------------------
+// Readable tables
+
+function pct(n: number, d: number): string {
+  return d === 0 ? "   -" : `${((100 * n) / d).toFixed(0).padStart(3)}%`;
+}
+
+function p90(xs: readonly number[]): number {
+  if (xs.length === 0) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  return s[Math.min(s.length - 1, Math.floor(0.9 * s.length))]!;
+}
+
+/** The stats as a text report: run outcomes, cost, turns, encounters, cards, relics, leads and counters. */
+export function formatStats(s: Stats, label: string): string {
+  const out: string[] = [];
+  const line = (x = "") => out.push(x);
+  line(`== ${label}: ${s.runs} runs, ${s.won} won (${pct(s.won, s.runs).trim()}), ${s.lost} lost, ${s.capped} capped`);
+  const acts = Object.entries(s.actReached).sort().map(([a, n]) => `act ${a}: ${n}`).join(", ");
+  line(`   ended in ${acts}; mean day ${(s.daySum / Math.max(1, s.runs)).toFixed(1)}`);
+  const curve = s.hpCurveSum.map((v, i) => (v / Math.max(1, s.hpCurveN[i] ?? 1)).toFixed(0)).slice(0, 16);
+  line(`   mean HP after each encounter: ${curve.join(" ")}`);
+  const c = s.cost;
+  line(
+    `   cost: ${(s.seconds / Math.max(1, s.runs)).toFixed(3)} s per run (bot ${(s.botSeconds / Math.max(1, s.runs)).toFixed(3)} s), ` +
+      `${c.decisions} decisions, ${c.searches} searches, ${(c.steps / Math.max(1, c.searches)).toFixed(0)} step calls per search, ` +
+      `${(c.steps / Math.max(1, c.decisions)).toFixed(1)} per decision, ${(c.micros / Math.max(1, c.decisions)).toFixed(0)} µs per decision, ` +
+      `${(c.searchMicros / Math.max(1, c.searches)).toFixed(0)} µs per search (max ${(c.maxSearchMicros / 1000).toFixed(0)} ms)`,
+  );
+  const t = s.turns;
+  if (t.turns > 0) {
+    line(
+      `   turns: ${t.turns}, ${(t.plans / t.turns).toFixed(1)} plans each (max ${t.maxPlans}); forced ${pct(t.forced, t.turns)}, clear ${pct(t.clear, t.turns)}, ` +
+        `close ${pct(t.close, t.turns)}, trap ${pct(t.trap, t.turns)}; mean gap ${(t.deltaSum / Math.max(1, t.deltaN)).toFixed(2)}; cap hit ${pct(t.capHits, t.turns)}`,
+    );
+  }
+  line();
+  line("   encounter                            played  death  HP lost (mean p90)  no-dmg  turns  by symbols/kills/survive  zero-progress turns");
+  for (const [id, e] of Object.entries(s.encounters).sort((a, b) => a[0].localeCompare(b[0]))) {
+    line(
+      `   ${id.padEnd(36)} ${String(e.played).padStart(6)}  ${pct(e.deaths, e.played)}  ${(e.hpLost / Math.max(1, e.played)).toFixed(1).padStart(6)} ${String(p90(e.hpLostAll)).padStart(4)}` +
+        `        ${pct(e.noDamage, e.played)}  ${(e.turns / Math.max(1, e.played)).toFixed(1).padStart(5)}  ` +
+        `${String(e.closedBySymbols).padStart(5)}/${e.closedByKills}/${e.closedBySurvive}${e.closedOther > 0 ? `/${e.closedOther}?` : ""}`.padEnd(26) +
+        `  ${pct(e.zeroProgressTurns, e.turns)}`,
+    );
+  }
+  line();
+  line("   card                        offered picked  bought  drawn  played/drawn  spent/held  played:spent");
+  for (const [id, k] of Object.entries(s.cards).sort((a, b) => a[0].localeCompare(b[0]))) {
+    line(
+      `   ${id.padEnd(28)} ${String(k.offered).padStart(6)} ${pct(k.picked, k.offered)}  ${String(k.bought).padStart(6)} ${String(k.drawn).padStart(6)}  ${pct(k.played, k.drawn).padStart(12)}  ${pct(k.spent, k.held).padStart(10)}  ${pct(k.played, k.played + k.spent).padStart(12)}`,
+    );
+  }
+  if (Object.keys(s.relics).length > 0) {
+    line();
+    line("   relic                       offered picked  bought  runs held  won when held");
+    for (const [id, r] of Object.entries(s.relics).sort((a, b) => a[0].localeCompare(b[0]))) {
+      line(`   ${id.padEnd(28)} ${String(r.offered).padStart(6)} ${pct(r.picked, r.offered)}  ${String(r.bought).padStart(6)}  ${String(r.runs).padStart(9)}  ${pct(r.won, r.runs).padStart(13)}`);
+    }
+  }
+  if (Object.keys(s.leads).length > 0) {
+    line();
+    line("   lead                        offered followed  cold");
+    for (const [id, l] of Object.entries(s.leads).sort((a, b) => a[0].localeCompare(b[0]))) {
+      line(`   ${id.padEnd(28)} ${String(l.offered).padStart(6)}  ${pct(l.followed, l.offered).padStart(7)}  ${pct(l.cold, l.offered)}`);
+    }
+  }
+  line();
+  line(`   counters: ${Object.entries(s.counters).map(([k, v]) => `${k} ${v}`).join(", ")}`);
+  return out.join("\n");
+}

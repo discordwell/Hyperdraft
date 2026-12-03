@@ -1,0 +1,478 @@
+// Bible part 4 sections 7 and 9: the neutral reward cards in neutral.ts and the
+// three Junk cards, each played through the real noir rules and the real
+// `step` in a small hand-built state. Every card's text is checked against the
+// bible's table, and every conditional card has a test for each branch.
+
+import { describe, expect, it } from "vitest";
+import type { CardDef, Effect, EnemyDef, GameState, Op } from "@yard/core";
+import { actionId, cardText, cardUid, enemyId, legalActions, observe, OPS_ALLOWED_IN, triggerFeedsItself, upgradeText } from "@yard/core";
+import { neutralCards } from "../src/cards/neutral.ts";
+import { junkCards } from "../src/cards/junk.ts";
+import { accepted, act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, gameWith, play, POST, scryAt, setHand, skill, start, symbolsGoal, type DeckEntry } from "./verify/helpers.ts";
+
+// ---------------------------------------------------------------------------
+// Content
+
+const ALL = ["boot", "lens", "lips", "key", "book"] as const;
+const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
+const oneOf = (key: string, s: (typeof ALL)[number]) => ({ key, goals: [symbolsGoal(1, s)] as never });
+
+function enemy(id: string, hp: number, effect: Op[]): EnemyDef {
+  const a = { id: actionId("act"), name: id, effect };
+  return { id: enemyId(id), name: id, acts: [1], role: "test", hp, pattern: { actions: [a], opener: [], then: { kind: "cycle", order: [a.id] }, swaps: [] }, triggers: [] };
+}
+const RAGS = enemyId("n_rags");
+const CHALK = enemyId("n_chalk");
+
+const testCards: CardDef[] = [
+  skill("n_book", ["book"], []),
+  skill("n_lips", ["lips"], []),
+  skill("n_key", ["key"], []),
+  skill("n_one", ["book"], [], 1),
+];
+
+const game = gameWith({
+  cards: [...neutralCards, ...testCards],
+  enemies: [enemy("n_rags", 50, [{ op: "addJunk", card: "bruise" as never, to: "discard" }]), enemy("n_chalk", 50, [{ op: "addJunk", card: "chalked_palm" as never, to: "discard" }])],
+  cases: [
+    caseOf("n_post", { enemies: [POST], steps: [big] }),
+    caseOf("n_three", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
+    caseOf("n_dummy", { enemies: [DUMMY, POST], steps: [big] }),
+    caseOf("n_lipskey", { enemies: [POST], steps: [oneOf("a", "lips"), oneOf("b", "key"), big] }),
+    caseOf("n_lips2", { enemies: [POST], steps: [oneOf("a", "lips"), oneOf("b", "lips"), big] }),
+    caseOf("n_opt", {
+      enemies: [POST],
+      steps: [big],
+      optional: { key: "o" as never, name: "o", goal: symbolsGoal(2, "book") as never, reward: [{ op: "setFlag", flag: "n_flag" as never }] },
+    }),
+    caseOf("n_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 4, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+    caseOf("n_rags", { enemies: [RAGS], steps: [oneOf("a", "lips")] }),
+    caseOf("n_chalk", { enemies: [CHALK], steps: [oneOf("a", "lips")] }),
+  ],
+});
+
+const pad = Array.from({ length: 6 }, () => "n_book");
+/** The first hand is the listed cards (up to 5), then plain book cards; six more book cards below. */
+function begin(c: string, first: DeckEntry[], relics: string[] = []): GameState {
+  const hand = [...first, ...pad].slice(0, Math.max(first.length, 5));
+  return start(game, { case: c, deck: [...hand, ...pad], relics });
+}
+const up = (card: string): DeckEntry => ({ card, upgraded: true });
+
+const e = enc;
+const enemyHp = (s: GameState, uid: number) => e(s).enemies.find((x) => x.uid === uid)?.hp;
+const handSize = (s: GameState) => e(s).piles.hand.length;
+const spendLimit = (s: GameState) => {
+  const v = observe(game, s).screen;
+  if (v.view !== "encounter") throw new Error("not an encounter");
+  return v.spendLimit;
+};
+const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
+const setDrunk = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.drunk = n));
+const setEnergy = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.energy = n));
+/** Places every scried card on the discard pile: how many were shown, and the state after. */
+const scryAll = (s: GameState): { n: number; s: GameState } => {
+  let n = 0;
+  while (e(s).pending?.choice.choice === "scryPlace") {
+    s = scryAt(game, s, "discard");
+    n++;
+  }
+  return { n, s };
+};
+
+// ---------------------------------------------------------------------------
+// Text
+
+const tc = { game, combat: null } as const;
+const byName = (name: string): CardDef => {
+  const def = neutralCards.find((c) => c.name === name) ?? junkCards.find((c) => c.name === name);
+  if (def === undefined) throw new Error(`no card ${name}`);
+  return def;
+};
+
+describe("neutral cards: text as part 4 section 7 prints it", () => {
+  it.each<[string, string, string]>([
+    ["Needle Beer", "Deal 5 damage. Gain 1 energy. Drink.", "Deal 8 damage. Gain 1 energy. Drink."],
+    ["Coffee Royale", "Gain 1 energy. Scry 3. Drink.", "Gain 1 energy. Scry 5. Drink."],
+    ["Applejack", "Gain 1 energy. Gain 4 Block. Drink.", "Gain 1 energy. Gain 7 Block. Drink."],
+    ["Rotgut", "Gain 1 energy, plus 1 for each Drunk you have. Drink 2.", "Gain 2 energy, plus 1 for each Drunk you have. Drink 2."],
+    ["Black Coffee", "Your Drunk becomes 0. Draw 2 cards.", "Your Drunk becomes 0. Draw 3 cards."],
+    ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
+    ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
+    ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 2 on the optional step. Exhaust."],
+    ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
+    ["Sacramental Wine", "Gain 1 energy. Fill 1. Drink 2. Exhaust.", "Gain 2 energy. Fill 1. Drink 2. Exhaust."],
+    ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
+    ["Burned Bridges", "Deal 4 damage, plus 3 for each card Exhausted this encounter.", "Deal 5 damage, plus 4 for each card Exhausted this encounter."],
+    [
+      "Clear Your Head",
+      "Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
+      "Costs 0. Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust.",
+    ],
+    ["Lucky Break", "Draw 1 card.", "Draw 2 cards."],
+    ["Beat Him to It", "Take 2 boxes off the rival's meter. Draw 2 cards.", "Take 3 boxes off the rival's meter. Draw 2 cards."],
+    ["Closing In", "Deal 4 damage, plus 4 for each filled step.", "Deal 5 damage, plus 5 for each filled step."],
+    ["Night Owl", "Draw 1 card. Spent: next turn, gain 1 energy.", "Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card."],
+    ["Crowd Control", "Gain 3 Block for each enemy on the board.", "Gain 4 Block for each enemy on the board."],
+    ["Double Shift", "Your spend limit is 2 higher this turn. Exhaust.", "Costs 0. Your spend limit is 2 higher this turn. Exhaust."],
+    ["Snap Judgment", "Gain energy equal to the number of cards you played this turn. Exhaust.", "Costs 0. Gain energy equal to the number of cards you played this turn. Exhaust."],
+    ["Old Partner", "At the end of your turn, if you have 1 or more energy, Fill 1.", "Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1."],
+    ["Night Shift", "Draw 1 more card each turn. Your spend limit is 1 lower.", "Costs 0. Draw 1 more card each turn. Your spend limit is 1 lower."],
+  ])("%s", (name, text, upgraded) => {
+    const def = byName(name);
+    expect(cardText(tc, def, false)).toBe(text);
+    expect(upgradeText(tc, def)).toBe(upgraded);
+  });
+
+  it("the set is 22 cards here, and with rewards.ts's three samples the section's 25: 10 common, 10 uncommon, 5 rare, 8 drinks, 29 symbols, 8 wild", () => {
+    const samples = ["bourbon", "bathtub_gin", "smoking_gun"].map((id) => game.content.cards[id as never]!);
+    const all = [...neutralCards, ...samples];
+    expect(neutralCards).toHaveLength(22);
+    const rarity = (r: string) => all.filter((c) => c.rarity === r).length;
+    expect([rarity("common"), rarity("uncommon"), rarity("rare")]).toEqual([10, 10, 5]);
+    expect(all.filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.name).sort()).toEqual(
+      ["Absinthe", "Applejack", "Bathtub Gin", "Bourbon", "Coffee Royale", "Needle Beer", "Rotgut", "Sacramental Wine"],
+    );
+    const symbols = all.flatMap((c) => (c.type === "junk" ? [] : c.symbols));
+    expect([symbols.length, symbols.filter((s) => s === "wild").length]).toEqual([29, 8]);
+  });
+});
+
+describe("neutral cards: content lints until the integrator registers them", () => {
+  /** Every operation in an effect, `if` branches included; a delay's body is checked against the Spent: slot. */
+  const opsIn = (effect: Effect, slot: keyof typeof OPS_ALLOWED_IN): string[] =>
+    effect.flatMap((op): string[] => {
+      const allowed: readonly string[] = OPS_ALLOWED_IN[slot];
+      const own = allowed.includes(op.op) ? [] : [`${slot}: ${op.op}`];
+      if (op.op === "if") return [...own, ...opsIn(op.then, slot), ...opsIn(op.else, slot)];
+      if (op.op === "delay") return [...own, ...opsIn(op.effect, "spent")];
+      return own;
+    });
+
+  it("every face uses only its slot's operations, has Drink at most once, and no Habit trigger feeds itself", () => {
+    const bad: string[] = [];
+    for (const c of neutralCards) {
+      if (c.type === "junk") continue;
+      for (const f of [c.base, c.upgraded]) {
+        bad.push(...opsIn(f.effect, "card").map((b) => `${c.id} ${b}`));
+        bad.push(...opsIn(f.spent ?? [], "spent").map((b) => `${c.id} ${b}`));
+        if (f.effect.filter((op) => op.op === "drink").length > 1) bad.push(`${c.id} two Drinks`);
+        if (c.type === "habit") {
+          for (const tr of c.base.passives.triggers) {
+            bad.push(...opsIn(tr.effect, "passive").map((b) => `${c.id} ${b}`));
+            if (triggerFeedsItself(tr)) bad.push(`${c.id} feeds itself`);
+          }
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it("no id clashes with a card already in the content", () => {
+    const existing = Object.keys(game.content.cards).filter((id) => !neutralCards.some((c) => c.id === id));
+    expect(neutralCards.filter((c) => existing.includes(c.id)).map((c) => c.id)).toEqual([]);
+    expect(Object.keys(game.content.cards).length).toBe(existing.length + neutralCards.length);
+  });
+});
+
+describe("Junk: text as part 4 section 9 prints it", () => {
+  it.each<[string, string]>([
+    ["Bruise", "Leaves your deck when the encounter ends."],
+    ["Hangover", "Can never be removed."],
+    ["Chalked Palm", "Leaves your deck when the act's boss case closes."],
+  ])("%s", (name, text) => {
+    expect(cardText(tc, byName(name), false)).toBe(text);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Commons
+
+describe("commons", () => {
+  it("Needle Beer deals 5 damage (8 upgraded), gains 1 energy and adds 1 Drunk", () => {
+    const s = play(game, begin("n_post", ["needle_beer"]), 1, 1);
+    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 5, 4, 1]);
+    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 8);
+  });
+
+  it("Needle Beer is an Attack, so Grit adds to it", () => {
+    const s = play(game, edit(begin("n_post", ["needle_beer"]), (c) => void (e(c).player.statuses.grit = 2)), 1, 1);
+    expect(enemyHp(s, 1)).toBe(200 - 7);
+  });
+
+  it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), then adds 1 Drunk once the scry is placed", () => {
+    const s = play(game, begin("n_post", ["coffee_royale"]), 1);
+    expect([e(s).player.energy, e(s).player.drunk]).toEqual([4, 0]);
+    const after = scryAll(s);
+    expect([after.n, e(after.s).player.drunk, e(after.s).piles.discard.length]).toEqual([3, 1, 1 + 3]);
+    expect(scryAll(play(game, begin("n_post", [up("coffee_royale")]), 1)).n).toBe(5);
+  });
+
+  it("Applejack gains 1 energy and 4 Block (7 upgraded) and adds 1 Drunk", () => {
+    const s = play(game, begin("n_post", ["applejack"]), 1);
+    expect([e(s).player.energy, e(s).player.block, e(s).player.drunk]).toEqual([4, 4, 1]);
+    expect(e(play(game, begin("n_post", [up("applejack")]), 1)).player.block).toBe(7);
+  });
+
+  it("Rotgut reads Drunk before adding its own: 1 energy from Drunk 0, 2 after a Bourbon, 3 after two", () => {
+    const fresh = play(game, begin("n_post", ["rotgut"]), 1);
+    expect([e(fresh).player.energy, e(fresh).player.drunk]).toEqual([3 + 1, 2]);
+    const one = play(game, play(game, begin("n_post", ["bourbon", "rotgut"]), 1), 2);
+    expect([e(one).player.energy, e(one).player.drunk]).toEqual([3 + 2 + 2, 3]);
+    const two = play(game, play(game, play(game, begin("n_post", ["bourbon", "bourbon", "rotgut"]), 1), 2), 3);
+    expect([e(two).player.energy, e(two).player.drunk]).toEqual([3 + 2 + 2 + 3, 4]);
+  });
+
+  it("Rotgut upgraded gains 2 plus Drunk, and cannot be played past Drunk 4 (rule 81)", () => {
+    expect(e(play(game, setDrunk(begin("n_post", [up("rotgut")]), 1), 1)).player.energy).toBe(3 + 2 + 1);
+    expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 3), { t: "play", card: cardUid(1), target: null })).toBe(false);
+  });
+
+  it("Black Coffee sets Drunk to 0, which gives back the spends, and draws 2 (3 upgraded)", () => {
+    const drunk = setDrunk(begin("n_post", ["black_coffee"]), 4);
+    expect(spendLimit(drunk)).toBe(0);
+    const s = play(game, drunk, 1);
+    expect([e(s).player.drunk, spendLimit(s), handSize(s), e(s).player.energy]).toEqual([0, 2, 4 + 2, 2]);
+    expect(handSize(play(game, begin("n_post", [up("black_coffee")]), 1))).toBe(4 + 3);
+  });
+
+  it("Walk It Off gains 8 Block (11 upgraded)", () => {
+    expect(e(play(game, begin("n_post", ["walk_it_off"]), 1)).player.block).toBe(8);
+    expect(e(play(game, begin("n_post", [up("walk_it_off")]), 1)).player.block).toBe(11);
+  });
+
+  it("Brass Tacks draws 1 card when its 8 damage defeats the target", () => {
+    const s = play(game, begin("n_dummy", ["brass_tacks"]), 1, 1);
+    expect([e(s).enemies.map((x) => x.uid), handSize(s)]).toEqual([[2], 4 + 1]);
+  });
+
+  it("Brass Tacks draws nothing when the target lives", () => {
+    const s = play(game, begin("n_dummy", ["brass_tacks"]), 1, 2);
+    expect([enemyHp(s, 2), handSize(s)]).toEqual([200 - 8, 4]);
+  });
+
+  it("Brass Tacks upgraded deals 11", () => {
+    expect(enemyHp(play(game, begin("n_dummy", [up("brass_tacks")]), 1, 2), 2)).toBe(200 - 11);
+  });
+
+  it("Off the Books puts 1 wild on the optional step and Exhausts; upgraded, 2 fill it and its reward happens at once", () => {
+    const s = play(game, begin("n_opt", ["off_the_books"]), 1);
+    expect(e(s).progress.optional).toMatchObject({ placed: 1, filled: false });
+    expect(e(s).piles.exhausted).toEqual([1]);
+    const u = play(game, begin("n_opt", [up("off_the_books")]), 1);
+    expect(e(u).progress.optional).toMatchObject({ placed: 2, filled: true });
+    expect(u.run.flags).toContain("n_flag");
+    expect(caseShape(u)).toEqual(["0/40"]);
+  });
+
+  it("Off the Books with no optional step puts nothing anywhere", () => {
+    const s = play(game, begin("n_post", ["off_the_books"]), 1);
+    expect([caseShape(s), e(s).piles.exhausted]).toEqual([["0/40"], [1]]);
+  });
+
+  it("Fire Escape gains 5 Block now and 5 more at the start of next turn, after the old Block is removed", () => {
+    let s = play(game, begin("n_post", ["fire_escape"]), 1);
+    expect(e(s).player.block).toBe(5);
+    s = end(game, s);
+    expect([e(s).turn, e(s).player.block, e(s).delayed]).toEqual([2, 5, []]);
+    const u = end(game, play(game, begin("n_post", [up("fire_escape")]), 1));
+    expect(e(u).player.block).toBe(7);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Uncommons
+
+describe("uncommons", () => {
+  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 1, adds 2 Drunk and Exhausts", () => {
+    const s = play(game, begin("n_post", ["sacramental_wine"]), 1);
+    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["1/40"], 2, [1]]);
+    expect(e(play(game, begin("n_post", [up("sacramental_wine")]), 1)).player.energy).toBe(5);
+  });
+
+  it("Sacramental Wine costs no spend from Drunk 0, one from Drunk 1 and two from Drunk 2 (rule 84)", () => {
+    expect(spendLimit(play(game, begin("n_post", ["sacramental_wine"]), 1))).toBe(2);
+    expect(spendLimit(play(game, setDrunk(begin("n_post", ["sacramental_wine"]), 1), 1))).toBe(1);
+    expect(spendLimit(play(game, setDrunk(begin("n_post", ["sacramental_wine"]), 2), 1))).toBe(0);
+  });
+
+  it("Absinthe draws 3 (4 upgraded) and adds 2 Drunk; it cannot be played from Drunk 3", () => {
+    const s = play(game, begin("n_post", ["absinthe"]), 1);
+    expect([handSize(s), e(s).player.drunk]).toEqual([4 + 3, 2]);
+    expect(handSize(play(game, begin("n_post", [up("absinthe")]), 1))).toBe(4 + 4);
+    expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 3), { t: "play", card: cardUid(1), target: null })).toBe(false);
+  });
+
+  it("Burned Bridges deals 4 with nothing Exhausted, 4 + 3 each after Exhaust cards (5 + 4 upgraded)", () => {
+    expect(enemyHp(play(game, begin("n_post", ["burned_bridges"]), 1, 1), 1)).toBe(200 - 4);
+    const after = play(game, play(game, begin("n_post", ["off_the_books", "burned_bridges"]), 1), 2, 1);
+    expect(enemyHp(after, 1)).toBe(200 - 7);
+    const u = play(game, play(game, begin("n_post", ["off_the_books", up("burned_bridges")]), 1), 2, 1);
+    expect(enemyHp(u, 1)).toBe(200 - 9);
+  });
+
+  it("Clear Your Head Exhausts up to 2 chosen cards, Junk included, then gains energy for every card Exhausted this encounter, the two just chosen counted", () => {
+    let s = play(game, begin("n_post", ["off_the_books", "clear_your_head", "bruise", "n_lips"]), 1);
+    s = play(game, s, 2);
+    expect(e(s).pending?.choice).toEqual({ choice: "exhaustFromHand", remaining: 2 });
+    s = act(game, s, { t: "chooseCard", card: cardUid(3) }).state;
+    s = act(game, s, { t: "chooseCard", card: cardUid(4) }).state;
+    expect(e(s).pending).toBeNull();
+    // 3 energy - 1 cost + 3 Exhausted (Off the Books, Bruise, the lips card); then the card Exhausts itself.
+    expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([2 + 3, [1, 3, 4, 2]]);
+  });
+
+  it("Clear Your Head ended early with nothing chosen gains only for earlier Exhausts; upgraded it costs 0", () => {
+    let s = play(game, begin("n_post", ["clear_your_head"]), 1);
+    s = act(game, s, { t: "doneChoosing" }).state;
+    expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([2, [1]]);
+    let u = play(game, begin("n_post", [up("clear_your_head"), "n_lips"]), 1);
+    u = act(game, u, { t: "chooseCard", card: cardUid(2) }).state;
+    u = act(game, u, { t: "doneChoosing" }).state;
+    expect(e(u).player.energy).toBe(3 + 1);
+  });
+
+  it("Lucky Break draws 1 (2 upgraded)", () => {
+    expect(handSize(play(game, begin("n_post", ["lucky_break"]), 1))).toBe(4 + 1);
+    expect(handSize(play(game, begin("n_post", [up("lucky_break")]), 1))).toBe(4 + 2);
+  });
+
+  it("Lucky Break spent is two wilds: one spend fills a lips step and a key step", () => {
+    const s = end(game, setHand(begin("n_lipskey", ["lucky_break"]), [1]), [1]);
+    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
+  });
+
+  it("Beat Him to It takes 2 boxes off the rival's meter (3 upgraded), never below 0, and draws 2", () => {
+    const meter3 = (s: GameState) => edit(s, (c) => Object.assign(e(c).progress.meter!, { filled: 3 }));
+    const s = play(game, meter3(begin("n_rival", ["beat_him_to_it"])), 1);
+    expect([e(s).progress.meter?.filled, handSize(s)]).toEqual([1, 4 + 2]);
+    expect(e(play(game, meter3(begin("n_rival", [up("beat_him_to_it")])), 1)).progress.meter?.filled).toBe(0);
+    expect(e(play(game, begin("n_rival", ["beat_him_to_it"]), 1)).progress.meter?.filled).toBe(0);
+  });
+
+  it("Beat Him to It with no rival still draws 2", () => {
+    expect(handSize(play(game, begin("n_post", ["beat_him_to_it"]), 1))).toBe(4 + 2);
+  });
+
+  it("Closing In deals 4 plus 4 for each filled step (5 plus 5 upgraded)", () => {
+    expect(enemyHp(play(game, begin("n_lips2", ["closing_in"]), 1, 1), 1)).toBe(200 - 4);
+    // Turn 1 spends two lips cards onto the two lips steps; turn 2 draws Closing In.
+    const twoFilled = (card: DeckEntry) => {
+      const s = start(game, { case: "n_lips2", deck: ["n_lips", "n_lips", "n_book", "n_book", "n_book", card, ...pad] });
+      return end(game, s, [1, 2]);
+    };
+    const s = twoFilled("closing_in");
+    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
+    expect(enemyHp(play(game, s, 6, 1), 1)).toBe(200 - 12);
+    expect(enemyHp(play(game, twoFilled(up("closing_in")), 6, 1), 1)).toBe(200 - 15);
+  });
+
+  it("Night Owl played draws 1 and stores nothing", () => {
+    const s = play(game, begin("n_post", ["night_owl"]), 1);
+    expect([handSize(s), e(s).delayed]).toEqual([4 + 1, []]);
+    expect(e(end(game, s)).player.energy).toBe(3);
+  });
+
+  it("Night Owl spent gives 1 energy at the start of next turn; upgraded, 1 energy and 1 card", () => {
+    const s = end(game, begin("n_post", ["night_owl"]), [1]);
+    expect([e(s).player.energy, handSize(s)]).toEqual([3 + 1, 5]);
+    const u = end(game, begin("n_post", [up("night_owl")]), [1]);
+    expect([e(u).player.energy, handSize(u)]).toEqual([3 + 1, 5 + 1]);
+  });
+
+  it("Crowd Control gains 3 Block for each enemy on the board (4 upgraded)", () => {
+    expect(e(play(game, begin("n_three", ["crowd_control"]), 1)).player.block).toBe(9);
+    expect(e(play(game, begin("n_post", ["crowd_control"]), 1)).player.block).toBe(3);
+    expect(e(play(game, begin("n_three", [up("crowd_control")]), 1)).player.block).toBe(12);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Rares
+
+describe("rares", () => {
+  it("Double Shift raises this turn's spend limit by 2 and Exhausts; next turn it is back to 2", () => {
+    let s = play(game, begin("n_post", ["double_shift", "n_lips", "n_key", "n_book", "n_book"]), 1);
+    expect([spendLimit(s), widestSpend(s), e(s).piles.exhausted, e(s).player.energy]).toEqual([4, 4, [1], 2]);
+    s = end(game, s);
+    expect(spendLimit(s)).toBe(2);
+    expect(e(play(game, begin("n_post", [up("double_shift")]), 1)).player.energy).toBe(3);
+  });
+
+  it("Snap Judgment gains energy equal to the cards played before it this turn, never itself", () => {
+    expect(e(play(game, begin("n_post", ["snap_judgment"]), 1)).player.energy).toBe(3 - 1);
+    const s = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", "snap_judgment"]), 1), 2), 3);
+    expect([e(s).player.energy, e(s).piles.exhausted]).toEqual([3 - 1 + 2, [3]]);
+    const u = play(game, play(game, play(game, begin("n_post", ["n_book", "n_book", up("snap_judgment")]), 1), 2), 3);
+    expect(e(u).player.energy).toBe(3 + 2);
+  });
+
+  it("Old Partner Fills 1 at the end of each turn you end with energy, and stays in play", () => {
+    let s = play(game, begin("n_post", ["old_partner"]), 1);
+    expect(e(s).player.energy).toBe(1);
+    s = end(game, s);
+    expect(caseShape(s)).toEqual(["1/40"]);
+    s = end(game, s);
+    expect(caseShape(s)).toEqual(["2/40"]);
+  });
+
+  it("Old Partner Fills nothing at the end of a turn with 0 energy", () => {
+    const s = end(game, play(game, play(game, begin("n_post", ["old_partner", "n_one"]), 1), 2));
+    expect(caseShape(s)).toEqual(["0/40"]);
+  });
+
+  it("Old Partner's wild is placed with the turn's spends, so a spent lips card still takes its lips step", () => {
+    const s = end(game, play(game, setHand(begin("n_lipskey", ["old_partner", "n_lips"]), [1, 2]), 1), [2]);
+    expect(caseShape(s)).toEqual(["done", "done", "0/40"]);
+  });
+
+  it("Old Partner upgraded costs 1", () => {
+    expect(e(play(game, begin("n_post", [up("old_partner")]), 1)).player.energy).toBe(2);
+  });
+
+  it("Night Shift draws 1 more card each turn and lowers the spend limit by 1 while in play", () => {
+    let s = play(game, begin("n_post", ["night_shift", "n_lips", "n_key", "n_book", "n_book"]), 1);
+    expect([spendLimit(s), widestSpend(s), e(s).player.energy]).toEqual([1, 1, 2]);
+    s = end(game, s);
+    expect([handSize(s), spendLimit(s)]).toEqual([6, 1]);
+    expect(e(play(game, begin("n_post", [up("night_shift")]), 1)).player.energy).toBe(3);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Junk
+
+describe("Junk", () => {
+  const junkUids = (s: GameState, card: string) => Object.values(s.run.deck).filter((c) => c!.card === card).map((c) => c!.uid);
+
+  it("Junk cannot be played or spent (rule 9)", () => {
+    for (const card of ["bruise", "hangover", "chalked_palm"]) {
+      const s = setEnergy(begin("n_post", [card]), 3);
+      expect(accepted(game, s, { t: "play", card: cardUid(1), target: null })).toBe(false);
+      expect(accepted(game, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false })).toBe(false);
+    }
+  });
+
+  it("Bruise leaves the deck when the encounter ends", () => {
+    let s = end(game, begin("n_rags", ["n_lips"]));
+    const bruise = junkUids(s, "bruise");
+    expect(bruise).toHaveLength(1);
+    expect(e(s).piles.discard).toContain(bruise[0]);
+    s = end(game, setHand(s, [1]), [1]);
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(junkUids(s, "bruise")).toEqual([]);
+  });
+
+  it("Chalked Palm stays in the deck past the encounter, kept until the act's boss case closes", () => {
+    let s = end(game, begin("n_chalk", ["n_lips"]));
+    s = end(game, setHand(s, [1]), [1]);
+    expect(s.screen.screen).not.toBe("encounter");
+    const palm = junkUids(s, "chalked_palm");
+    expect(palm.map((uid) => s.run.deck[uid]!.lifetime)).toEqual(["act"]);
+  });
+
+  it("Hangover in the starting deck is kept for the whole run", () => {
+    const s = begin("n_post", ["hangover"]);
+    expect(s.run.deck[cardUid(1)]!.lifetime).toBe("run");
+  });
+});

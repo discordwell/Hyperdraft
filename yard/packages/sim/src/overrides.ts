@@ -1,0 +1,61 @@
+// Content and tuning overrides for one task, so a fork (bible part 1 section
+// 9) is tested by changing a number: `--tuning draw=6`, `--tuning
+// hunch.threshold=3`, `--tuning floor=null`, or any content path such as
+// `--content cards.jab.base.effect.0.amount=7`. Values parse as JSON, so a
+// bare word is a string only if JSON cannot read it.
+
+import type { Game } from "@yard/core";
+
+export type Override = { readonly path: readonly string[]; readonly value: unknown };
+
+export type Overrides = {
+  /** Paths inside `content.tuning`. */
+  readonly tuning: readonly Override[];
+  /** Paths inside `content`. */
+  readonly content: readonly Override[];
+};
+
+export const NO_OVERRIDES: Overrides = { tuning: [], content: [] };
+
+/** Parses `a.b.c=value`. */
+export function parseOverride(text: string): Override {
+  const eq = text.indexOf("=");
+  if (eq <= 0) throw new Error(`override "${text}" is not path=value`);
+  const path = text.slice(0, eq).split(".");
+  const raw = text.slice(eq + 1);
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    value = raw;
+  }
+  return { path, value };
+}
+
+/** A copy of `obj` with `path` set to `value`, copying only the objects along the path. Fails on a path that does not exist, so a typo cannot pass silently. */
+export function setPath(obj: unknown, path: readonly string[], value: unknown, whole = path): unknown {
+  if (path.length === 0) return value;
+  const [head, ...rest] = path as [string, ...string[]];
+  if (obj === null || typeof obj !== "object" || !(head in (obj as object))) throw new Error(`override path ${whole.join(".")} does not exist (at "${head}")`);
+  if (Array.isArray(obj)) {
+    const copy = [...obj];
+    copy[Number(head)] = setPath(copy[Number(head)], rest, value, whole);
+    return copy;
+  }
+  const record = obj as Record<string, unknown>;
+  return { ...record, [head]: setPath(record[head], rest, value, whole) };
+}
+
+/** The game with the overrides applied. Content stays immutable: only the copied path changes. */
+export function applyOverrides(game: Game, o: Overrides): Game {
+  if (o.tuning.length === 0 && o.content.length === 0) return game;
+  let content: unknown = game.content;
+  for (const t of o.tuning) content = setPath(content, ["tuning", ...t.path], t.value);
+  for (const c of o.content) content = setPath(content, c.path, c.value);
+  return { ...game, content: content as Game["content"] };
+}
+
+export function describeOverrides(o: Overrides): string {
+  const parts = [...o.tuning.map((t) => `tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`), ...o.content.map((c) => `${c.path.join(".")}=${JSON.stringify(c.value)}`)];
+  return parts.length === 0 ? "defaults" : parts.join(" ");
+}

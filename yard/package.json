@@ -7,12 +7,16 @@
     "node": ">=25"
   },
   "scripts": {
-    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/protocol && tsc -p packages/sim && tsc -p tsconfig.test.json",
+    "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/wiki && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint": "vitest run packages/core/test/determinism.test.ts",
     "play": "node packages/protocol/bin/play.ts",
     "sim": "node packages/sim/bin/random-runs.ts",
-    "bench": "node packages/sim/bin/bench.ts"
+    "bench": "node packages/sim/bin/bench.ts",
+    "sim:runs": "node packages/sim/bin/sim-runs.ts",
+    "sim:ab": "node packages/sim/bin/sim-ab.ts",
+    "wiki:build": "node packages/wiki/bin/build.ts",
+    "wiki:check": "node packages/wiki/bin/check.ts"
   },
   "devDependencies": {
     "@types/node": "25.9.12",

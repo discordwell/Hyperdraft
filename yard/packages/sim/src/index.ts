@@ -1,5 +1,22 @@
 // @yard/sim: bots and metrics (bible part 3 Tier 1). The random-policy bot
 // plays through the public functions only and checks Tier 0's invariants on
 // every step; bin/random-runs.ts drives it at volume and bin/bench.ts times it.
+// The Tier 1 ladder (R0, G1, T2, C3), the run policy, the metrics, the worker
+// pool and the seed pools sit beside it; bin/sim-runs.ts and bin/sim-ab.ts
+// drive them.
 
 export * from "./bot.ts";
+export * from "./model.ts";
+export * from "./eval.ts";
+export * from "./turn-search.ts";
+export * from "./run-policy.ts";
+export * from "./bots.ts";
+export * from "./metrics.ts";
+export * from "./encounter-search.ts";
+export * from "./harness.ts";
+export * from "./seeds.ts";
+export * from "./overrides.ts";
+export * from "./task.ts";
+export * from "./pool.ts";
+export * from "./ab.ts";
+export * from "./cli.ts";

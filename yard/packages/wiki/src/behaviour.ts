@@ -1,0 +1,164 @@
+// Enemy behaviour in plain sentences, generated from the pattern data (bible
+// part 3 section 3; BRIEF 1.7). Exact where the pattern is fixed ("Always
+// opens with", "repeats in order"), approximate where it is random ("about
+// 65%"), with "never twice in a row" stated where it applies. No state graphs
+// and no next-move tables.
+//
+// Each sentence comes with the claims it makes, as data. The simulator checks
+// every claim across 400 seeds of real fights, so a sentence that says
+// "always" or "never" or "about N%" is held to it.
+
+import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PickOption, TextCtx } from "@yard/core";
+import { actionText, capitalize, conditionText, triggerText, withVoice } from "@yard/core";
+
+/** A sentence as parts: plain words, and intents the page styles as the game shows them. */
+export type Part = string | { readonly intent: string; readonly name: string };
+export type Sentence = readonly Part[];
+
+export type Claim =
+  /** Always: the pattern's first actions are these, in order. */
+  | { readonly kind: "opens"; readonly actions: readonly ActionId[] }
+  /** Always: from action number `after` on, the actions repeat in this order. */
+  | { readonly kind: "cycle"; readonly order: readonly ActionId[]; readonly after: number }
+  /** About: the share of actions from number `after` on that are this one. */
+  | { readonly kind: "odds"; readonly action: ActionId; readonly percent: number; readonly exact: number; readonly after: number }
+  /** Never: this action twice in a row, from action number `after` on. */
+  | { readonly kind: "neverTwice"; readonly action: ActionId; readonly after: number };
+
+export type Behaviour = {
+  readonly sentences: readonly Sentence[];
+  readonly claims: readonly Claim[];
+  /** Pattern swaps (rule 139): the claims hold for the action before the swap. */
+  readonly swapsBack: ReadonlyMap<ActionId, ActionId>;
+};
+
+function tcOf(game: Game): TextCtx {
+  return withVoice({ game, combat: null }, "it");
+}
+
+function intentPart(game: Game, def: ActionDef): Part {
+  return { intent: actionText(tcOf(game), def, "enemy"), name: def.name };
+}
+
+function actionOf(pattern: PatternDef, id: ActionId): ActionDef {
+  const def = pattern.actions.find((a) => a.id === id);
+  if (def === undefined) throw new Error(`pattern names ${id}, which it does not define`);
+  return def;
+}
+
+/** "A, B and C" over parts. */
+function listParts(parts: readonly Part[], last: string): Part[] {
+  const out: Part[] = [];
+  parts.forEach((p, i) => {
+    if (i > 0) out.push(i === parts.length - 1 ? ` ${last} ` : ", ");
+    out.push(p);
+  });
+  return out;
+}
+
+/**
+ * The long-run share of each option in a weighted pick with "never twice in a
+ * row": the stationary distribution of the chain whose state is the last pick
+ * (rng.ts rollPick). Floats are fine here; the wiki is not the engine.
+ */
+export function longRunShares(options: readonly PickOption[]): number[] {
+  const n = options.length;
+  const next = (last: number | null): number[] => {
+    const allowed = options.map((o, i) => !(o.notTwice && i === last));
+    const total = options.reduce((s, o, i) => s + (allowed[i] ? o.weight : 0), 0);
+    return options.map((o, i) => (allowed[i] ? o.weight / total : 0));
+  };
+  let dist = next(null);
+  for (let iter = 0; iter < 2000; iter++) {
+    const nd = new Array<number>(n).fill(0);
+    dist.forEach((p, i) => next(i).forEach((q, j) => (nd[j]! += p * q)));
+    dist = nd;
+  }
+  return dist;
+}
+
+/** "About N%": the nearest 5, or the nearest 1 when that would read 0 or 100. */
+export function aboutPercent(share: number): number {
+  const five = Math.round(share * 20) * 5;
+  if ((five === 0 && share > 0) || (five === 100 && share < 1)) return Math.round(share * 100);
+  return five;
+}
+
+function stepName(game: Game, key: string): string {
+  for (const c of Object.values(game.content.cases)) {
+    const s = c.steps.find((x) => x.key === key);
+    if (s !== undefined) return s.name;
+    if (c.optional?.key === key) return c.optional.name;
+  }
+  return key;
+}
+
+export function describePattern(game: Game, pattern: PatternDef): Behaviour {
+  const sentences: Sentence[] = [];
+  const claims: Claim[] = [];
+  const part = (id: ActionId) => intentPart(game, actionOf(pattern, id));
+  const k = pattern.opener.length;
+  const opener = pattern.opener.map(part);
+  if (k > 0) claims.push({ kind: "opens", actions: pattern.opener });
+  const lead: Part[] = k > 0 ? ["Always opens with ", ...listParts(opener, "then"), ". "] : [];
+
+  const then = pattern.then;
+  if (then.kind === "cycle") {
+    const order = then.order.map(part);
+    claims.push({ kind: "cycle", order: then.order, after: k });
+    if (order.length === 1) {
+      sentences.push(k > 0 ? [...lead.slice(0, -1), ", then ", order[0]!, " every turn."] : ["Every turn: ", order[0]!, "."]);
+    } else if (order.length === 2) {
+      sentences.push(
+        k > 0
+          ? [...lead.slice(0, -1), ", then alternates ", order[0]!, " and ", order[1]!, "."]
+          : ["Alternates ", order[0]!, " and ", order[1]!, ", starting with ", order[0]!, "."],
+      );
+    } else {
+      const seq = order.flatMap((p, i) => (i === 0 ? [p] : [", then ", p]));
+      sentences.push(k > 0 ? [...lead.slice(0, -1), ", then repeats in order: ", ...seq, "."] : ["Repeats in order: ", ...seq, "."]);
+    }
+  } else {
+    const shares = longRunShares(then.options);
+    const picks: Part[] = [];
+    then.options.forEach((o, i) => {
+      const percent = aboutPercent(shares[i]!);
+      claims.push({ kind: "odds", action: o.action, percent, exact: shares[i]!, after: k });
+      if (i > 0) picks.push(i === then.options.length - 1 ? " or " : ", ");
+      picks.push(part(o.action), ` (about ${percent}%)`);
+    });
+    const start = k > 0 ? [...lead, "After that, each turn it picks at random: "] : ["Each turn it picks at random: "];
+    sentences.push([...start, ...picks, "."]);
+    const never = then.options.filter((o) => o.notTwice);
+    for (const o of never) claims.push({ kind: "neverTwice", action: o.action, after: k });
+    if (never.length > 0) {
+      const names = never.map((o) => actionOf(pattern, o.action).name);
+      sentences.push([`It never uses ${names.join(" or ")} twice in a row.`]);
+    }
+  }
+
+  const swapsBack = new Map<ActionId, ActionId>();
+  for (const s of pattern.swaps) {
+    swapsBack.set(s.to, s.from);
+    const to = part(s.to);
+    const from = part(s.from);
+    if (s.when.swap === "stepFilled") {
+      sentences.push([`Once the step “${stepName(game, s.when.step)}” fills, `, to, " replaces ", from, "."]);
+    } else {
+      const cond = conditionText(tcOf(game), { cond: "flag", flag: s.when.flag, set: true }).replace(/[.\s]+$/, "");
+      sentences.push([capitalize(cond), " when the fight starts, ", to, " replaces ", from, " for the whole fight."]);
+    }
+  }
+  return { sentences, claims, swapsBack };
+}
+
+export function describeEnemy(game: Game, enemy: EnemyDef): Behaviour {
+  const b = describePattern(game, enemy.pattern);
+  const reactions: Sentence[] = enemy.triggers.map((t) => [triggerText(tcOf(game), t)]);
+  return { ...b, sentences: [...b.sentences, ...reactions] };
+}
+
+/** A sentence as plain text, for search and tests. */
+export function plainSentence(s: Sentence): string {
+  return s.map((p) => (typeof p === "string" ? p : p.intent)).join("");
+}

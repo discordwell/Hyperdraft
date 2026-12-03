@@ -1,0 +1,168 @@
+// Act 1's spine (story part 2 section 5, "The Pruitt Girl"): the three cold
+// opens, the midpoint and the Ragman's three boss cases, chosen by flags.
+// Ids are the story names in snake case. Unit: Act 1 enemies and spine.
+
+import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty } from "@yard/core";
+import { caseId, stepKey } from "@yard/core";
+import { GOON, MUGGER, PICKPOCKET } from "../enemies.ts";
+import { FIRE_UNANSWERED, TUESDAY_TAUGHT } from "../flags.ts";
+import { action, cycle, defeat, fleeAll, setFlag, step, summon, symbols } from "../dsl.ts";
+import { JUNGLE_BUZZARD, NIGHTBIRD, RAGPICKER, YARD_BULL } from "./enemies.ts";
+import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
+import { RAGMAN_WARNED, SORKIN_TICKETS } from "./cases.ts";
+
+export { NIGHT_COURT };
+export const SOMEBODYS_BEEN_IN_HER_ROOM = caseId("somebodys_been_in_her_room");
+export const FULTON_STREET_AT_DAWN = caseId("fulton_street_at_dawn");
+export const THE_JUNGLE_UNDER_THE_VIADUCT = caseId("the_jungle_under_the_viaduct");
+export const SORKINS_VAULT = caseId("sorkins_vault");
+export const THE_ROOFS = caseId("the_roofs");
+export const THE_LEDGER_CAGE = caseId("the_ledger_cage");
+
+const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, ownStep: null });
+
+// ---------------------------------------------------------------------------
+// Cold opens (day 1), rule 150 picks one, unseen first.
+
+const quiet = action("quiet", "Quiet", []);
+
+/**
+ * "2 Ragpickers." The second comes up the stairs at the end of enemy turn 1,
+ * so their Hooks alternate: turns 1 to 3 are 5, 5, 5. Two on the board from
+ * the start hook together for 10 on turn 1, over the band's top of 8.
+ */
+export const somebodysBeenInHerRoom: CaseDef = {
+  id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
+  enemies: [slot(RAGPICKER)],
+  scene: { name: "Dot's Room", pattern: cycle([action("up_the_stairs", "Up the stairs", [summon(RAGPICKER, 1)])], [quiet]) },
+  heatTurn: 5,
+  steps: [
+    step("the_landlady", "The landlady", [symbols(1, "lips")]),
+    step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")]),
+    step("down_the_stairs", "Down the stairs", [defeat("all"), symbols(3, "boot", "key")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** A Nightbird and a Pickpocket come for June Lacey; the Nightbird's whistle brings a Mack shown as Leon Hatch (enemies.ts). */
+export const nightCourt: CaseDef = {
+  id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
+  enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
+  scene: { name: "Night Court", pattern: null },
+  heatTurn: 5,
+  steps: [
+    step("the_desk_sergeant", "The desk sergeant", [symbols(2, "key", "lips")]),
+    step("junes_story", "June's story", [symbols(2, "lips", "lens")]),
+    step("out_before_the_ragmans_lawyer", "Out before the Ragman's lawyer", [defeat("all"), symbols(2, "boot", "book")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** Pickpocket, Mugger: Dot's old crew. */
+export const fultonStreetAtDawn: CaseDef = {
+  id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
+  enemies: [slot(PICKPOCKET), slot(MUGGER)],
+  scene: { name: "Fulton Street", pattern: null },
+  heatTurn: 5,
+  steps: [
+    step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
+    step("corner_them", "Corner them", [defeat("all"), symbols(3, "boot", "key")]),
+    step("what_dot_took", "What Dot took", [symbols(2, "book", "lips")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+// ---------------------------------------------------------------------------
+// The midpoint (day 4).
+
+const secondBuzzard = action("second_buzzard", "Another Buzzard", [summon(JUNGLE_BUZZARD, 1)]);
+const yardBulls = action("yard_bulls", "The yard bulls come through", [summon(YARD_BULL, 2)]);
+
+/**
+ * "2 Jungle Buzzards. Scene: on turn 3, 2 Yard Bulls arrive." The second
+ * Buzzard comes out of the bedrolls at the end of enemy turn 1, so their
+ * Bottles alternate: turns 1 to 3 are 0, 7, 7 (two in step make 0, 14, 0).
+ * If Not a bull fills first, the second Buzzard stays away with the first
+ * (rule 139). fire_unanswered "adds a Goon to the Act 1 midpoint": the Goon
+ * comes through with the yard bulls, so turns 1 to 3 stay in the band; a Goon
+ * on the board from turn 1 put turn 2 at 12 or more.
+ */
+export const theJungleUnderTheViaduct: CaseDef = {
+  id: THE_JUNGLE_UNDER_THE_VIADUCT, name: "The Jungle Under the Viaduct", act: 1, tier: "normal", street: false,
+  enemies: [slot(JUNGLE_BUZZARD)],
+  scene: {
+    name: "The Jungle",
+    pattern: cycle([secondBuzzard, quiet, yardBulls], [quiet], [
+      { when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: secondBuzzard, to: quiet },
+      { when: { swap: "flag", flag: FIRE_UNANSWERED }, from: yardBulls, to: action("yard_bulls_and_a_goon", "The yard bulls come through", [summon(YARD_BULL, 2), summon(GOON, 1)]) },
+    ]),
+  },
+  heatTurn: 5,
+  steps: [
+    step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] }),
+    step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")]),
+    step("out_before_dark", "Out before dark", [defeat("all"), symbols(3, "key", "lips")]),
+  ],
+  optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
+  rival: null, onClose: [], followUps: [],
+};
+
+// ---------------------------------------------------------------------------
+// The boss (day 12): the Ragman's Loft, three cases chosen by flags.
+
+/** The Ragman hides behind a Debtor wearing a face this run met; his Open the Ledger brings the second. */
+const ragmanEnemies: readonly EnemySlot[] = [{ enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null }, slot(RAGMAN)];
+const loft = { name: "The Ragman's Loft", pattern: null };
+
+/** "On fill of Read the debts, every Debtor walks out and he calls no more" (the swap is the Ragman's own, boss.ts). */
+const readTheDebts: CaseStepDef = step(READ_THE_DEBTS, "Read the debts", [symbols(3, "lips", "book")], { onFill: [fleeAll(DEBTOR)] });
+const defeatTheRagman: CaseStepDef = step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)]);
+
+function bossCase(id: CaseDef["id"], name: string, steps: NonEmpty<CaseStepDef>): CaseDef {
+  return {
+    id, name, act: 1, tier: "boss", street: false,
+    enemies: ragmanEnemies, scene: loft, heatTurn: 10, steps,
+    optional: null, rival: null, onClose: [], followUps: [],
+  };
+}
+
+export const sorkinsVault = bossCase(SORKINS_VAULT, "Sorkin's Vault", [
+  step("the_vault_door", "The vault door", [symbols(2, "key")]),
+  step("the_tickets", "The tickets", [symbols(3, "book", "lens")]),
+  readTheDebts,
+  defeatTheRagman,
+  step("the_loft_stairs", "The loft stairs", [symbols(4, "boot", "lips")]),
+]);
+
+export const theRoofs = bossCase(THE_ROOFS, "The Roofs", [
+  step("up_the_fire_escape", "Up the fire escape", [symbols(3, "boot", "key")]),
+  step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(3, "boot")]),
+  defeatTheRagman,
+  readTheDebts,
+  step("the_ledgers_last_page", "The ledger's last page", [symbols(3, "lens", "book")]),
+]);
+
+export const theLedgerCage = bossCase(THE_LEDGER_CAGE, "The Ledger Cage", [
+  step("the_wire_cage", "The wire cage", [symbols(3, "key", "boot")]),
+  readTheDebts,
+  defeatTheRagman,
+  step("dots_page", "Dot's page", [symbols(3, "lens", "book")]),
+  step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")]),
+]);
+
+/** "Three cases, chosen by flags in this order" (rule 107): Sorkin's Vault, the Roofs, then the Ledger Cage. With cufflink the Ragman opens with Hesitate (boss.ts). */
+export const act1BossDef: BossDef = {
+  variants: [
+    { when: [{ cond: "flag", flag: SORKIN_TICKETS, set: true }], case: SORKINS_VAULT },
+    { when: [{ cond: "flag", flag: RAGMAN_WARNED, set: true }], case: THE_ROOFS },
+  ],
+  fallback: THE_LEDGER_CAGE,
+};
+
+export const act1ColdOpens: NonEmpty<CaseDef["id"]> = [SOMEBODYS_BEEN_IN_HER_ROOM, NIGHT_COURT, FULTON_STREET_AT_DAWN];
+
+export const act1SpineCases: readonly CaseDef[] = [
+  somebodysBeenInHerRoom, nightCourt, fultonStreetAtDawn,
+  theJungleUnderTheViaduct,
+  sorkinsVault, theRoofs, theLedgerCage,
+];

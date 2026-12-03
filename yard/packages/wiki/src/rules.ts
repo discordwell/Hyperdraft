@@ -1,0 +1,106 @@
+// The numbered rules of bible part 1 section 2 as data. The bible is Markdown;
+// `extractRules` parses its numbered rules into `data/rules.json`
+// (`bin/extract-rules.ts`), and the wiki builds from that file, so the wiki
+// prints each rule as the bible writes it and cannot drift from it: a test and
+// `wiki:check` fail when the JSON no longer matches the bible.
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+export type Rule = {
+  readonly n: number;
+  /** "2.6" */
+  readonly section: string;
+  /** The rule as the bible writes it, Markdown bold included, without its number. */
+  readonly text: string;
+  /** Marked **(order)**: a timing rule. */
+  readonly order: boolean;
+  /** Bold terms the rule defines, such as "Exhaust" or "Fill N" ("(order)" excluded). */
+  readonly terms: readonly string[];
+  /** Other rules it cites ("rule 84", "rules 131 to 136"). */
+  readonly cites: readonly number[];
+};
+
+export type RuleSection = { readonly id: string; readonly title: string; readonly rules: readonly number[] };
+
+export type RuleBook = {
+  readonly source: string;
+  readonly sections: readonly RuleSection[];
+  readonly rules: readonly Rule[];
+};
+
+export const BIBLE_PATH = fileURLToPath(new URL("../../../../docs/yard/noir/bible/01-mechanics.md", import.meta.url));
+export const RULES_JSON_PATH = fileURLToPath(new URL("../data/rules.json", import.meta.url));
+
+/** Rule numbers a sentence cites: "rule 84", "(rule 153)", "rules 131 to 136", "rules 13 and 72". */
+function citations(text: string, self: number): number[] {
+  const out = new Set<number>();
+  for (const m of text.matchAll(/\brules? (\d+)(?: (to|and) (\d+))?/g)) {
+    const a = Number(m[1]);
+    const b = m[3] === undefined ? a : Number(m[3]);
+    if (m[2] === "to") for (let i = a; i <= b; i++) out.add(i);
+    else {
+      out.add(a);
+      out.add(b);
+    }
+  }
+  out.delete(self);
+  return [...out].sort((x, y) => x - y);
+}
+
+/** Parses section 2 ("## 2. The rules") of bible part 1 into rules and sections. */
+export function extractRules(markdown: string): RuleBook {
+  const lines = markdown.split("\n");
+  const start = lines.findIndex((l) => /^## 2\. /.test(l));
+  if (start < 0) throw new Error("bible part 1 has no section 2");
+  const end = lines.findIndex((l, i) => i > start && /^## \d+\. /.test(l));
+  const sections: { id: string; title: string; rules: number[] }[] = [];
+  const rules: Rule[] = [];
+  for (const line of lines.slice(start + 1, end < 0 ? undefined : end)) {
+    const head = /^### (2\.\d+) (.+)$/.exec(line);
+    if (head !== null) {
+      sections.push({ id: head[1]!, title: head[2]!.trim(), rules: [] });
+      continue;
+    }
+    const rule = /^(\d+)\. (.+)$/.exec(line);
+    if (rule === null) continue;
+    const section = sections[sections.length - 1];
+    if (section === undefined) throw new Error(`rule ${rule[1]} sits before any subsection`);
+    const n = Number(rule[1]);
+    const raw = rule[2]!.trim();
+    const order = raw.includes("**(order)**");
+    const text = raw.replace("**(order)** ", "").replace("**(order)**", "").trim();
+    const terms = [...text.matchAll(/\*\*([^*]+?)\*\*/g)].map((m) => m[1]!.replace(/:$/, "").trim());
+    section.rules.push(n);
+    rules.push({ n, section: section.id, text, order, terms, cites: citations(text, n) });
+  }
+  return { source: "docs/yard/noir/bible/01-mechanics.md section 2", sections, rules: rules.sort((a, b) => a.n - b.n) };
+}
+
+export function extractFromBible(): RuleBook {
+  return extractRules(readFileSync(BIBLE_PATH, "utf8"));
+}
+
+/** The rules the wiki builds from: `data/rules.json`. */
+export function loadRules(): RuleBook {
+  return JSON.parse(readFileSync(RULES_JSON_PATH, "utf8")) as RuleBook;
+}
+
+/** Problems with a rule book's numbering: gaps, repeats, rules in no section. Empty when complete. */
+export function numberingProblems(book: RuleBook): string[] {
+  const problems: string[] = [];
+  const seen = new Map<number, number>();
+  for (const r of book.rules) seen.set(r.n, (seen.get(r.n) ?? 0) + 1);
+  const max = Math.max(...book.rules.map((r) => r.n));
+  for (let n = 1; n <= max; n++) {
+    const c = seen.get(n) ?? 0;
+    if (c === 0) problems.push(`rule ${n} is missing`);
+    if (c > 1) problems.push(`rule ${n} appears ${c} times`);
+  }
+  const inSections = book.sections.flatMap((s) => s.rules);
+  if (inSections.length !== book.rules.length) problems.push("a rule sits outside the sections");
+  for (const r of book.rules) {
+    for (const c of r.cites) if (!seen.has(c)) problems.push(`rule ${r.n} cites rule ${c}, which does not exist`);
+  }
+  return problems;
+}

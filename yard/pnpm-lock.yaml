@@ -64,6 +64,21 @@ importers:
         specifier: workspace:*
         version: link:../content-noir
 
+  packages/wiki:
+    dependencies:
+      '@yard/content-noir':
+        specifier: workspace:*
+        version: link:../content-noir
+      '@yard/core':
+        specifier: workspace:*
+        version: link:../core
+      '@yard/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      '@yard/sim':
+        specifier: workspace:*
+        version: link:../sim
+
 packages:
 
   '@jridgewell/resolve-uri@3.1.3':

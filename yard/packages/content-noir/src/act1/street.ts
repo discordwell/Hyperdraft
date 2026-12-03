@@ -1,0 +1,164 @@
+// Walking the beat (rules 111, 122, 149): the 8 street cases of part 1
+// section 5, scaled for Act 1, with their street leads. Each is one shape the
+// other acts reuse with their own enemies and numbers; each has its own turn
+// (talk one man away, clear a swarm, a clock with no enemies, outlast, race a
+// meter, pick the right enemy, a heal on the side, a step that grows). They
+// set no flags, because a street case can be played more than once.
+//
+// Act 1 numbers (section 3.3, normal, later cases): enemy HP 28-53, incoming
+// 4-8 a turn, single hits 2-8, 4-7 symbols in 2-4 steps or Defeat, Heat 5.
+
+import type { CaseDef, EnemyId, EnemySlot, LeadDef } from "@yard/core";
+import { caseId, leadId, stepKey } from "@yard/core";
+import { action, advance, always, cycle, damage, defeat, fleeAll, player, rewrite, rewritten, step, summon, symbols } from "../dsl.ts";
+import { E } from "./cases.ts";
+
+const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
+const quiet = action("quiet", "Quiet", []);
+
+export const SHELL_GAME = caseId("shell_game_act1");
+export const COAL_CELLAR = caseId("rats_in_the_coal_cellar_act1");
+export const TRUCK_OFF_THE_PIER = caseId("a_truck_off_pier_nine_act1");
+export const TWO_DRUNKS = caseId("two_drunks_swinging_act1");
+export const PADDY_WAGON = caseId("the_paddy_wagon_act1");
+export const RAGMANS_CART = caseId("the_ragmans_cart_act1");
+export const JUNGLE_COFFEE = caseId("coffee_in_the_jungle_act1");
+export const TROLLEY_DIPS = caseId("dips_on_the_trolley_act1");
+
+/** Talk one man away: filling step 1 sends the Pickpocket off, and the Mugger is left. Incoming 4, 4, 8. */
+export const shellGame: CaseDef = {
+  id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.pickpocket), slot(E.mugger)],
+  scene: { name: "Cable and Ninth", pattern: null },
+  heatTurn: 5,
+  steps: [
+    step("watch_his_hands", "Watch his hands", [symbols(2, "lens", "key")], { onFill: [fleeAll(E.pickpocket)] }),
+    step("the_muscle", "The muscle", [defeat("all"), symbols(3, "lips", "key")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** A swarm: a rat comes up the chute every turn while fewer than 4 are out, so killing them all at once is a race. Incoming 6, 8, 8. */
+export const coalCellar: CaseDef = {
+  id: COAL_CELLAR, name: "Rats in the Coal Cellar", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
+  scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]) },
+  heatTurn: 5,
+  steps: [
+    step("the_furnace", "The furnace", [symbols(2, "boot", "key")]),
+    step("clear_the_cellar", "Clear the cellar", [defeat("all"), symbols(3, "boot", "lips")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** A clock with no enemies: the cold water costs 4 a turn (rule 71: only untargeted cards play), and the glovebox pays. Incoming 4, 4, 4. */
+export const truckOffThePier: CaseDef = {
+  id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
+  enemies: [],
+  scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })]) },
+  heatTurn: 5,
+  steps: [
+    step("the_cab_door", "The cab door", [symbols(2, "boot", "key")]),
+    step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")]),
+    step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")]),
+  ],
+  optional: { key: stepKey("the_glovebox"), name: "The glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
+  rival: null, onClose: [], followUps: [],
+};
+
+/** Outlast: the last step fills by beating both men or by standing between them for 2 enemy turns. Incoming 0, 8, 8. */
+export const twoDrunks: CaseDef = {
+  id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.mugger), slot(E.mugger)],
+  scene: { name: "Outside the Anchor", pattern: null },
+  heatTurn: 5,
+  steps: [
+    step("get_between_them", "Get between them", [symbols(2, "lips", "key")]),
+    step("break_it_up", "Break it up", [defeat("all"), { goal: "survive", turns: 2 }]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** A race: the Scene fills the wagon's meter by 1 a turn, and when it fills another Yard Bull comes. Incoming 5, 8, 5. */
+export const paddyWagon: CaseDef = {
+  id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.yardBull), slot(E.pickpocket)],
+  scene: { name: "The Wagon", pattern: always("the_wagon", "The wagon", [advance(1)]) },
+  heatTurn: 5,
+  steps: [
+    step("the_drifters_story", "The drifter's story", [symbols(2, "lens", "lips")]),
+    step("out_past_the_boxcars", "Out past the boxcars", [symbols(3, "boot", "key")]),
+  ],
+  optional: null,
+  rival: { name: "The wagon pulls up", meter: 3, advancedBy: [{ actor: "scene" }], result: [summon(E.yardBull, 1)] },
+  onClose: [], followUps: [],
+};
+
+/** Pick the right enemy: the last step names the Ragpicker, so the Yard Bull can be left standing. Incoming 5, 8, 5. */
+export const ragmansCart: CaseDef = {
+  id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.ragpicker), slot(E.yardBull)],
+  scene: { name: "Pier Nine", pattern: null },
+  heatTurn: 5,
+  steps: [
+    step("which_cart", "Which cart", [symbols(2, "lens", "book")]),
+    step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(3, "lips", "book")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+/** A heal on the side: the optional step shares the coffee. A rat gets into the bindles on turn 2. Incoming 4, 7, 6. */
+export const jungleCoffee: CaseDef = {
+  id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.jungleBuzzard), slot(E.pickpocket)],
+  scene: { name: "The Jungle", pattern: cycle([quiet, action("a_rat", "A rat in the bindles", [summon(E.sewerRat, 1)])], [quiet]) },
+  heatTurn: 5,
+  steps: [
+    step("ask_after_the_new_man", "Ask after the new man", [symbols(2, "lips", "book")]),
+    step("off_his_bindle", "Off his bindle", [defeat("all"), symbols(3, "boot", "lens")]),
+  ],
+  optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 4 }] },
+  rival: null, onClose: [], followUps: [],
+};
+
+/** A step that grows: on turn 3 the trolley reaches the car barn and step 2 asks for 4. Incoming 8, 0, 8. */
+export const trolleyDips: CaseDef = {
+  id: TROLLEY_DIPS, name: "Dips on the Trolley", act: 1, tier: "normal", street: true,
+  enemies: [slot(E.pickpocket), slot(E.pickpocket)],
+  scene: {
+    name: "The Trolley",
+    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [defeat("all"), symbols(4, "key", "book")]))])], [quiet]),
+  },
+  heatTurn: 5,
+  steps: [
+    step("spot_the_dips", "Spot the dips", [symbols(2, "lens", "lips")]),
+    step("before_the_next_stop", "Before the next stop", [defeat("all"), symbols(3, "key", "book")]),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
+
+export const streetCases: readonly CaseDef[] = [shellGame, coalCellar, truckOffThePier, twoDrunks, paddyWagon, ragmansCart, jungleCoffee, trolleyDips];
+
+const streetLead = (id: string, title: string, c: CaseDef["id"], text: string): LeadDef => ({
+  id: leadId(id), act: 1, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads: [],
+});
+
+/** Street leads (rule 149), written in story part 2 section 8's voice. */
+export const streetLeads: readonly LeadDef[] = [
+  streetLead("street_shell_game_act1", "The Shell Game", SHELL_GAME,
+    "There's a shell game on the corner of Cable and Ninth with a crowd around it that never seems to win. The man moving the shells has fast hands and a friend with a length of pipe. The beat cop gets a dollar a day to like card tricks."),
+  streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR,
+    "The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go down. The tenants are burning their chairs. He's offered a dollar to anybody who will, and the dollar is still in his pocket."),
+  streetLead("street_truck_off_the_pier_act1", "A Truck Off Pier Nine", TRUCK_OFF_THE_PIER,
+    "A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch."),
+  streetLead("street_two_drunks_act1", "Two Drunks Swinging", TWO_DRUNKS,
+    "Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're big enough that the crowd is betting instead of stepping in. Sooner or later one of them is going to kill the other by accident."),
+  streetLead("street_paddy_wagon_act1", "The Paddy Wagon", PADDY_WAGON,
+    "A yard bull has a drifter off the morning freight up against a boxcar at the Kessler yards, and somebody has called the wagon. The drifter says he knew you at the Fourth, back when you had a badge. The wagon doesn't stop for old times."),
+  streetLead("street_ragmans_cart_act1", "The Ragman's Cart", RAGMANS_CART,
+    "A widow on Pier Nine says one of the Ragman's pickers lifted her husband's good coat off the bench where he died, before the morgue wagon came. It's the coat he was to be buried in. The picker's cart is two streets over, and the yard bulls don't trouble him."),
+  streetLead("street_jungle_coffee_act1", "Coffee in the Jungle", JUNGLE_COFFEE,
+    "There's a new man in the jungle under the Viaduct who won't share his fire or give his name. Old Tuesday says the coffee has gone short since he came, and the coffee was most of what they had. Tuesday would like a word said to him, by somebody else."),
+  streetLead("street_trolley_dips_act1", "Dips on the Trolley", TROLLEY_DIPS,
+    "Two dips work the Cable Street trolley at the shift change, one to jostle and one to lift. The motorman sees it every night and gets a quarter for every stop he doesn't look back at. The next stop is the car barn, and nobody gets off there but them."),
+];

@@ -1,0 +1,19 @@
+{
+  "name": "@yard/wiki",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node bin/build.ts",
+    "check": "node bin/check.ts",
+    "rules": "node bin/extract-rules.ts"
+  },
+  "dependencies": {
+    "@yard/content-noir": "workspace:*",
+    "@yard/core": "workspace:*",
+    "@yard/protocol": "workspace:*",
+    "@yard/sim": "workspace:*"
+  }
+}

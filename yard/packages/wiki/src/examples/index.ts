@@ -1,0 +1,263 @@
+// The wiki's own executable examples (bible part 3 section 1 puts "the
+// executable examples" in this package beside content-noir's). Each states
+// every random result, runs through the real core in every build, and is
+// shown on the pages of the rules it teaches. Small decks keep each turn's
+// hand fixed: a deck of 5 is drawn whole every turn.
+
+import type { Example } from "@yard/core";
+import { actionId, cardId } from "@yard/core";
+import { BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
+
+const CROSS_REFERENCE = cardId("cross_reference");
+const MARK = cardId("mark");
+const KNUCKLE_UP = cardId("knuckle_up");
+const BOURBON = cardId("bourbon");
+const BATHTUB_GIN = cardId("bathtub_gin");
+const SMOKING_GUN = cardId("smoking_gun");
+const ACE_IN_THE_HOLE = cardId("ace_in_the_hole");
+
+const regular = { difficulty: "regular", hp: 70, gold: 99, relics: [], flags: [] } as const;
+const card = (label: string, id: typeof JAB) => ({ label, card: id, upgraded: false });
+const endTurn = (...spend: string[]) => ({ act: { do: "endTurn", spend, optionalFirst: false } }) as const;
+const play = (c: string, target: string | null = null) => ({ act: { do: "play", card: c, target } }) as const;
+
+/** Grit adds to each hit, Shaken takes a quarter off after it, and the shown intent says so before the enemy acts. */
+const gritAndShaken: Example = {
+  id: "grit-and-shaken",
+  title: "Grit, Shaken and the number an intent shows",
+  teaches: [13, 47, 52, 65, 72, 73, 75, 76, 91, 154, 155],
+  setup: {
+    ...regular,
+    case: NINTH_STREET,
+    deck: [card("DuckA", DUCK), card("DuckB", DUCK), card("SweetTalk", SWEET_TALK), card("Jab", JAB), card("Snoop", SNOOP)],
+    shuffles: [
+      ["DuckA", "DuckB", "SweetTalk", "Jab", "Snoop"],
+      ["SweetTalk", "Jab", "DuckA", "DuckB", "Snoop"],
+    ],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [
+    {
+      expect: [
+        { check: "intent", actor: "Mugger", is: "Size Up: gains 1 Grit" },
+        { check: "intent", actor: "Pickpocket", is: "Jostle 4" },
+        { check: "incoming", is: 4 },
+      ],
+    },
+    play("DuckA"),
+    { expect: [{ check: "block", is: 5 }] },
+    endTurn(),
+    { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 1 }, { check: "status", unit: "Mugger", status: "grit", is: 1 }] },
+    {
+      expect: [
+        { check: "turn", is: 2 },
+        { check: "block", is: 0 },
+        { check: "hand", is: ["SweetTalk", "Jab", "DuckA", "DuckB", "Snoop"] },
+        { check: "paired", are: ["DuckA", "DuckB"] },
+        { check: "intent", actor: "Mugger", is: "Swing 4" },
+        { check: "intent", actor: "Pickpocket", is: "Duck Away: gains 6 Block" },
+        { check: "incoming", is: 4 },
+      ],
+    },
+    play("SweetTalk", "Mugger"),
+    { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing 3" }, { check: "incoming", is: 3 }] },
+    endTurn(),
+    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing 3" }] },
+  ],
+};
+
+/** Exposed on you multiplies an attack by 1.5 and rounds down; it drops at the end of your turn, so the Goon applies 2. */
+const exposedRounding: Example = {
+  id: "exposed-rounds-down",
+  title: "Exposed, rounding down, and an arrival in the enemy turn",
+  teaches: [46, 47, 48, 51, 54, 55, 65, 74, 76, 154],
+  setup: {
+    ...regular,
+    case: BIG_SAL_OFFICE,
+    deck: [card("JabA", JAB), card("JabB", JAB), card("DuckA", DUCK), card("DuckB", DUCK), card("Snoop", SNOOP)],
+    shuffles: [
+      ["JabA", "JabB", "DuckA", "DuckB", "Snoop"],
+      ["JabA", "JabB", "DuckA", "DuckB", "Snoop"],
+      ["JabA", "JabB", "DuckA", "DuckB", "Snoop"],
+    ],
+    picks: [
+      { actor: "Goon", turn: 1, action: actionId("grab") },
+      { actor: "Goon", turn: 2, action: actionId("punch") },
+      { actor: "Goon", turn: 3, action: actionId("punch") },
+      { actor: "NewGoon", turn: 3, action: actionId("punch") },
+    ],
+    enemies: { Sal: 1, Goon: 2, NewGoon: 3 },
+  },
+  script: [
+    {
+      expect: [
+        { check: "intent", actor: "Sal", is: "Shakedown 8" },
+        { check: "intent", actor: "Goon", is: "Grab: 2 damage and 2 Exposed on you" },
+        { check: "incoming", is: 10 },
+      ],
+    },
+    endTurn(),
+    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "status", unit: "player", status: "exposed", is: 2 }] },
+    {
+      expect: [
+        { check: "turn", is: 2 },
+        { check: "status", unit: "player", status: "exposed", is: 2 },
+        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives" },
+        { check: "intent", actor: "Goon", is: "Punch 7" },
+        { check: "incoming", is: 7 },
+      ],
+    },
+    endTurn(),
+    { afterEnemyTurn: [{ check: "hp", is: 53 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
+    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 5 again (rule 47).
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 5" }, { check: "intent", actor: "NewGoon", is: "Punch 5" }] },
+  ],
+};
+
+/** Four different symbols spent make a Hunch; two spent cards that place nothing make the Floor's wild; the last step ends the case at once. */
+const hunchAndFloor: Example = {
+  id: "hunch-and-floor",
+  title: "A Hunch, the Floor, and closing a case",
+  teaches: [2, 21, 22, 23, 25, 26, 27, 28, 29, 31, 33, 39, 40, 49, 66, 96, 98, 100],
+  setup: {
+    ...regular,
+    case: TAR_STREET,
+    deck: [card("CrossRef", CROSS_REFERENCE), card("SweetTalk", SWEET_TALK), card("Snoop", SNOOP), card("CaseFile", CASE_FILE), card("Jab", JAB)],
+    shuffles: [
+      ["CrossRef", "SweetTalk", "Snoop", "CaseFile", "Jab"],
+      ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"],
+      ["Jab", "Snoop", "CaseFile", "CrossRef", "SweetTalk"],
+    ],
+    picks: [],
+    enemies: {},
+  },
+  script: [
+    { expect: [{ check: "intent", actor: "scene", is: "Fire: 2 damage to you" }, { check: "incoming", is: 2 }] },
+    endTurn("CrossRef", "SweetTalk"),
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 2]] }, { check: "hp", is: 68 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }] },
+    endTurn("Snoop", "CaseFile"),
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [1, 2]] }, { check: "hp", is: 64 }] },
+    endTurn("Jab"),
+    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 69 }, { check: "gold", is: 114 }] },
+  ],
+};
+
+/** Bleeding hurts as its owner acts and then loses a stack; an Exhausted card is gone until the encounter ends. */
+const bleedingAndExhaust: Example = {
+  id: "bleeding-and-exhaust",
+  title: "Bleeding, Grit on you, and Exhaust",
+  teaches: [6, 16, 52, 73, 77, 78],
+  setup: {
+    ...regular,
+    case: NINTH_STREET,
+    deck: [card("Mark", MARK), card("KnuckleUp", KNUCKLE_UP), card("Jab", JAB), card("DuckA", DUCK), card("DuckB", DUCK)],
+    shuffles: [
+      ["Mark", "KnuckleUp", "Jab", "DuckA", "DuckB"],
+      ["Mark", "Jab", "DuckA", "DuckB"],
+    ],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [
+    play("Mark", "Pickpocket"),
+    play("KnuckleUp"),
+    { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "status", unit: "player", status: "grit", is: 2 }] },
+    endTurn(),
+    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 3 }, { check: "hp", is: 66 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Mark", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 2 }] },
+  ],
+};
+
+/** Drinks give energy and add Drunk; Drunk drops by 1 as your next turn starts, and unused energy is lost. */
+const drinking: Example = {
+  id: "drinking",
+  title: "Drinking: energy now, Drunk after",
+  teaches: [6, 13, 17, 80, 82],
+  setup: {
+    ...regular,
+    case: NINTH_STREET,
+    deck: [card("Gin", BATHTUB_GIN), card("BourbonA", BOURBON), card("BourbonB", BOURBON), card("Jab", JAB), card("Duck", DUCK)],
+    shuffles: [
+      ["Gin", "BourbonA", "BourbonB", "Jab", "Duck"],
+      ["BourbonA", "BourbonB", "Jab", "Duck"],
+    ],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [
+    play("Gin"),
+    { expect: [{ check: "drunk", is: 2 }, { check: "energy", is: 6 }] },
+    play("BourbonA"),
+    play("BourbonB"),
+    { expect: [{ check: "drunk", is: 4 }, { check: "energy", is: 10 }] },
+    endTurn(),
+    { expect: [{ check: "turn", is: 2 }, { check: "drunk", is: 3 }, { check: "energy", is: 3 }, { check: "hand", is: ["BourbonA", "BourbonB", "Jab", "Duck"] }] },
+  ],
+};
+
+/** Scry reveals the unseen cards one at a time; you draw from the front of your window first. */
+const scryWindow: Example = {
+  id: "scry-and-the-window",
+  title: "Scry and the window",
+  teaches: [14, 19, 25, 85, 86, 88, 91],
+  setup: {
+    ...regular,
+    case: NINTH_STREET,
+    deck: [
+      card("Snoop", SNOOP), card("JabA", JAB), card("DuckA", DUCK), card("DuckB", DUCK), card("Shot", SHOT_OF_RYE),
+      card("CaseFile", CASE_FILE), card("Gumshoe", GUMSHOE), card("SweetTalk", SWEET_TALK), card("RoughUp", ROUGH_UP), card("JabB", JAB),
+    ],
+    shuffles: [
+      ["Snoop", "JabA", "DuckA", "DuckB", "Shot", "CaseFile", "Gumshoe", "SweetTalk", "RoughUp", "JabB"],
+      ["Shot", "Gumshoe", "Snoop", "JabA", "DuckA", "DuckB", "SweetTalk"],
+    ],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [
+    { expect: [{ check: "hand", is: ["Snoop", "JabA", "DuckA", "DuckB", "Shot"] }, { check: "paired", are: ["DuckA", "DuckB"] }] },
+    play("Snoop"),
+    { act: { do: "scry", at: 0 } },
+    { act: { do: "scry", at: "discard" } },
+    { act: { do: "scry", at: 0 } },
+    { expect: [{ check: "hand", is: ["JabA", "DuckA", "DuckB", "Shot", "SweetTalk"] }, { check: "paired", are: ["DuckA", "DuckB", "Shot", "SweetTalk"] }] },
+    endTurn(),
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["CaseFile", "RoughUp", "JabB", "Shot", "Gumshoe"] }] },
+  ],
+};
+
+/** A Both card's symbols are spent as well as played, outside the spend limit; a Pocket card stays at the left of your next hand. */
+const bothAndPocket: Example = {
+  id: "both-and-pocket",
+  title: "Both and Pocket",
+  teaches: [7, 8, 22, 28, 34, 37, 91, 93],
+  setup: {
+    ...regular,
+    case: NINTH_STREET,
+    deck: [
+      card("Gun", SMOKING_GUN), card("Ace", ACE_IN_THE_HOLE), card("JabA", JAB), card("SweetTalk", SWEET_TALK), card("DuckA", DUCK),
+      card("DuckB", DUCK), card("Snoop", SNOOP), card("JabB", JAB), card("CaseFile", CASE_FILE), card("Gumshoe", GUMSHOE),
+    ],
+    shuffles: [["Gun", "Ace", "JabA", "SweetTalk", "DuckA", "DuckB", "Snoop", "JabB", "CaseFile", "Gumshoe"]],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [
+    play("Gun", "Mugger"),
+    endTurn("JabA", "SweetTalk"),
+    { afterEnemyTurn: [{ check: "case", steps: [[3, 5]] }] },
+    {
+      expect: [
+        { check: "turn", is: 2 },
+        { check: "hand", is: ["Ace", "DuckB", "Snoop", "JabB", "CaseFile", "Gumshoe"] },
+        { check: "paired", are: ["Ace", "DuckB", "CaseFile", "Gumshoe"] },
+        { check: "case", steps: [[3, 5]] },
+      ],
+    },
+  ],
+};
+
+export const wikiExamples: readonly Example[] = [gritAndShaken, exposedRounding, hunchAndFloor, bleedingAndExhaust, drinking, scryWindow, bothAndPocket];

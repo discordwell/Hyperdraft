@@ -1,0 +1,1611 @@
+{
+  "source": "docs/yard/noir/bible/01-mechanics.md section 2",
+  "sections": [
+    {
+      "id": "2.1",
+      "title": "Symbols and cards",
+      "rules": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        151
+      ]
+    },
+    {
+      "id": "2.2",
+      "title": "The turn",
+      "rules": [
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        152
+      ]
+    },
+    {
+      "id": "2.3",
+      "title": "Spending",
+      "rules": [
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ]
+    },
+    {
+      "id": "2.4",
+      "title": "The case",
+      "rules": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ]
+    },
+    {
+      "id": "2.5",
+      "title": "Enemies, the Scene and rivals",
+      "rules": [
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        153,
+        154,
+        155
+      ]
+    },
+    {
+      "id": "2.6",
+      "title": "Damage and statuses",
+      "rules": [
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        156
+      ]
+    },
+    {
+      "id": "2.7",
+      "title": "Drink",
+      "rules": [
+        80,
+        81,
+        82,
+        83,
+        84
+      ]
+    },
+    {
+      "id": "2.8",
+      "title": "Scry and the window",
+      "rules": [
+        85,
+        86,
+        87,
+        88,
+        89,
+        90
+      ]
+    },
+    {
+      "id": "2.9",
+      "title": "Pairs",
+      "rules": [
+        91,
+        92,
+        93,
+        94,
+        157
+      ]
+    },
+    {
+      "id": "2.10",
+      "title": "Encounters and the run",
+      "rules": [
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105
+      ]
+    },
+    {
+      "id": "2.11",
+      "title": "Days and leads",
+      "rules": [
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        158
+      ]
+    },
+    {
+      "id": "2.12",
+      "title": "Rewards, the Fence and upgrades",
+      "rules": [
+        123,
+        124,
+        125,
+        126,
+        127,
+        128
+      ]
+    },
+    {
+      "id": "2.13",
+      "title": "Randomness",
+      "rules": [
+        129
+      ]
+    },
+    {
+      "id": "2.14",
+      "title": "Difficulty",
+      "rules": [
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137
+      ]
+    },
+    {
+      "id": "2.15",
+      "title": "Story support",
+      "rules": [
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "n": 1,
+      "section": "2.1",
+      "text": "There are five symbols: boot, lens, lips, key and book, always listed in that order.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 2,
+      "section": "2.1",
+      "text": "A wild symbol counts as any one of the five where a step or a pair reads it, and as no symbol where different symbols are counted, so it never adds a kind for Hunch or Theory.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 3,
+      "section": "2.1",
+      "text": "Every card shows 0 to 3 symbols, and most show 1 or 2.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 4,
+      "section": "2.1",
+      "text": "Every card is an Attack, a Skill, a Habit or Junk.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 5,
+      "section": "2.1",
+      "text": "A Habit stays in play after you play it until the encounter ends, and its text applies the whole time.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 6,
+      "section": "2.1",
+      "text": "**Exhaust:** after you play this card, it leaves your deck until the encounter ends.",
+      "order": false,
+      "terms": [
+        "Exhaust"
+      ],
+      "cites": []
+    },
+    {
+      "n": 7,
+      "section": "2.1",
+      "text": "**Both:** when you play this card, its symbols are also spent at the end of the turn, and it does not count toward your spend limit.",
+      "order": false,
+      "terms": [
+        "Both"
+      ],
+      "cites": []
+    },
+    {
+      "n": 8,
+      "section": "2.1",
+      "text": "**Pocket:** if this card is still in your hand at the end of your turn and you did not spend it, it stays in your hand, ahead of the cards you draw next, and stays Paired if it was.",
+      "order": false,
+      "terms": [
+        "Pocket"
+      ],
+      "cites": []
+    },
+    {
+      "n": 9,
+      "section": "2.1",
+      "text": "**Junk** cards cannot be played or spent, show no symbols, and each one says when it leaves your deck.",
+      "order": false,
+      "terms": [
+        "Junk"
+      ],
+      "cites": []
+    },
+    {
+      "n": 10,
+      "section": "2.1",
+      "text": "Spending a card never does what its text says, so a spent Drink adds no Drunk and gives no energy.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 11,
+      "section": "2.1",
+      "text": "Every card has one upgraded version, printed in full, and a card can be upgraded once.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 12,
+      "section": "2.2",
+      "text": "Turn 1 is your first turn in an encounter, and each turn number covers your turn and the enemy turn after it.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 13,
+      "section": "2.2",
+      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, and then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 14,
+      "section": "2.2",
+      "text": "Your hand is a row, and each card you draw goes to its right end.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 15,
+      "section": "2.2",
+      "text": "You may play cards in any order while you have the energy to pay for them, and you end your turn when you choose.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 16,
+      "section": "2.2",
+      "text": "A card you play leaves your hand at once and reaches your discard pile only after its text has finished.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 17,
+      "section": "2.2",
+      "text": "Energy you do not use is lost at the end of your turn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 18,
+      "section": "2.2",
+      "text": "Your hand holds at most 10 cards, and a card you would draw into a full hand stays on top of your draw pile and ends that draw.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 19,
+      "section": "2.2",
+      "text": "When you need to draw, your hand is not full and your draw pile is empty, your discard pile is shuffled to form a new draw pile.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 20,
+      "section": "2.2",
+      "text": "If your draw pile and your discard pile are both empty, the rest of that draw is lost.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 21,
+      "section": "2.2",
+      "text": "Your turn ends in this order: you choose the cards to spend and, if an optional step is open, whether it goes first; Hunch is checked; your symbols are placed; the Floor is checked; the rest of your hand is discarded except Pocket cards; and your Exposed and Shaken each drop by 1.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 22,
+      "section": "2.3",
+      "text": "At the end of your turn you may spend cards from your hand, up to your spend limit.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 23,
+      "section": "2.3",
+      "text": "Your spend limit is 2, plus any increases, minus any Drunk penalty (rule 84), and never below 0.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        84
+      ]
+    },
+    {
+      "n": 24,
+      "section": "2.3",
+      "text": "A change to your spend limit lasts only for the current turn unless it says otherwise.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 25,
+      "section": "2.3",
+      "text": "Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 26,
+      "section": "2.3",
+      "text": "**Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.",
+      "order": false,
+      "terms": [
+        "Hunch"
+      ],
+      "cites": []
+    },
+    {
+      "n": 27,
+      "section": "2.3",
+      "text": "The game places your spent symbols and wilds so as to finish the most steps, and then to leave the most progress on the step that ends up current, so the order you pick cards in never matters.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 28,
+      "section": "2.3",
+      "text": "Symbols the case cannot use this turn are lost.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 29,
+      "section": "2.3",
+      "text": "**Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step this turn, you get 1 wild, which is placed on the case.",
+      "order": false,
+      "terms": [
+        "Floor"
+      ],
+      "cites": []
+    },
+    {
+      "n": 30,
+      "section": "2.4",
+      "text": "Every encounter has a case: a row of steps that are filled in order, left to right.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 31,
+      "section": "2.4",
+      "text": "Only the current step, the leftmost unfilled one, can take progress.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 32,
+      "section": "2.4",
+      "text": "A symbol step asks for a number of symbols and lists the ones it accepts, such as \"2 of lens or book\".",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 33,
+      "section": "2.4",
+      "text": "When a symbol step fills, your symbols left this turn move on to the next step, and they are lost if that step is not a symbol step and does not fill at once.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 34,
+      "section": "2.4",
+      "text": "Progress on a step stays until the encounter ends.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 35,
+      "section": "2.4",
+      "text": "A Defeat step fills whenever it is current and no enemy it names is on the board: no enemy at all for \"all enemies\", no enemy of that type for a type's name, and not the one enemy shown under a character's name for that name.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 36,
+      "section": "2.4",
+      "text": "A \"Survive N enemy turns\" step gains 1 at the end of each enemy turn during which it is the current step.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 37,
+      "section": "2.4",
+      "text": "A step with two ways, such as \"Defeat all enemies, or 5 of boot or lips\", fills when either way is complete.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 38,
+      "section": "2.4",
+      "text": "**Fill N** puts N wilds on the case at once, placed like spent symbols.",
+      "order": false,
+      "terms": [
+        "Fill N"
+      ],
+      "cites": []
+    },
+    {
+      "n": 39,
+      "section": "2.4",
+      "text": "**Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, and nothing else happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
+      "order": false,
+      "terms": [
+        "Victory"
+      ],
+      "cites": []
+    },
+    {
+      "n": 40,
+      "section": "2.4",
+      "text": "The game checks for victory after every hit, every step that fills and every enemy that is defeated.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 41,
+      "section": "2.4",
+      "text": "An **optional step** sits beside the case, never has to be filled, and disappears when the encounter ends.",
+      "order": false,
+      "terms": [
+        "optional step"
+      ],
+      "cites": []
+    },
+    {
+      "n": 42,
+      "section": "2.4",
+      "text": "The optional step gets symbols only if you choose to fill it first, and then it takes as many of this turn's symbols and wilds as it can, chosen to leave the case the most it can use, and the rest go to the case as usual.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 43,
+      "section": "2.4",
+      "text": "When an optional step fills, its printed reward happens at once.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 44,
+      "section": "2.4",
+      "text": "A **Rewrite** replaces an unfilled step with the step it shows and keeps the progress already on it, up to the new step's size.",
+      "order": false,
+      "terms": [
+        "Rewrite"
+      ],
+      "cites": []
+    },
+    {
+      "n": 45,
+      "section": "2.4",
+      "text": "A Rewrite aimed at a step that is already filled does nothing.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 46,
+      "section": "2.5",
+      "text": "Enemies stand in a row, and each shows its intent: what it will do on the next enemy turn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 47,
+      "section": "2.5",
+      "text": "The number in a shown intent is the hit as it will land if you end your turn now: it counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit after Heat, and the statuses that the intents before it in that enemy turn apply.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 48,
+      "section": "2.5",
+      "text": "Each enemy and each Scene follows a fixed pattern given in plain sentences on its wiki page, and any random choice in it is made when the intent is shown, never when it acts.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 49,
+      "section": "2.5",
+      "text": "Every encounter has a Scene, which shows an intent each turn, such as \"1 or 2 Sewer Rats arrive\" or \"Fire: 3 damage to you\", and which cards cannot target.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 50,
+      "section": "2.5",
+      "text": "Every encounter shows its Heat turn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 51,
+      "section": "2.5",
+      "text": "The enemy turn goes in this order: from the Heat turn on, every enemy gains 1 Grit; each enemy acts, one at a time from left to right; the Scene acts; and then Stalling (rule 153) is checked.",
+      "order": true,
+      "terms": [],
+      "cites": [
+        153
+      ]
+    },
+    {
+      "n": 52,
+      "section": "2.5",
+      "text": "Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 53,
+      "section": "2.5",
+      "text": "After Stalling is checked, Survive steps gain 1, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 54,
+      "section": "2.5",
+      "text": "Enemies that arrive join the right end of the row; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        53
+      ]
+    },
+    {
+      "n": 55,
+      "section": "2.5",
+      "text": "An arrival that says \"up to N\" brings enemies only until N of that enemy are on the board.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 56,
+      "section": "2.5",
+      "text": "A card that changes an intent replaces only that one action, and the pattern then goes on as if the original action had happened.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 57,
+      "section": "2.5",
+      "text": "**Hesitate** is an intent that does nothing.",
+      "order": false,
+      "terms": [
+        "Hesitate"
+      ],
+      "cites": []
+    },
+    {
+      "n": 58,
+      "section": "2.5",
+      "text": "An enemy at 0 HP is defeated and removed at once, and an enemy that flees is defeated too.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 59,
+      "section": "2.5",
+      "text": "Defeated enemies give no reward, because rewards come only from closing the case.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 60,
+      "section": "2.5",
+      "text": "A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies or the Scene its case names fill those boxes.",
+      "order": false,
+      "terms": [
+        "rival"
+      ],
+      "cites": []
+    },
+    {
+      "n": 61,
+      "section": "2.5",
+      "text": "When a rival's meter fills, its printed result, which may summon enemies, Rewrite steps and set flags, happens once, and the encounter still ends only when the case closes.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 62,
+      "section": "2.5",
+      "text": "An enemy stops advancing a meter when it is defeated.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 63,
+      "section": "2.5",
+      "text": "Some intents add a Junk card to your discard pile or to the top of your draw pile.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 64,
+      "section": "2.6",
+      "text": "An attack is damage from an Attack card or from an enemy's attack intent, and damage from Skills, Habits, relics and the Scene is not an attack.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 65,
+      "section": "2.6",
+      "text": "Each hit of an attack is worked out in this order: start from its number, add the attacker's Grit, multiply by 1.5 if the target is Exposed, multiply by 0.75 if the attacker is Shaken, round down, and then the target's Block absorbs what it can.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 66,
+      "section": "2.6",
+      "text": "Damage that is not an attack is changed by no status, and Block absorbs it.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 67,
+      "section": "2.6",
+      "text": "Damage that hits several times works out each hit separately, and damage aimed at several enemies hits each of them, left to right, before its next hit.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 68,
+      "section": "2.6",
+      "text": "An effect does its parts one at a time in the order written, and a part on several targets works on the targets on the board as that part starts, one at a time from left to right.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 69,
+      "section": "2.6",
+      "text": "After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, and then checks for victory.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 70,
+      "section": "2.6",
+      "text": "If an enemy dies while an effect is aimed at it, the rest of that effect does nothing to it.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 71,
+      "section": "2.6",
+      "text": "A card that targets an enemy can be played only while an enemy is on the board, and a card without a target can always be played.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 72,
+      "section": "2.6",
+      "text": "**Block** absorbs damage and is removed when its owner's turn starts (for an enemy, when it acts), except that yours lasts through turn 1 (rule 13).",
+      "order": false,
+      "terms": [
+        "Block"
+      ],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 73,
+      "section": "2.6",
+      "text": "**Grit** adds 1 damage per stack to each hit of its owner's attacks and lasts until the encounter ends.",
+      "order": false,
+      "terms": [
+        "Grit"
+      ],
+      "cites": []
+    },
+    {
+      "n": 74,
+      "section": "2.6",
+      "text": "**Exposed** makes its owner take 50% more attack damage.",
+      "order": false,
+      "terms": [
+        "Exposed"
+      ],
+      "cites": []
+    },
+    {
+      "n": 75,
+      "section": "2.6",
+      "text": "**Shaken** makes its owner deal 25% less attack damage.",
+      "order": false,
+      "terms": [
+        "Shaken"
+      ],
+      "cites": []
+    },
+    {
+      "n": 76,
+      "section": "2.6",
+      "text": "Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 77,
+      "section": "2.6",
+      "text": "**Bleeding** makes its owner lose HP equal to its stacks when the owner's turn starts (for an enemy, when it acts), then loses 1 stack, and Block does not stop it.",
+      "order": false,
+      "terms": [
+        "Bleeding"
+      ],
+      "cites": []
+    },
+    {
+      "n": 78,
+      "section": "2.6",
+      "text": "The statuses are Grit, Exposed, Shaken and Bleeding (Block and Drunk are not statuses), and statuses of the same name add their stacks together.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 79,
+      "section": "2.6",
+      "text": "Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds, such as Heat's Grit, triggers nothing.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 80,
+      "section": "2.7",
+      "text": "A card with **Drink N** adds N Drunk when you play it, and \"Drink\" alone means Drink 1.",
+      "order": false,
+      "terms": [
+        "Drink N"
+      ],
+      "cites": []
+    },
+    {
+      "n": 81,
+      "section": "2.7",
+      "text": "You cannot play a Drink card that would take your Drunk above 4, so a Drink card that adds no Drunk, such as the one Hip Flask makes free, can be played at any Drunk.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 82,
+      "section": "2.7",
+      "text": "Your Drunk drops by 1 at the start of your turn (rule 13).",
+      "order": false,
+      "terms": [],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 83,
+      "section": "2.7",
+      "text": "Your Drunk resets to 0 when an encounter ends.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 84,
+      "section": "2.7",
+      "text": "Your spend limit is lower by your Drunk minus 2, never by less than 0, and an effect that raises that 2, such as Iron Liver's 3, replaces it, the largest such number counting.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 85,
+      "section": "2.8",
+      "text": "Your **window** is the cards on top of your draw pile that you have seen, in order, and you can look at it at any time.",
+      "order": false,
+      "terms": [
+        "window"
+      ],
+      "cites": []
+    },
+    {
+      "n": 86,
+      "section": "2.8",
+      "text": "**Scry N:** reveal the next N unseen cards of your draw pile one at a time, and put each one anywhere in your window or into your discard pile.",
+      "order": false,
+      "terms": [
+        "Scry N"
+      ],
+      "cites": []
+    },
+    {
+      "n": 87,
+      "section": "2.8",
+      "text": "Scry stacks: scry 3 then scry 1 lets you order three cards and then place the fourth anywhere among them.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 88,
+      "section": "2.8",
+      "text": "You draw from the front of your window first.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 89,
+      "section": "2.8",
+      "text": "A card put on top of your draw pile joins the front of your window.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 90,
+      "section": "2.8",
+      "text": "If your draw pile has fewer unseen cards than a scry asks for, the scry reveals what is there and does not shuffle, and a scry of 0 or less does nothing.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 91,
+      "section": "2.9",
+      "text": "When you draw a card, if it shares a symbol with the card just to its left in your hand, both cards become **Paired**.",
+      "order": false,
+      "terms": [
+        "Paired"
+      ],
+      "cites": []
+    },
+    {
+      "n": 92,
+      "section": "2.9",
+      "text": "A wild shares a symbol with every card, and a card with no symbols shares none.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 93,
+      "section": "2.9",
+      "text": "A card stays Paired until it leaves your hand, and playing or spending its neighbour does not change that.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 94,
+      "section": "2.9",
+      "text": "\"Paired:\" text on a card applies only while that card is Paired.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 95,
+      "section": "2.10",
+      "text": "An encounter starts in this order: your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 96,
+      "section": "2.10",
+      "text": "When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 97,
+      "section": "2.10",
+      "text": "When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 98,
+      "section": "2.10",
+      "text": "Your HP carries over between encounters and cannot go above your max HP of 70.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 99,
+      "section": "2.10",
+      "text": "When your HP reaches 0 the run is lost, and the next run starts from the beginning.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 100,
+      "section": "2.10",
+      "text": "A case pays 15 gold, an elite case 30 gold and a relic drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 101,
+      "section": "2.10",
+      "text": "After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 102,
+      "section": "2.10",
+      "text": "Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).",
+      "order": false,
+      "terms": [],
+      "cites": [
+        96
+      ]
+    },
+    {
+      "n": 103,
+      "section": "2.10",
+      "text": "A **flag** is a named fact about the run, such as \"the letter burned\", and it lasts until the run ends.",
+      "order": false,
+      "terms": [
+        "flag"
+      ],
+      "cites": []
+    },
+    {
+      "n": 104,
+      "section": "2.10",
+      "text": "Flags are set by closing a case, filling an optional step, a rival's result or a lead going cold, as each one says.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 105,
+      "section": "2.10",
+      "text": "A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 106,
+      "section": "2.11",
+      "text": "An act has 12 days, and on each day you do exactly one thing.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 107,
+      "section": "2.11",
+      "text": "Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        150
+      ]
+    },
+    {
+      "n": 108,
+      "section": "2.11",
+      "text": "On days 2 to 11 you follow a lead from the board or take an off-duty action.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 109,
+      "section": "2.11",
+      "text": "You may take at most 4 off-duty actions in an act, and unused ones are lost when the act ends.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 110,
+      "section": "2.11",
+      "text": "The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).",
+      "order": false,
+      "terms": [
+        "Rest",
+        "Study",
+        "the Fence"
+      ],
+      "cites": []
+    },
+    {
+      "n": 111,
+      "section": "2.11",
+      "text": "If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 112,
+      "section": "2.11",
+      "text": "Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 113,
+      "section": "2.11",
+      "text": "A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a case whose steps name nothing hints boot, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 114,
+      "section": "2.11",
+      "text": "Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 115,
+      "section": "2.11",
+      "text": "Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 116,
+      "section": "2.11",
+      "text": "The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 117,
+      "section": "2.11",
+      "text": "Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 118,
+      "section": "2.11",
+      "text": "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case.",
+      "order": false,
+      "terms": [
+        "vanishes",
+        "sours",
+        "consequence"
+      ],
+      "cites": []
+    },
+    {
+      "n": 119,
+      "section": "2.11",
+      "text": "Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        147
+      ]
+    },
+    {
+      "n": 120,
+      "section": "2.11",
+      "text": "Each act's midpoint lead is day 4's new lead, never goes cold, and must be followed on day 11 if it is still open then.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 121,
+      "section": "2.11",
+      "text": "Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 122,
+      "section": "2.11",
+      "text": "Each case is played at most once in a run, except street cases.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 123,
+      "section": "2.12",
+      "text": "A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 124,
+      "section": "2.12",
+      "text": "**Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.",
+      "order": false,
+      "terms": [
+        "Rare pity"
+      ],
+      "cites": []
+    },
+    {
+      "n": 125,
+      "section": "2.12",
+      "text": "In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 126,
+      "section": "2.12",
+      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, with new stock on every visit.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        123
+      ]
+    },
+    {
+      "n": 127,
+      "section": "2.12",
+      "text": "Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 128,
+      "section": "2.12",
+      "text": "You start each run with 99 gold.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 129,
+      "section": "2.13",
+      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day), so a choice you make never changes how an unrelated roll falls.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 130,
+      "section": "2.14",
+      "text": "You choose Regular or Hard at the start of a run.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 131,
+      "section": "2.14",
+      "text": "On Hard, every lead is open 1 day less than on Regular, but never less than 1 day.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 132,
+      "section": "2.14",
+      "text": "On Hard, each act offers 3 elite leads, the third arriving on a rolled day from 3 to 10 other than day 4 and the other elites' days, and the first one never goes cold and must be followed by day 10.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 133,
+      "section": "2.14",
+      "text": "On Hard, you heal 3 HP after a case and 50% of your missing HP after a boss.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 134,
+      "section": "2.14",
+      "text": "On Hard, every Heat turn comes 1 turn earlier.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 135,
+      "section": "2.14",
+      "text": "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 136,
+      "section": "2.14",
+      "text": "On Hard, in Acts 2 and 3 the largest symbol step of every case, counting a two-way step's symbol way and taking the earliest on a tie, asks for 1 more symbol.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 137,
+      "section": "2.14",
+      "text": "On Hard, elites and bosses have 10% more HP, rounded up.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 138,
+      "section": "2.15",
+      "text": "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
+      "order": true,
+      "terms": [
+        "on-fill"
+      ],
+      "cites": [
+        139
+      ]
+    },
+    {
+      "n": 139,
+      "section": "2.15",
+      "text": "A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set as it starts, and a shown intent of the old action changes to the new one at once.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 140,
+      "section": "2.15",
+      "text": "An enemy whose text says \"when any step fills\" does that after each step's own on-fill effect.",
+      "order": true,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 141,
+      "section": "2.15",
+      "text": "A step can start the encounter with progress, up to its size, for each named flag that is set, counted in symbols on a symbol step and in turns survived on a Survive step.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 142,
+      "section": "2.15",
+      "text": "An enemy's Rewrite aimed at \"its case's step\" aims at the step its case names for that enemy, and an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 143,
+      "section": "2.15",
+      "text": "Some enemy intents add Drunk to you, never taking it above 4.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 144,
+      "section": "2.15",
+      "text": "Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.",
+      "order": false,
+      "terms": [
+        "temporary"
+      ],
+      "cites": [
+        91
+      ]
+    },
+    {
+      "n": 145,
+      "section": "2.15",
+      "text": "A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 146,
+      "section": "2.15",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, and the name never changes what the enemy does.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 147,
+      "section": "2.15",
+      "text": "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
+      "order": false,
+      "terms": [
+        "split lead"
+      ],
+      "cites": [
+        113
+      ]
+    },
+    {
+      "n": 148,
+      "section": "2.15",
+      "text": "The harder version of a soured lead is its case with the Heat turn 1 earlier and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        136
+      ]
+    },
+    {
+      "n": 149,
+      "section": "2.15",
+      "text": "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 150,
+      "section": "2.15",
+      "text": "Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene and Act 1's cold-open variant (an unseen one first), and a seeded replay names that variant, so the profile never changes what a seed deals.",
+      "order": false,
+      "terms": [
+        "profile"
+      ],
+      "cites": []
+    },
+    {
+      "n": 151,
+      "section": "2.1",
+      "text": "A symbol that an effect makes wild, such as a book under Little Black Book, is a wild everywhere symbols are read: on steps, for Hunch and Theory, and for pairs.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 152,
+      "section": "2.2",
+      "text": "When you draw several cards, the effects of each drawn card, such as Master Plan's and Matchbook's, finish before the next card is drawn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 153,
+      "section": "2.5",
+      "text": "**Stalling:** from the Heat turn on, at the end of an enemy turn in which no enemy was ever on the board, you lose HP equal to the number of Heat turns so far (1 on the Heat turn, 2 on the turn after, and so on), Block does not stop it, and the screen shows it beside the intents whenever it will happen.",
+      "order": false,
+      "terms": [
+        "Stalling"
+      ],
+      "cites": []
+    },
+    {
+      "n": 154,
+      "section": "2.5",
+      "text": "**Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, plus Stalling, given in all and after your current Block absorbs what it can of the hits.",
+      "order": false,
+      "terms": [
+        "Incoming"
+      ],
+      "cites": []
+    },
+    {
+      "n": 155,
+      "section": "2.5",
+      "text": "An intent shows its action's name and what it does, such as \"Bite 2\" or \"Call the Boys: 1 Goon arrives\", except that a Scene's arrival shows only what arrives (\"1 Sewer Rat arrives\"), and an action that does nothing shows no intent unless it is Hesitate.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 156,
+      "section": "2.6",
+      "text": "A status \"you apply\" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 157,
+      "section": "2.9",
+      "text": "A card that \"becomes Paired\" as you draw it is the drawn card only, not the card to its left that it pairs with, so Matchbook gives Block once per draw.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 158,
+      "section": "2.11",
+      "text": "Leads still open when the act ends go cold, and one that would sour vanishes instead.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    }
+  ]
+}
