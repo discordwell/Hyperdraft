@@ -83,6 +83,11 @@ const planks = (b: Band, wet = false): string => `The pier's planks run straight
 /** A ground of chrome yellow, by packet B's ruling 3: on the lemon side, never orange. */
 const chromeYellow = (what: string): string => `The ground colour is a strong chrome yellow on the lemon side, never orange: ${what}.`;
 /**
+ * A ground of cream, as fresh paper. Pulp pilot (2026-12-03): the wine cellar's "warm cream" vault under an oil lantern came
+ * back apricot, the picture led by orange (hue.py 30%), against the owner's "a bit less orange".
+ */
+const paperCream = (what: string): string => `The ground colour is a pale cream like fresh paper: ${what}, never peach or apricot.`;
+/**
  * A thing that stands on the floor and rises through the band. "Lit on its
  * left" of the whole thing painted it lit all the way down (style B pilot,
  * 2026-12-03: the paddy wagon's whole body came back pale lilac behind the
@@ -141,14 +146,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   },
   "bg/district/cut": {
     place: "the Cut, the open trench of a subway dig in a 1931 port city, at night",
-    light: "A single caged work lamp hanging from a wire at the upper left is the one light source, throwing a clear warm-white light across the tops of the timber shoring.",
+    // Pulp pilot (2026-12-03): lit "across the tops of the timber shoring", the cross-brace came down to 45-50% of the height with a lit
+    // top edge running behind every head and shoulder; the light now falls on the derrick and the hall, and nothing spans the band.
+    light: "A single caged work lamp hanging from a wire at the upper left is the one light source, throwing a clear warm-white light across the derrick and the cornice of the union hall.",
     focal: "A tall wooden derrick stands at the trench's far edge in the top middle, its boom and hook lit on the left; it is the focal point.",
     others: [
       "The trench's timber-shored walls rise on both sides of the band in shadow, their planks suggested by a few broad strokes.",
       "The brick front of a union hall stands above the trench on the right, its windows dark.",
-      "One great timber cross-brace spans the trench high above the band.",
+      "The trench's far wall runs across the whole back of the band in shadow, plain upright planks, unlit to its top edge.",
     ],
-    ground: "The ground colour is a warm cream: the night sky over the trench is a flat, clear cream, lit by the work lamps strung along the dig.",
+    ground: paperCream("the night sky over the trench is a flat, clear cream, lit by the work lamps strung along the dig"),
     band: indigo,
     floor: "The trench floor is packed mud in the band's indigo, one plain dark plane.",
   },
@@ -216,7 +223,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The loft's heavy roof beams cross the top of the picture.",
       "A dark heap of rag bales lies low against the back wall on the right, below the characters' shoulders, in shadow.",
     ],
-    ground: "The ground colour is a warm cream: the loft's upper walls and rafters are a flat, clear cream.",
+    ground: paperCream("the loft's upper walls and rafters are a flat, clear cream"),
     band: teal,
     floor: boards(teal),
   },
@@ -249,14 +256,16 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   },
   "bg/case/wine_cellar": {
     place: "the wine cellar of a rich man's house in 1931, damp from the river, at night",
-    light: "An oil lantern hung from a hook high on the left wall, at the upper left, is the one light source, throwing a clear cream light across the brick vault above it.",
-    focal: `At the right end of the low brick vault, above the band, a heavy oak door at the top of a short stone stair stands shut, lit on its left; it is the focal point. ${darkBelow("The stair below it", wine)}`,
+    // Pulp pilot (2026-12-03): the oil lantern's light came back amber and the warm cream vault apricot (hue.py: led by orange, 30%),
+    // the door at the right came down lit behind the third enemy's head, and the river's seep stain was painted dark red, like blood.
+    light: "A bare electric bulb in a small wire cage hangs from the vault high at the upper left, the one light source, throwing a clear, cool white light across the brick vault above it.",
+    focal: `In the middle of the far end of the vault, between where the characters stand, a heavy oak door painted a deep bottle green stands shut at the head of a steep stone stair, its foot above the band, lit on its left; it is the focal point. ${darkBelow("The stair below it", wine)}`,
     others: [
       "Wine racks line the back wall low and dark inside the band, the bottles suggested by a few broad strokes.",
-      "A damp dark stain spreads across the upper brick on the right where the river seeps in.",
+      "An old wooden wine press stands at the far right, low and dark inside the band.",
       "Two big oak casks lie on their sides low at the far left edge, in shadow.",
     ],
-    ground: "The ground colour is a warm cream: the brick vault above the band is a clear, warm cream, its bricks suggested by a few broad strokes.",
+    ground: paperCream("the brick vault above the band is a clear, pale cream, its bricks suggested by a few broad strokes"),
     band: wine,
     floor: "Worn flagstones run straight across the floor in the band's wine red, one plain dark plane.",
   },
@@ -295,7 +304,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "Heavy roof trusses cross the top of the picture.",
       "Three big crates stand against the back wall in the middle, their tops below the characters' shoulders, in shadow.",
     ],
-    ground: "The ground colour is a pale warm cream: the warehouse's upper back wall and its trusses are a flat, clear cream.",
+    ground: paperCream("the warehouse's upper back wall and its trusses are a flat, clear cream"),
     band: indigo,
     floor: "Rough boards run straight across the floor in the band's indigo, one plain dark plane.",
   },
@@ -441,7 +450,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The long warehouse wall runs across the back of the band in shadow.",
       "The masts of a moored freighter show above the band on the left.",
     ],
-    ground: "The ground colour is a pale warm cream: the night sky over the pier is a flat, clear cream.",
+    ground: paperCream("the night sky over the pier is a flat, clear cream"),
     band: indigo,
     floor: planks(indigo),
   },

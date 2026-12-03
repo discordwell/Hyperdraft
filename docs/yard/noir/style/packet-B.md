@@ -34,6 +34,13 @@ Kept from cleared word for word: the figure closing (one sentence added after it
 
 **Act 3's light (2026-12-03).** The ruling below (one low source at the left, outside the band) keeps its place and takes the pulp rule: the light itself is pale, a cold white, and the place's sickly colour does the work. Act 3's core differs from the probe's (which left Act 3 unchanged) in three places: "with texture where the light falls" for "where the sick light falls"; the light from below is "itself pale, a cold white, never orange or amber", the sickly colour belonging to the things and the place; and its shadows are bruised plum only, the place's colour, without the probe's "and deep violet". Its stage line is the Acts 1 and 2 line with the light sentence of the ruling, the light pale.
 
+**The pulp pilot (2026-12-03)** (`yard/notes/art-pulp.notes.md`) made 42 images of 38 subjects, every kind; 34 passed as first made and the other 4 on their second attempt. What it changed:
+
+- **A cream ground is paper, never warm.** The wine cellar's "warm cream" vault under an oil lantern came back apricot. Every cream ground (`scenes.ts` `paperCream`) is now "a pale cream like fresh paper ..., never peach or apricot", and no plate is lit by a lantern's flame; the cellar's light is a caged electric bulb.
+- **Nothing lit spans the band.** The Cut's timber cross-brace, "high above the band", came down to 45 to 50% of the height with a lit top edge behind every head. A thing that crosses the whole width sits wholly in the top 38% or stays unlit in the band.
+- **A brief paints a cast member in its sheet's colours.** Three briefs still dressed the Yard Bull, the Mugger and the Pickpocket in their pre-sheet colours; the catalog's test now checks every brief that shows one.
+- **Hands alone in a card are named as hands.** "Two big hands" came back as a whole second man in a blue suit and fedora, who reads as a detective who is not Augie; the brief now says the fists reach in from the left edge, cut off by the frame at the wrists.
+
 ## Cleared (2026-12-03, earlier): the layout, and why
 
 The owner, on 2026-12-03, of the four directions shown: "I love the vibrancy of B I just wish it weren't so busy". A probe (`art-runs/yard-noir/style/B2/notes.md`) then looked for the version that keeps B's paint and colour and clears each picture out, and called it "cleared". Its colour is superseded by pulp above; its layout stands.
@@ -223,7 +230,7 @@ Four plates rain: outdoor night places where rain suits the story (a chase over 
 | bg/case/somebodys_been_in_her_room | 1 | dusty rose wallpaper | plum | `#5A2453` | dry |
 | bg/case/night_court | 1 | institutional mint-to-emerald plaster | bottle green | `#1D5A34` | dry |
 | bg/case/fulton_street_at_dawn | 1 | chrome yellow dawn sky, lemon side | peacock blue | `#0B5A6E` | dry |
-| bg/case/wine_cellar | 1 | warm cream brick vault | wine red | `#6A1E33` | dry |
+| bg/case/wine_cellar | 1 | pale cream brick vault under a white bulb | wine red | `#6A1E33` | dry |
 | bg/case/closing_time_at_the_anchor | 1 | chrome yellow bar walls, lemon side | bottle green | `#1D5A34` | dry |
 | bg/case/ashworth_study | 1 | peacock-teal walls | Prussian blue | `#1C4470` | dry |
 | bg/case/the_gray_homburg | 1 | pale cream warehouse wall | indigo | `#2A2E78` | dry |

@@ -70,3 +70,128 @@ art-runs/yard-noir/** (not style/**, not final/B-standin/, nothing of C), this n
   (line: light grey); the Chorister's hymnal at the chest (story: "high"); the Yard Bull's cap carries a small brass
   badge; Mack's razor and the Mugger's pipe are in the right hand in all views (lines name no hand).
 - Tests 50/50; pnpm typecheck exit 0.
+
+# Style B pulp pilot (prove the prompts on every kind before the full batch)
+
+Run: 2026-12-03, from about 11:35 local. Paths owned: yard/tools/art/** (subjects/ only to fix a failing brief),
+docs/yard/noir/style/packet-B.md, art-runs/yard-noir/** (not style/**, not final/B-standin/, nothing of C), this file.
+Raw in raw/B, mattes in matte/B (review.py), rejects to rejected/B with a log line.
+
+## Progress
+- Step 1: `pnpm art:catalog B` -> 268 jobs + 16 sheets (all generated); jobs.json identical to the one on disk; card
+  briefs 111/111 and relic 56/56, each verbatim in its prompt (script: 0 missing; relic prompts carry no ground sentence).
+- Brief fixes (subjects/cards.json, before any image): three briefs still named the cast's pre-sheet colours: jab's yard
+  bull "long sea-green oilskin slicker" -> "long black oilskin slicker"; rough_up's mugger "short teal wool jacket" ->
+  "short crimson wool jacket"; gumshoe's pickpocket "light bottle-green overcoat" -> "light jade-green overcoat"
+  (packet B Character colours). Catalog rerun; tests 50/50.
+- Pilot 1 (catalog/B/pilot1.json, 32 filtered from jobs.json): char augie idle, boot (attack), hurt (hit); goon idle +
+  attack; mugger idle + hit; chorister idle + attack (Act 3); ragman attack1 (boss); bust augie, rosa; plates the_roofs
+  (raining, cobalt), closing_time_at_the_anchor (chrome yellow), wine_cellar (cream, wine band), district lantern_row
+  (Act 2, rose-magenta, wine band), crown_hill (Act 3, lilac), narrows (sea green); panel ending; cards rough_up (Y,
+  Attack), shot_of_rye (C, drink), telegraphed (R, Attack), jab (R, Attack, fixed brief), bad_temper (K, Habit),
+  crime_scene (T), haymaker (P, Attack), mean_drunk (M, Habit), snoop (G); relics little_black_book, rap_sheet,
+  lamp_pin, mouthguard.
+- 17:36Z pilot 1 started (batch -j 3, log catalog/B/pilot1.log)
+- 17:45:53Z pilot 1 done: 32 ok, 0 failed, 13 of 13 transparent calls RGBA, 35-70 s wall each.
+- Pilot 1 verdicts (each looked at full size; sprites matted and stood on all six plates by review.py; cards at 300 and
+  138 px in the 3:1 window; relics at 64 and 48 px and large on grey; four screens composed with the probe's compose.py
+  through catalog/B/compose_pilot.py, which writes only to review/B/<run>/):
+  - PASS char augie idle (fists up, taped left, brass top button, golden tan coat as the sheet), boot (bare right fist
+    forward, taped left at the jaw), hurt (doubled over, taped hand on the stomach, other on the knee, grimace, hat on);
+    goon idle (fists on hips) and attack (big punch to screen-left); mugger idle (crimson jacket, mustard cap, pipe
+    high) and hit (head back, eyes shut, mouth open, arm flung out); chorister idle (hymnal at the chest, singing);
+    ragman attack1 (hooked pole swung to screen-left, ledger chained left). All real alpha, 1 component, edge_px 1,
+    facing as asked. Weakest: chorister attack holds the hymnal low and forward (the end of a downswing, not a club
+    raised); the detective's coat is cut in angular facets, as on his approved sheet.
+  - PASS bust augie (faces right, button, tie, stubble), rosa (dark auburn waves, emerald beaded dress, white apron,
+    towel on the shoulder; the cut touches the canvas bottom, margins 16 px).
+  - PASS plates the_roofs (raining: painted streaks, wet floor with long reflections, cobalt sky, a plain indigo parapet
+    across the band), closing_time_at_the_anchor (chrome yellow wall, bottle-green band, anchor focal, counter and
+    chairs low and dark), lantern_row (Act 2: rose-magenta sky, wine band; the marquee's lit underside ends just above
+    the detective's hat and its lit pillar stands left of him: weakest pass), crown_hill (Act 3: lilac, chartreuse
+    stone, plum band, blank clock face), narrows (sea-green sky, teal band, crane focal, door dark in the band).
+    Every figure kept its outline on every plate, legs and shoes included. review.py's behind_heads_p95 reads 171-202
+    on the anchor, narrows and crown_hill because their band starts at 42-44%, so rows 38-42% are lit ground; by eye
+    no lamp, window or lit wall is behind a head.
+  - PASS panel ending (a hand slides a manila file between red, blue and green spines under a brass lamp; led by
+    orange 32%, the named manila).
+  - PASS cards telegraphed (the sailor came in a white sailor's cap: the brief names none), jab (black slicker,
+    Prussian cap, taped fist on the chin), bad_temper (three holes, lath inside, the wall is the peacock ground),
+    crime_scene (chalk figure on teal boards, crushed hat), haymaker (goon's head snaps, spit not blood, Prussian),
+    mean_drunk (plum), snoop (bottle green, taped hand on the brick; a flat cut and strip of ground below the figure,
+    outside the 3:1 window).
+  - PASS relics little_black_book, rap_sheet (smudged lines, nothing legible), lamp_pin (reads as a brass lamp with a
+    red flame), mouthguard (red rubber, tooth marks); all read at 64 and 48 px.
+  - FAIL bg wine_cellar, card rough_up, card shot_of_rye (reasons in rejected/B/log.md).
+- Screens (review/B/pilot1/battle_*.png; hue.py): anchor leads yellow 24% (orange 16), C* 38.6; roofs (raining,
+  code rain over the plate as the client lays it) azure 19%, C* 39.6; lantern red 17% (orange 13), C* 37.4; crown
+  rose 27%, C* 30.4. Lightest 3% #F3EDDA to #F6EFDB (L* 94, C* 10-12) on all four; the probe's three: azure, emerald,
+  yellow, C* 27.9-33.7. Plates alone: wine_cellar led by orange 30% (fail), panel ending 32% (named manila).
+- Round 2 changes: scenes.ts wine cellar (bulb with a clear, cool white light; bottle-green door mid-stage with its foot
+  above the band; no stain; wine press); a paperCream() helper for all five cream grounds (wine cellar, the Cut,
+  Sorkin's vault, the Gray Homburg, the Ragman's cart): "a pale cream like fresh paper: ..., never peach or apricot";
+  packet B's table row for the wine cellar. Briefs rough_up (two taped and bare fists from the left edge, cut at the
+  wrists; mustard cap) and shot_of_rye (no hand; green glass bottle). Tests: briefs dress a cast member in its sheet's
+  colour (fails on the three stale briefs at HEAD); cream grounds as paper and no lantern light (fails on HEAD's
+  scenes). 52/52, tsc clean.
+- Pilot 2 (catalog/B/pilot2.json, 7): wine_cellar, district cut (the cream kind, and a second Act 2 plate), rough_up,
+  shot_of_rye, and three of the brief writer's least sure not yet seen: canvass (door on chrome yellow), elementary
+  (white chalk on cream), night_shift (lantern flame on teal).
+- 17:52:06Z pilot 2 started (batch -j 3, log catalog/B/pilot2.log)
+- 17:54:03Z pilot 2 done: 7 ok, 0 failed.
+- Pilot 2 verdicts:
+  - PASS bg wine_cellar v2 (pale cream vault under a caged white bulb, bottle-green door mid-stage above the band, stair
+    and racks dark wine, press far right, casks far left; calm). hue.py says orange 28% leads, but hue.py counts every
+    pixel under L* 20 as black, and the wine band is L* 16: at any lightness (catalog/B/hue_any_l.py) it is red 62%,
+    orange 32%, the same split as attempt 1 (67/31). What changed is the vault: attempt 1's upper 36% median C* 41 at
+    hue angle 59 (apricot), attempt 2's C* 23 at 83 (cream, like the probe's kept cream card, C* 21 at 78). The
+    orange share is the shaded cream, which hue.py files under orange (as the sheets run noted for flesh and tan).
+  - PASS cards rough_up v2 (two fists from the left edge, the left taped; mugger crimson with the mustard cap, which
+    reads darker than the lemon ground; pipe falling. The sleeves came navy with white cuffs, the model's default
+    man's sleeve), shot_of_rye v2 (green bottle, amber rye, scarred red-brown bar on cream; reads strong, no hand),
+    canvass (door on its chain painted teal, not yellow; wary woman's eye; knuckles raised), elementary (the chalk
+    burst reads grey-white on cream at 300 and 138 px; the tassel came teal and the mortarboard navy-black: the
+    brief names only "black mortarboard"), night_shift (flat white flame, no glow; grey coat on teal).
+  - WEAK, amended: bg district cut (cream sky held: upper 36% median C* 28 at 95, no peach; but the lit timber
+    cross-brace came down to 45-50% and runs behind every head; figures still read). Round 3 for the Cut only.
+- Pilot 3 (catalog/B/pilot3.json, 1): district cut with the amended scene.
+- 17:56:46Z pilot 3 started
+- 17:57:42Z pilot 3 done: 1 ok.
+- Pilot 3 verdict: PASS bg district cut v2 (cream sky held, L* 91 C* 28 at hue angle 88; the far wall of the trench is a
+  plain unlit indigo across the band; derrick, masts and the union hall above it; every figure reads). hue.py: orange
+  27% (the lit timber derrick, which the scene names) with the indigo band under L* 20; at any lightness blue 58%.
+- Set judgement (review/B/final/battle_*.png, the hand now with rye v2 and rough_up v2): anchor yellow 24% C* 38.6,
+  roofs azure 19% C* 39.7, lantern red 18% C* 37.4 (the three screens: three leading hues, none orange, C* >= 28,
+  lightest 3% L* 94 C* 10-12); cellar orange 30% by hue.py / red 49% at any lightness, C* 26.8 (a cream ground is low
+  chroma by nature); cut C* 31.1; crown rose 21% C* 30.5; narrows cyan 22% C* 24.0. Narrows is the weakest by eye
+  too: beside the probe's court its sea green and teal read duller (plate C* 22.4; sky #026A54 C* 32, band #003C3B
+  L* 22 C* 18). Passed, flagged for the full batch's first look.
+- Pilot 4 (catalog/B/pilot4.json, 2): the other plates the paperCream change touches and the stopped run's vault that
+  never passed: sorkins_vault (cream loft, teal band, round vault door mid-stage), the_gray_homburg (cream warehouse,
+  indigo band).
+- 18:00:33Z pilot 4 started
+- 18:01:31Z pilot 4 done
+- Pilot 4 verdicts (2 ok, 0 failed; review/B/pilot4_stage/):
+  - PASS bg sorkins_vault (the stopped run's vault that never passed): cream loft, empty coats high, the round steel
+    door mid-stage with its upper half lit above the band and its lower half teal in the band; the first enemy's slot
+    overlaps only the hinge edge; every figure reads. C* 19.2: its teal band measures muted (C* < 20), as the band's
+    own hex does (#145A55 is C* about 21).
+  - PASS bg the_gray_homburg: cream warehouse wall and trusses (upper 36% L* 85 C* 31 at 87, no peach), indigo crate
+    stack dark in the band, the lit open crate high at the right; calm. Any lightness: azure 67%, orange 28%.
+
+## Result
+- 42 generations of 38 subjects (pilot 1: 32, pilot 2: 7, pilot 3: 1, pilot 4: 2), 0 failed calls, 13 of 13
+  transparent calls RGBA, mattes all real alpha, 1 component, edge_px 1. 34 passed as first made, 4 on their second
+  attempt (wine_cellar, the Cut, rough_up, shot_of_rye); their first attempts are in rejected/B with log lines.
+  38 approved images in raw/B (sprites and relics matted in matte/B); every sidecar's prompt equals jobs.json's
+  (script check), and jobs.json now lists 38 generated, 230 still to make.
+- Fix rounds used: plates 2 (wine cellar and every cream ground; the Cut), cards 1 (rough_up, shot_of_rye, after the
+  brief fixes made before any image), sprites, busts, panels and relics 0.
+- Changed: subjects/cards.json (jab, rough_up, gumshoe to the sheets' colours; rough_up's hands; shot_of_rye without
+  a hand), scenes.ts (wine cellar; paperCream for the five cream grounds; the Cut), catalog.test.ts (two tests, each
+  proven to fail on HEAD's data), packet-B.md (wine cellar row; a dated "pulp pilot" paragraph). Tests 52/52, tsc 0.
+- Ready for the full batch. Hold back nothing. Look first in the full batch at: the teal-band plates (narrows plate
+  C* 22.4, screen 24.0; sorkins_vault 19.2; the school and the pier not yet seen), lantern_row's marquee underside at
+  hat height, the Chorister's attack and hit (the attack holds the hymnal low, not raised), cards that show only the
+  detective's hands (sleeves come navy) and cards whose cast member's cap or tassel the brief leaves unnamed (the
+  Peacoat came in a white sailor's cap, the Professor's tassel teal).

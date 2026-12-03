@@ -365,6 +365,15 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     for (const [key, s] of Object.entries(PLATE_SCENES)) expect(sceneText(s), key).not.toMatch(/\b(drawers|crates|shelves) stays\b/);
   });
 
+  it("paints a cream ground as fresh paper, and lights no plate with a lantern's flame", () => {
+    // Pulp pilot (2026-12-03): the wine cellar's oil lantern and "warm cream" vault came back apricot, the plate led by orange (hue.py 30%).
+    for (const [key, s] of Object.entries(PLATE_SCENES)) {
+      if (/\bcream\b/.test(/^The ground colour is [^:]+/.exec(s.ground)![0])) expect(s.ground, key).toMatch(/^The ground colour is a pale cream like fresh paper: .*, never peach or apricot\.$/);
+      expect(s.ground, key).not.toMatch(/\bwarm cream\b/);
+      expect(s.light, key).not.toMatch(/\b(lanterns?|oil lamps?|candles?)\b/i);
+    }
+  });
+
   it("names no people, steam, mist, smoke or writing in a scene, and rain only in a raining one", () => {
     for (const [key, s] of Object.entries(PLATE_SCENES)) {
       const text = sceneText(s);
@@ -575,6 +584,32 @@ describe("the picture briefs", () => {
     expect(briefed.briefs.card.unknown).toEqual(["nonesuch"]);
     expect(briefed.briefs.relic.missing.length).toBe(Object.keys(content.relics).length - 1);
     expect(bare.briefs.card.missing.length).toBe(Object.keys(content.cards).length);
+  });
+
+  it("dresses a cast member a brief shows in the colour of its approved sheet", () => {
+    // The pulp pilot (2026-12-03): jab's yard bull was still in the sea-green slicker, rough_up's mugger in the teal jacket and
+    // gumshoe's pickpocket in bottle green, after the pulp sheets had made them black, crimson and jade (packet B, Character colours).
+    const recipe = readPacket("B", packetPath("B"));
+    const flat = (s: string): string => s.toLowerCase().replace(/-/g, " ");
+    const cast: readonly { readonly id: string; readonly shown: RegExp; readonly colour: string }[] = [
+      { id: "mugger", shown: /\bmugger\b/i, colour: "crimson" },
+      { id: "yard_bull", shown: /\b(railroad|yard) bull\b/i, colour: "black" },
+      { id: "pickpocket", shown: /\bpickpocket\b/i, colour: "jade green" },
+      { id: "mack", shown: /\ba mack\b/i, colour: "slate blue" },
+      { id: "goon", shown: /\bgoon\b/i, colour: "white undershirt" },
+      { id: "big_sal", shown: /\bloan shark\b/i, colour: "wine red" },
+      { id: "peacoat", shown: /\bsailor\b/i, colour: "cobalt blue" },
+      { id: "ragpicker", shown: /\bragpicker\b/i, colour: "denim blue" },
+      { id: "professor", shown: /\bmortarboard\b/i, colour: "dusty violet" },
+    ];
+    const stale: string[] = [];
+    for (const c of cast) {
+      expect(flat(recipe.paint(content.enemies[c.id as keyof typeof content.enemies]!.name)!), c.id).toContain(c.colour);
+      for (const [id, brief] of [...Object.entries(briefs.card), ...Object.entries(briefs.relic)]) {
+        if (c.shown.test(brief) && !flat(brief).includes(c.colour)) stale.push(`${id} shows the ${c.id} without "${c.colour}"`);
+      }
+    }
+    expect(stale).toEqual([]);
   });
 
   it("reads the briefs files, missing files as none, and refuses a brief that is not text", () => {
