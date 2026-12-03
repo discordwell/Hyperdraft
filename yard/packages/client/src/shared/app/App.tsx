@@ -23,6 +23,7 @@ import { Room9 } from "../../run/Room9.tsx";
 import { Study } from "../../run/Study.tsx";
 import { Title } from "../../run/Title.tsx";
 import { runKey } from "../../run/keys.ts";
+import { GuidedEnd } from "../../run/teach/GuidedEnd.tsx";
 
 function useViewport(): FrameResult {
   const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -42,6 +43,7 @@ export function Screen(props: { readonly frame: Frame }) {
 }
 
 function screenNode(snap: Snapshot, frame: Frame) {
+  if (snap.mode === "guided" && snap.screen !== "encounter" && snap.screen !== "intro") return <GuidedEnd />;
   switch (snap.screen) {
     case "title":
       return <Title />;

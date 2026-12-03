@@ -258,10 +258,12 @@ export class Store {
 
   newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture" } = {}): void {
     const mode = opts.mode ?? "run";
+    // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
+    const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
     const session = SessionClass.newRun(
       this.game,
       { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
-      { mode, store: mode === "run" ? this.deps.storage : null, profile: profileOf(this.saveLoad) },
+      { mode, store: mode === "run" ? this.deps.storage : null, profile },
     );
     if (mode === "run") this.saveLoad = { kind: "none", profile: session.profile };
     this.begin(session, true);

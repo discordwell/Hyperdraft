@@ -5,7 +5,11 @@
 // the spend limit and clears on a new turn; a lost run shows Room 9 first.
 
 import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
+import { Store } from "../../src/shared/app/store.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
 import { testStore } from "./store-runs.ts";
 
 describe("the store", () => {
@@ -60,9 +64,11 @@ describe("the store", () => {
     expect(store.getSnapshot().staging.spend).toEqual([]);
   });
 
-  it("shows Room 9 after a lost run, then the summary", () => {
-    const { store, clock } = testStore();
-    store.newRun("regular", { seed: 1, mode: "fixture" });
+  it("shows Room 9 after a lost run, then the summary, and AGAIN keeps the death in the profile", () => {
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: memoryStore(), strict: true, randomSeed: () => 9 });
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular", { seed: 1 });
     clock.advance(1000);
     // Ending every turn spending nothing loses the run.
     for (let i = 0; i < 2000; i++) {
@@ -76,5 +82,9 @@ describe("the store", () => {
     expect(store.getSnapshot().screen).toBe("room9");
     store.dismissRoom9();
     expect(store.getSnapshot().screen).toBe("over");
+    // Regression (2026-12-03): AGAIN started from the profile read at the run's start, losing this run.
+    store.newRun("regular");
+    expect(store.getSnapshot().profile.runsPlayed).toBe(1);
+    expect(store.getSnapshot().profile.deaths).toHaveLength(1);
   });
 });
