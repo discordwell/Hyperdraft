@@ -9,7 +9,7 @@ import type { GameState } from "@yard/core";
 import { step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, flatEvents, start } from "../../content-noir/test/verify/helpers.ts";
-import { T2_DEFAULTS, determinize, searchTurn } from "../src/index.ts";
+import { EVAL_WEIGHTS, T2_DEFAULTS, determinize, evaluate, searchTurn, simIn } from "../src/index.ts";
 
 /** Ninth Street (Mugger 26 HP, Pickpocket 14 HP) with this hand on top, Reeling. */
 const reeling = (hand: string[], relics: string[]): GameState =>
@@ -34,5 +34,30 @@ describe("T2 fires the bill's relics when the bill gives it the chance", () => {
     const { card, fired } = firstPlay(reeling(["haymaker", "jab", "duck", "duck", "snoop"], ["bootleggers_truck"]));
     expect(["haymaker", "jab"]).toContain(card);
     expect(fired).toEqual(["bootleggers_truck"]);
+  });
+});
+
+// Drunk verify finding 9: holding Rosa's Tab or the Truck from run start, T2 drank to 3 or more on fewer turns
+// than without (74 and 75 against 87), as its leaf charged the bill the same whatever was held. The ruling's
+// upside relics (item 9, 2026-12-03: "their finder wants more booze") must make the night cheaper to it.
+describe("T2's leaf sees what the bill's relics give back", () => {
+  const leaf = (relics: string[], drunk: number) =>
+    evaluate(simIn(noir, edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"], relics }), (c) => void (enc(c).player.drunk = drunk))), EVAL_WEIGHTS);
+  /** What a night at Drunk 4 costs against Drunk 2, which is no bill: bill 2 now and bill 1 a turn later. */
+  const night = (relics: string[]) => leaf(relics, 2) - leaf(relics, 4);
+
+  it("with nothing held a night costs drunkOver for each point, two now and half of one later", () => {
+    expect(night([])).toBeCloseTo(-EVAL_WEIGHTS.drunkOver * 2.5, 6);
+  });
+
+  it("Rosa's Tab, Iron Liver and the Truck each make it cheaper, and the Truck's two enemies cheaper than Rosa's Tab", () => {
+    const none = night([]);
+    const by = Object.fromEntries(["rosas_tab", "iron_liver", "bootleggers_truck", "hair_of_the_dog"].map((r) => [r, night([r])]));
+    expect(by["rosas_tab"]).toBeLessThan(none);
+    expect(by["iron_liver"]).toBeLessThan(none);
+    expect(by["iron_liver"]).toBeGreaterThan(by["rosas_tab"]!);
+    expect(by["bootleggers_truck"]).toBeLessThan(by["rosas_tab"]!);
+    // Hair of the Dog only softens a Reeling a drink can cure, which the search sees within the turn.
+    expect(by["hair_of_the_dog"]).toBeCloseTo(none, 6);
   });
 });

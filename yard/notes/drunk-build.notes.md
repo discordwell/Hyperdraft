@@ -106,3 +106,19 @@ Report: `drunk-verify.md` (23 findings). Scripts: `verify-drunk/` (uncommitted, 
   all 7 fail on the old code.
 - b34fca52: BRIEF 5.1 decision, SPEC (6.5, preview row, teach line, K4, K5), drafts' superseded note, part 4 §12,
   cellar comment. DESIGN.md:874 and 5.6 went in 7d50dabb.
+- F4 probe (100 dev runs each, relic held from run start, driver `verify-drunk/driver.ts --add-relic`): a leaf at -3 a
+  point in place of -6 drank to 3+ on 129 (Truck) / 121 (Rosa's) turns against 75 / 74, HP as the boss starts
+  +0.42 [-0.19, 1.03] / +0.32 [-0.19, 0.83]. So these relics relieve ~3 a point. Built `billRelief` in sim/src/eval.ts
+  (new weights blurWild 3, blurSpend 2, blurPlay 1.5, missDraw 1.5; a cardMissed trigger's damage valued as enemyHp
+  x enemies). With it: Truck 139 turns at 3+ (fires 15 -> 30, final HP +0.15 [0.01, 0.29]), Rosa's 128 (spends
+  26 -> 49), Iron Liver 105 (Blurred plays 18 -> 26); base without relics 87. Test: sim/test/bill.test.ts.
+- Fire gate, classified:
+  - Black Coffee: effect fires (forced 305 plays), engine calls it, T2 never picks it; preferring it moves nothing
+    (300 pairs: HP as the boss starts -0.14 [-0.48, 0.20], wins +0.3 [-0.3, 1.0]). Design: T2 bills 2.7% of turns,
+    so an eraser has little to erase.
+  - Sacramental Wine: preferred, 42 of 200 runs own it and play it 136 times; HP as the boss starts +0.16
+    [-0.05, 0.37], final HP -0.33 [-1.49, 0.84]. T2 plays it when held; picking it does not pay. Design (Drink 2
+    for 1 energy and Fill 1).
+  - Mean Drunk: preferred, 32 own, 44 plays in 23 runs, HP as the boss starts -0.24 [-0.57, 0.09]. AI dead at level
+    3 for every Habit: T2's leaf has no term for a Habit in play, so a Habit is played only when its trigger pays
+    the same turn. Official T2 300: Habit played/drawn 0-24% (Mean Drunk is the highest). Not drinking-specific.
