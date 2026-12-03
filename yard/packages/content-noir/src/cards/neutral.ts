@@ -67,8 +67,9 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("off_the_books"), name: "Off the Books", rarity: "common", archetype: "neutral", type: "skill", symbols: ["wild"],
+    // Every optional step asks for 1, so the upgrade keeps the wild instead of filling more (review R19, 2026-12-03).
     base: face(0, [{ op: "fill", n: 1, on: "optional" }], ["exhaust"]),
-    upgraded: face(0, [{ op: "fill", n: 2, on: "optional" }], ["exhaust"]),
+    upgraded: face(0, [{ op: "fill", n: 1, on: "optional" }]),
   },
   {
     id: cardId("fire_escape"), name: "Fire Escape", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],

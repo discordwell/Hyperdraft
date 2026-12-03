@@ -1,7 +1,8 @@
 // Part 1 section 5's authoring lints over every case, card and relic the game
 // holds, lint 12 (loops) included. Lints 1 (a one-symbol deck closes each case) and 2, 4, 6 and 9 run in
-// act1-leads.test.ts, act1-enemies-spine.test.ts and content.test.ts; lint 10
-// is the wiki's (packages/wiki, `pnpm wiki:check`).
+// act1-leads.test.ts, act1-enemies-spine.test.ts and content.test.ts, and lint
+// 13 (upgrades) in upgrades.test.ts; lint 10 is the wiki's (packages/wiki,
+// `pnpm wiki:check`).
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CaseDef, CaseId, CaseTier, Content, Effect, FlagId, GameState, Trigger } from "@yard/core";

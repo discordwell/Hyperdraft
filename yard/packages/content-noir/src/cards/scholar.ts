@@ -53,8 +53,9 @@ export const scholarCards: readonly CardDef[] = [
   },
   {
     id: cardId("second_opinion"), name: "Second Opinion", rarity: "uncommon", archetype: "scholar", type: "skill", symbols: ["wild"],
-    base: face(1, [{ op: "fill", n: 2, on: "optional" }, draw(1)]),
-    upgraded: face(1, [{ op: "fill", n: 3, on: "optional" }, draw(1)]),
+    // Every optional step asks for 1, so Fill 2 and 3 placed 1; the upgrade draws instead (review R19, 2026-12-03).
+    base: face(1, [{ op: "fill", n: 1, on: "optional" }, draw(1)]),
+    upgraded: face(1, [{ op: "fill", n: 1, on: "optional" }, draw(2)]),
   },
   {
     id: cardId("elementary"), name: "Elementary", rarity: "uncommon", archetype: "scholar", type: "attack", symbols: ["lens"],

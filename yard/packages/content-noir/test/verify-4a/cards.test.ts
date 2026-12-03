@@ -265,10 +265,10 @@ describe("cards with part 4 vocabulary", () => {
     expect(hand(end(begin("v4_post", ["loose_thread"], { pad: PAD12 }), [1])).length).toBe(7);
   });
 
-  // "Fill 2 on the optional step. Draw 1 card."
-  it("Second Opinion puts 2 on a 3-book optional step and draws 1", () => {
+  // "Fill 1 on the optional step. Draw 1 card."
+  it("Second Opinion puts 1 on a 3-book optional step and draws 1", () => {
     const s = play(begin("v4_opt", ["second_opinion"], { pad: PAD12 }), 1);
-    expect(opt(s)?.placed).toBe(2);
+    expect(opt(s)?.placed).toBe(1);
     expect(hand(s).length).toBe(5);
   });
   it("Second Opinion with no optional step only draws", () => {

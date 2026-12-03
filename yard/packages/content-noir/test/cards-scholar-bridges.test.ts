@@ -89,7 +89,7 @@ describe("bible part 4 sections 5 and 6: printed card lines", () => {
       "Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.", "Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card.",
     ],
     ["Loose Thread", "uncommon", 1, "skill", ["boot", "lips", "key"], "Draw 1 card. Spent: next turn, draw 2 cards.", "Costs 0. Draw 1 card. Spent: next turn, draw 2 cards."],
-    ["Second Opinion", "uncommon", 1, "skill", ["wild"], "Fill 2 on the optional step. Draw 1 card.", "Fill 3 on the optional step. Draw 1 card."],
+    ["Second Opinion", "uncommon", 1, "skill", ["wild"], "Fill 1 on the optional step. Draw 1 card.", "Fill 1 on the optional step. Draw 2 cards."],
     ["Elementary", "uncommon", 1, "attack", ["lens"], "Deal 3 damage for each different symbol in your window.", "Deal 4 damage for each different symbol in your window."],
     [
       "Leap of Logic", "rare", 2, "skill", ["book"],
@@ -243,16 +243,14 @@ describe("Scholar (book)", () => {
     expect([enc(spent).turn, hand(spent).length]).toEqual([2, 7]);
   });
 
-  it.each([[false, "sb_opt2", 2], [true, "sb_opt3", 3]])("Second Opinion (upgraded %s) fills the optional step (%s) with %i and draws 1; the case step is untouched", (up, c, n) => {
-    const s = play(G, begin(["second_opinion"], { case: c, up }), 1);
-    expect(enc(s).progress.optional).toMatchObject({ placed: n, filled: true });
+  it.each([[false, 5], [true, 6]])("Second Opinion (upgraded %s) puts 1 on the optional step and draws to %i cards; the case step is untouched", (up, cards) => {
+    const s = play(G, begin(["second_opinion"], { case: "sb_opt2", up }), 1);
+    expect(enc(s).progress.optional).toMatchObject({ placed: 1, filled: false });
     expect(caseShape(s)).toEqual(["0/40"]);
-    expect([hand(s).length, energy(s)]).toEqual([5, 2]);
+    expect([hand(s).length, energy(s)]).toEqual([cards, 2]);
   });
 
-  it("Second Opinion: only up to the optional step's size, and nothing with no optional step", () => {
-    const capped = play(G, begin(["second_opinion"], { case: "sb_opt2", up: true }), 1);
-    expect(enc(capped).progress.optional).toMatchObject({ placed: 2, filled: true });
+  it("Second Opinion: nothing on the case with no optional step", () => {
     const none = play(G, begin(["second_opinion"]), 1);
     expect([caseShape(none), enc(none).progress.optional, hand(none).length]).toEqual([["0/40"], null, 5]);
   });

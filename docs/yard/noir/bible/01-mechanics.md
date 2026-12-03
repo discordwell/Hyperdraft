@@ -372,6 +372,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 10. Every wiki rule has an executable example, and the build runs them all.
 11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
 12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
+13. Every card's upgraded face does something its base does not in some state a real case reaches.
 
 ## 6. Content samples
 

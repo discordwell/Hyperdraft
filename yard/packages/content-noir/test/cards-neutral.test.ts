@@ -99,7 +99,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Black Coffee", "Your Drunk becomes 0. Draw 2 cards. Exhaust.", "Your Drunk becomes 0. Draw 3 cards. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
-    ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 2 on the optional step. Exhaust."],
+    ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
     ["Sacramental Wine", "Gain 1 energy. Fill 1. Drink 2. Exhaust.", "Gain 2 energy. Fill 1. Drink 2. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
@@ -254,13 +254,13 @@ describe("commons", () => {
     expect(enemyHp(play(game, begin("n_dummy", [up("brass_tacks")]), 1, 2), 2)).toBe(200 - 11);
   });
 
-  it("Off the Books puts 1 wild on the optional step and Exhausts; upgraded, 2 fill it and its reward happens at once", () => {
+  it("Off the Books puts 1 wild on the optional step and Exhausts; upgraded, it puts 1 and goes to the discard pile, a wild to spend later", () => {
     const s = play(game, begin("n_opt", ["off_the_books"]), 1);
     expect(e(s).progress.optional).toMatchObject({ placed: 1, filled: false });
     expect(e(s).piles.exhausted).toEqual([1]);
     const u = play(game, begin("n_opt", [up("off_the_books")]), 1);
-    expect(e(u).progress.optional).toMatchObject({ placed: 2, filled: true });
-    expect(u.run.flags).toContain("n_flag");
+    expect(e(u).progress.optional).toMatchObject({ placed: 1, filled: false });
+    expect([e(u).piles.exhausted, e(u).piles.discard]).toEqual([[], [1]]);
     expect(caseShape(u)).toEqual(["0/40"]);
   });
 
