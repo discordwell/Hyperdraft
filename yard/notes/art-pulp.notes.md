@@ -195,3 +195,71 @@ Raw in raw/B, mattes in matte/B (review.py), rejects to rejected/B with a log li
   hat height, the Chorister's attack and hit (the attack holds the hymnal low, not raised), cards that show only the
   detective's hands (sleeves come navy) and cards whose cast member's cap or tassel the brief leaves unnamed (the
   Peacoat came in a white sailor's cap, the Professor's tassel teal).
+
+# Style B pulp finals: `pnpm art:finals B` into final/B, contact sheets, the switch for the client
+
+Run: 2026-12-03, from about 13:55 local. Paths owned: yard/tools/art/** (only to fix the finals command, with a
+test), art-runs/yard-noir/final/B/, art-runs/yard-noir/review/act1-art-B/, this notes file.
+Inputs: raw/B 268 approved images (qa/B 268 of 268 pass; rejected after regeneration: none), matte/B 127 mattes.
+
+## Plan
+1. `pnpm art:finals B` -> final/B; look at a sample of each kind; fix the command with a test if a pose jumps,
+   floats or is cut. Bytes per kind and overall.
+2. `pnpm art:catalog B`: every approved key real; manifest raining scenes = packet B's.
+3. Sheets in review/act1-art-B: cards at hand size, relics 64/128, poses on a baseline over a real plate, plates
+   with three sprites in the band, busts in a row, four composed battle frames (one raining); look; hue.py.
+4. What the client's maintainer does to switch from B-standin to final/B. Commit tracked paths.
+
+## Progress
+- 13:56-13:58 local: `pnpm art:finals B` -> final/B: 268 finals in 121 s, all WebP (no sprite's alpha changed), mattes
+  127 from matte/B, 0 made; Act 1 missing 0. 25.11 MB: card 111 13.70 MB, bgCase 22 3.02, char 55 3.45, relic 56
+  1.92, bust 16 1.69, bgDistrict 5 0.74, panel 3 0.59. Raining in the manifest: the_roofs, a_truck_off_pier_nine_act1,
+  two_drunks_swinging_act1, the_paddy_wagon_act1 = packet B's four. Warnings: 62 cards not 3:1 (kept whole, known);
+  relic/field_glasses touches its raw canvas's bottom edge (to look at).
+- Sheets script review/act1-art-B/scripts/sheets.py (+ content.ts -> content.json). chars.png looked at row by row:
+  every pose on the feet line (none floats or sinks), none cut, no flip. Size jumps: augie lens drawn ~1.34x the idle
+  (hat brim 195 px vs 145), ragpicker attack ~0.79 (head, sack), jungle_buzzard attack ~0.78 (head, feet).
+  SIFT similarity fit pose vs idle (scratch posescale.py, 15 RANSAC seeds): lens 1.342 (24 inliers), ragpicker attack
+  0.784 (41), buzzard attack 0.779 (34); next largest reliable: pickpocket attack 1.12, mack 0.89, mugger 0.89,
+  chorister 0.90, big_sal 0.92, peacoat 0.92 (within a lunge's foreshortening; not corrected).
+- Fix: finals.ts DRAWN_SCALE per style (ratio, raw sha256 prefix, why); layoutCharacter divides a pose's scale by its
+  ratio; an entry whose raw image changed is skipped with a warning; finals.py `drawn` measures ratios on a finals dir.
+- Tests: 5 new in finals.test.ts (a drawn pose divided by its ratio, feet on baseline and anchor, a property; the idle
+  refuses a ratio; every DRAWN_SCALE entry names a real non-idle pose with raw, ratio >= 15% off and a reason; the
+  command on painted images draws a half-scale pose at the idle's size; a stale raw hash leaves it and warns; entries
+  for an idle, the Debtor or a bust throw). Mutation (ignore the ratio): 2 fail. 62/62, tsc -p tools/art clean.
+- ~14:09-14:11 `pnpm art:finals B` again: 268 finals, no warning but field_glasses' (it reads whole on the paper tile:
+  the binoculars' round bottoms are intact, margins even). `finals.py drawn` on the new finals: ragpicker attack
+  1.006 (47 inliers), buzzard attack 0.994 (40); lens fit unstable (0.92, range 0.91-1.01, 22 inliers) but by eye the
+  hat brims now match (110 px both). char 55 files 3.47 MB; total 25.13 MB.
+- `pnpm art:catalog B`: sheets.json identical; jobs.json differs only in status generated -> real on all 268 (counted
+  per key); qa/B's 268 approved keys = 268 real. Manifest raining = packet B's table's four (script check); the 5 cases
+  staged on the Flats and bg/act/1-3 dry.
+- 14:13:28 someone's sync-art (a client dev/build/e2e run, not me) copied final/B into packages/client/public/art/B:
+  status.json source art-runs/yard-noir/final/B, 268 real, manifest identical to final/B's. sync-art prefers final/B
+  over final/B-standin as soon as final/B holds an image.
+- Sheets (review/act1-art-B): chars.png, backgrounds.png, cards.png (+ cards_2x.png), relics.png, busts.png,
+  panels.png; battle_court, battle_roofs_rain (raining), battle_dawn, battle_back_office (scripts/frames.py imports
+  B3's compose.py with -B, writes nothing into style/). All looked at.
+- Set reading: navy bands on 12 of 27 plates (hue 270-302, L* 9-19: Flats, Ashworth, Big Sal, Fulton (peacock blue
+  came out navy), coal cellar, Shell Game, Tar Street, Gray Homburg, Paddy Wagon, Ragman's Cart, Roofs, the Cut), 17 of
+  32 case backgrounds with the Flats' staged five; Dutch Courage and Walk It Off look alike at hand size (red ground,
+  the detective three-quarter in tan, hand at the face); Blank Check and Calling Card are near-blank cream paper that
+  fades into the paper tile at 64 px; the Ragman (canvas 0.50 of the stage height wide) at 0.92 overlaps the 0.77 slot;
+  black Butler and Yard Bull hold their outline on navy and teal bands by white shirt-front, face and lantern only.
+- hue.py over all 268 finals (per-image mean): red 11.7, orange 24.3, yellow 3.9, lime 0.5, green 0.6, emerald 3.5,
+  cyan 4.5, azure 3.7, blue 0.2, violet 0.0, magenta 0.4, rose 1.7; saturated 55.0, muted 9.6, neutral 12.0, black
+  22.4, white 1.0; C* 31.7. Led by orange 118 (busts 15/16, chars 33/55, cards 40/111, relics 23/56, plates 6/27):
+  hue.py files flesh, tan, wood, brass and cream in orange. At any lightness (bands no longer black): plates azure
+  19.1, blue 10.5, emerald 10.8, red 10.2, orange 9.1, rose 9.1; whole set red+orange 38.9. Frames vs probe screens:
+  court C* 30.5 (probe 27.9), dawn 36.9 (33.7), rain 39.5 (alley rain 28.2).
+
+## Result
+- final/B: 268 finals (every approved key; nothing rejected: none left) + manifest.json, all WebP, 25.13 MB.
+- Fix: finals.ts DRAWN_SCALE (augie lens 1.34, ragpicker attack 0.79, jungle_buzzard attack 0.78), finals.py
+  `drawn`, 5 tests. 62/62.
+- Switch for the client's maintainer: nothing to change in code. sync-art.ts takes YARD_ART_OUT, else
+  art-runs/yard-noir/final/B whenever it holds an image, else final/B-standin; `pnpm client:art` (and every
+  `dev`/`build`) copies the finals and manifest into public/art/B and writes status.json. It already ran at 14:13:28.
+  To pin the stand-ins for a test: YARD_ART_OUT=<repo>/art-runs/yard-noir/final/B-standin. No client test compares
+  against stand-in pixels; e2e/skins.spec.ts writes photos to shots/skin-b/, which now show the finals: look again.

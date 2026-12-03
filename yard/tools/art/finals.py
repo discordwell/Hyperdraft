@@ -5,6 +5,8 @@
   finals.py render OPS.json [-j N]     one line of JSON per op, in order
   finals.py sheet FINALS_DIR [--bg bg/district/flats] [--to sheet.png]
                                        a contact sheet to look at: each character's poses on one background
+  finals.py drawn FINALS_DIR           each pose's drawn scale over its idle's, one line of JSON per pose
+                                       (needs scikit-image): the ratio finals.ts DRAWN_SCALE takes
 
 measure: each job is {"raw", "alpha", "matte"?, "work"?}. An alpha job is matted first (PROBE.md recipe 3):
 its existing matte when one is at "matte" and is no older than the raw, else codex_image.matte(raw, work),
@@ -12,6 +14,11 @@ never over the raw file (recipe 8). It reports the image's size and, for an alph
 [left, top, right, bottom) and feet_x, the middle of the alpha in the box's bottom 6% of rows (the same
 rule the client's stage used, stage/actors.ts), plus the matte's components and whether the box touches
 the canvas edge (a figure the generator cut).
+
+drawn: matches SIFT features between each pose's final and its idle's (inside the alpha) and fits a
+similarity (scale, turn, shift) with RANSAC over 15 seeds; the ratio is the median scale of the fits within
+80% of the best fit's inliers. On finals made without a DRAWN_SCALE entry it measures the generator's drift;
+on finals made with one, a corrected pose reads near 1. Trust a fit with 20 or more inliers and a narrow range.
 
 render: each op is {"src", "out", "box"?, "size", "canvas", "at", "alpha"}: crop src to box (whole image
 when absent), resize to size (Lanczos), paste at `at` on a canvas of `canvas` (transparent for alpha), and
@@ -170,10 +177,53 @@ def sheet(out_dir, bg_key, dest, height=540):
     return {"sheet": str(dest), "characters": len(rows)}
 
 
+def drawn(out_dir):
+    """Yield {"pose", "ratio", "inliers", "matches", "range"} for every pose but an idle in the manifest."""
+    import numpy as np
+    from PIL import Image
+    from skimage.feature import SIFT, match_descriptors
+    from skimage.measure import ransac
+    from skimage.transform import SimilarityTransform
+
+    def features(name):
+        with Image.open(final(out_dir, name)) as im:
+            a = np.asarray(im.convert("RGBA")).astype(float)
+        grey = (a[..., :3] @ [0.299, 0.587, 0.114]) / 255
+        grey[a[..., 3] < 128] = 0.5
+        s = SIFT()
+        s.detect_and_extract(grey)
+        inside = a[s.keypoints[:, 0].astype(int), s.keypoints[:, 1].astype(int), 3] > 200
+        return s.keypoints[inside][:, ::-1], s.descriptors[inside]
+
+    man = json.loads((Path(out_dir) / "manifest.json").read_text())
+    for who, c in man["characters"].items():
+        if "shows" in c:
+            continue
+        k0, d0 = features(f"char.{who}.idle")
+        for pose in c["poses"]:
+            if pose == "idle":
+                continue
+            k1, d1 = features(f"char.{who}.{pose}")
+            m = match_descriptors(d0, d1, max_ratio=0.8, cross_check=True)
+            row = {"pose": f"char/{who}/{pose}", "matches": len(m), "ratio": None, "inliers": 0, "range": None}
+            if len(m) >= 8:
+                fits = []
+                for seed in range(15):
+                    model, inl = ransac((k0[m[:, 0]], k1[m[:, 1]]), SimilarityTransform, min_samples=3,
+                                        residual_threshold=4, max_trials=3000, rng=seed)
+                    if model is not None:
+                        fits.append((int(inl.sum()), float(model.scale)))
+                if fits:
+                    best = max(n for n, _ in fits)
+                    top = [s for n, s in fits if n >= 0.8 * best]
+                    row.update(ratio=round(float(np.median(top)), 3), inliers=best, range=[round(min(top), 3), round(max(top), 3)])
+            yield row
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=("measure", "render", "sheet"))
-    ap.add_argument("jobs", help="the jobs file, or for sheet the finals folder")
+    ap.add_argument("cmd", choices=("measure", "render", "sheet", "drawn"))
+    ap.add_argument("jobs", help="the jobs file, or for sheet and drawn the finals folder")
     ap.add_argument("-j", type=int, default=4, help="processes at once (default 4)")
     ap.add_argument("--bg", default="bg/district/flats", help="sheet: the background key to stand the poses on")
     ap.add_argument("--to", help="sheet: the PNG to write (default <folder>/sheet.<bg>.png)")
@@ -181,6 +231,10 @@ def main(argv=None):
     if a.cmd == "sheet":
         dest = a.to or str(Path(a.jobs) / f"sheet.{a.bg.replace('/', '.')}.png")
         print(json.dumps(sheet(a.jobs, a.bg, dest)))
+        return 0
+    if a.cmd == "drawn":
+        for row in drawn(a.jobs):
+            print(json.dumps(row), flush=True)
         return 0
     jobs = json.loads(Path(a.jobs).read_text())
     fn = measure if a.cmd == "measure" else render

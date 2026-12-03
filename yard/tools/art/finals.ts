@@ -14,7 +14,8 @@
 //
 // - A character's poses (PROBE.md recipe 7): each cropped to its alpha box,
 //   all scaled by one constant taken from the idle pose so the idle stands at
-//   its height in HEIGHTS, and padded to one canvas per character with the
+//   its height in HEIGHTS (a pose the generator drew at another scale is
+//   divided by its DRAWN_SCALE ratio), and padded to one canvas per character with the
 //   feet on one baseline and the middle of the feet on one anchor in every
 //   pose, so swapping poses does not move the figure. No image is mirrored:
 //   every pose is painted facing the way it is shown.
@@ -32,6 +33,7 @@
 // stands each character's poses on one background from the manifest.
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -106,6 +108,25 @@ export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly
   chorister: { share: 1, why: "§10: white surplice, hymnal high; an ordinary adult" },
 };
 
+/**
+ * A pose the generator drew at another scale than its character's idle, per style: `ratio` is the pose's drawn
+ * scale over the idle's, for the raw image whose sha256 starts with `raw`. PROBE.md recipe 7's one constant from
+ * the idle holds only while every pose is drawn at the idle's scale; for these the finals divide the pose's scale
+ * by `ratio`, so the figure keeps its size when the pose changes. Measured with `finals.py drawn` on finals made
+ * without the entry (a similarity fit of matched features, pose against idle) and checked by eye; listed only
+ * where the jump is 15% or more, since smaller ones sit within a lunge's foreshortening. An entry whose raw image
+ * has changed is not applied, and the run warns to measure again.
+ */
+export type DrawnScale = { readonly ratio: number; readonly raw: string; readonly why: string };
+
+export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnScale>>>> = {
+  B: {
+    "char/augie/lens": { ratio: 1.34, raw: "cc11f6302054", why: "the crouch is drawn a third larger than the idle: hat brim 195 px against 145, hat to chin 175 against 130; fit 1.342 on 24 matches" },
+    "char/ragpicker/attack": { ratio: 0.79, raw: "bafed40f88ad", why: "the lunge is drawn a fifth smaller: cap and face 90 px against 115, the sack narrower; fit 0.784 on 41 matches" },
+    "char/jungle_buzzard/attack": { ratio: 0.78, raw: "e69c083dede9", why: "the lunge is drawn a fifth smaller: hair to beard 150 px against 190, bandaged feet 85 against 105; fit 0.779 on 34 matches" },
+  },
+};
+
 /** The kinds that have images of their own; bgAct and scene rows show another key's art or none. */
 const MADE: ReadonlySet<AssetKind> = new Set(["char", "bust", "relic", "card", "bgCase", "bgDistrict", "panel"]);
 const ALPHA: ReadonlySet<AssetKind> = new Set(["char", "bust", "relic"]);
@@ -120,13 +141,16 @@ export const RAINING_OVERRIDE = "raining.override.json";
 // Geometry, in pixels. finals.py crops a source to `box`, resizes it to `size`
 // and pastes it at `at` on a clear canvas of `canvas`.
 
-/** Where a figure sits in its matted source: the alpha box and the middle of its feet. */
-export type Figure = { readonly box: Box; readonly feetX: number };
+/**
+ * Where a figure sits in its matted source: the alpha box and the middle of its feet, and for a pose drawn at
+ * another scale than the idle, that scale over the idle's (DRAWN_SCALE; 1 when absent).
+ */
+export type Figure = { readonly box: Box; readonly feetX: number; readonly drawn?: number };
 
 export type Placement = { readonly box: Box | null; readonly size: Size; readonly canvas: Size; readonly at: Point };
 
 export type CharacterLayout = {
-  /** Source pixels to canvas pixels, one constant for every pose. */
+  /** Source pixels to canvas pixels: the idle's, and every pose's but one drawn at another scale (Figure.drawn). */
   readonly scale: number;
   readonly canvas: Size;
   /** The canvas row the feet stand on: every pose's lowest figure row ends here. */
@@ -140,11 +164,13 @@ export type CharacterLayout = {
 export function layoutCharacter(idlePx: number, poses: ReadonlyMap<string, Figure>): CharacterLayout {
   const idle = poses.get("idle");
   if (idle === undefined) throw new Error("no idle pose to take the scale from");
+  if ((idle.drawn ?? 1) !== 1) throw new Error("the idle sets the scale; it cannot be drawn at another");
   const scale = idlePx / (idle.box[3] - idle.box[1]);
   const placed = [...poses].map(([pose, f]) => {
-    const w = Math.max(1, Math.round((f.box[2] - f.box[0]) * scale));
-    const h = Math.max(1, Math.round((f.box[3] - f.box[1]) * scale));
-    const feet = Math.min(w, Math.max(0, Math.round((f.feetX - f.box[0]) * scale)));
+    const s = scale / (f.drawn ?? 1);
+    const w = Math.max(1, Math.round((f.box[2] - f.box[0]) * s));
+    const h = Math.max(1, Math.round((f.box[3] - f.box[1]) * s));
+    const feet = Math.min(w, Math.max(0, Math.round((f.feetX - f.box[0]) * s)));
     return { pose, box: f.box, w, h, feet };
   });
   const anchor = PAD + Math.max(...placed.map((p) => p.feet));
@@ -282,9 +308,22 @@ export type Report = {
 };
 
 /** Runs the whole step: measure, lay out, render, write the manifest. */
-export function makeFinals(o: { readonly style: string; readonly from: string; readonly out: string; readonly j?: number; readonly scenes?: Readonly<Record<string, Scene>> }): Report {
+export function makeFinals(o: {
+  readonly style: string;
+  readonly from: string;
+  readonly out: string;
+  readonly j?: number;
+  readonly scenes?: Readonly<Record<string, Scene>>;
+  /** Poses drawn at another scale than their idle; the style's DRAWN_SCALE when absent. */
+  readonly drawnScale?: Readonly<Record<string, DrawnScale>>;
+}): Report {
   const rows = buildCatalog(noir.content);
   const j = o.j ?? 4;
+  const drawnScale = o.drawnScale ?? DRAWN_SCALE[o.style] ?? {};
+  for (const key of Object.keys(drawnScale)) {
+    const r = rows.find((x) => x.key === key);
+    if (r === undefined || r.kind !== "char" || r.parent !== null || r.pose === "idle") throw new Error(`DRAWN_SCALE names ${key}: it must be a character's pose other than the idle, with an image of its own`);
+  }
   const matteDir = matteDirOf(o.from);
   const warnings: string[] = [];
   const work = mkdtempSync(join(tmpdir(), "yard-finals-"));
@@ -314,7 +353,14 @@ export function makeFinals(o: { readonly style: string; readonly from: string; r
         return null;
       }
       if (x.cut !== undefined && x.cut.length > 0) warnings.push(`${r.key}: the figure touches its raw canvas's ${x.cut.join(" and ")} edge (cut by the generator?)`);
-      return { box: x.box, feetX: x.feet_x };
+      const d = drawnScale[r.key];
+      if (d === undefined) return { box: x.box, feetX: x.feet_x };
+      const sha = createHash("sha256").update(readFileSync(join(o.from, `${r.file}.png`))).digest("hex");
+      if (!sha.startsWith(d.raw)) {
+        warnings.push(`${r.key}: DRAWN_SCALE's ratio ${d.ratio} was measured on raw ${d.raw}, not this ${sha.slice(0, 12)}; left at the idle's scale, measure it again (finals.py drawn)`);
+        return { box: x.box, feetX: x.feet_x };
+      }
+      return { box: x.box, feetX: x.feet_x, drawn: d.ratio };
     };
 
     const characters: Record<string, CharacterEntry> = {};
