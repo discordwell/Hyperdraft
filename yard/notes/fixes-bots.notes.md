@@ -60,3 +60,7 @@ Labels: measured, inferred, guess.
 
 - The skill dial (balance-bots.notes.md: epsilon 0, 1, 3, 10, 30) and the fork matrix's mid-dial arms were measured on the re-planning bot; epsilon 10 now takes about half the random picks per turn and ends fights about 2.8 HP higher. Re-measure the dial before reading a fork's mid-dial arm against the old table. The fork matrix's cached rows are stamped with a hash of the sim sources, so they replay on their own.
 - P4 (lookahead.ts) plays its rollouts with SearchBot, so its rollouts now follow their plans too (inferred: faster; its labels and RUN_WEIGHTS fit came from the re-planning rollouts). Not measured here.
+
+## Committed
+
+- b4f14a7c: the fix, the tests and these notes. Scratch tools (cache-use.ts, replan.ts, pair.ts, fights.ts, fightpair.ts) and run files stayed in the session scratchpad.
