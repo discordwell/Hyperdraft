@@ -802,7 +802,14 @@ later. Run notes: `notes/drunk-build.notes.md`.
   end-turn copy, then plays a dry turn on the copy (the drop, then the end of
   a turn with no plays and no spend, so Breath Mints counts) for the bill
   after it. It is computed only when that bill can be more than 0, and it
-  never starts a turn, so nothing is drawn or rolled.
+  never starts a turn, so nothing is drawn or rolled. An enemy turn after
+  that is not rolled yet, so while an enemy on the board can add Drunk
+  (rule 143) `BillView.next.thenMayRise` is set and the line says the second
+  bill holds "if no enemy adds Drunk".
+- **What a Blurred card allows.** `BillView.blurred` says what rule 167
+  leaves after the relics: the extra energy to play one (Iron Liver) or null,
+  and whether it spends not at all, with its own symbols (`blurSpendable`) or
+  as a wild (Rosa's Tab). The narration's Blurred line is built from it.
 - **What the client still reads.** `economy.drunkCap` mirrors
   `tuning.drunkCap`, and `EncounterView.drunkStays` is always null; both go
   when packages/client stops reading them.
@@ -871,7 +878,7 @@ plan one step at a time and re-plans after any on-fill effect, since rule 138
 lets it Rewrite or summon before the remaining symbols move on. The Floor
 counts Both cards toward "2 or more" (rule 29). Must pass
 `mechanics/test/place.test.ts`; add tests for the Floor, Hunch with Both
-cards, Grease Palm and Drunk on the spend limit, optional steps, Rewrites
+cards, Grease Palm on the spend limit, optional steps, Rewrites
 (44, 45, 142), Survive (36, 53), the rival meter (60-62) and on-fill order
 (138, 140).
 

@@ -143,8 +143,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 168. Only rule 13's draw is rolled for Blur, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn are never Blurred.
 169. **Reeling:** as your turn starts you are Reeling on a chance of 25% for each point of your bill, and while you are Reeling the first Attack card you play **misses**.
 170. A card that misses deals no damage, does the rest of its text and still counts as a played card, and your Reeling ends once a card has missed, an effect ends it, or your turn has ended.
-171. **(order)** Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, so playing a card never rolls anything, and while you are Reeling each Attack card in your hand says it will miss.
-172. Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.
+171. **(order)** Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, and while you are Reeling each Attack card in your hand says it will miss.
+172. Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", adding "if no enemy adds Drunk" when an enemy can (rule 143), warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.
 174. A Blurred card is otherwise a card in your hand like any other: it keeps its symbols and its pair (rule 91), it counts wherever your hand is counted or read, such as by Theory, and an effect may move it out of your hand.
 
 ### 2.8 Scry and the window
@@ -211,7 +211,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 ### 2.13 Randomness
 
-129. Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and card, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.
+129. Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.
 
 ### 2.14 Difficulty
 

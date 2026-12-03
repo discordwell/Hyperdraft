@@ -87,7 +87,7 @@ describe("rule 172: the next bill on the screen is the bill the next turn reads"
 
   it("the text screen says it plainly: bill, chances, and the bill after it", () => {
     const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => void (enc(c).player.drunk = 4));
-    expect(screen(noir, s).bill.next).toEqual({ bill: 2, blur: 4000, reel: 5000, then: 1, mayRise: false, text: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" });
+    expect(screen(noir, s).bill.next).toEqual({ bill: 2, blur: 4000, reel: 5000, then: 1, thenMayRise: false, mayRise: false, text: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" });
     expect(renderObservation(observe(noir, s))).toContain("Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 (rules 165-172).");
   });
 
@@ -183,6 +183,23 @@ describe("rules 143 and 172 under Smoked Glasses: hidden intents may add Drunk",
     expect(screen(g, s).bill.next).toMatchObject({ bill: 0, mayRise: true, text: "Next turn: no bill; hidden intents may add Drunk" });
     expect(end(g, s).screen.screen).toBe("encounter");
   });
+
+  // Drunk verify finding 2: against an enemy that pours every turn the screen said "then no bill", and the turn
+  // after read a bill of 1. Its next enemy turn is not rolled yet, so the "then" holds only if no enemy adds Drunk.
+  it("an enemy that can pour again makes the bill after the next one conditional, and it is", () => {
+    const s = at([], 2);
+    const v = screen(g, s).bill.next!;
+    expect(v).toMatchObject({ bill: 1, then: 0, thenMayRise: true });
+    expect(v.text).toBe("Next turn: bill 1, each drawn card 20% Blurred, 25% Reeling; then no bill if no enemy adds Drunk");
+    const first = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+    const second = act(g, first.state, { t: "endTurn", spend: [], optionalFirst: false });
+    expect(billOf(drunkRead(second.events), tuning)).toBe(1);
+  });
+
+  it("no enemy that can pour: the bill after the next one is said plainly", () => {
+    const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => void (enc(c).player.drunk = 4));
+    expect(screen(noir, s).bill.next).toMatchObject({ thenMayRise: false, text: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" });
+  });
 });
 
 describe("narration says the bill as it lands", () => {
@@ -201,5 +218,48 @@ describe("narration says the bill as it lands", () => {
     const jab = enc(ended.state).piles.hand.find((h) => h.uid === cardUid(6))!;
     const played = act(noir, ended.state, { t: "play", card: jab.uid, target: enc(ended.state).enemies[0]!.uid });
     expect(narrate(played.events, observe(noir, ended.state), observe(noir, played.state))).toContain("Jab misses: you are Reeling.");
+  });
+
+  /** Drunk 4 into a turn whose second drawn card (Snoop) comes up Blurred and that is Reeling, holding `relics`. */
+  const billedTurn = (relics: string[]) => {
+    const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["duck", "duck", "duck", "duck", "duck", "bourbon", "snoop", "jab", "duck", "duck", "duck", "duck"], relics }), (c) => {
+      enc(c).player.drunk = 4;
+      const next = enc(c).turn + 1;
+      const roll = (index: number) => ({ forced: "index" as const, index });
+      c.run = { ...c.run, forced: { ...c.run.forced, [rngKeys.reeling(enc(c).key, next)]: roll(0), [rngKeys.blur(enc(c).key, next, 0)]: roll(9999), [rngKeys.blur(enc(c).key, next, 1)]: roll(0), [rngKeys.blur(enc(c).key, next, 2)]: roll(9999) } };
+    });
+    const ended = endNow(s);
+    return { s, ended, lines: narrate(ended.events, observe(noir, s), observe(noir, ended.state)) };
+  };
+
+  // Drunk verify finding 1: "no play or spend this turn" was said under Iron Liver and Rosa's Tab, whose Blurred card
+  // the legal actions play and spend. The line now says what the legal actions allow.
+  it.each([
+    [[], "Snoop comes up Blurred: no play or spend this turn.", false, false],
+    [["iron_liver"], "Snoop comes up Blurred: it costs 1 more to play and cannot be spent this turn.", true, false],
+    [["rosas_tab"], "Snoop comes up Blurred: no play this turn, and it spends as a wild.", false, true],
+    [["iron_liver", "rosas_tab"], "Snoop comes up Blurred: it costs 1 more to play this turn, and it spends as a wild.", true, true],
+  ])("holding %j, the Blurred line says what the legal actions allow", (relics, line, playable, spendable) => {
+    const { ended, lines } = billedTurn(relics);
+    const snoop = enc(ended.state).piles.hand.find((h) => h.uid === cardUid(7))!;
+    expect(snoop.blurred).toBe(true);
+    expect(lines).toContain(line);
+    const legal = legalActions(noir, ended.state);
+    expect(legal.some((l) => l.action.t === "play" && l.action.card === snoop.uid)).toBe(playable);
+    expect(legal.some((l) => l.action.t === "endTurn" && l.action.spend.includes(snoop.uid))).toBe(spendable);
+  });
+
+  // Drunk verify finding 5: Hair of the Dog's cure printed only "Hair of the Dog triggers." and the draw.
+  it("Hair of the Dog's cure is said after its trigger, and a drink with no cure says nothing of Reeling", () => {
+    const { ended } = billedTurn(["hair_of_the_dog"]);
+    const bourbon = enc(ended.state).piles.hand.find((h) => h.uid === cardUid(6))!;
+    const drank = act(noir, ended.state, { t: "play", card: bourbon.uid, target: null });
+    const lines = narrate(drank.events, observe(noir, ended.state), observe(noir, drank.state));
+    const at = lines.indexOf("Hair of the Dog triggers.");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(lines[at + 1]).toBe("You are no longer Reeling.");
+    const dry = billedTurn([]).ended;
+    const plain = act(noir, dry.state, { t: "play", card: cardUid(6), target: null });
+    expect(narrate(plain.events, observe(noir, dry.state), observe(noir, plain.state)).join(" ")).not.toContain("Reeling");
   });
 });

@@ -21,7 +21,7 @@ import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
 import { patternOf } from "./engine/intents.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
-import { billChances, billOf, playCost } from "./engine/bill.ts";
+import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { opsIn } from "./query.ts";
 import { idiv } from "./math.ts";
@@ -118,6 +118,13 @@ export type BillView = {
   /** Rule 169: you are Reeling now, so the first Attack card you play this turn misses (rule 170). */
   readonly reeling: boolean;
   /**
+   * Rule 167 as the relics in force leave it: the extra energy a Blurred card
+   * is played for (V34d, Iron Liver), or null when it cannot be played; and
+   * whether it can be spent: not at all, with its own symbols (Fork 3's
+   * `blurSpendable`), or as a wild (V34c, Rosa's Tab).
+   */
+  readonly blurred: { readonly playExtra: number | null; readonly spend: "no" | "symbols" | "wild" };
+  /**
    * Rule 172: the bill your next turn starts with if you end your turn now,
    * shown whenever your Drunk is above the free line now, the next turn's
    * would be, or hidden intents may add Drunk; null otherwise and when the
@@ -131,6 +138,12 @@ export type BillView = {
     readonly reel: number;
     /** The bill of the turn after it, if that turn drinks nothing and no enemy adds Drunk. */
     readonly then: number;
+    /**
+     * Rule 143: an enemy on the board can add Drunk, so the turn after the
+     * next may read more than `then`: its enemy turn's intents are not rolled
+     * yet. The text says `then` holds only if no enemy adds Drunk.
+     */
+    readonly thenMayRise: boolean;
     /** V34f: hidden enemy intents may add Drunk the forecast cannot count. */
     readonly mayRise: boolean;
     /** "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1". */
@@ -394,26 +407,37 @@ function percent(bps: number): string {
   return rest === tenths * 10 ? `${whole}.${tenths}%` : `${whole}.${String(rest).padStart(2, "0")}%`;
 }
 
-/** Rule 172's line: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or "Next turn: no bill". */
-function nextBillText(bill: number, blur: number, reel: number, then: number, mayRise: boolean): string {
+/**
+ * Rule 172's line: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or "Next turn: no bill".
+ * Against an enemy that can add Drunk the "then" is said as holding only if no enemy does (verify finding 2).
+ */
+function nextBillText(bill: number, blur: number, reel: number, then: number, thenMayRise: boolean, mayRise: boolean): string {
   const now = bill === 0 ? "Next turn: no bill" : `Next turn: bill ${bill}, each drawn card ${percent(blur)} Blurred, ${percent(reel)} Reeling`;
-  const later = bill === 0 ? "" : `; then ${then === 0 ? "no bill" : `bill ${then}`}`;
+  const later = bill === 0 ? "" : `; then ${then === 0 ? "no bill" : `bill ${then}`}${thenMayRise ? " if no enemy adds Drunk" : ""}`;
   return `${now}${later}${mayRise ? "; hidden intents may add Drunk" : ""}`;
+}
+
+/** Rule 143: an enemy whose pattern has an action that adds Drunk. */
+function pours(es: EncSim, enemy: EnemyId): boolean {
+  return enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "addDrunk" && op.n > 0));
 }
 
 function billView(es: EncSim, fc: TurnForecast, hidden: boolean): BillView {
   const { tuning } = es.game.content;
   const drunk = es.enc.player.drunk;
+  const pourer = es.enc.enemies.some((e) => pours(es, e.enemy));
   // V34f: an enemy whose hidden intent can add Drunk (rule 143) may raise the next bill.
-  const mayRise = hidden && es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "addDrunk" && op.n > 0)));
-  const base = { free: tuning.drunkFree, cap: tuning.drunkCap, reeling: es.enc.turnState.reeling };
+  const mayRise = hidden && pourer;
+  const playExtra = blurPlayExtra(es);
+  const spend = hasStatic(es, "blurredSpendWild") ? "wild" : tuning.blurSpendable ? "symbols" : "no";
+  const base = { free: tuning.drunkFree, cap: tuning.drunkCap, reeling: es.enc.turnState.reeling, blurred: { playExtra, spend } as const };
   const f = fc.drunk;
   if (f === null) return { ...base, next: null };
   const bill = billOf(f.next, tuning);
   if (drunk <= tuning.drunkFree && bill === 0 && !mayRise) return { ...base, next: null };
   const { blur, reel } = billChances(bill, tuning);
   const then = billOf(f.then, tuning);
-  return { ...base, next: { bill, blur, reel, then, mayRise, text: nextBillText(bill, blur, reel, then, mayRise) } };
+  return { ...base, next: { bill, blur, reel, then, thenMayRise: pourer, mayRise, text: nextBillText(bill, blur, reel, then, pourer, mayRise) } };
 }
 
 // ---------------------------------------------------------------------------

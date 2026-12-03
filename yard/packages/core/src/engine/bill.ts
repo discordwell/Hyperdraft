@@ -1,8 +1,8 @@
 // The bill (rules 165-174), the owner's "play now, pay later" (2026-12-03):
 // Drunk above the free line, read as your turn starts and before it drops,
 // rolls Blur for each card of rule 13's draw and Reeling once. Nothing is
-// rolled on the turn you drink, and nothing when a card is played: every roll
-// happens as the turn starts and is shown before you act (rule 171).
+// rolled on the turn you drink, and no Blur or Reeling when a card is played:
+// they are rolled as the turn starts and shown before you act (rule 171).
 //
 // Blurred and Reeling are marks every play and spend reads, so they live in
 // the engine beside Paired (pairs.ts), not in mechanics/drink. Unit: engine.

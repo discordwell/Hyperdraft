@@ -1384,10 +1384,12 @@
     {
       "n": 129,
       "section": "2.13",
-      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and card, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.",
+      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn), so a choice you make never changes how an unrelated roll falls.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        13
+      ]
     },
     {
       "n": 130,
@@ -1757,7 +1759,7 @@
     {
       "n": 171,
       "section": "2.7",
-      "text": "Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, so playing a card never rolls anything, and while you are Reeling each Attack card in your hand says it will miss.",
+      "text": "Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, and while you are Reeling each Attack card in your hand says it will miss.",
       "order": true,
       "terms": [],
       "cites": [
@@ -1767,11 +1769,12 @@
     {
       "n": 172,
       "section": "2.7",
-      "text": "Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as \"Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1\", warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.",
+      "text": "Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as \"Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1\", adding \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.",
       "order": false,
       "terms": [],
       "cites": [
         47,
+        143,
         154
       ]
     },
