@@ -35,12 +35,14 @@ export const applyStatus: OpModule<"applyStatus"> = {
 /**
  * Consecutive applyStatus operations on one target, as one clause: "apply 2
  * Shaken and 2 Exposed to all enemies"; in an intent, "gains 1 Grit" or
- * "2 Exposed on you". The card renderer groups them; a lone one is a group of one.
+ * "2 Exposed on you". The card renderer groups them; a lone one is a group of
+ * one. `at` reads the k-th operation's number with its own TextCtx (a card in
+ * hand reads each part from the state it starts in).
  */
-export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[]): string {
+export function statusGroupText(tc: TextCtx, ops: readonly ApplyStatusOp[], at: (k: number) => TextCtx = () => tc): string {
   const first = ops[0];
   if (first === undefined) return "";
-  const parts = andList(ops.map((op) => quantity(tc, op.stacks, () => statusName(op.status))));
+  const parts = andList(ops.map((op, k) => quantity(at(k), op.stacks, () => statusName(op.status))));
   const target = first.target;
   if (voiceOf(tc) === "it") {
     switch (target.sel) {

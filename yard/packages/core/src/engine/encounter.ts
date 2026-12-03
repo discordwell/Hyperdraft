@@ -4,7 +4,7 @@ import type { CaseId, CardUid, EnemyId, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef } from "../content.ts";
 import type { EncSim, Sim } from "../rules.ts";
-import type { ActiveSwap, EncounterState, EnemyState } from "../state.ts";
+import type { ActiveSwap, EffectCtx, EncounterState, EnemyState } from "../state.ts";
 import { freshTurnState } from "../state.ts";
 import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
@@ -190,7 +190,7 @@ export function canPlayCard(es: EncSim, uid: CardUid): boolean {
 }
 
 /** Whether any value inside this data names the `chosen` selector. */
-function namesChosen(value: unknown): boolean {
+export function namesChosen(value: unknown): boolean {
   if (Array.isArray(value)) return value.some(namesChosen);
   if (value === null || typeof value !== "object") return false;
   const record = value as Record<string, unknown>;
@@ -211,6 +211,17 @@ export function needsTarget(face: CardFace): boolean {
  * paired as it left the hand }. The frame's `done` moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): void {
+  const { face, ctx } = startCardPlay(es, uid, target);
+  runEffect(es, face.effect, ctx, { done: "cardPlayed", card: uid });
+}
+
+/**
+ * playCard up to its effect: the card leaves the hand, energy is paid and Both
+ * is recorded. Returns the face and the context its effect runs with, so the
+ * screen can show a hand card's numbers from the very state its effect starts
+ * in (text/hand.ts).
+ */
+export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null): { readonly face: CardFace; readonly ctx: EffectCtx } {
   const { enc, log } = es;
   const face = faceOf(es.game, es.run, uid);
   if (face === null) throw new Error(`card ${uid} cannot be played`);
@@ -231,12 +242,7 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): voi
     enc.turnState.bothPlayed.push(uid);
     if (paired) enc.turnState.bothPaired.push(uid);
   }
-  runEffect(
-    es,
-    face.effect,
-    { source: { src: "card", card: uid, attack: def.type === "attack" }, target, subject: null, paired },
-    { done: "cardPlayed", card: uid },
-  );
+  return { face, ctx: { source: { src: "card", card: uid, attack: def.type === "attack" }, target, subject: null, paired } };
 }
 
 /**

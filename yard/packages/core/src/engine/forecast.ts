@@ -18,7 +18,6 @@
 // every hit is counted.
 
 import type { EnemyUid } from "../ids.ts";
-import { seed } from "../ids.ts";
 import type { ActionDef } from "../content.ts";
 import type { Effect, SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
@@ -33,15 +32,12 @@ import { evalAmount, evalCondition } from "./interpreter.ts";
 import { computeHit, isAttack } from "./damage.ts";
 import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
-import { redrawPiles } from "./public-sample.ts";
+import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
 
 const quiet = createLog(false);
 
 /** The copy's HP: so high that no hit ends the forecast before the last one. */
 const UNHURT = 1_000_000_000;
-
-/** The copy's seed: a public one, so a draw or a shuffle in the forecast reads nothing hidden. */
-const PUBLIC_SEED = seed(0);
 
 /** Rule 153: how many Heat turns there have been by the enemy turn of `turn`, 0 before the Heat turn. */
 export function heatTurnsSoFar(enc: EncounterState, turn: number): number {
@@ -135,7 +131,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
 
   if (es.enc.phase === "player" && es.enc.outcome === null) {
     const state = cloneState(es.state);
-    redrawPiles(state, PUBLIC_SEED);
+    redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
     let acting: IntentActor | null = null;
     let events = 0;

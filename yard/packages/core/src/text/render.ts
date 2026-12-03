@@ -27,14 +27,18 @@ import { statusGroupText } from "../ops/applyStatus.ts";
 import { shownAttack } from "../ops/attack.ts";
 import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, statusName, voiceOf, withVoice } from "./grammar.ts";
 
-/** The text of a card face, as the bible's tables print it ("Scry 3. Draw 1 card."). */
-export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean): string {
+/**
+ * The text of a card face, as the bible's tables print it ("Scry 3. Draw 1
+ * card."). `body` replaces the effect's sentences when they were read part
+ * by part (a card in hand, text/hand.ts).
+ */
+export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean, body?: readonly string[]): string {
   if (def.type === "junk") return junkText(def.leaves);
   const face = upgraded ? def.upgraded : def.base;
   const parts: string[] = [];
   if (face.keywords.includes("both")) parts.push("Both.");
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
-  parts.push(effectText(tc, face.effect, face));
+  parts.push(body === undefined ? effectText(tc, face.effect, face) : body.join(" "));
   if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
   if (face.keywords.includes("exhaust")) parts.push("Exhaust.");
@@ -64,19 +68,32 @@ export function upgradeText(tc: TextCtx, def: CardDef): string {
 
 /** The sentences of an effect, joined with spaces. */
 export function effectText(tc: TextCtx, effect: Effect, _face: CardFace | null): string {
+  return effectSentences(() => tc, effect).join(" ");
+}
+
+/** The TextCtx each top-level part of an effect is read with, by the part's index. */
+export type PartCtx = (part: number) => TextCtx;
+
+/**
+ * The sentences of an effect, one for each operation or run of statuses on
+ * one target, each part read with its own TextCtx: a card in hand reads each
+ * part from the state that part starts in (rule 68).
+ */
+export function effectSentences(at: PartCtx, effect: Effect): string[] {
   const out: string[] = [];
   let prev: Op | null = null;
   for (const item of groups(effect)) {
     if (item.kind === "statuses") {
-      out.push(sentence(statusGroupText(tc, item.ops)));
+      out.push(sentence(statusGroupText(at(item.at), item.ops, (k) => at(item.at + k))));
       prev = item.ops[item.ops.length - 1]!;
       continue;
     }
     const op = item.op;
+    const tc = at(item.at);
     out.push(op.op === "if" ? ifSentence(tc, op, prev) : sentence(opText(tc, op)));
     prev = op;
   }
-  return out.join(" ");
+  return out;
 }
 
 /**
@@ -129,23 +146,24 @@ function asClause(sentence: string): string {
   return ["The ", "A ", "An ", "Nobody ", "Somebody "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
 }
 
-type Group = { readonly kind: "op"; readonly op: Op } | { readonly kind: "statuses"; readonly ops: readonly ApplyStatusOp[] };
+/** `at`: the index in the effect of the group's first operation. */
+type Group = { readonly kind: "op"; readonly op: Op; readonly at: number } | { readonly kind: "statuses"; readonly ops: readonly ApplyStatusOp[]; readonly at: number };
 
 /** Splits an effect into single operations and runs of applyStatus on one target. */
 function groups(effect: Effect): Group[] {
   const out: Group[] = [];
-  for (const op of effect) {
+  effect.forEach((op, at) => {
     const last = out[out.length - 1];
     if (op.op === "applyStatus") {
       if (last?.kind === "statuses" && sameJson(last.ops[0]!.target, op.target)) {
-        out[out.length - 1] = { kind: "statuses", ops: [...last.ops, op] };
+        out[out.length - 1] = { ...last, ops: [...last.ops, op] };
       } else {
-        out.push({ kind: "statuses", ops: [op] });
+        out.push({ kind: "statuses", ops: [op], at });
       }
-      continue;
+      return;
     }
-    out.push({ kind: "op", op });
-  }
+    out.push({ kind: "op", op, at });
+  });
   return out;
 }
 

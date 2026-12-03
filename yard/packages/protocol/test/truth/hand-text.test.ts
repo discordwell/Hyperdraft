@@ -1,0 +1,71 @@
+// A hand card's text shows what playing it now would do (rules 16, 68):
+// counted with the card out of the hand and its cost paid, each part read
+// after the parts before it, and a number no one can know yet printed as its
+// rule (review R1, R2, R30).
+
+import { describe, expect, it } from "vitest";
+import type { GameState } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe } from "@yard/core";
+import { renderObservation } from "../../src/index.ts";
+import { act, enc, flat, noir, screen, start } from "./helpers.ts";
+
+const begin = (deck: string[]) => start(noir, { case: "ninth_street_shakedown", deck });
+const textOf = (s: GameState, uid: number) => screen(noir, s).hand.find((h) => h.uid === uid)!.text;
+
+/** Plays the card, answers any choice with the first legal answer, and returns every event. */
+function playOut(s: GameState, uid: number, target: number | null) {
+  const r = act(noir, s, { t: "play", card: cardUid(uid), target: target === null ? null : enemyUid(target) });
+  const events = flat(r.events);
+  let state = r.state;
+  while (state.screen.screen === "encounter" && enc(state).pending !== null) {
+    const next = act(noir, state, legalActions(noir, state)[0]!.action);
+    events.push(...flat(next.events));
+    state = next.state;
+  }
+  return { state, events };
+}
+
+describe("hand card numbers", () => {
+  it("Theory counts the other cards' symbols, not its own book: it shows 9 and deals 9, on the observation and the text screen", () => {
+    const s = begin(["theory", "jab", "snoop", "duck", "jab"]);
+    expect(textOf(s, 1)).toBe("Deal 9 damage.");
+    expect(renderObservation(observe(noir, s))).toContain("Theory #1 (1) [boot, book]: Deal 9 damage.");
+    expect(playOut(s, 1, 1).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([9]);
+  });
+
+  it("a Paired Jimmy does not count itself among the Paired cards in your hand", () => {
+    const s = begin(["jab", "jimmy", "duck", "snoop", "jab"]);
+    expect(screen(noir, s).hand.find((h) => h.uid === 2)?.paired).toBe(true);
+    expect(textOf(s, 2)).toBe("Gain 8 Block.");
+    expect(enc(playOut(s, 2, null).state).player.block).toBe(8);
+  });
+
+  it("Leap of Logic counts the other cards' symbols", () => {
+    const s = begin(["leap_of_logic", "snoop", "snoop", "snoop", "snoop"]);
+    expect(textOf(s, 1)).toBe("Fill 1. Exhaust.");
+  });
+
+  it("Dig Up Dirt's Shaken follows its own scry, so the screen prints the rule, not the window's size before it", () => {
+    const s = begin(["dig_up_dirt", "jab", "duck", "snoop", "jab", "duck", "snoop", "jab"]);
+    expect(textOf(s, 1)).toBe("Scry 2. Apply Shaken equal to the number of cards in your window.");
+  });
+
+  it("Clear Your Head's energy follows its own Exhaust choice, so the screen prints the rule", () => {
+    const s = begin(["clear_your_head", "jab", "duck", "snoop", "jab", "duck"]);
+    expect(textOf(s, 1)).not.toMatch(/Gain \d+ energy/);
+    expect(textOf(s, 1)).toContain("Gain energy equal to the number of cards Exhausted this encounter.");
+  });
+
+  it("a Habit in hand prints its passive's count as the rule: the energy it reads is not known until the turn ends", () => {
+    const s = begin(["rainy_day_fund", "jab", "snoop", "duck", "jab"]);
+    expect(textOf(s, 1)).toBe("At the end of your turn, gain 3 Block for each energy you have.");
+    const played = playOut(s, 1, null).state;
+    expect(screen(noir, played).habits[0]!.text).toBe("At the end of your turn, gain 6 Block.");
+  });
+
+  it("Sucker Punch shows its hits after its own Exposed, the same on every target: 4 twice", () => {
+    const s = begin(["sucker_punch", "jab", "snoop", "duck", "jab"]);
+    expect(textOf(s, 1)).toBe("Apply 1 Exposed. Deal 4 damage twice.");
+    expect(playOut(s, 1, 2).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4]);
+  });
+});

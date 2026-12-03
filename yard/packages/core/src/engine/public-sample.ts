@@ -28,6 +28,12 @@ import { hasStatic } from "./triggers.ts";
 import { HESITATE, effectiveAction, nextAction } from "./intents.ts";
 import { forecastTurn } from "./forecast.ts";
 
+/**
+ * The seed of the copies the screen plays forward (the forecast, a hand card's
+ * numbers): a public one, so a draw or a shuffle there reads nothing hidden.
+ */
+export const SCREEN_SEED: Seed = seed(0);
+
 /** How many draws a sample makes for an intent the screen shows as nothing, looking for one that shows nothing too. */
 const NOTHING_TRIES = 16;
 

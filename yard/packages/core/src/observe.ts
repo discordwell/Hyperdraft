@@ -20,6 +20,7 @@ import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
+import { handCardText } from "./text/hand.ts";
 import { capitalize, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import { stepSize } from "./view.ts";
@@ -221,8 +222,8 @@ function faceCost(def: CardDef, upgraded: boolean): number | null {
   return (upgraded ? def.upgraded : def.base).cost;
 }
 
-function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardFaceView {
-  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text: cardText(tc, def, upgraded) };
+function faceViewOf(tc: TextCtx, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[], text: string = cardText(tc, def, upgraded)): CardFaceView {
+  return { card: def.id, name: def.name, type: def.type, cost: faceCost(def, upgraded), symbols, upgraded, text };
 }
 
 function cardViewOf(tc: TextCtx, uid: CardUid, def: CardDef, upgraded: boolean, symbols: readonly CardSymbol[]): CardView {
@@ -243,12 +244,19 @@ function offerView(game: Game, offer: CardOffer, wilds: ReadonlySet<CardSymbol>)
   return faceViewOf({ game, combat: null }, def, offer.upgraded, symbols);
 }
 
-/** A card in an encounter: combat numbers, and symbols after the statics in force (Habits included). */
-function combatCardView(es: EncSim, uid: CardUid, paired: boolean): CardView {
+/**
+ * A card in an encounter, with symbols after the statics in force (Habits
+ * included). Its numbers: in the hand, what playing it now would do
+ * (text/hand.ts); a Habit in play, what its passives do now; anywhere else,
+ * it cannot be played now, so a count prints as its rule.
+ */
+function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "elsewhere"): CardView {
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
-  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired };
-  return cardViewOf({ game: es.game, combat: { es, ctx } }, uid, def, inst.upgraded, effectiveSymbols(es, uid));
+  const symbols = effectiveSymbols(es, uid);
+  if (where === "hand") return { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.upgraded, symbols, handCardText(es, uid)) };
+  const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false };
+  return cardViewOf({ game: es.game, combat: { es, ctx, countsUnknown: where === "elsewhere" } }, uid, def, inst.upgraded, symbols);
 }
 
 // ---------------------------------------------------------------------------
@@ -273,7 +281,7 @@ function intentView(f: ActorForecast): IntentView | null {
 
 function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView {
   const { game, enc } = es;
-  const cview = (uid: CardUid) => combatCardView(es, uid, false);
+  const cview = (uid: CardUid) => combatCardView(es, uid, "elsewhere");
   const playable = new Set<number>();
   for (const l of legal) if (l.action.t === "play") playable.add(l.action.card);
 
@@ -355,12 +363,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     spendLimit: game.rules.caseTrack.spendLimit(es),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
-    hand: enc.piles.hand.map((h) => ({ ...combatCardView(es, h.uid, h.paired), paired: h.paired, playable: playable.has(h.uid) })),
+    hand: enc.piles.hand.map((h) => ({ ...combatCardView(es, h.uid, "hand"), paired: h.paired, playable: playable.has(h.uid) })),
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),
     exhausted: enc.piles.exhausted.map(cview),
-    habits: enc.piles.habits.map(cview),
+    habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     scene: { name: kase.scene.name, intent: scene },
     steps,
