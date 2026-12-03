@@ -648,6 +648,14 @@ Four holes the part 4 integration left (`yard/notes/integrate-4a.notes.md`), eac
 - **The cold open.** The profile is data the client passes to a new run (rule 150), and new rule 161 rolls the variant on the seed when there is none, as in a simulation.
 - **Part 4's debts.** Rules 6, 10, 13, 21, 38, 146 and 156 take part 4's wording, and its three new rules are 162 to 164. §6.2's Grease Palm and §6.3's Gin Mill take part 4's numbers, and §6.5's Big Sal takes the door Goon and the Incoming the engine shows.
 
+### 11.7 The phase 4a review's content and run fixes (2026-12-03)
+
+From `yard/notes/review-4a.md`, each with a regression test in the content or core tests.
+- **Rule 118.** A consequence takes its lead's case with it: once the flag is set, no other lead can bring Augie back to the fire on Tar Street (R15). A consequence whose flag no case still to come reads, such as Tar Street's after the midpoint has closed, vanishes instead, and the lead says so.
+- **Rule 158.** A lead that would sour on the boss's day vanishes, and says so, since no board is left to follow the harder version (R10).
+- **Lint 6** now searches every run the acts, leads and cases allow and asks that each write is read and each read can see its flag. The old lint passed while the Roofs could never be chosen (R14, R16); story section 5 now puts the Roofs before Sorkin's Vault.
+- **Lint 13** is new: an upgrade must do something its base does not. Off the Books and Second Opinion failed it (R19); part 4 gives them new upgrades.
+
 ## 12. Referee
 
 A consistency pass against `02-story.md` and BRIEF.md on 2026-12-02. The section 7 playtest was replayed line by line from the stated pile order and matches every rule; only its lead details changed.
