@@ -1,0 +1,194 @@
+// Trying to break the core: actions at the wrong time, empty piles, a full
+// hand, a kill in the middle of a multi-hit, the last step filling mid-effect,
+// Drunk at the cap, a Rewrite on a filled step, and a save and load in the
+// middle of a scry.
+
+import { describe, expect, it } from "vitest";
+import type { Action, GameState } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe, step } from "@yard/core";
+import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
+
+const ALL = ["boot", "lens", "lips", "key", "book"] as const;
+const big = { key: "big", goals: [symbolsGoal(40, ...ALL)] as never };
+const cards = [
+  sym("v_none"), sym("v_lips", "lips"), sym("v_lens", "lens"),
+  skill("v_fill_then_block", ["boot"], [{ op: "fill", n: 1 }, { op: "block", amount: 5 }]),
+  skill("v_draw3", ["lens"], [{ op: "draw", n: 3 }]),
+  skill("v_scry2_draw", ["lens"], [{ op: "scry", n: 2 }, { op: "draw", n: 1 }]),
+];
+const cases = [
+  caseOf("b_post", { enemies: [POST], steps: [big] }),
+  caseOf("b_rats", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: "all" }] as never }] }),
+  caseOf("b_dummy_post", { enemies: [DUMMY, POST], steps: [big] }),
+  caseOf("b_last", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }] }),
+  caseOf("b_empty", { enemies: [], steps: [big] }),
+];
+const g = gameWith({ cases, cards });
+const NONE = Array<string>(10).fill("v_none");
+const deck = (...first: string[]) => [...first, ...NONE.slice(first.length)];
+const rejected = (s: GameState, a: Action) => !step(g, s, a).ok;
+
+describe("actions at the wrong time are rejected and change nothing", () => {
+  const s = start(g, { case: "b_post", deck: deck("jab", "haymaker", "v_scry2_draw", "shot_of_rye", "duck", "jab") });
+  it("a card not in the hand, a card that costs too much, a target that is not there", () => {
+    expect(rejected(s, { t: "play", card: cardUid(6), target: enemyUid(1) })).toBe(true);
+    expect(rejected(edit(s, (c) => { enc(c).player.energy = 1; }), { t: "play", card: cardUid(2), target: enemyUid(1) })).toBe(true);
+    expect(rejected(s, { t: "play", card: cardUid(1), target: enemyUid(9) })).toBe(true);
+    expect(rejected(s, { t: "play", card: cardUid(1), target: null })).toBe(true);
+    expect(rejected(s, { t: "play", card: cardUid(5), target: enemyUid(1) })).toBe(true);
+  });
+  it("spending over the limit, the same card twice, or a card not in the hand", () => {
+    expect(rejected(s, { t: "endTurn", spend: [cardUid(1), cardUid(2), cardUid(5)], optionalFirst: false })).toBe(true);
+    expect(rejected(s, { t: "endTurn", spend: [cardUid(1), cardUid(1)], optionalFirst: false })).toBe(true);
+    expect(rejected(s, { t: "endTurn", spend: [cardUid(6)], optionalFirst: false })).toBe(true);
+    expect(rejected(s, { t: "endTurn", spend: [], optionalFirst: true })).toBe(true);
+  });
+  it("during a scry only placements are legal, and only in range", () => {
+    const p = play(g, s, 3);
+    expect(enc(p).pending).not.toBeNull();
+    expect(rejected(p, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
+    expect(rejected(p, { t: "play", card: cardUid(4), target: null })).toBe(true);
+    expect(rejected(p, { t: "scryPlace", at: 1 })).toBe(true);
+    expect(rejected(p, { t: "scryPlace", at: -1 })).toBe(true);
+    expect(rejected(s, { t: "scryPlace", at: 0 })).toBe(true);
+  });
+  it("Junk can be neither played nor spent", () => {
+    const j = setHand(edit(start(g, { case: "b_post", deck: deck("v_lips") }), (c) => {
+      c.run.deck[cardUid(2)] = { uid: cardUid(2), card: "bruise" as never, upgraded: false, lifetime: "encounter" };
+    }), [1, 2]);
+    expect(rejected(j, { t: "play", card: cardUid(2), target: null })).toBe(true);
+    expect(rejected(j, { t: "endTurn", spend: [cardUid(2)], optionalFirst: false })).toBe(true);
+  });
+  it("encounter actions after the encounter ended, and anything once the run is over", () => {
+    const won = play(g, start(g, { case: "b_rats", deck: deck("bar_brawl") }), 1);
+    expect(won.screen.screen).toBe("reward");
+    expect(rejected(won, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
+    const lost = end(g, edit(start(g, { case: "b_post", deck: deck() , hp: 1 }), (c) => { enc(c).player.statuses.bleeding = 5; }), []);
+    expect(lost.screen.screen).toBe("over");
+    expect(legalActions(g, lost)).toEqual([]);
+    expect(rejected(lost, { t: "endTurn", spend: [], optionalFirst: false })).toBe(true);
+  });
+  it("a rejected action leaves the input state untouched, and so does an accepted one", () => {
+    const before = JSON.stringify(s);
+    step(g, s, { t: "play", card: cardUid(6), target: enemyUid(1) });
+    step(g, s, { t: "play", card: cardUid(1), target: enemyUid(1) });
+    step(g, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
+    expect(JSON.stringify(s)).toBe(before);
+  });
+  it("with no enemy on the board, a card that targets one cannot be played, and one without a target can", () => {
+    const e = start(g, { case: "b_empty", deck: deck("jab", "bar_brawl", "duck") });
+    const plays = legalActions(g, e).filter((a) => a.action.t === "play").map((a) => (a.action.t === "play" ? (a.action.card as number) : 0));
+    expect(plays).not.toContain(1);
+    expect(plays.slice(0, 2)).toEqual([2, 3]);
+  });
+});
+
+describe("empty piles", () => {
+  it("rule 20: drawing with the draw and discard piles both empty draws nothing", () => {
+    let s = start(g, { case: "b_post", deck: ["v_draw3", "v_none", "v_none", "v_none", "v_none"] });
+    s = play(g, s, 1);
+    expect(enc(s).piles.hand.length).toBe(4);
+  });
+  it("rule 19: an empty draw pile reshuffles the discard pile, without the card being played", () => {
+    let s = start(g, { case: "b_post", deck: ["v_draw3", "v_none", "v_none", "v_none", "v_none", "v_none", "v_none"] });
+    s = edit(s, (c) => { const p = enc(c).piles; p.discard = p.unseen.splice(0) as never; });
+    const r = act(g, s, { t: "play", card: cardUid(1), target: null });
+    expect(flatEvents(r.events).find((e) => e.e === "shuffled")).toMatchObject({ order: expect.not.arrayContaining([1]) });
+    expect(enc(r.state).piles.hand.length).toBe(6);
+  });
+  it("a scry that discards the whole draw pile leaves the draw to reshuffle those cards", () => {
+    let s = start(g, { case: "b_post", deck: ["v_scry2_draw", "v_none", "v_none", "v_none", "v_none", "v_lips", "v_lens"] });
+    s = play(g, s, 1);
+    s = scryAt(g, s, "discard");
+    s = scryAt(g, s, "discard");
+    expect(enc(s).piles.hand.length).toBe(5);
+    expect(enc(s).shuffles).toBe(2);
+  });
+});
+
+describe("a full hand", () => {
+  it("rule 18: the card that would go into a full hand stays on top and ends the draw", () => {
+    let s = start(g, { case: "b_post", deck: [...deck("v_draw3"), "v_none", "v_none", "v_none", "v_none"] });
+    s = setHand(s, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    s = play(g, s, 1);
+    expect(enc(s).piles.hand.length).toBe(10);
+    expect(enc(s).piles.unseen).toEqual([12, 13, 14]);
+  });
+  it("a full hand with an empty draw pile does not shuffle the discard pile", () => {
+    // Ten Pocket cards stay in hand, so turn 2 starts with a full hand, no draw pile and a discard pile.
+    let s = start(g, { case: "b_post", deck: [...Array<string>(10).fill("ace_in_the_hole"), "v_none", "v_none"] });
+    s = setHand(s, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    s = edit(s, (c) => { const p = enc(c).piles; p.discard.push(...(p.unseen.splice(0) as never[])); });
+    const r = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+    expect(enc(r.state).piles.hand.length).toBe(10);
+    expect(flatEvents(r.events).some((e) => e.e === "shuffled")).toBe(false);
+  });
+});
+
+describe("a kill in the middle of a multi-hit", () => {
+  it("Flurry's third hit does nothing once its target is dead (rule 70)", () => {
+    const r = act(g, start(g, { case: "b_dummy_post", deck: deck("flurry") }), { t: "play", card: cardUid(1), target: enemyUid(1) });
+    expect(flatEvents(r.events).filter((e) => e.e === "hit").length).toBe(2);
+    expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
+  });
+  it("Bar Brawl's second pass skips the dead enemy and still hits the living one", () => {
+    const r = act(g, start(g, { case: "b_dummy_post", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
+    expect(enc(r.state).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 192]]);
+  });
+  it("Double Cross's Paired second hit does nothing to a dead target", () => {
+    let s = setHand(start(g, { case: "b_dummy_post", deck: deck("double_cross") }), [1, 2, 3, 4, 5], [1]);
+    s = play(g, s, 1, 1);
+    expect(enc(s).enemies.map((e) => [e.uid, e.hp])).toEqual([[2, 200]]);
+  });
+});
+
+describe("the last step filling mid-effect", () => {
+  it("a Fill that closes the case stops the card: no Block from its second part (rule 39)", () => {
+    const r = act(g, start(g, { case: "b_last", deck: deck("v_fill_then_block") }), { t: "play", card: cardUid(1), target: null });
+    expect(r.state.run.lastEncounter?.result).toBe("victory");
+    expect(flatEvents(r.events).some((e) => e.e === "block" && e["delta"] === 5)).toBe(false);
+  });
+});
+
+describe("Drunk at the cap", () => {
+  it("at Drunk 4 no Drink can be played and nothing can be spent, yet the turn still ends", () => {
+    let s = edit(start(g, { case: "b_post", deck: deck("shot_of_rye", "bathtub_gin", "v_lips") }), (c) => { enc(c).player.drunk = 4; });
+    const keys = legalActions(g, s).map((a) => a.key);
+    expect(keys).not.toContain("play:1");
+    expect(keys).not.toContain("play:2");
+    expect(keys.filter((k) => k.startsWith("endTurn"))).toEqual(["endTurn:"]);
+    s = end(g, s, []);
+    expect(enc(s).player.drunk).toBe(3);
+  });
+});
+
+describe("a Rewrite on a filled step", () => {
+  it("the Ashworth Study's lights going out on turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
+    let s = start(noir, { case: "ashworth_study", deck: ["sweet_talk", "snoop", "case_file", "gumshoe", "duck", "duck", "duck", "duck", "duck", "duck"] });
+    s = edit(s, (c) => { enc(c).encounterSpendDelta = 1; });
+    // Sweet Talk's lips fills step 1; Snoop's lens and Case File's book and lens fill step 2 (3 kinds: no Hunch).
+    s = end(noir, s, [1, 2, 3]);
+    expect(caseShape(s).slice(0, 2)).toEqual(["done", "done"]);
+    const def = JSON.stringify(enc(s).progress.steps[1]!.def);
+    s = end(noir, s, []);
+    expect(JSON.stringify(enc(s).progress.steps[1]!.def)).toBe(def);
+  });
+});
+
+describe("a save and load in the middle of a scry", () => {
+  it("a JSON round trip mid-scry finishes exactly like the original", () => {
+    const deckS = ["snoop", "jab", "duck", "case_file", "gumshoe", "sweet_talk", "rough_up", "jab", "duck", "shot_of_rye"];
+    const s0 = play(noir, start(noir, { case: "wine_cellar", deck: deckS, relics: ["pocket_loupe"] }), 1);
+    const moves: (number | "discard")[] = [0, "discard", 1, 0];
+    let a = s0;
+    let b = JSON.parse(JSON.stringify(s0)) as GameState;
+    for (const m of moves) {
+      a = scryAt(noir, a, m);
+      b = scryAt(noir, JSON.parse(JSON.stringify(b)) as GameState, m);
+      expect(JSON.stringify(b)).toBe(JSON.stringify(a));
+    }
+    expect(enc(a).pending).toBeNull();
+    expect(enc(a).piles.discard).toContain(1);
+    expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, a)));
+  });
+});

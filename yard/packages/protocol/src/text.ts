@@ -56,8 +56,8 @@ function encounter(v: EncounterView): string[] {
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn} (Heat on turn ${v.heatTurn})`, `You: ${you.join(", ")}`, "Case:"];
   v.steps.forEach((s, i) => lines.push(step(s, `${i + 1}. `)));
-  if (v.optional !== null) lines.push(step(v.optional, "Optional: "));
-  if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}, ${v.meter.filled} of ${v.meter.size}`);
+  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ")}. Reward: ${sentence(v.optional.reward)}`);
+  if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(v.meter.result)} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
   for (const e of v.enemies) {

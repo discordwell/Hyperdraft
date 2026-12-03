@@ -403,8 +403,23 @@ Each is also listed as a bible problem for the design to settle.
 - **Rule 25.** Spent cards reach the discard pile before their symbols are
   placed.
 - **Rule 141.** On a Survive step, starting progress is survived turns.
-- **Rule 1 in step text.** Symbols print in rule 1's order ("2 of boot or
-  key"), not section 6.5's order.
+- **Rule 1 in every list.** Symbols print in rule 1's order ("2 of boot or
+  key"), not section 6.5's order. A card's symbols and a turn's spent symbols
+  do too (Case File shows [lens, book]), though section 6's tables print some
+  cards out of order; the content keeps the tables' order as data.
+- **Section 6.4's Goon.** "About half the time" with "never twice in a row"
+  is weights 1 Punch to 4 Grab: 5/9 punches in the long run. Equal weights
+  gave 2/3 (VERIFY.md D1).
+- **Intent text.** An enemy's arrival keeps its action name ("Call the Boys:
+  1 Goon arrives"); a Scene's reads as the arrival alone ("1 Sewer Rat
+  arrives", section 7.2). An action that does nothing shows no intent ("does
+  nothing"), except Hesitate (rule 57). A turn-scaled amount reads by turns
+  ("2 damage to you on turn 1, and 2 more each turn after").
+- **Rules 43 and 61, printed.** The screen shows the optional step's reward
+  about the step ("sets *cufflink*") and the rival's result as orders
+  ("Rewrite step 3 to 3 of book, and set *letter_burned*"). A flag prints as
+  its id in italics, as the bible writes flags, and orders join with a comma
+  before "and".
 - **Rules 18 and 19.** With a full hand and an empty draw pile, the draw ends
   without shuffling.
 - **Rules 8 and 93.** A Pocket card keeps its place and stays Paired.

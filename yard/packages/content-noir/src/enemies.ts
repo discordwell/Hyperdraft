@@ -52,9 +52,12 @@ export const sampleEnemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // "About half the time" is equal weights; "never grabs twice in a row" is notTwice on Grab.
+    // "Never grabs twice in a row" forces a Punch after every Grab, so equal
+    // weights punch 2 turns in 3. "About half the time" is the long-run share:
+    // with Punch:Grab at 1:4 it grabs 4/5 of the turns it may, and punches
+    // 1 / (1 + 4/5) = 5/9, about 56% (VERIFY.md D1).
     id: GOON, name: "Goon", acts: [1, 2], role: "minion", hp: 14,
-    pattern: pick([], [{ action: punch, weight: 1, notTwice: false }, { action: grab, weight: 1, notTwice: true }]),
+    pattern: pick([], [{ action: punch, weight: 1, notTwice: false }, { action: grab, weight: 4, notTwice: true }]),
     triggers: [],
   },
   {

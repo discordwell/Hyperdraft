@@ -4,7 +4,7 @@
 import type { CardUid } from "../ids.ts";
 import type { Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
-import { SYMBOLS } from "../symbols.ts";
+import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
@@ -126,12 +126,12 @@ export function wildSymbols(es: EncSim): Sym[] {
   return SYMBOLS.filter((s) => wild.has(s));
 }
 
-/** A card's symbols with wildSymbols applied: each listed symbol shows as "wild". */
+/** A card's symbols with wildSymbols applied (each listed symbol shows as "wild"), in rule 1 order. */
 export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   const def = defOf(es.game, es.run, uid);
   if (def.type === "junk") return [];
   const wild = wildSymbols(es);
-  return def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s));
+  return inSymbolOrder(def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
 }
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */

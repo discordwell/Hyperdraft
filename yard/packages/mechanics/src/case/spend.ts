@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Sym } from "@yard/core";
-import { effectiveSymbols, staticTotal, toDiscard } from "@yard/core";
+import { effectiveSymbols, inSymbolOrder, staticTotal, toDiscard } from "@yard/core";
 import { planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { currentStep, defeatDoneKeys } from "./progress.ts";
@@ -47,7 +47,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   es.log.open("spend", "spend");
 
   const perCard = cards.map((uid) => effectiveSymbols(es, uid));
-  const all = perCard.flat();
+  const all = inSymbolOrder(perCard.flat());
   es.log.emit({ e: "spent", cards, symbols: all });
   for (const uid of spend) toDiscard(es, uid);
 

@@ -6,6 +6,7 @@
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, CardType, Difficulty } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
+import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
@@ -19,7 +20,8 @@ import { computeHit, isAttack } from "./engine/damage.ts";
 import { HESITATE, actionDef, patternOf } from "./engine/intents.ts";
 import { evalAmount, evalCondition } from "./engine/interpreter.ts";
 import { effectiveSymbols } from "./engine/triggers.ts";
-import { cardText, relicText, actionText } from "./text/render.ts";
+import { actionText, cardText, clauses, relicText } from "./text/render.ts";
+import { capitalize, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import { stepSize } from "./view.ts";
 
@@ -97,8 +99,10 @@ export type EncounterView = {
   readonly enemies: readonly EnemyView[];
   readonly scene: { readonly name: string; readonly intent: IntentView | null };
   readonly steps: readonly StepView[];
-  readonly optional: StepView | null;
-  readonly meter: { readonly name: string; readonly filled: number; readonly size: number } | null;
+  /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
+  readonly optional: (StepView & { readonly reward: string }) | null;
+  /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
+  readonly meter: { readonly name: string; readonly result: string; readonly filled: number; readonly size: number } | null;
   readonly pending: { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number } | null;
   /** Computed consequence: total incoming from shown intents next enemy turn, and what gets past current Block. */
   readonly incoming: { readonly total: number; readonly afterBlock: number };
@@ -171,8 +175,9 @@ function relicWilds(game: Game, run: RunState): ReadonlySet<CardSymbol> {
   return wild;
 }
 
+/** Rule 1: in rule order. */
 function printedSymbols(def: CardDef): readonly CardSymbol[] {
-  return def.type === "junk" ? [] : def.symbols;
+  return def.type === "junk" ? [] : inSymbolOrder(def.symbols);
 }
 
 function faceCost(def: CardDef, upgraded: boolean): number | null {
@@ -232,13 +237,19 @@ function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Status
   }
 }
 
+/**
+ * An intent as shown. An action that does nothing shows as no intent, as a
+ * Scene without a pattern does: section 6.5's Ashworth Scene "otherwise
+ * nothing". Hesitate is the exception, an intent rule 57 names.
+ */
 function intentView(es: EncSim, who: IntentActor, shown: ShownIntent | null, source: EffectSource, actor: Statuses | null): { view: IntentView | null; toPlayer: number } {
   if (shown === null) return { view: null, toPlayer: 0 };
   const def: ActionDef = shown.hesitate ? HESITATE : actionDef(patternOf(es.game, es, who), shown.action);
+  if (def.effect.length === 0 && def.id !== HESITATE.id) return { view: null, toPlayer: 0 };
   const ctx: EffectCtx = { source, target: null, subject: null, paired: false };
   const numbers: IntentNumbers = { attack: null, toPlayer: 0 };
   intentNumbers(es, def.effect, ctx, actor, numbers);
-  const text = actionText({ game: es.game, combat: { es, ctx } }, def);
+  const text = actionText({ game: es.game, combat: { es, ctx } }, def, who.actor);
   return { view: { action: def.id, name: def.name, text, hesitate: shown.hesitate, attack: numbers.attack }, toPlayer: numbers.toPlayer };
 }
 
@@ -273,8 +284,15 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     filled: s.filled,
     current: i === current,
   }));
+  // Printed effects outside any actor: the optional step's reward speaks about
+  // the step ("sets *cufflink*"), the rival's result as an order ("Rewrite ...,
+  // and set *letter_burned*"), as section 6.5 prints them.
+  const printed = (effect: Effect, source: EffectSource, voice: "it" | "you"): string => {
+    const text = clauses(withVoice({ game, combat: { es, ctx: { source, target: null, subject: null, paired: false } } }, voice), effect);
+    return voice === "you" ? capitalize(text) : text;
+  };
   const opt = enc.progress.optional;
-  const optional: StepView | null =
+  const optional: EncounterView["optional"] =
     opt === null
       ? null
       : {
@@ -286,6 +304,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           survived: 0,
           filled: opt.filled,
           current: !opt.filled,
+          reward: printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
         };
   const meter = enc.progress.meter;
   const pending = enc.pending;
@@ -309,7 +328,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     scene: { name: kase.scene.name, intent: scene.view },
     steps,
     optional,
-    meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, filled: meter.filled, size: meter.size },
+    meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
     pending: pending === null ? null : { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining },
     // Shown numbers only (rule 47); Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess.
     incoming: { total: incoming, afterBlock: incoming > enc.player.block ? incoming - enc.player.block : 0 },

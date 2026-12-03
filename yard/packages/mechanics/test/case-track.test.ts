@@ -455,7 +455,13 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
   it("emits `spent` with the cards and their symbols, Both cards included (rule 7)", () => {
     const t = setup({ steps: cellarSteps(), hand: [["lips"]], both: [["boot", "lens"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
-    expect(t.eventsOf("spent")).toEqual([{ e: "spent", cards: [t.uid(1), t.uid(2)], symbols: ["lips", "boot", "lens"] }]);
+    expect(t.eventsOf("spent")).toEqual([{ e: "spent", cards: [t.uid(1), t.uid(2)], symbols: ["boot", "lens", "lips"] }]);
+  });
+
+  it("rule 1: the spent symbols are listed in symbol order, whatever the order of the cards", () => {
+    const t = setup({ steps: cellarSteps(), hand: [["book"], ["key", "boot"], ["lips"], ["wild"], ["lens"]] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2), t.uid(3), t.uid(4), t.uid(5)], false);
+    expect(t.eventsOf("spent")[0]).toMatchObject({ symbols: ["boot", "lens", "lips", "key", "book", "wild"] });
   });
 
   it("rule 7: a Both card's symbols are spent at the end of the turn and it stays in the discard pile", () => {

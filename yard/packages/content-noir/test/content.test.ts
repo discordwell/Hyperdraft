@@ -560,7 +560,8 @@ describe("section 6.4: seven enemies", () => {
   it("rule 48: the Goon punches for 5 about half the time, otherwise grabs (2 and 2 Exposed on you), never twice in a row", () => {
     const p = enemyOf("goon").pattern;
     expect(p.opener).toEqual([]);
-    expect(p.then).toEqual({ kind: "pick", options: [{ action: "punch", weight: 1, notTwice: false }, { action: "grab", weight: 1, notTwice: true }] });
+    expect(p.then).toEqual({ kind: "pick", options: [{ action: "punch", weight: 1, notTwice: false }, { action: "grab", weight: 4, notTwice: true }] });
+    // Weights 1:4 with no second grab punch 5/9 of turns in the long run (VERIFY.md D1); equal weights punched 2/3.
     expect(actionOf("goon", "Punch").effect).toEqual([{ op: "attack", amount: 5, times: 1 }]);
     // Rule 68: the hit comes before the Exposed, so the grab does not boost itself.
     expect(actionOf("goon", "Grab").effect).toEqual([{ op: "attack", amount: 2, times: 1 }, { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]);

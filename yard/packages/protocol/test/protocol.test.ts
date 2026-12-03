@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { leadId, relicId } from "@yard/core";
+import { buildExampleState, cardId, caseId, leadId, observe, relicId } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { actionNames, parseCommand, renderObservation } from "../src/index.ts";
 import { encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
 
@@ -163,5 +164,25 @@ describe("the text screen", () => {
     expect(reward.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
     const over = renderObservation({ run: base.run, screen: { view: "over", result: "won" }, legal: [] });
     expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
+  });
+});
+
+// VERIFY.md section 3: the Ashworth Study as the text game shows it (bible
+// section 6.5): the rival's printed result (rule 61), the optional step's
+// printed reward (rule 43), and a Scene that otherwise does nothing.
+describe("the Ashworth Study screen", () => {
+  const deck = Array.from({ length: 10 }, (_, i) => ({ label: `d${i}`, card: cardId("duck"), upgraded: false }));
+  const state = buildExampleState(noir, {
+    case: caseId("ashworth_study"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], picks: [], enemies: {},
+  });
+  const lines = renderObservation(observe(noir, state)).split("\n");
+
+  it("prints the optional step's reward and the rival's result beside the case", () => {
+    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink*.");
+    expect(lines).toContain("  Rival: The letter burns: Rewrite step 3 to 3 of book, and set *letter_burned*. Meter 0 of 4");
+  });
+
+  it("shows the Scene doing nothing on turn 1", () => {
+    expect(lines).toContain("Scene: The Study; does nothing");
   });
 });

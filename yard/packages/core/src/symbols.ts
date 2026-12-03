@@ -7,6 +7,16 @@ export type Sym = (typeof SYMBOLS)[number];
 /** Rule 2: a wild counts as any one symbol and never as a sixth kind. */
 export type CardSymbol = Sym | "wild";
 
+/**
+ * Rule 1: symbols as the game lists them, in rule order, with wilds last. A
+ * card's symbols are data in any order (section 6 prints Case File as
+ * [book, lens]); every list the player sees goes through this.
+ */
+export function inSymbolOrder<S extends CardSymbol>(symbols: readonly S[]): S[] {
+  const rank = (s: CardSymbol): number => (s === "wild" ? SYMBOLS.length : SYMBOLS.indexOf(s));
+  return [...symbols].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Rule 3: a card shows 0 to 3 symbols. Junk shows none (rule 9), so it has no field at all. */
 export type Symbols =
   | readonly []

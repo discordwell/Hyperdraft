@@ -1,0 +1,233 @@
+// Helpers for the independent verification tests (yard/VERIFY.md). Every test
+// runs the real noir rules through the real `step`; only the content is
+// extended with small cases, enemies and cards that isolate one rule.
+
+import type {
+  Action,
+  CardDef,
+  CardId,
+  CaseDef,
+  Content,
+  EncounterState,
+  EnemyDef,
+  EventBlock,
+  Game,
+  GameState,
+  Goal,
+  Op,
+  RelicDef,
+  RelicId,
+  StepGoals,
+  Sym,
+} from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, stepKey, step } from "@yard/core";
+import { noir } from "../../src/index.ts";
+
+export { noir };
+
+// ---------------------------------------------------------------------------
+// Content
+
+/** An enemy that never acts (an empty action), with lots of HP. */
+export const POST = enemyId("verify_post");
+/** An enemy with 5 HP that never acts. */
+export const DUMMY = enemyId("verify_dummy");
+/** An enemy that attacks for 3 each turn. */
+export const BITER = enemyId("verify_biter");
+/** An enemy that does Advance 1 each turn. */
+export const ADVANCER = enemyId("verify_advancer");
+/** An enemy that adds 1 Drunk each turn. */
+export const BARTENDER = enemyId("verify_bartender");
+
+const wait = { id: actionId("wait"), name: "Wait", effect: [] as Op[] };
+
+function enemy(id: EnemyDef["id"], hp: number, effect: Op[], name: string): EnemyDef {
+  const a = { id: actionId("act"), name, effect };
+  return { id, name, acts: [1], role: "test", hp, pattern: { actions: [a], opener: [], then: { kind: "cycle", order: [a.id] }, swaps: [] }, triggers: [] };
+}
+
+export const testEnemies: EnemyDef[] = [
+  { id: POST, name: "Post", acts: [1], role: "test", hp: 200, pattern: { actions: [wait], opener: [], then: { kind: "cycle", order: [wait.id] }, swaps: [] }, triggers: [] },
+  { id: DUMMY, name: "Dummy", acts: [1], role: "test", hp: 5, pattern: { actions: [wait], opener: [], then: { kind: "cycle", order: [wait.id] }, swaps: [] }, triggers: [] },
+  enemy(BITER, 50, [{ op: "attack", amount: 3, times: 1 }], "Bite"),
+  enemy(ADVANCER, 20, [{ op: "advance", n: 1 }], "Advance"),
+  enemy(BARTENDER, 50, [{ op: "addDrunk", n: 1 }], "Pour"),
+];
+
+/** Test cards. Symbols are chosen per test; every card is otherwise plain. */
+export function skill(id: string, symbols: (Sym | "wild")[], effect: Op[], cost = 0, keywords: ("exhaust" | "both" | "pocket")[] = []): CardDef {
+  const face = { cost, keywords, effect };
+  return { id: id as CardId, name: id, rarity: "common", archetype: "neutral", type: "skill", symbols: symbols as never, base: face, upgraded: face };
+}
+
+export function attackCard(id: string, symbols: (Sym | "wild")[], effect: Op[], cost = 0, keywords: ("exhaust" | "both" | "pocket")[] = []): CardDef {
+  const face = { cost, keywords, effect };
+  return { id: id as CardId, name: id, rarity: "common", archetype: "neutral", type: "attack", symbols: symbols as never, base: face, upgraded: face };
+}
+
+/** A plain 0-cost skill with the given symbols and no effect, for spending. */
+export const sym = (id: string, ...symbols: (Sym | "wild")[]): CardDef => skill(id, symbols, []);
+
+export function symbolsGoal(count: number, ...accepts: Sym[]): Goal {
+  return { goal: "symbols", accepts: accepts as never, count };
+}
+
+export type StepSpec = { key: string; goals: StepGoals; onFill?: Op[]; startProgress?: { flag: string; amount: number }[] };
+
+export function caseOf(id: string, opts: {
+  enemies?: EnemyDef["id"][];
+  steps: StepSpec[];
+  scene?: CaseDef["scene"];
+  heatTurn?: number;
+  optional?: CaseDef["optional"];
+  rival?: CaseDef["rival"];
+}): CaseDef {
+  return {
+    id: caseId(id),
+    name: id,
+    act: 1,
+    tier: "normal",
+    street: false,
+    enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
+    scene: opts.scene ?? { name: "Quiet", pattern: null },
+    heatTurn: opts.heatTurn ?? 99,
+    steps: opts.steps.map((s) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: (s.startProgress ?? []) as never })) as never,
+    optional: opts.optional ?? null,
+    rival: opts.rival ?? null,
+    onClose: [],
+    followUps: [],
+  };
+}
+
+export function gameWith(extra: { cases?: CaseDef[]; enemies?: EnemyDef[]; cards?: CardDef[]; relics?: RelicDef[] }): Game {
+  const content: Content = {
+    ...noir.content,
+    cards: indexById([...Object.values(noir.content.cards), ...(extra.cards ?? [])]),
+    relics: indexById([...Object.values(noir.content.relics), ...(extra.relics ?? [])]),
+    enemies: indexById([...Object.values(noir.content.enemies), ...testEnemies, ...(extra.enemies ?? [])]),
+    cases: indexById([...Object.values(noir.content.cases), ...(extra.cases ?? [])]),
+  };
+  return { content, rules: noir.rules };
+}
+
+// ---------------------------------------------------------------------------
+// States
+
+export type DeckEntry = string | { card: string; upgraded: boolean };
+
+/**
+ * Starts the case with the deck drawn in the listed order (card 1 on top), so
+ * the first hand is the first five cards. Card uids are 1..n in deck order and
+ * enemy uids 1..n in slot order.
+ */
+export function start(game: Game, opts: {
+  case: string;
+  deck: DeckEntry[];
+  relics?: string[];
+  flags?: string[];
+  hp?: number;
+  /** Later shuffles, as deck indices (0-based) in top-first order. */
+  shuffles?: number[][];
+  picks?: { actor: "scene" | number; turn: number; action: string }[];
+}): GameState {
+  const deck = opts.deck.map((d, i) => {
+    const e = typeof d === "string" ? { card: d, upgraded: false } : d;
+    return { label: `c${i + 1}`, card: e.card as CardId, upgraded: e.upgraded };
+  });
+  const labels = deck.map((d) => d.label);
+  const maxEnemies = 12;
+  const enemies: Record<string, number> = {};
+  for (let i = 1; i <= maxEnemies; i++) enemies[`e${i}`] = i;
+  return buildExampleState(game, {
+    case: caseId(opts.case),
+    difficulty: "regular",
+    hp: opts.hp ?? 70,
+    gold: 99,
+    deck,
+    relics: (opts.relics ?? []) as RelicId[],
+    flags: (opts.flags ?? []) as never,
+    shuffles: [labels, ...(opts.shuffles ?? []).map((order) => order.map((i) => `c${i + 1}`))],
+    picks: (opts.picks ?? []).map((p) => ({ actor: p.actor === "scene" ? "scene" : `e${p.actor}`, turn: p.turn, action: actionId(p.action) })),
+    enemies,
+  });
+}
+
+export function enc(state: GameState): EncounterState {
+  if (state.screen.screen !== "encounter") throw new Error(`not in an encounter: ${state.screen.screen}`);
+  return state.screen.enc;
+}
+
+/** A deep copy edited by `fn`: states are plain JSON, so this is how a test builds an exact position. */
+export function edit(state: GameState, fn: (s: GameState) => void): GameState {
+  const copy = JSON.parse(JSON.stringify(state)) as GameState;
+  fn(copy);
+  return copy;
+}
+
+export type Stepped = { state: GameState; events: readonly EventBlock[] };
+
+export function act(game: Game, state: GameState, action: Action): Stepped {
+  const r = step(game, state, action);
+  if (!r.ok) throw new Error(`rejected ${JSON.stringify(action)}: ${JSON.stringify(r.rejected)}`);
+  return { state: r.state, events: r.events };
+}
+
+export const play = (game: Game, s: GameState, card: number, target: number | null = null): GameState =>
+  act(game, s, { t: "play", card: cardUid(card), target: target === null ? null : enemyUid(target) }).state;
+
+export const end = (game: Game, s: GameState, spend: number[] = [], optionalFirst = false): GameState =>
+  act(game, s, { t: "endTurn", spend: spend.map(cardUid).sort((a, b) => a - b), optionalFirst }).state;
+
+export const scryAt = (game: Game, s: GameState, at: number | "discard"): GameState => act(game, s, { t: "scryPlace", at }).state;
+
+/** Whether an action is accepted. */
+export function accepted(game: Game, s: GameState, action: Action): boolean {
+  return step(game, s, action).ok;
+}
+
+/** Case progress as the bible writes it: "done" or "placed/size". */
+export function caseShape(s: GameState): string[] {
+  const e = s.screen.screen === "encounter" ? s.screen.enc : null;
+  if (e === null) return ["ended"];
+  return e.progress.steps.map((st) => {
+    if (st.filled) return "done";
+    const g = st.def.goals.find((x) => x.goal === "symbols");
+    if (g !== undefined && g.goal === "symbols") return `${st.placed}/${g.count}`;
+    const sv = st.def.goals.find((x) => x.goal === "survive");
+    if (sv !== undefined && sv.goal === "survive") return `s${st.survived}/${sv.turns}`;
+    return "open";
+  });
+}
+
+/** Every event in the blocks, flattened in order. */
+export function flatEvents(blocks: readonly EventBlock[]): { e: string; [k: string]: unknown }[] {
+  const out: { e: string; [k: string]: unknown }[] = [];
+  const walk = (b: unknown): void => {
+    if (b === null || typeof b !== "object") return;
+    const r = b as Record<string, unknown>;
+    if (typeof r["e"] === "string") out.push(r as { e: string });
+    for (const v of Object.values(r)) {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (typeof v === "object") walk(v);
+    }
+  };
+  blocks.forEach(walk);
+  return out;
+}
+
+/** Puts named deck cards (1-based uids) into the hand, in order, taking them from wherever they are. */
+export function setHand(s: GameState, uids: number[], paired: number[] = []): GameState {
+  return edit(s, (c) => {
+    const e = enc(c);
+    const p = e.piles;
+    const all = new Set(uids);
+    p.window = p.window.filter((u) => !all.has(u));
+    p.unseen = p.unseen.filter((u) => !all.has(u));
+    p.discard = p.discard.filter((u) => !all.has(u));
+    const handRest = p.hand.filter((h) => !all.has(h.uid)).map((h) => h.uid);
+    p.hand = [];
+    // Cards that were in the hand and are not named go to the discard pile.
+    p.discard.push(...(handRest as never[]));
+    p.hand = uids.map((u) => ({ uid: cardUid(u), paired: paired.includes(u) }));
+  });
+}

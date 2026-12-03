@@ -15,8 +15,10 @@
 // Relic and Habit text lists static modifiers first, then triggers, as Gin
 // Mill's "Gain 1 more energy each turn. At the start of each encounter, ...".
 // Intents speak about the actor ("gains 10 Block", "2 damage to you"); an
-// action that is one attack reads "Bite 2", one that only brings enemies reads
-// as the arrival ("1 Sewer Rat arrives"), and any other "Name: what it does".
+// action that is one attack reads "Bite 2", a Scene action that only brings
+// enemies reads as the arrival ("1 Sewer Rat arrives", section 7.2), and any
+// other "Name: what it does", an enemy's arrival included ("Call the Boys:
+// 1 Goon arrives", section 6.4).
 
 import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
 import type { ApplyStatusOp, Condition, Effect, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
@@ -76,14 +78,19 @@ export function effectText(tc: TextCtx, effect: Effect, _face: CardFace | null):
   return out.join(" ");
 }
 
-/** An effect as lower-case clauses in one sentence: "gain 1 energy and draw 1 card"; in an intent, "gains 10 Block and 1 Grit". */
+/**
+ * An effect as lower-case clauses in one sentence. Orders join as separate
+ * clauses, with a comma before "and", as section 6.5 prints a rival's result:
+ * "Rewrite step 3 to 3 of book, and set *letter_burned*". In an intent the
+ * parts are what the actor does: "gains 10 Block and 1 Grit", "2 damage and
+ * 2 Exposed on you".
+ */
 export function clauses(tc: TextCtx, effect: Effect): string {
   const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
-  if (voiceOf(tc) === "it") {
-    // "gains 10 Block" and "gains 1 Grit" read "gains 10 Block and 1 Grit".
-    for (let i = 1; i < parts.length; i++) {
-      if (parts[i]!.startsWith(GAINS) && parts[i - 1]!.startsWith(GAINS)) parts[i] = parts[i]!.slice(GAINS.length);
-    }
+  if (voiceOf(tc) === "you") return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]!}`;
+  // "gains 10 Block" and "gains 1 Grit" read "gains 10 Block and 1 Grit".
+  for (let i = 1; i < parts.length; i++) {
+    if (parts[i]!.startsWith(GAINS) && parts[i - 1]!.startsWith(GAINS)) parts[i] = parts[i]!.slice(GAINS.length);
   }
   return andList(parts);
 }
@@ -218,8 +225,8 @@ export function relicText(tc: TextCtx, def: RelicDef): string {
   return passivesText(tc, def.passives);
 }
 
-/** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */
-export function actionText(tc: TextCtx, action: ActionDef): string {
+/** An intent as shown: "Bite 2", "Size Up: gains 1 Grit", a Scene's "1 Sewer Rat arrives". With tc.combat, numbers include statuses (rule 47). */
+export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "scene"): string {
   const vtc = withVoice(tc, "it");
   const effect = action.effect;
   const first = effect[0];
@@ -229,6 +236,6 @@ export function actionText(tc: TextCtx, action: ActionDef): string {
     const hits = first.times === 1 ? "" : `x${first.times}`;
     return `${action.name} ${shownAttack(vtc, fixed)}${hits}`;
   }
-  if (effect.every((op) => op.op === "summon")) return clauses(vtc, effect);
+  if (actor === "scene" && effect.every((op) => op.op === "summon")) return clauses(vtc, effect);
   return `${action.name}: ${clauses(vtc, effect)}`;
 }

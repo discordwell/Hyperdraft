@@ -91,7 +91,7 @@ describe("card text forms", () => {
   it("other conditions read as if and unless", () => {
     expect(text([{ op: "if", cond: { cond: "turnIs", turn: 2 }, then: [draw(1)], else: [] }])).toBe("If it is turn 2, draw 1 card.");
     expect(text([{ op: "if", cond: { cond: "flag", flag: flagId("letter_burned"), set: false }, then: [{ op: "setFlag", flag: flagId("letter_found") }], else: [] }])).toBe(
-      "Unless the letter burned, set letter_found.",
+      "Unless the letter burned, set *letter_found*.",
     );
   });
 
@@ -164,21 +164,25 @@ describe("intent text forms", () => {
   const action = (name: string, effect: Effect): ActionDef => ({ id: actionId("a"), name, effect });
 
   it("one attack reads as its name and number; other actions as name: what it does", () => {
-    expect(actionText(tc, action("Bite", [{ op: "attack", amount: 2, times: 1 }]))).toBe("Bite 2");
-    expect(actionText(tc, action("Two Swings", [{ op: "attack", amount: 7, times: 2 }]))).toBe("Two Swings 7x2");
-    expect(actionText(tc, action("Size Up", [apply("grit", 1, { sel: "self" })]))).toBe("Size Up: gains 1 Grit");
-    expect(actionText(tc, action("Count the Money", [{ op: "gainBlock", amount: 10, target: { sel: "self" } }, apply("grit", 1, { sel: "self" })]))).toBe(
+    expect(actionText(tc, action("Bite", [{ op: "attack", amount: 2, times: 1 }]), "enemy")).toBe("Bite 2");
+    expect(actionText(tc, action("Two Swings", [{ op: "attack", amount: 7, times: 2 }]), "enemy")).toBe("Two Swings 7x2");
+    expect(actionText(tc, action("Size Up", [apply("grit", 1, { sel: "self" })]), "enemy")).toBe("Size Up: gains 1 Grit");
+    expect(actionText(tc, action("Count the Money", [{ op: "gainBlock", amount: 10, target: { sel: "self" } }, apply("grit", 1, { sel: "self" })]), "enemy")).toBe(
       "Count the Money: gains 10 Block and 1 Grit",
     );
-    expect(actionText(tc, action("Grab", [{ op: "attack", amount: 2, times: 1 }, apply("exposed", 2, { sel: "player" })]))).toBe("Grab: 2 damage and 2 Exposed on you");
-    expect(actionText(tc, action("Hold the Note", [apply("grit", 1, allEnemies)]))).toBe("Hold the Note: every enemy gains 1 Grit");
-    expect(actionText(tc, action("Fire", [dmg(2, { target: { sel: "player" } })]))).toBe("Fire: 2 damage to you");
-    expect(actionText(tc, action("Hesitate", []))).toBe("Hesitate");
+    expect(actionText(tc, action("Grab", [{ op: "attack", amount: 2, times: 1 }, apply("exposed", 2, { sel: "player" })]), "enemy")).toBe("Grab: 2 damage and 2 Exposed on you");
+    expect(actionText(tc, action("Hold the Note", [apply("grit", 1, allEnemies)]), "enemy")).toBe("Hold the Note: every enemy gains 1 Grit");
+    expect(actionText(tc, action("Fire", [dmg(2, { target: { sel: "player" } })]), "scene")).toBe("Fire: 2 damage to you");
+    expect(actionText(tc, action("Hesitate", []), "enemy")).toBe("Hesitate");
   });
 
-  it("an arrival reads as the arrival, with its cap outside combat", () => {
-    expect(actionText(tc, action("Rats", [{ op: "summon", enemy: RAT, count: 1, upTo: 6 }]))).toBe("1 Sewer Rat arrives, up to 6 Sewer Rats");
-    expect(actionText(tc, action("Rats", [{ op: "summon", enemy: RAT, count: 2, upTo: null }]))).toBe("2 Sewer Rats arrive");
+  it("a Scene's arrival reads as the arrival, with its cap outside combat", () => {
+    expect(actionText(tc, action("Rats", [{ op: "summon", enemy: RAT, count: 1, upTo: 6 }]), "scene")).toBe("1 Sewer Rat arrives, up to 6 Sewer Rats");
+    expect(actionText(tc, action("Rats", [{ op: "summon", enemy: RAT, count: 2, upTo: null }]), "scene")).toBe("2 Sewer Rats arrive");
+  });
+
+  it("an enemy's arrival keeps its name, as section 6.4 prints Big Sal's (VERIFY.md section 3)", () => {
+    expect(actionText(tc, action("Call the Boys", [{ op: "summon", enemy: GOON, count: 1, upTo: 2 }]), "enemy")).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
   });
 });
 
@@ -186,7 +190,7 @@ describe("rule 47: numbers shown in combat include current statuses", () => {
   it("an enemy's attack intent counts its Grit and Shaken and your Exposed (the cellar's Bite 2 at 1 Shaken shows 1)", () => {
     const es = makeEs({ enemies: [{ statuses: { shaken: 1 } }, { statuses: { grit: 1 } }] });
     const bite = { id: actionId("bite"), name: "Bite", effect: [{ op: "attack", amount: 2, times: 1 }] } as const;
-    const shown = (n: number) => actionText({ game: es.game, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: enemyUid(n) }) } }, bite);
+    const shown = (n: number) => actionText({ game: es.game, combat: { es, ctx: ctxFrom({ src: "enemy", enemy: enemyUid(n) }) } }, bite, "enemy");
     expect(shown(1)).toBe("Bite 1");
     expect(shown(2)).toBe("Bite 3");
     es.enc.player.statuses.exposed = 1;
@@ -219,8 +223,8 @@ describe("rule 47: numbers shown in combat include current statuses", () => {
     const es = makeEs({ enemies: [{ enemy: GOON }, {}] });
     const scene = { game: es.game, combat: { es, ctx: ctxFrom({ src: "scene" }) } };
     const call = { id: actionId("a"), name: "Call", effect: [{ op: "summon", enemy: GOON, count: 2, upTo: 2 }] } as const;
-    expect(actionText(scene, call)).toBe("1 Goon arrives");
+    expect(actionText(scene, call, "scene")).toBe("1 Goon arrives");
     es.enc.enemies.push({ ...es.enc.enemies[0]!, uid: enemyUid(3) });
-    expect(actionText(scene, call)).toBe("no Goons arrive");
+    expect(actionText(scene, call, "scene")).toBe("no Goons arrive");
   });
 });

@@ -118,15 +118,16 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
 // ---------------------------------------------------------------------------
 // Amounts (section 8, "Amounts")
 
+/** A count read the same way at any time; the turn number reads by turns instead (`quantity`). */
+type SteadyCount = Exclude<Count, { readonly count: "turn" }>;
+
 /** "for each <this>". */
-function eachPhrase(tc: TextCtx, c: Count): string {
+function eachPhrase(tc: TextCtx, c: SteadyCount): string {
   switch (c.count) {
     case "windowSize":
       return "card in your window";
     case "drunk":
       return "Drunk you have";
-    case "turn":
-      return "turn so far";
     case "differentSymbolsInOtherCards":
       return "different symbol among the other cards in your hand";
     case "differentStatusesOn":
@@ -139,14 +140,12 @@ function eachPhrase(tc: TextCtx, c: Count): string {
 }
 
 /** "equal to <this>". */
-function equalPhrase(tc: TextCtx, c: Count): string {
+function equalPhrase(tc: TextCtx, c: SteadyCount): string {
   switch (c.count) {
     case "windowSize":
       return "the number of cards in your window";
     case "drunk":
       return "your Drunk";
-    case "turn":
-      return "the turn number";
     case "differentSymbolsInOtherCards":
       return "the number of different symbols among the other cards in your hand";
     case "differentStatusesOn":
@@ -176,7 +175,9 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
  * your window", "4 damage, plus 4 for each different status on the target",
  * "Grit equal to your Drunk". `noun` takes the count: (n) => "card"/"cards".
  * `fix` turns a known number into the shown number (computeHit for damage).
- * `after` goes right after the noun: "2 damage to you for each turn so far".
+ * `after` goes right after the noun: "2 damage to you". An amount that grows
+ * with the turn reads by turns, as section 6.5 prints the Tar Street fire:
+ * "2 damage to you on turn 1, and 2 more each turn after".
  */
 export function quantity(
   tc: TextCtx,
@@ -192,6 +193,10 @@ export function quantity(
   }
   if (typeof amount === "number") return words(`${amount}`, noun(amount), after);
   const { base, per, of } = amount;
+  if (of.count === "turn") {
+    const first = base + per;
+    return `${words(`${first}`, noun(first), after)} on turn 1, and ${Math.abs(per)} ${per < 0 ? "less" : "more"} each turn after`;
+  }
   if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;
