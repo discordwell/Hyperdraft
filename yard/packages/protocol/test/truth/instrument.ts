@@ -1,0 +1,77 @@
+// A game whose operations report who ran them, for the screen-truth property
+// tests: every event is tagged with the source of the operation that emitted
+// it (a card, an enemy, the Scene, a relic's trigger, ...), and a hit with the
+// statuses of the hitter and the target as the hit was worked out.
+
+import type { EffectSource, EncSim, EventLog, Game, GameEvent, Op, OpRegistry, Statuses } from "@yard/core";
+import { selectUnits, statusesOf } from "@yard/core";
+
+export type Tagged = {
+  readonly e: GameEvent;
+  /** The source of the innermost operation running as it was emitted; null outside any operation (a play's start and end, a choice answered). */
+  readonly by: EffectSource | null;
+  /** The innermost operation running. */
+  readonly op: Op | null;
+  /** As that operation started: your statuses, its one target's statuses (null for none or several), the unseen pile's size, and every card a draw could reach. */
+  readonly at: { readonly you: Statuses; readonly target: Statuses | null; readonly unseen: number; readonly drawable: number } | null;
+};
+
+/** An operation as it started to run. */
+export type Started = { readonly by: EffectSource; readonly op: Op; readonly at: NonNullable<Tagged["at"]> };
+
+/** `take` hands over the events tagged since the last take, and the operations started since then. */
+export type Instrumented = { readonly game: Game; readonly log: EventLog; take(): Tagged[]; started(): Started[] };
+
+export function instrument(base: Game): Instrumented {
+  const running: Started[] = [];
+  let tagged: Tagged[] = [];
+  let starts: Started[] = [];
+  const ops = Object.fromEntries(
+    Object.entries(base.rules.ops).map(([kind, mod]) => {
+      const m = mod as { readonly execute: (op: Op, ctx: Parameters<OpRegistry["damage"]["execute"]>[1], es: EncSim) => void; readonly text: unknown };
+      return [
+        kind,
+        {
+          ...m,
+          execute(op: Op, ctx: Parameters<OpRegistry["damage"]["execute"]>[1], es: EncSim) {
+            const targets = "target" in op && op.target !== undefined ? selectUnits(es, op.target as never, ctx) : [];
+            const only = targets.length === 1 ? targets[0]! : null;
+            const p = es.enc.piles;
+            const at = { you: { ...es.enc.player.statuses }, target: only === null ? null : { ...statusesOf(es, only) }, unseen: p.unseen.length, drawable: p.window.length + p.unseen.length + p.discard.length };
+            running.push({ by: ctx.source, op, at });
+            starts.push({ by: ctx.source, op, at });
+            try {
+              m.execute(op, ctx, es);
+            } finally {
+              running.pop();
+            }
+          },
+        },
+      ];
+    }),
+  ) as unknown as OpRegistry;
+  const log: EventLog = {
+    enabled: true,
+    emit(e) {
+      const top = running[running.length - 1];
+      tagged.push({ e, by: top?.by ?? null, op: top?.op ?? null, at: top?.at ?? null });
+    },
+    open() {},
+    close() {},
+    take: () => [],
+  };
+  return {
+    game: { content: base.content, rules: { ...base.rules, ops } },
+    log,
+    take() {
+      const out = tagged;
+      tagged = [];
+      return out;
+    },
+    started() {
+      const out = starts;
+      starts = [];
+      return out;
+    },
+  };
+}
