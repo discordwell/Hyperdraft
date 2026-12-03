@@ -86,10 +86,16 @@ const SIZE = {
 /**
  * The stage covers a 1440 by 424 band with a 16:9 plate, so it shows the
  * plate's middle 52% of height, and the feet stand 66% of the way down
- * (layout/encounter.ts: stage y 184 to 608, feet at 528).
+ * (layout/encounter.ts: stage y 184 to 608, feet at 528). The style C pilot
+ * (notes/art-c.notes.md) found the old line's "back wall plain, flat and lit,
+ * with nothing drawn on it" painted a blank cream or green screen across the
+ * middle (a quarter of the shown band near black, against the locked alley's
+ * half), and "floor two thirds of the way down" put the wall's foot, or a
+ * courtroom rail, on the feet line, so the characters stood on the rail. The
+ * floor now meets the back wall halfway down and stays open below it.
  */
 const STAGE_LINE =
-  "The game shows only the middle half of the picture's height, from a quarter of the way down to three quarters: put the floor where the characters stand about two thirds of the way down, keep the back wall behind the middle band plain, flat and lit, with nothing drawn on it, where three characters will stand side by side, keep every lamp, sign and emblem just inside the top of the shown band, and put the heaviest black masses at the top and the left and right edges.";
+  "The game shows only the middle half of the picture's height, from a quarter of the way down to three quarters, and three characters will stand side by side across the middle of it with their feet two thirds of the way down. Lay the scene out like a theatre stage seen from the stalls: the back wall, or the far end of the street, meets the floor about halfway down the picture, and from there to the bottom edge the floor is an open, empty plane with no rail, bench, step, kerb, table or other object standing on it. Behind the characters the scene stays simple and quiet, large dim planes with soft pools of lamplight and deep shadow and no small busy detail, never a blank screen, billboard or flat bright panel. The setting's lamps, signs and emblems sit just inside the top of the shown band and toward its left and right sides, and the heaviest black masses sit at the top and at the left and right edges.";
 
 /** A plate is at night unless its place names another hour ("Fulton Street at dawn"). */
 const PLATE_FRAME = (subject: string): string =>
@@ -106,7 +112,14 @@ const SPRITE_FRAME = (wide: boolean): string =>
 const SHEET_FRAME = (facing: "left" | "right"): string =>
   `A character model sheet of one character on a wide canvas: the same figure three times side by side at the same scale, from the front, in three-quarter view facing screen-${facing} and in profile facing screen-${facing}. Each view shows the whole figure from the top of the head to the feet, in the character's own stance as described below and holding every prop the description names, with clear space between the views and nothing cut off by the edge of the canvas.`;
 
-const BUST_FRAME = "A head-and-shoulders portrait of one character, three-quarter view facing screen-right, centred, filling about 70% of the canvas height, with clear margins.";
+/**
+ * A bust shows in a square frame (run/Fence.tsx, cover). The style C pilot's
+ * Rosa came back waist-up, hands on hips, cut by the canvas's bottom edge with
+ * her hair 3 px from the top, so a square crop would take the top of her head:
+ * the frame now names where the figure ends and asks for space round all of it.
+ */
+const BUST_FRAME =
+  "A head-and-shoulders portrait of one character, three-quarter view facing screen-right: the head, the neck and the shoulders down to mid-chest, where the figure ends in a straight horizontal cut; anything the character holds is raised to chest height to stay in the picture. The whole portrait sits inside the canvas, centred, filling about 70% of its height, with clear space above the top of the head or hat, at both sides and below the cut.";
 
 const CARD_FRAME = (subject: string): string =>
   sentence(`A card illustration for a noir detective card game, wide landscape format, with everything that matters inside the middle third of the picture's height, which is all the card shows: ${subject}`);
@@ -289,7 +302,8 @@ export function enemyPose(def: EnemyDef, pose: string): string {
     case "hit":
       return "recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance, still facing screen-left";
     case "defeat":
-      return "beaten and collapsed in a heap, still facing screen-left, the figure alone with nothing drawn under it";
+      // "Beaten" drew the Ragman bleeding from the cheek, mouth and knuckles (style C pilot); nothing in the game is gory.
+      return "knocked down and slumped in a heap, dazed and spent, with no blood, cuts or wounds, still facing screen-left, the figure alone with nothing drawn under it";
     default:
       throw new Error(`no words for pose "${pose}"`);
   }

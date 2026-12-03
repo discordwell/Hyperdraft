@@ -95,6 +95,16 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
     expect(() => enemyPose(content.enemies["goon" as keyof typeof content.enemies] as EnemyDef, "attack1")).toThrow(/no pose "attack1"/);
   });
 
+  it("draws a boss's defeat without blood", () => {
+    // Pilot 3: "beaten and collapsed" drew the Ragman bleeding from the cheek, mouth and knuckles.
+    const defeats = cat.jobs.filter((j) => j.key.endsWith("/defeat"));
+    expect(defeats.length).toBeGreaterThan(0);
+    for (const j of defeats) {
+      expect(poseLine(j), j.key).toContain("with no blood, cuts or wounds");
+      expect(poseLine(j), j.key).not.toMatch(/\bbeaten\b/);
+    }
+  });
+
   it("shows a striking move in an attack pose, not the first move in the pattern", () => {
     // The Mugger opens with Size Up (Grit) and strikes with Swing; the Ragman opens by calling a Debtor.
     expect(poseLine(job("char/mugger/attack"))).toContain('"Swing"');
@@ -145,6 +155,33 @@ describe("objects, panels and plates", () => {
     expect(job("panel/ball").prompt).toContain("Style: a single frame from 1940s theatrical cel animation.");
     expect(job("panel/ball").prompt).not.toContain("No people");
     expect(job("panel/room9").prompt).toContain("turned Expressionist");
+  });
+
+  it("lays a plate out as a stage: the floor open from halfway down, the middle never a blank panel", () => {
+    // Pilot 1: "plain, flat and lit, with nothing drawn on it" came back as a blank screen, and a rail on the feet line.
+    const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
+    expect(plates.length).toBeGreaterThan(0);
+    for (const j of plates) {
+      expect(j.prompt, j.key).toContain("meets the floor about halfway down the picture");
+      expect(j.prompt, j.key).toContain("no rail, bench, step, kerb, table or other object standing on it");
+      expect(j.prompt, j.key).toContain("never a blank screen, billboard or flat bright panel");
+      expect(j.prompt, j.key).not.toMatch(/plain, flat and lit|nothing drawn on it/);
+    }
+  });
+
+  it("ends a portrait at mid-chest inside the canvas, with space above the head", () => {
+    // Pilot 1: Rosa came back waist-up, cut by the canvas, her hair 3 px from the top.
+    for (const j of cat.jobs.filter((x) => x.kind === "bust")) {
+      expect(j.prompt, j.key).toMatch(/down to mid-chest, where the figure ends in a straight horizontal cut[^\n]*clear space above the top of the head/);
+    }
+  });
+
+  it("keeps a card's backdrop to the people its subject names, without photographic texture", () => {
+    // Pilot 1: Absinthe's close-up of a glass grew a pin-up woman and a smoking man in the backdrop.
+    for (const j of cat.jobs.filter((x) => x.kind === "card")) {
+      expect(j.prompt, j.key).toContain("The only people in the picture are the ones the subject names");
+      expect(j.prompt, j.key).toContain("no photographic detail");
+    }
   });
 
   it("puts a plate at night unless its place names another hour", () => {

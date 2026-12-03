@@ -85,6 +85,7 @@ Type: a geometric sans (Futura) for numbers and labels, a high-contrast Didone (
 7. **Atmosphere lives only in backgrounds.** Sprites carry no smoke, glow, rain or rim light.
 8. **Every enemy carries a light value mass.** The backgrounds are mostly near-black, so a dark-clothed figure separates only by its outline. In the mocks the navy hoodlum's body median luminance was 34 against a surround of 39 to 51, and the black-green cultist's 27 against 28 (`mock/contrast_report.json`). Give each enemy a pale or mid-value area at least the size of the head (a light coat, a bone mask, a white shirt front), or let the renderer add a code-side edge light. The figure block now says so, and each line under Character colours names that area.
 9. **Backgrounds need the anti-photo sentence.** The first alley, made without it, came back as a textured semi-photoreal render (`rejected/bg_alley_v1.png`). The sentence is now in both background blocks below. The kept lodge was made before it was added and passed anyway.
+10. **A card's backdrop holds only the people its subject names.** In the pilot (2026-12-03), Absinthe's close-up of a glass and a fountain came back with a pin-up woman and a smoking man painted half-real in the backdrop, and Jab's rail yard came back with gravel texture. The card block now carries the anti-photo sentence and says the backdrop has no other figures.
 
 ## Prompt blocks
 
@@ -117,7 +118,7 @@ Style: a background painting for 1940s theatrical cel animation, painted light-o
 ### Card illustration block
 
 ```
-Style: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.
+Style: a single frame from 1940s theatrical cel animation. The subject is a cel drawing with a clean, even black ink outline around every shape, flat colour fills and one hard-edged shadow tone per colour. Behind it is a background painted light-on-black in soft airbrushed gouache, with no outlines, mostly deep black, and Art Deco geometry: simplified graphic shapes and flat planes of light, with no photographic detail, no brick, stone or gravel texture and no realistic 3D rendering. The only people in the picture are the ones the subject names; the background has no other figures, faces or silhouettes. Muted period palette: dusty tan, charcoal, off-white, oxblood red, warm skin, sodium amber. No text, letters or numbers.
 ```
 
 ### Background line for sprites
