@@ -16,7 +16,9 @@ Run each command from `yard/`.
 | `pnpm client:test` | Runs the client's Vitest suites (`test/`). `pnpm test` runs them too. |
 | `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright: a whole run chosen by the greedy bot and made by clicking the real controls, then the Fence, Study, the crowded cellar, a scry, Room 9, 1024 by 768 and the stage without WebGL. Fails on any console error, stuck control or observation that differs from a Node copy of the run. Screenshots go to `packages/client/shots/`. |
 | `pnpm client:art` | Writes the asset catalog from content and copies stand-ins and real art into `public/art/A/` (see "Art"). |
-| `pnpm client:sfx` | Renders the effect sounds into `public/audio/sfx/`. |
+| `pnpm client:sfx` | Renders the effect sounds into `public/audio/sfx/` (`tools/audio/render-sfx.ts`). |
+| `pnpm client:music` | Downloads the music and ambience beds, checks each licence page says CC0, normalizes and encodes them into `public/audio/music/`, and writes `public/audio/CREDITS.md` and `src/audio/manifest.gen.ts`. Dev and build run it with `--ensure`, which builds only missing beds, from the download cache when it can. |
+| `pnpm client:audio-report` | Reports every audio file's peak, loudness and length, and fails on one that breaks a rule. |
 | `pnpm typecheck` | Includes `tsc -p packages/client`. |
 
 `?hooks=1` on the page installs `window.__yard` (SPEC §14.2). `?nowebgl=1`
@@ -65,7 +67,7 @@ through that area's owner. `shared/` changes rarely and carries tests.
 | `src/stage/` | stage | the Pixi app, the rig and effects, the DOM fallback, `cues.ts` |
 | `src/encounter/` | encounter UI | every React element of the encounter screen, targeting, keys, `cues.ts` |
 | `src/run/` | run screens | title, new run, intro card, board, reward, Fence, Study, Rest, Room 9, summary, settings, credits, drawers, `teach/`, keys, `cues.ts` |
-| `src/audio/` | audio | the audio engine, `cues.ts`, the manifest; `scripts/render-sfx.ts` |
+| `src/audio/` | audio | the audio engine, `cues.ts`, the beds, the mixer's rules, the manifest; `tools/audio/` (patches, render, music, measure); `window.__yardAudio` under `?hooks=1` |
 | `src/assets/` | art | the stand-ins drawn in code: a figure per enemy kind and Augie's poses (`figures.ts`), a plate per district and case (`plates.ts`, from `settings.ts`), a bust per person (`busts.ts`, `cast.ts`) |
 | `scripts/sync-art.ts`, `e2e/`, `test/shared/` | shared | |
 

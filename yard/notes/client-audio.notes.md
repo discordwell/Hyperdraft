@@ -26,3 +26,39 @@ Brief: docs/yard/research/audio.md; spec: docs/yard/noir/ui/SPEC.md §8.5, §8.7
   beds.ts (screen -> beds), files.ts (index + manifest types), engine.ts, install.ts.
 - Shared edits (additive): timeline.playRate() getter; main.tsx calls installAudio; client
   tsconfig includes tools/**.
+- tools/audio/music.ts: 11 beds (8 music, 3 ambience) from audio.md's shortlist; licence read from
+  each page (OGA license field; Freesound: every CC deed link is CC0), declared byte length (OGA),
+  pinned sha256, clean ffmpeg decode; tracks trimmed of silence (Moil 1.75 s lead, Spy Loop 1.47 s
+  tail, as audio.md measured); ambience baked into 34-40 s crossfaded loops from the steadiest
+  stretch; -18 LUFS +-0.1, a look-ahead limiter at -2.5 dBFS where peaks need it; WebM Opus 96k/64k
+  and AAC. measure.ts: 143 effect files and 22 bed files, 0 problems.
+- 09e45b3a: first commit. Then: iOS unlock (touchend/pointerup, a pool of media elements loaded in
+  the first press), a fault guard around onCue, the duck meter, Room 9 e2e, darker pen/pencil/grit/
+  typewriter/sting patches (spectral centroids were 8-11 kHz), README commands.
+- Verified in Chromium (dev server on 4471 and a scratch build served by e2e/serve.ts on 4472):
+  context "none" and no audio request before the first press; a Shift key press unlocks; title
+  beds play (meter about -20 dBFS); volume sliders reach the buses (music+ambience at 0 -> under
+  -60 dBFS); 24 Normal actions + Fast to the board: 123 sounds asked for, 0 missing/silent/late,
+  31 kinds, output peak about -9 dBFS, music ducked to -9.0 dB; Instant logs only "snap"; the Fence
+  plays drunken-saloon + bar; a Hard loss cuts to room-tone alone; a skip leaves no voice.
+  `pnpm client:e2e`: 15/15 passed with audio live in every spec.
+
+## Departures from the spec (all reversible)
+- No separate 25 ms scheduler: each cue plays a fixed 25 ms after the frame that delivered it,
+  minus that frame's lateness, so frame jitter never moves it; delayed parts (glyph notes, meter
+  boxes) are booked ahead on the audio clock. Same intent as SPEC §8.7.
+- Variants rotate per sound, not by the session-wide event serial (which gave one sound the same
+  variant in a fixed pattern every time).
+- Scripts live in tools/audio/ (this run's paths), not scripts/.
+- Freesound beds use the HQ preview MP3 (the original needs an account); same CC0 sound.
+- Rain plays under the title and the office screens, the bar under the Fence (SPEC names the beds,
+  not where). Ducks: -7 dB (token) for hits and step stamps; -9 for CASE CLOSED, a rival's banner,
+  a boss's arrival and a won run. At most 2 copies of one sound (my choice).
+- Music tracks loop with the media element's `loop`; they are tracks, so the wrap restarts them.
+
+## Open
+- Nobody has listened. Everything above is measurement; the patches need an ear.
+- iOS Safari, desktop Safari before 17.5 (AAC fallback) and each browser's loop seams are untested.
+- e2e/serve.ts (shared) has no .webm/.m4a types and no Range support; Chromium plays anyway.
+- Drunk detune is unit-tested (cents) but no e2e reaches Drunk 3.
+- Act 2 and 3 beds are chosen by act and built, but no Act 2/3 content exists to hear them.

@@ -8,7 +8,7 @@ import type { Snapshot, Store } from "../shared/app/store.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import type { Where } from "./beds.ts";
 import { bedsFor } from "./beds.ts";
-import type { EngineState, SoundLog } from "./engine.ts";
+import type { EngineState, Meter, SoundLog } from "./engine.ts";
 import { AudioEngine } from "./engine.ts";
 
 /** What `window.__yardAudio` offers a test. */
@@ -16,9 +16,9 @@ export type AudioHooks = {
   /** Every sound a cue asked for since the last drain, and what became of it. */
   drain(): SoundLog[];
   state(): EngineState;
-  /** The output's peak in dBFS since the last call. */
-  meter(): number;
-  /** Beds that failed to load or play. */
+  /** The output's peak in dBFS and the music's deepest duck in dB since the last call. */
+  meter(): Meter;
+  /** Beds that failed to load or play, and any fault in handling a cue. */
   errors(): readonly string[];
 };
 
@@ -31,9 +31,15 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   const content = store.game.content;
   const tl = store.timeline;
   const engine = new AudioEngine(content, store.getSnapshot().settings);
+  // A fault in sound must never stop the replay the other listeners draw: it is reported, and the cue goes on.
   tl.subscribe((d) => {
-    const rate = tl.playRate();
-    engine.onCue(d, (tl.progress().t - d.at) / rate, speedFactor[tl.speed] / rate);
+    try {
+      const rate = tl.playRate();
+      engine.onCue(d, (tl.progress().t - d.at) / rate, speedFactor[tl.speed] / rate);
+    } catch (e) {
+      engine.noteError(`cue ${d.seq}: ${String(e)}`);
+      console.error("audio:", e);
+    }
   });
   let settings = store.getSnapshot().settings;
   let rate = 1;
@@ -52,10 +58,10 @@ export function installAudio(store: Store, opts: { readonly hooks: boolean }): A
   };
   store.subscribe(follow);
   follow();
-  // SPEC §7.9: the first press starts the context. Later presses resume one the system suspended.
+  // SPEC §7.9: the first press starts the context; later presses resume one the system suspended.
+  // iOS Safari counts a touch's end, not its start, as the gesture that may start sound.
   const unlock = () => engine.unlock();
-  window.addEventListener("pointerdown", unlock, { capture: true });
-  window.addEventListener("keydown", unlock, { capture: true });
+  for (const type of ["pointerdown", "pointerup", "touchend", "keydown"] as const) window.addEventListener(type, unlock, { capture: true });
   if (opts.hooks) {
     const hooks: AudioHooks = { drain: () => engine.drain(), state: () => engine.state(), meter: () => engine.meter(), errors: () => engine.errors() };
     (window as unknown as { __yardAudio: AudioHooks }).__yardAudio = hooks;

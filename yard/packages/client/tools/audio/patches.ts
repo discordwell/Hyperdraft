@@ -66,10 +66,10 @@ function stamp(s: Synth, at: number): void {
   slap(s, at, 80);
 }
 
-/** Pen pulses: short bands between 700 and 2,200 Hz. */
-function scratch(s: Synth, dur: number, count: number, hi: number, peak: number): void {
-  s.grains({ at: 0, span: dur, count, dur: [0.008, 0.02], freq: [700, hi], q: 4, db: [-6, 0] });
-  s.burst({ at: 0, dur, type: "highpass", freq: 3500, attack: dur * 0.3, peak: peak * 0.15 });
+/** Pen pulses: short bands between 700 and 2,200 Hz, with a little nib hiss (`hiss` 0 for a pencil's graphite). */
+function scratch(s: Synth, dur: number, count: number, hi: number, hiss: number): void {
+  s.grains({ at: 0, span: dur, count, dur: [0.008, 0.02], freq: [700, hi], q: 6, db: [-6, 0], type: "bandpass" });
+  if (hiss > 0) s.burst({ at: 0, dur, type: "bandpass", freq: 3000, q: 1.5, attack: dur * 0.3, peak: hiss });
 }
 
 export const PATCHES: { readonly [K in SoundId]: Patch } = {
@@ -141,7 +141,7 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
   }),
   "status.grit": fx(110, -5, (s) => {
     // A knuckle crack: a few bright snaps over a small pop.
-    for (let i = 0; i < 3; i++) s.burst({ at: i * s.vary(0.018, 0.3), dur: 0.004, type: "highpass", freq: s.vary(2200, 0.2), attack: 0.0004, peak: s.vary(0.9, 0.1) });
+    for (let i = 0; i < 3; i++) s.burst({ at: i * s.vary(0.018, 0.3), dur: 0.005, type: "bandpass", freq: s.vary(2600, 0.2), q: 1.2, attack: 0.0004, peak: s.vary(0.9, 0.1) });
     s.tone({ type: "sine", freq: 160, to: 100, at: 0, dur: 0.04, peak: 0.4, attack: 0.001 });
   }),
   "status.exposed": fx(220, -6, (s) => {
@@ -290,14 +290,15 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
     const keys = 12 + Math.floor(s.rng() * 9);
     let t = 0;
     for (let i = 0; i < keys && t < 0.6; i++) {
-      s.burst({ at: t, dur: 0.004, type: "highpass", freq: 3000, attack: 0.0003, peak: 0.6 });
-      s.burst({ at: t + 0.002, dur: 0.02, type: "bandpass", freq: s.vary(1800, 0.15), q: 3, attack: 0.0005, peak: s.vary(0.8, 0.15) });
-      s.tone({ type: "sine", freq: 220, to: 150, at: t, dur: 0.02, peak: 0.25, attack: 0.001 });
+      // A key's clack: a short bright strike, the typebar's body, and the platen's knock.
+      s.burst({ at: t, dur: 0.004, type: "bandpass", freq: 3500, q: 1, attack: 0.0003, peak: 0.25 });
+      s.burst({ at: t + 0.002, dur: 0.02, type: "bandpass", freq: s.vary(1500, 0.15), q: 3, attack: 0.0005, peak: s.vary(0.9, 0.15) });
+      s.tone({ type: "sine", freq: 220, to: 150, at: t, dur: 0.025, peak: 0.45, attack: 0.001 });
       t += s.between(0.026, 0.055);
     }
   }, 2),
   "case.sting": fx(380, 0, (s) => {
-    for (const at of [0, 0.044, 0.09]) s.burst({ at, dur: 0.025, type: "bandpass", freq: 2200, q: 1.2, attack: 0.0006, peak: 0.8 });
+    for (const at of [0, 0.044, 0.09]) s.burst({ at, dur: 0.025, type: "bandpass", freq: 1800, q: 1.5, attack: 0.0006, peak: 0.45 });
     s.tone({ type: "triangle", freq: 270, at: 0, dur: 0.3, attack: 0.004, peak: 0.8 });
     s.tone({ type: "sine", freq: 135, at: 0, dur: 0.3, attack: 0.004, peak: 0.5 });
   }, 1),
@@ -306,8 +307,8 @@ export const PATCHES: { readonly [K in SoundId]: Patch } = {
     s.brushed(196, 0.02, 0.45, 0.7);
     s.brushed(293.7, 0.02, 0.45, 0.6);
   }, 1),
-  "pen.scratch": fx(150, -9, (s) => scratch(s, 0.11, 8, 2200, 1)),
-  "pencil.scratch": fx(150, -13, (s) => scratch(s, 0.11, 7, 1600, 0.6)),
+  "pen.scratch": fx(150, -9, (s) => scratch(s, 0.11, 8, 2200, 0.05)),
+  "pencil.scratch": fx(150, -13, (s) => scratch(s, 0.11, 7, 1600, 0)),
   "clock.tick": fx(70, -8, (s) => {
     const n = s.noise(0, 0.003);
     s.chain(n, s.filter("bandpass", s.vary(1200, 0.02), 9), s.env(0, 0.0004, 0.044, 4));

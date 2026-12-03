@@ -40,6 +40,9 @@ export type Outcome =
 
 export type SoundLog = { readonly replay: number; readonly seq: number; readonly event: string; readonly sound: SoundId; readonly outcome: Outcome; readonly file: string | null };
 
+/** What the output meter read since its last reading. */
+export type Meter = { readonly peak: number; readonly duck: number };
+
 export type BedState = { readonly id: BedId | null; readonly playing: boolean; readonly error: string | null; readonly detune: number };
 
 export type EngineState = {
@@ -137,7 +140,7 @@ class BedLayer {
       gain.gain.linearRampToValueAtTime(1, at + fade);
     };
     if (file.meta.play === "element") {
-      const el = parked?.el ?? new Audio(file.url);
+      const el = parked?.el ?? this.engine.mediaElement(file.url);
       if (parked === undefined) {
         el.loop = true;
         el.preload = "auto";
@@ -207,6 +210,8 @@ export class AudioEngine {
   private ambience: BedLayer | null = null;
   private index: AudioIndex | null = null;
   private format: BedFormat = "webm";
+  /** Media elements loaded inside the first press, so a browser that wants a gesture per element (iOS Safari) lets the beds play later. */
+  private readonly elements: HTMLAudioElement[] = [];
   private readonly buffers = new Map<string, Promise<Loaded>>();
   private readonly decoded = new Map<string, Loaded>();
   private readonly policy = new VoicePolicy();
@@ -219,8 +224,9 @@ export class AudioEngine {
   private drunk = 0;
   private lastSnapReplay = -1;
   private readonly entries: SoundLog[] = [];
-  private readonly bedErrors: string[] = [];
+  private readonly faults: string[] = [];
   private meterPeak = 0;
+  private meterDuck = 1;
   private meterTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(content: Content, settings: Settings) {
@@ -235,7 +241,11 @@ export class AudioEngine {
   /** Starts the context on the first press (SPEC §7.9). Safe to call on every press. */
   unlock(): void {
     if (this.ctx !== null) {
-      if (this.ctx.state === "suspended") void this.ctx.resume();
+      // Until a press has counted as a gesture (iOS Safari takes a touch's end, not its start), each press tries again.
+      if (this.ctx.state !== "running") {
+        void this.ctx.resume();
+        for (const el of this.elements) el.load();
+      }
       return;
     }
     if (typeof AudioContext === "undefined") return;
@@ -266,6 +276,12 @@ export class AudioEngine {
     this.music = new BedLayer(this, duck);
     this.ambience = new BedLayer(this, this.buses.ambience!);
     this.applyVolumes(this.settings.volumes, 0);
+    // One element per streamed bed, unlocked now, inside the press.
+    for (let i = 0; i < AUDIO_MANIFEST.filter((f) => f.play === "element").length; i++) {
+      const el = new Audio();
+      el.load();
+      this.elements.push(el);
+    }
     const probe = document.createElement("audio");
     this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
     void ctx.resume();
@@ -333,6 +349,13 @@ export class AudioEngine {
     this.music?.detune(drunkCents(drunk));
   }
 
+  /** A media element for a streamed bed: one unlocked on the first press if any is left. */
+  mediaElement(url: string): HTMLAudioElement {
+    const el = this.elements.pop() ?? new Audio();
+    el.src = url;
+    return el;
+  }
+
   fileFor(id: BedId): { readonly url: string; readonly meta: AudioFile } | null {
     const meta = AUDIO_MANIFEST.find((f) => f.id === id);
     const formats = this.index?.beds[id] ?? [];
@@ -342,7 +365,11 @@ export class AudioEngine {
   }
 
   noteBedError(id: BedId, error: string): void {
-    this.bedErrors.push(`${id}: ${error}`);
+    this.noteError(`${id}: ${error}`);
+  }
+
+  noteError(error: string): void {
+    if (this.faults.length < 100) this.faults.push(error);
   }
 
   // -------------------------------------------------------------------------
@@ -488,8 +515,9 @@ export class AudioEngine {
     return this.entries.splice(0, this.entries.length);
   }
 
+  /** Beds that failed to load or play, and any fault in handling a cue. */
   errors(): readonly string[] {
-    return this.bedErrors;
+    return this.faults;
   }
 
   state(): EngineState {
@@ -504,19 +532,26 @@ export class AudioEngine {
     };
   }
 
-  /** The output's peak in dBFS since the last call: listening by measurement. */
-  meter(): number {
+  /**
+   * Listening by measurement: the output's peak in dBFS, and the music's
+   * deepest duck in dB, since the last call. The first call starts sampling.
+   */
+  meter(): Meter {
     const a = this.analyser;
-    if (a === null) return Number.NEGATIVE_INFINITY;
+    const duck = this.duckNode;
+    if (a === null || duck === null) return { peak: Number.NEGATIVE_INFINITY, duck: 0 };
     if (this.meterTimer === null) {
       const data = new Float32Array(a.fftSize);
       this.meterTimer = setInterval(() => {
         a.getFloatTimeDomainData(data);
         for (const s of data) this.meterPeak = Math.max(this.meterPeak, Math.abs(s));
+        this.meterDuck = Math.min(this.meterDuck, duck.gain.value);
       }, 20);
     }
     const p = this.meterPeak;
+    const d = this.meterDuck;
     this.meterPeak = 0;
-    return p > 0 ? 20 * Math.log10(p) : Number.NEGATIVE_INFINITY;
+    this.meterDuck = 1;
+    return { peak: p > 0 ? 20 * Math.log10(p) : Number.NEGATIVE_INFINITY, duck: d > 0 ? 20 * Math.log10(d) : Number.NEGATIVE_INFINITY };
   }
 }

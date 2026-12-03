@@ -32,7 +32,7 @@ async function untilState(page: Page, ok: (s: EngineState) => boolean, what: str
 async function listen(page: Page, ms: number): Promise<number> {
   await audio(page, (a) => a.meter());
   await page.waitForTimeout(ms);
-  return audio(page, (a) => a.meter());
+  return audio(page, (a) => a.meter().peak);
 }
 
 test("sound starts on the first press, follows the screen, obeys the settings, and every cue's file plays", async ({ page }) => {
@@ -104,18 +104,21 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   }
   await hooks(page, (y) => y.setSpeed("fast"));
   expect(await hooks(page, (y) => y.driveTo("board", 400))).toBe(true);
-  const peak = await audio(page, (a) => a.meter());
+  const { peak, duck } = await audio(page, (a) => a.meter());
   const log: SoundLog[] = await audio(page, (a) => a.drain());
   const outcomes: Record<string, number> = {};
   for (const e of log) outcomes[e.outcome] = (outcomes[e.outcome] ?? 0) + 1;
   const played = new Set(log.filter((e) => e.outcome === "played").map((e) => e.sound));
   writeFileSync(new URL("../shots/audio-log.json", import.meta.url), `${JSON.stringify({ outcomes, played: [...played].sort(), log }, null, 1)}\n`);
-  console.log(`audio: ${log.length} sounds asked for, ${JSON.stringify(outcomes)}; ${played.size} kinds played; peak ${peak.toFixed(1)} dBFS`);
+  console.log(`audio: ${log.length} sounds asked for, ${JSON.stringify(outcomes)}; ${played.size} kinds played; peak ${peak.toFixed(1)} dBFS; music ducked to ${duck.toFixed(1)} dB`);
   // A silent cue or a missing file fails here.
   expect(log.filter((e) => e.outcome === "missing" || e.outcome === "silent" || e.outcome === "late" || e.outcome === "locked")).toEqual([]);
   expect(played.size).toBeGreaterThanOrEqual(15);
   expect(peak, "effects reach the output").toBeGreaterThan(-30);
   expect(peak, "the limiter holds the output under 0 dBFS").toBeLessThan(0);
+  // SPEC §8.8, §9.7: hits and case stamps duck the music by audio.duck.music.
+  expect(duck, "the music ducked under the hits").toBeLessThan(-5);
+  expect(duck, "no deeper than CASE CLOSED's 9 dB").toBeGreaterThan(-9.5);
   await untilState(page, (s) => s.music.id === "stay-around" && s.music.playing && s.ambience.id === "rain", "the board's beds");
 
   // Instant plays no event sound (SPEC §8.1).
@@ -155,6 +158,26 @@ test("a skip silences the replay's sounds", async ({ page }) => {
   expect(log.some((e) => e.outcome === "played"), "sounds played before the skip").toBe(true);
   expect(log.some((e) => e.outcome === "snap"), "the cues after the second press made no sound").toBe(true);
   await untilState(page, (s) => s.voices === 0, "no voice left after the skip");
+  expect(errors).toEqual([]);
+});
+
+test("a loss cuts to Room 9's room tone alone", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await page.mouse.click(5, 5);
+  await untilState(page, (s) => s.context === "running" && s.music.id === "once-in-a-while", "unlocked");
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await hooks(page, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }));
+  // driveTo's simple policy loses on Hard (screens.spec.ts).
+  expect(await hooks(page, (y) => y.driveTo("over", 3000))).toBe(true);
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
+  const log = await audio(page, (a) => a.drain());
+  expect(log.some((e) => e.sound === "run.lost")).toBe(true);
+  await untilState(page, (s) => s.music.id === null && s.ambience.id === "room-tone" && s.ambience.playing, "Room 9's room tone");
+  expect(await listen(page, 800), "the room tone reaches the output").toBeGreaterThan(-60);
+  await page.locator("[data-control=room9-next]").click();
+  await untilState(page, (s) => s.music.id === "once-in-a-while" && s.music.playing, "the summary's music");
   expect(errors).toEqual([]);
 });
 
