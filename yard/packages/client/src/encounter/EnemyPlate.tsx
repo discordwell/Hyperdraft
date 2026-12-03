@@ -37,7 +37,7 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
           <span style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", textAlign: "left" }}>
             <span className="display" style={{ lineHeight: 1, fontSize: r.w < 110 ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap", overflow: "hidden" }}>
               {no !== null && (
-                <span className="enc-badge" data-aim-no={no} style={{ marginRight: 4, ...(focus ? { background: "var(--ink)", color: "var(--paper)" } : {}) }}>
+                <span className="enc-badge" data-aim-no={no} style={{ marginRight: 4, ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
                   {no}
                 </span>
               )}
@@ -75,7 +75,7 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
             data-aim-target={aim !== undefined ? "true" : undefined}
             data-aim-focus={focus ? "true" : undefined}
             data-guide={marks?.target === e.uid ? "target" : undefined}
-            className="paper"
+            className="plate"
             // Not aiming, the plate is a stop on Tab's way (SPEC §6.12) that says who it is; Enter opens its panel.
             tabIndex={aim === undefined ? 0 : undefined}
             role={aim === undefined ? "group" : undefined}
@@ -93,7 +93,6 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
             }}
             style={at(r, {
               padding: 3,
-              border: "var(--stroke) solid var(--ink)",
               fontSize: "var(--fs-xs)",
               zIndex: "var(--z-live)",
               overflow: "hidden",
@@ -102,7 +101,7 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
             })}
           >
             {aim !== undefined ? (
-              <ActionButton actionKey={aim} onFocus={() => store.setAimAt(e.uid)} style={{ width: "100%", height: "100%", padding: 2, textTransform: "none", background: "var(--paper)", color: "var(--ink)", border: "none", minHeight: 0 }}>
+              <ActionButton actionKey={aim} onFocus={() => store.setAimAt(e.uid)} style={{ width: "100%", height: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
                 {body}
               </ActionButton>
             ) : (

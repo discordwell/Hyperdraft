@@ -14,7 +14,7 @@ function zigzag(teeth: number, depth: string): string {
 
 export const RUN_CSS = `
 .run-screen { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
-.run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
+.run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ground); color: var(--paper); }
 .run-screen > [data-region="run-bar"] { flex: none; }
 .run-body { position: relative; flex: 1; min-height: 0; }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
@@ -25,7 +25,7 @@ export const RUN_CSS = `
 
 /* Controls on paper: ink fill; knocked out to paper with a dashed ink frame when disabled (SPEC §9.2: a state is a shape). */
 .on-paper button { background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--ink); }
-.on-paper button:disabled { background: var(--paper); color: var(--ink); border: var(--stroke-hair) dashed var(--ink); }
+.on-paper button:disabled { background: var(--paper); color: var(--on-paper); border: var(--stroke-hair) dashed var(--ink); }
 .on-paper button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 1px var(--paper); }
 .on-paper button[data-selected="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--ink); }
 .btn-wide { width: 100%; }
@@ -34,7 +34,7 @@ export const RUN_CSS = `
 
 /* The calendar (SPEC §7.1). */
 .cal { display: flex; gap: 4px; height: 100%; align-items: stretch; }
-.cal-day { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 6px; border: var(--stroke-hair) solid var(--paper); overflow: hidden; }
+.cal-day { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 6px; background: var(--ink); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .cal-day .d { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
 .cal-day .what { font-family: var(--font-display); font-size: var(--fs-2xs); letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cal-day[data-past="true"] { border-style: dashed; }
@@ -46,7 +46,7 @@ export const RUN_CSS = `
 .cal-day[data-today="true"] { background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--spot); }
 .cal-day[data-boss="true"] { border-width: var(--stroke); }
 .cal-tags { display: flex; gap: 3px; flex-wrap: wrap; }
-.cal-tag { font-family: var(--font-display); font-size: var(--fs-sm); line-height: 1; padding: 2px 5px; background: var(--paper); color: var(--ink); }
+.cal-tag { font-family: var(--font-display); font-size: var(--fs-sm); line-height: 1; padding: 2px 5px; background: var(--paper); color: var(--on-paper); }
 .cal-tag[data-elite="true"] { background: var(--spot); color: var(--on-spot); }
 .cal-off { flex: none; display: flex; flex-direction: column; justify-content: space-between; padding: 4px 0 4px 10px; }
 .tokens { display: flex; gap: 6px; }
@@ -57,8 +57,8 @@ export const RUN_CSS = `
 
 /* A lead as a case folder (SPEC §7.1): tab, title, typed slip, the facts in one order. */
 .lead { position: absolute; display: flex; flex-direction: column; padding-top: 22px; }
-.lead-tab { position: absolute; top: 0; left: 14px; height: 24px; min-width: 64px; padding: 2px 14px 0; background: var(--paper); color: var(--ink); font-family: var(--font-display); font-size: var(--fs-lg); line-height: 22px; text-align: center; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%); }
-.lead-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 14px; background: var(--paper); color: var(--ink); }
+.lead-tab { position: absolute; top: 0; left: 14px; height: 24px; min-width: 64px; padding: 2px 14px 0; background: var(--paper); color: var(--on-paper); font-family: var(--font-display); font-size: var(--fs-lg); line-height: 22px; text-align: center; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 100%, 0 100%); }
+.lead-body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 14px; background: var(--paper); color: var(--on-paper); border-radius: 0 var(--radius) var(--radius) var(--radius); }
 .lead-body[data-soured="true"] { clip-path: var(--torn-edge); padding-bottom: 22px; }
 .lead-head { display: flex; align-items: flex-start; gap: 10px; }
 .lead-title { position: relative; flex: 1; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
@@ -83,14 +83,14 @@ export const RUN_CSS = `
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
 .more-leads button[data-control="more-leads"]:not(:disabled) { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
 .lead-go button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-xl); }
-.soured-stamp { position: absolute; right: 10px; top: 46px; transform: rotate(8deg); font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.1em; padding: 0 8px; border: var(--stroke) solid var(--ink); color: var(--ink); background: var(--paper); pointer-events: none; }
+.soured-stamp { position: absolute; right: 10px; top: 46px; transform: rotate(8deg); font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.1em; padding: 0 8px; border: var(--stroke) solid var(--ink); color: var(--on-paper); background: var(--paper); pointer-events: none; }
 
 /* The deck strip and the off-duty tiles. */
 .deck-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); }
 .deck-strip .sym { display: inline-flex; align-items: center; gap: 5px; }
 .deck-strip .ghost { outline: var(--stroke-hair) dotted var(--paper); outline-offset: 2px; padding: 0 3px; }
 .duty-row { display: flex; gap: 16px; height: 100%; }
-.duty { flex: 1; height: 100%; display: flex; align-items: stretch; gap: 14px; padding: 10px 14px; text-align: left; text-transform: none; background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--paper); }
+.duty { flex: 1; height: 100%; display: flex; align-items: stretch; gap: 14px; padding: 10px 14px; text-align: left; text-transform: none; background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .duty .duty-face { flex: none; height: 100%; aspect-ratio: 1; background: var(--paper); }
 .duty .txt { display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 .duty .ttl { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; }
@@ -98,11 +98,11 @@ export const RUN_CSS = `
 .duty:disabled { border-style: dashed; }
 
 /* The receipt (SPEC §7.3). */
-.receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--ink); clip-path: var(--receipt-edge); }
+.receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
 .receipt .line { display: flex; justify-content: space-between; gap: 8px; font-family: var(--font-type); font-size: var(--fs-md); border-bottom: var(--stroke-hair) dashed var(--ink); padding-bottom: 4px; }
 .stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.12em; padding: 2px 10px; border: var(--stroke) solid currentColor; transform: rotate(-4deg); align-self: flex-start; }
 .offer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
-.relic-offer { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--paper); color: var(--ink); }
+.relic-offer { display: flex; flex-direction: column; gap: 12px; padding: 18px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); }
 .relic-offer .emblem { width: 96px; height: 96px; align-self: center; }
 .relic-offer .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-offer .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; flex: 1; }
@@ -112,15 +112,15 @@ export const RUN_CSS = `
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; }
 .need { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.06em; text-align: center; }
 .sold { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.sold span { font-family: var(--font-display); font-size: calc(var(--fs-xl) * 1.5); letter-spacing: 0.1em; padding: 0 10px; border: var(--stroke-heavy) solid var(--ink); color: var(--ink); background: var(--paper); transform: rotate(-14deg); }
+.sold span { font-family: var(--font-display); font-size: calc(var(--fs-xl) * 1.5); letter-spacing: 0.1em; padding: 0 10px; border: var(--stroke-heavy) solid var(--ink); color: var(--on-paper); background: var(--paper); transform: rotate(-14deg); }
 .shelf-label { font-family: var(--font-display); font-size: var(--fs-md); letter-spacing: 0.16em; }
-.dialog { position: absolute; z-index: var(--z-dialog); background: var(--ink); color: var(--paper); border: var(--stroke) solid var(--paper); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.dialog { position: absolute; z-index: var(--z-dialog); background: var(--ink); color: var(--paper); border: var(--stroke) solid var(--paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
 .pick { padding: 0; min-height: 0; min-width: 0; border: var(--stroke) solid transparent; background: transparent; text-transform: none; text-align: left; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 .pick[data-selected="true"] { border-color: var(--spot); background: var(--spot); }
 .pick:disabled { border: var(--stroke-hair) dashed var(--paper); }
 
 /* Study (SPEC §7.5). */
-.pair { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: var(--stroke-hair) solid var(--paper); }
+.pair { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--ink); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .pair-faces { display: flex; align-items: center; gap: 8px; }
 .pair-arrow { font-family: var(--font-display); font-size: var(--fs-xl); }
 .pair .diff { font-family: var(--font-body); font-size: var(--fs-sm); line-height: 1.3; min-height: 2.6em; }
@@ -129,7 +129,7 @@ export const RUN_CSS = `
 .plus-stamp { position: absolute; right: -10px; top: -14px; width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 40px; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
 
 /* The summary (SPEC §7.8). */
-.report { padding: 22px 26px; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.report { padding: 22px 26px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .report table { border-collapse: collapse; width: 100%; font-family: var(--font-type); font-size: var(--fs-md); }
 .report td { padding: 5px 8px 5px 0; border-bottom: var(--stroke-hair) dashed var(--ink); vertical-align: top; }
 .report td.k { font-family: var(--font-display); font-size: var(--fs-md); letter-spacing: 0.06em; white-space: nowrap; }

@@ -9,9 +9,11 @@
 import type { ReactNode } from "react";
 import { wineCellarExample } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
+import { ACT_DISTRICT } from "../assets/settings.ts";
+import { rainsOn } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { Rain, useAnim } from "./parts.tsx";
+import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import { guidedSession } from "./teach/guided.ts";
 
 /** Story bible part 2 §1: the line that sets the tone, word for word. */
@@ -20,9 +22,31 @@ const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs.
 /** The cover's width: the ink panel at the left that holds the title and the menu. */
 const COVER = "clamp(400px, 36%, 520px)";
 
-/** The title's backdrop: the Act 1 plate, rain, Augie in the lamp light, and the ink cover at the left that holds `children`. */
+/** Where Augie stands across skin B's whole picture: the middle of the pane the cover leaves. */
+const TITLE_AUGIE_X = 0.68;
+
+/**
+ * The title's backdrop: the Act 1 plate, rain, Augie in the lamp light, and the ink cover at the left that holds
+ * `children`. Skin B shows Act 1's district plate whole behind the whole screen, Augie's feet on its 82% line, the
+ * picture's foot fading into the ground, and rain only when the art says that picture is wet (owner 2026-12-03: "we
+ * just don't want rain all the time! Occasionally is good!").
+ */
 export function TitleBackdrop(props: { readonly region: string; readonly children: ReactNode }) {
   const anim = useAnim();
+  if (skin.parts.backdrop === "whole") {
+    const bg = `bg/district/${ACT_DISTRICT[1] ?? "flats"}`;
+    return (
+      <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={{ display: "block", overflow: "hidden" }}>
+        <WholePicture bg={bg} act={1} figures={[{ who: "augie", pose: "idle", x: TITLE_AUGIE_X }]}>
+          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "24%", background: "linear-gradient(to bottom, transparent, var(--ground))" }} />
+        </WholePicture>
+        {rainsOn(bg) && <Rain width={1440} height={900} />}
+        <div className="col" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: COVER, padding: "56px 48px", gap: 0, background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" }}>
+          {props.children}
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-region={props.region} data-anim={anim ? "on" : "off"} className="run-screen" style={{ display: "block", overflow: "hidden" }}>
       <div style={{ position: "absolute", left: COVER, right: 0, top: 0, bottom: 0, overflow: "hidden" }}>

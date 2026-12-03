@@ -6,7 +6,8 @@
 // laid out for the whole-picture stage with a ground and a band colour each and
 // rain only where it rains, every character's legs and shoes clear of every
 // band it can stand on, objects drawn as objects, card and relic subjects from
-// the picture briefs, and no prompt asking for an orange light, a violet
+// the picture briefs, per-image amendments where a looker rejected the
+// catalog's own words, and no prompt asking for an orange light, a violet
 // shadow or outlines. The client's catalog test
 // (packages/client/test/assets/catalog.test.ts) covers rows, cast and status.
 //
@@ -19,8 +20,8 @@ import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { EnemyDef } from "../../packages/core/src/index.ts";
-import { STORY_PATH, SUBJECTS_DIR, packetPath, readSubjects } from "./catalog.ts";
-import type { ArtPaths, Job, Subjects } from "./jobs.ts";
+import { AMENDMENTS_PATH, STORY_PATH, SUBJECTS_DIR, packetPath, readAmendments, readSubjects } from "./catalog.ts";
+import type { Amendments, ArtPaths, Job, Subjects } from "./jobs.ts";
 import { buildArtCatalog, enemyPose } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
@@ -42,7 +43,8 @@ function tempPaths(): ArtPaths {
   for (const d of Object.values(p)) mkdirSync(d, { recursive: true });
   return p;
 }
-const catalogOf = (skin: SkinId, subjects?: Subjects) => buildArtCatalog({ content, rows, story, recipe: readPacket(skin, packetPath(skin)), paths: tempPaths(), ...(subjects === undefined ? {} : { subjects }) });
+const catalogOf = (skin: SkinId, subjects?: Subjects, amendments: Amendments = readAmendments(AMENDMENTS_PATH, skin)) =>
+  buildArtCatalog({ content, rows, story, recipe: readPacket(skin, packetPath(skin)), paths: tempPaths(), amendments, ...(subjects === undefined ? {} : { subjects }) });
 const cat = catalogOf("B", briefs);
 const all: readonly Job[] = [...cat.sheets, ...cat.jobs];
 const job = (key: string): Job => {
@@ -523,6 +525,13 @@ describe("cards, objects and panels", () => {
     expect(catalogOf("B", { card: { [someCard]: "a cracked tumbler on a wet bar" }, relic: {} }).notes.join(" ")).toContain(`card briefs that name no ground, which the card closing says the picture names: ${someCard}`);
   });
 
+  it("asks every card for what both card windows keep: the middle two-thirds of the width and the middle half of the height", () => {
+    // Pulp lookers (2026-12-03): skin B's 2:1 window cut eureka's burst notebook, night_shift's lantern and pick_the_lock's keyhole
+    // from a 3:1 picture, and the 3:1 strip cut duck's bottle and rough_up's face from a 2:1 one.
+    const cards = cat.jobs.filter((j) => j.kind === "card");
+    for (const j of cards) expect(j.prompt, j.key).toContain("inside the middle two-thirds of its width and the middle half of its height, which is all the card shows: ");
+  });
+
   it("puts a card's ground after the detective's look, where the brief's subject ends", () => {
     // The probe's haymaker named its ground after his paragraph; a ground sentence before it was buried.
     const someCard = Object.keys(content.cards)[0]!;
@@ -621,6 +630,58 @@ describe("the picture briefs", () => {
     expect(() => readSubjects(dir)).toThrow(/not a non-empty string/);
     writeFileSync(join(dir, "relics.json"), JSON.stringify(["a list"]));
     expect(() => readSubjects(dir)).toThrow(/not a JSON object/);
+  });
+});
+
+describe("per-image amendments (amendments.json: a looker's reject answered in the prompt of record)", () => {
+  const sheetsOf = (j: Job): readonly string[] => (j.refs ?? []).map((r) => r.split("/").at(-1)!);
+  const tryWith = (amendments: Amendments) => () => catalogOf("B", briefs, amendments);
+
+  it("replaces one pose's words and drops the character line's fixed pose from that pose alone", () => {
+    // Pulp looker (2026-12-03): the Pickpocket's Jostle came back as his idle from the waist up; the line's watch and pocket beat the attack words.
+    const watch = "its hand holding a lifted brass pocket watch on its chain";
+    expect(poseLine(job("char/pickpocket/attack"))).toContain("neither hand is in a pocket");
+    expect(job("char/pickpocket/attack").prompt).not.toContain(watch);
+    expect(job("char/pickpocket/idle").prompt).toContain(watch);
+    expect(job("char/mugger/attack").prompt).not.toContain("raised high");
+    expect(job("char/mugger/idle").prompt).toContain("A lead pipe raised high in one hand.");
+    const drink = readAmendments(AMENDMENTS_PATH, "B")["char/augie/drink"]!.pose!;
+    expect(poseLine(job("char/augie/drink"))).toBe(`Pose: ${drink}.`);
+    expect(poseLine(catalogOf("B", briefs, {}).jobs.find((j) => j.key === "char/augie/drink")!)).not.toContain(drink);
+  });
+
+  it("passes the sheets of the cast members a card shows, after the detective's, and names each in the reference sentence", () => {
+    // Pulp lookers (2026-12-03): seven cards drew a cast member off his sheet (the Ragman, the Professor, Big Sal, the Peacoat ...).
+    const both = job("card/closing_in");
+    expect(sheetsOf(both)).toEqual(["sheet.augie.png", "sheet.ragman.png"]);
+    expect(both.prompt.split("\n")[0]).toMatch(/^The reference images are character model sheets, .*: the first shows the detective, the second shows the crime boss\. /);
+    const alone = job("card/elementary");
+    expect(sheetsOf(alone)).toEqual(["sheet.professor.png"]);
+    expect(alone.prompt.split("\n")[0]).toMatch(/^The reference image is a character model sheet showing one old man /);
+    expect(sheetsOf(catalogOf("B", briefs, {}).jobs.find((j) => j.key === "card/elementary")!)).toEqual([]);
+  });
+
+  it("refuses an amendment that does not apply: an unknown key, a pose off a sprite, sheets off a card, text not found exactly once", () => {
+    expect(tryWith({ "card/nonesuch": { why: "x" } })).toThrow(/no image this catalog makes/);
+    expect(tryWith({ "card/closing_in": { why: "x", pose: "y" } })).toThrow(/amends a pose, but it is a card/);
+    expect(tryWith({ "char/mugger/attack": { why: "x", sheets: ["ragman"] } })).toThrow(/only a card takes/);
+    expect(tryWith({ "char/mugger/attack": { why: "x", replace: [{ from: "words no prompt has", to: "" }] } })).toThrow(/occurs 0 times/);
+    expect(tryWith({ "char/mugger/attack": { why: "x", replace: [{ from: " the ", to: " a " }] } })).toThrow(/occurs \d+ times in its prompt, not once/);
+    expect(tryWith({ "card/elementary": { why: "x", sheets: ["nonesuch"] } })).toThrow(/no enemy nonesuch/);
+  });
+
+  it("reads one skin's amendments, none when the file or the skin is absent, and refuses one without a why or with a field it does not know", () => {
+    const path = join(tempDir(), "amendments.json");
+    expect(readAmendments(path, "B")).toEqual({});
+    writeFileSync(path, JSON.stringify({ C: { "card/x": { why: "y" } } }));
+    expect(readAmendments(path, "B")).toEqual({});
+    expect(readAmendments(path, "C")).toEqual({ "card/x": { why: "y" } });
+    writeFileSync(path, JSON.stringify({ B: { "card/x": { pose: "y" } } }));
+    expect(() => readAmendments(path, "B")).toThrow(/needs a why/);
+    writeFileSync(path, JSON.stringify({ B: { "card/x": { why: "y", sheet: ["ragman"] } } }));
+    expect(() => readAmendments(path, "B")).toThrow(/unknown fields sheet/);
+    writeFileSync(path, JSON.stringify({ B: { "card/x": { why: "y", replace: [{ from: "a" }] } } }));
+    expect(() => readAmendments(path, "B")).toThrow(/replace is not a list/);
   });
 });
 

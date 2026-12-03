@@ -8,7 +8,7 @@ import { STATUSES } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
 import { Chips } from "../shared/ui/Chip.tsx";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { Card } from "../shared/ui/card/Card.tsx";
 import type { Keyword } from "../shared/ui/card/keywords.ts";
 import { keyword, keywordList, wikiSlug } from "../shared/ui/card/keywords.ts";

@@ -8,6 +8,7 @@
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
-import { DETECTIVE_HEIGHT, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals } from "./finals.ts";
+import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals } from "./finals.ts";
 import type { Scene } from "./scenes.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
@@ -64,6 +65,39 @@ describe("a character's poses share one canvas", () => {
     expect(lay.scale).toBe(0.5);
     expect(lay.poses.get("boot")!.size).toEqual([400, 400]);
     expect(() => layoutCharacter(500, new Map([["boot", idle]]))).toThrow(/idle/);
+    expect(() => layoutCharacter(500, new Map([["idle", { ...idle, drawn: 0.8 }]]))).toThrow(/idle/);
+  });
+
+  it("divides a pose the generator drew at another scale by its ratio, its feet still on the baseline and anchor", () => {
+    fc.assert(
+      fc.property(posesArb, fc.double({ min: 0.5, max: 2, noNaN: true }), fc.integer({ min: 100, max: 1200 }), (poses, ratio, idlePx) => {
+        const [pose, f] = [...poses].find(([p]) => p !== "idle") ?? ["boot", poses.get("idle")!];
+        const lay = layoutCharacter(idlePx, new Map([...poses, [pose, { ...f, drawn: ratio }]]));
+        const p = lay.poses.get(pose)!;
+        const [bw, bh] = [f.box[2] - f.box[0], f.box[3] - f.box[1]];
+        const s = lay.scale / ratio;
+        expect(Math.abs(p.size[0] - bw * s)).toBeLessThanOrEqual(0.5 + 1e-9 + (bw * s < 1 ? 1 : 0));
+        expect(Math.abs(p.size[1] - bh * s)).toBeLessThanOrEqual(0.5 + 1e-9 + (bh * s < 1 ? 1 : 0));
+        expect(p.at[1] + p.size[1]).toBe(lay.baseline);
+        expect(Math.abs(p.at[0] + ((f.feetX - f.box[0]) * p.size[0]) / bw - lay.anchor)).toBeLessThanOrEqual(1);
+        expect(p.at[0] + p.size[0]).toBeLessThanOrEqual(lay.canvas[0] - PAD);
+        expect(lay.poses.get("idle")!.size[1]).toBe(Math.round(idlePx));
+      }),
+    );
+  });
+
+  it("lists, for each style, only poses with an image of their own, each with its raw image, ratio and reason", () => {
+    const poses = new Set(rows.filter((r) => r.kind === "char" && r.parent === null && r.pose !== "idle").map((r) => r.key));
+    for (const entries of Object.values(DRAWN_SCALE)) {
+      for (const [key, d] of Object.entries(entries)) {
+        expect(poses.has(key)).toBe(true);
+        expect(d.raw).toMatch(/^[0-9a-f]{12,64}$/);
+        expect(d.ratio).toBeGreaterThan(0.5);
+        expect(d.ratio).toBeLessThan(2);
+        expect(Math.abs(d.ratio - 1)).toBeGreaterThanOrEqual(0.15);
+        expect(d.why.length).toBeGreaterThan(20);
+      }
+    }
   });
 });
 
@@ -261,5 +295,61 @@ describe("pnpm art:finals on painted images", () => {
     expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "sewer_rat"]);
     expect(manifest.backgrounds["bg/case/night_court"]).toEqual({ raining: true });
     expect(manifest.backgrounds["bg/case/wine_cellar"]).toEqual({ raining: false });
+  });
+});
+
+/** The idle, and the lens pose painted the same figure at half its scale, as the generator drew style B's crouch at 1.34. */
+const PAINT_HALF = `
+import json, sys
+from PIL import Image, ImageDraw
+raw = sys.argv[1]
+def figure(name, size, x, y, k):
+    im = Image.new("RGBA", size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle((x, y, x + 80 * k - 1, y + 330 * k - 1), fill=(220, 30, 30, 255))
+    d.rectangle((x + 10 * k, y + 330 * k, x + 30 * k - 1, y + 360 * k - 1), fill=(40, 200, 40, 255))
+    im.save(f"{raw}/{name}.png")
+figure("char.augie.idle", (300, 450), 100, 40, 1)
+figure("char.augie.lens", (300, 450), 60, 200, 0.5)
+print(json.dumps("ok"))
+`;
+
+describe("pnpm art:finals on a pose the generator drew at another scale", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-drawn-"));
+  const raw = join(root, "raw", "T");
+  mkdirSync(raw, { recursive: true });
+  py(PAINT_HALF, raw);
+  const sha = createHash("sha256").update(readFileSync(join(raw, "char.augie.lens.png"))).digest("hex");
+  const run = (measuredOn: string) => {
+    const out = join(root, `final-${measuredOn.slice(0, 4)}`);
+    const rep = makeFinals({ style: "T", from: raw, out, j: 1, drawnScale: { "char/augie/lens": { ratio: 0.5, raw: measuredOn, why: "painted at half the idle's scale" } } });
+    const seen = py(READ, ...["idle", "lens"].map((p) => join(out, `char.augie.${p}.webp`))) as Record<string, { box: Box; feet: number }>;
+    const height = (p: string) => seen[join(out, `char.augie.${p}.webp`)]!.box[3] - seen[join(out, `char.augie.${p}.webp`)]!.box[1];
+    return { rep, seen, out, height };
+  };
+  // Both runs happen while the suite is collected, as the painted-images suite's does, so no test's timeout holds them.
+  const measured = run(sha.slice(0, 12));
+  const stale = run("000000000000");
+
+  it("draws the pose at the idle's size, its feet on the baseline and the anchor", () => {
+    const { rep, seen, out, height } = measured;
+    expect(rep.warnings).toEqual([]);
+    expect(Math.abs(height("lens") - height("idle"))).toBeLessThanOrEqual(2);
+    const c = (JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest).characters["augie"]!;
+    const lens = seen[join(out, "char.augie.lens.webp")]!;
+    expect(lens.box[3]).toBe(c.baseline);
+    expect(Math.abs(lens.feet - c.anchor)).toBeLessThanOrEqual(1.5);
+  });
+
+  it("leaves a pose at the idle's scale, and says so, when its raw image is not the one the ratio was measured on", () => {
+    const { rep, height } = stale;
+    expect(rep.warnings.join("\n")).toMatch(/char\/augie\/lens: .*measure it again/);
+    expect(Math.abs(height("lens") - height("idle") / 2)).toBeLessThanOrEqual(2);
+  });
+
+  it("refuses an entry for an idle or for a key with no image of its own", () => {
+    for (const key of ["char/augie/idle", "char/debtor/attack", "bust/dot"]) {
+      expect(() => makeFinals({ style: "T", from: raw, out: join(root, "refused"), j: 1, drawnScale: { [key]: { ratio: 0.5, raw: sha, why: "no" } } })).toThrow(/DRAWN_SCALE names/);
+    }
   });
 });

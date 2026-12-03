@@ -9,6 +9,9 @@ import { useSnap } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import { hashId, pick } from "../shared/assets/draw/seed.ts";
+import { artManifest } from "../shared/assets/resolve.ts";
+import { STAGE } from "../shared/layout/encounter.ts";
+import { Art } from "../shared/ui/Art.tsx";
 import "./style.ts";
 
 /** Symbols in rule order (rule 1), wilds last: the deck strip's order. */
@@ -74,6 +77,42 @@ export function Bulb(props: { readonly width: number; readonly height: number; r
       <path d={`M${cx - 22} ${h * 0.2} a 22 14 0 0 1 44 0 z`} fill="var(--paper)" stroke="var(--ink)" strokeWidth={2} />
       <circle cx={cx} cy={h * 0.2 + 5} r={6} fill="var(--paper)" stroke="var(--ink)" strokeWidth={2} />
     </svg>
+  );
+}
+
+/** A figure standing on a whole picture: the character's pose key and where its feet stand across the picture (0 to 1). */
+export type PictureFigure = { readonly who: string; readonly pose: string; readonly x: number };
+
+/**
+ * A background shown whole (the maintainer's ruling, 2026-12-03: "a background is shown whole ... with the characters'
+ * heads at about 40% of its height and their feet at about 82%"): the picture the box's width at its own shape, each
+ * figure's feet on the 82% line, sized and anchored by the finals' manifest as the stage stands them. Everything is in
+ * percentages of the picture, so it needs no measuring. Without a manifest a figure stands 42% of the picture tall.
+ */
+export function WholePicture(props: { readonly bg: string; readonly act: number; readonly figures?: readonly PictureFigure[]; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+  const m = artManifest();
+  return (
+    <div data-whole-picture={props.bg} style={{ position: "absolute", left: 0, top: 0, width: "100%", aspectRatio: `${1 / STAGE.aspect}`, overflow: "hidden", ...props.style }}>
+      <Art assetKey={props.bg} act={props.act} fit="fill" />
+      {(props.figures ?? []).map((f) => {
+        const c = m?.characters[f.who];
+        // The canvas is drawn at the picture's height over spritePxPerUnit, (anchor, baseline) on the feet.
+        const hShare = c !== undefined && m !== null ? c.canvas[1] / m.spritePxPerUnit : 0.42;
+        const wShare = c !== undefined && m !== null ? (c.canvas[0] / m.spritePxPerUnit) * STAGE.aspect : 0.42 * 0.66 * STAGE.aspect;
+        const feetY = c !== undefined ? c.baseline / c.canvas[1] : 1;
+        const feetX = c !== undefined ? c.anchor / c.canvas[0] : 0.5;
+        return (
+          <div
+            key={`${f.who}/${f.pose}`}
+            data-picture-figure={f.who}
+            style={{ position: "absolute", height: `${hShare * 100}%`, width: `${wShare * 100}%`, top: `${(STAGE.feet - hShare * feetY) * 100}%`, left: `${(f.x - wShare * feetX) * 100}%` }}
+          >
+            <Art assetKey={`char/${f.who}/${f.pose}`} act={props.act} fit="contain" style={{ objectPosition: "bottom" }} />
+          </div>
+        );
+      })}
+      {props.children}
+    </div>
   );
 }
 

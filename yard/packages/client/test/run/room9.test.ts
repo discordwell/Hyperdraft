@@ -7,7 +7,7 @@ import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, render } from "../encounter/helpers.ts";
 

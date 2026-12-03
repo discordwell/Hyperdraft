@@ -13,7 +13,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
 import { caretOf } from "./caret.ts";
 import { designPoint } from "./drag.ts";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 

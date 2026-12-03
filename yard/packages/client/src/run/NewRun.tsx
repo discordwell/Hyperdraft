@@ -6,7 +6,7 @@
 // owner 2026-12-02, BRIEF §5: death restarts the whole run (the line under NEW RUN says so).
 
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { TitleBackdrop } from "./Title.tsx";
 
 /** The wiki's difficulty page, beside the wiki's index (a theme token). */

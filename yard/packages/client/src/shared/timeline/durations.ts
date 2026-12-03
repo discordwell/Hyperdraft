@@ -4,7 +4,7 @@
 // change when the fold happens.
 
 import type { BlockKind, GameEvent, GameEventKind } from "@yard/core";
-import { hitStop, skin } from "../theme/skin-a.ts";
+import { hitStop, skin } from "../theme/skin.ts";
 import type { BeatKind, EventOf } from "./cue.ts";
 
 /**

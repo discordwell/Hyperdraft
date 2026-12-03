@@ -1,7 +1,7 @@
 // A story panel drawn in code until the panel is drawn. Stage plates are in
 // src/assets/plates.ts.
 
-import { skin } from "../../theme/skin-a.ts";
+import { skin } from "../../theme/skin.ts";
 
 /** A typeset card with the panel's caption, until the panel is drawn. */
 export function panelSvg(id: string): string {

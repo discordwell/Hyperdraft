@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { shadeAt, shadeStops } from "../../src/stage/shade.ts";
 
 describe("the shade under the bottom band", () => {

@@ -11,6 +11,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CardSymbol, CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Glyph, Symbols } from "../shared/ui/Glyph.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
@@ -22,8 +23,27 @@ import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
+import type { PennantState } from "./pulp.tsx";
+import { PennantArt } from "./pulp.tsx";
 
 const KINDS: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book"];
+
+/**
+ * END TURN's face: skin A's ruled box prints the label alone; skin B paints its pennant behind the label (owner
+ * 2026-12-03: "I like the more stylised End Turn banner and 3/3"; encounter/pulp.tsx).
+ */
+function EndFace(props: { readonly label: string; readonly state: PennantState; readonly w: number; readonly h: number }) {
+  if (skin.parts.endTurn !== "pennant") return <>{props.label}</>;
+  return (
+    <>
+      <PennantArt w={props.w} h={props.h} state={props.state} />
+      {/* A long label (the armed "THIS KILLS YOU. PRESS AGAIN") breaks onto two lines at a size that reads on the cloth. */}
+      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : undefined}>
+        {props.label}
+      </span>
+    </>
+  );
+}
 
 /** The clip's slots: one row of up to three across the clip, under the header. */
 /** The clip's header line ("SPEND AT END OF TURN" and the spend count) takes this much of its top. */
@@ -136,6 +156,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
+  const pennant = skin.parts.endTurn === "pennant";
+  const legal = key !== null && store.isLegal(key);
   const top = rowsTop(layout.clip, slots);
   return (
     <>
@@ -284,6 +306,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         {guard !== null && !armed && !asking && key !== null ? (
           <button
             type="button"
+            className={pennant ? "pennant" : undefined}
             data-control="end-turn-arm"
             data-arms={guard}
             data-action-key={key}
@@ -293,20 +316,20 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
             onClick={() => pressEndTurn(store, snap)}
             style={{ flex: 1, fontSize: "var(--fs-xl)" }}
           >
-            {label}
+            <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} />
           </button>
         ) : asking ? (
           <div className="row" style={{ flex: 1, gap: 6, flexWrap: "nowrap" }}>
             <UiButton onClick={() => store.disarmEndTurn()} data={{ control: "end-turn-back" }}>
               BACK
             </UiButton>
-            <ActionButton actionKey={key} style={{ flex: 1, fontSize: "var(--fs-lg)", borderWidth: "var(--stroke)" }}>
-              END ANYWAY
+            <ActionButton actionKey={key} className={pennant ? "pennant" : undefined} style={{ flex: 1, fontSize: "var(--fs-lg)", borderWidth: "var(--stroke)" }}>
+              <EndFace label="END ANYWAY" state={legal ? "ready" : "off"} w={layout.endTurn.w - 56} h={layout.endTurn.h} />
             </ActionButton>
           </div>
         ) : (
-          <ActionButton actionKey={key} danger={armed} reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
-            {label}
+          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
+            <EndFace label={label} state={armed ? "armed" : legal ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} />
           </ActionButton>
         )}
       </div>

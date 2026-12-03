@@ -7,7 +7,7 @@
 // notched medallion with a tiny inner mark; three boss relics looked alike.
 
 import type { RelicDef } from "@yard/core";
-import { skin } from "../../theme/skin-a.ts";
+import { skin } from "../../theme/skin.ts";
 import { OBJECTS, objectOf } from "./objects.ts";
 import { hashId, pick } from "./seed.ts";
 import type { Subject } from "./motif.ts";

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { fuseFit } from "../../src/encounter/CaseBand.tsx";
 import { fenceFaceScale } from "../../src/run/Fence.tsx";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { frameAt } from "./helpers.ts";
 
 const sizes = [

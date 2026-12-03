@@ -18,7 +18,7 @@ import type { ManifestCharacter } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
-import { pixiColor, skin } from "../shared/theme/skin-a.ts";
+import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
 import type { Sample } from "./rig.ts";

@@ -16,7 +16,7 @@ import { personBustSvg } from "../../assets/busts.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
-import { skin } from "../theme/skin-a.ts";
+import { skin } from "../theme/skin.ts";
 
 export type AssetStatus = "real" | "standin" | "drawn";
 

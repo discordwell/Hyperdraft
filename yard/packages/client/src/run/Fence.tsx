@@ -12,7 +12,7 @@ import { Art } from "../shared/ui/Art.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { RunScreen } from "./parts.tsx";
 
 /** Story bible part 2 §7, Rosa Quill's line. */

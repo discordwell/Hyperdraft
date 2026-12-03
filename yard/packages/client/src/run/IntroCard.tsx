@@ -5,7 +5,7 @@
 
 import type { Intro } from "../shared/app/store.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import "./style.ts";
 
 export function IntroCard(props: { readonly intro: Intro }) {

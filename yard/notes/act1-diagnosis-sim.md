@@ -1,0 +1,207 @@
+# Act 1 diagnosed by measurement (2026-12-03)
+
+This report says what is wrong with Act 1 (Regular) and what to change, so the maintainer can rule before the changes are made and before Acts 2 and 3 are built on it. Nothing under `yard/packages` was changed: every what-if below is a tuning, content or bot-weight override passed to the sim. Progress, raw tables and the measuring tool are in `act1-diagnosis-sim.notes.md`.
+
+Labels: **measured** is read off runs made here; **inferred** is reasoning from them; **guess** is neither. Seeds: the dev pool for search and probes, the confirm pool for the findings the proposals rely on, the frozen pool never. Every comparison pairs runs by seed. Intervals are 95%.
+
+## The answer in one page
+
+PLACEHOLDER_SUMMARY
+
+## Ranked proposals
+
+PLACEHOLDER_PROPOSALS
+
+## 1. Who is the first-timer
+
+**The newcomer is N4: T2 with the fallible dial at 4 in fights, and a run policy that Studies and Rests less** (`--bot t2 --fallible 4 --run study=7.5 --run rest=20`; measured). No setting of the fight dial alone matches the players. They fight about as well as T2 at epsilon 3 to 6, but they go off duty half as often as the fitted run scorer and Study once a run where it Studies four times, and the Study habit decides Act 1 (section 7).
+
+How the match was made (measured). The 14 counted pilot runs were parsed from their logs (`playtests/pilot-1/*/log.jsonl`; HP before each action, "Case closed on turn N", "You heal N, to M"), giving HP lost and turns per encounter, deaths and where, cards taken and off-duty choices. Each candidate then played **the players' own four seeds (101 to 104) with 15 fallible salts each**, so cold opens, offers and boss case match, and the dev pool for volume.
+
+| Who | Won | HP lost a case: normal / Big Sal / Twelve Dollars / boss | Median turns: normal / Big Sal / Twelve / boss | Study / Fence / Rest a run |
+|---|---|---|---|---|
+| Players (14 runs, 4 seeds) | 86% (12/14; 13/14 without sonnet-2's H1 lock, which the bill removed) | 0.9 ±0.2 / 24.6 ±4.8 / 20.8 ±6.8 / 8.0 ±2.3 | 3 / 7 / 7 / 9.5 | 1.0 / 0.8 / 0.5 |
+| N4, players' seeds (60 runs) | 92% | 0.8 / 23.8 / 24.1 / 6.4 | 3 / 9 / 7 / 8 | 1.8 / 0.9 / 0.6 (dev) |
+| NRP at fallible 3 / 5 / 6, players' seeds | 95% / 92% / 85% | 0.7-1.2 / 21.1-30.2 / 18.9-29.6 / 6.4-8.6 | 3 / 8.5-10 / 6-7 / 8-9 | |
+| f10 (fitted policy), players' seeds | 87% | 1.1 / 17.9 / 32.3 / 13.9 | 2 / 7 / 8 / 12 | 3.7 / 0 / 0.2 |
+| T2, players' seeds (4 runs) | 4/4 | 0.2 / 5.0 / 6.8 / 4.0 | 2 / 5.5 / 6 / 8 | 3.9 / 0 / 0.1 |
+| N4, dev[0..200) | 85.5% | 0.9 / 33.1 / 23.2 / 8.3 | 3 / 12 / 7 / 8 | 1.8 / 0.9 / 0.6 |
+
+**How good the match is** (inferred from the above). On the four HP numbers and the win rate N4 is within one player standard error on four of five (sum of squared z 1.4, against 3.0 at fallible 3 and 5.4 at fallible 6). It misses in three places: the bots take 9 to 12 turns at Big Sal where the players took 7 (the players kill him faster for the same HP); the players followed more leads (9.1 encounters a run against 7.7) and so reached the boss with more case heals (67 HP against 62); and the card scorer is the bot's, not the players' (the players took Deduce, Jimmy, Night Owl and Bluff, which the scorer takes 0 to 12% of the time). The players are 14 runs on 4 seeds, so their survival is known to about ±15 points; this calibration fixes a skill, not a number to tune to. Greedy, the old proxy, matches the players' HP (23.7 / 25.5 / 10.0) but with the fitted scorer's four Studies and 95% wins.
+
+## 2. What skill buys in Act 1
+
+Paired on dev[0..200) (measured):
+
+| T2 minus | Won (points) | HP as the boss starts | HP after the boss fight | HP after the boss heal (into Act 2) |
+|---|---|---|---|---|
+| N4 | +12.5 ±5.0 | +6.1 ±1.4 | +8.5 ±1.6 | +2.0 ±0.4 |
+| f10 | +7.0 ±3.8 | +11.2 ±1.8 | +17.8 ±2.1 | +4.3 ±0.5 |
+| greedy | +4.0 ±2.7 | +9.5 ±1.6 | +13.3 ±1.9 | +3.2 ±0.5 |
+
+Levels: T2 wins 97.7% (300 runs), f3 97.7%, greedy 95.0%, f10 89.3%, N4 85.5%, f20 69.7%, f30 63.0%.
+
+**Almost all of the newcomer's gap is one habit.** N4 forced to Study on every off-duty day wins 99.3% of dev[0..150) (+15.3 ±5.8 points), as often as T2, with Big Sal deaths 20 to 0 (measured; confirm pool below). Fight skill from epsilon 0 to 3 costs nothing measurable once the deck is upgraded (T2 and f3 both 97.7%).
+
+**What end-of-act gap would make skill pay over a run, and how far Act 1 is from it** (inferred from measured parts). HP does not carry skill from one act to the next today, for two reasons:
+- The boss heal (75% of missing) cuts any gap to a quarter: N4 leaves the boss fight 8.5 HP behind T2 and enters Act 2 2.0 HP behind.
+- Inside the act, every normal case is a net heal at every skill: it costs 0.5 (T2) to 2.0 (f30) HP and heals 5, so HP after a normal case's heal is 1.4 to 2.7 above HP going in (section 3).
+
+How much HP is worth: in Act 1, the share of runs that die later in the act after winning their first elite is 3.0% at 60-69 HP, 6.5% at 40-49 and about 9% at 20-39 (pooled fallible and N-policy runs, so skill confounds it; inferred). A deficit that doubles later-death risk is about 20 HP. To carry 20 HP into Act 2 through a 75% heal takes an 80 HP gap after the boss fight, which cannot happen; through Hard's 50% heal, 40. So if health persisting is to make skill pay, the heals have to change, not the fights. Without that, skill pays over a run only through each act's survival: for a newcomer at about 80/57/55% and an expert at 75% or better, the expert needs about 95% in Act 1 and 88-90% in Acts 2 and 3. Act 1 today gives 85.5% against 97.7%: the size of the gap (12 points) is near the 15 the targets imply, the newcomer is about 5 points above 80% (within the players' own uncertainty), but the gap comes from the Study habit rather than from play.
+
+## 3. Attrition
+
+Per case at three skills (measured; dev, T2 300 runs, N4 200, f10 300). Bible targets for normal cases: 3-8% median HP lost (2-5.6 HP), 3 turns, 0.25% deaths each.
+
+| case | played (T2/N4/f10) | HP lost T2 / N4 / f10 | P90 N4 | median turns T2 / N4 / f10 | closed in 1 turn T2 / N4 | deaths T2 / N4 / f10 |
+|---|---|---|---|---|---|---|
+| big_sals_back_office | 210/199/197 | 7.9 / 33.1 / 24.8 | 70 | 7 / 12 / 9 | 0% / 0% | 1 / 22 / 9 |
+| twelve_dollars_and_a_watch | 299/137/258 | 12.1 / 23.2 / 29.9 | 43 | 6 / 7 / 8 | 0% / 0% | 0 / 4 / 18 |
+| sorkins_vault | 65/22/58 | 8.0 / 9.0 / 15.6 | 14 | 8 / 8 / 11 | 0% / 0% | 2 / 1 / 1 |
+| the_ledger_cage | 231/151/198 | 6.5 / 8.2 / 11.8 | 18 | 8 / 8 / 10 | 0% / 0% | 4 / 2 / 4 |
+| night_court | 106/67/106 | 2.0 / 2.6 / 1.8 | 4 | 2 / 2 / 3 | 0% / 0% | 0 / 0 / 0 |
+| fulton_street_at_dawn | 99/67/99 | 1.3 / 1.9 / 4.0 | 4 | 4 / 4 / 4 | 0% / 0% | 0 / 0 / 0 |
+| smoke_over_tar_street | 151/154/145 | 0.7 / 1.5 / 1.7 | 4 | 2 / 3 / 3 | 4% / 3% | 0 / 0 / 0 |
+| wine_cellar | 187/113/172 | 0.6 / 1.0 / 1.3 | 4 | 2 / 2 / 3 | 8% / 12% | 0 / 0 / 0 |
+| somebodys_been_in_her_room | 95/66/95 | 0.5 / 0.8 / 1.9 | 5 | 3 / 3 / 3 | 15% / 14% | 0 / 0 / 0 |
+| chalk_on_the_water_tower | 192/129/181 | 0.2 / 0.7 / 0.6 | 4 | 2 / 2 / 2 | 38% / 25% | 0 / 0 / 0 |
+| ninth_street_shakedown | 213/159/205 | 0.6 / 0.7 / 1.2 | 3 | 2 / 3 / 3 | 4% / 2% | 0 / 0 / 0 |
+| sorkin_writes_everything_down | 68/23/77 | 0.2 / 0.5 / 0.6 | 1 | 2 / 2 / 3 | 12% / 17% | 0 / 0 / 0 |
+| ashworth_study | 38/14/34 | 0.3 / 0.3 / 1.2 | 0 | 2 / 3 / 3 | 5% / 0% | 0 / 0 / 0 |
+| closing_time_at_the_anchor | 81/30/85 | 0.0 / 0.1 / 0.3 | 0 | 3 / 3 / 3 | 1% / 0% | 0 / 0 / 0 |
+| the_gray_homburg | 42/4/42 | 0.3 / 0.0 / 0.7 | 0 | 2 / 1.5 / 2 | 10% / 50% | 0 / 0 / 0 |
+| the_jungle_under_the_viaduct | 299/177/282 | -0.1 / -0.2 / 0.1 | 0 | 2 / 2 / 2 | 24% / 31% | 0 / 0 / 0 |
+
+- **Normal cases are too easy to matter at any skill** (measured). They cost 0.5 (T2), 0.9 (N4), 1.1 (f10), 2.0 (f30) HP a case, 3 to 10 times under the band, and the +5 case heal makes each a net heal. Careless play does not pay either: f30 (deaths 37% of runs) still loses only 2.0 HP a normal case. No normal case killed anyone in 4,150 played across T2, N4 and f10.
+- **Non-events** (under 1 HP for everyone, median 2 turns or less): the Jungle under the Viaduct (the midpoint: about 0 HP, 24-31% closed in one turn), Chalk on the Water Tower (25-38% in one turn), Sorkin Writes Everything Down, the Gray Homburg. Nearly so (under 1.2 HP, 3 turns): Closing Time at the Anchor, the Ashworth Study, Ninth Street, Somebody's Been in Her Room, the wine cellar.
+- **The only normal cases that reliably cost HP** are the cold opens Night Court (1.8-2.6) and Fulton Street at Dawn (1.3-4.0), and Smoke Over Tar Street (0.7-1.7, the Fire).
+- **Spikes**: Big Sal's Back Office (N4 33.1 HP, P90 70 = a death; 11% of N4's Big Sal fights kill) and Twelve Dollars and a Watch (N4 23.2, P90 43). These two fights are the act.
+- Probes that did not fix the free cases (measured): Buzzards that do not flee, or a Yard Bull added at the start, leave the Jungle at 0-0.9 HP and 2 turns; the Water Tower's last step at 4 symbols leaves one-turn closes at 40%; Heat 2 turns earlier leaves normal cases unchanged (they close before turn 3). Both last steps read "Defeat all, or N symbols", so two spends close them without a fight. J3 below makes them Defeat-only.
+
+## 4. The elites and the boss
+
+Bands (bible part 1 section 3.3, Act 1, newcomer): elites 5-6 turns, 20-30% median HP lost (14-21 HP), 3% deaths; boss 8-10 turns, 35-45% (24-31 HP), 13% deaths.
+
+By forced deck and skill, dev[0..200) (measured; HP lost / median turns / deaths):
+
+| Deck | Skill | Won | Big Sal | Twelve Dollars | Boss |
+|---|---|---|---|---|---|
+| boot | N4 | 89.5% | 29.8 / 11 / 8% | 21.0 / 6 / 5% | 7.7 / 8 / 0% |
+| boot | f10 | 96.0% | 18.9 / 8 / 0% | 25.4 / 7 / 3% | 10.8 / 9 / 1% |
+| boot | T2 | 100.0% | 4.6 / 6 / 0% | 10.7 / 5.5 / 0% | 4.5 / 7 / 0% |
+| key | N4 | 83.0% | 31.9 / 12 / 12% | 23.9 / 7 / 5% | 8.4 / 9 / 2% |
+| key | f10 | 92.0% | 20.8 / 9 / 1% | 32.7 / 8 / 6% | 13.1 / 11 / 2% |
+| key | T2 | 100.0% | 5.8 / 6 / 0% | 10.8 / 6 / 0% | 4.1 / 8 / 0% |
+| lens | N4 | 85.5% | 34.8 / 12 / 10% | 27.7 / 7 / 5% | 11.1 / 9 / 2% |
+| lens | f10 | 89.0% | 22.2 / 8 / 0% | 32.2 / 8 / 7% | 17.5 / 11 / 5% |
+| lens | T2 | 99.0% | 5.0 / 6 / 0% | 11.4 / 6 / 0% | 6.2 / 8 / 1% |
+| book | N4 | 83.5% | 34.2 / 12 / 12% | 28.9 / 8 / 7% | 10.6 / 10 / 0% |
+| book | f10 | 89.0% | 22.9 / 9 / 0% | 34.4 / 9 / 7% | 17.7 / 12 / 6% |
+| book | T2 | 99.0% | 4.9 / 6 / 0% | 11.3 / 6 / 0% | 5.4 / 8 / 1% |
+| lips | N4 | 77.0% | 34.7 / 12 / 12% | 30.8 / 7 / 10% | 12.4 / 9 / 5% |
+| lips | f10 | 85.0% | 28.4 / 9 / 7% | 32.9 / 8 / 6% | 13.7 / 11 / 4% |
+| lips | T2 | 99.0% | 10.8 / 7 / 1% | 12.6 / 6 / 0% | 6.3 / 8 / 1% |
+
+**Why each kills** (measured, from damage by enemy and intent and the turn each step filled):
+- **Big Sal's Back Office kills by length.** "Defeat Big Sal" takes N4 8.2 turns after "Past the door" (3 lips or key) takes 2; 91% of N4's fights reach Heat on turn 7, and deaths come at median turn 16-18, when Heat's Grit and Count the Money's have grown Shakedown (45 of the dying fight's ~70 HP; the Goons 17-22). It is a damage race the starter-sized deck loses slowly. Every deck at N4 takes 11-12 turns and loses 8-12% of fights; symbol steps take 1.4-1.6 turns for every deck, so it is not symbol demand.
+- **Twelve Dollars and a Watch kills through one intent:** the Peacoat's Two Swings (7 twice, plus Grit) is 20 of N4's 23 HP and 61-64 HP of each dying fight, deaths at median turn 10-12 (past Heat). Lips and book decks die most (7-10%).
+- **The boss does not kill.** "Read the debts" fills by turn 3-4, sends the Debtors out and swaps Call in a Debt to Count It Twice (12 Block); Foreclose then hits 0 times. From then on the Ragman attacks one turn in three (Hooked Pole 10): 5-7 of N4's 8 HP. T2's 6 boss deaths in 299 are stalls, not danger: the Ragman left at 1-3 HP for 10+ turns while Stalling and Hooked Pole kill. Inferred: the one-turn leaf will not make the board empty (which starts Stalling past Heat) with two symbol steps still to fill. Making him hit every turn removed those stalls (2 -> 0).
+
+**Probes, dev[0..150), paired per skill** (measured; HP lost mean (median) / median turns / deaths of fights played). Base rows are the full dev bases.
+
+| Big Sal | N4 | T2 | f10 |
+|---|---|---|---|
+| today (56 HP, Shakedown 8, Past the door 3) | 33.1 (28) / 12 / 22 of 199 | 7.9 (5) / 7 / 1 of 210 | 24.8 (21) / 9 / 9 of 197 |
+| 40 HP | 21.9 (18) / 8 / 1 of 149 | 6.4 (3) / 5 / 0 | 17.8 (13) / 6 / 2 of 95 |
+| 40 HP, Call the Boys up to 1, Shakedown 11 | 22.8 (19) / 8 / 1 | 7.9 (7) / 4 / 0 | 17.7 (15) / 6 / 3 |
+| 44 HP, Count the Money 5 Block | 22.5 (20) / 9 / 0 | 6.4 (4) / 5 / 0 | 19.3 (14) / 7 / 3 |
+| **G3: 36 HP, Shakedown 12, Past the door 2** | **28.7 (25) / 7 / 6 of 149** | **11.5 (9) / 5 / 0** | **21.2 (17) / 6 / 5 of 95** |
+
+| Twelve Dollars | N4 | T2 | f10 |
+|---|---|---|---|
+| today (Peacoat 52 HP) | 23.2 (19) / 7 / 4 of 137 | 12.1 (10) / 6 / 0 | 29.9 (25) / 8 / 18 of 258 |
+| **Peacoat 42 HP** | **17.2 (15) / 6 / 1 of 96** | **9.8 (9) / 5 / 0** | **22.3 (18) / 6 / 3 of 125** |
+| Peacoat 42, Two Swings 8 | 21.0 (18.5) / 6 / 3 | 12.5 (12) / 5 / 0 | 26.3 (21) / 7 / 6 |
+
+| Boss (all three cases) | N4 | T2 | f10 |
+|---|---|---|---|
+| today | 8.3 (7) / 8 / 3 of 174 | 6.8 (4) / 8 / 6 of 299 | 12.7 (11) / 10 / 5 of 273 |
+| Foreclose hits at least once | 11.0 (10) / 8 / 2 | 7.4 (6) / 7 / 1 | 15.2 (14) / 10 / 4 |
+| Count It Twice hits 6 twice | 12.6 (12) / 8 / 1 | 7.1 (6) / 7 / 0 | 16.9 (15) / 9 / 3 |
+| Debtors stay after Read the debts | 9.8 (9) / 9 / 0 | 6.2 (5) / 7 / 1 | 15.7 (12) / 11 / 5 |
+| Hooked Pole 14 | 14.8 (13) / 8 / 1 | 9.8 (9) / 7 / 1 | 20.7 (18) / 10 / 4 |
+| B2: Hooked Pole 14, Foreclose 6 at least once, Count It Twice 6 twice | 19.2 (18) / 8 / 3 | 13.4 (13) / 7 / 0 | 24.9 (24) / 10 / 6 |
+| B2 + Ragman 130 HP | 23.2 (22) / 9 / 2 of 141 | 16.7 (15.5) / 8 / 1 | 30.9 (30.5) / 10 / 18 of 138 |
+| **B2 + Ragman 150 HP** | **27.0 (26) / 10 / 4 of 141** | **19.7 (18.5) / 9 / 2** | **34.6 (33.5) / 11 / 30 of 138** |
+
+**The smallest changes that reach the bands at N4 without making the fight a non-event for T2** (inferred from the probes):
+- **Twelve Dollars: the Peacoat at 42 HP.** One number. N4 6 turns, 17 HP (in band), 1% deaths; T2 still loses 10.
+- **Big Sal: 36 HP, Shakedown 12, "Past the door" 2 symbols.** N4 12 -> 7 turns (one over the band), 29 HP, deaths 11% -> 4%; T2 loses more than today (11.5 against 7.9). HP 40 alone is the one-number change (8 turns) but takes Big Sal's danger away (deaths under 1%). Getting N4 to 6 turns would take Big Sal near 30 HP (guess); the turns go to his Goons and Count the Money as much as to his HP.
+- **The boss: give the Ragman an attack on every turn after Read the debts, and 150 HP.** No single number does it: the largest one-number change (Hooked Pole 14) reaches 15 HP. With B2 + 150 HP N4 loses 27 (in band) over 10 turns (in band) and T2 20, but N4 still rarely dies (3%) because it reaches the boss at about 62 HP; the bible's 13% is not reachable without hurting f10 badly (22% deaths).
+
+PLACEHOLDER_CONFIRM
+
+## 5. Archetypes
+
+Forced decks, refit scorer, dev[0..200) (measured). Act damage is HP lost over all encounters, a death counting the HP going in.
+
+| Deck | T2 won / act damage | N4 won / act damage | f10 won / act damage |
+|---|---|---|---|
+| boot | 100% / 20.5 | 89.5% / 54.0 | 96.0% / 49.7 |
+| key | 100% / 21.0 | 83.0% / 58.0 | 92.0% / 59.5 |
+| book | 99% / 22.3 | 83.5% / 64.9 | 89.0% / 65.2 |
+| lens | 99% / 23.4 | 85.5% / 65.6 | 89.0% / 63.4 |
+| lips | 99% / 30.0 | 77.0% / 70.3 | 85.0% / 67.7 |
+| natural (unforced) | 97.7% / 27.0 | 85.5% / 60.6 | 89.3% / 59.5 |
+
+- **Lips (Grifter) is now the weakest at every skill and boot (Bruiser) the strongest**; lens, last before the scorer refit, is now mid-pack (measured). At N4 the spread is 12.5 points (boot 89.5%, lips 77.0%, n 200 each, so about ±8 per arm); within reach of one another except lips at N4.
+- **Why lips is weak: Defeat steps, not the symbol mix** (measured). Act 1 asks for lips more than any symbol (14.1 symbols a run where a step accepts lips, against key 12.0, boot 10.8, book 8.6, lens 8.4), and lips decks fill symbol steps as fast as any deck (1.0-1.6 turns a step). They lose on the Defeat steps: the boss's Defeat step takes N4's lips deck 5.7 turns against boot's 3.4, Big Sal's 9.3 against 8.6, and lips is the only deck that dies at every fight (N4: Big Sal 12%, Twelve 10%, boss 5%).
+- **It is the cards more than the bot** (inferred). The forced lips deck takes 29% Attacks (boot 58%): Bluff, Make the Connection, Brass Tacks, Bourbon, Get Under His Skin lead its picks. Grifter's damage engines are Con Artist and The Long Con, both Habits, which T2's leaf cannot value (section 6), but a lips deck is offered them in under a quarter of runs, so the bot's blind spot is a small part of the gap. Every Angle, its Attack payoff, is picked 91% and played.
+- Forced decks beat the natural deck under T2 (99-100% against 97.7%; measured): the natural card scorer is the weaker drafter, not the archetypes.
+
+## 6. Cards and relics
+
+PLACEHOLDER_Q6
+
+## 7. The economy of the act
+
+Off-duty actions a run (measured): T2 Study 3.9, Rest 0.1, Fence 0.0; f10 3.7 / 0.2 / 0.0; N4 1.8 / 0.6 / 0.9; the players 1.0 / 0.5 / 0.8.
+
+Forcing the other choice, dev[0..150) paired with each base (measured): wins in points / act damage / HP as the boss starts.
+
+| Forced | T2 | N4 | f10 |
+|---|---|---|---|
+| No Study (the policy picks Rest, Fence or leads) | -2.0 ±3.5 / +37 / -0.2 | -4.0 ±3.1 / +16 / -1.1 | -48.7 ±8.0 / +39 / +4.1 |
+| Fence on every off-duty day | -3.3 ±4.3 / +24 / -11 | -4.0 ±7.8 / +2 / -10 | -43.3 ±8.8 / +18 / -13 |
+| Rest on every off-duty day | -4.0 ±4.1 / +27 / -13 | -18.0 ±9.1 / +9 / -13 | -63.3 ±8.2 / +21 / -21 |
+| Never off duty (9-10 leads) | -4.0 ±4.1 / +34 / -9 | -4.0 ±4.9 / +15 / -9 | -48.0 ±8.4 / +29 / -14 |
+| Study on every off-duty day | +0.7 ±2.3 / -4 / +0.2 | **+15.3 ±5.8 / -28 / +4.4** | +3.3 ±3.4 / -5 / +0.8 |
+| Study gives 1 upgrade, not 2 (policy unchanged) | +0.7 ±2.3 / +9 / -2.1 | -1.3 ±3.2 / +5 / -2.0 | -14.0 ±6.9 / +12 / -7.2 |
+
+- **There is no real choice: Study is the always-pick at every skill** (measured). Every alternative costs T2 24 to 37 HP of act damage, and costs f10, the weaker fighter, 43 to 63 points of survival. The Fence buys T2 about half a card a visit and never a relic (relics cost 150-300 against about 200 gold); Rest heals a player who is almost never hurt, because normal cases heal more than they cost.
+- **The newcomer's Act 1 is decided here** (measured): N4 Studying every off day reaches 99.3%, T2's level.
+- Halving Study alone (1 upgrade) does not make the Fence a rival: four upgrades are worth about 9 HP of act damage to T2, while four Fence days instead of four Studies cost it 24 (inferred: the gap shrinks to about 15, still Study's).
+
+PLACEHOLDER_Q7_S1D5
+
+## 8. Reeling
+
+Boot deck (the fighter), dev[0..200), the bill's Reeling chance a point at 25% (today), 50% and 100% (measured). The miss's cost is the enemy HP the same play takes on a copy that is not Reeling, as `fork-meter.ts` counts it.
+
+| Skill, chance | Won | Reeling turns (share of turns) | Enemy HP lost a Reeling turn | a miss | Attacks a Reeling turn / other turn | Reeling turns with 0 Attacks |
+|---|---|---|---|---|---|---|
+| T2, 25% | 100% | 34 (0.59%) | 3.4 | 5.8 | 1.24 / 1.41 | 41% |
+| T2, 50% | 100% | 54 (0.93%) | 2.9 | 6.3 | 1.00 / 1.42 | 54% |
+| T2, 100% | 100% | 97 (1.67%) | 2.7 | 5.4 | 1.09 / 1.42 | 51% |
+| N4, 25% | 89.5% | 16 (0.22%) | 2.8 | 7.5 | 0.75 / 1.44 | 63% |
+| N4, 50% | 89.5% | 31 (0.43%) | 4.0 | 6.5 | 1.06 / 1.44 | 39% |
+| N4, 100% | 88.5% | 85 (1.19%) | 3.7 | 5.5 | 1.16 / 1.45 | 32% |
+| f10, 25% | 96.0% | 57 (0.82%) | 3.6 | 6.7 | 0.86 / 1.36 | 46% |
+| f10, 50% | 95.5% | 100 (1.43%) | 4.0 | 6.1 | 1.04 / 1.36 | 34% |
+| f10, 100% | 96.0% | 162 (2.32%) | 4.4 | 6.7 | 1.09 / 1.37 | 35% |
+
+- **Yes, one miss on the first Attack is too light by the fork's own measure, and no chance can fix it** (measured). A miss already costs about a Jab (5.4-7.5), but a Reeling turn costs only 2.7-4.4 because the bots play fewer Attacks while Reeling and none on a third to two thirds of Reeling turns. Raising the chance to 100% a point triples Reeling turns and leaves the cost a Reeling turn under 6 and every win rate unchanged.
+- **"The first N Attacks miss, N your bill" would not pass either** (inferred). Bill 2 (Drunk 4) is about a quarter of Reeling turns (drunk-verify item 12: 18 of 72), and under T2 about half of all Reeling turns play 2 or more Attacks (16 of 34; N4 6 of 16, f10 16 of 57), so N = bill adds about 0.25 x 0.47 x 6 = 0.7 a Reeling turn: about 4, still under 6, before the bot steers around it.
+- **"Every Attack misses while you are Reeling"** would cost about 1.1-1.2 Attacks x 5.4-6.7 = 6-8 a Reeling turn at today's play (inferred upper bound; the bot will play fewer Attacks once each one misses). It is the only reading that clears 6, and it matches the owner's words ("attacks missing").
+- **The knob needed** (no override exists): `enc.turnState.reeling` is a boolean cleared by the first miss (`core/src/engine/encounter.ts:257-258`). A tuning such as `reelMisses: "first" | "bill" | "all"` (or a count of misses left, set from the bill) would let Fork 3 measure the three readings.
+- Reeling's size matters little to the act either way: bill turns are 1-3% of turns and no arm moved a win rate.

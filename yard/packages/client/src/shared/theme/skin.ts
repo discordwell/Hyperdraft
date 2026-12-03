@@ -1,0 +1,250 @@
+// The skin (SPEC §9): the one source of every colour, face, size, line and
+// motion the client draws. React reads it as CSS custom properties (css.ts);
+// Pixi imports `skin`. Each skin's values live in one file (skin-a.ts, skin-b.ts),
+// so a palette is reset there and in no component. A lint
+// (test/shared/theme.test.ts) fails any colour literal in src/ outside this
+// folder, and any custom property a component reads that no skin defines.
+//
+// Which skin draws is one binding, `skin`, chosen at start-up: `?skin=A` or
+// `?skin=B` on the page, else the saved setting, else B.
+
+import type { ActNo } from "@yard/core";
+import { SETTINGS_KEY } from "../session/save.ts";
+import { skinA } from "./skin-a.ts";
+import { skinB } from "./skin-b.ts";
+
+/** The act whose spot is on screen; "none" is Room 9, which shows no spot (SPEC §7.8). */
+export type SpotAct = ActNo | "none";
+
+export type SpotSet = {
+  /** The act's one colour: the lamp, today, selection, the red-pencil ring. */
+  readonly spot: string;
+  /** Text and glyphs on a spot fill. */
+  readonly onSpot: string;
+  /** Spot-coloured text or thin marks on ink. */
+  readonly spotOnInk: string;
+};
+
+/** A fill and the text that stands on it. */
+export type Fill = { readonly fill: string; readonly text: string };
+
+/** How a part of the interface is built: skin A's ink-and-paper shapes, or skin B's painted pulp parts. */
+export type Parts = {
+  /** END TURN: A's ruled box, or B's slanted pennant with a painted texture. */
+  readonly endTurn: "box" | "pennant";
+  /** The energy counter: A's ringed disc, or B's outlined numerals in a textured starburst. */
+  readonly energy: "ring" | "burst";
+  /** A card's frame: A says the type by its outline's shape; B by a coloured name bar on cream paper. */
+  readonly cardFrame: "shape" | "bar";
+  /** The case band's steps: A's separate cards, or B's row standing alone in one band, joined by a line. */
+  readonly steps: "cards" | "row";
+  /**
+   * A run screen's picture: A's act plate drawn in code and cropped to the pane, or B's district plate shown whole by
+   * the stage's rule (the maintainer's ruling, 2026-12-03), raining only where the art's manifest says.
+   */
+  readonly backdrop: "drawn" | "whole";
+};
+
+export type Skin = {
+  readonly id: SkinId;
+  /**
+   * The art style whose pictures the client shows: scripts/sync-art.ts copies its finals into `public/art/<art>/`.
+   * owner 2026-12-03, choosing the art: "I love the vibrancy of B I just wish it weren't so busy" (style B, cleared).
+   */
+  readonly art: "A" | "B" | "C" | "D";
+  readonly parts: Parts;
+  readonly title: {
+    /** owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals. */
+    readonly brand: string;
+    readonly name: string;
+    readonly place: string;
+  };
+  /** The wiki, relative to the page, so the static site works from any subpath (SPEC §7.9). */
+  readonly wikiHref: string;
+  readonly color: {
+    /** The interface's dark: a panel's and a button's fill, frames and rules on paper. */
+    readonly ink: string;
+    /** The interface's light: paper, and text and rules on the dark. */
+    readonly paper: string;
+    /** Text on paper. */
+    readonly onPaper: string;
+    /** The floor of a screen with no picture behind it. */
+    readonly ground: string;
+    /** A panel's rule on the dark (may carry alpha). */
+    readonly line: string;
+    /** The hard shadow under a raised panel, a tip or a card (may carry alpha). */
+    readonly shadow: string;
+    /** An enemy's attack mark on its intent bubble (A: the bubble's ink; B: pulp red, as B3's dagger is). */
+    readonly mark: string;
+    /** The hot colour: danger, the armed END TURN, a hit. */
+    readonly hot: Fill;
+    /** Never drawn: the matte key for sprites. */
+    readonly key: string;
+    readonly acts: { readonly [A in SpotAct]: SpotSet };
+    /** A plate under a figure (name, HP, Block, statuses), its frame, and the HP bar's fill and trough. */
+    readonly plate: Fill & { readonly frame: string; readonly hp: string; readonly trough: string };
+    /** A plain button: fill, text and frame. */
+    readonly button: Fill & { readonly frame: string };
+    /** A card: its paper and text, the frame round it, the cost disc, the spend band and the back. */
+    readonly card: Fill & {
+      readonly frame: string;
+      readonly cost: Fill & { readonly ring: string };
+      readonly band: Fill;
+      readonly back: Fill;
+      /** The name bar of each card type (B), and the text on it. */
+      readonly bar: { readonly attack: Fill; readonly skill: Fill; readonly habit: Fill; readonly junk: Fill };
+    };
+    /** A step in the case band: done, the current one with its ring, waiting, and the line that joins the row. */
+    readonly step: {
+      readonly done: Fill;
+      readonly now: Fill & { readonly ring: string; readonly halo: string };
+      readonly wait: Fill;
+      readonly band: string;
+      readonly link: string;
+      readonly linkDone: string;
+    };
+    /** B's energy starburst: the star, its ring, its offset shadow, the numerals, their outline and offset. */
+    readonly burst: { readonly fill: string; readonly ring: string; readonly shadow: string; readonly numeral: string; readonly outline: string; readonly numeralShadow: string; readonly light: string; readonly shade: string };
+    /** B's END TURN pennant: the cloth, its letters, its offset shadow, and the light and shade its paint takes. */
+    readonly pennant: { readonly fill: string; readonly text: string; readonly shadow: string; readonly light: string; readonly shade: string; readonly hot: string; readonly onHot: string; readonly off: string; readonly onOff: string };
+  };
+  /**
+   * Every colour the stage draws over the picture (the maintainer's ruling, 2026-12-03: the background is shown whole
+   * behind the whole encounter screen), so a later step sets the values here and touches no component. owner
+   * 2026-12-03: "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black. Go for
+   * authentic pupl novel cover"; the palette that answers it is still being matched, so these stay tokens.
+   */
+  readonly stage: {
+    /** Rain streaks and splashes: the scene's light. */
+    readonly rain: string;
+    /** The shade that rises over the picture's foot behind the hand, and the ground below the picture's bottom edge. */
+    readonly shade: string;
+    /** The shade's strength where the bottom band starts and below (0 to 1). */
+    readonly shadeAlpha: number;
+    /** The contact shadow under each figure's feet, and its strength. */
+    readonly shadow: string;
+    readonly shadowAlpha: number;
+    /** The lamp's pool on the floor around the figure it finds, and its strength. */
+    readonly pool: string;
+    readonly poolAlpha: number;
+    /** The backing behind interface text that used to stand on flat ink (CSS colour; may carry alpha). */
+    readonly panel: string;
+  };
+  readonly font: { readonly display: string; readonly body: string; readonly type: string };
+  readonly fontSize: {
+    readonly "2xs": number;
+    readonly xs: number;
+    readonly sm: number;
+    readonly md: number;
+    readonly lg: number;
+    readonly xl: number;
+    readonly num: number;
+    readonly title: number;
+  };
+  readonly lineHeight: number;
+  readonly trackDisplay: string;
+  readonly stroke: { readonly hair: number; readonly base: number; readonly heavy: number };
+  readonly cornerCut: number;
+  /** A panel's and a button's corner radius (A: square), and a card's. */
+  readonly radius: number;
+  readonly cardRadius: number;
+  readonly shadowHard: { readonly x: number; readonly y: number };
+  readonly edgeRough: number;
+  /** Packet A forbids paper texture and grain; another skin may set an image or a filter. */
+  readonly textureSurface: string;
+  readonly grain: string;
+  /** How light falls off in the stand-ins drawn in code: "bands" of flat inks, or "smooth" gradients. Packet A has no gradients. */
+  readonly lightFalloff: "bands" | "smooth";
+  readonly time: { readonly cut: number; readonly fast: number; readonly base: number; readonly slow: number; readonly beat: number };
+  readonly ease: { readonly out: string; readonly in: string; readonly snap: string };
+  readonly motion: {
+    readonly hitStopBase: number;
+    readonly hitStopPerPoint: number;
+    readonly hitStopMax: number;
+    readonly shake: number;
+    readonly knockback: number;
+    readonly knockbackEase: number;
+    readonly breathScale: number;
+    readonly breathPeriod: number;
+    readonly enemyTurnCap: number;
+    readonly flashesPerSecond: number;
+  };
+  readonly gutter: number;
+  readonly card: { readonly wide: { readonly w: number; readonly h: number }; readonly narrow: { readonly w: number; readonly h: number } };
+  readonly tapMin: number;
+  readonly layer: {
+    readonly stage: number;
+    readonly live: number;
+    readonly preview: number;
+    readonly flight: number;
+    readonly inspect: number;
+    readonly dialog: number;
+    readonly announce: number;
+  };
+  readonly audio: {
+    readonly musicLufs: number;
+    readonly ambienceLufs: number;
+    readonly truePeak: number;
+    readonly effectPeak: number;
+    readonly uiPeak: number;
+    readonly gain: { readonly master: number; readonly music: number; readonly ambience: number; readonly effects: number; readonly ui: number };
+    readonly duckMusic: { readonly db: number; readonly downMs: number; readonly upMs: number };
+    readonly musicCrossfade: number;
+    readonly voices: { readonly effects: number; readonly ui: number };
+  };
+};
+
+export const SKINS = { A: skinA, B: skinB } as const satisfies Record<string, Skin>;
+export type SkinId = "A" | "B";
+/** The skin a page draws with when neither the URL nor the settings name one. */
+export const DEFAULT_SKIN: SkinId = "B";
+
+function isSkinId(v: unknown): v is SkinId {
+  return v === "A" || v === "B";
+}
+
+/** The skin a page starts with: `?skin=` on the page, else the saved setting's `skin`, else B. */
+export function chooseSkin(search: string | null, savedSettings: string | null): SkinId {
+  const fromUrl = search === null ? null : new URLSearchParams(search).get("skin");
+  if (isSkinId(fromUrl)) return fromUrl;
+  try {
+    const saved = savedSettings === null ? null : (JSON.parse(savedSettings) as { skin?: unknown }).skin;
+    if (isSkinId(saved)) return saved;
+  } catch {
+    // A broken settings record names no skin.
+  }
+  return DEFAULT_SKIN;
+}
+
+function startSkin(): SkinId {
+  // Node (the tests, the art and sound scripts) has no page: it draws the default.
+  if (typeof window === "undefined") return DEFAULT_SKIN;
+  const search = typeof location === "undefined" ? null : location.search;
+  let saved: string | null = null;
+  try {
+    saved = globalThis.localStorage?.getItem(SETTINGS_KEY) ?? null;
+  } catch {
+    // A blocked store names no skin.
+  }
+  return chooseSkin(search, saved);
+}
+
+/** The skin the client draws with: the one binding every component and the stage read. */
+export const skin: Skin = SKINS[startSkin()];
+
+/** SPEC §9.6 motion.hitStop: 40 ms plus 6 ms per point, at most 100 ms. */
+export function hitStop(amount: number): number {
+  const m = skin.motion;
+  return Math.min(m.hitStopMax, m.hitStopBase + m.hitStopPerPoint * Math.max(0, amount));
+}
+
+/** A #RRGGBB colour with an alpha from 0 to 1, as #RRGGBBAA. */
+export function withAlpha(hex: string, a: number): string {
+  const n = Math.round(Math.max(0, Math.min(1, a)) * 255);
+  return `${hex.slice(0, 7)}${n.toString(16).padStart(2, "0").toUpperCase()}`;
+}
+
+/** A colour as a Pixi number (0xRRGGBB). */
+export function pixiColor(hex: string): number {
+  return Number.parseInt(hex.slice(1), 16);
+}

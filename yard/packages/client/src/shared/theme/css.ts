@@ -2,65 +2,142 @@
 // rules every screen shares. Components use var(--...) only; the act's spot
 // switches on the root's data-act attribute.
 
-import type { Skin, SpotAct } from "./skin-a.ts";
+import type { Skin, SpotAct } from "./skin.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
   return `--spot: ${s.spot}; --on-spot: ${s.onSpot}; --spot-on-ink: ${s.spotOnInk};`;
 }
 
-/** The whole stylesheet for a skin. Pure, so a test can read it. */
-export function skinCss(skin: Skin): string {
+/**
+ * Every custom property the skin defines, by name. The colours are the skin's tokens; a component reads no colour
+ * that is not one of these (test/shared/theme.test.ts).
+ */
+export function skinVars(skin: Skin): Readonly<Record<string, string>> {
+  const c = skin.color;
   const f = skin.fontSize;
   const t = skin.time;
-  const vars = [
-    `--ink: ${skin.color.ink}`,
-    `--paper: ${skin.color.paper}`,
-    `--key: ${skin.color.key}`,
-    `--stage-shade: ${skin.stage.shade}`,
-    `--stage-shadow: ${skin.stage.shadow}`,
-    `--stage-shadow-alpha: ${skin.stage.shadowAlpha}`,
-    `--panel: ${skin.stage.panel}`,
-    `--font-display: ${skin.font.display}`,
-    `--font-body: ${skin.font.body}`,
-    `--font-type: ${skin.font.type}`,
-    `--fs-2xs: ${f["2xs"]}px`,
-    `--fs-xs: ${f.xs}px`,
-    `--fs-sm: ${f.sm}px`,
-    `--fs-md: ${f.md}px`,
-    `--fs-lg: ${f.lg}px`,
-    `--fs-xl: ${f.xl}px`,
-    `--fs-num: ${f.num}px`,
-    `--fs-title: ${f.title}px`,
-    `--lh-body: ${skin.lineHeight}`,
-    `--track-display: ${skin.trackDisplay}`,
-    `--stroke-hair: ${skin.stroke.hair}px`,
-    `--stroke: ${skin.stroke.base}px`,
-    `--stroke-heavy: ${skin.stroke.heavy}px`,
-    `--corner-cut: ${skin.cornerCut}px`,
-    `--shadow-hard: ${skin.shadowHard.x}px ${skin.shadowHard.y}px 0 0 var(--ink)`,
-    `--texture-surface: ${skin.textureSurface}`,
-    `--grain: ${skin.grain}`,
-    `--t-cut: ${t.cut}ms`,
-    `--t-fast: ${t.fast}ms`,
-    `--t-base: ${t.base}ms`,
-    `--t-slow: ${t.slow}ms`,
-    `--t-beat: ${t.beat}ms`,
-    `--ease-out: ${skin.ease.out}`,
-    `--ease-in: ${skin.ease.in}`,
-    `--ease-snap: ${skin.ease.snap}`,
-    `--gutter: ${skin.gutter}px`,
-    `--card-w: ${skin.card.wide.w}px`,
-    `--card-h: ${skin.card.wide.h}px`,
-    `--tap-min: ${skin.tapMin}px`,
-    `--z-stage: ${skin.layer.stage}`,
-    `--z-live: ${skin.layer.live}`,
-    `--z-preview: ${skin.layer.preview}`,
-    `--z-flight: ${skin.layer.flight}`,
-    `--z-inspect: ${skin.layer.inspect}`,
-    `--z-dialog: ${skin.layer.dialog}`,
-    `--z-announce: ${skin.layer.announce}`,
-  ].join("; ");
+  return {
+    "--ink": c.ink,
+    "--paper": c.paper,
+    "--on-paper": c.onPaper,
+    "--ground": c.ground,
+    "--line": c.line,
+    "--shadow": c.shadow,
+    "--mark": c.mark,
+    "--hot": c.hot.fill,
+    "--on-hot": c.hot.text,
+    "--key": c.key,
+    "--plate": c.plate.fill,
+    "--on-plate": c.plate.text,
+    "--plate-frame": c.plate.frame,
+    "--hp": c.plate.hp,
+    "--hp-trough": c.plate.trough,
+    "--btn": c.button.fill,
+    "--on-btn": c.button.text,
+    "--btn-frame": c.button.frame,
+    "--card": c.card.fill,
+    "--on-card": c.card.text,
+    "--card-frame": c.card.frame,
+    "--cost": c.card.cost.fill,
+    "--on-cost": c.card.cost.text,
+    "--cost-ring": c.card.cost.ring,
+    "--band": c.card.band.fill,
+    "--on-band": c.card.band.text,
+    "--back": c.card.back.fill,
+    "--on-back": c.card.back.text,
+    "--bar-attack": c.card.bar.attack.fill,
+    "--on-bar-attack": c.card.bar.attack.text,
+    "--bar-skill": c.card.bar.skill.fill,
+    "--on-bar-skill": c.card.bar.skill.text,
+    "--bar-habit": c.card.bar.habit.fill,
+    "--on-bar-habit": c.card.bar.habit.text,
+    "--bar-junk": c.card.bar.junk.fill,
+    "--on-bar-junk": c.card.bar.junk.text,
+    "--step-done": c.step.done.fill,
+    "--on-step-done": c.step.done.text,
+    "--step-now": c.step.now.fill,
+    "--on-step-now": c.step.now.text,
+    "--step-ring": c.step.now.ring,
+    "--step-halo": c.step.now.halo,
+    "--step-wait": c.step.wait.fill,
+    "--on-step-wait": c.step.wait.text,
+    "--step-band": c.step.band,
+    "--step-link": c.step.link,
+    "--step-link-done": c.step.linkDone,
+    "--burst": c.burst.fill,
+    "--burst-ring": c.burst.ring,
+    "--burst-shadow": c.burst.shadow,
+    "--burst-numeral": c.burst.numeral,
+    "--burst-outline": c.burst.outline,
+    "--burst-numeral-shadow": c.burst.numeralShadow,
+    "--burst-light": c.burst.light,
+    "--burst-shade": c.burst.shade,
+    "--pennant": c.pennant.fill,
+    "--on-pennant": c.pennant.text,
+    "--pennant-shadow": c.pennant.shadow,
+    "--pennant-light": c.pennant.light,
+    "--pennant-shade": c.pennant.shade,
+    "--pennant-hot": c.pennant.hot,
+    "--on-pennant-hot": c.pennant.onHot,
+    "--pennant-off": c.pennant.off,
+    "--on-pennant-off": c.pennant.onOff,
+    "--stage-shade": skin.stage.shade,
+    "--stage-shadow": skin.stage.shadow,
+    "--stage-shadow-alpha": String(skin.stage.shadowAlpha),
+    "--panel": skin.stage.panel,
+    "--font-display": skin.font.display,
+    "--font-body": skin.font.body,
+    "--font-type": skin.font.type,
+    "--fs-2xs": `${f["2xs"]}px`,
+    "--fs-xs": `${f.xs}px`,
+    "--fs-sm": `${f.sm}px`,
+    "--fs-md": `${f.md}px`,
+    "--fs-lg": `${f.lg}px`,
+    "--fs-xl": `${f.xl}px`,
+    "--fs-num": `${f.num}px`,
+    "--fs-title": `${f.title}px`,
+    "--lh-body": String(skin.lineHeight),
+    "--track-display": skin.trackDisplay,
+    "--stroke-hair": `${skin.stroke.hair}px`,
+    "--stroke": `${skin.stroke.base}px`,
+    "--stroke-heavy": `${skin.stroke.heavy}px`,
+    "--corner-cut": `${skin.cornerCut}px`,
+    "--radius": `${skin.radius}px`,
+    "--radius-card": `${skin.cardRadius}px`,
+    "--shadow-hard": `${skin.shadowHard.x}px ${skin.shadowHard.y}px 0 0 var(--shadow)`,
+    "--texture-surface": skin.textureSurface,
+    "--grain": skin.grain,
+    "--t-cut": `${t.cut}ms`,
+    "--t-fast": `${t.fast}ms`,
+    "--t-base": `${t.base}ms`,
+    "--t-slow": `${t.slow}ms`,
+    "--t-beat": `${t.beat}ms`,
+    "--ease-out": skin.ease.out,
+    "--ease-in": skin.ease.in,
+    "--ease-snap": skin.ease.snap,
+    "--gutter": `${skin.gutter}px`,
+    "--card-w": `${skin.card.wide.w}px`,
+    "--card-h": `${skin.card.wide.h}px`,
+    "--tap-min": `${skin.tapMin}px`,
+    "--z-stage": String(skin.layer.stage),
+    "--z-live": String(skin.layer.live),
+    "--z-preview": String(skin.layer.preview),
+    "--z-flight": String(skin.layer.flight),
+    "--z-inspect": String(skin.layer.inspect),
+    "--z-dialog": String(skin.layer.dialog),
+    "--z-announce": String(skin.layer.announce),
+  };
+}
+
+/** The custom properties css.ts sets per act on the root. */
+export const SPOT_VARS = ["--spot", "--on-spot", "--spot-on-ink"] as const;
+
+/** The whole stylesheet for a skin. Pure, so a test can read it. */
+export function skinCss(skin: Skin): string {
+  const vars = Object.entries(skinVars(skin))
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("; ");
   return `
 :root { ${vars}; ${spotVars(skin, 1)} }
 :root[data-act="2"] { ${spotVars(skin, 2)} }
@@ -69,7 +146,7 @@ export function skinCss(skin: Skin): string {
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: clip; }
 body {
-  background: var(--ink); color: var(--paper);
+  background: var(--ground); color: var(--paper);
   font-family: var(--font-body); font-size: var(--fs-md); line-height: var(--lh-body);
 }
 #root { position: relative; width: 100vw; height: 100vh; overflow: clip; }
@@ -78,16 +155,19 @@ h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; lette
 button {
   font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); text-transform: uppercase;
   min-height: var(--tap-min); min-width: var(--tap-min); padding: 4px 12px; cursor: pointer;
-  background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--paper); border-radius: 0;
+  background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
 button:hover:not(:disabled) { outline: 2px solid var(--spot); }
 button:focus-visible { outline: 3px solid var(--paper); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
-button:disabled { cursor: default; background: var(--ink); color: var(--paper); border-style: dashed; opacity: 1; }
+button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button[data-selected="true"], [data-selected="true"] > .face { background: var(--spot); color: var(--on-spot); }
-button[data-danger="true"] { background: var(--paper); color: var(--ink); border-width: var(--stroke-heavy); }
+button[data-danger="true"] { background: var(--hot); color: var(--on-hot); border-width: var(--stroke-heavy); }
 [data-preview="true"] { outline: var(--stroke-hair) dotted currentColor; }
-.paper { background: var(--paper); color: var(--ink); }
+.paper { background: var(--paper); color: var(--on-paper); }
 .ink { background: var(--ink); color: var(--paper); }
+.plate { background: var(--plate); color: var(--on-plate); border: var(--stroke) solid var(--plate-frame); }
+/* Skin B's panels and plates have round corners; skin A's radius is 0. */
+.paper, .ink, .plate { border-radius: var(--radius); }
 .spot { color: var(--spot-on-ink); }
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
@@ -108,6 +188,7 @@ export function installSkin(skin: Skin, doc: Document = document): void {
     doc.head.appendChild(el);
   }
   el.textContent = skinCss(skin);
+  doc.documentElement.dataset["skin"] = skin.id;
 }
 
 export function setSpotAct(act: SpotAct, doc: Document = document): void {

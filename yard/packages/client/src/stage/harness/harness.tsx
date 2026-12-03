@@ -13,7 +13,7 @@ import { installHooks } from "../../shared/hooks/test-hooks.ts";
 import { encounterLayout } from "../../shared/layout/encounter.ts";
 import { frameFor } from "../../shared/layout/screens.ts";
 import { installSkin } from "../../shared/theme/css.ts";
-import { skin } from "../../shared/theme/skin-a.ts";
+import { skin } from "../../shared/theme/skin.ts";
 import { BrowserClock } from "../../shared/timeline/clock.ts";
 import { sceneOf } from "../scene.ts";
 import { StageCanvas } from "../StageCanvas.tsx";

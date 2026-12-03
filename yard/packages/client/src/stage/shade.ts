@@ -3,7 +3,7 @@
 // DOM fallback as a gradient.
 
 import type { Rect } from "../shared/layout/screens.ts";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 
 /**
  * The shade the bottom band stands on, as rows of the screen: clear a little above the band, the skin's `shadeAlpha`

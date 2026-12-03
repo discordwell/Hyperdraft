@@ -9,7 +9,7 @@ import type { SoundId } from "../../src/audio/cues.ts";
 import { BED_IDS, bedsFor } from "../../src/audio/beds.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
 import type { ScreenKind } from "../../src/shared/app/store.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { measure } from "../../tools/audio/loudness.ts";
 import { sfxProblems } from "../../tools/audio/measure.ts";
 import { bakeLoop, limit, readFreesound, readOga, trimSilence } from "../../tools/audio/music.ts";

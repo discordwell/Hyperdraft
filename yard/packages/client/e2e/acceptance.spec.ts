@@ -312,7 +312,10 @@ test("S7 encounter-stalling, S8 encounter-long-fight, S9 encounter-plays, S11 en
     errors = await open(page, WIDE, { example: "drunk-cap", at: "end" });
     e = enc(await obs(page));
     const filled = await page.locator("[data-region=drunk] [data-glass=full]").count();
-    const slots = await page.locator("[data-region=clip] [data-slot]").count();
+    // The slots stand beside the clip's panel, not inside it: this counted "[data-region=clip] [data-slot]", which is never
+    // more than 0, and passed only while drunk-cap's end left a spend limit of 0. Since the bill (the yard-drunk merge)
+    // Drunk no longer cuts the limit, so the line failed though the screen was right (2026-12-03).
+    const slots = await page.locator('[data-slot]:not([data-preview="true"])').count();
     check("S11 1440", "The glasses filled equal drunk, and the open slots equal spendLimit", filled === e.drunk && slots === e.spendLimit, `glasses ${filled} of drunk ${e.drunk}; slots ${slots} of limit ${e.spendLimit}`);
     await shoot(page, "S11-encounter-drunk");
     check("console", "No console error", errors.length === 0, errors.join("; "));

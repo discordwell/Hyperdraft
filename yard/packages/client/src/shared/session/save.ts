@@ -10,6 +10,7 @@ import type { ClientProfile } from "./profile.ts";
 import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
 import type { CaseReceipt } from "./receipt.ts";
 import type { Speed } from "../timeline/durations.ts";
+import type { SkinId } from "../theme/skin.ts";
 
 export const SAVE_KEY = "yard.noir.save";
 export const SETTINGS_KEY = "yard.noir.settings";
@@ -125,6 +126,8 @@ export type Settings = {
   readonly notesSeen: readonly string[];
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
+  /** The skin the page draws with from its next load (theme/skin.ts chooses it at start-up; `?skin=` overrides it). */
+  readonly skin: SkinId;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -134,6 +137,7 @@ export const DEFAULT_SETTINGS: Settings = {
   marginNotes: true,
   notesSeen: [],
   playWhenMuted: false,
+  skin: "B",
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

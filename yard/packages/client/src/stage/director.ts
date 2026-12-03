@@ -11,7 +11,7 @@
 // enemies have a couple of attack frames.
 
 import type { StatusId } from "@yard/core";
-import { hitStop, skin } from "../shared/theme/skin-a.ts";
+import { hitStop, skin } from "../shared/theme/skin.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease } from "./motion.ts";
 import type { StageScene } from "./scene.ts";

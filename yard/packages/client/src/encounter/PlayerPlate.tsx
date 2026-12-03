@@ -14,8 +14,8 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
   const hp = Math.max(0, Math.min(props.hp, max));
   const cut = props.cutTo === null ? hp : Math.max(0, Math.min(props.cutTo, hp));
   return (
-    <span role="img" aria-label={props.label} style={{ flex: 1, height: props.height, border: "var(--stroke-hair) solid currentColor", position: "relative", display: "block", minWidth: 40 }}>
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * cut) / max}%`, background: "currentColor" }} />
+    <span role="img" aria-label={props.label} style={{ flex: 1, height: props.height, border: "var(--stroke-hair) solid currentColor", borderRadius: "var(--radius)", background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 40, overflow: "hidden" }}>
+      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * cut) / max}%`, background: "var(--hp)" }} />
       {cut < hp && <span data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: `${(100 * cut) / max}%`, width: `${(100 * (hp - cut)) / max}%`, outline: "none", border: "var(--stroke-hair) dashed currentColor" }} />}
     </span>
   );
@@ -34,7 +34,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
   const short = layout.playerPlate.h - enc.nextTurn.length * NEXT_TURN_LINE < 60;
   const size = narrow || short ? "var(--fs-md)" : "var(--fs-lg)";
   return (
-    <div data-region="player-plate" className="paper" style={at(layout.playerPlate, { padding: "4px 8px", border: "var(--stroke) solid var(--ink)", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 2 })}>
+    <div data-region="player-plate" className="plate" style={at(layout.playerPlate, { padding: "4px 8px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 2 })}>
       {enc.nextTurn.length > 0 && (
         <div className="small" data-next-turn="true">
           <span className="display">NEXT TURN</span>
