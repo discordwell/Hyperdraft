@@ -5,10 +5,10 @@
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
-import type { Action, CaseDef, Game, GameState } from "@yard/core";
+import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
 import { SCHEMA, cloneState, contentHash, createLog, encSim, initialRun, observe, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
 import { FightLog, applyOverrides, fightTable, flat, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
-import type { BotSpec, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
+import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
 function logRuns(game: Game, seeds: readonly number[], spec: BotSpec, watch?: (s: StepSeen) => void): { rows: FightRunRow[]; stats: Stats; offDuty: Record<string, number> } {
   const log = new FightLog(game);
@@ -64,9 +64,9 @@ describe("the fight log on whole T2 runs", () => {
   });
 
   it("counts the off-duty days taken", () => {
-    expect(sumOf(rows.map((r) => r.offDuty.study))).toBe(offDuty.study ?? 0);
-    expect(sumOf(rows.map((r) => r.offDuty.rest))).toBe(offDuty.rest ?? 0);
-    expect(sumOf(rows.map((r) => r.offDuty.fence))).toBe(offDuty.fence ?? 0);
+    expect(sumOf(rows.map((r) => r.offDuty.study))).toBe(offDuty["study"] ?? 0);
+    expect(sumOf(rows.map((r) => r.offDuty.rest))).toBe(offDuty["rest"] ?? 0);
+    expect(sumOf(rows.map((r) => r.offDuty.fence))).toBe(offDuty["fence"] ?? 0);
   });
 
   it("pairs an arm with itself to no difference anywhere", () => {
@@ -113,7 +113,7 @@ describe("the fight log's bill", () => {
 type Idle = { readonly log: FightLog; readonly game: Game; state: GameState };
 
 const NOTHING: Action = { t: "endTurn", spend: [], optionalFirst: false };
-const NO_DECISION = { key: "", steps: 0, search: null } as const;
+const NO_DECISION: Decision = { key: "" as ActionKey, steps: 0, search: null };
 
 function idleStart(game: Game, c: CaseDef, hp: number): Idle {
   const run = initialRun(game, { seed: seed(7), difficulty: "regular", forced: {}, hp, gold: 99, relics: [], flags: [] });
@@ -128,7 +128,7 @@ function idleStart(game: Game, c: CaseDef, hp: number): Idle {
 }
 
 /** Ends one turn with nothing played or spent; returns the step's events, or null once the fight is over. */
-function idleTurn(x: Idle): ReturnType<typeof step> | null {
+function idleTurn(x: Idle): Extract<ReturnType<typeof step>, { ok: true }> | null {
   if (x.state.screen.screen !== "encounter") return null;
   const before = x.state;
   const r = step(x.game, before, NOTHING, { events: true });
@@ -166,7 +166,7 @@ describe("the fight log's sources, against the screen and the engine", () => {
       const row = x.state.screen.screen === "encounter" ? x.log.openFight()! : x.log.finish({ seed: 0, result: "won", act: 1, day: 1, encounters: 1, hpCurve: [], fightHp: [], bossHp: null, botSeconds: 0, seconds: 0 }).fights[0]!;
       const enemyHits = Object.fromEntries(Object.entries(row.dmg).filter(([k]) => !["Stalling", "Bleeding"].includes(k) && !k.startsWith("Scene: ")));
       expect(enemyHits, c.id).toEqual(Object.fromEntries(Object.entries(shown).filter(([, v]) => v > 0)));
-      expect(dmgOf(row) - (row.dmg.Bleeding ?? 0), c.id).toBe(incoming);
+      expect(dmgOf(row) - (row.dmg["Bleeding"] ?? 0), c.id).toBe(incoming);
       expect(row.defeatTurns, c.id).toBe(noSymbolTurns);
       checked += Object.keys(shown).length;
     }
@@ -208,7 +208,7 @@ describe("the fight log's sources, against the screen and the engine", () => {
     }
     const row = x.log.openFight()!;
     expect(beyond).toBeGreaterThan(0);
-    expect(row.dmg.Heat).toBe(beyond);
+    expect(row.dmg["Heat"]).toBe(beyond);
     expect(row.heatTurn).toBe(heatTurn);
   });
 });
