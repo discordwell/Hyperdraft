@@ -344,6 +344,15 @@ What the answers change:
   orange/black. Go for authentic pupl novel cover". So the layout stands, and
   the colour is to be that of a real pulp cover of the period, matched against
   real covers, with no one hue carrying both the light and the cast's clothes.
+  And a little later: "actually, honestly, if you can do the rain effects for
+  scenes where it's raining I kinda dig it. It doesn't need to say 'The CASE'
+  in capital letters. Like, keep the style of B we just don't want rain all the
+  time! Occasionally is good! And I like the more stylised End Turn banner and
+  3/3". So: rain is back for the scenes where it is raining, and only those
+  (about one place in five, outdoors at night; **decision**); the case band
+  loses the words "THE CASE"; and the END TURN banner and the energy burst
+  keep B's first, more stylised drawing while the rest of the interface stays
+  calm.
 - **Drinking is play now, pay later. (owner, 2026-12-03)** In the owner's
   words: "drinking can have multiple costs, accumulating. the idea is that it
   affects you on the next turn (and you drop one drink/turn) so it's a 'play
