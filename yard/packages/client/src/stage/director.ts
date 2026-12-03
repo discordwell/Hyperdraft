@@ -143,7 +143,7 @@ export type DirectorEnv = {
 function newRig(who: Who, side: 1 | -1): Rig {
   return {
     who,
-    id: who === "augie" ? "augie" : "",
+    id: "",
     role: "",
     side,
     phase: (typeof who === "number" ? who : 0) * 977,
@@ -222,17 +222,19 @@ export class Director {
     if (r === undefined) {
       r = newRig(who, side);
       this.rigs.set(who, r);
+      // An enemy's kind never changes, and its arrival names it even when the newest
+      // observation no longer does (one that dies in the replay that brought it).
+      r.id = typeof who === "number" ? (this.kinds.get(who) ?? id) : id;
+      r.role = role;
+      r.height = height;
       r.slot.place(x);
+      r.fit.place(slotWidth);
       r.pool.place(who === this.lamp ? 1 : POOL_REST);
       const arrival = typeof who === "number" ? this.arrivals.get(who) : undefined;
       if (arrival !== undefined) {
         this.arrivals.delete(who as number);
-        r.id = this.kinds.get(who as number) ?? id;
-        r.role = role;
-        r.height = height;
         this.walkIn(r, x, arrival);
       }
-      r.fit.place(slotWidth);
     } else if ((r.slot.final() !== x || r.fit.final() !== slotWidth) && r.leaveAt === null) {
       // The row changed: slide to the new slot, and grow or shrink to fit it, together
       // (§8.5 `arrived`: the others slide left to make room). After a snap the row is
@@ -245,12 +247,6 @@ export class Director {
         r.slot.to(at, beat.slide, x, ease.inOut);
         r.fit.to(at, beat.slide, slotWidth, ease.inOut);
       }
-    }
-    // An enemy's kind never changes. The newest observation may no longer name one
-    // that dies in this replay, so the scene's guess for it is not taken.
-    if (r.id === "") {
-      r.id = this.kinds.get(who as number) ?? id;
-      r.role = role;
     }
     r.height = height;
     r.feetY = y;
@@ -497,13 +493,8 @@ export class Director {
       return;
     }
     if (afterHit) {
-      for (let i = this.fx.length - 1; i >= 0; i--) {
-        const f = this.fx[i]!;
-        if (f.kind === "guard" && f.who === who) {
-          if (after === 0) f.broke = true;
-          return;
-        }
-      }
+      const guard = this.fx.findLast((f) => f.kind === "guard" && f.who === who);
+      if (guard?.kind === "guard" && after === 0) guard.broke = true;
       return;
     }
     if (after === 0) this.fx.push({ kind: "guardDrop", who, t0: t, t1: t + beat.guardDrop });

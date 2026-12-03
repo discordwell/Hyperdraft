@@ -23,6 +23,12 @@ Run each command from `yard/`.
 forces the DOM stage. Playwright uses the Chromium that `@playwright/test`
 1.65.0 installed in `~/Library/Caches/ms-playwright`; no browser download.
 
+With `?hooks=1` the stage also installs `window.__yardStage.probe()`: each
+figure's pose, place, ink, flash and pool now, and the last frames' cost.
+Under `pnpm client:dev`, `src/stage/harness/index.html?hooks=1` shows the
+stage alone with the same hooks (`&reduced=1` for reduced motion); the build
+leaves it out.
+
 ## How the client reads the core
 
 - **`shared/session/session.ts` is the only file that holds a `GameState`.**
@@ -60,6 +66,7 @@ through that area's owner. `shared/` changes rarely and carries tests.
 | `src/encounter/` | encounter UI | every React element of the encounter screen, targeting, keys, `cues.ts` |
 | `src/run/` | run screens | title, new run, intro card, board, reward, Fence, Study, Rest, Room 9, summary, settings, credits, drawers, `teach/`, keys, `cues.ts` |
 | `src/audio/` | audio | the audio engine, `cues.ts`, the manifest; `scripts/render-sfx.ts` |
+| `src/assets/` | art | the stand-ins drawn in code: a figure per enemy kind and Augie's poses (`figures.ts`), a plate per district and case (`plates.ts`, from `settings.ts`), a bust per person (`busts.ts`, `cast.ts`) |
 | `scripts/sync-art.ts`, `e2e/`, `test/shared/` | shared | |
 
 Tests live in `test/<area>/` as `*.test.ts`. They run in Node; a test can
@@ -96,8 +103,13 @@ can freeze a frame for a screenshot.
 art from `art-runs/yard-noir/final/A/` (or `YARD_ART_OUT`) by flat file
 name, such as `char.augie.boot.png`. Which files exist goes to
 `public/art/A/status.json`, which the page loads at start-up. A key with no
-file is drawn in code (`shared/assets/draw/`). A fresh clone without
-`art-runs/` draws everything.
+file is drawn in code (characters, plates and busts in `src/assets/`, card
+motifs, relic emblems and panels in `shared/assets/draw/`). A fresh clone
+without `art-runs/` draws everything.
+
+`pnpm art:catalog <A|B|C|D>` (`tools/art/catalog.ts`) lists every image to
+make as jobs for `tools/art/codex_image.py batch`, with prompts from the named
+style packet and the story's descriptions and each image's status on disk.
 
 ## Where this departs from the spec
 

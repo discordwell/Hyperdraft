@@ -142,6 +142,8 @@ export function posesOf(id: string, role: string): readonly string[] {
 }
 
 const INK = pixiColor(skin.color.ink);
+/** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
+const UNIT = 200;
 
 export class ActorView {
   readonly root = new Container();
@@ -164,7 +166,7 @@ export class ActorView {
   constructor() {
     this.root.addChild(this.body);
     this.floor.addChild(this.pool, this.shadow);
-    this.shadow.ellipse(0, 0, 1, 1).fill({ color: INK });
+    this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: INK });
     this.body.visible = false;
   }
 
@@ -231,17 +233,17 @@ export class ActorView {
     const w = Math.max(18, (idle.right - idle.left) * k);
     const shadowW = w * 0.42 * (1 - s.drain * 0.6);
     this.shadow.position.set(s.x, r.feetY);
-    this.shadow.scale.set(shadowW, Math.max(3, shadowW * 0.12));
+    this.shadow.scale.set(shadowW / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     if (poolColor !== this.poolColor) {
       this.poolColor = poolColor;
-      this.pool.clear().ellipse(0, 0, 1, 1).fill({ color: poolColor });
+      this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor });
     }
     this.pool.visible = s.pool > 0.01;
     if (this.pool.visible) {
       // At rest a figure's pool reaches past its shadow; the lamp widens it.
       const pw = shadowW * (1 + 1.25 * s.pool);
       this.pool.position.set(s.x, r.feetY);
-      this.pool.scale.set(pw, Math.max(4, pw * 0.16));
+      this.pool.scale.set(pw / UNIT, Math.max(4, pw * 0.16) / UNIT);
     }
   }
 

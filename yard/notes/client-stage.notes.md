@@ -44,3 +44,10 @@ Paths owned: yard/packages/client/src/stage (+ test/stage). Dev server: port 435
   six-rat turn with the guard cracking; reduced motion (harness ?reduced=1): poses and the lamp cut,
   nothing moves. The no-WebGL fallback now draws role heights and the pools (it stays still).
 - `pnpm typecheck` clean; client tests 21 files / 90 passed.
+- Real page, production build (vite build to a scratch dir, served locally), six rats: 60.0 fps idle
+  and through the enemy turn, max frame gap 16.8 ms; same at 4x CPU throttle (layout p95 0.7 ms).
+- S12 on the real page at 40 ms after the hit: Augie a paper silhouette with "-5" (encounter UI) over
+  him, the Ragpicker at full lunge in its attack pose with three speed lines. Same at 1024x768.
+- Floor ellipses were tessellated as polygons (drawn at unit size, scaled up): drawn at 200 now.
+- director.test.ts: killed (ink, drain, row closes after), fled, guard holds vs cracks, status stamp.
+- Shared change (addition only): packages/client/README.md, five lines on __yardStage and the harness.
