@@ -22,12 +22,12 @@ Run notes for building the bill (bible part 1 rules 13, 23, 78, 82-84, 129,
 ## Checklist
 
 - [x] 1 Engine: penalty gone; bill read; Blur per card of rule 13's draw; Reeling; keyed rolls; cannotPlay; miss; tuning
-- [ ] 2 Screen truth: observation, hand text while Reeling, forecast odds, public sample redraws, truth + hidden-state tests
-- [ ] 3 Content: Black Coffee, Breath Mints, Iron Liver, Hair, Rosa's Tab, Truck; tests per card; lints 3, 12, 13; sim:loops
-- [ ] 4 Text and wiki: rules data, examples, bill example, ends-on-drink example, wiki build/check/manual
-- [ ] 5 Bots: T2 leaf term, fitted on dev seeds, checked on confirm pool
-- [ ] 6 Mechanic tests: order, odds, kept/later never Blurred, Reeling first Attack, misses, enemy Drunk, Gin Mill, property
-- [ ] Finish: typecheck, test, lint, wiki:check, sim:coverage, sim 2000 200
+- [x] 2 Screen truth: observation, hand text while Reeling, forecast odds, public sample redraws, truth + hidden-state tests
+- [x] 3 Content: Black Coffee, Breath Mints, Iron Liver, Hair, Rosa's Tab, Truck; tests per card; lints 3, 12, 13; sim:loops
+- [x] 4 Text and wiki: rules data, examples, bill example, ends-on-drink example, wiki build/check/manual
+- [x] 5 Bots: T2 leaf term, fitted on dev seeds, checked on confirm pool
+- [x] 6 Mechanic tests: order, odds, kept/later never Blurred, Reeling first Attack, misses, enemy Drunk, Gin Mill, property
+- [x] Finish: typecheck, test, lint, wiki:check, sim:coverage, sim 2000 200
 
 ## Progress
 
@@ -73,3 +73,7 @@ Run notes for building the bill (bible part 1 rules 13, 23, 78, 82-84, 129,
   Chorister's two actions. Fire gate added: sim/test/bill.test.ts makes T2's first play for real in a Reeling
   turn: with Hair it drinks first and Hair fires; with the Truck it swings first and the Truck fires.
   (T2 rates Haymaker-first and Jab-first the same there: either way the Pickpocket dies, checked by hand.)
+- 2026-12-03 final: typecheck clean; pnpm test 121 files / 2547 tests; lint 20; wiki:check all ok (160 of 174
+  rules covered, 0 neither); wiki:build 340 files; wiki:manual 11996 words; sim:coverage problems 0; sim 2000 200
+  problems 0. Not built as designed: see the run's report (economy.drunkCap and drunkStays mirrors for the
+  client; no new event kinds; manual trims).
