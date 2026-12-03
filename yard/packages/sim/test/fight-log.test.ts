@@ -232,7 +232,7 @@ describe("pairing two arms", () => {
     expect([peacoat.hpLost.mean, peacoat.died.mean, peacoat.hpLost.n]).toEqual([62, 1, 1]);
     expect(p.won.mean).toBeCloseTo(-1 / 3, 10);
     expect(p.actDamage["1"]!.mean).toBeCloseTo((2 + (22 - 25) + (70 - 8)) / 3, 10);
-    expect(fightTable(a).cases.find((c) => c.key === "sal")!.hpLost).toEqual({ mean: 15, median: 15, p90: 10 });
+    expect(fightTable(a).cases.find((c) => c.key === "sal")!.hpLost).toEqual({ mean: 15, median: 15, p90: 20 });
   });
 
   it("refuses rows that are not the same seeds", () => {

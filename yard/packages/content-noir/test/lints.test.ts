@@ -4,21 +4,18 @@
 // 13 (upgrades) in upgrades.test.ts; lint 10 is the wiki's (packages/wiki,
 // `pnpm wiki:check`).
 
+import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CaseDef, CaseId, CaseTier, Content, Effect, FlagId, GameState, Trigger } from "@yard/core";
-import { OPS_ALLOWED_IN, SCHEMA, cardId, contentHash, createLog, encSim, finishEncounter, initialRun, loopsIn, observe, opsIn, relicId, seed, startEncounter, step } from "@yard/core";
+import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Trigger } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, loopsIn, opsIn, relicId } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { summon } from "../src/dsl.ts";
+import { YARD_BULL } from "../src/act1/enemies.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
+import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable } from "./incoming.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
-
-/** Part 1 section 3.3's incoming bands, Act 1. */
-const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = {
-  normal: { low: 4, high: 8 },
-  elite: { low: 9, high: 14 },
-  boss: { low: 10, high: 16 },
-};
 
 /**
  * The owner's encounter (story A1-1: "exactly as mechanics section 7 plays
@@ -28,41 +25,10 @@ const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = 
  */
 const OWNERS_ENCOUNTER: CaseId = "wine_cellar" as CaseId;
 
-/** Incoming on the screen (rule 154) at the start of each of the first 3 turns, the player spending nothing. */
-function incoming(c: CaseDef, runSeed: number, flags: readonly FlagId[]): number[] {
-  const run = initialRun(noir, {
-    seed: seed(runSeed), difficulty: "regular", forced: {},
-    deck: content.starterDeck.map((card) => ({ card, upgraded: false })),
-    hp: 70, gold: 99, relics: [], flags: [...flags],
-  });
-  let state: GameState = { schema: SCHEMA, contentHash: contentHash(content), run, screen: { screen: "board" } };
-  const sim = { game: noir, state, log: createLog(false) };
-  startEncounter(sim, { caseId: c.id, soured: false, street: c.street ? { act: 1, day: 2 } : null });
-  if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
-  const out: number[] = [];
-  for (let t = 1; t <= 3 && state.screen.screen === "encounter"; t++) {
-    const o = observe(noir, state);
-    if (o.screen.view !== "encounter") break;
-    out.push(o.screen.incoming.total);
-    const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
-    if (!r.ok) throw new Error("rejected");
-    state = r.state;
-  }
-  return out;
-}
-
-const SEEDS = Array.from({ length: 120 }, (_, i) => 1 + i);
-
-/** Every flag a case's start reads (Scene and enemy swaps, enemy slots, start progress), so lint 8 measures each version of the case. */
-function startFlags(c: CaseDef): FlagId[] {
-  const flags = new Set<FlagId>();
-  for (const p of [c.scene.pattern, ...c.enemies.map((s) => content.enemies[s.enemy]!.pattern)]) for (const sw of p?.swaps ?? []) if (sw.when.swap === "flag") flags.add(sw.when.flag);
-  for (const s of c.enemies) if (s.ifFlag !== undefined) flags.add(s.ifFlag);
-  return [...flags];
-}
+const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => incomingStill(noir, c, runSeed, flags);
 
 describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {
-  const versions = cases.flatMap((c) => [[c, [] as FlagId[]] as const, ...startFlags(c).map((f) => [c, [f]] as const)]);
+  const versions = caseVersions(content);
   it.each(versions.map(([c, flags]) => [`${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, c, flags] as const))("%s", (_name, c, flags) => {
     if (c.id === OWNERS_ENCOUNTER) return;
     const band = BAND[c.tier];
@@ -86,6 +52,41 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
   it("the midpoint's fire_unanswered version is among those measured", () => {
     expect(versions.some(([c, f]) => c.id === "the_jungle_under_the_viaduct" && f.includes(FIRE_UNANSWERED))).toBe(true);
   });
+});
+
+/**
+ * Lint 8 read with fast fills (incoming.ts `incomingFast`, 2026-12-03, for the
+ * Act 1 retuning): the case versions over the top of their band when every
+ * step fills at the earliest turn a player could fill it, each with its worst
+ * incoming. Empty today. A case that joins or leaves this list fails the
+ * reading until the list says so, so a step that brings enemies too early
+ * shows here even though lint 8 cannot see it.
+ */
+const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {};
+
+describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {
+  it("reads the starting deck's fast pace: Case File and Gumshoe spent; Shot of Rye, Rough Up and two Jabs played", () => {
+    expect(fastPace(content)).toEqual({ wilds: 4, kill: 27 });
+  });
+
+  // The content diagnosis's wave (its item 3): the yard bulls come when "Dot's bedroll" fills. Lint 8's idle player never fills it.
+  it("sees two Yard Bulls that come when a step fills, which lint 8 cannot", () => {
+    const jungle = content.cases[caseId("the_jungle_under_the_viaduct")]!;
+    const [first, ...rest] = jungle.steps.map((s) => (s.key === "dots_bedroll" ? { ...s, onFill: [summon(YARD_BULL, 2)] } : s));
+    const waved: CaseDef = { ...jungle, steps: [first!, ...rest] };
+    const game = { ...noir, content: { ...content, cases: { ...content.cases, [jungle.id]: waved } } };
+    const [row] = incomingTable(game, [[waved, []]], SEEDS.slice(0, 10));
+    expect(row!.still).toBeLessThanOrEqual(BAND.normal.high);
+    expect(row!.fast).toBeGreaterThan(BAND.normal.high);
+  });
+
+  it("finds over its band only the cases it names", () => {
+    const rows = incomingTable(noir, caseVersions(content).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
+    // YARD_LINT_REPORT=path writes the table as JSON, one row per case version.
+    const report = process.env["YARD_LINT_REPORT"];
+    if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
+    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top).map((r) => [r.version, r.fast]))).toEqual(OVER_WITH_FAST_FILLS);
+  }, 300_000);
 });
 
 describe("lint 3: no card has Drink above 2", () => {

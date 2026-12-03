@@ -77,13 +77,13 @@ export function meanOf(xs: readonly number[]): Mean {
   return { mean, lo: mean - half, hi: mean + half, n };
 }
 
-/** Mean, median (the middle two averaged) and 90th percentile (the value at rank 0.9 (n - 1), rounded down). */
+/** Mean, median (the middle two averaged) and 90th percentile (nearest rank: the smallest value with at least 90% of the values at or under it). */
 export function spread(xs: readonly number[]): Spread {
   if (xs.length === 0) return { mean: Number.NaN, median: Number.NaN, p90: Number.NaN };
   const s = [...xs].sort((a, b) => a - b);
   const mid = s.length >> 1;
   const median = s.length % 2 === 1 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
-  return { mean: s.reduce((a, b) => a + b, 0) / s.length, median, p90: s[Math.floor(0.9 * (s.length - 1))]! };
+  return { mean: s.reduce((a, b) => a + b, 0) / s.length, median, p90: s[Math.ceil(0.9 * s.length) - 1]! };
 }
 
 function sum(xs: readonly number[]): number {
