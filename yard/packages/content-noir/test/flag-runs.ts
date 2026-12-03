@@ -15,11 +15,11 @@
 // need a lucky calendar. Cases and leads that neither touch a flag nor lead to
 // one that does are left out, which keeps the search small.
 
-import type { CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId } from "@yard/core";
+import type { CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId, PatternSwap } from "@yard/core";
 import { caseEffects, enemiesOfCase, opsIn } from "@yard/core";
 
 /** Where a read or a write is, as the lint names it. */
-export type Site = string;
+type Site = string;
 type Located = { readonly flag: FlagId; readonly site: Site };
 
 /** When in an encounter a read or write happens: as it starts, while it is played, or as it closes. */
@@ -38,11 +38,11 @@ const effectReads = (effect: Effect): FlagId[] => flagConditions(opsIn(effect).f
 const effectWritesAny = (effect: Effect): boolean => opsIn(effect).some((op) => op.op === "setFlag");
 
 /** A case's flag reads and writes, by stage. */
-export function caseFlags(content: Content, def: CaseDef): CaseFlags {
+function caseFlags(content: Content, def: CaseDef): CaseFlags {
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   const starts: Located[] = [];
-  const swaps = (site: Site, swapsOf: readonly { readonly when: { readonly swap: string; readonly flag?: FlagId } }[]) => {
-    for (const s of swapsOf) if (s.when.swap === "flag") starts.push({ flag: s.when.flag!, site });
+  const swaps = (site: Site, swapsOf: readonly PatternSwap[]) => {
+    for (const s of swapsOf) if (s.when.swap === "flag") starts.push({ flag: s.when.flag, site });
   };
   swaps(`case ${def.id} scene swap`, def.scene.pattern?.swaps ?? []);
   for (const e of enemies) swaps(`enemy ${e.id} swap`, e.pattern.swaps);
@@ -57,6 +57,7 @@ export function caseFlags(content: Content, def: CaseDef): CaseFlags {
     for (const a of e.pattern.actions) add(`enemy ${e.id} ${a.id}`, a.effect);
     for (const t of e.triggers) {
       add(`enemy ${e.id} ${t.on}`, t.effect);
+      // A trigger's condition is read as it fires, like an `if` around its effect.
       for (const flag of flagConditions([t.when])) maybe.push({ site: `enemy ${e.id} ${t.on} when`, effect: [{ op: "if", cond: { cond: "flag", flag, set: true }, then: [], else: [] }] });
     }
   }
@@ -67,7 +68,7 @@ export function caseFlags(content: Content, def: CaseDef): CaseFlags {
 }
 
 /** Every flag a case reads, at any stage (the run layer's caseReads, rule 118). */
-export function caseReads(content: Content, def: CaseDef): Set<FlagId> {
+function caseReads(content: Content, def: CaseDef): Set<FlagId> {
   const f = caseFlags(content, def);
   return new Set([...f.starts.map((s) => s.flag), ...f.maybe.flatMap((m) => effectReads(m.effect)), ...effectReads(f.onClose)]);
 }
@@ -91,7 +92,8 @@ function effectWays(effect: Effect, flags: ReadonlySet<FlagId>): { reads: FlagId
 type Play = { readonly flags: ReadonlySet<FlagId>; readonly reads: readonly Staged[]; readonly writes: readonly Staged[] };
 
 /** Every way a case can close from these flags. */
-function playCase(cf: CaseFlags, flags: ReadonlySet<FlagId>): Play[] {
+function playCase(c: CaseId, cf: CaseFlags, flags: ReadonlySet<FlagId>): Play[] {
+  const onClose = `case ${c} onClose`;
   const starts: Staged[] = cf.starts.map((s) => ({ ...s, stage: 0 }));
   // Each maybe-event happens or not; one that happens goes one of its ways. Order among them is free.
   let during: { writes: Staged[]; fired: { site: Site; effect: Effect }[] }[] = [{ writes: [], fired: [] }];
@@ -102,12 +104,12 @@ function playCase(cf: CaseFlags, flags: ReadonlySet<FlagId>): Play[] {
     const mid = new Set([...flags, ...d.writes.map((w) => w.flag)]);
     const duringReads: Staged[] = d.fired.flatMap((m) => effectWays(m.effect, mid).flatMap((w) => w.reads).map((flag): Staged => ({ flag, site: m.site, stage: 1 })));
     return effectWays(cf.onClose, mid).map((w): Play => {
-      const closeReads = w.reads.map((flag): Staged => ({ flag, site: "", stage: 2 }));
+      const closeReads = w.reads.map((flag): Staged => ({ flag, site: onClose, stage: 2 }));
       const end = new Set([...mid, ...w.writes]);
       return {
         flags: end,
         reads: [...starts, ...duringReads, ...closeReads].filter((r) => (r.stage === 0 ? flags : mid).has(r.flag)),
-        writes: [...d.writes, ...w.writes.map((flag): Staged => ({ flag, site: "", stage: 2 }))],
+        writes: [...d.writes, ...w.writes.map((flag): Staged => ({ flag, site: onClose, stage: 2 }))],
       };
     });
   });
@@ -124,7 +126,8 @@ type State = {
   readonly used: ReadonlySet<LeadId>;
 };
 
-type Step = { readonly next: State | null; readonly reads: readonly Staged[]; readonly writes: readonly Staged[]; readonly boss?: string };
+/** One thing a run does next: the state after it (null once the last act's boss has closed), what it read and wrote, and the boss case it chose. */
+type Step = { readonly next: State | null; readonly reads: readonly Staged[]; readonly writes: readonly Staged[]; readonly boss: string | null };
 
 export type FlagRuns = {
   /** Every read, as `flag @ site`, and whether some run reaches it with its flag set. */
@@ -133,7 +136,6 @@ export type FlagRuns = {
   readonly writes: ReadonlyMap<string, boolean>;
   /** Each act's boss variants and fallback (`act N boss <case>`), and whether some run's flags choose it. */
   readonly bosses: ReadonlyMap<string, boolean>;
-  readonly states: number;
 };
 
 const routeCases = (l: LeadDef): CaseId[] => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case));
@@ -161,8 +163,8 @@ export function flagRuns(content: Content): FlagRuns {
   }
   const boardLeads = (act: number) => leads.filter((l) => l.act === act && routeCases(l).some((c) => relevant.has(c)));
 
-  const playable = (s: State, c: CaseId, flags: ReadonlySet<FlagId> = s.flags): boolean =>
-    content.cases[c]!.street || (!s.closed.has(c) && !consequences.some((l) => l.cold.cold === "consequence" && flags.has(l.cold.flag) && routeCases(l).includes(c)));
+  const playable = (s: State, c: CaseId): boolean =>
+    content.cases[c]!.street || (!s.closed.has(c) && !consequences.some((l) => l.cold.cold === "consequence" && s.flags.has(l.cold.flag) && routeCases(l).includes(c)));
   const open = (s: State, l: LeadDef): boolean =>
     !s.used.has(l.id) && (l.kind !== "followUp" || cases.some((c) => s.closed.has(c.id) && c.followUps.includes(l.id)));
 
@@ -172,20 +174,15 @@ export function flagRuns(content: Content): FlagRuns {
     cases.some((c) => c.tier !== "boss" && (c.act > s.act || (c.act === s.act && s.phase === "board" && playable(s, c.id))) && readsOf.get(c.id)!.has(flag));
 
   const key = (s: State) => `${s.act}/${s.phase}/${[...s.flags].sort().join(",")}/${[...s.closed].sort().join(",")}/${[...s.used].sort().join(",")}`;
-  const plays = (s: State, c: CaseId, next: (flags: ReadonlySet<FlagId>, closed: ReadonlySet<CaseId>) => State | null, label: string): Step[] =>
-    playCase(flagsOf.get(c)!, s.flags).map((p) => ({
-      next: next(p.flags, new Set([...s.closed, c])),
-      reads: p.reads.map((r) => ({ ...r, site: r.site === "" ? `case ${c} onClose` : r.site })),
-      writes: p.writes.map((w) => ({ ...w, site: w.site === "" ? `case ${c} onClose` : w.site })),
-      boss: label,
-    }));
+  const plays = (s: State, c: CaseId, next: (flags: ReadonlySet<FlagId>, closed: ReadonlySet<CaseId>) => State | null, boss: string | null = null): Step[] =>
+    playCase(c, flagsOf.get(c)!, s.flags).map((p) => ({ next: next(p.flags, new Set([...s.closed, c])), reads: p.reads, writes: p.writes, boss }));
 
   const steps = (s: State): Step[] => {
     const act = content.acts.find((a) => a.act === s.act)!;
     const nextAct = content.acts.find((a) => a.act > s.act);
     if (s.phase === "open") {
       return act.coldOpens.flatMap((c) =>
-        relevant.has(c) ? plays(s, c, (flags, closed) => ({ ...s, phase: "board", flags, closed }), "") : [{ next: { ...s, phase: "board" }, reads: [], writes: [] }],
+        relevant.has(c) ? plays(s, c, (flags, closed) => ({ ...s, phase: "board", flags, closed })) : [{ next: { ...s, phase: "board" }, reads: [], writes: [], boss: null }],
       );
     }
     if (s.phase === "boss") {
@@ -203,15 +200,15 @@ export function flagRuns(content: Content): FlagRuns {
     }
     const out: Step[] = [];
     const midpoint = routeCases(content.leads[act.midpoint]!)[0]!;
-    if (s.closed.has(midpoint)) out.push({ next: { ...s, phase: "boss" }, reads: [], writes: [] });
+    if (s.closed.has(midpoint)) out.push({ next: { ...s, phase: "boss" }, reads: [], writes: [], boss: null });
     for (const l of boardLeads(s.act)) {
       if (!open(s, l)) continue;
       const used = l.kind === "street" ? s.used : new Set([...s.used, l.id]);
-      for (const c of routeCases(l)) if (playable(s, c) && relevant.has(c)) out.push(...plays(s, c, (flags, closed) => ({ ...s, flags, closed, used }), ""));
+      for (const c of routeCases(l)) if (playable(s, c) && relevant.has(c)) out.push(...plays(s, c, (flags, closed) => ({ ...s, flags, closed, used })));
       if (l.cold.cold === "consequence" && l.kind !== "midpoint" && routeCases(l).every((c) => !s.closed.has(c))) {
         const flag = l.cold.flag;
         const sets = stillRead(s, flag);
-        out.push({ next: { ...s, used, flags: sets ? new Set([...s.flags, flag]) : s.flags }, reads: [], writes: sets ? [{ flag, site: `lead ${l.id} cold`, stage: 2 }] : [] });
+        out.push({ next: { ...s, used, flags: sets ? new Set([...s.flags, flag]) : s.flags }, reads: [], writes: sets ? [{ flag, site: `lead ${l.id} cold`, stage: 2 }] : [], boss: null });
       }
     }
     return out;
@@ -246,7 +243,7 @@ export function flagRuns(content: Content): FlagRuns {
     searching.add(k);
     const out = new Set<FlagId>();
     for (const st of steps(s)) {
-      if (st.boss !== undefined && st.boss !== "") bosses.set(st.boss, true);
+      if (st.boss !== null) bosses.set(st.boss, true);
       const later = st.next === null ? new Set<FlagId>() : readLater(st.next);
       for (const r of st.reads) {
         reads.set(at(r), true);
@@ -263,5 +260,5 @@ export function flagRuns(content: Content): FlagRuns {
     return out;
   };
   readLater({ act: content.acts[0].act, phase: "open", flags: new Set(), closed: new Set(), used: new Set() });
-  return { reads, writes, bosses, states: memo.size };
+  return { reads, writes, bosses };
 }

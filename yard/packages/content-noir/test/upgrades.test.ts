@@ -4,13 +4,13 @@
 // actions, or a different state after playing it, spending it, or holding it
 // through the end of the turn.
 //
-// The states: every case, on two seeds, at the start of turns 1 to 5 and
-// again after that turn's plays, with the starter deck playing its first
-// legal play until none is left and then spending to its limit, and again
-// with the deck doing nothing at all (so a rival's meter climbs). The card
-// under test is put in the hand with 3 energy, as a draw could have put it:
-// on the right, Paired if it shares a symbol with the card to its left (rule
-// 91).
+// The states: every case, with the starter deck drawn in two orders, at the
+// start of turns 1 to 5 and again after that turn's plays, the deck playing
+// its first legal play until none is left and then spending to its limit;
+// and once more with the deck doing nothing at all, so a rival's meter
+// climbs. The card under test is put in the hand with 3 energy, as a draw
+// could have put it: on the right, Paired if it shares a symbol with the card
+// to its left (rule 91).
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CardId, GameState } from "@yard/core";
@@ -57,9 +57,9 @@ function settle(s: GameState | null): string {
 function reachedStates(): GameState[] {
   const out: GameState[] = [];
   for (const c of Object.values(noir.content.cases)) {
-    for (const [seed, plays] of [[0, true], [1, true], [0, false]] as const) {
+    for (const [rotate, plays] of [[0, true], [1, true], [0, false]] as const) {
       const starter = noir.content.starterDeck as readonly string[];
-      const deck = [SLOT, ...starter.slice(seed), ...starter.slice(0, seed)];
+      const deck = [SLOT, ...starter.slice(rotate), ...starter.slice(0, rotate)];
       let s: GameState | null = start(game, { case: c.id, deck });
       for (let turn = 1; turn <= 5 && s !== null && inPlayerTurn(s); turn++) {
         out.push(s);
