@@ -114,7 +114,7 @@ export const morning: RunExample = {
       { check: "flags", are: [flagId("fire_unanswered")] },
       { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["lips"] },
       { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
-      { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "fire_unanswered" },
+      { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),
   ],
 };

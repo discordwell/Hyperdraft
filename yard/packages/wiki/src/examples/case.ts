@@ -153,7 +153,8 @@ export const rivalDown: RunExample = {
     expect({ check: "enemies", are: ["Goon"] }),
     endTurn("CrossRef", "CaseFile"),
     after({ check: "meter", is: 0 }, { check: "case", steps: ["done", "done", [0, 2]] }),
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "scene", is: "The lights go out: Rewrite step 2 to 3 of lens" }),
+    // Rule 155: a Rewrite of a filled step does nothing (rule 45), so the Scene shows no intent.
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "scene", is: "none" }),
     endTurn(),
     after({ check: "meter", is: 0 }, { check: "case", steps: ["done", "done", [0, 2]] }),
   ],
