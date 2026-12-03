@@ -37,7 +37,7 @@ export const skinB: Skin = {
   id: "B",
   art: "B",
   // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": B's pennant and starburst as first shown.
-  parts: { endTurn: "pennant", energy: "burst", cardFrame: "bar", steps: "row" },
+  parts: { endTurn: "pennant", energy: "burst", cardFrame: "bar", steps: "row", backdrop: "whole" },
   color: {
     ink: SLATE_DARK,
     paper: CREAM,

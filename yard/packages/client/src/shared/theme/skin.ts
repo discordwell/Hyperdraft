@@ -38,6 +38,11 @@ export type Parts = {
   readonly cardFrame: "shape" | "bar";
   /** The case band's steps: A's separate cards, or B's row standing alone in one band, joined by a line. */
   readonly steps: "cards" | "row";
+  /**
+   * A run screen's picture: A's act plate drawn in code and cropped to the pane, or B's district plate shown whole by
+   * the stage's rule (the maintainer's ruling, 2026-12-03), raining only where the art's manifest says.
+   */
+  readonly backdrop: "drawn" | "whole";
 };
 
 export type Skin = {

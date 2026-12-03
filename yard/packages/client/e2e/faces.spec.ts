@@ -9,9 +9,10 @@
 import { expect, test } from "@playwright/test";
 import { hooks, watchErrors } from "./helpers.ts";
 
-test("every card's name, text and + fit its face at every size the game draws it", async ({ page }) => {
+// Both skins: B's frame (name bar, 2:1 picture window, type tag) and A's (type by shape) give the text different room.
+for (const look of ["B", "A"] as const) test(`every card's name, text and + fit its face at every size the game draws it, skin ${look}`, async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
+  await page.goto(`index.html?hooks=1&skin=${look}`);
   await hooks(page, (y) => y.ready());
   await page.evaluate(() =>
     (window as unknown as { __yard: { gallery(s: readonly { w: number; h: number }[]): Promise<void> } }).__yard.gallery([

@@ -37,7 +37,10 @@ function EndFace(props: { readonly label: string; readonly state: PennantState; 
   return (
     <>
       <PennantArt w={props.w} h={props.h} state={props.state} />
-      <span className="pennant-label">{props.label}</span>
+      {/* A long label (the armed "THIS KILLS YOU. PRESS AGAIN") breaks onto two lines at a size that reads on the cloth. */}
+      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : undefined}>
+        {props.label}
+      </span>
     </>
   );
 }

@@ -16,7 +16,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const narrow = layout.leftColumn.w < 190;
   const disc = narrow ? 50 : 62;
   // The starburst's points reach past the disc's square, into the column's padding.
-  const burst = narrow ? 62 : 76;
+  const burst = narrow ? 66 : 82;
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", gap: narrow ? 4 : 6 })}>

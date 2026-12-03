@@ -71,7 +71,7 @@ through that area's owner. `shared/` changes rarely and carries tests.
 
 | Folder | Owner | Holds |
 |---|---|---|
-| `src/shared/` | shared | `app/` (store, shell, keys routing), `session/`, `timeline/`, `preview/`, `layout/`, `theme/` (skin A tokens, glyphs, poses), `assets/` (catalog, resolver, code drawings), `ui/` (`card/`: the card face every screen draws, its keywords and CSS; CardFace, the compact face for lists; ActionButton, RunBar, Drawer, Inspect and the other primitives), `hooks/` (`window.__yard`, fixtures, the client's own scenarios, the §8.5 rows) |
+| `src/shared/` | shared | `app/` (store, shell, keys routing), `session/`, `timeline/`, `preview/`, `layout/`, `theme/` (the skin binding, skin A's and skin B's values, glyphs, poses), `assets/` (catalog, resolver, code drawings), `ui/` (`card/`: the card face every screen draws, its keywords and CSS; CardFace, the compact face for lists; ActionButton, RunBar, Drawer, Inspect and the other primitives), `hooks/` (`window.__yard`, fixtures, the client's own scenarios, the §8.5 rows) |
 | `src/stage/` | stage | the Pixi app, the rig and effects, the DOM fallback, `cues.ts` |
 | `src/encounter/` | encounter UI | every React element of the encounter screen, targeting, keys, `cues.ts` |
 | `src/run/` | run screens | title, new run, intro card, board, reward, Fence, Study, Rest, Room 9, summary, settings, credits, drawers, `teach/`, keys, `cues.ts` |
@@ -126,6 +126,29 @@ Nothing is mirrored: style B's light comes from the upper left in screen
 space, so every pose is painted facing the way it is shown (the maintainer's
 ruling, 2026-12-03). A character stand-in that faces the wrong way is drawn
 in code instead.
+
+## Skins
+
+Two skins draw the same screens: B, style B's pulp cover cleared out (the
+default), and A, the first ink-and-paper look. `src/shared/theme/skin.ts`
+holds the `Skin` type and the one binding, `skin`, chosen at start-up:
+`?skin=A` or `?skin=B` on the page, else the LOOK setting (Settings, which
+reloads the page), else B. Each skin's values are in one file,
+`skin-a.ts` and `skin-b.ts`; every colour a component or the stage draws is a
+token there, so a palette is reset in that file and no component
+(`test/shared/theme.test.ts` fails on a colour literal or colour keyword
+outside the theme folder, and on any `var(--x)` a component reads that the
+skins do not define). B's colours are B3's corrected palette
+(`art-runs/yard-noir/style/B3/scripts/compose.py`) until the palette probe
+sets them.
+
+A skin's `parts` say how a few things are built: END TURN as A's ruled box
+or B's slanted pennant, the energy as A's ringed disc or B's starburst (both
+painted in code in `encounter/pulp.tsx`), a card's type as A's frame shape or
+B's coloured name bar, the case band's steps as A's cards or B's row on one
+band, and a run screen's picture as A's drawn plate or B's district plate
+shown whole. `e2e/skins.spec.ts` photographs every screen in both skins into
+`shots/skin-b/`.
 
 ## The stage
 

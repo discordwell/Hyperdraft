@@ -19,3 +19,20 @@ Run: 2026-12-03. Paths: yard/packages/client/**. Notes: this file.
   slate 3E5268, slate_dark 253140, deep_red 7E2420, grey 8A8D90). B paint.py: burst = 16-point star r78 inner .78
   jitter .18, dark offset (5,5), red ring then yellow star inset 8; numerals red, paper outline 2, charcoal offset 3.
   ribbon = swallow-tail both ends (notch 18), dark offset (5,5), dry-brush red, yellow letters, charcoal offset 3.
+- Built (cf77b494): theme/skin.ts holds the type, `chooseSkin` and the binding (?skin= > settings.skin > B; Node gets
+  the default without touching localStorage); skin-a.ts and skin-b.ts hold values only. New tokens where A's ink/paper
+  did two jobs: --on-paper, --ground, --line, --shadow, --hot, plate (--plate, --hp, --hp-trough), button, card (frame,
+  cost, band, back, a bar per type), step (done/now/ring/halo/wait/band/link), burst, pennant. A's values reproduce A.
+  Settings has LOOK (B / A), which saves and reloads without ?skin. theme.test: binding, literal + colour-keyword lint,
+  every var(--x) a component reads is a token of both skins, contrast for both (B's cream on pulp red is 4.2, so the
+  hot fill counts as display text at 3.0 and Act 2's spot in B is the deep red).
+- Card B frame: rounded slate frame, cream paper, name bar by type (attack red, skill slate, habit green, junk grey),
+  yellow cost disc in a slate ring, 2:1 picture window (middle of the 3:1 strip), type tag on the window's foot,
+  centred text, slate spend band. Pennant (encounter/pulp.tsx): swallow-tail, tilted 3 deg, dark offset, rough edge
+  (feDisplacementMap), lit/shade planes, two streak layers at -32 deg (feTurbulence); states ready/armed/off, pressed
+  drops onto the shadow, keyboard focus rings its own outline. Burst: 16-point jittered star, red ring, yellow star,
+  red figures outlined in paper on a dark offset; it shows the observation's energy alone (no "/3": the observation
+  has no per-turn energy, so "3/3" would be a number the core does not say).
+- Step row (skin.parts.steps "row"): one slate band behind the steps, links through the gaps (yellow into reached).
+  The case name, turn and fuse stay in the title panel at the left: SPEC §15 S1 reads the case's name there; the band
+  itself holds no "THE CASE".

@@ -1,0 +1,246 @@
+// Every screen in both skins (theme/skin.ts): the title, NEW RUN, the guided
+// cellar, the encounter in its states (first turn, a card picked, aiming at a
+// crowd, a scry, rain, an armed END TURN, the boss), the board, Rest, a reward,
+// the boss's relic, the Fence and its removal, Study, Room 9, both summaries,
+// the drawers, settings, credits, an inspect panel, a margin note and the
+// stage without WebGL. Each is photographed into shots/skin-b/ as
+// <skin>-<screen>-<width>x<height>.png, at 1440 by 900 for both skins and at
+// 1024 by 768 for both, and the test fails on a screen it cannot reach or any
+// console error.
+
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { hooks, watchErrors } from "./helpers.ts";
+
+const OUT = new URL("../shots/skin-b/", import.meta.url).pathname;
+
+type Look = "A" | "B";
+
+async function open(page: Page, look: Look, extra = "", clear = false): Promise<void> {
+  await page.goto(`index.html?hooks=1&skin=${look}${extra}`);
+  if (clear) {
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+  }
+  await hooks(page, (y) => y.ready());
+}
+
+async function s1(page: Page, look: Look): Promise<void> {
+  await open(page, look);
+  await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
+  await hooks(page, (y) => y.settle());
+}
+
+async function drive(page: Page, look: Look, seed: number, to: string, difficulty = "regular"): Promise<void> {
+  await open(page, look);
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await page.evaluate(([s, d]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ newRun: { seed: s, difficulty: d } }), [seed, difficulty] as const);
+  const ok = await page.evaluate(([v]) => (window as unknown as { __yard: { driveTo(v: string, n: number): Promise<boolean> } }).__yard.driveTo(v!, 3000), [to] as const);
+  if (!ok) throw new Error(`driveTo ${to} failed`);
+}
+
+async function example(page: Page, look: Look, id: string, at: "start" | "end" | number): Promise<void> {
+  await open(page, look);
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await page.evaluate(([e, a]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example: e, at: a }), [id, at] as const);
+}
+
+async function cellar(page: Page, look: Look): Promise<void> {
+  await open(page, look);
+  await hooks(page, (y) => y.load({ cellar: { shuffles: 1, emptyTurns: 2 } }));
+}
+
+/** Plays the hand card named `name` through the hooks (a setup step, not a press). */
+async function play(page: Page, name: string): Promise<void> {
+  await page.evaluate(async (n) => {
+    const y = (window as unknown as { __yard: { observation(): { screen: { hand?: { name: string; uid: number }[] }; legal: { key: string; action: { t: string; card?: number } }[] }; act(k: string): Promise<unknown> } }).__yard;
+    const o = y.observation();
+    const c = o.screen.hand?.find((h) => h.name === n);
+    const l = o.legal.find((x) => x.action.t === "play" && x.action.card === c?.uid);
+    if (l === undefined) throw new Error(`cannot play ${n}`);
+    await y.act(l.key);
+  }, name);
+}
+
+const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look: Look) => Promise<void> }[] = [
+  { name: "title", go: (p, l) => open(p, l, "", true) },
+  {
+    name: "new-run",
+    go: async (p, l) => {
+      await open(p, l, "", true);
+      await p.locator("[data-control=new-run]").click();
+    },
+  },
+  {
+    name: "guided",
+    go: async (p, l) => {
+      await open(p, l, "", true);
+      await p.locator("[data-control=guided]").click();
+    },
+  },
+  { name: "encounter", go: s1 },
+  {
+    name: "encounter-picked",
+    go: async (p, l) => {
+      await s1(p, l);
+      await p.locator("[data-select]").first().click({ position: { x: 12, y: 60 } });
+    },
+  },
+  {
+    name: "encounter-aim",
+    go: async (p, l) => {
+      await cellar(p, l);
+      const jab = await hooks(p, (y) => (y.observation().screen as unknown as { hand: { name: string; uid: number }[] }).hand.find((h) => h.name === "Jab")!.uid);
+      await p.locator(`[data-select="${jab}"]`).click({ position: { x: 12, y: 60 } });
+      await p.locator(`[data-aim="${jab}"]`).click();
+    },
+  },
+  { name: "encounter-crowded", go: cellar },
+  {
+    name: "encounter-scry",
+    go: async (p, l) => {
+      await cellar(p, l);
+      await play(p, "Snoop");
+    },
+  },
+  { name: "encounter-rain", go: (p, l) => example(p, l, "client-pier-nine", "start") },
+  {
+    name: "encounter-armed",
+    go: async (p, l) => {
+      await example(p, l, "run-lost", "start");
+      await p.keyboard.press("e");
+    },
+  },
+  { name: "encounter-boss", go: (p, l) => example(p, l, "the-boss", "start") },
+  {
+    name: "inspect",
+    go: async (p, l) => {
+      await s1(p, l);
+      await p.locator("[data-enemy-uid]").first().click({ button: "right" });
+    },
+  },
+  {
+    name: "drawer-deck",
+    go: async (p, l) => {
+      await s1(p, l);
+      await p.getByRole("button", { name: /^DECK/ }).click();
+    },
+  },
+  {
+    name: "drawer-log",
+    go: async (p, l) => {
+      await s1(p, l);
+      await p.getByRole("button", { name: "LOG" }).click();
+    },
+  },
+  {
+    name: "drawer-casebook",
+    go: async (p, l) => {
+      await drive(p, l, 1, "board");
+      await p.getByRole("button", { name: /^CASEBOOK/ }).click();
+    },
+  },
+  {
+    name: "margin-note",
+    go: async (p, l) => {
+      await open(p, l, "", true);
+      await hooks(p, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, { save: true }));
+      await hooks(p, (y) => y.settle());
+      await expect(p.locator("[data-note]").first()).toBeVisible();
+    },
+  },
+  { name: "board", go: (p, l) => drive(p, l, 1, "board") },
+  {
+    name: "rest",
+    go: async (p, l) => {
+      await drive(p, l, 1, "board");
+      await hooks(p, (y) => y.setSpeed("normal"));
+      await hooks(p, (y) => y.clock.freeze());
+      await p.locator(".duty").first().click();
+      await hooks(p, (y) => y.clock.advance(700));
+      await expect(p.locator("[data-region=rest]")).toBeVisible();
+    },
+  },
+  { name: "reward", go: (p, l) => drive(p, l, 1, "reward") },
+  { name: "boss-relic", go: (p, l) => example(p, l, "the-boss", 8) },
+  { name: "fence", go: (p, l) => example(p, l, "the-fence", 1) },
+  {
+    name: "fence-remove",
+    go: async (p, l) => {
+      await example(p, l, "the-fence", 1);
+      await p.locator("[data-open=remove]").click();
+    },
+  },
+  { name: "study", go: (p, l) => example(p, l, "study", 1) },
+  {
+    name: "room9",
+    go: async (p, l) => {
+      await open(p, l, "", true);
+      await hooks(p, (y) => y.setSpeed("instant"));
+      await hooks(p, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }, { save: true }));
+      expect(await hooks(p, (y) => y.driveTo("over", 3000))).toBe(true);
+      await expect(p.locator("body")).toHaveAttribute("data-screen", "room9");
+    },
+  },
+  {
+    name: "over-lost",
+    go: async (p, l) => {
+      await open(p, l, "", true);
+      await hooks(p, (y) => y.setSpeed("instant"));
+      await hooks(p, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }, { save: true }));
+      expect(await hooks(p, (y) => y.driveTo("over", 3000))).toBe(true);
+      await p.locator("[data-control=room9-next]").click();
+    },
+  },
+  { name: "over-won", go: (p, l) => example(p, l, "the-boss", "end") },
+  {
+    name: "settings",
+    go: async (p, l) => {
+      await open(p, l);
+      await p.locator("[data-control=settings]").click();
+    },
+  },
+  {
+    name: "credits",
+    go: async (p, l) => {
+      await open(p, l);
+      await p.locator("[data-control=credits]").click();
+    },
+  },
+  {
+    name: "no-webgl",
+    go: async (p, l) => {
+      await open(p, l, "&nowebgl=1");
+      await hooks(p, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
+      await expect(p.locator("[data-stage=fallback]")).toBeVisible();
+    },
+  },
+];
+
+for (const size of [
+  { width: 1440, height: 900 },
+  { width: 1024, height: 768 },
+]) {
+  for (const look of ["B", "A"] as const) {
+    test(`every screen in skin ${look} at ${size.width} by ${size.height}`, async ({ page }) => {
+      test.setTimeout(600_000);
+      mkdirSync(OUT, { recursive: true });
+      await page.setViewportSize(size);
+      const errors = watchErrors(page);
+      const failed: string[] = [];
+      for (const s of SCREENS) {
+        try {
+          await s.go(page, look);
+          // Fonts and pictures in, the replay's last frame drawn.
+          await page.waitForTimeout(500);
+          await page.screenshot({ path: `${OUT}${look}-${s.name}-${size.width}x${size.height}.png` });
+        } catch (e) {
+          failed.push(`${s.name}: ${String(e).split("\n")[0]}`);
+        }
+      }
+      expect(failed).toEqual([]);
+      expect(errors).toEqual([]);
+    });
+  }
+}

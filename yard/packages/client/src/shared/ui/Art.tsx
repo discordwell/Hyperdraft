@@ -4,7 +4,7 @@
 import type { CSSProperties } from "react";
 import { resolveAsset } from "../assets/resolve.ts";
 
-export function Art(props: { readonly assetKey: string; readonly act: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" }) {
+export function Art(props: { readonly assetKey: string; readonly act: number; readonly alt?: string; readonly style?: CSSProperties; readonly fit?: "cover" | "contain" | "fill" }) {
   const r = resolveAsset(props.assetKey, props.act);
   if (r === null || r.url === null) return null;
   return (

@@ -17,7 +17,7 @@ export const ENCOUNTER_CSS = `
 .enc-slot-no {
   position: absolute; top: -18px; left: 0; height: 16px; min-width: 16px; padding: 0 3px;
   font-family: var(--font-display); font-size: var(--fs-xs); line-height: 16px; text-align: center;
-  background: var(--paper); color: var(--ink);
+  background: var(--paper); color: var(--on-paper);
 }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
@@ -47,7 +47,7 @@ export const ENCOUNTER_CSS = `
 .enc-ring[data-ring="ghost"] { border-style: dotted; border-width: 2px; }
 .enc-glass { flex: none; }
 .enc-clip-slot { border: var(--stroke-hair) dashed var(--paper); display: flex; align-items: center; justify-content: center; }
-.enc-clip-card { border: var(--stroke) solid var(--ink); background: var(--paper); color: var(--ink); text-transform: none; padding: 4px 6px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 0; min-width: 0; }
+.enc-clip-card { border: var(--stroke) solid var(--ink); background: var(--paper); color: var(--on-paper); text-transform: none; padding: 4px 6px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 0; min-width: 0; }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }
@@ -78,6 +78,9 @@ button.pennant .pennant-label {
   position: relative; transform: rotate(-3deg); line-height: 1; white-space: nowrap; text-shadow: 3px 3px 0 var(--pennant-shadow);
 }
 button.pennant:disabled .pennant-label { text-shadow: none; }
+button.pennant .pennant-label[data-long="true"] {
+  white-space: normal; text-align: center; max-width: 9em; font-size: var(--fs-lg); line-height: 0.95; text-shadow: 1.5px 1.5px 0 var(--pennant-shadow);
+}
 button.pennant .pennant-ring { fill: none; stroke: none; stroke-width: 3; stroke-linejoin: round; }
 button.pennant:hover:not(:disabled) .pennant-ring { stroke: var(--spot); }
 button.pennant:focus-visible .pennant-ring { stroke: var(--paper); stroke-width: 4; }

@@ -135,7 +135,7 @@ export function PennantArt(props: { readonly w: number; readonly h: number; read
   const pts = pennantPoints(sw, sh, notch);
   const c = PENNANT[props.state];
   return (
-    <svg className="pennant-art" width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true">
+    <svg className="pennant-art" data-pennant={props.state} width={props.w} height={props.h} viewBox={`0 0 ${props.w} ${props.h}`} aria-hidden="true">
       <PaintDefs id={id} seed={420} light="var(--pennant-light)" shade="var(--pennant-shade)" />
       <g className="pennant-shadow" transform="translate(5 5)" filter={`url(#${id}-rough)`}>
         <polygon points={pts} style={{ fill: "var(--pennant-shadow)" }} />
@@ -162,7 +162,9 @@ export function EnergyBurst(props: { readonly size: number; readonly value: numb
   const n = 16;
   const inner = 0.78;
   const ring = starPoints(c, c, r, r * inner, n, 0.18, 300);
-  const star = starPoints(c, c, r - r * 0.1, r * inner - r * 0.09, n, 0.18, 300);
+  // paint.py insets the yellow star 8 px inside a radius of 78: a ring a tenth of the radius wide, here a little more so
+  // it still reads at a 62 px burst.
+  const star = starPoints(c, c, r * 0.86, r * inner - r * 0.12, n, 0.18, 300);
   const text = String(props.value);
   const fs = s * (text.length > 1 ? 0.44 : 0.56);
   const ow = Math.max(2, s * 0.03);
