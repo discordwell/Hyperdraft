@@ -1,4 +1,4 @@
-// Every screen in both skins (theme/skin.ts): the title, NEW RUN, the guided
+// Every screen in both skins (theme/skin.ts): the title, NEW RUN, a run's intro card, the guided
 // cellar, the encounter in its states (first turn, a card picked, aiming at a
 // crowd, a scry, rain, an armed END TURN, the boss), the board, Rest, a reward,
 // the boss's relic, the Fence and its removal, Study, Room 9, both summaries,
@@ -70,6 +70,18 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
     go: async (p, l) => {
       await open(p, l, "", true);
       await p.locator("[data-control=new-run]").click();
+    },
+  },
+  {
+    name: "intro",
+    go: async (p, l) => {
+      await open(p, l, "", true);
+      await p.locator("[data-control=new-run]").click();
+      // The intro card holds 900 ms (SPEC §7.2); the frozen clock holds it for the picture.
+      await hooks(p, (y) => y.clock.freeze());
+      await p.locator("[data-control=regular]").click();
+      await hooks(p, (y) => y.clock.advance(300));
+      await expect(p.locator("[data-region=intro]")).toBeVisible();
     },
   },
   {

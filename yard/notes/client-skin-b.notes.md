@@ -50,3 +50,5 @@ Run: 2026-12-03. Paths: yard/packages/client/**. Notes: this file.
 - e2e/skins.spec.ts: 29 screens x 2 skins x 2 sizes into shots/skin-b/ (116 png), plus the LOOK switch test. Looked
   at every B 1440 shot, the B 1024 board/fence/reward/over/boss/rain/new-run/settings and A's title/board/fence/
   study (A unchanged).
+- Final: pnpm typecheck clean; client unit 32 files / 147 tests pass; full client e2e on e56eae02's build (port 4591):
+  69 passed in 34.1 min; skins.spec rerun with the intro card (port 4592): 5 passed, 120 shots in shots/skin-b/.
