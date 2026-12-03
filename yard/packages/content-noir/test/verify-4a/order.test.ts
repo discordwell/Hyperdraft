@@ -239,8 +239,14 @@ describe("rule 69: after each hit, 0 HP, then defeats and Defeat steps, then vic
     const s = play(begin("o_defeat_then", ["throw_him_out"]), 1, 1);
     expect(placed(s)).toEqual(["done", "done", 0]);
   });
-  it("(not testable) 'first checks whether you are at 0 HP': no hit in the game can bring you to 0 and defeat an enemy at once", () => {
-    expect(true).toBe(true);
+  it("'first checks whether you are at 0 HP': at 0 HP, a hit that defeats the last enemy and so closes the case still loses", () => {
+    const kill = (hp: number) => {
+      const s = JSON.parse(JSON.stringify(begin("o_defeat_all", ["jab"]))) as GameState;
+      s.run.hp = hp;
+      return act(s, { t: "play", card: cardUid(1), target: enemyUid(1) }).state.run.lastEncounter?.result;
+    };
+    expect(kill(70)).toBe("victory");
+    expect(kill(0)).toBe("loss");
   });
 });
 

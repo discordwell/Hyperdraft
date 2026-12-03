@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CaseDef, LeadDef, Rarity, RelicDef } from "@yard/core";
-import { cardText, hintSymbol, relicText, upgradeText } from "@yard/core";
+import { cardText, leadHints, relicText, upgradeText } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { archetypeRelics, bossRelics, drinkingRelics, fenceRelics, neutralRelics } from "../src/relics/index.ts";
 import { act1SpineCases, act1BossDef, act1ColdOpens } from "../src/act1/spine.ts";
@@ -13,6 +13,7 @@ import { act1SpineCases, act1BossDef, act1ColdOpens } from "../src/act1/spine.ts
 const content = noir.content;
 const tc = { game: noir, combat: null };
 const bible = readFileSync(new URL("../../../../docs/yard/noir/bible/04-cards-and-relics.md", import.meta.url), "utf8");
+const story = readFileSync(new URL("../../../../docs/yard/noir/bible/02-story.md", import.meta.url), "utf8");
 
 /** The rows of the table under a heading, as cells, with the vocabulary tags ("**(V18)**") dropped. */
 function tableUnder(heading: string): string[][] {
@@ -189,7 +190,15 @@ describe("Act 1: part 1 section 5's counts", () => {
     expect(count(leads, (l) => l.cold.cold === "consequence")).toBeLessThanOrEqual(2);
   });
 
-  it("every case has a hint symbol (rule 113)", () => {
-    for (const c of cases) expect(hintSymbol(c), c.name).toBeTruthy();
+  it("every lead and route story part 2 prints a hint for shows that hint (rule 113)", () => {
+    // "**A1-3. Chalk on the Water Tower.** Chain 1 of 3, open 4, vanishes with the chain, hint lens." and "- *The Ashworth Study* (hint key)."
+    const printed = new Map<string, string>();
+    for (const m of story.matchAll(/\*\*(?:A\d-\d+\. |Midpoint \(day 4\), )([^*]+?)\.\*\*[^\n]*?\b[Hh]int (\w+)/g)) printed.set(m[1]!, m[2]!);
+    for (const m of story.matchAll(/^- \*([^*]+)\* \(hint (\w+)\)/gm)) printed.set(m[1]!, m[2]!);
+    const shown = leads.flatMap((l) => (l.target.kind === "case" ? [[l.title, leadHints(noir, l)[0]!] as const] : l.target.routes.map((r, i) => [r.name, leadHints(noir, l)[i]!] as const)));
+    const compared = shown.filter(([title]) => printed.has(title));
+    // The midpoint, A1-1, A1-2's two routes and A1-3 to A1-11: every Act 1 lead the story prints.
+    expect(compared.map(([title]) => title)).toHaveLength(13);
+    for (const [title, hint] of compared) expect(hint, title).toBe(printed.get(title));
   });
 });
