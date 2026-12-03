@@ -1,7 +1,8 @@
 // The presented view and the event fold (tech-core rec 4; bible part 3 Tier 0
-// "events add up to the new state"). A client keeps a View and advances it
-// event by event; Tier 0 checks foldEvents(projectView(old), events) equals
-// projectView(new). Unit: protocol (U7).
+// "events add up to the new state"). Tier 0 checks foldEvents(projectView(old),
+// events) equals projectView(new). projectView keeps the unseen pile in its
+// hidden order; a client keeps engine/public-sample.ts `playerView` instead and
+// folds `playerEvents` into it. Unit: protocol (U7).
 
 import type { CardUid, EnemyUid, StepKey } from "./ids.ts";
 import type { Statuses } from "./statuses.ts";

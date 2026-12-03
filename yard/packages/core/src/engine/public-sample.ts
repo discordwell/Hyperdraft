@@ -12,8 +12,12 @@ import type { Game } from "../rules.ts";
 import type { EncSim } from "../rules.ts";
 import type { GameState, PatternCursor, ShownIntent } from "../state.ts";
 import type { PatternDef } from "../content.ts";
-import type { Seed } from "../ids.ts";
+import type { ActionId, Brand, EnemyUid, Seed } from "../ids.ts";
 import { seed } from "../ids.ts";
+import type { EventBlock, GameEvent, LogEntry } from "../events.ts";
+import type { Observation } from "../observe.ts";
+import type { View } from "../view.ts";
+import { projectView } from "../view.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { hash32, shuffled } from "../rng.ts";
@@ -21,7 +25,7 @@ import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { caseDef, encSim, enemyDef } from "./lookup.ts";
 import { hasStatic } from "./triggers.ts";
-import { effectiveAction, nextAction } from "./intents.ts";
+import { HESITATE, effectiveAction, nextAction } from "./intents.ts";
 import { forecastTurn } from "./forecast.ts";
 
 /** How many draws a sample makes for an intent the screen shows as nothing, looking for one that shows nothing too. */
@@ -82,6 +86,86 @@ function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Pat
     const f = actor.actor === "scene" ? forecastTurn(es).scene : forecastTurn(es).enemies.get(actor.uid);
     if (f === undefined || !f.shown) return;
   }
+}
+
+// ---------------------------------------------------------------------------
+// What a client may show (DESIGN 2.6): step's events and the View carry the
+// engine's whole record, the unseen order and hidden picks included, for the
+// Tier 0 fold, the examples and the fire census. A client and a narration
+// show only these.
+
+/** A step's events as a player may see them: the output of `playerEvents`, the only events a client may show or animate. */
+export type PlayerEvents = Brand<readonly EventBlock[], "PlayerEvents">;
+
+/**
+ * The events of one step as the player may see them, given the observations
+ * before and after it. A shuffle names its cards in uid order, not the order
+ * it dealt (rules 19, 95). An intent event is kept only as the last word on
+ * that actor's intent and only when the later screen shows that very intent:
+ * none under hideIntents (V34f), none for a pick the screen shows as nothing
+ * (rule 155), none for an encounter that has ended. A Hesitate names Hesitate,
+ * not the pick under it, and appears only when the screen's intent changed.
+ * Everything else is on the screen and passes unchanged.
+ */
+export function playerEvents(events: readonly EventBlock[], before: Observation, after: Observation): PlayerEvents {
+  const flat: GameEvent[] = [];
+  const walk = (entries: readonly LogEntry[]) => {
+    for (const x of entries) if ("block" in x) walk(x.children);
+    else flat.push(x);
+  };
+  walk(events);
+  const lastEnd = flat.findLastIndex((e) => e.e === "encounterEnded");
+  const started = flat.some((e) => e.e === "encounterStarted");
+  const lastIntent = new Map<string, number>();
+  flat.forEach((e, i) => {
+    if (e.e === "intent") lastIntent.set(actorKey(e.actor), i);
+  });
+  const shownAfter = shownIntents(after);
+  const shownBefore = started ? new Map<string, string>() : shownIntents(before);
+  const keep = new Map<GameEvent, GameEvent>();
+  flat.forEach((e, i) => {
+    if (e.e !== "intent" || i < lastEnd || lastIntent.get(actorKey(e.actor)) !== i) return;
+    const seen: GameEvent = e.hesitate ? { ...e, action: HESITATE.id } : e;
+    const key = actorKey(e.actor);
+    const now = shownAfter.get(key);
+    if (now === undefined || now !== intentKey(seen)) return;
+    if (e.hesitate && shownBefore.get(key) === now) return;
+    keep.set(e, seen);
+  });
+  const redact = (entries: readonly LogEntry[]): LogEntry[] =>
+    entries.flatMap((x): LogEntry[] => {
+      if ("block" in x) return [{ ...x, children: redact(x.children) }];
+      if (x.e === "shuffled") return [{ ...x, order: [...x.order].sort((a, b) => a - b) }];
+      if (x.e === "intent") {
+        const seen = keep.get(x);
+        return seen === undefined ? [] : [seen];
+      }
+      return [x];
+    });
+  return redact(events) as readonly EventBlock[] as PlayerEvents;
+}
+
+const actorKey = (actor: EnemyUid | null): string => (actor === null ? "scene" : `e${actor}`);
+const intentKey = (i: { readonly action: ActionId; readonly hesitate: boolean }): string => `${i.action}${i.hesitate ? "/hesitate" : ""}`;
+
+/** Each actor's intent as the screen shows it, by actor; an actor with no shown intent is absent. */
+function shownIntents(obs: Observation): Map<string, string> {
+  const out = new Map<string, string>();
+  const s = obs.screen;
+  if (s.view !== "encounter") return out;
+  for (const e of s.enemies) if (e.intent !== null) out.set(actorKey(e.uid), intentKey(e.intent));
+  if (s.scene.intent !== null) out.set("scene", intentKey(s.scene.intent));
+  return out;
+}
+
+/**
+ * The View as a player may hold it: the unseen pile as its cards in uid
+ * order, since its order is hidden. A client folds `playerEvents` into it:
+ * foldEvents(playerView(old), playerEvents(...)) equals playerView(new).
+ */
+export function playerView(state: GameState): View {
+  const v = projectView(state);
+  return v.encounter === null ? v : { ...v, encounter: { ...v.encounter, unseen: [...v.encounter.unseen].sort((a, b) => a - b) } };
 }
 
 /**

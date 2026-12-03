@@ -4,7 +4,7 @@
 // what the player could see.
 
 import type { BlockKind, CardUid, EventBlock, GameEvent, LogEntry, Observation, TriggerSource, UnitRef } from "@yard/core";
-import { statusName } from "@yard/core";
+import { playerEvents, statusName } from "@yard/core";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -103,6 +103,7 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
   return out;
 }
 
+/** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
 export function narrate(events: readonly EventBlock[], before: Observation, after: Observation): string[] {
   const n = namesOf(before, after);
   const lines: string[] = [];
@@ -113,7 +114,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   };
   // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
   let triggeredThisTurnStart = false;
-  for (const { e, actor, within } of flatten(events, "", [], [])) {
+  for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [])) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     const by = actor === "" ? "" : `${actor}: `;
     switch (e.e) {

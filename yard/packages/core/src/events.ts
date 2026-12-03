@@ -1,8 +1,12 @@
 // The event log: `step`'s second output (bible part 3 section 2). Events are
 // notifications that record values at the time; they are not the mechanism.
-// The client animates by replaying them, and Tier 0 checks that folding them
-// over the old view gives the new view (view.ts). Blocks nest, as Hearthstone's
-// do, so a Con Artist hit sits inside the status that triggered it.
+// Tier 0 checks that folding them over the old view gives the new view
+// (view.ts). Blocks nest, as Hearthstone's do, so a Con Artist hit sits inside
+// the status that triggered it.
+//
+// This is the engine's whole record: a shuffle's dealt order and every intent
+// rolled, hidden ones included. A client or a narration shows only what
+// engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, StepDef } from "./content.ts";
