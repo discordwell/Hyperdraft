@@ -23,7 +23,7 @@ const sizes = [
 describe("the turn fuse", () => {
   it("fits its title block for every Heat turn up to 14 at every size", () => {
     for (const [w, h] of sizes) {
-      const title = encounterLayout(frameAt(w, h), { heights: normal(1), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 }).titleBlock;
+      const title = encounterLayout(frameAt(w, h), { heights: normal(1), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 }).titleBlock;
       for (let n = 1; n <= 14; n++) {
         const { box, gap } = fuseFit(n, title.w, title.w < 180);
         const used = n * box + 10 + (n - 1) * gap;

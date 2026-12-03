@@ -11,7 +11,7 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { BedId, Beds } from "./beds.ts";
 import type { Sound, SoundId } from "./cues.ts";
-import { busOf, soundsFor } from "./cues.ts";
+import { busOf, markSounds, soundsFor } from "./cues.ts";
 import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
 import { BED_TYPES, bedUrl, INDEX_URL, sfxUrl } from "./files.ts";
 import { AUDIO_MANIFEST } from "./manifest.gen.ts";
@@ -405,6 +405,15 @@ export class AudioEngine {
     if (d.snap && d.replay !== this.lastSnapReplay) {
       this.lastSnapReplay = d.replay;
       this.skip();
+    }
+    if (d.cue.t === "mark") {
+      const id = markSounds[d.cue.mark.mark];
+      if (id === "silent") return;
+      const what = `mark:${d.cue.mark.mark}`;
+      const log = (outcome: Outcome, file: string | null = null) => this.record({ replay: d.replay, seq: d.seq, event: what, sound: id, outcome, file });
+      if (d.snap) log("snap");
+      else this.play({ id }, log, lateMs, speedFactor);
+      return;
     }
     if (d.cue.t !== "event") return;
     const event = d.cue.event;

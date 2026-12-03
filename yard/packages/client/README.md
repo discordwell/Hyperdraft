@@ -101,6 +101,12 @@ client beat (the intro card, Rest).
    sound. A listener never changes game state.
 3. **A new client beat** is a `BeatKind` in `shared/timeline/cue.ts`, its ms
    in `beatTimings`, and an entry in each beat table.
+4. **A mark** is a moment core rolls without an event: a Blur, Reeling and a
+   miss (rules 166-170). `shared/session/marks.ts` reads them from a step's
+   action and the observations either side of it, the timeline lays each after
+   the event it belongs to (`markTimings`), and the encounter, stage and audio
+   each have a `MarkCueTable` (`encounterMarkCues`, `stageMarkCues`,
+   `markSounds`). A new `Mark` fails the typecheck until each has an entry.
 
 Motion reads `store.clock`, never `performance.now()`, so `__yard.clock`
 can freeze a frame for a screenshot.
@@ -253,5 +259,7 @@ style packet and the story's descriptions and each image's status on disk.
 - The energy reads "3/3" in both skins (owner 2026-12-03: "I like the more stylised End Turn banner and 3/3"): the presented energy large, and "/3", the observation's `energyPerTurn` (rule 13, Gin Mill's 1 included), small at its foot. The burst is 92 px at 1440 by 900, 74 at 1280 by 720 and 66 at 1024 by 768 against B's 112 at 1440: the left column holds the window's front row and three piles under it.
 - Skin B's case band holds the row of steps alone, without the composed screens' "THE CASE" (owner 2026-12-03: "It doesn't need to say 'The CASE' in capital letters"); the case's own name, the turn and the fuse stay in the title panel at its left, where SPEC §15 S1 reads them.
 - Skin B's title shows Act 1's district plate whole behind the whole screen, Augie on its 82% line, and rains only when the art's manifest says that picture is wet; SPEC §7.9 asks for rain drawn in code on every title (owner 2026-12-03: "we just don't want rain all the time! Occasionally is good!"). Skin A keeps the drawn plate and its rain.
+- The drinking bill (SPEC §6.5; rules 165-172) stands in three places: the clip's DRUNK glasses, split at the observation's free line with the billed glasses in the hot colour; Augie's plate, whose NEXT TURN lines carry `bill.next.text` whole (the clip's rows hold no sentence at 1024); and END TURN's line, which ends "· BILL 2" while the next bill is above 0. The forecast over END TURN has a BILL row, and a Drink being picked or dragged shows "DRUNK 2 → 4 · NEXT TURN: BILL 2" from the sampled result.
+- SPEC §6.5's REELING notice "over the hand" is a REELING badge beside Augie's statuses and a "REELING · THIS MISSES" stamp on each Attack card in hand: with four or more enemies the plates leave no room over the hand at 1024. A Blurred card's picture is smeared and blurred under an ink stamp that says what rule 167 leaves it with the relics in force ("CAN'T PLAY OR SPEND THIS TURN", "PLAYS FOR +1 ENERGY · CAN'T SPEND", "CAN'T PLAY · SPENDS AS 1 WILD"), and a miss stamps MISS on the enemy as the card reaches the play point.
 - Skin B keeps skin A's three faces (League Gothic, Source Serif 4, Courier Prime): B's mocks letter in Futura Condensed ExtraBold, Rockwell and American Typewriter, system fonts a web page cannot count on, and a new font package would change the workspace's lockfile.
 - Skin B's colours are B3's corrected palette as placeholders: the palette probe sets the final values in `skin-b.ts` alone.

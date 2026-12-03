@@ -91,7 +91,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     steps: pv.steps.length,
     hand: hand.length,
     side: enc.optional !== null || enc.meter !== null,
-    nextTurn: enc.nextTurn.length,
+    nextTurn: enc.bill.next === null ? enc.nextTurn : [...enc.nextTurn, enc.bill.next.text],
     stalling: enc.stalling !== null,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
   });

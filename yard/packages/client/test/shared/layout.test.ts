@@ -45,7 +45,7 @@ describe("the encounter layout", () => {
           for (const side of [false, true])
             for (const hand of [1, 4, 5, 6, 10])
               for (const stalling of [false, true]) {
-                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps, hand, side, nextTurn: 0, stalling, spendSlots: 2 });
+                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps, hand, side, nextTurn: [], stalling, spendSlots: 2 });
                 const at = `${w}x${h} e${enemies} s${steps} ${side ? "side" : ""} h${hand} ${stalling ? "stalling" : ""}`;
                 const band: Record<string, Rect> = { title: l.titleBlock };
                 l.steps.forEach((r, i) => (band[`step${i}`] = r));
@@ -91,7 +91,7 @@ describe("the side column", () => {
     const at = (w: number, h: number, steps: number) => {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      return encounterLayout(f.frame, { heights: normal(2), tallest: 1, steps, hand: 5, side: true, nextTurn: 0, stalling: false, spendSlots: 2 });
+      return encounterLayout(f.frame, { heights: normal(2), tallest: 1, steps, hand: 5, side: true, nextTurn: [], stalling: false, spendSlots: 2 });
     };
     const narrow = at(1024, 768, 3);
     expect(narrow.side!.w).toBeGreaterThanOrEqual(220);
@@ -110,7 +110,7 @@ const SIZES = [
 function layoutAt(w: number, h: number, enemies: number) {
   const f = frameFor({ w, h });
   if (!f.ok) throw new Error("frame");
-  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 }) };
+  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 }) };
 }
 
 describe("the whole-picture stage", () => {
@@ -138,7 +138,7 @@ describe("the whole-picture stage", () => {
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 3, 6])
         for (const tallest of [1, 1.5]) {
-          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, steps: 5, hand: 10, side: true, nextTurn: 2, stalling: true, spendSlots: 3 });
+          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, steps: 5, hand: 10, side: true, nextTurn: ["Next turn: draw 1 card", "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 if no enemy adds Drunk"], stalling: true, spendSlots: 3 });
           const at = `${w}x${h} e${enemies} t${tallest}`;
           const cut = -l.picture.y / l.picture.h;
           cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
@@ -237,7 +237,7 @@ describe("the whole-picture stage", () => {
   const fight = (w: number, h: number, heights: readonly number[], tallest: number) => {
     const f = frameFor({ w, h });
     if (!f.ok) throw new Error("frame");
-    return encounterLayout(f.frame, { heights, tallest, steps: 4, hand: 5, side: false, nextTurn: 0, stalling: true, spendSlots: 2 });
+    return encounterLayout(f.frame, { heights, tallest, steps: 4, hand: 5, side: false, nextTurn: [], stalling: true, spendSlots: 2 });
   };
 
   it("stands Big Sal at 1.2 of the detective and the Peacoat at 1.3 or more, their heads under the case band", () => {

@@ -9,10 +9,10 @@
 
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
-import { runBlockCue, runEventCue } from "../shared/timeline/cue.ts";
+import { runBlockCue, runEventCue, runMarkCue } from "../shared/timeline/cue.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
-import { stageBlockCues, stageEventCues } from "./cues.ts";
+import { stageBlockCues, stageEventCues, stageMarkCues } from "./cues.ts";
 import type { DirectorEnv } from "./director.ts";
 import { Director } from "./director.ts";
 import type { StageScene } from "./scene.ts";
@@ -78,7 +78,7 @@ export class StageDriver {
       this.director.snap();
       return;
     }
-    const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d);
+    const cue = runEventCue(stageEventCues, d) ?? runBlockCue(stageBlockCues, d) ?? runMarkCue(stageMarkCues, d);
     if (cue === null) return;
     const { t, dur } = this.time.of(d);
     cue(this.director, t, dur);

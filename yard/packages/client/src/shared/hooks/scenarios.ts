@@ -5,9 +5,9 @@
 // case (the wiki's `inCase`) states its first and rolls the rest from its seed.
 
 import type { Example, RunExample } from "@yard/core";
-import { cardId, caseId } from "@yard/core";
+import { cardId, caseId, relicId } from "@yard/core";
 // The wiki's shorthand for a run example inside a case, read by path as fixtures.ts reads its examples (request K9).
-import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
+import { endTurn, expect, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
 const card = (label: string, id: string) => ({ label, card: cardId(id), upgraded: false });
 
@@ -130,4 +130,48 @@ const peacoat: RunExample = {
   script: [play("Skin", "PickA"), play("Cheap", "PickA"), endTurn()],
 };
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, peacoat];
+/**
+ * The bill (SPEC §6.5; rules 165-172) under each relic that changes what a Blurred card may do: the wiki's "bill-paid"
+ * night (two Bathtub Gins to Drunk 4, then a turn that comes up with Haymaker Blurred and Reeling, on the example's
+ * fixed seed), with Iron Liver (a Blurred card plays for 1 more energy, V34d) or Rosa's Tab (it spends as 1 wild,
+ * V34c) in place of Hair of the Dog. The wiki's own example is the plain bill.
+ */
+function billNight(id: string, title: string, relic: string): RunExample {
+  return {
+    kind: "run",
+    id,
+    title,
+    teaches: [],
+    setup: inCase("ninth_street_shakedown", {
+      relics: [relicId(relic)],
+      deck: [
+        card("GinA", "bathtub_gin"),
+        card("GinB", "bathtub_gin"),
+        card("DuckA", "duck"),
+        card("SnoopA", "snoop"),
+        card("SweetTalk", "sweet_talk"),
+        card("NeedleBeer", "needle_beer"),
+        card("CaseFile", "case_file"),
+        card("SnoopB", "snoop"),
+        card("Haymaker", "haymaker"),
+        card("Jab", "jab"),
+        card("DuckB", "duck"),
+        card("DuckC", "duck"),
+      ],
+      shuffles: [["GinA", "GinB", "DuckA", "SnoopA", "SweetTalk", "NeedleBeer", "CaseFile", "SnoopB", "Haymaker", "Jab", "DuckB", "DuckC"]],
+      enemies: { Mugger: 1, Pickpocket: 2 },
+    }),
+    script: [
+      play("GinA"),
+      play("GinB"),
+      expect({ check: "drunk", is: 4 }, { check: "nextBill", is: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" }),
+      endTurn("SweetTalk"),
+      expect({ check: "blurred", are: ["Haymaker"] }, { check: "reeling", is: true }),
+    ],
+  };
+}
+
+const ironLiverNight = billNight("client-bill-iron-liver", "The bill under Iron Liver", "iron_liver");
+const rosasTabNight = billNight("client-bill-rosas-tab", "The bill under Rosa's Tab", "rosas_tab");
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, peacoat, ironLiverNight, rosasTabNight];

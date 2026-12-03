@@ -13,9 +13,9 @@ import type { BlockKind, EnemyUid, EventBlock, GameEvent, LogEntry, View } from 
 import { foldEvents } from "@yard/core";
 import { ActorCursor } from "./actor.ts";
 import type { Clock } from "./clock.ts";
-import type { Actor, BeatKind, Cue, Delivered, TimedCue } from "./cue.ts";
+import type { Actor, BeatKind, Cue, Delivered, Mark, TimedCue } from "./cue.ts";
 import type { Speed } from "./durations.ts";
-import { beatTimings, blockTimings, eventTiming, speedFactor } from "./durations.ts";
+import { beatTimings, blockTimings, eventTiming, markTimings, speedFactor } from "./durations.ts";
 import { sameView } from "./display.ts";
 
 /** "own": the player's play or choice, whose controls stay live (SPEC §6.10). "other": every other replay, where a press skips. */
@@ -29,6 +29,8 @@ export type Replay = {
   readonly kind: ReplayKind;
   /** Client beats played before the events (the intro card of a new run, Rest). */
   readonly beats?: readonly BeatKind[];
+  /** The bill's moments, each laid after the event or at the block edge it names (cue.ts `Mark`). */
+  readonly marks?: readonly Mark[];
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -44,6 +46,8 @@ type LayoutState = {
   view: View;
   readonly cues: MutCue[];
   readonly actors: ActorCursor;
+  /** The marks not yet laid; each is laid once, at its anchor. */
+  readonly marks: Mark[];
 };
 
 function enemyRow(v: View): EnemyUid[] {
@@ -73,6 +77,21 @@ function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s
   push(s, { t: "event", event: e, within, actor }, at, tm.dur);
   s.afterHit = e.e === "hit" || (attach && s.afterHit);
   s.prev = e;
+  if (e.e === "cardMoved") {
+    const blur = e.to === "hand" && within.includes("turnStart") ? s.marks.findIndex((m) => m.mark === "blurred" && m.card === e.card) : -1;
+    const miss = e.from === "hand" && e.to === "resolving" ? s.marks.findIndex((m) => m.mark === "missed" && m.card === e.card) : -1;
+    const k = blur >= 0 ? blur : miss;
+    if (k >= 0) layoutMark(s.marks.splice(k, 1)[0]!, within, s, at);
+  }
+}
+
+/** A mark after the event it follows: attached to it (a Blur) or after it (a miss), or at a block's end (Reeling). */
+function layoutMark(m: Mark, within: readonly BlockKind[], s: LayoutState, eventAt: number): void {
+  const tm = markTimings[m.mark];
+  const at = tm.attach === true ? eventAt : s.t;
+  if (tm.attach !== true) s.t += tm.gap;
+  s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
+  push(s, { t: "mark", mark: m, within }, at, tm.dur);
 }
 
 function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
@@ -105,6 +124,12 @@ function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, 
   }
   end = Math.max(end + bt.tail, start + bt.min);
   s.t = end;
+  // Reeling is rolled after the turn's draw (rule 13); its stamp lands as the turn start ends.
+  const reel = b.block === "turnStart" ? s.marks.findIndex((m) => m.mark === "reeling") : -1;
+  if (reel >= 0) {
+    layoutMark(s.marks.splice(reel, 1)[0]!, [...within, b.block], s, s.t);
+    end = s.t;
+  }
   s.busyUntil = Math.max(outerBusy, end);
   s.prev = null;
   s.afterHit = false;
@@ -123,8 +148,8 @@ function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[
  * start and length at `speed`, and the presented View after it. Starts never
  * go backwards, so folding at each start folds in log order.
  */
-export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed): { readonly cues: readonly TimedCue[]; readonly total: number } {
-  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor() };
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed, marks: readonly Mark[] = []): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor(), marks: [...marks] };
   for (const beat of beats) {
     push(s, { t: "beat", beat, edge: "start" }, s.t, beatTimings[beat]);
     s.t += beatTimings[beat];
@@ -219,7 +244,7 @@ export class Timeline {
     if (this.running) this.finish();
     this.id++;
     this.current = replay;
-    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed);
+    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed, replay.marks ?? []);
     this.cues = laid.cues;
     this.total = laid.total;
     this.next = 0;

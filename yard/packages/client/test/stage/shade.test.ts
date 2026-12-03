@@ -22,7 +22,7 @@ describe("the shade under the bottom band", () => {
     it(`is clear over the figures, at its strength under the band's top, and solid from the picture's edge down at ${w} by ${h}`, () => {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 });
+      const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 });
       const st = shadeStops({ bandTop: l.bottom.y, unit: l.unit, picture: l.picture });
       expect(shadeAt(l.augie.feet.y, st)).toBe(0);
       for (const p of [l.playerPlate, ...l.enemyPlates]) expect(shadeAt(p.y, st)).toBe(0);

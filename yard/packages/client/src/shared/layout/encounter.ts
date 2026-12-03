@@ -39,8 +39,11 @@ export type EncounterCounts = {
   readonly hand: number;
   /** An optional step or a rival: the case band's side column. */
   readonly side: boolean;
-  /** Lines under NEXT TURN on the player plate. */
-  readonly nextTurn: number;
+  /**
+   * The lines under NEXT TURN on the player plate (the observation's `nextTurn`, and the bill's `bill.next.text`):
+   * each grows the plate upward by as many lines as its words take at the plate's width.
+   */
+  readonly nextTurn: readonly string[];
   /** The Scene plaque carries a Stalling line. */
   readonly stalling: boolean;
   readonly spendSlots: number;
@@ -86,6 +89,8 @@ export type EncounterLayout = {
    */
   readonly tails: readonly BubbleTail[];
   readonly playerPlate: Rect;
+  /** How many lines of words the NEXT TURN block holds, each growing the plate by NEXT_TURN_LINE; 0 for none. */
+  readonly nextTurnLines: number;
   readonly bottom: Rect;
   readonly leftColumn: Rect;
   readonly hand: Rect;
@@ -356,6 +361,9 @@ const STEP_MIN = { n: 180, w: 240 } as const;
 const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
 export const NEXT_TURN_LINE = 22;
+/** The NEXT TURN lines' size (`.small`, 12 px) and a generous average glyph width for the body face, as shares of it. */
+const NEXT_TURN_FONT = 12;
+const NEXT_TURN_CHAR = 0.52;
 /**
  * A slot number is a badge on its card's top-left corner and stands this far above the card (styles.ts
  * `.enc-slot-no`). Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took
@@ -457,8 +465,11 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
 
   // The player plate under Augie's feet; NEXT TURN lines grow it upward.
-  const grow = c.nextTurn * NEXT_TURN_LINE;
   const pp = { x: x(N.playerPlate.x, W.playerPlate.x), w: x(N.playerPlate.w, W.playerPlate.w), h: y(N.playerPlate.h, W.playerPlate.h) };
+  const perLine = Math.max(1, Math.floor((pp.w - 16) / (NEXT_TURN_FONT * NEXT_TURN_CHAR)));
+  // One line's growth per line of words; the heading stands in the room the plate's two rows leave, as it always has.
+  const nextTurnLines = c.nextTurn.reduce((n, l) => n + Math.ceil(l.length / perLine), 0);
+  const grow = nextTurnLines * NEXT_TURN_LINE;
   const playerPlate = rect(pp.x, plateY - grow, pp.w, pp.h + grow);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
@@ -515,6 +526,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     bubbles,
     tails,
     playerPlate,
+    nextTurnLines,
     bottom: rect(0, bandTop, W_, H_ - bandTop),
     leftColumn: bandRect(N.leftColumn, W.leftColumn),
     hand,

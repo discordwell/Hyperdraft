@@ -4,7 +4,7 @@
 // table is mapped over SoundId, so a sound with no patch fails too).
 
 import type { BlockKind, Content, GameEvent, GameEventKind } from "@yard/core";
-import type { EventOf } from "../shared/timeline/cue.ts";
+import type { EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import { skin } from "../shared/theme/skin.ts";
 
 export type SoundId =
@@ -155,6 +155,16 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   },
   // A loss cuts to Room 9, whose room tone is a bed (beds.ts).
   runEnded: (e) => (e.result === "won" ? one("run.won", { duck: DUCK_DEEP }) : none),
+};
+
+/**
+ * The bill's moments (rules 166-170; timeline/cue.ts `Mark`): a Blur is an ink scratch on the card, Reeling the
+ * tremolo of a spinning head, a miss the thin sweep of a punch through air.
+ */
+export const markSounds: { readonly [K in MarkKind]: SoundId | "silent" } = {
+  blurred: "pen.scratch",
+  reeling: "status.shaken",
+  missed: "card.flick",
 };
 
 /** The sounds an event makes, in order; empty for a silent one. */
