@@ -4,8 +4,11 @@
 // each mechanic happens, so a counter stuck at zero points at dead code or
 // dead content.
 
-import type { CardId, CardUid, CaseId, Difficulty, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
+import type { CardId, CardUid, CaseId, Difficulty, EventBlock, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
+import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, faceOf, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
+import type { Coverage } from "./coverage.ts";
+import { recordStart, recordStep } from "./coverage.ts";
+import type { EventLog } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // A seeded generator for the bot's own choices (the engine's rolls are keyed
@@ -43,20 +46,29 @@ export function randomPolicy(r: Rand, legal: readonly LegalAction[]): LegalActio
 
 /**
  * A little better than random, so whole runs reach the act's end: play cards
- * while any can be played (an Attack on the weakest enemy first), spend as
- * many cards as allowed, follow leads, rest when hurt, take the first card
+ * while any can be played and more than 2 are in hand (an Attack on the
+ * weakest enemy first), spend as many cards as allowed, follow leads, rest when hurt, take the first card
  * offered. It reads the state, which a Tier 1 bot may not; it exists to drive
  * the run layer to its end, not to measure balance.
  */
-export type Policy = (r: Rand, legal: readonly LegalAction[], state: GameState) => LegalAction;
+export type Policy = (r: Rand, legal: readonly LegalAction[], state: GameState, game: Game) => LegalAction;
 
-export const greedyPolicy: Policy = (r, legal, state) => {
+/** Plays in one turn past which the greedy policy ends the turn. */
+export const GREEDY_PLAY_CAP = 12;
+
+export const greedyPolicy: Policy = (r, legal, state, game) => {
   const of = (t: LegalAction["action"]["t"]) => legal.filter((l) => l.action.t === t);
   const any = (xs: readonly LegalAction[]) => xs[r.below(xs.length)]!;
   const screen = state.screen;
   if (screen.screen === "encounter") {
     if (screen.enc.pending !== null) return any(legal);
-    const plays = of("play");
+    // It keeps 2 cards to spend, as lint 1's bot does: a deck that plays every card never places a
+    // symbol, and a swarm case with only symbol steps then never ends. Free draw cards can also cycle
+    // through an empty draw pile forever (Pick the Lock and Night Owl), so it stops after a long run of plays.
+    // A drink past Drunk 1 cuts the spend limit (rule 84), and a deck that drinks every turn never spends.
+    const sober = (l: LegalAction) =>
+      l.action.t !== "play" || screen.enc.player.drunk < 2 || !faceOf(game, state.run, l.action.card)?.effect.some((op) => op.op === "drink");
+    const plays = screen.enc.turnState.played < GREEDY_PLAY_CAP && screen.enc.piles.hand.length > 2 ? of("play").filter(sober) : [];
     if (plays.length > 0) {
       const weakest = [...screen.enc.enemies].sort((a, b) => a.hp - b.hp)[0];
       const aimed = plays.filter((l) => l.action.t === "play" && weakest !== undefined && l.action.target === weakest.uid);
@@ -261,12 +273,43 @@ function overCap(game: Game, state: GameState): string | null {
   return n > game.content.economy.leadCap ? `${n} leads that are not follow-ups on the board` : null;
 }
 
-/** One step with every Tier 0 check: legal, accepted, events fold to the new view, no card lost, HP in bounds, JSON round trip, the lead cap, and Incoming against what landed. */
-function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean): GameState {
+/**
+ * One step with every Tier 0 check: legal, accepted, events fold to the new
+ * view, no card lost, HP in bounds, JSON round trip, the lead cap, and
+ * Incoming against what landed. Throws InvariantError on any failure.
+ */
+export function tier0Step(game: Game, state: GameState, chosen: LegalAction, deep: boolean): { readonly state: GameState; readonly events: readonly EventBlock[]; readonly forecastChecked: boolean } {
   const shown = chosen.action.t === "endTurn" && state.screen.screen === "encounter" ? observe(game, state).screen : null;
   const result = step(game, state, chosen.action);
   if (!result.ok) throw new InvariantError(`legal action ${chosen.key} was rejected`);
   const next = result.state;
+  if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
+  const over = overCap(game, next);
+  if (over !== null) throw new InvariantError(over);
+  let forecastChecked = false;
+  if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
+    const held = forecastHeld(shown.incoming.total, result.events, next);
+    if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
+    forecastChecked = held === true;
+  }
+  const lost = census(next);
+  if (lost !== null) throw new InvariantError(lost);
+  if (deep) {
+    const folded = JSON.stringify(foldEvents(projectView(state), result.events));
+    const projected = JSON.stringify(projectView(next));
+    if (folded !== projected) throw new InvariantError(`events do not add up after ${chosen.key}`);
+    if (JSON.stringify(JSON.parse(JSON.stringify(next))) !== JSON.stringify(next)) throw new InvariantError("state does not survive a JSON round trip");
+  }
+  if (legalActions(game, next).length === 0 && next.screen.screen !== "over") throw new InvariantError(`no legal action on the ${next.screen.screen} screen`);
+  return { state: next, events: result.events, forecastChecked };
+}
+
+/** tier0Step, counting mechanics into `c` and what fired into `cov`. */
+function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean, cov: Coverage | null): GameState {
+  const result = tier0Step(game, state, chosen, deep);
+  const next = result.state;
+  if (cov !== null) recordStep(cov, state, chosen.action, next, result.events);
+  if (result.forecastChecked) c.forecastChecked++;
   c.actions++;
   countEvents(c, result.events);
   if (next.screen.screen === "encounter") c.maxWindow = Math.max(c.maxWindow, next.screen.enc.piles.window.length);
@@ -280,23 +323,6 @@ function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Count
     }
   }
   for (const e of flat(result.events)) if (e.e === "cardGained" && game.content.cards[e.def]?.type === "junk") c.junkAdded++;
-  if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
-  const over = overCap(game, next);
-  if (over !== null) throw new InvariantError(over);
-  if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
-    const held = forecastHeld(shown.incoming.total, result.events, next);
-    if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
-    if (held === true) c.forecastChecked++;
-  }
-  const lost = census(next);
-  if (lost !== null) throw new InvariantError(lost);
-  if (deep) {
-    const folded = JSON.stringify(foldEvents(projectView(state), result.events));
-    const projected = JSON.stringify(projectView(next));
-    if (folded !== projected) throw new InvariantError(`events do not add up after ${chosen.key}`);
-    if (JSON.stringify(JSON.parse(JSON.stringify(next))) !== JSON.stringify(next)) throw new InvariantError("state does not survive a JSON round trip");
-  }
-  if (legalActions(game, next).length === 0 && next.screen.screen !== "over") throw new InvariantError(`no legal action on the ${next.screen.screen} screen`);
   return next;
 }
 
@@ -337,7 +363,8 @@ export function randomEncounterSetup(game: Game, r: Rand): EncounterSetup {
   };
 }
 
-export function encounterState(game: Game, setup: EncounterSetup, runSeed: number): GameState {
+/** The state of a fresh encounter. Pass an enabled `log` to keep the start's events (its start-of-encounter triggers). */
+export function encounterState(game: Game, setup: EncounterSetup, runSeed: number, log: EventLog = createLog(false)): GameState {
   const run = initialRun(game, {
     seed: seed(runSeed),
     difficulty: setup.difficulty,
@@ -350,7 +377,7 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
   });
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
-  const sim = { game, state, log: createLog(false) };
+  const sim = { game, state, log };
   startEncounter(sim, { caseId: setup.caseId, soured: setup.soured, street });
   // As `step` does: an encounter can end as it starts (Press Card filling a one-step case).
   if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
@@ -362,13 +389,15 @@ export type Outcome = "victory" | "loss" | "capped";
 export type PlayResult = { readonly outcome: Outcome; readonly counters: Counters; readonly final: GameState };
 
 /** Plays one encounter to its end with the random policy. `cap` bounds the actions, so a state that never ends shows up as "capped". */
-export function playEncounter(game: Game, start: GameState, r: Rand, opts: { cap: number; deep: boolean }): PlayResult {
+export function playEncounter(game: Game, start: GameState, r: Rand, opts: { cap: number; deep: boolean; policy?: Policy; cov?: Coverage }): PlayResult {
   const c = newCounters();
+  const cov = opts.cov ?? null;
+  const policy = opts.policy ?? ((rr: Rand, legal: readonly LegalAction[]) => randomPolicy(rr, legal));
   let state = start;
   if (state.screen.screen !== "encounter") return { outcome: state.run.lastEncounter?.result ?? "loss", counters: c, final: state };
   for (let i = 0; i < opts.cap; i++) {
     const legal = legalActions(game, state);
-    state = checkedStep(game, state, randomPolicy(r, legal), c, opts.deep);
+    state = checkedStep(game, state, policy(r, legal, state, game), c, opts.deep, cov);
     if (state.screen.screen !== "encounter") {
       const ended = state.run.lastEncounter;
       if (ended === null) throw new InvariantError("an encounter ended with no result");
@@ -391,9 +420,11 @@ export type RunResult = {
 };
 
 /** Plays a whole run from newRun to the `over` screen with the random policy. */
-export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: Rand, opts: { cap: number; deep: boolean; policy: Policy }): RunResult {
+export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: Rand, opts: { cap: number; deep: boolean; policy: Policy; cov?: Coverage }): RunResult {
   const c = newCounters();
+  const cov = opts.cov ?? null;
   let state = newRun(game, { seed: seed(runSeed), difficulty });
+  if (cov !== null) recordStart(cov, state);
   let encounters = 0;
   const cases: CaseId[] = [];
   if (state.screen.screen === "encounter") {
@@ -406,7 +437,7 @@ export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: 
     }
     const wasIn = state.screen.screen === "encounter";
     const legal = legalActions(game, state);
-    state = checkedStep(game, state, opts.policy(r, legal, state), c, opts.deep);
+    state = checkedStep(game, state, opts.policy(r, legal, state, game), c, opts.deep, cov);
     if (!wasIn && state.screen.screen === "encounter") {
       encounters++;
       cases.push(state.screen.enc.caseId);

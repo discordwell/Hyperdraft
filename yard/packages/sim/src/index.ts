@@ -6,6 +6,7 @@
 // drive them.
 
 export * from "./bot.ts";
+export * from "./coverage.ts";
 export * from "./model.ts";
 export * from "./eval.ts";
 export * from "./turn-search.ts";

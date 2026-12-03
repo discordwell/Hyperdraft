@@ -288,6 +288,7 @@ function apply(v: MView, ev: GameEvent): void {
     case "hit":
     case "spendLimit":
     case "intent":
+    case "triggered":
     case "spent":
     case "hunch":
     case "floor":

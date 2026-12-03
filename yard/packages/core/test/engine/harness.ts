@@ -486,6 +486,8 @@ export function labels(events: readonly (GameEvent | { readonly block: string })
       case "arrived":
       case "defeated":
         return `${ev.e}:${ev.enemy}`;
+      case "triggered":
+        return `triggered:${ev.by.src === "relic" ? ev.by.relic : ev.by.src === "habit" ? `habit${ev.by.card}` : `e${ev.by.enemy}`}`;
       default:
         return ev.e;
     }

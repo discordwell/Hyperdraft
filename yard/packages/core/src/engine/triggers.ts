@@ -7,6 +7,7 @@ import type { StatusId } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
+import type { TriggerSource } from "../events.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushEffect } from "./interpreter.ts";
@@ -88,6 +89,7 @@ export function fireHook(es: EncSim, event: HookEvent): void {
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
     const ctx: EffectCtx = { source, target: null, subject, paired: event.on === "cardSpent" && event.paired };
     if (trigger.when !== null && !evalCondition(es, trigger.when, ctx)) continue;
+    es.log.emit({ e: "triggered", by: source, on: trigger.on });
     firing.push({ effect: trigger.effect, ctx });
   }
   for (let i = firing.length - 1; i >= 0; i--) {
@@ -108,7 +110,7 @@ function habitPassives(es: EncSim, uid: CardUid): Passives {
  * the order played. The source is built only when asked for, because these
  * lookups run on every step of a search (the bot engineer's profile: 14%).
  */
-function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => EffectSource) => void): void {
+function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => TriggerSource) => void): void {
   for (const relic of es.run.relics) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
   for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
 }
@@ -183,15 +185,15 @@ export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
 }
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */
-export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonly source: EffectSource }[] {
-  const out: { trigger: Trigger; source: EffectSource }[] = [];
+export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonly source: TriggerSource }[] {
+  const out: { trigger: Trigger; source: TriggerSource }[] = [];
   forEachPassive(es, (passives, source) => {
     if (passives.triggers.length === 0) return;
     const src = source();
     for (const trigger of passives.triggers) out.push({ trigger, source: src });
   });
   for (const e of es.enc.enemies) {
-    const source: EffectSource = { src: "enemy", enemy: e.uid };
+    const source: TriggerSource = { src: "enemy", enemy: e.uid };
     for (const trigger of enemyDef(es.game.content, e.enemy).triggers) out.push({ trigger, source });
   }
   return out;

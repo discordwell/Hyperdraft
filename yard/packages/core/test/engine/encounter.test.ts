@@ -45,6 +45,7 @@ describe("starting an encounter", () => {
       "arrived:1",
       "arrived:2",
       "shuffled",
+      "triggered:relic_opener",
       "block:player:4",
       "intent:1:bite",
       "intent:2:bite",

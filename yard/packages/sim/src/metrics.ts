@@ -6,6 +6,8 @@
 
 import type { Counters } from "./bot.ts";
 import { addCounters, newCounters } from "./bot.ts";
+import type { Coverage } from "./coverage.ts";
+import { mergeCoverage, newCoverage } from "./coverage.ts";
 
 export type RunRow = {
   readonly seed: number;
@@ -98,6 +100,8 @@ export type Stats = {
   turns: TurnStat;
   cost: CostStat;
   counters: Counters;
+  /** What fired (coverage.ts). */
+  coverage: Coverage;
   seconds: number;
   botSeconds: number;
 };
@@ -119,6 +123,7 @@ export function newStats(): Stats {
     turns: { turns: 0, plans: 0, maxPlans: 0, forced: 0, clear: 0, close: 0, trap: 0, capHits: 0, deltaSum: 0, deltaN: 0 },
     cost: { decisions: 0, searches: 0, steps: 0, micros: 0, searchMicros: 0, maxSearchMicros: 0 },
     counters: newCounters(),
+    coverage: newCoverage(),
     seconds: 0,
     botSeconds: 0,
   };
@@ -176,6 +181,7 @@ export function mergeStats(into: Stats, from: Stats): void {
   addNumbers(c, from.cost);
   c.maxSearchMicros = maxS;
   addCounters(into.counters, from.counters);
+  mergeCoverage(into.coverage, from.coverage);
   into.seconds += from.seconds;
   into.botSeconds += from.botSeconds;
 }

@@ -14,7 +14,7 @@ import type { RunRow, Task, TaskResult } from "../src/index.ts";
 
 const flags = parseFlags(process.argv.slice(2));
 const seeds = seedsOf(flags.pool, flags.runs, flags.from);
-const tasks: Task[] = chunk(seeds, flags.taskSize).map((s) => ({ game: NOIR, spec: flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides }));
+const tasks: Task[] = chunk(seeds, flags.taskSize).map((s) => ({ game: NOIR, spec: flags.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides, tier0: flags.tier0 }));
 const label = `${describeSpec(flags)} on ${flags.pool}[${flags.from}..${flags.from + flags.runs})`;
 
 const t0 = performance.now();

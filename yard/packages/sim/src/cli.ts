@@ -14,6 +14,7 @@
 //   --workers N                 threads (default: cores - 1; 0 runs on this thread)
 //   --task-size N               seeds per task (default 100)
 //   --out PATH                  where the JSON goes
+//   --tier0 off|on|deep         Tier 0 checks on every step (default off; deep adds the event fold and JSON round trip)
 
 import type { Difficulty } from "@yard/core";
 import type { BotKind, BotSpec } from "./task.ts";
@@ -37,6 +38,7 @@ export type RunFlags = Config & {
   readonly workers: number;
   readonly taskSize: number;
   readonly out: string | null;
+  readonly tier0: "off" | "on" | "deep";
 };
 
 const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3"];
@@ -56,6 +58,7 @@ export function parseFlags(argv: readonly string[]): RunFlags {
   let workers = defaultWorkers();
   let taskSize = 100;
   let out: string | null = null;
+  let tier0: RunFlags["tier0"] = "off";
   let difficulty: Difficulty = "regular";
   const tuning: Override[] = [];
   const content: Override[] = [];
@@ -136,6 +139,12 @@ export function parseFlags(argv: readonly string[]): RunFlags {
       case "--out":
         out = next();
         break;
+      case "--tier0": {
+        const v = next();
+        if (v !== "off" && v !== "on" && v !== "deep") throw new Error("--tier0 must be off, on or deep");
+        tier0 = v;
+        break;
+      }
       default:
         throw new Error(`unknown flag ${flag}`);
     }
@@ -149,7 +158,7 @@ export function parseFlags(argv: readonly string[]): RunFlags {
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
   };
-  return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out };
+  return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out, tier0 };
 }
 
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */

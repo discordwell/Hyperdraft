@@ -55,11 +55,18 @@ export function livesToAct(fes: EncSim, uid: EnemyUid): boolean {
 /**
  * The enemy acts in the forecast: the statuses its shown intent applies are
  * added to the copy, so the hits after it count them (Grab's Exposed before a
- * second Goon's Punch). Triggers do not run; the forecast reads statuses only.
+ * second Goon's Punch). An enemy that Bleeding defeats as it comes to act
+ * leaves the copy, so the intents after it do not count it (Foreclose's
+ * Debtors). Triggers do not run; the forecast reads statuses only.
  */
 export function forecastAct(fes: EncSim, uid: EnemyUid): void {
   const e = enemyByUid(fes, uid);
-  if (e === null || e.intent === null || e.intent.hesitate || !livesToAct(fes, uid)) return;
+  if (e === null) return;
+  if (!livesToAct(fes, uid)) {
+    fes.enc.enemies = fes.enc.enemies.filter((x) => x.uid !== uid);
+    return;
+  }
+  if (e.intent === null || e.intent.hesitate) return;
   const action = actionDef(patternOf(fes.game, fes, { actor: "enemy", uid }), e.intent.action);
   applyStatuses(fes, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false });
 }

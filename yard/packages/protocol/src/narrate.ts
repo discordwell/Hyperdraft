@@ -4,6 +4,7 @@
 // what the player could see.
 
 import type { CardUid, EventBlock, GameEvent, LogEntry, Observation, UnitRef } from "@yard/core";
+import { statusName } from "@yard/core";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -75,7 +76,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         if (e.cause === "stalling") lines.push(`Stalling: you lose ${-e.delta}.`);
         break;
       case "status":
-        if (e.delta !== 0) lines.push(`${by}${n.unit(e.unit)} ${e.status} ${e.after}.`);
+        // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
+        if (e.delta !== 0) {
+          const who = e.unit.unit === "player" ? `${by === "" ? "You" : "you"} have` : `${n.unit(e.unit)} has`;
+          lines.push(`${by}${who} ${e.after === 0 ? "no" : e.after} ${statusName(e.status)}.`);
+        }
         break;
       case "drunk":
         lines.push(`Drunk ${e.after}.`);

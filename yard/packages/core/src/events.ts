@@ -9,6 +9,13 @@ import type { ActNo, ColdOutcome, StepDef } from "./content.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CardLifetime } from "./state.ts";
+import type { Trigger } from "./ops.ts";
+
+/** What owns a firing trigger: a relic by id, a Habit by its card, an enemy by uid. */
+export type TriggerSource =
+  | { readonly src: "relic"; readonly relic: RelicId }
+  | { readonly src: "habit"; readonly card: CardUid }
+  | { readonly src: "enemy"; readonly enemy: EnemyUid };
 
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
 export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly survived: number; readonly filled: boolean };
@@ -43,6 +50,8 @@ export type GameEvent =
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
+  /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
+  | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
   | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean }
   // The case (rules 21-45, 60-62)

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
 import { buildExampleState, cardId, caseId, leadId, observe, relicId } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { actionNames, parseCommand, renderObservation } from "../src/index.ts";
+import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 import { encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
 
 describe("action names", () => {
@@ -191,5 +191,16 @@ describe("the Ashworth Study screen", () => {
 
   it("shows the Scene doing nothing on turn 1", () => {
     expect(lines).toContain("Scene: The Study; does nothing");
+  });
+});
+
+describe("narration", () => {
+  it("says what a status change leaves, in words: 'Goon 2: you have 2 Exposed.', and a bare line opens with a capital", () => {
+    const obs = encounterObservation();
+    const events = [
+      { block: "enemyAct" as const, label: "Goon 2", children: [{ e: "status" as const, unit: { unit: "player" as const }, status: "exposed" as const, delta: 2, after: 2 }] },
+      { block: "endTurn" as const, label: "", children: [{ e: "status" as const, unit: { unit: "player" as const }, status: "exposed" as const, delta: -2, after: 0 }] },
+    ];
+    expect(narrate(events, obs, obs)).toEqual(["Goon 2: you have 2 Exposed.", "You have no Exposed."]);
   });
 });

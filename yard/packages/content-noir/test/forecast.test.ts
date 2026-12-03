@@ -17,19 +17,23 @@ function enemy(id: EnemyDef["id"], name: string, effect: Op[]): EnemyDef {
 }
 
 const grabber = enemy(GRABBER, "Grab", [{ op: "attack", amount: 2, times: 1 }, { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]);
+const COUNTER = enemyId("forecast_counter");
+/** Hits 4 once for each Dummy on the board, as the Ragman's Foreclose counts Debtors. */
+const counter = enemy(COUNTER, "Count", [{ op: "attack", amount: 4, times: { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DUMMY } } }]);
 const big = [{ key: "big", goals: [symbolsGoal(40, "boot", "lens", "lips", "key", "book")] }] as never;
 const DUCKS = Array<string>(10).fill("duck");
 
 function game(): Game {
   const summonDummy = { id: actionId("call"), name: "Call", effect: [{ op: "summon", enemy: DUMMY, count: 1, upTo: null }] as Op[] };
   return gameWith({
-    enemies: [grabber],
+    enemies: [grabber, counter],
     cases: [
       caseOf("f_biter", { enemies: [BITER], steps: big }),
       caseOf("f_heat", { enemies: [BITER], steps: big, heatTurn: 1 }),
       caseOf("f_grab_then_bite", { enemies: [GRABBER, BITER], steps: big }),
       caseOf("f_bite_then_grab", { enemies: [BITER, GRABBER], steps: big }),
       caseOf("f_empty", { steps: big, heatTurn: 2 }),
+      caseOf("f_bleed_then_count", { enemies: [DUMMY, COUNTER], steps: big }),
       caseOf("f_dummy", { enemies: [DUMMY], steps: big, heatTurn: 1 }),
       caseOf("f_arrivals", {
         steps: big,
@@ -65,6 +69,15 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
     const s = edit(start(g, { case: "f_biter", deck: DUCKS }), (x) => { enc(x).player.statuses.exposed = 2; });
     expect(intents(s)).toEqual(["Bite 4"]);
     expect(endTurn(s).hits).toEqual([4]);
+  });
+
+  it("does not count an enemy that Bleeding defeats as it comes to act, in a later intent's count (the census's Foreclose)", () => {
+    const s = edit(start(g, { case: "f_bleed_then_count", deck: DUCKS }), (x) => { enc(x).enemies[0]!.statuses.bleeding = enc(x).enemies[0]!.hp; });
+    expect(screen(s).incoming.total).toBe(0);
+    expect(endTurn(s).hits).toEqual([]);
+    const alive = start(g, { case: "f_bleed_then_count", deck: DUCKS });
+    expect(screen(alive).incoming.total).toBe(4);
+    expect(endTurn(alive).hits).toEqual([4]);
   });
 
   it("counts the Grit Heat adds at the start of the enemy turn", () => {

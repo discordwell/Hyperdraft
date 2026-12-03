@@ -117,10 +117,12 @@ describe("statuses (rules 76-79)", () => {
     const events = labels(capture(es, () => playCard(es, uid(1), eid(1)))).filter((l) => !l.startsWith("move") && l !== "[play]");
     expect(events).toEqual([
       "status:e1:shaken:2",
+      "triggered:habit2",
       // Con Artist is a Habit: its damage is not an attack, so the Exposed that follows changes nothing (rule 64).
       "hit:e1:3",
       "hp:e1:-3",
       "status:e1:exposed:2",
+      "triggered:habit2",
       "hit:e1:3",
       "hp:e1:-3",
     ]);

@@ -5,7 +5,8 @@
 import type { Action, CardUid, CaseId, Difficulty, Game, GameEvent, GameState, StepDef } from "@yard/core";
 import { newRun, observe, seed, step } from "@yard/core";
 import type { Bot } from "./bots.ts";
-import { countEvents, flat } from "./bot.ts";
+import { countEvents, flat, tier0Step } from "./bot.ts";
+import { recordStart, recordStep } from "./coverage.ts";
 import type { RunRow, Stats } from "./metrics.ts";
 import { TURN_BANDS, cardStat, encounterStat, leadStat, newStats, relicStat, turnClass } from "./metrics.ts";
 import { publicModel } from "./model.ts";
@@ -14,9 +15,11 @@ export type RunOptions = {
   readonly difficulty: Difficulty;
   /** Actions before a run counts as capped. */
   readonly cap: number;
+  /** Check bot.ts's Tier 0 invariants on every step (deep: the event fold and JSON round trip too). */
+  readonly tier0: "off" | "on" | "deep";
 };
 
-export const RUN_DEFAULTS: RunOptions = { difficulty: "regular", cap: 20_000 };
+export const RUN_DEFAULTS: RunOptions = { difficulty: "regular", cap: 20_000, tier0: "off" };
 
 const now = (): number => Number(process.hrtime.bigint()) / 1000;
 
@@ -50,6 +53,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     enc = { caseId: s.screen.enc.caseId, hpStart: s.run.hp, turns: 0, zero: 0, progressThisTurn: false, played: [] };
   };
   startEncounter(state);
+  recordStart(stats.coverage, state);
   const cardOf = (s: GameState, uid: CardUid): string => s.run.deck[uid]?.card ?? "?";
   let result: RunRow["result"] = "capped";
 
@@ -117,9 +121,10 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       for (const uid of action.spend) cardStat(stats, cardOf(before, uid)).spent++;
     }
 
-    const res = step(game, state, action, { events: true });
+    const res = o.tier0 === "off" ? step(game, state, action, { events: true }) : { ok: true as const, ...tier0Step(game, state, legal, o.tier0 === "deep") };
     if (!res.ok) throw new Error(`legal action ${decision.key} was rejected`);
     state = res.state;
+    recordStep(stats.coverage, before, action, state, res.events);
     countEvents(stats.counters, res.events);
     const events: GameEvent[] = flat(res.events);
     // The counters bot.ts's checkedStep keeps outside countEvents.

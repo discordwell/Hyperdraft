@@ -15,6 +15,7 @@
     "bench": "node packages/sim/bin/bench.ts",
     "sim:runs": "node packages/sim/bin/sim-runs.ts",
     "sim:ab": "node packages/sim/bin/sim-ab.ts",
+    "sim:coverage": "node packages/sim/bin/coverage.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts"
   },

@@ -10,6 +10,7 @@ import { BOT_DEFAULTS, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
+import type { RunOptions } from "./harness.ts";
 import { playMeasuredRun } from "./harness.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
@@ -43,6 +44,8 @@ export type Task = {
   readonly overrides: Overrides;
   /** Actions before a run counts as capped. */
   readonly cap?: number;
+  /** Tier 0 checks on every step (harness.ts RunOptions). */
+  readonly tier0?: RunOptions["tier0"];
 };
 
 export type TaskResult = { readonly stats: Stats; readonly rows: readonly RunRow[] };
@@ -92,7 +95,7 @@ export function runTaskWith(base: Game, task: Task): TaskResult {
   const bot = makeBot(game, task.spec);
   const stats = newStats();
   const rows: RunRow[] = [];
-  for (const s of task.seeds) rows.push(playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000 }));
+  for (const s of task.seeds) rows.push(playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: task.tier0 ?? "off" }));
   return { stats, rows };
 }
 

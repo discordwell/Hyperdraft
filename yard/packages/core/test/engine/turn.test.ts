@@ -43,7 +43,10 @@ describe("starting your turn", () => {
       "move:3:unseen>hand",
       "move:4:unseen>hand",
       "move:5:unseen>hand",
-      // Relic One (got first), Relic Two, then the Habit.
+      // Relic One (got first), Relic Two, then the Habit: each fires as the hook is checked, then each effect runs.
+      "triggered:relic_one",
+      "triggered:relic_two",
+      "triggered:habit7",
       "block:player:1",
       "block:player:2",
       "block:player:3",
