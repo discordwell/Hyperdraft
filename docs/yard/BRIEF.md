@@ -357,13 +357,15 @@ What the drinking answer changes **(decision)**:
   as the next turn starts, before Drunk drops by 1. Ending the encounter on
   the drinking turn pays nothing.
 - Two costs, both growing with each point of Drunk above 2: each card of the
-  start-of-turn draw may come up **Blurred** (it cannot be played that turn,
-  and it can still be spent), and the player may be **Reeling** (the first
-  Attack card played that turn misses).
-- Both are rolled as the turn starts and shown before the player acts. Nothing
-  is rolled when a card is played, so a hand card's text and the forecast stay
-  true, and a player can plan around the bill: spend the Blurred cards, throw
-  the cheap punch first.
+  start-of-turn draw may come up **Blurred** (it cannot be played or spent
+  that turn), and the player may be **Reeling** (the first Attack card played
+  that turn misses).
+  A Blurred card that can still be spent is Fork 3's alternative
+  (`blurSpendable`), and Rosa's Tab gives it to the player who finds it.
+- Both are rolled as the turn starts and shown before the player acts.
+  Neither is rolled when a card is played, so a hand card's text and the
+  forecast stay true, and a player can plan around the bill: lean on the
+  cards that came up clear, throw the cheap punch first.
 - No relic may erase the bill for nothing, and none may lock the player out
   for the rest of an encounter (pilot 1's Hair of the Dog death).
 

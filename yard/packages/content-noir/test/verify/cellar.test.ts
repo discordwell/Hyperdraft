@@ -100,7 +100,7 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(enc(s).player.energy).toBe(0);
     expect(view(s).enemies[0]!.intent?.text).toBe("Bite 1");
     expect(view(s).incoming.total).toBe(1);
-    // Spend limit 2 at Drunk 1 (rule 84).
+    // Spend limit 2 (rule 23): Drunk 1 is under the free line, and Drunk never touches the spend limit (rule 165).
     const r = act(noir, s, { t: "endTurn", spend: [DuckB, Gumshoe] as never, optionalFirst: false });
     const ev = flatEvents(r.events);
     // Rule 65: 2 x 0.75 = 1.5, rounded down to 1, all into Block (5 to 4).
