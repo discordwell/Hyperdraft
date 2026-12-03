@@ -2,17 +2,24 @@
 // from the newest encounter observation, every number that animates from the
 // presented View, and card faces by uid from the final piles (falling back to
 // the run's deck), so nothing hidden can show.
+//
+// The hand keeps core order with a slot for every card, a staged one included
+// (drawn as an empty slot that says it is in the clip), so staging never moves
+// another card: hand order decides Pairs (rule 91), so it stays put and
+// readable.
 
 import type { CardUid, CardView, EncounterView, EnemyUid, HandCardView, Observation, View } from "@yard/core";
 import type { Snapshot } from "../shared/app/store.ts";
 import { legalOf } from "../shared/app/legal.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
-import type { Frame } from "../shared/layout/screens.ts";
+import type { Frame, Rect } from "../shared/layout/screens.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
 export type PlayOption = { readonly key: string; readonly target: EnemyUid | null };
+
+export type HandSlot = { readonly uid: CardUid; readonly paired: boolean; readonly staged: boolean };
 
 export type EncounterModel = {
   readonly obs: Observation;
@@ -23,15 +30,18 @@ export type EncounterModel = {
   readonly act: number;
   readonly layout: EncounterLayout;
   readonly faceOf: (uid: number) => CardView | HandCardView | null;
-  /** The hand as presented, minus staged cards. */
-  readonly hand: readonly { readonly uid: CardUid; readonly paired: boolean }[];
+  /** The hand as presented, in core order; staged cards keep their slot. */
+  readonly hand: readonly HandSlot[];
   readonly playsOf: (uid: number) => readonly PlayOption[];
   readonly enemyName: (uid: number) => string;
   /** The observation is the encounter now (not a still picture after it ended). */
   readonly live: boolean;
+  /** Where a played card hangs while it resolves: between Augie and the enemy row, at hand size. */
+  readonly playPoint: Rect;
 };
 
-export function encounterModel(snap: Snapshot, frame: Frame): EncounterModel | null {
+/** `away`: cards the effects layer is carrying out of the clip during a spend replay. */
+export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<number> = new Set()): EncounterModel | null {
   const obs = snap.obs;
   const enc = snap.encounter;
   const pv = snap.view?.encounter ?? snap.stillEncounter;
@@ -45,7 +55,7 @@ export function encounterModel(snap: Snapshot, frame: Frame): EncounterModel | n
     if (src.pending?.choice === "scryPlace") faces.set(src.pending.card.uid, src.pending.card);
   }
   const staged = new Set<number>(snap.staging.spend);
-  const hand = pv.hand.filter((h) => !staged.has(h.uid));
+  const hand = pv.hand.filter((h) => !away.has(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, staged: staged.has(h.uid) }));
   const plays = new Map<number, PlayOption[]>();
   for (const l of legalOf(obs, "play")) {
     const list = plays.get(l.action.card) ?? [];
@@ -63,6 +73,9 @@ export function encounterModel(snap: Snapshot, frame: Frame): EncounterModel | n
     stalling: enc.stalling !== null,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
   });
+  const card = layout.card;
+  const cx = (layout.augie.feet.x + layout.intentLane.x) / 2;
+  const cy = layout.stage.y + layout.stage.h * 0.42;
   return {
     obs,
     enc,
@@ -74,5 +87,17 @@ export function encounterModel(snap: Snapshot, frame: Frame): EncounterModel | n
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
     live,
+    playPoint: { x: cx - card.w / 2, y: cy - card.h / 2, w: card.w, h: card.h },
   };
+}
+
+const drawn = new WeakMap<object, EncounterModel>();
+
+/** Keeps the model the screen drew last, per store, for a drag that outlives the render that started it. */
+export function rememberModel(store: object, m: EncounterModel): void {
+  drawn.set(store, m);
+}
+
+export function currentModel(store: object): EncounterModel | null {
+  return drawn.get(store) ?? null;
 }

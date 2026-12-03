@@ -124,3 +124,13 @@ style packet and the story's descriptions and each image's status on disk.
   than the hand row, so they overlap.
 - Vite 8.4.1 is one day old; it is the copy already in the lockfile.
   `node-web-audio-api` is 2.2.0, because 2.3.0 is under two weeks old.
+- The encounter's hand keeps a slot for a staged card, drawn empty with "IN
+  THE CLIP", where SPEC §4.2 drops it from the row. Hand order decides Pairs
+  (rule 91), so staging moves no other card and a number key always names
+  the slot it shows.
+- A card's keywords show their wiki definition on pointing, quoted from
+  `packages/wiki/data/rules.json` through the wiki's own `terms.ts` matcher.
+  Resting the pointer does not open the inspect panel; right-click and a
+  400 ms press do (SPEC §6.1 item 1 asks for both).
+- The spend's symbol tokens fly to the steps that take them by the symbol
+  words in each step's text, until request K8 puts the symbols on `placed`.

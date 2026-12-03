@@ -5,21 +5,38 @@
 
 import type { CardSymbol, StatusId } from "@yard/core";
 
-export type GlyphPath = { readonly d: string; readonly fill?: boolean };
+/**
+ * `d` is stroked at 2 px. `solid`, when set, is what the UI draws instead: a
+ * filled shape with the even-odd rule and no stroke, so a glyph can be a cut
+ * silhouette (a hole is a subpath inside another) that stays crisp at 14 px.
+ * `d` stays the line drawing that code-drawn art (draw/motif.ts) strokes.
+ */
+export type GlyphPath = { readonly d: string; readonly fill?: boolean; readonly solid?: string };
 
+// The card symbols as cut silhouettes, drawn for 14 to 24 px. Each has a
+// different outline, so they read apart without colour: one spot colour is all
+// skin A allows.
+//
+// owner 2026-12-02, BRIEF §1.4: the symbols are a boot (brute strength), a
+// magnifying glass (investigation), lips (talking to people), a key (gaining
+// access) and a book (knowledge).
 export const symbolGlyphs: { readonly [S in CardSymbol]: GlyphPath } = {
-  // An angled heel and toe.
-  boot: { d: "M7 3h6v9l6 3v4H5v-5l2-1z M5 19h14" },
-  // A circle with an offset handle.
-  lens: { d: "M10 4a6 6 0 1 0 0.01 0z M14.5 14.5l6 6" },
-  // Two meeting curves.
-  lips: { d: "M3 12c3-4 6-4 9-2c3-2 6-2 9 2c-3 5-15 5-18 0z M3 12h18" },
-  // A ring and a toothed shaft.
-  key: { d: "M7 8a4 4 0 1 0 0.01 0z M11 12h10 M17 12v4 M20 12v3" },
-  // A spine and two pages.
-  book: { d: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1z M12 6v14" },
-  // An open diamond with four ticks.
-  wild: { d: "M12 5l7 7l-7 7l-7-7z M12 1v2 M12 21v2 M1 12h2 M21 12h2" },
+  // A work boot facing right: shaft, vamp sloping to the toe, a separate slab sole.
+  boot: { d: "M7 3h6v9l6 3v4H5v-5l2-1z M5 19h14", solid: "M5.5 2H13v9.1l5.7 2.3c1.7.7 2.8 1.9 2.8 3.4V18H5.5z M4 19.6h18.5V22H4z" },
+  // A magnifying glass: a thick ring and a heavy handle.
+  lens: { d: "M10 4a6 6 0 1 0 0.01 0z M14.5 14.5l6 6", solid: "M9.5 1.8a7.7 7.7 0 1 0 0 15.4a7.7 7.7 0 1 0 0-15.4z M9.5 4.6a4.9 4.9 0 1 1 0 9.8a4.9 4.9 0 1 1 0-9.8z M14.4 16.4l2-2l6.3 6.3l-2 2z" },
+  // Lips: a bowed upper lip and a full lower lip, parted by the mouth line.
+  lips: {
+    d: "M3 12c3-4 6-4 9-2c3-2 6-2 9 2c-3 5-15 5-18 0z M3 12h18",
+    solid:
+      "M1.5 11.4C4.2 7.9 6.8 6.4 9.3 7.2c1.2.4 2 1.1 2.7 1.8c.7-.7 1.5-1.4 2.7-1.8c2.5-.8 5.1.7 7.8 4.2c-4-.9-7-.6-10.5.2c-3.5-.8-6.5-1.1-10.5-.2z M1.5 12.7c4-.6 7-.2 10.5.4c3.5-.6 6.5-1 10.5-.4c-2.6 4.6-6.6 6.3-10.5 6.3s-7.9-1.7-10.5-6.3z",
+  },
+  // A skeleton key: a ring bow, a shaft, two bit teeth hanging from its end.
+  key: { d: "M7 8a4 4 0 1 0 0.01 0z M11 12h10 M17 12v4 M20 12v3", solid: "M6 7.2a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6z M6 9.9a2.1 2.1 0 1 1 0 4.2a2.1 2.1 0 1 1 0-4.2z M11.1 10.6H23v2.8H11.1z M16.4 13.4h2.3v4.4h-2.3z M20.4 13.4H23v3.1h-2.6z" },
+  // An open book: two pages fanned from a split spine.
+  book: { d: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1z M12 6v14", solid: "M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z" },
+  // An open diamond with four ticks: a wild.
+  wild: { d: "M12 5l7 7l-7 7l-7-7z M12 1v2 M12 21v2 M1 12h2 M21 12h2", solid: "M12 3.2L20.8 12L12 20.8L3.2 12z M12 7.6L7.6 12L12 16.4L16.4 12z M10.9 0h2.2v2.4h-2.2z M10.9 21.6h2.2V24h-2.2z M0 10.9h2.4v2.2H0z M21.6 10.9H24v2.2h-2.4z" },
 };
 
 export const statusGlyphs: { readonly [S in StatusId]: GlyphPath } = {

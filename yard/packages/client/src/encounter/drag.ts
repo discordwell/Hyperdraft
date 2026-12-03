@@ -1,0 +1,169 @@
+// Dragging a card (SPEC §6.1 item 3, §6.3): pick a card up from the hand or
+// the clip and two destinations light at once, the stage labelled PLAY and
+// the clip with the case band labelled SPEND. Dropping decides through the
+// same store calls as the buttons: a play presses the one legal key it names,
+// a spend stages the card. A press that never moves 6 px is a click and goes
+// to the element under it, so the spend band's one-press SPEND still works.
+//
+// Positions are in design pixels: the app box is scaled to the window, so a
+// pointer's client position is divided back by the box's scale.
+
+import type { CardUid } from "@yard/core";
+import type { Store } from "../shared/app/store.ts";
+import type { Rect } from "../shared/layout/screens.ts";
+import type { EncounterModel, PlayOption } from "./model.ts";
+
+export type Zone = "play" | "spend";
+
+export type DragState = {
+  readonly uid: CardUid;
+  readonly from: "hand" | "clip";
+  /** The pointer, in design pixels. */
+  readonly x: number;
+  readonly y: number;
+  /** Where on the card it was grabbed, so the card does not jump to the pointer. */
+  readonly grab: { readonly x: number; readonly y: number };
+  readonly zone: Zone | null;
+  /** The enemy under the pointer that the card can be played on. */
+  readonly target: number | null;
+};
+
+export const SLOP = 24;
+const THRESHOLD = 6;
+/** SPEC §6.8: END TURN ignores input for 250 ms after any drop. */
+export const DROP_QUIET_MS = 250;
+
+function inside(r: Rect, x: number, y: number, slop = 0): boolean {
+  return x >= r.x - slop && x <= r.x + r.w + slop && y >= r.y - slop && y <= r.y + r.h + slop;
+}
+
+/** The pointer's position in design pixels. */
+export function designPoint(clientX: number, clientY: number): { x: number; y: number } {
+  const app = typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-region=app]");
+  if (app === null) return { x: clientX, y: clientY };
+  const a = app.getBoundingClientRect();
+  const scale = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
+  return { x: (clientX - a.left) / scale, y: (clientY - a.top) / scale };
+}
+
+/** What lies under a point while dragging: a target enemy (its plate, sprite slot or bubble, with slop), the stage, or the case. */
+export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
+  const l = m.layout;
+  const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
+  for (let i = 0; i < m.pv.enemies.length; i++) {
+    const uid = m.pv.enemies[i]!.uid;
+    if (!targets.has(uid)) continue;
+    for (const r of [l.enemyPlates[i], l.enemySlots[i], l.bubbles[i]]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
+  }
+  if (inside(l.endTurn, x, y)) return { zone: null, target: null };
+  if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
+  if (inside(l.stage, x, y)) return { zone: "play", target: null };
+  return { zone: null, target: null };
+}
+
+/** The drag in progress, as a tiny store React reads. */
+export class DragStore {
+  private state: DragState | null = null;
+  private readonly listeners = new Set<() => void>();
+  /** The clock time of the last drop, for END TURN's quiet window. */
+  lastDropAt = Number.NEGATIVE_INFINITY;
+  /** A press that turned into a drag must not also click. */
+  swallowClick = false;
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  get = (): DragState | null => this.state;
+
+  set(s: DragState | null): void {
+    this.state = s;
+    for (const fn of this.listeners) fn();
+  }
+}
+
+const drags = new WeakMap<Store, DragStore>();
+
+export function dragOf(store: Store): DragStore {
+  let d = drags.get(store);
+  if (d === undefined) {
+    d = new DragStore();
+    drags.set(store, d);
+  }
+  return d;
+}
+
+/**
+ * Carries out a drop. Returns what happened, for tests: "played", "staged",
+ * "aim" (two or more targets and none under the card), "refused" with the
+ * reason shown, or "none" when the card went back.
+ */
+export function drop(store: Store, m: EncounterModel, s: DragState): "played" | "staged" | "aim" | "refused" | "none" {
+  if (s.zone === null) return "none";
+  if (s.zone === "spend") {
+    if (s.from === "clip") return "none";
+    store.stage(s.uid);
+    return store.getSnapshot().staging.spend.includes(s.uid) ? "staged" : "refused";
+  }
+  const options = m.playsOf(s.uid);
+  const face = m.faceOf(s.uid);
+  if (options.length === 0) {
+    const why = face !== null && "why" in face && face.why !== null ? face.why : null;
+    store.setStatus(why === null ? "You cannot play this now." : `You cannot play this now: ${why}.`);
+    return "refused";
+  }
+  let key: string | null = null;
+  if (s.target !== null) key = options.find((o) => o.target === s.target)?.key ?? null;
+  else if (options.length === 1) key = options[0]!.key;
+  if (key === null) {
+    if (s.from === "clip") store.unstage(s.uid);
+    store.aim(s.uid);
+    store.setStatus("Pick a target.");
+    return "aim";
+  }
+  if (s.from === "clip") store.unstage(s.uid);
+  return store.press(key) === null ? "played" : "refused";
+}
+
+/** Starts watching a press on a card; it becomes a drag once it moves past the threshold. */
+export function startPress(store: Store, model: () => EncounterModel | null, uid: CardUid, from: "hand" | "clip", e: PointerEvent, cardRect: Rect): void {
+  if (e.button !== 0 || store.interceptsInput()) return;
+  const dragStore = dragOf(store);
+  const start = designPoint(e.clientX, e.clientY);
+  const grab = { x: start.x - cardRect.x, y: start.y - cardRect.y };
+  let dragging = false;
+  const move = (ev: PointerEvent) => {
+    const p = designPoint(ev.clientX, ev.clientY);
+    if (!dragging) {
+      if (Math.hypot(p.x - start.x, p.y - start.y) < THRESHOLD) return;
+      dragging = true;
+    }
+    const m = model();
+    if (m === null) return;
+    const hit = hitTest(m, m.playsOf(uid), p.x, p.y);
+    dragStore.set({ uid, from, x: p.x, y: p.y, grab, zone: hit.zone, target: hit.target });
+  };
+  const up = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+    const s = dragStore.get();
+    dragStore.set(null);
+    if (!dragging || s === null) return;
+    dragStore.swallowClick = true;
+    setTimeout(() => (dragStore.swallowClick = false), 0);
+    dragStore.lastDropAt = store.clock.now();
+    const m = model();
+    if (m !== null) drop(store, m, s);
+  };
+  const cancel = () => {
+    window.removeEventListener("pointermove", move);
+    window.removeEventListener("pointerup", up);
+    window.removeEventListener("pointercancel", cancel);
+    dragStore.set(null);
+  };
+  window.addEventListener("pointermove", move);
+  window.addEventListener("pointerup", up);
+  window.addEventListener("pointercancel", cancel);
+}

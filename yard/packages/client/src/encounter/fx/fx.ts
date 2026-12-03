@@ -1,0 +1,433 @@
+// The encounter's effects (SPEC §5.9 "the effects overlay", §8.5): card flights
+// between regions, symbol tokens flying from the clip to the case, stamps and
+// number pops. Nothing here keeps time of its own. Each effect is laid on the
+// replay's clock: it starts at its cue's `at`, lasts a share of its cue's
+// `dur`, and is drawn at `timeline.progress().t`, so a skip at 4 times speed
+// speeds it up, a frozen clock freezes it, and a skip to the end clears it.
+//
+// The fold already moved every number when a cue starts; these effects are
+// decoration over it. The few places a component waits for an effect (a ring
+// fills when its token lands, a drawn card slides in from the pile) read it
+// from here.
+//
+// Positions come from the page (`locate`), in design pixels, because the
+// effects fly between elements React placed. In Node there is no page, and
+// every effect that needs one is skipped.
+
+import type { CardFaceView, CardSymbol, CardUid, EncounterView, GameEvent, StepKey } from "@yard/core";
+import type { Store } from "../../shared/app/store.ts";
+import type { Delivered } from "../../shared/timeline/cue.ts";
+import type { Rect } from "../../shared/layout/screens.ts";
+import { runEventCue } from "../../shared/timeline/cue.ts";
+import { encounterCues } from "../cues.ts";
+import type { FxRequest } from "../cues.ts";
+
+export type Point = { readonly x: number; readonly y: number };
+
+/** A pose of a flying thing at one moment of the replay. */
+export type Key = { readonly t: number; readonly r: Rect; readonly rot?: number };
+
+export type Item =
+  | { readonly kind: "card"; readonly id: string; readonly uid: CardUid; readonly face: CardFaceView | null; readonly keys: Key[]; until: number; burn?: { readonly from: number; readonly to: number }; mini: boolean }
+  | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean }
+  | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
+  | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down" };
+
+/** How a drawn card enters the hand: from this rectangle, over this window of the replay. */
+export type Arrival = { readonly from: Rect; readonly t0: number; readonly t1: number; readonly faceDown: boolean };
+
+const SYMBOL_WORDS: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book"];
+
+/** Symbols a step's printed text names (a wild is taken anywhere). */
+export function acceptsOf(text: string): Set<CardSymbol> {
+  const out = new Set<CardSymbol>();
+  for (const s of SYMBOL_WORDS) if (new RegExp(`\\b${s}\\b`).test(text)) out.add(s);
+  return out;
+}
+
+/**
+ * Which pooled tokens a placement of `n` on a step takes, for the drawing only:
+ * the fold has already counted them. Prefers symbols the step names that the
+ * steps after it do not, then wilds, then any; request K8 would make it exact.
+ */
+export function pickTokens(pool: readonly CardSymbol[], n: number, accepts: ReadonlySet<CardSymbol>, later: ReadonlySet<CardSymbol>): number[] {
+  const order = pool.map((sym, i) => ({ i, rank: sym === "wild" ? 2 : accepts.has(sym) ? (later.has(sym) ? 1 : 0) : 3 }));
+  order.sort((a, b) => a.rank - b.rank || a.i - b.i);
+  return order.slice(0, n).map((o) => o.i);
+}
+
+export function lerpRect(a: Rect, b: Rect, f: number): Rect {
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, w: a.w + (b.w - a.w) * f, h: a.h + (b.h - a.h) * f };
+}
+
+/** easeOutCubic: fast start, gentle landing (skin's --ease-out in spirit). */
+export function ease(f: number): number {
+  const c = Math.min(1, Math.max(0, f));
+  return 1 - (1 - c) ** 3;
+}
+
+/** The pose of a keyed item at replay time t. */
+export function poseAt(keys: readonly Key[], t: number): Key {
+  const first = keys[0]!;
+  if (t <= first.t) return first;
+  for (let i = 1; i < keys.length; i++) {
+    const b = keys[i]!;
+    if (t <= b.t) {
+      const a = keys[i - 1]!;
+      const f = b.t === a.t ? 1 : ease((t - a.t) / (b.t - a.t));
+      return { t, r: lerpRect(a.r, b.r, f), rot: (a.rot ?? 0) + ((b.rot ?? 0) - (a.rot ?? 0)) * f };
+    }
+  }
+  return keys[keys.length - 1]!;
+}
+
+function center(r: Rect): Point {
+  return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+}
+
+function around(p: Point, w: number, h: number): Rect {
+  return { x: p.x - w / 2, y: p.y - h / 2, w, h };
+}
+
+/** Finds an element on the page by selector, in design pixels; null without a page or element. */
+export type Locate = (selector: string) => Rect | null;
+
+export function domLocate(selector: string): Rect | null {
+  if (typeof document === "undefined") return null;
+  const app = document.querySelector<HTMLElement>("[data-region=app]");
+  const el = document.querySelector<HTMLElement>(selector);
+  if (app === null || el === null) return null;
+  const a = app.getBoundingClientRect();
+  const scale = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
+  const r = el.getBoundingClientRect();
+  return { x: (r.left - a.left) / scale, y: (r.top - a.top) / scale, w: r.width / scale, h: r.height / scale };
+}
+
+const TOKEN = 26;
+
+/** The facts the encounter screen keeps from events it saw this session (SPEC §5.6, §5.7). */
+export type Seen = {
+  /** Temporary cards from `cardGained` (request K6 covers a reload). */
+  readonly temporary: Set<CardUid>;
+  /** Pairs from `paired` events, as "low-high" uid keys, for the ties between hand cards. */
+  readonly pairs: Set<string>;
+  /** Steps a Rewrite replaced. */
+  readonly rewritten: Set<StepKey>;
+};
+
+export class EncounterFx {
+  private readonly store: Store;
+  private readonly locate: Locate;
+  private items: Item[] = [];
+  private arrivals = new Map<CardUid, Arrival>();
+  private pool: { id: string; sym: CardSymbol }[] = [];
+  private poolAt: Rect | null = null;
+  private replay = -1;
+  private seq = 0;
+  private version = 0;
+  private looping = false;
+  /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
+  readonly spending = new Set<CardUid>();
+  /** The card at the play point, by uid. */
+  private resolving = new Map<CardUid, string>();
+  readonly seen: Seen = { temporary: new Set(), pairs: new Set(), rewritten: new Set() };
+  private readonly listeners = new Set<() => void>();
+  /** The newest encounter observation, for names, step texts and faces. */
+  private enc: EncounterView | null = null;
+  private faceOf: (uid: number) => CardFaceView | null = () => null;
+  private playPoint: Rect | null = null;
+
+  constructor(store: Store, locate: Locate = domLocate) {
+    this.store = store;
+    this.locate = locate;
+    store.timeline.subscribe((d) => this.onCue(d));
+    store.timeline.onSettle(() => this.clear());
+  }
+
+  /** The screen tells the effects what it draws now. */
+  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, playPoint: Rect): void {
+    this.enc = enc;
+    this.faceOf = faceOf;
+    this.playPoint = playPoint;
+  }
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  getVersion = (): number => this.version;
+
+  /** Changes only when the cards in flight from the clip change, so the screen re-renders for that and not every frame. */
+  getSpendingKey = (): string => [...this.spending].sort((a, b) => a - b).join(",");
+
+  /** Replay time now, in the running replay's ms. */
+  now(): number {
+    return this.store.timeline.progress().t;
+  }
+
+  active(): readonly Item[] {
+    return this.items;
+  }
+
+  arrival(uid: CardUid): Arrival | null {
+    const a = this.arrivals.get(uid);
+    return a === undefined || this.now() >= a.t1 ? null : a;
+  }
+
+  /** Rings of `step` whose tokens are still flying: drawn empty until each lands. */
+  incoming(step: StepKey): number {
+    const t = this.now();
+    let n = 0;
+    for (const it of this.items) if (it.kind === "token" && it.step === step && !it.lost && t < it.lands) n++;
+    return n;
+  }
+
+  /** The stamp scale of a step's DONE (or 1 when not stamping now). */
+  stampOf(step: StepKey): number {
+    const t = this.now();
+    for (const it of this.items) if (it.kind === "stamp" && it.id === `done:${step}` && t >= it.from && t < it.until) return 1 + 0.9 * (1 - ease((t - it.from) / Math.max(1, (it.until - it.from) * 0.5)));
+    return 1;
+  }
+
+  private bump(): void {
+    this.version++;
+    for (const fn of this.listeners) fn();
+  }
+
+  private clear(): void {
+    this.items = [];
+    this.arrivals.clear();
+    this.pool = [];
+    this.poolAt = null;
+    this.spending.clear();
+    this.resolving.clear();
+    this.bump();
+  }
+
+  private id(prefix: string): string {
+    return `${prefix}${++this.seq}`;
+  }
+
+  private loop(): void {
+    if (this.looping) return;
+    this.looping = true;
+    this.store.clock.loop(() => {
+      const busy = this.store.timeline.busy();
+      const t = this.now();
+      this.items = this.items.filter((it) => it.until > t);
+      for (const [uid, a] of this.arrivals) if (t >= a.t1) this.arrivals.delete(uid);
+      this.bump();
+      if (!busy || (this.items.length === 0 && this.arrivals.size === 0)) {
+        this.looping = false;
+        return false;
+      }
+      return true;
+    });
+  }
+
+  private onCue(d: Delivered): void {
+    if (d.replay !== this.replay) {
+      this.replay = d.replay;
+      this.items = [];
+      this.arrivals.clear();
+      this.pool = [];
+      this.poolAt = null;
+      this.spending.clear();
+      this.resolving.clear();
+    }
+    const c = d.cue;
+    if (c.t !== "event") return;
+    this.remember(c.event);
+    if (d.snap) return;
+    const req = runEventCue(encounterCues, d);
+    if (req === null) return;
+    this.apply(req, d);
+    if (this.items.length > 0 || this.arrivals.size > 0) this.loop();
+    this.bump();
+  }
+
+  /** Facts kept for the faces, whatever the speed. */
+  private remember(e: GameEvent): void {
+    if (e.e === "encounterStarted") {
+      this.seen.pairs.clear();
+      this.seen.rewritten.clear();
+    } else if (e.e === "cardGained" && e.lifetime === "encounter") this.seen.temporary.add(e.card);
+    else if (e.e === "paired") {
+      const [a, b] = [...e.cards].sort((x, y) => x - y);
+      if (a !== undefined && b !== undefined) this.seen.pairs.add(`${a}-${b}`);
+      for (let i = 0; i + 1 < e.cards.length; i++) {
+        const x = e.cards[i]!;
+        const y = e.cards[i + 1]!;
+        this.seen.pairs.add(`${Math.min(x, y)}-${Math.max(x, y)}`);
+      }
+    } else if (e.e === "rewritten") this.seen.rewritten.add(e.step);
+  }
+
+  private apply(req: FxRequest, d: Delivered): void {
+    const t0 = d.at;
+    const dur = Math.max(1, d.dur);
+    switch (req.fx) {
+      case "play": {
+        const from = this.locate(`[data-hand-uid="${req.uid}"]`);
+        const to = this.playPoint;
+        if (from === null || to === null) return;
+        const id = this.id("play");
+        this.resolving.set(req.uid, id);
+        this.items.push({ kind: "card", id, uid: req.uid, face: this.faceOf(req.uid), keys: [{ t: t0, r: from }, { t: t0 + dur, r: { ...to, w: from.w, h: from.h, x: to.x + (to.w - from.w) / 2, y: to.y + (to.h - from.h) / 2 } }], until: Number.POSITIVE_INFINITY, mini: false });
+        return;
+      }
+      case "leave": {
+        // A card leaves the play point for a pile, the IN PLAY rail, or burns.
+        const id = this.resolving.get(req.uid);
+        const it = this.items.find((x) => x.id === id);
+        if (it === undefined || it.kind !== "card") return;
+        this.resolving.delete(req.uid);
+        const here = poseAt(it.keys, t0).r;
+        if (req.to === "exhausted") {
+          it.burn = { from: t0, to: t0 + dur };
+          it.keys.push({ t: t0, r: here });
+          it.until = t0 + dur;
+          return;
+        }
+        const target = this.locate(req.to === "habits" ? "[data-region=in-play]" : `[data-pile="${req.to}"]`) ?? this.locate("[data-pile=discard]");
+        if (target === null) {
+          it.until = t0;
+          return;
+        }
+        it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: around(center(target), here.w * 0.25, here.h * 0.25) });
+        it.until = t0 + dur;
+        return;
+      }
+      case "draw": {
+        const from = this.locate(req.from === "window" ? "[data-region=window]" : "[data-pile=draw]");
+        if (from === null) return;
+        this.arrivals.set(req.uid, { from, t0, t1: t0 + dur, faceDown: req.from === "unseen" });
+        return;
+      }
+      case "spent": {
+        // The step lit as the spend starts: the first one the presented View has not filled.
+        const shown = this.store.timeline.view().encounter?.steps ?? [];
+        const cur = shown.find((s) => !s.filled) ?? null;
+        this.poolAt = cur === null ? null : this.locate(`[data-step-key="${cur.key}"]`);
+        // The event's symbols are what the case reads (wilds already made wild); each flies from the card that
+        // shows it, and any left over (a face not on screen) from the clip.
+        const left = [...req.symbols];
+        let k = 0;
+        for (const uid of req.cards) {
+          this.spending.add(uid);
+          const at = this.locate(`[data-staged="true"][data-card-uid="${uid}"]`) ?? this.locate(`[data-both-uid="${uid}"]`);
+          const face = this.faceOf(uid);
+          if (at === null) continue;
+          const lifted = { ...at, y: at.y - 14 };
+          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, keys: [{ t: t0, r: at, rot: -4 }, { t: t0 + dur, r: lifted, rot: 0 }], until: Number.POSITIVE_INFINITY, mini: true });
+          for (const sym of face?.symbols ?? []) {
+            const i = left.indexOf(sym);
+            if (i === -1) continue;
+            left.splice(i, 1);
+            this.addToken(sym, around({ x: at.x + 16 + 22 * (k++ % 6), y: at.y + at.h - 14 }, TOKEN, TOKEN), t0, dur);
+          }
+        }
+        const clip = this.locate("[data-region=clip]");
+        if (clip !== null) for (const sym of left) this.addToken(sym, around({ x: clip.x + clip.w / 2, y: clip.y + 60 }, TOKEN, TOKEN), t0, dur);
+        return;
+      }
+      case "spentLeaves": {
+        const it = this.items.find((x) => x.id === `spend:${req.uid}`);
+        if (it === undefined || it.kind !== "card") return;
+        const pile = this.locate("[data-pile=discard]");
+        const here = poseAt(it.keys, t0).r;
+        if (pile === null) {
+          it.until = t0;
+          return;
+        }
+        it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: around(center(pile), here.w * 0.3, here.h * 0.3) });
+        it.until = t0 + dur;
+        return;
+      }
+      case "wilds": {
+        const clip = this.locate("[data-region=clip]");
+        const from = clip === null ? null : around({ x: clip.x + clip.w / 2, y: clip.y + 40 }, TOKEN, TOKEN);
+        if (clip !== null) this.items.push({ kind: "stamp", id: this.id("stamp"), text: req.label, at: { x: clip.x + 8, y: clip.y + 30, w: clip.w - 16, h: 48 }, from: t0, until: t0 + dur * 1.6, size: "sm" });
+        if (from !== null) for (let i = 0; i < req.n; i++) this.addToken("wild", from, t0, dur);
+        return;
+      }
+      case "placed": {
+        const ring = (i: number) => this.locate(`[data-step-key="${req.step}"] [data-ring-index="${i}"]`);
+        const steps = this.enc?.steps ?? [];
+        const idx = steps.findIndex((s) => s.key === req.step);
+        const text = idx === -1 ? (this.enc?.optional?.text ?? "") : steps[idx]!.text;
+        const later = new Set<CardSymbol>();
+        for (const s of steps.slice(idx + 1)) if (!s.filled) for (const x of acceptsOf(s.text)) later.add(x);
+        const picks = pickTokens(
+          this.pool.map((p) => p.sym),
+          req.n,
+          acceptsOf(text),
+          later,
+        );
+        const taken = picks.map((i) => this.pool[i]!);
+        this.pool = this.pool.filter((_, i) => !picks.includes(i));
+        const slice = dur / (req.n + 1);
+        taken.forEach((tok, k) => {
+          const it = this.items.find((x) => x.id === tok.id);
+          const target = ring(req.after - req.n + k);
+          if (it === undefined || it.kind !== "token") return;
+          const start = t0 + k * slice;
+          const here = poseAt(it.keys, start).r;
+          const to = target === null ? here : around(center(target), TOKEN, TOKEN);
+          it.keys.push({ t: start, r: here }, { t: start + slice * 2, r: to });
+          it.step = req.step;
+          it.lands = start + slice * 2;
+          it.until = it.lands + slice;
+        });
+        return;
+      }
+      case "lost": {
+        const pop = this.poolAt ?? this.locate("[data-region=case-band]");
+        for (const tok of this.pool.splice(0, req.n)) {
+          const it = this.items.find((x) => x.id === tok.id);
+          if (it === undefined || it.kind !== "token") continue;
+          const here = poseAt(it.keys, t0).r;
+          it.lost = true;
+          it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: { x: here.x + 4, y: here.y + 70, w: here.w * 0.4, h: here.h * 0.4 }, rot: 40 });
+          it.until = t0 + dur;
+        }
+        if (pop !== null) this.items.push({ kind: "pop", id: this.id("pop"), text: `${req.n} LOST`, at: { x: pop.x + pop.w / 2, y: pop.y + pop.h }, from: t0, until: t0 + dur * 2, dir: "down" });
+        return;
+      }
+      case "stamp": {
+        const at = this.locate(req.target);
+        if (at === null) return;
+        this.items.push({ kind: "stamp", id: req.id ?? this.id("stamp"), text: req.text, at, from: t0, until: t0 + dur * (req.hold ?? 1), size: req.size });
+        return;
+      }
+      case "pop": {
+        const at = this.locate(req.target);
+        if (at === null) return;
+        this.items.push({ kind: "pop", id: this.id("pop"), text: req.text, at: { x: at.x + at.w / 2, y: at.y + (req.dir === "up" ? at.h * 0.3 : 0) }, from: t0, until: t0 + Math.max(dur, 420), dir: req.dir });
+        return;
+      }
+    }
+  }
+
+  private addToken(sym: CardSymbol, from: Rect, t0: number, dur: number): void {
+    const id = this.id("tok");
+    const i = this.pool.length;
+    const base = this.poolAt;
+    const to = base === null ? from : around({ x: base.x + 18 + (i % 8) * (TOKEN + 2), y: base.y + base.h - 18 - Math.floor(i / 8) * (TOKEN + 2) }, TOKEN, TOKEN);
+    this.pool.push({ id, sym });
+    this.items.push({ kind: "token", id, sym, keys: [{ t: t0, r: from }, { t: t0 + dur, r: to }], until: Number.POSITIVE_INFINITY, step: null, lands: Number.POSITIVE_INFINITY, lost: false });
+  }
+}
+
+const byStore = new WeakMap<Store, EncounterFx>();
+
+/** The one effects object of a store, made on first use and kept for the page's life. */
+export function fxOf(store: Store): EncounterFx {
+  let fx = byStore.get(store);
+  if (fx === undefined) {
+    fx = new EncounterFx(store);
+    byStore.set(store, fx);
+  }
+  return fx;
+}

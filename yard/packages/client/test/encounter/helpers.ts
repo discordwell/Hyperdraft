@@ -1,0 +1,69 @@
+// Shared by the encounter UI's tests: a store on S1 (SPEC §15, Regular seed 1
+// opening on Somebody's Been in Her Room) at the speed asked, the encounter
+// screen rendered to markup, and hand lookups by name.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { CardUid, EncounterView } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { Screen } from "../../src/shared/app/App.tsx";
+import { StoreContext } from "../../src/shared/app/context.tsx";
+import type { Store } from "../../src/shared/app/store.ts";
+import { initAssets } from "../../src/shared/assets/resolve.ts";
+import type { Frame } from "../../src/shared/layout/screens.ts";
+import { frameFor } from "../../src/shared/layout/screens.ts";
+import type { Speed } from "../../src/shared/timeline/durations.ts";
+import { cellarSession } from "../../src/shared/hooks/fixtures.ts";
+import type { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { testStore } from "../shared/store-runs.ts";
+
+export function frameAt(w: number, h: number): Frame {
+  const f = frameFor({ w, h });
+  if (!f.ok) throw new Error("no frame");
+  return f.frame;
+}
+
+export async function assets(): Promise<void> {
+  await initAssets(noir.content, async () => null);
+}
+
+/** S1, settled, past the 300 ms after the intro card. */
+export function s1(speed: Speed = "instant"): { readonly store: Store; readonly clock: ManualClock } {
+  const t = testStore();
+  t.store.setSettings({ speed });
+  t.store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
+  t.clock.advance(1000);
+  t.store.timeline.finish();
+  t.clock.advance(400);
+  return t;
+}
+
+/** The wine cellar on turn 3 with six Sewer Rats (SPEC §5.3's fixture). */
+export function cellar(speed: Speed = "instant"): { readonly store: Store; readonly clock: ManualClock } {
+  const t = testStore();
+  t.store.setSettings({ speed });
+  t.store.load(cellarSession(noir, { shuffles: 1, emptyTurns: 2 }));
+  t.clock.advance(400);
+  return t;
+}
+
+export function enc(store: Store): EncounterView {
+  const o = store.getSnapshot().obs;
+  if (o === null || o.screen.view !== "encounter") throw new Error("not in an encounter");
+  return o.screen;
+}
+
+export function uidOf(store: Store, name: string): CardUid {
+  const c = enc(store).hand.find((h) => h.name === name);
+  if (c === undefined) throw new Error(`no ${name} in hand`);
+  return c.uid;
+}
+
+export function render(store: Store, frame: Frame = frameAt(1440, 900)): string {
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(Screen, { frame })));
+}
+
+/** Every element's opening tag that carries all of `attrs` (name="value"). */
+export function tagsWith(markup: string, attrs: Readonly<Record<string, string>>): string[] {
+  return [...markup.matchAll(/<[a-z]+\s[^>]*>/g)].map((m) => m[0]).filter((tag) => Object.entries(attrs).every(([k, v]) => tag.includes(`${k}="${v}"`)));
+}

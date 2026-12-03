@@ -1,19 +1,75 @@
-// The hand row (SPEC §5.5): core order minus staged cards, up to 5 side by
-// side, overlapping from 6 so 10 fit.
+// The hand row (SPEC §5.5, §6.1): core order, a numbered slot per card (the
+// number is its key), up to 5 side by side and overlapping from 6 so 10 fit.
+// A staged card leaves an empty slot that says where it went, so no card
+// moves when another is staged; and while the pointer is over the hand, cards
+// keep their places after a play, so the next card never slides under it.
+// Cards that drew as a pair are tied by a short link across the gap.
 
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CardUid } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
-import type { EncounterModel } from "./model.ts";
+import type { Rect } from "../shared/layout/screens.ts";
+import { designPoint } from "./drag.ts";
+import { fxOf } from "./fx/fx.ts";
 import { HandCard } from "./HandCard.tsx";
+import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
 export function Hand(props: { readonly m: EncounterModel }) {
   const store = useStore();
+  const fx = fxOf(store);
+  useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
   const spendable = store.spendable();
+  const { m } = props;
+  const held = useRef(new Map<CardUid, Rect>());
+  const [hover, setHover] = useState(false);
+  // Over the hand: the row and the 60 px above it, where a lifted card and its buttons stand. Read from
+  // the pointer itself, since a card that unmounts under the pointer never sends its leave.
+  const area = m.layout.hand;
+  useEffect(() => {
+    const on = (e: PointerEvent) => {
+      const p = designPoint(e.clientX, e.clientY);
+      setHover(p.x >= area.x && p.x <= area.x + area.w && p.y >= area.y - 60 && p.y <= area.y + area.h);
+    };
+    window.addEventListener("pointermove", on);
+    return () => window.removeEventListener("pointermove", on);
+  }, [area.x, area.y, area.w, area.h]);
+  const laid = new Map<CardUid, Rect>();
+  m.hand.forEach((h, i) => {
+    const r = m.layout.handCards[i];
+    if (r !== undefined) laid.set(h.uid, r);
+  });
+  // Hold places only while cards leave; a card arriving releases the hold so nothing overlaps.
+  const hold = hover && m.hand.every((h) => held.current.has(h.uid));
+  const rects = hold ? new Map(m.hand.map((h) => [h.uid, held.current.get(h.uid)!] as const)) : laid;
+  if (!hold) held.current = new Map(laid);
+  const ties: Rect[] = [];
+  for (let i = 0; i + 1 < m.hand.length; i++) {
+    const a = m.hand[i]!;
+    const b = m.hand[i + 1]!;
+    if (!a.paired || !b.paired || a.staged || b.staged) continue;
+    if (!fx.seen.pairs.has(`${Math.min(a.uid, b.uid)}-${Math.max(a.uid, b.uid)}`)) continue;
+    const ra = rects.get(a.uid);
+    const rb = rects.get(b.uid);
+    if (ra === undefined || rb === undefined) continue;
+    const x0 = Math.min(ra.x + ra.w, rb.x) - 10;
+    const x1 = Math.max(ra.x + ra.w, rb.x) + 10;
+    ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
+  }
   return (
     <>
-      <div data-region="hand" style={at(props.m.layout.hand, { pointerEvents: "none" })} />
-      {props.m.hand.map((h, i) => (
-        <HandCard key={h.uid} m={props.m} uid={h.uid} paired={h.paired} index={i} spendable={spendable.has(h.uid)} />
+      <div data-region="hand" style={at(m.layout.hand, { pointerEvents: "none" })} />
+      {m.hand.map((h, i) => {
+        const r = rects.get(h.uid);
+        if (r === undefined) return null;
+        return <HandCard key={h.uid} m={m} slot={h} index={i} rect={r} spendable={spendable.has(h.uid)} />;
+      })}
+      {ties.map((t, i) => (
+        <svg key={i} data-pair-tie="true" width={t.w} height={t.h} style={{ ...at(t), zIndex: 3, pointerEvents: "none", overflow: "visible" }} aria-hidden="true">
+          <path d={`M4 ${t.h / 2}H${t.w - 4}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />
+          <circle cx={4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
+          <circle cx={t.w - 4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
+        </svg>
       ))}
     </>
   );

@@ -1,0 +1,98 @@
+// Keywords on a card face, defined in the wiki's own words. The wiki builds its
+// glossary from the bible's numbered rules (`packages/wiki/data/rules.json`):
+// the rule that sets a term in bold defines it, and `findTerms` spots the term
+// in card text. The client reads the same data with the same matcher, so a
+// tooltip quotes exactly what the wiki's keyword page says, and cannot drift.
+//
+// Three words a card prints are not bold in the rules but have one rule that
+// says what they mean, which the wiki prints on its rule pages: the card types
+// (rule 4), Habit (rule 5) and "Spent:" (rule 10).
+
+import type { Term } from "../../../../wiki/src/terms.ts";
+import { buildTerms, findTerms, slugOf } from "../../../../wiki/src/terms.ts";
+import type { RuleBook } from "../../../../wiki/src/rules.ts";
+import book from "../../../../wiki/data/rules.json" with { type: "json" };
+
+const RULES = book as RuleBook;
+
+/** One defined word: its name, the rule sentences that define it, and its wiki page. */
+export type Keyword = {
+  readonly name: string;
+  readonly rules: readonly { readonly n: number; readonly text: string }[];
+  /** Relative to the wiki's index. */
+  readonly page: string;
+};
+
+export type KeywordHit = { readonly start: number; readonly end: number; readonly keyword: Keyword };
+
+/** A rule's text without the bible's Markdown emphasis. */
+function plain(text: string): string {
+  return text.replace(/\*\*/g, "").replace(/(^|[^\w])\*([^*]+)\*/g, "$1$2");
+}
+
+function ruleText(n: number): { readonly n: number; readonly text: string } {
+  const r = RULES.rules.find((x) => x.n === n);
+  return { n, text: r === undefined ? "" : plain(r.text) };
+}
+
+function sectionPage(n: number): string {
+  const r = RULES.rules.find((x) => x.n === n);
+  const s = RULES.sections.find((x) => x.id === r?.section);
+  return `mechanics/${slugOf(s?.title ?? "")}.html#rule-${n}`;
+}
+
+const terms: readonly Term[] = buildTerms(RULES);
+
+const keywordOf = new Map<Term, Keyword>(
+  terms.map((t) => [
+    t,
+    {
+      name: t.name,
+      rules: t.definedBy.map(ruleText),
+      page: `${t.kind === "status" ? "statuses" : "keywords"}/${t.slug}.html`,
+    },
+  ]),
+);
+
+/** Words with one defining rule that the bible does not set in bold. */
+const EXTRA: readonly { readonly name: string; readonly rule: number; readonly re: RegExp }[] = [
+  { name: "Habit", rule: 5, re: /(?<![\w-])Habits?(?![\w-])/g },
+  { name: "Spent", rule: 10, re: /(?<![\w-])Spent:/g },
+  { name: "Attack", rule: 4, re: /(?<![\w-])Attacks?(?![\w-])/g },
+  { name: "Skill", rule: 4, re: /(?<![\w-])Skills?(?![\w-])/g },
+];
+
+const extraKeyword = new Map<string, Keyword>(EXTRA.map((x) => [x.name, { name: x.name, rules: [ruleText(x.rule)], page: sectionPage(x.rule) }]));
+
+/** The defined words in `text`, leftmost first, never overlapping. */
+export function keywordsIn(text: string): KeywordHit[] {
+  const hits: KeywordHit[] = findTerms(terms, text).map((h) => ({ start: h.start, end: h.end, keyword: keywordOf.get(h.term)! }));
+  for (const x of EXTRA) {
+    x.re.lastIndex = 0;
+    for (const m of text.matchAll(x.re)) {
+      const start = m.index;
+      const end = start + m[0].length;
+      if (hits.some((h) => start < h.end && h.start < end)) continue;
+      hits.push({ start, end, keyword: extraKeyword.get(x.name)! });
+    }
+  }
+  return hits.sort((a, b) => a.start - b.start);
+}
+
+/** A keyword by name ("Hunch", "Floor", "Drink", "Habit"), for labels outside card text. */
+export function keyword(name: string): Keyword | null {
+  const extra = extraKeyword.get(name);
+  if (extra !== undefined) return extra;
+  for (const [t, k] of keywordOf) if (t.name === name) return k;
+  return null;
+}
+
+/** Every distinct keyword in `text`, in order of first use. */
+export function keywordList(text: string): Keyword[] {
+  const out: Keyword[] = [];
+  for (const h of keywordsIn(text)) if (!out.includes(h.keyword)) out.push(h.keyword);
+  return out;
+}
+
+/** A wiki page's slug for a content id or name, as the wiki makes it. */
+export const wikiSlug = slugOf;

@@ -1,21 +1,107 @@
-// The spend clip (SPEC §5.8): the staged cards as their spend bands, the BOTH
-// row, the glasses, HUNCH and FLOOR, UNDO and END TURN with the line the spend
-// preview gives it. END TURN sends the legal end of turn whose spend equals
-// the staging; when the preview kills, it arms in two presses (§6.8).
+// The spend clip (SPEC §5.8): what ends the turn, in one place beside the
+// button that commits it. The header always shows the spend limit and how much
+// of it is used; a slot per spend holds a staged card drawn as its spend band;
+// the BOTH row, Drunk's glasses, the kinds Hunch counts, the Floor and what
+// would be lost follow; then UNDO and END TURN with the line the spend preview
+// gives it. Pointing at END TURN, or focusing it, opens the whole forecast
+// above the clip. END TURN sends the legal end of turn whose spend equals the
+// staging; when the preview kills, it arms in two presses (§6.8).
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import type { CardSymbol, CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import type { SpendSummary } from "../shared/preview/preview.ts";
+import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
-import { Symbols } from "../shared/ui/Glyph.tsx";
+import { Glyph, Symbols } from "../shared/ui/Glyph.tsx";
+import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
+import type { Forecast } from "./forecast.ts";
+import { endTurnExtras, endTurnLine } from "./forecast.ts";
 import type { EncounterModel } from "./model.ts";
+import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
+import type { PlayAfter } from "./targeting.ts";
 
-export function SpendClip(props: { readonly m: EncounterModel; readonly preview: SpendSummary | null }) {
+const KINDS: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book"];
+
+/** The clip's slots: one row of up to three across the clip, under the header. */
+export function clipSlots(clip: Rect, slotH: number, n: number): Rect[] {
+  const cols = Math.max(1, Math.min(3, n));
+  const pad = 8;
+  const w = (clip.w - pad * (cols + 1)) / cols;
+  return Array.from({ length: n }, (_, i) => ({ x: clip.x + pad + (i % cols) * (w + pad), y: clip.y + 26 + Math.floor(i / cols) * (slotH + pad), w, h: slotH }));
+}
+
+function Glasses(props: { readonly n: number; readonly cap: number; readonly after: number | null }) {
+  return (
+    <span data-region="drunk" data-drunk={props.n} className="enc-line" aria-label={`Drunk ${props.n} of ${props.cap}${props.after !== null && props.after !== props.n ? `, ${props.after} after this card` : ""}`}>
+      DRUNK
+      {Array.from({ length: props.cap }, (_, i) => {
+        const full = i < props.n;
+        const ghost = !full && props.after !== null && i < props.after;
+        return (
+          <svg key={i} className="enc-glass" width={13} height={17} viewBox="0 0 13 17" data-glass={full ? "full" : ghost ? "ghost" : "empty"} data-preview={ghost ? "true" : undefined}>
+            <path d="M1 1H12L10.5 16H2.5Z" style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 1.5, strokeDasharray: ghost ? "2 2" : undefined }} />
+            {full && <path d="M2.2 6H10.8L9.9 15H3.1Z" style={{ fill: "var(--paper)" }} />}
+          </svg>
+        );
+      })}
+    </span>
+  );
+}
+
+/** The whole forecast, standing on the clip's top edge over the stage's lower right. */
+function Receipt(props: { readonly f: Forecast; readonly m: EncounterModel; readonly staged: readonly CardUid[] }) {
+  const { f, m } = props;
+  const s = f.summary;
+  const row = (head: string, body: string) => (
+    <div style={{ display: "flex", gap: 8 }}>
+      <b style={{ width: 54, flex: "none" }}>{head}</b>
+      <span>{body}</span>
+    </div>
+  );
+  const spends = [...props.staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
+  const threats = m.enc.enemies.flatMap((e) => (e.intent === null ? [] : [`${e.cast ?? e.name}: ${e.intent.text}`]));
+  if (m.enc.scene.intent !== null) threats.push(`${m.enc.scene.name}: ${m.enc.scene.intent.text}`);
+  if (m.enc.stalling !== null) threats.push(m.enc.stalling.text);
+  return (
+    <div
+      data-region="end-turn-forecast"
+      className="paper enc-receipt"
+      role="note"
+      style={{ position: "absolute", left: m.layout.clip.x - 48, width: m.layout.clip.w + 48, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
+    >
+      <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
+        AT THE END OF THIS TURN
+      </div>
+      {row("SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; "))}
+      {row("CASE", f.placed.length === 0 ? "nothing goes on the case" : f.placed.map((p) => `${p.n} on ${p.name}${p.fills ? ", which fills" : ""}`).join("; "))}
+      {s.hunchWilds > 0 && row("HUNCH", `+${s.hunchWilds} wild`)}
+      {s.floorWilds > 0 && row("FLOOR", `+${s.floorWilds} wild`)}
+      {m.enc.floorOff && row("FLOOR", "not this turn: something already went on a step")}
+      {s.lost > 0 && row("LOST", `${s.lost} symbol${s.lost === 1 ? "" : "s"} no step can take`)}
+      {s.closes ? (
+        row("CASE", "closes. Nothing acts after it.")
+      ) : (
+        <>
+          {f.discards.length > 0 && row("HAND", `${f.discards.join(", ")} to the discard pile`)}
+          {f.keeps.length > 0 && row("KEEP", f.keeps.join(", "))}
+          {row("THEN", threats.length === 0 ? "no shown threats" : threats.join("; "))}
+          {row("YOU", `${f.hp === null ? `about ${m.enc.incoming.afterBlock} HP (shown threats only)` : `-${f.hp} HP`}${f.blocked > 0 ? `, ${f.blocked} into Block` : ""}${f.statuses.length > 0 ? `, ${f.statuses.join(", ")}` : ""}${f.added > 0 ? `, ${f.added} card${f.added === 1 ? "" : "s"} added to your piles` : ""}`)}
+          {f.hp === null && f.then !== null && row("AFTER", `then ${f.then}: what follows is not known yet`)}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function SpendClip(props: { readonly m: EncounterModel; readonly forecast: Forecast | null; readonly after: PlayAfter | null }) {
   const store = useStore();
   const snap = useSnap();
+  const drag = dragOf(store);
+  const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const [armed, setArmed] = useState(false);
-  const { m, preview } = props;
+  const [open, setOpen] = useState(false);
+  const { m, forecast: f, after } = props;
   const { enc, pv, layout } = m;
   const pending = m.live && enc.pending !== null;
   useEffect(() => {
@@ -24,91 +110,184 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly preview:
     return () => clearTimeout(t);
   }, [armed]);
   useEffect(() => setArmed(false), [snap.revision, snap.staging]);
-  const staged = snap.staging.spend.map((uid) => ({ uid, face: m.faceOf(uid) }));
-  const kinds = new Set<string>();
-  for (const s of staged) for (const sym of s.face?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
+  const staged = snap.staging.spend;
+  const limit = enc.spendLimit;
+  const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
+  const slots = clipSlots(layout.clip, layout.clipSlots[0]?.h ?? 64, nSlots);
+  const kinds = new Set<CardSymbol>();
+  for (const u of staged) for (const sym of m.faceOf(u)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const drunkCap = store.game.content.economy.drunkCap;
-  const line = preview === null ? "" : preview.closes ? `fills ${preview.fills} step${preview.fills === 1 ? "" : "s"}` : `fills ${preview.fills} step${preview.fills === 1 ? "" : "s"} · ${preview.hpLoss === null ? `-${enc.incoming.afterBlock} HP · SHOWN THREATS ONLY` : `-${preview.hpLoss} HP`}`;
-  const kills = preview?.kills === true;
+  const s = f?.summary ?? null;
+  const kills = s?.kills === true;
+  const closes = s?.closes === true;
+  const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
+  const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
+  const hot = dragging !== null && dragging.zone === "spend";
+  const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
+  const top = (slots[slots.length - 1]?.y ?? layout.clip.y) + (slots[0]?.h ?? 0) + 6;
   return (
-    <div data-region="clip" style={at(layout.clip, { display: "flex", flexDirection: "column", gap: 4 })}>
-      <div className="display small">SPEND AT END OF TURN</div>
-      <div className="row" style={{ gap: 6 }}>
-        {Array.from({ length: Math.max(enc.spendLimit, staged.length) }, (_, i) => {
-          const s = staged[i];
-          const r = layout.clipSlots[i];
-          const style = { width: r?.w ?? 100, height: r?.h ?? 56, border: "var(--stroke-hair) dashed var(--paper)" };
-          if (s === undefined) return <div key={`slot${i}`} data-slot={i} style={style} />;
-          return (
-            <button type="button" key={s.uid} data-card-uid={s.uid} data-staged="true" onClick={() => store.unstage(s.uid)} className="paper" style={{ ...style, transform: "rotate(-4deg)", textTransform: "none" }}>
-              <span className="display small">{s.face?.name}</span>
-              <br />
-              <Symbols symbols={s.face?.symbols ?? []} size={16} />
-            </button>
-          );
-        })}
-      </div>
-      {enc.bothSpends.length > 0 && (
-        <div className="small">
-          BOTH{" "}
-          {enc.bothSpends.map((b) => (
-            <span key={b.uid}>
-              {b.name} <Symbols symbols={b.symbols} size={14} />{" "}
-            </span>
-          ))}
-        </div>
-      )}
-      {enc.nextPlayHasBoth && <div className="small display">NEXT CARD HAS BOTH</div>}
-      <div className="small display" data-drunk={pv.drunk}>
-        DRUNK{" "}
-        {Array.from({ length: drunkCap }, (_, i) => (
-          <span key={i}>{i < pv.drunk ? "▮" : "▯"}</span>
-        ))}
-      </div>
-      {kinds.size >= 3 && (
-        <div className="small display" data-preview={preview !== null && preview.hunchWilds > 0 ? "true" : undefined}>
-          HUNCH {[...kinds].join(" ")}
-          {preview !== null && preview.hunchWilds > 0 ? ` +${preview.hunchWilds} WILD` : ""}
-        </div>
-      )}
-      {enc.floorOff && staged.length >= 2 ? (
-        <div className="small display">NO FLOOR THIS TURN</div>
-      ) : preview !== null && preview.floorWilds > 0 ? (
-        <div className="small display" data-preview="true">
-          FLOOR +{preview.floorWilds} WILD
-        </div>
-      ) : null}
-      {preview !== null && preview.lost > 0 && (
-        <div className="small display" data-preview="true">
-          {preview.lost} LOST
-        </div>
-      )}
-      {snap.status !== null && (
-        <div className="small" data-region="status">
-          {snap.status}
-        </div>
-      )}
-      <div className="row" style={{ marginTop: "auto", alignItems: "flex-end", flexWrap: "nowrap" }}>
-        <UiButton onClick={() => store.undo()} disabled={snap.undoDepth === 0} data={{ control: "undo" }}>
-          UNDO{snap.undoDepth > 0 ? ` ${snap.undoDepth}` : ""}
-        </UiButton>
-        <div data-region="end-turn" className="col" style={{ flex: 1, alignItems: "stretch", gap: 2 }}>
-          {kills && !armed && key !== null ? (
-            <button type="button" data-control="end-turn-arm" data-danger="true" onClick={() => setArmed(true)}>
-              {preview?.closes === true ? "CLOSE THE CASE" : "END TURN"}
-            </button>
-          ) : (
-            <ActionButton actionKey={key} danger={armed} reason={pending ? "Finish the choice first." : undefined}>
-              {armed ? "THIS KILLS YOU. PRESS AGAIN" : preview?.closes === true ? "CLOSE THE CASE" : "END TURN"}
-            </ActionButton>
-          )}
-          <span className="small" data-region="end-turn-line">
-            {pending ? "Finish the choice first." : line}
+    <>
+      <div data-region="clip" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })}>
+        <div className="enc-line" style={{ position: "absolute", left: 8, right: 8, top: 4, justifyContent: "space-between" }}>
+          <span>SPEND AT END OF TURN</span>
+          <span data-region="spend-limit" data-spend-limit={limit} className="enc-badge" aria-label={`${staged.length} of ${limit} spends used`}>
+            {staged.length} OF {limit} SPEND{limit === 1 ? "" : "S"}
           </span>
         </div>
       </div>
-    </div>
+      {slots.map((r, i) => {
+        const uid = staged[i];
+        const face = uid === undefined ? null : m.faceOf(uid);
+        const crack = i >= limit - cracked && i < limit;
+        const extra = i >= limit;
+        if (uid === undefined || face === null)
+          return (
+            <div key={`slot${i}`} className="enc-clip-slot" data-slot={i} data-cracked={crack ? "true" : undefined} data-preview={crack || extra ? "true" : undefined} style={at(r, { zIndex: 2, borderStyle: extra ? "dotted" : "dashed" })}>
+              {crack ? (
+                <svg width={r.w} height={r.h} style={{ position: "absolute", inset: 0 }} aria-hidden="true">
+                  <path d={`M${r.w * 0.2} 0L${r.w * 0.42} ${r.h * 0.45}L${r.w * 0.33} ${r.h * 0.55}L${r.w * 0.6} ${r.h}`} style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 2.5 }} />
+                </svg>
+              ) : null}
+              <span className="display small">{crack ? "CLOSED BY THIS DRINK" : extra ? "OPENED BY THIS CARD" : `SPEND ${i + 1}`}</span>
+            </div>
+          );
+        return (
+          <button
+            type="button"
+            key={uid}
+            className="enc-clip-card"
+            data-card-uid={uid}
+            data-staged="true"
+            aria-label={`${face.name}, staged to spend ${face.symbols.join(" ")}. Press to return it to the hand.`}
+            onClick={() => {
+              if (drag.swallowClick) return;
+              store.unstage(uid);
+            }}
+            onPointerDown={(e) => startPress(store, () => currentModel(store), uid, "clip", e.nativeEvent, r)}
+            style={at(r, { zIndex: 3, transform: "rotate(-2deg)", visibility: dragging?.uid === uid ? "hidden" : "visible", touchAction: "none" })}
+          >
+            <span className="display" style={{ fontSize: r.w < 110 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" }}>
+              {face.name}
+            </span>
+            <Symbols symbols={face.symbols} size={r.h < 64 ? 20 : 24} />
+          </button>
+        );
+      })}
+      <div style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden", zIndex: 2 }}>
+        {cracked > 0 && (
+          <div className="enc-line" data-preview="true" data-drink-warning="true">
+            DRINK: {cracked} FEWER SPEND{cracked === 1 ? "" : "S"}
+          </div>
+        )}
+        {gained > 0 && (
+          <div className="enc-line" data-preview="true">
+            +{gained} SPEND{gained === 1 ? "" : "S"}
+          </div>
+        )}
+        {enc.bothSpends.length > 0 && (
+          <div className="enc-line" style={{ flexWrap: "wrap" }}>
+            <span className="enc-badge">BOTH</span>
+            {enc.bothSpends.map((b) => (
+              <span key={b.uid} data-both-uid={b.uid} style={{ display: "inline-flex", gap: 3, alignItems: "center" }}>
+                {b.name} <Symbols symbols={b.symbols} size={16} />
+              </span>
+            ))}
+          </div>
+        )}
+        {enc.nextPlayHasBoth && <div className="enc-line">NEXT CARD PLAYED HAS BOTH</div>}
+        <div className="enc-line" style={{ justifyContent: "space-between" }}>
+          <Glasses n={pv.drunk} cap={drunkCap} after={after?.drunk ?? null} />
+          {(kinds.size >= 2 || (s !== null && s.hunchWilds > 0)) && (
+            <span className="enc-line" data-hunch={kinds.size} aria-label={`Hunch: ${kinds.size} kinds shown: ${[...kinds].join(" ")}`}>
+              HUNCH
+              {KINDS.map((k) =>
+                kinds.has(k) ? (
+                  <Glyph key={k} glyph={{ set: "symbol", name: k }} size={15} title={k} />
+                ) : (
+                  <svg key={k} width={15} height={15} viewBox="0 0 15 15" aria-hidden="true">
+                    <circle cx={7.5} cy={7.5} r={5} style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 1.5, strokeDasharray: "2 2" }} />
+                  </svg>
+                ),
+              )}
+              {s !== null && s.hunchWilds > 0 && (
+                <span className="enc-badge" data-preview="true">
+                  +{s.hunchWilds} WILD
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+        {enc.drunkStays !== null && <div className="enc-line">DRUNK STAYS: NEXT TURNS START AT {enc.drunkStays.spendLimit} SPENDS</div>}
+        <div className="enc-line" style={{ flexWrap: "wrap" }}>
+          {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
+            <span className="enc-badge">NO FLOOR THIS TURN</span>
+          ) : s !== null && s.floorWilds > 0 ? (
+            <span className="enc-badge" data-preview="true" data-floor="true">
+              FLOOR +{s.floorWilds} WILD
+            </span>
+          ) : null}
+          {s !== null && s.lost > 0 && (
+            <span className="enc-badge" data-preview="true" data-lost={s.lost}>
+              {s.lost} LOST
+            </span>
+          )}
+        </div>
+        {f !== null && !pending && endTurnExtras(f).length > 0 && (
+          <div className="enc-line" data-end-turn-extras="true" style={{ flexWrap: "wrap", gap: 4, fontSize: "var(--fs-xs)" }} aria-label={`Ending the turn also: ${endTurnExtras(f).join(", ")}`}>
+            THEN
+            {endTurnExtras(f).map((x) => (
+              <span key={x} className="enc-badge" data-preview="true">
+                {x}
+              </span>
+            ))}
+          </div>
+        )}
+        {snap.status !== null && (
+          <div className="small" data-region="status" role="status">
+            {snap.status}
+          </div>
+        )}
+      </div>
+      <div style={at({ x: layout.clip.x + 8, y: layout.endTurn.y, w: layout.endTurn.x - layout.clip.x - 16, h: layout.endTurn.h }, { display: "flex", zIndex: 2 })}>
+        <UiButton onClick={() => store.undo()} disabled={snap.undoDepth === 0} label={snap.undoDepth > 0 ? `Undo ${snap.undoDepth}` : "Nothing to undo"} data={{ control: "undo" }}>
+          <span style={{ whiteSpace: "nowrap", fontSize: layout.clip.w < 300 ? "var(--fs-md)" : undefined }}>UNDO{snap.undoDepth > 0 ? ` ${snap.undoDepth}` : ""}</span>
+        </UiButton>
+      </div>
+      <div
+        data-region="end-turn"
+        style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
+        onPointerEnter={() => setOpen(true)}
+        onPointerLeave={() => setOpen(false)}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onClickCapture={(e) => {
+          // SPEC §6.8: a press right after a drop never ends the turn.
+          if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS) {
+            e.preventDefault();
+            e.stopPropagation();
+          }
+        }}
+      >
+        {kills && !armed && key !== null ? (
+          <button type="button" data-control="end-turn-arm" data-danger="true" onClick={() => setArmed(true)} style={{ flex: 1, fontSize: "var(--fs-xl)" }}>
+            {label}
+          </button>
+        ) : (
+          <ActionButton actionKey={key} danger={armed} reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
+            {label}
+          </ActionButton>
+        )}
+      </div>
+      <div data-region="end-turn-line" className="small" style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top: layout.endTurn.y + layout.endTurn.h + 2, textAlign: "right", lineHeight: 1.2, zIndex: 2, whiteSpace: "nowrap", overflow: "hidden" }}>
+        {pending ? (
+          "Finish the choice first."
+        ) : f === null ? null : (
+          <span data-end-turn-line="true">{endTurnLine(f, enc)}</span>
+        )}
+      </div>
+      {open && f !== null && !pending && <Receipt f={f} m={m} staged={staged} />}
+    </>
   );
 }

@@ -1,25 +1,32 @@
-// The encounter's keys (SPEC §6.12): number keys select hand cards, P or
-// Enter plays or aims, S stages, O toggles TAKE SYMBOLS FIRST, E ends the
-// turn, Z undoes. While aiming, a number picks that enemy. During a scry,
-// Left and Right move the caret, Enter places, Backspace discards.
+// The encounter's keys (SPEC §6.12): number keys select hand cards (1 to 9,
+// then 0), Left and Right move the selection along the hand, P or Enter plays
+// or aims, S stages or returns, O toggles TAKE SYMBOLS FIRST, E ends the turn,
+// Z undoes. While aiming, a number or Left and Right pick the enemy and Enter
+// confirms. During a scry, Left and Right move the caret between gaps, Enter
+// places, Backspace discards. During a hand choice, a number chooses that card
+// and Enter presses DONE.
 
+import type { CardUid } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
+import { caretOf } from "./caret.ts";
 import { playControl } from "./targeting.ts";
 
 /** Handles a key on the encounter screen; true when it was used. */
-export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, scry: { caret: number }): boolean {
+export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _scry?: { caret: number }): boolean {
   const obs = snap.obs;
   if (obs === null || obs.screen.view !== "encounter") return false;
   const enc = obs.screen;
   const k = e.key;
   if ((k === "z" || k === "Z") && !e.altKey) return store.undo() || true;
   if (enc.pending?.choice === "scryPlace") {
+    const caret = caretOf(store);
     const gaps = enc.window.length + 1;
-    if (k === "ArrowLeft") scry.caret = Math.max(0, scry.caret - 1);
-    else if (k === "ArrowRight") scry.caret = Math.min(gaps - 1, scry.caret + 1);
+    const now = Math.min(caret.get(), gaps - 1);
+    if (k === "ArrowLeft") caret.set(Math.max(0, now - 1));
+    else if (k === "ArrowRight") caret.set(Math.min(gaps - 1, now + 1));
     else if (k === "Enter") {
-      const key = keyOf(obs, "scryPlace", (a) => a.at === scry.caret);
+      const key = keyOf(obs, "scryPlace", (a) => a.at === now);
       if (key !== null) store.press(key);
     } else if (k === "Backspace") {
       const key = keyOf(obs, "scryPlace", (a) => a.at === "discard");
@@ -27,7 +34,8 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, scr
     } else return false;
     return true;
   }
-  const hand = enc.hand.filter((h) => !snap.staging.spend.includes(h.uid));
+  // The hand as it is drawn: core order, staged cards keeping their slots, so a number names what it shows.
+  const hand = enc.hand;
   const digit = k === "0" ? 10 : /^[1-9]$/.test(k) ? Number(k) : null;
   if (snap.aiming !== null) {
     const targets = legalOf(obs, "play").filter((l) => l.action.card === snap.aiming && l.action.target !== null);
@@ -37,30 +45,49 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, scr
     }
     return false;
   }
-  if (digit !== null) {
-    const card = hand[digit - 1];
-    if (card === undefined) return false;
-    if (enc.pending !== null) {
-      const key = keyOf(obs, "chooseCard", (a) => a.card === card.uid);
+  if (enc.pending !== null) {
+    if (digit !== null) {
+      const card = hand[digit - 1];
+      const key = card === undefined ? null : keyOf(obs, "chooseCard", (a) => a.card === card.uid);
       if (key !== null) store.press(key);
       return true;
     }
-    store.select(card.uid);
+    if (k === "Enter") {
+      const done = keyOf(obs, "doneChoosing");
+      if (done !== null) store.press(done);
+      return true;
+    }
+    return false;
+  }
+  const staged = new Set<number>(snap.staging.spend);
+  if (digit !== null) {
+    const card = hand[digit - 1];
+    if (card === undefined) return false;
+    if (staged.has(card.uid)) store.unstage(card.uid);
+    else store.select(card.uid);
+    return true;
+  }
+  if ((k === "ArrowLeft" || k === "ArrowRight") && hand.length > 0) {
+    const live = hand.filter((h) => !staged.has(h.uid));
+    if (live.length === 0) return false;
+    const i = live.findIndex((h) => h.uid === snap.selected);
+    const next = i === -1 ? (k === "ArrowRight" ? 0 : live.length - 1) : (i + (k === "ArrowRight" ? 1 : -1) + live.length) % live.length;
+    store.select(null);
+    store.select(live[next]!.uid as CardUid);
     return true;
   }
   if ((k === "p" || k === "P" || k === "Enter") && snap.selected !== null) {
     const c = playControl(legalOf(obs, "play").filter((l) => l.action.card === snap.selected).map((l) => ({ key: l.key, target: l.action.target })));
     if (c.kind === "play" || c.kind === "playOn") store.press(c.key);
     else if (c.kind === "aim") store.aim(snap.selected);
-    return true;
-  }
-  if (k === "Enter" && enc.pending !== null) {
-    const done = keyOf(obs, "doneChoosing");
-    if (done !== null) store.press(done);
+    else {
+      const face = hand.find((h) => h.uid === snap.selected);
+      store.setStatus(face?.why == null ? "You cannot play this now." : `Cannot play: ${face.why}.`);
+    }
     return true;
   }
   if ((k === "s" || k === "S") && snap.selected !== null) {
-    if (snap.staging.spend.includes(snap.selected)) store.unstage(snap.selected);
+    if (staged.has(snap.selected)) store.unstage(snap.selected);
     else store.stage(snap.selected);
     return true;
   }
@@ -70,7 +97,12 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, scr
   }
   if (k === "e" || k === "E") {
     const key = store.endTurnKey();
-    if (key !== null && enc.pending === null) store.press(key);
+    if (key !== null && enc.pending === null) {
+      const p = store.currentSession()?.previewSpend(snap.staging.spend, snap.staging.optionalFirst) ?? null;
+      // A spend that kills needs the END TURN button's two presses (SPEC §6.8), never one key.
+      if (p?.kills === true) store.setStatus("This end of turn kills you. Press END TURN twice to do it.");
+      else store.press(key);
+    }
     return true;
   }
   return false;

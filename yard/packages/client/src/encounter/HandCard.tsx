@@ -1,74 +1,178 @@
-// A card in the hand (SPEC §6.1, §6.3): press the upper part to select it, and
-// PLAY (or PLAY ON, or AIM) and SPEND stand above it. The spend band is a
-// one-press SPEND. During a hand choice each card shows CHOOSE instead.
+// A card in the hand (SPEC §6.1, §6.3). Press the upper part to select it and
+// PLAY (PLAY ON one target, or AIM) and SPEND stand above it; press its spend
+// band to stage it in one press; or drag it up to the stage to play it, or
+// right to the clip or the case to spend it. A staged card leaves an empty,
+// labelled slot. During a hand choice each card shows CHOOSE instead. A drawn
+// card slides in from the pile as its draw cue plays.
+//
+// owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
+// symbols; a few premium cards do both.
 
-import type { CardUid } from "@yard/core";
+import { useRef } from "react";
+import type { CardUid, HandCardView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
+import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
-import { CardFace } from "../shared/ui/CardFace.tsx";
-import type { EncounterModel } from "./model.ts";
+import { Symbols } from "../shared/ui/Glyph.tsx";
+import { Card } from "./card/Card.tsx";
+import { dragOf, startPress } from "./drag.ts";
+import { ease, fxOf, lerpRect } from "./fx/fx.ts";
+import type { EncounterModel, HandSlot } from "./model.ts";
+import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
 
-export function HandCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly paired: boolean; readonly index: number; readonly spendable: boolean }) {
+/** The key that selects the card in slot `index` (SPEC §6.12): 1 to 9, then 0. */
+export function slotKey(index: number): string {
+  return index === 9 ? "0" : String(index + 1);
+}
+
+/** Why a card cannot be played, in a sentence: the core's reason (request K5's field, `why`). */
+export function cannotPlay(face: HandCardView | null): string {
+  if (face === null || face.why === null) return "You cannot play this now.";
+  return `Cannot play: ${face.why}.`;
+}
+
+export function HandCard(props: { readonly m: EncounterModel; readonly slot: HandSlot; readonly index: number; readonly rect: Rect; readonly spendable: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  const { m, uid } = props;
-  const r = m.layout.handCards[props.index];
-  const face = m.faceOf(uid);
-  if (r === undefined || face === null) return null;
-  const selected = snap.selected === uid;
+  const fx = fxOf(store);
+  const drag = dragOf(store);
+  const { m, slot, index } = props;
+  const uid = slot.uid;
+  const raw = m.faceOf(uid);
+  const face = raw !== null && "playable" in raw ? raw : null;
+  const longPress = useRef<ReturnType<typeof setTimeout> | null>(null);
+  if (raw === null) return null;
   const pending = m.live ? m.enc.pending : null;
   const choosing = pending !== null && pending.choice !== "scryPlace";
-  const control = playControl(m.playsOf(uid));
-  const playable = "playable" in face ? face.playable : control.kind !== "none";
-  const lift = selected ? 16 : 0;
+  const selected = snap.selected === uid;
+  const dragging = drag.get()?.uid === uid;
+
+  if (slot.staged) {
+    return (
+      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid)} aria-label={`${raw.name} is in the clip. Return it to the hand.`} style={at(props.rect, { zIndex: 1, background: "transparent", textTransform: "none", minHeight: 0 })}>
+        <span className="enc-slot-no">{slotKey(index)}</span>
+        <span className="display small">IN THE CLIP</span>
+        <span className="display">{raw.name}</span>
+        <Symbols symbols={raw.symbols} size={16} />
+        <span className="small">press to return</span>
+      </button>
+    );
+  }
+
+  let r = props.rect;
+  let faceDown = false;
+  const arrival = fx.arrival(uid);
+  if (arrival !== null) {
+    const p = (fx.now() - arrival.t0) / Math.max(1, arrival.t1 - arrival.t0);
+    r = lerpRect({ ...arrival.from, w: r.w, h: r.h }, r, ease(p));
+    faceDown = arrival.faceDown && p < 0.4;
+  }
+  const options = m.playsOf(uid);
+  const control = playControl(options);
+  const playable = face?.playable ?? control.kind !== "none";
+  const cardW = r.w;
+  const ctlW = Math.max(cardW, 232);
+  const ctlLeft = Math.min(Math.max(-(ctlW - cardW) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
+  const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
+  const chooseKey = choosing ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
   return (
-    <div data-card-uid={uid} data-staged="false" data-selected={selected ? "true" : undefined} style={at({ ...r, y: r.y - lift }, { zIndex: selected ? "var(--z-preview)" : 1 })}>
+    <div
+      className="enc-hand-card"
+      data-card-uid={uid}
+      data-hand-uid={uid}
+      data-staged="false"
+      data-selected={selected ? "true" : undefined}
+      style={at(r, { zIndex: selected || dragging ? "var(--z-preview)" : 2 + index })}
+    >
+      <span className="enc-slot-no" aria-hidden="true">
+        {slotKey(index)}
+      </span>
       {selected && !choosing && (
-        <div className="col" style={{ position: "absolute", bottom: "100%", left: 0, width: "100%", gap: 2 }}>
-          {control.kind === "play" && <ActionButton actionKey={control.key}>PLAY</ActionButton>}
-          {control.kind === "playOn" && <ActionButton actionKey={control.key}>PLAY ON {m.enemyName(control.target).toUpperCase()}</ActionButton>}
+        <div className="row" data-card-controls={uid} style={{ position: "absolute", bottom: "calc(100% + 20px)", left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch" }}>
+          {control.kind === "play" && (
+            <ActionButton actionKey={control.key} style={{ flex: 1 }}>
+              PLAY ▲
+            </ActionButton>
+          )}
+          {control.kind === "playOn" && (
+            <ActionButton actionKey={control.key} style={{ flex: 1, whiteSpace: "nowrap" }}>
+              PLAY ON {m.enemyName(control.target).toUpperCase()}
+            </ActionButton>
+          )}
           {control.kind === "aim" && (
-            <UiButton onClick={() => store.aim(uid)} selected={snap.aiming === uid} data={{ aim: String(uid) }}>
-              AIM
-            </UiButton>
+            <span style={{ flex: 1, display: "flex" }}>
+              <UiButton onClick={() => store.aim(uid as CardUid)} selected={snap.aiming === uid} data={{ aim: String(uid) }}>
+                {snap.aiming === uid ? "PICK A TARGET" : "AIM ▲"}
+              </UiButton>
+            </span>
           )}
           {control.kind === "none" && (
-            <span className="small paper" style={{ padding: 2 }}>
-              You cannot play this now.
+            <span className="paper small" data-cannot-play={uid} style={{ flex: 1, padding: "4px 6px", border: "var(--stroke-hair) dashed var(--ink)" }}>
+              {cannotPlay(face)}
             </span>
           )}
           {props.spendable && (
-            <UiButton onClick={() => store.stage(uid)} data={{ "spend-selected": String(uid) }}>
-              SPEND
+            <UiButton onClick={() => store.stage(uid as CardUid)} data={{ "spend-selected": String(uid) }}>
+              SPEND ▸
             </UiButton>
           )}
         </div>
       )}
       {choosing && (
-        <div style={{ position: "absolute", bottom: "100%", left: 0, width: "100%" }}>
-          <ActionButton actionKey={keyOf(m.obs, "chooseCard", (a) => a.card === uid)}>CHOOSE</ActionButton>
+        // CHOOSE sits on the spend band, which a choice cannot use; the rest of the card presses it too.
+        <div style={{ position: "absolute", bottom: 3, left: 3, right: 3, height: r.w < 136 ? 30 : 34, zIndex: 1 }}>
+          <ActionButton actionKey={chooseKey} style={{ width: "100%", height: "100%", minHeight: 0, borderWidth: "var(--stroke)", fontSize: "var(--fs-md)" }}>
+            CHOOSE {slotKey(index)}
+          </ActionButton>
         </div>
       )}
       <div
+        className="enc-lift"
         role="button"
         tabIndex={0}
-        aria-label={`${face.name}${face.upgraded ? "+" : ""}`}
+        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}`}
         data-select={uid}
-        onClick={() => store.select(uid)}
+        style={{ width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
+        onPointerDown={(e) => {
+          if (choosing) return;
+          longPress.current = setTimeout(() => store.inspect({ kind: "card", uid: uid as CardUid }), 400);
+          const clear = () => {
+            if (longPress.current !== null) clearTimeout(longPress.current);
+            window.removeEventListener("pointerup", clear);
+            window.removeEventListener("pointermove", clearOnMove);
+          };
+          const sx = e.clientX;
+          const sy = e.clientY;
+          const clearOnMove = (ev: PointerEvent) => {
+            if (Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) clear();
+          };
+          window.addEventListener("pointerup", clear);
+          window.addEventListener("pointermove", clearOnMove);
+          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
+        }}
+        onClick={() => {
+          if (drag.swallowClick) return;
+          if (chooseKey !== null) store.press(chooseKey);
+          else if (!choosing) store.select(uid as CardUid);
+        }}
         onKeyDown={(e) => {
-          if (e.key === "Enter") store.select(uid);
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            e.stopPropagation();
+            store.select(uid as CardUid);
+          }
         }}
         onContextMenu={(e) => {
           e.preventDefault();
-          store.inspect({ kind: "card", uid });
+          store.inspect({ kind: "card", uid: uid as CardUid });
         }}
-        style={{ cursor: "pointer", width: "100%", height: "100%", outline: selected ? "var(--stroke) solid var(--spot)" : undefined }}
       >
-        <CardFace face={face} act={m.act} size="fill" uid={uid} paired={props.paired} playable={playable} onSpend={props.spendable && !choosing ? () => store.stage(uid) : undefined} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} temporary={fx.seen.temporary.has(uid as CardUid)} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} />
       </div>
     </div>
   );
 }
+

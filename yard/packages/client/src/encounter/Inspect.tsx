@@ -1,13 +1,55 @@
-// The encounter's reference panels (SPEC §6.11): an enemy, a card, a step.
+// The encounter's reference panels (SPEC §6.11), opened by right-click or a
+// 400 ms press: an enemy, a card, a step. Nothing in them is needed for this
+// turn. A card shows at reading size with every word its text defines, in the
+// wiki's words; an enemy shows its statuses' rules and its intent's numbers.
 
+import type { CardFaceView, StatusId } from "@yard/core";
+import { STATUSES } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
-import { CardFace } from "../shared/ui/CardFace.tsx";
 import { Chips } from "../shared/ui/Chip.tsx";
 import { skin } from "../shared/theme/skin-a.ts";
+import { Card } from "./card/Card.tsx";
+import type { Keyword } from "./card/keywords.ts";
+import { keyword, keywordList, wikiSlug } from "./card/keywords.ts";
 import type { EncounterModel } from "./model.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
+
+const STATUS_NAME: { readonly [S in StatusId]: string } = { grit: "Grit", exposed: "Exposed", shaken: "Shaken", bleeding: "Bleeding" };
+
+function Definitions(props: { readonly list: readonly Keyword[] }) {
+  if (props.list.length === 0) return null;
+  return (
+    <div className="col" style={{ gap: 6, marginTop: 8 }} data-definitions="true">
+      {props.list.map((k) => (
+        <div key={k.name} style={{ fontSize: "var(--fs-sm)", lineHeight: 1.3 }}>
+          <a className="display" href={wiki(k.page)} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: "var(--fs-md)" }}>
+            {k.name}
+          </a>{" "}
+          {k.rules.map((r) => `${r.text} (rule ${r.n})`).join(" ")}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel }) {
+  const f = props.face;
+  const c = props.m.layout.card;
+  const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${f.text}`);
+  return (
+    <Inspect title={`${f.name}${f.upgraded ? "+" : ""}`.toUpperCase()} wiki={wiki(`cards/${wikiSlug(f.card)}.html`)}>
+      <div style={{ display: "flex", justifyContent: "center" }}>
+        <Card face={f} act={props.m.act} w={Math.round(c.w * 1.6)} h={Math.round(c.h * 1.6)} />
+      </div>
+      <div className="small" style={{ marginTop: 6 }}>
+        SPENDS {f.symbols.length === 0 ? "nothing" : f.symbols.join(", ")}
+      </div>
+      <Definitions list={words} />
+    </Inspect>
+  );
+}
 
 export function EncounterInspect(props: { readonly m: EncounterModel; readonly target: InspectTarget }) {
   const { m, target } = props;
@@ -15,15 +57,19 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
     const e = m.enc.enemies.find((x) => x.uid === target.uid);
     if (e === undefined) return null;
     const i = e.intent;
+    const statuses = STATUSES.filter((s) => e.statuses[s] > 0).flatMap((s) => {
+      const k = keyword(STATUS_NAME[s]);
+      return k === null ? [] : [k];
+    });
     return (
-      <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${e.enemy}.html`)}>
+      <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)}>
         {e.cast !== null && <div>{e.name}</div>}
-        <div className="display">
+        <div className="display" style={{ fontSize: "var(--fs-xl)" }}>
           {e.hp}/{e.maxHp}
         </div>
         <Chips statuses={e.statuses} />
         {i !== null && (
-          <div>
+          <div style={{ marginTop: 6 }}>
             <div className="display">{i.name}</div>
             <div>{i.text}</div>
             {i.attack !== null && (
@@ -31,26 +77,27 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
                 {i.attack.perHit} damage, {i.attack.hits} hit{i.attack.hits === 1 ? "" : "s"}, before Block
               </div>
             )}
+            {i.byThen.length > 0 && <div className="small">Counts {i.byThen.join(", ")}, as they will be when it acts (rule 47).</div>}
           </div>
         )}
+        {i === null && e.idle !== null && <div style={{ marginTop: 6 }}>No intent shown. It would act with {e.idle}.</div>}
+        <Definitions list={statuses} />
       </Inspect>
     );
   }
   if (target.kind === "card") {
     const f = m.faceOf(target.uid);
     if (f === null) return null;
-    return (
-      <Inspect title={f.name.toUpperCase()} wiki={wiki(`cards/${f.card}.html`)}>
-        <CardFace face={f} act={m.act} size="reading" />
-      </Inspect>
-    );
+    return <CardPanel face={f} m={m} />;
   }
   const s = m.enc.steps.find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;
+  const words = [keyword("On-fill"), m.enc.optional?.key === s.key ? keyword("Optional step") : null].filter((k): k is Keyword => k !== null);
   return (
-    <Inspect title={s.name.toUpperCase()} wiki={wiki("rules/the-case.html")}>
+    <Inspect title={s.name.toUpperCase()} wiki={wiki("mechanics/the-case.html")}>
       <div>{s.text}</div>
-      {s.onFill !== null && <div>{s.onFill}</div>}
+      {s.onFill !== null && <div style={{ marginTop: 6 }}>{s.onFill}</div>}
+      <Definitions list={s.onFill === null && m.enc.optional?.key !== s.key ? [] : words} />
     </Inspect>
   );
 }

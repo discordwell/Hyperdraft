@@ -28,7 +28,11 @@ export function Glyph(props: { readonly glyph: GlyphName; readonly size?: number
   const p = pathOf(props.glyph);
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" role={props.title === undefined ? "presentation" : "img"} aria-label={props.title} style={{ verticalAlign: "middle", flex: "none" }}>
-      <path d={p.d} fill={p.fill === true ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      {p.solid !== undefined ? (
+        <path d={p.solid} fill="currentColor" fillRule="evenodd" />
+      ) : (
+        <path d={p.d} fill={p.fill === true ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      )}
     </svg>
   );
 }

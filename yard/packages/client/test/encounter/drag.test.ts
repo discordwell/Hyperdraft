@@ -1,0 +1,54 @@
+// Dragging (SPEC §6.1 item 3, §6.3): the stage plays, the clip and the case
+// band spend, END TURN takes no drop. A targeted card plays on the enemy under
+// it; with several targets and none under it, it asks for one.
+
+import { describe, expect, it } from "vitest";
+import { drop, hitTest } from "../../src/encounter/drag.ts";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { cellar, enc, frameAt, s1, uidOf } from "./helpers.ts";
+
+const center = (r: { x: number; y: number; w: number; h: number }) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+
+describe("dragging a card", () => {
+  it("finds the two destinations, the target under the card, and no drop on END TURN", () => {
+    const { store } = s1();
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900))!;
+    const jab = m.playsOf(uidOf(store, "Jab"));
+    const plate = center(m.layout.enemyPlates[0]!);
+    expect(hitTest(m, jab, plate.x, plate.y)).toEqual({ zone: "play", target: enc(store).enemies[0]!.uid });
+    const stage = { x: m.layout.stage.x + 200, y: m.layout.stage.y + 40 };
+    expect(hitTest(m, jab, stage.x, stage.y)).toEqual({ zone: "play", target: null });
+    const clip = center(m.layout.clip);
+    expect(hitTest(m, jab, clip.x, m.layout.clip.y + 20).zone).toBe("spend");
+    expect(hitTest(m, jab, clip.x, m.layout.caseBand.y + 20).zone).toBe("spend");
+    const end = center(m.layout.endTurn);
+    expect(hitTest(m, jab, end.x, end.y)).toEqual({ zone: null, target: null });
+  });
+
+  it("stages on a spend drop and plays on a stage drop", () => {
+    const { store } = s1();
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900))!;
+    const duck = uidOf(store, "Duck");
+    expect(drop(store, m, { uid: duck, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "spend", target: null })).toBe("staged");
+    expect(store.getSnapshot().staging.spend).toEqual([duck]);
+    // Dragged from the clip onto the stage, it leaves the clip and plays.
+    expect(drop(store, encounterModel(store.getSnapshot(), frameAt(1440, 900))!, { uid: duck, from: "clip", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("played");
+    store.timeline.finish();
+    expect(store.getSnapshot().staging.spend).toEqual([]);
+    expect(enc(store).block).toBe(5);
+  });
+
+  it("asks for a target when the card has several and none is under it", () => {
+    const { store } = cellar();
+    const m = encounterModel(store.getSnapshot(), frameAt(1024, 768))!;
+    const jab = uidOf(store, "Jab");
+    expect(m.playsOf(jab).length).toBe(6);
+    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: null })).toBe("aim");
+    expect(store.getSnapshot().aiming).toBe(jab);
+    expect(store.getSnapshot().status).toBe("Pick a target.");
+    const third = enc(store).enemies[2]!.uid;
+    expect(drop(store, m, { uid: jab, from: "hand", x: 0, y: 0, grab: { x: 0, y: 0 }, zone: "play", target: third })).toBe("played");
+    store.timeline.finish();
+    expect(enc(store).enemies.find((e) => e.uid === third)?.hp ?? 0).toBeLessThan(5);
+  });
+});

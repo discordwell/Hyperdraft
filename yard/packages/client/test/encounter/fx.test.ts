@@ -1,0 +1,92 @@
+// The effects layer rides the event player (SPEC §5.9, §8.5): a spend's
+// symbols fly from the clip to the steps that take them, a ring stays empty
+// until its token lands, and a skip or the end of the replay clears every
+// effect. Time is the replay's own: a frozen clock freezes every effect.
+
+import { describe, expect, it } from "vitest";
+import type { CardSymbol } from "@yard/core";
+import { EncounterFx, acceptsOf, pickTokens } from "../../src/encounter/fx/fx.ts";
+import type { Rect } from "../../src/shared/layout/screens.ts";
+import { legalOf } from "../../src/shared/app/legal.ts";
+import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
+
+/** A page where every selector finds a 20 by 20 box, recording what was asked. */
+function fakePage(): { readonly asked: string[]; readonly locate: (s: string) => Rect } {
+  const asked: string[] = [];
+  return { asked, locate: (s) => (asked.push(s), { x: 100, y: 100, w: 20, h: 20 }) };
+}
+
+describe("the effects layer", () => {
+  it("flies each spent symbol to the step that takes it, and fills its ring only when it lands", async () => {
+    await assets();
+    const { store, clock } = s1("normal");
+    const page = fakePage();
+    const fx = new EncounterFx(store, page.locate);
+    const rye = uidOf(store, "Shot of Rye");
+    const file = uidOf(store, "Case File");
+    store.stage(rye);
+    store.stage(file);
+    fx.setScene(enc(store), () => null, { x: 400, y: 300, w: 152, h: 212 });
+    // The spend starts from the staged cards, found on the page the way the clip draws them.
+    const markup = render(store);
+    for (const uid of [rye, file]) expect(tagsWith(markup, { "data-staged": "true", "data-card-uid": String(uid) })).toHaveLength(1);
+    expect(store.press(store.endTurnKey()!)).toBeNull();
+    expect(page.asked).toContain(`[data-staged="true"][data-card-uid="${rye}"]`);
+    expect(fx.spending.has(rye) && fx.spending.has(file)).toBe(true);
+    const tokens = () => fx.active().filter((it) => it.kind === "token");
+    expect(tokens().map((t) => (t.kind === "token" ? t.sym : null)).sort()).toEqual(["book", "lens", "lips"]);
+    let sawWaiting = false;
+    const landed = new Map<string, CardSymbol[]>();
+    for (let t = 0; t < 1600 && store.timeline.busy(); t += 20) {
+      clock.advance(20);
+      if (fx.incoming("the_loose_floorboard" as never) > 0) sawWaiting = true;
+      for (const it of tokens()) if (it.kind === "token" && it.step !== null) landed.set(it.sym, [...(landed.get(it.sym) ?? []), it.sym]);
+      const byStep = new Map(tokens().flatMap((it) => (it.kind === "token" && it.step !== null ? [[it.sym, it.step as string] as const] : [])));
+      if (byStep.has("lips")) expect(byStep.get("lips")).toBe("the_landlady");
+      if (byStep.has("lens")) expect(byStep.get("lens")).toBe("the_loose_floorboard");
+      if (byStep.has("book")) expect(byStep.get("book")).toBe("the_loose_floorboard");
+    }
+    expect(sawWaiting).toBe(true);
+    expect([...landed.keys()].sort()).toEqual(["book", "lens", "lips"]);
+    // A skip folds the rest at once, and nothing stays in the air.
+    store.timeline.finish();
+    expect(fx.active()).toEqual([]);
+    expect(fx.spending.size).toBe(0);
+    expect(fx.incoming("the_landlady" as never)).toBe(0);
+  });
+
+  it("draws nothing at Instant, where a replay folds at once", async () => {
+    await assets();
+    const { store } = s1("instant");
+    const page = fakePage();
+    const fx = new EncounterFx(store, page.locate);
+    store.stage(uidOf(store, "Shot of Rye"));
+    store.press(store.endTurnKey()!);
+    expect(fx.active()).toEqual([]);
+    expect(page.asked).toEqual([]);
+  });
+
+  it("sends a played card from its hand slot to the play point and on to the discard pile", async () => {
+    await assets();
+    const { store, clock } = s1("normal");
+    const page = fakePage();
+    const fx = new EncounterFx(store, page.locate);
+    fx.setScene(enc(store), () => null, { x: 400, y: 300, w: 152, h: 212 });
+    const jab = uidOf(store, "Jab");
+    const play = legalOf(store.getSnapshot().obs, "play").find((l) => l.action.card === jab)!;
+    store.press(play.key);
+    expect(page.asked).toContain(`[data-hand-uid="${jab}"]`);
+    const card = fx.active().find((it) => it.kind === "card");
+    expect(card?.kind === "card" && card.uid === jab).toBe(true);
+    for (let t = 0; t < 1000 && store.timeline.busy(); t += 20) clock.advance(20);
+    expect(page.asked).toContain("[data-pile=\"discard\"]");
+    expect(fx.active()).toEqual([]);
+  });
+
+  it("reads which symbols a step takes from its words, and keeps a symbol a later step needs", () => {
+    expect([...acceptsOf("Defeat all enemies, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
+    // Step 2 takes lens or book; step 3 takes book only: step 2 gets the lens.
+    expect(pickTokens(["book", "lens"], 1, new Set(["lens", "book"]), new Set(["book"]))).toEqual([1]);
+    expect(pickTokens(["lips", "wild"], 1, new Set(["lens"]), new Set())).toEqual([1]);
+  });
+});

@@ -1,5 +1,6 @@
-// Targeting (SPEC §6.1, §6.2): what PLAY does for a selected card, and the HP
-// cut a play would make on each target, read from a sampled step.
+// Targeting (SPEC §6.1, §6.2, §6.4): what PLAY does for a selected card, the
+// HP cut a play would make on each target, and the energy, Drunk and spend
+// limit a play would leave, all read from a sampled step of the core.
 
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
@@ -32,4 +33,31 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
     for (const { e } of eventsOf(p.events)) if (e.e === "hp" && e.unit.unit === "enemy" && e.unit.uid === o.target) out.set(o.target, e.after);
   }
   return out;
+}
+
+/**
+ * What a play leaves for the turn: energy, Drunk and the spend limit. Read
+ * from the sampled step's events before its first reveal, so a Drink that
+ * also draws still warns when its Drink comes before the draw; `then` names
+ * what the preview stopped at.
+ */
+export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null };
+
+export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
+  if (session === null || key === null) return null;
+  const obs = session.obs();
+  if (obs.screen.view !== "encounter") return null;
+  const p = session.previewPlay(key);
+  if (p === null) return null;
+  if (p.obs !== null && p.obs.screen.view === "encounter") {
+    const e = p.obs.screen;
+    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null };
+  }
+  let { energy, drunk, spendLimit } = obs.screen;
+  for (const { e } of eventsOf(p.events)) {
+    if (e.e === "energy") energy = e.after;
+    else if (e.e === "drunk") drunk = e.after;
+    else if (e.e === "spendLimit") spendLimit += e.delta;
+  }
+  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more" };
 }

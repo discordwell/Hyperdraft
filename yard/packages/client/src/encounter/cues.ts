@@ -1,45 +1,74 @@
-// The encounter UI's cue table (SPEC §12): the DOM side of encounter events.
-// The skeleton redraws from the presented View on every cue; the encounter
-// builder hangs flights, stamps and pops on these entries.
+// The encounter UI's cue table (SPEC §8.5, §12): what the DOM side does for
+// each event kind, as a request the effects layer (fx/fx.ts) carries out on
+// the replay's clock. Mapped over core's event kinds, so a new kind fails to
+// compile until it has an entry; `null` means the redraw from the presented
+// View is all it needs.
 
+import type { CardSymbol, CardUid, StepKey } from "@yard/core";
 import type { EventCueTable } from "../shared/timeline/cue.ts";
 
-/** A DOM effect: an id the effects overlay plays, with its target element's selector. */
-export type DomCue = { readonly effect: string; readonly target: string };
+export type FxRequest =
+  /** A card leaves the hand for the play point above Augie. */
+  | { readonly fx: "play"; readonly uid: CardUid }
+  /** A card leaves the play point: to a pile, to the IN PLAY rail, or burns. */
+  | { readonly fx: "leave"; readonly uid: CardUid; readonly to: "discard" | "habits" | "exhausted" | "window" | "unseen" }
+  /** A drawn card slides into the hand from the draw pile (face down) or the window. */
+  | { readonly fx: "draw"; readonly uid: CardUid; readonly from: "unseen" | "window" }
+  /** The staged cards lift from the clip and their symbols fly to the lit step. */
+  | { readonly fx: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
+  /** A spent card, its symbols gone, leaves the clip for the discard pile. */
+  | { readonly fx: "spentLeaves"; readonly uid: CardUid }
+  /** Hunch or the Floor: a stamp in the clip and wild tokens join the pool. */
+  | { readonly fx: "wilds"; readonly label: string; readonly n: number }
+  /** Tokens leave the pool for a step's rings. */
+  | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
+  /** What the case could not take drops off and crumbles. */
+  | { readonly fx: "lost"; readonly n: number }
+  | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
+  | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" };
 
-export const encounterCues: EventCueTable<DomCue | null> = {
-  cardMoved: null,
+const unitTarget = (u: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: number }): string => (u.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${u.uid}"]`);
+
+export const encounterCues: EventCueTable<FxRequest | null> = {
+  cardMoved: (e, d) => {
+    if (e.from === "hand" && e.to === "resolving") return { fx: "play", uid: e.card };
+    if (e.from === "resolving" && (e.to === "discard" || e.to === "habits" || e.to === "exhausted" || e.to === "window" || e.to === "unseen")) return { fx: "leave", uid: e.card, to: e.to };
+    if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { fx: "draw", uid: e.card, from: e.from };
+    if (e.from === "hand" && e.to === "discard" && d.cue.t === "event" && d.cue.within.includes("spend")) return { fx: "spentLeaves", uid: e.card };
+    return null;
+  },
   shuffled: null,
   paired: null,
-  handFull: () => ({ effect: "hand-full", target: "[data-pile=draw]" }),
+  handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
   cardGained: null,
   cardRemoved: null,
   cardUpgraded: null,
-  hit: (e) => ({ effect: "pop", target: e.target.unit === "player" ? "[data-region=player-plate]" : `[data-enemy-uid="${e.target.uid}"]` }),
-  hp: null,
-  block: null,
-  status: null,
+  hit: (e) => ({ fx: "pop", target: unitTarget(e.target), text: e.absorbed > 0 && e.amount === 0 ? `BLOCKED ${e.absorbed}` : e.absorbed > 0 ? `-${e.amount} · BLOCKED ${e.absorbed}` : `-${e.amount}`, dir: "down" }),
+  hp: (e) => (e.cause === "heal" ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta}`, dir: "up" } : e.cause === "damage" ? null : { fx: "pop", target: unitTarget(e.unit), text: `${e.delta}`, dir: "down" }),
+  block: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} BLOCK`, dir: "up" } : null),
+  status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
-  drunk: null,
-  spendLimit: null,
+  drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
+  spendLimit: (e) => ({ fx: "pop", target: "[data-region=spend-limit]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
   arrived: null,
   defeated: null,
   triggered: null,
   intent: null,
-  spent: null,
-  hunch: () => ({ effect: "stamp", target: "[data-region=clip]" }),
-  floor: () => ({ effect: "stamp", target: "[data-region=clip]" }),
-  placed: (e) => ({ effect: "glyph-flight", target: `[data-step-key="${e.step}"]` }),
-  symbolsLost: null,
+  spent: (e) => ({ fx: "spent", cards: e.cards, symbols: e.symbols }),
+  hunch: (e) => ({ fx: "wilds", label: `HUNCH +${e.wilds} WILD`, n: e.wilds }),
+  floor: (e) => ({ fx: "wilds", label: `FLOOR +${e.wilds} WILD`, n: e.wilds }),
+  placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
+  symbolsLost: (e) => ({ fx: "lost", n: e.n }),
   survived: null,
-  stepFilled: (e) => ({ effect: "stamp", target: `[data-step-key="${e.step}"]` }),
-  rewritten: (e) => ({ effect: "retype", target: `[data-step-key="${e.step}"]` }),
+  // The step card draws its own DONE; this stamp only times its slam (fx.stampOf).
+  stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
+  rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),
   meter: null,
-  meterFull: () => ({ effect: "banner", target: "[data-region=case-band]" }),
+  meterFull: () => ({ fx: "stamp", target: "[data-region=case-band]", text: "THE RIVAL MOVES", size: "lg" }),
   encounterStarted: null,
   turnStarted: null,
-  heat: null,
-  encounterEnded: () => ({ effect: "stamp", target: "[data-region=case-band]" }),
+  heat: () => ({ fx: "stamp", target: "[data-region=title]", text: "HEAT", size: "lg" }),
+  encounterEnded: (e) => (e.result === "victory" ? { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : null),
   gold: null,
   flag: null,
   relic: null,
