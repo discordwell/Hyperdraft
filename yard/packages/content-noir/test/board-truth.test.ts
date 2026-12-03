@@ -50,6 +50,12 @@ describe("rule 118: a consequence lead (Smoke Over Tar Street, A1-7)", () => {
     expect(legalActions(G, state).map((l) => l.action).filter((a) => a.t === "follow" && a.lead === A1_7B)).toEqual([]);
   });
 
+  it("on day 11, with the midpoint still open, it says it vanishes: it goes cold on the boss's day, when no case left reads the flag", () => {
+    const s = board(11, [{ lead: A1_7, lastDay: 11 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
+    expect(coldShown(s, A1_7)).toBe("vanishes");
+    expect(coldShown(board(10, [{ lead: A1_7, lastDay: 10 }, { lead: A1_MIDPOINT, lastDay: 11 }]), A1_7)).toBe("The act's midpoint case gains a Goon.");
+  });
+
   it("arriving after the midpoint has closed, it says it vanishes, and it does: no flag, and Tar Street stays open to The Fire Bell", () => {
     const s = board(6, [{ lead: A1_7, lastDay: 6 }], { closed: [THE_JUNGLE_UNDER_THE_VIADUCT] });
     expect(coldShown(s, A1_7)).toBe("vanishes");

@@ -145,23 +145,24 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
 }
 
 /**
- * Rule 118: whether a case still to come this run reads the flag, so a
- * consequence setting it changes something: a playable case of this act while
- * a board day is left, this act's boss before day 12 is over, or anything in a
- * later act. A boss reads its variants' flags and its cases' flags.
+ * Rule 118: whether a case still to come reads the flag if it is set on
+ * `day`, so a consequence setting it then changes something: a playable case
+ * of this act if that day is a board day, this act's boss if that day is not
+ * past it, or anything in a later act. A boss reads its variants' flags and
+ * its cases' flags.
  */
-export function flagStillRead(game: Game, run: RunState, flag: FlagId): boolean {
+export function flagStillRead(game: Game, run: RunState, flag: FlagId, day: number): boolean {
   const content = game.content;
   const lastDay = content.economy.daysPerAct;
   for (const act of content.acts) {
-    const bossAhead = act.act > run.act || (act.act === run.act && run.day <= lastDay);
+    const bossAhead = act.act > run.act || (act.act === run.act && day <= lastDay);
     if (!bossAhead) continue;
     const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
     if (act.boss.variants.some((v) => v.when.some((c) => c.cond === "flag" && c.flag === flag))) return true;
     if (bossCases.some((c) => caseReads(game, caseDef(content, c)).has(flag))) return true;
   }
   return Object.values(content.cases).some(
-    (c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && run.day < lastDay && caseIsPlayable(game, run, c.id))) && caseReads(game, c).has(flag),
+    (c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && day < lastDay && caseIsPlayable(game, run, c.id))) && caseReads(game, c).has(flag),
   );
 }
 
@@ -198,7 +199,7 @@ type ColdAction = "vanish" | "sour" | "consequence";
 function coldAction(game: Game, run: RunState, open: OpenLead, coldDay: number): ColdAction {
   const cold = leadDef(game.content, open.lead).cold;
   if (cold.cold === "sour") return !open.soured && coldDay < game.content.economy.daysPerAct ? "sour" : "vanish";
-  if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag) ? "consequence" : "vanish";
+  if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag, coldDay) ? "consequence" : "vanish";
   return "vanish";
 }
 
