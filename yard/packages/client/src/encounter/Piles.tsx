@@ -21,12 +21,14 @@ function Stack() {
   );
 }
 
-export function Piles(props: { readonly m: EncounterModel }) {
+export function Piles(props: { readonly m: EncounterModel; readonly narrow?: boolean }) {
   const store = useStore();
   const pv = props.m.pv;
-  const style = { minHeight: 28, height: 28, padding: "0 8px", fontSize: "var(--fs-md)", display: "flex", justifyContent: "space-between", alignItems: "center" } as const;
+  // At 1024 and 1280 three piles, the window's front row and the burst share 194 px, so the buttons are 26 px there.
+  const h = props.narrow === true ? 26 : 28;
+  const style = { minHeight: h, height: h, padding: "0 8px", fontSize: "var(--fs-md)", display: "flex", justifyContent: "space-between", alignItems: "center" } as const;
   return (
-    <div data-region="piles" className="col" style={{ gap: 4, flex: "none" }}>
+    <div data-region="piles" className="col" style={{ gap: props.narrow === true ? 3 : 4, flex: "none" }}>
       <button type="button" data-pile="draw" onClick={() => store.openDrawer("draw")} style={style} aria-label={`Draw pile: ${pv.unseen.length} unseen cards, order unknown. Key D.`}>
         <span style={{ display: "inline-flex", alignItems: "center" }}>
           <Stack />

@@ -37,7 +37,7 @@ export const skinB: Skin = {
   id: "B",
   art: "B",
   // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": B's pennant and starburst as first shown.
-  parts: { endTurn: "pennant", energy: "burst", cardFrame: "bar", steps: "row", backdrop: "whole" },
+  parts: { endTurn: "pennant", energy: "burst", cardFrame: "bar", steps: "row", backdrop: "whole", guard: "shield" },
   color: {
     ink: SLATE_DARK,
     paper: CREAM,
@@ -97,6 +97,10 @@ export const skinB: Skin = {
     pool: PAPER,
     poolAlpha: 0.14,
     panel: `${SLATE_DARK}E6`,
+    // B's Block mark (B2's composed screens): a slate shield in a cream rim.
+    guard: { fill: SLATE, rim: CREAM },
+    // A hit lights the painted figure toward the paper; it stays a painting, not a cut-out.
+    flash: 0.5,
   },
   radius: 6,
   cardRadius: 9,

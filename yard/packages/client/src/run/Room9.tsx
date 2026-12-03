@@ -61,6 +61,19 @@ function Room() {
   );
 }
 
+/**
+ * Strand at the painted desk, in the 960 by 540 panel's pixels: the table's back edge where his bust stands (measured
+ * on style B's panel/room9: 605 to 621 of 941 under him, so 348 of 540), the bust's square, and where its hard cut
+ * across the chest falls in that square (bust/strand: opaque to row 889 of 1024). Regression (2026-12-03,
+ * VERIFY-client-b defect 8): the cut stood 26 px above the table and he floated on the wall.
+ */
+export const STRAND = { left: 360, size: 230, tableEdge: 348, cut: 889 / 1024 } as const;
+
+/** The bust's top: its cut on the table's back edge. */
+export function strandTop(): number {
+  return STRAND.tableEdge - STRAND.cut * STRAND.size;
+}
+
 export function Room9() {
   const store = useStore();
   const snap = useSnap();
@@ -91,9 +104,11 @@ export function Room9() {
           <>
             <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
             {/* The painted room is empty (tools/art/scenes.ts: the bulb "over a bare wooden table"); SPEC §7.8 puts Strand
-                at the desk, so his bust sits behind the table's back edge, under the bulb. */}
-            <div data-strand="desk" style={{ position: "absolute", left: 360, top: 120, width: 230, height: 230 }}>
-              <Art assetKey="bust/strand" act={NO_SPOT_ACT} fit="contain" />
+                at the desk, so his bust sits behind the table's back edge, under the bulb, its cut on that edge. */}
+            <div data-strand="desk" style={{ position: "absolute", left: STRAND.left, top: strandTop(), width: STRAND.size, height: STRAND.tableEdge - strandTop(), overflow: "hidden" }}>
+              <div style={{ position: "absolute", left: 0, top: 0, width: STRAND.size, height: STRAND.size }}>
+                <Art assetKey="bust/strand" act={NO_SPOT_ACT} fit="contain" />
+              </div>
             </div>
           </>
         )}

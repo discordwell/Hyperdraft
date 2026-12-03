@@ -8,8 +8,9 @@
 import type { CardSymbol, StepView } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 import type { CSSProperties } from "react";
-import { useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
 import { Emphasis } from "./emphasis.tsx";
@@ -130,11 +131,43 @@ export function StepCard(props: {
           </span>
         )}
       </div>
-      {s.onFill !== null && (
-        <div data-on-fill="true" style={{ fontSize: props.narrow ? "var(--fs-2xs)" : "var(--fs-xs)", lineHeight: 1.2, borderTop: "var(--stroke-hair) solid currentColor", marginTop: "auto", paddingTop: 2, overflow: "hidden" }}>
-          <Emphasis text={s.onFill} />
-        </div>
-      )}
+      {s.onFill !== null && <OnFill text={s.onFill} narrow={props.narrow} size={`${props.style.width}x${props.style.height}|${props.filled}`} />}
+    </div>
+  );
+}
+
+/** The on-fill line's sizes, largest first. */
+const ON_FILL = { wide: ["var(--fs-xs)", "11px", "10px"], narrow: ["var(--fs-2xs)", "10px"] } as const;
+
+/**
+ * A step's on-fill line at its foot, after a rule. It steps its size down to fit the room the card leaves, and past
+ * the smallest it ends on whole lines with an ellipsis; the step's label and its panel hold the whole line.
+ * Regression (2026-12-03, VERIFY-client-b): under a DONE stamp, "When it fills, every Jungle Buzzard flees..." ran
+ * 6 px past its card's foot at 1440 and two lines past it at 1280, cut through the letters.
+ */
+function OnFill(props: { readonly text: string; readonly narrow: boolean; readonly size: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const fonts = useFontsIn();
+  const sizes = props.narrow ? ON_FILL.narrow : ON_FILL.wide;
+  const key = `${props.text}|${props.narrow}|${props.size}|${fonts}`;
+  const [fit, setFit] = useState<{ readonly key: string; readonly at: number; readonly lines: number | null }>({ key: "", at: 0, lines: null });
+  const now = fit.key === key ? fit : { key, at: 0, lines: null };
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    if (fit.key !== key) return setFit({ key, at: 0, lines: null });
+    if (now.lines !== null || el.scrollHeight <= el.clientHeight + 1) return;
+    if (now.at < sizes.length - 1) return setFit({ ...now, at: now.at + 1 });
+    const text = el.firstElementChild as HTMLElement | null;
+    const line = parseFloat(getComputedStyle(el).lineHeight) || 12;
+    const room = el.clientHeight - 2 - (text?.offsetTop ?? 0) + el.offsetTop;
+    setFit({ ...now, lines: Math.max(1, Math.floor(room / line)) });
+  });
+  return (
+    <div ref={ref} data-on-fill="true" data-fit={now.at} data-lines={now.lines ?? undefined} style={{ fontSize: sizes[now.at], lineHeight: 1.2, borderTop: "var(--stroke-hair) solid currentColor", marginTop: "auto", paddingTop: 2, overflow: "hidden", minHeight: 0 }}>
+      <span style={now.lines === null ? undefined : { display: "-webkit-box", WebkitLineClamp: now.lines, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+        <Emphasis text={props.text} />
+      </span>
     </div>
   );
 }

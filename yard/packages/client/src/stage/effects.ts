@@ -1,7 +1,9 @@
 // Stage effects (SPEC §8.1): marks drawn in code over the figures, in the
-// skin's inks only. The hit flash fills a figure's own silhouette with paper;
-// solid ink is the same trick in ink. A smear is a few ink speed lines, never a
-// blur. Block is a guard in front of a figure; a status lands as a stamp. Pixi
+// skin's inks only. The hit flash turns a figure's own silhouette toward paper
+// (all the way in skin A, half way in B, where it stays a painting); solid ink
+// is the same trick in ink. A smear is a few ink speed lines, never a blur.
+// Block is a guard in front of a figure (A's crescent, B's shield); a status
+// lands as a stamp. Pixi
 // draws no text: numbers belong to the React layer.
 
 import type { StatusId } from "@yard/core";
@@ -13,20 +15,32 @@ import type { Fx, Rig, Who } from "./director.ts";
 import { beat } from "./director.ts";
 import { ease } from "./motion.ts";
 
-/** A filter that paints every pixel one ink, keeping alpha. */
-function fill(hex: string): ColorMatrixFilter {
-  const f = new ColorMatrixFilter();
+/**
+ * The colour matrix that turns every pixel `k` of the way to one ink, keeping alpha (k = 1: the ink alone). Each
+ * colour row keeps 1 - k of its own channel and adds k of the ink's.
+ */
+export function towardMatrix(hex: string, k: number): number[] {
   const n = pixiColor(hex);
   const r = ((n >> 16) & 255) / 255;
   const g = ((n >> 8) & 255) / 255;
   const b = (n & 255) / 255;
-  f.matrix = [0, 0, 0, 0, r, 0, 0, 0, 0, g, 0, 0, 0, 0, b, 0, 0, 0, 1, 0];
+  const keep = 1 - k;
+  return [keep, 0, 0, 0, r * k, 0, keep, 0, 0, g * k, 0, 0, keep, 0, b * k, 0, 0, 0, 1, 0];
+}
+
+/** A filter that paints every pixel `k` of the way to one ink, keeping alpha. */
+function fill(hex: string, k = 1): ColorMatrixFilter {
+  const f = new ColorMatrixFilter();
+  f.matrix = towardMatrix(hex, k) as typeof f.matrix;
   return f;
 }
 
-/** The hit flash: the figure's silhouette in paper. */
+/**
+ * The hit flash: the figure turned toward paper by the skin's `stage.flash` (A: the silhouette in paper; B: the
+ * painting lit, still a painting).
+ */
 export function paperFlash(): ColorMatrixFilter {
-  return fill(skin.color.paper);
+  return fill(skin.color.paper, skin.stage.flash);
 }
 
 /** A figure out of the light: arriving, killed, leaving. */
@@ -36,6 +50,8 @@ export function inkFill(): ColorMatrixFilter {
 
 const INK = pixiColor(skin.color.ink);
 const PAPER = pixiColor(skin.color.paper);
+const GUARD = pixiColor(skin.stage.guard.fill);
+const RIM = pixiColor(skin.stage.guard.rim);
 
 /** Where a figure stands this frame, for marks drawn over it. */
 export type Spot = { readonly x: number; readonly feetY: number; readonly chestY: number; readonly headY: number; readonly front: number; readonly width: number; readonly height: number; readonly side: 1 | -1 };
@@ -65,8 +81,28 @@ function stampTexture(glyph: StatusId | "clock"): Texture {
   return t;
 }
 
-/** A guard: a tall paper crescent with an ink edge, standing in front of a figure, bowed toward the threat. */
+/**
+ * A guard in front of a figure: A's tall paper crescent with an ink edge, bowed toward the threat; or B's shield, a
+ * heater shield in the skin's guard colours with an inner rule (`parts.guard`).
+ */
 function guardPath(g: Graphics, h: number, side: 1 | -1): Graphics {
+  if (skin.parts.guard === "shield") {
+    const s = Math.max(28, h * 0.19);
+    const w = s * 0.82;
+    const shield = (k: number) => {
+      const a = (s * k) / 2;
+      const b = (w * k) / 2;
+      return g
+        .moveTo(-b, -a)
+        .lineTo(b, -a)
+        .lineTo(b, -a + s * k * 0.36)
+        .quadraticCurveTo(b, a * 0.55, 0, a)
+        .quadraticCurveTo(-b, a * 0.55, -b, -a + s * k * 0.36)
+        .closePath();
+    };
+    shield(1).fill({ color: GUARD }).stroke({ color: RIM, width: skin.stroke.base, join: "round" });
+    return shield(0.66).stroke({ color: RIM, width: skin.stroke.hair, join: "round" });
+  }
   const hh = h * 0.3;
   const bow = h * 0.11 * side;
   const thick = Math.max(8, h * 0.07) * side;
@@ -75,11 +111,11 @@ function guardPath(g: Graphics, h: number, side: 1 | -1): Graphics {
     .moveTo(0, -hh)
     .quadraticCurveTo(bow * 2, 0, 0, hh)
     .quadraticCurveTo(bow * 2 - thick * 2, 0, 0, -hh)
-    .fill({ color: PAPER })
-    .stroke({ color: INK, width: skin.stroke.base, join: "miter" })
+    .fill({ color: GUARD })
+    .stroke({ color: RIM, width: skin.stroke.base, join: "miter" })
     .moveTo(bow * 0.25, -hh * 0.62)
     .quadraticCurveTo(bow * 1.55 - thick * 0.9, 0, bow * 0.25, hh * 0.62)
-    .stroke({ color: INK, width: skin.stroke.hair });
+    .stroke({ color: RIM, width: skin.stroke.hair });
 }
 
 /** Persistent and passing marks over the figures, redrawn each frame from the director's data. */
@@ -189,8 +225,8 @@ export class FxLayer {
               .lineTo(x + dx + sp.side * h * 0.18, y)
               .lineTo(x + dx, y + h * 0.45)
               .closePath()
-              .fill({ color: PAPER })
-              .stroke({ color: INK, width: skin.stroke.base });
+              .fill({ color: GUARD })
+              .stroke({ color: RIM, width: skin.stroke.base });
           }
           break;
         }

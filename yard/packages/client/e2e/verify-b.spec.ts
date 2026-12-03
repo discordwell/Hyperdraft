@@ -1,0 +1,237 @@
+// Regressions for the independent look at skin B (yard/VERIFY-client-b.md,
+// 2026-12-03), measured on the built site at the sizes they were found at:
+// what a plate, a bubble, the Scene plaque, a Paired card and a step hold;
+// where the inspect panel, the margin note and END ANYWAY's label stand; and
+// Strand at Room 9's painted desk.
+
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { hooks, watchErrors } from "./helpers.ts";
+
+type Size = { readonly width: number; readonly height: number };
+const SIZES: readonly Size[] = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+];
+
+type Figure = { readonly id: string; readonly who: string | number; readonly x: number; readonly y: number; readonly top: number };
+
+async function open(page: Page, size: Size, spec: unknown, save = false): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.setViewportSize(size);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await load(page, spec, save);
+  return errors;
+}
+
+async function load(page: Page, spec: unknown, save = false): Promise<void> {
+  await page.evaluate(([s, v]) => (window as unknown as { __yard: { load(x: unknown, o: unknown): Promise<void> } }).__yard.load(s, { save: v }), [spec, save] as const);
+  await hooks(page, (y) => y.settle());
+  // Every fit (cards, intents, chips, the plaque, a step's line) settles once the fonts are in.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(400);
+}
+
+/** The stage's figures in page pixels, once every figure has loaded. */
+async function figures(page: Page): Promise<Figure[]> {
+  const read = () =>
+    page.evaluate(() => {
+      const p = (window as unknown as { __yardStage?: { probe(): { figures: Figure[] } } }).__yardStage?.probe();
+      const app = document.querySelector("[data-region=app]") as HTMLElement | null;
+      if (p === undefined || app === null) return null;
+      const r = app.getBoundingClientRect();
+      const k = r.width / app.offsetWidth;
+      return p.figures.map((f) => ({ ...f, x: r.left + f.x * k, y: r.top + f.y * k, top: r.top + f.top * k }));
+    });
+  await expect.poll(async () => (await read())?.every((f) => f.top < f.y - 50) ?? false).toBe(true);
+  return (await read())!;
+}
+
+/** Elements under `sel` whose content runs past their own box. */
+function clipped(page: Page, sel: string): Promise<string[]> {
+  return page.locator(sel).evaluateAll((els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => `${(e as HTMLElement).innerText.slice(0, 40)} ${e.scrollHeight}>${e.clientHeight}`));
+}
+
+for (const size of SIZES) {
+  const at = `${size.width} by ${size.height}`;
+
+  // Defect 1: at 1024 and 1280 the plate cut its chip row in half (57 px of content in a 48 px plate).
+  // Defect 2: at 1280 a three-line intent covered the Goon's head.
+  test(`every plate holds its chips and every bubble stands clear of its enemy's head, at ${at}`, async ({ page }) => {
+    const errors = await open(page, size, { example: "client-marked-goon", at: 3 });
+    expect(await page.locator("[data-status]").count(), "the Goon's three statuses").toBeGreaterThanOrEqual(3);
+    expect(await clipped(page, "[data-enemy-uid]")).toEqual([]);
+    for (const plate of await page.locator("[data-enemy-uid]").all()) {
+      const box = (await plate.boundingBox())!;
+      for (const chip of await plate.locator("[data-status], [data-enemy-block]").all()) {
+        const c = (await chip.boundingBox())!;
+        expect(c.y + c.height, "a chip inside its plate").toBeLessThanOrEqual(box.y + box.height + 0.5);
+      }
+    }
+    // The end of turn: the new Goon's Grab counts "by then: your Exposed 1", three lines.
+    await load(page, { example: "client-marked-goon", at: "end" });
+    expect(await clipped(page, "[data-enemy-uid]")).toEqual([]);
+    expect(await clipped(page, "[data-intent-text]"), "an intent's words, its note included").toEqual([]);
+    await expect(page.locator("[data-by-then]").first()).toBeVisible();
+    const figs = (await figures(page)).filter((f) => f.id !== "augie");
+    const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as DOMRect));
+    expect(bubbles.length).toBe(figs.length);
+    for (const b of bubbles) {
+      const under = figs.filter((f) => f.x > b.left && f.x < b.right);
+      for (const f of under) expect(b.bottom, `${f.id}'s bubble over its head`).toBeLessThanOrEqual(f.top + 1);
+    }
+    expect(errors).toEqual([]);
+  });
+
+  // Defect 3: the plaque cut "The runner: 1 Pickpocket arrives and / Advance 1" through the rival's advance.
+  // Defect 4: at 1280 the PAIRED tab stood on Rough Up's "...SED.".
+  test(`the Scene plaque says all it says, and no Paired card's words run under its tab, at ${at}`, async ({ page }) => {
+    const errors = await open(page, size, { example: "client-sorkin-runner", at: "start" });
+    await expect(page.locator("[data-region=scene]")).toContainText("Advance 1");
+    expect(await clipped(page, "[data-region=scene]")).toEqual([]);
+    await load(page, { example: "client-marked-goon", at: "end" });
+    const paired = page.locator(".enc-card[data-paired=true]");
+    expect(await paired.count()).toBeGreaterThan(0);
+    const hits = await paired.evaluateAll((cards) =>
+      cards.flatMap((c) => {
+        const tab = c.querySelector("[data-paired-tab]")!.getBoundingClientRect();
+        const text = c.querySelector(".enc-text")!;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return [...range.getClientRects()].filter((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom).map(() => (c as HTMLElement).dataset["card"] ?? "?");
+      }),
+    );
+    expect(hits).toEqual([]);
+    expect(await clipped(page, ".enc-text")).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  // A filled step's on-fill line ran 6 px past its card at 1440 (and two lines past it at 1280).
+  test(`a filled step's on-fill line ends inside its card, at ${at}`, async ({ page }) => {
+    const errors = await open(page, size, { example: "client-viaduct-filled", at: "end" });
+    await expect(page.locator("[data-step-key=not_a_bull]")).toHaveAttribute("data-filled", "true");
+    const line = page.locator("[data-step-key=not_a_bull] [data-on-fill]");
+    const fits = await line.evaluate((el) => {
+      const words = el.firstElementChild!.getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      const card = el.closest("[data-step-key]")!.getBoundingClientRect();
+      return { words: words.bottom, box: box.bottom, card: card.bottom, cut: el.scrollHeight > el.clientHeight + 1 };
+    });
+    expect(fits.cut, "the line is cut through its letters").toBe(false);
+    expect(fits.words).toBeLessThanOrEqual(fits.box + 0.5);
+    expect(fits.box).toBeLessThanOrEqual(fits.card + 0.5);
+    expect(errors).toEqual([]);
+  });
+}
+
+// Right-clicking an enemy opened the panel over Augie's head and shoulders.
+for (const size of [SIZES[0]!, SIZES[2]!]) {
+  test(`the inspect panel stands clear of Augie and the enemy it reads, at ${size.width} by ${size.height}`, async ({ page }) => {
+    const errors = await open(page, size, { example: "client-marked-goon", at: "end" });
+    const figs = await figures(page);
+    await page.locator("[data-enemy-uid]").first().click({ button: "right" });
+    const panel = (await page.locator("[data-region=inspect]").boundingBox())!;
+    const augie = figs.find((f) => f.id === "augie")!;
+    const reach = (augie.y - augie.top) * 0.25;
+    const first = figs.filter((f) => f.id !== "augie").sort((a, b) => a.x - b.x)[0]!;
+    expect(panel.x, "right of Augie").toBeGreaterThanOrEqual(augie.x + reach);
+    expect(panel.x + panel.width, "left of the first enemy").toBeLessThanOrEqual(first.x - reach);
+    const scene = (await page.locator("[data-region=scene]").boundingBox())!;
+    expect(panel.y, "under the Scene plaque").toBeGreaterThanOrEqual(scene.y + scene.height);
+    expect(errors).toEqual([]);
+  });
+}
+
+// At 1024 the margin note covered Augie's back and drew its pencil line through the Ragpicker plate's name.
+test("the first encounter's margin note stops short of Augie, its pencil line under the plates, at 1024 by 768", async ({ page }) => {
+  const errors = await open(page, SIZES[2]!, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true);
+  const note = page.locator("[data-region=margin-note] > *").first();
+  await expect(note).toBeVisible();
+  const box = (await note.boundingBox())!;
+  const augie = (await figures(page)).find((f) => f.id === "augie")!;
+  // Augie's back: his idle reaches about a quarter of his height behind his feet (style B: 59 of 340 px at 1440).
+  expect(box.x + box.width).toBeLessThanOrEqual(augie.x - (augie.y - augie.top) * 0.16);
+  const z = await page.evaluate(() => {
+    const leader = document.querySelector("[data-teach-leader]") as HTMLElement;
+    const plate = document.querySelector("[data-enemy-uid]") as HTMLElement;
+    return { leader: Number(getComputedStyle(leader).zIndex), plate: Number(getComputedStyle(plate).zIndex) };
+  });
+  expect(z.leader).toBeLessThan(z.plate);
+  expect(errors).toEqual([]);
+});
+
+// END ANYWAY's label sat on the pennant's top edge.
+for (const size of [SIZES[0]!, SIZES[1]!]) {
+  test(`END ANYWAY's label stands in the middle of its pennant, at ${size.width} by ${size.height}`, async ({ page }) => {
+    const errors = await open(page, size, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true);
+    await page.keyboard.press("e");
+    const anyway = page.locator("[data-region=end-turn] button", { hasText: "END ANYWAY" });
+    await expect(anyway).toBeVisible();
+    const button = (await anyway.boundingBox())!;
+    const region = (await page.locator("[data-region=end-turn]").boundingBox())!;
+    const label = (await anyway.locator(".pennant-label").boundingBox())!;
+    expect(button.height).toBeCloseTo(region.height, 0);
+    expect(Math.abs(label.y + label.height / 2 - (button.y + button.height / 2))).toBeLessThanOrEqual(3);
+    expect(errors).toEqual([]);
+  });
+}
+
+// In Room 9 Strand's bust ended in a hard cut 26 px above the painted table, so he floated on the wall.
+test("Room 9 seats Strand's cut on the painted table's back edge", async ({ page }) => {
+  const errors = await open(page, SIZES[0]!, { example: "run-lost", at: "start" });
+  const real = await page.evaluate(() =>
+    fetch("art/B/status.json")
+      .then((r) => r.json())
+      .then((s: { real: Record<string, string> }) => "panel.room9" in s.real && "bust.strand" in s.real)
+      .catch(() => false),
+  );
+  test.skip(!real, "Room 9's painted panel or Strand's bust is not on disk");
+  const end = await page.evaluate(() => (window as unknown as { __yard: { legal(): { key: string }[] } }).__yard.legal().find((l) => l.key.startsWith("endTurn"))!.key);
+  await hooks(page, (y) => y.setSpeed("normal"));
+  await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), end);
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "room9", { timeout: 20_000 });
+  await expect(page.locator("[data-strand=desk] img")).toBeVisible();
+  const m = await page.evaluate(async () => {
+    const strand = document.querySelector("[data-strand=desk]") as HTMLElement;
+    const panel = strand.parentElement!.getBoundingClientRect();
+    const k = panel.width / 960;
+    const box = strand.getBoundingClientRect();
+    const image = async (src: string, w: number, h: number) => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      const g = c.getContext("2d")!;
+      g.drawImage(img, 0, 0, w, h);
+      return g.getImageData(0, 0, w, h).data;
+    };
+    // The table's back edge under him: the first bright row below the panel's middle, in his middle half.
+    const room = await image("art/B/panel.room9.webp", 960, 540);
+    const left = (box.left - panel.left) / k;
+    const edges: number[] = [];
+    for (let x = Math.round(left + 0.25 * (box.width / k)); x < left + 0.75 * (box.width / k); x += 8)
+      for (let y = 270; y < 540; y++) {
+        const i = (y * 960 + x) * 4;
+        if (room[i]! + room[i + 1]! + room[i + 2]! > 250) {
+          edges.push(y);
+          break;
+        }
+      }
+    edges.sort((a, b) => a - b);
+    // The bust's own cut: its lowest opaque row, as the page draws it.
+    const img = strand.querySelector("img")!;
+    const ib = img.getBoundingClientRect();
+    const bust = await image(img.currentSrc || img.src, 256, 256);
+    let cut = 0;
+    for (let y = 255; y >= 0 && cut === 0; y--) for (let x = 0; x < 256; x++) if (bust[(y * 256 + x) * 4 + 3]! > 20) cut = y + 1;
+    return { edge: edges[Math.floor(edges.length / 2)]!, cut: (ib.top - panel.top + (cut / 256) * ib.height) / k, bottom: (box.bottom - panel.top) / k };
+  });
+  // The cut stands on the edge (the table hides the bust below it), within the edge's own ragged few pixels.
+  expect(Math.abs(Math.min(m.cut, m.bottom) - m.edge), JSON.stringify(m)).toBeLessThanOrEqual(6);
+  expect(errors).toEqual([]);
+});

@@ -14,10 +14,13 @@ export const ENCOUNTER_CSS = `
 .enc-hand-card[data-selected="true"] > .enc-lift { transform: translateY(-16px); }
 .enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; }
 .enc-hand-card:focus-visible > .enc-lift > .enc-card { outline: 3px solid var(--paper); outline-offset: 3px; }
+/* A slot number is a badge on its card's top-left corner, 6 px above the card (layout/encounter.ts SLOT_NO), and
+   lifts with it. Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took the
+   22 px the plates and the intent lane needed. */
 .enc-slot-no {
-  position: absolute; top: -18px; left: 0; height: 16px; min-width: 16px; padding: 0 3px;
-  font-family: var(--font-display); font-size: var(--fs-xs); line-height: 16px; text-align: center;
-  background: var(--paper); color: var(--on-paper);
+  position: absolute; top: -6px; left: -6px; z-index: 3; height: 16px; min-width: 16px; padding: 0 3px;
+  font-family: var(--font-display); font-size: var(--fs-xs); line-height: 16px; text-align: center; pointer-events: none;
+  background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--card-frame);
 }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;

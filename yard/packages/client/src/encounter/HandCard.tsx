@@ -90,9 +90,6 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
       data-guide={marks?.card === uid ? "play" : marks?.spend.includes(uid) === true ? "spend" : undefined}
       style={at(r, { zIndex: selected || dragging ? "var(--z-preview)" : 2 + index })}
     >
-      <span className="enc-slot-no" aria-hidden="true">
-        {slotKey(index)}
-      </span>
       {selected && !choosing && (
         // The selected card's controls sit on its own foot: the plates stand right over the hand since the stage shows
         // the whole picture (the maintainer's ruling, 2026-12-03), and controls over the card would hide a plate's
@@ -141,7 +138,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         tabIndex={0}
         aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}`}
         data-select={uid}
-        style={{ width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
+        style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
         onPointerDown={(e) => {
           if (choosing) return;
           longPress.current = setTimeout(() => store.inspect({ kind: "card", uid: uid as CardUid }), 400);
@@ -177,6 +174,9 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         }}
       >
         <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} temporary={fx.seen.temporary.has(uid as CardUid)} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} />
+        <span className="enc-slot-no" aria-hidden="true">
+          {slotKey(index)}
+        </span>
       </div>
     </div>
   );

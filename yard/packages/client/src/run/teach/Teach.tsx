@@ -139,15 +139,19 @@ function edgePoint(r: Rect, p: { readonly x: number; readonly y: number }): { x:
   return { x: Math.max(r.x, Math.min(r.x + r.w, p.x)), y: Math.max(r.y, Math.min(r.y + r.h, p.y)) };
 }
 
-/** A pencil line from a note to what it is about, over everything and taking no presses. */
-function Leader(props: { readonly from: { readonly x: number; readonly y: number }; readonly to: Rect; readonly arrow?: boolean; readonly frame: Rect }) {
+/**
+ * A pencil line from a note to what it is about, taking no presses: the guided cellar's arrow over everything; a
+ * margin note's line (`under`) under the plates, so it never runs through a name. Regression (2026-12-03,
+ * VERIFY-client-b): at 1024 the first encounter's note drew its line through the Ragpicker plate's name.
+ */
+function Leader(props: { readonly from: { readonly x: number; readonly y: number }; readonly to: Rect; readonly arrow?: boolean; readonly under?: boolean; readonly frame: Rect }) {
   const end = edgePoint(props.to, props.from);
   const f = props.frame;
   const mx = (props.from.x + end.x) / 2;
   const my = Math.min(props.from.y, end.y) - 30;
   const d = `M${props.from.x} ${props.from.y} Q${mx} ${my} ${end.x} ${end.y}`;
   return (
-    <svg data-teach-leader="true" width={f.w} height={f.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: "var(--z-flight)", overflow: "visible" }} aria-hidden="true">
+    <svg data-teach-leader="true" width={f.w} height={f.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: props.under === true ? "calc(var(--z-live) - 1)" : "var(--z-flight)", overflow: "visible" }} aria-hidden="true">
       <path d={d} style={{ fill: "none", stroke: "var(--spot)", strokeWidth: props.arrow === true ? 3 : 2, strokeDasharray: "6 5" }} />
       <circle cx={end.x} cy={end.y} r={props.arrow === true ? 6 : 4} style={{ fill: "var(--spot)" }} />
     </svg>
@@ -170,7 +174,10 @@ export function EncounterTeach(props: { readonly m: EncounterModel; readonly fac
 function EncounterNote(props: { readonly m: EncounterModel; readonly facts: NoteFacts | null }) {
   const note = useMarginNote(props.m.live ? props.facts : null);
   if (note === null) return null;
-  const r = marginRect(props.m);
+  // The note stops short of Augie's back, so it never covers him. Regression (2026-12-03, VERIFY-client-b): at 1024
+  // it covered about 25 px of his back.
+  const margin = marginRect(props.m);
+  const r = { ...margin, w: Math.min(margin.w, props.m.layout.augieBack - 8 - margin.x) };
   const target = anchorRect(props.m, note.anchor);
   const frame = { x: 0, y: 0, w: props.m.layout.runBar.w, h: props.m.layout.bottom.y + props.m.layout.bottom.h };
   // The note stands on the margin's foot, so its top-right corner is where the pencil line starts.
@@ -179,7 +186,7 @@ function EncounterNote(props: { readonly m: EncounterModel; readonly facts: Note
       <div data-region="margin-note" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-preview)" }}>
         <NoteCard id={note.id} />
       </div>
-      {target !== null && <Leader from={{ x: r.x + r.w, y: r.y + r.h - 6 }} to={target} frame={frame} />}
+      {target !== null && <Leader from={{ x: r.x + r.w, y: r.y + r.h - 6 }} to={target} under frame={frame} />}
     </>
   );
 }

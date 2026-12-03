@@ -11,6 +11,10 @@
 // the figures, their plates under their feet, and the hand. Where the picture's
 // full height leaves no room for the plates above the hand (1440 by 900, 1280 by
 // 720), its top rises above the screen by what is missing, never its bottom.
+// The lane holds a whole intent (three lines) under the case band, and no head
+// stands in it: where the band leaves less room above the feet than the ruling's
+// figure, every figure is drawn that much shorter (VERIFY-client-b defect 2, at
+// 1280 a three-line intent covered the Goon's head).
 
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
@@ -41,17 +45,21 @@ export type EncounterLayout = {
   /** The band the figures act in, from the case band to the hand: where a card dropped plays. */
   readonly stage: Rect;
   readonly inPlay: Rect;
+  /** The stage between Augie's reach and the enemies' row, from the case band to the bottom band: the Scene plaque's column. */
+  readonly midStage: Rect;
   readonly scene: Rect;
   readonly intentLane: Rect;
-  /** Augie's feet, and the detective's idle height (the ruling's 40% to 82% of the picture). */
+  /** Augie's feet, and the detective's idle height: the ruling's 40% to 82% of the picture, or less where the lane needs the room. */
   readonly augie: { readonly feet: Point; readonly height: number };
+  /** Where Augie's back stands (his idle's reach left of his feet): what stands in the left margin stops short of it. */
+  readonly augieBack: number;
   readonly enemySlots: readonly Rect[];
   readonly enemyFeet: readonly Point[];
   /** The picture's height on screen: the stage unit every figure's manifest height is a share of. */
   readonly unit: number;
   /**
-   * The highest an enemy's head may stand: under a one-line intent bubble. A figure the story makes taller than the
-   * stage can show under the lane is drawn only this tall, so its intent never covers its face.
+   * The highest any head may stand: under the whole intent lane. A figure the story makes taller than the stage can
+   * show under the lane is drawn only this tall, so no intent, however long, covers a face.
    */
   readonly ceiling: number;
   readonly enemyPlates: readonly Rect[];
@@ -152,7 +160,9 @@ const N = {
   stepsTo: 1012,
   side: rect(904, 36, 108, 108),
   inPlay: { x: 12, w: 148 },
-  scene: { w: 252, h: 48 },
+  // The Scene plaque's most: its name and two lines of intent (VERIFY-client-b defect 3: one line's room cut the
+  // rival's "Advance 1").
+  scene: { w: 252, h: 60 },
   stallingLine: 16,
   laneH: 54,
   minPlate: 80,
@@ -162,7 +172,8 @@ const N = {
   hand: { x: 168, w: 616 },
   card: { w: 120, h: 180 },
   clip: { x: 792, w: 220 },
-  slot: { w: 104, h: 56 },
+  // The clip's slots gave back the 12 px the bottom band lost when the slot numbers moved onto the cards.
+  slot: { w: 104, h: 44 },
   endTurn: { w: 140, h: 48 },
 } as const;
 
@@ -175,7 +186,7 @@ const W = {
   stepsTo: 1424,
   side: rect(1248, 44, 176, 132),
   inPlay: { x: 16, w: 200 },
-  scene: { w: 320, h: 56 },
+  scene: { w: 320, h: 70 },
   stallingLine: 20,
   laneH: 60,
   minPlate: 96,
@@ -185,7 +196,7 @@ const W = {
   hand: { x: 256, w: 816 },
   card: { w: 152, h: 212 },
   clip: { x: 1088, w: 336 },
-  slot: { w: 156, h: 72 },
+  slot: { w: 156, h: 60 },
   endTurn: { w: 200, h: 56 },
 } as const;
 
@@ -198,12 +209,14 @@ const STEP_MIN = { n: 180, w: 240 } as const;
 const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
 export const NEXT_TURN_LINE = 22;
-/** The hand's slot numbers stand this far above its cards (styles.ts `.enc-slot-no`: 16 px and a 2 px gap). */
-const SLOT_NO = 18;
+/**
+ * A slot number is a badge on its card's top-left corner and stands this far above the card (styles.ts
+ * `.enc-slot-no`). Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took
+ * 22 px the plates and the lane needed.
+ */
+const SLOT_NO = 6;
 /** The gap between stacked regions. */
 const GAP = 4;
-/** A one-line intent bubble's height (IntentLane.tsx: 3 px padding and a 3 px frame round a line at 1.12). */
-const ONE_LINE = { n: 25, w: 28 } as const;
 
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);
@@ -237,10 +250,15 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const unit = W_ * STAGE.aspect;
   const feetY = Math.min(STAGE.feet * unit, bandTop - GAP - plateH - GAP);
   const picture = rect(0, feetY - STAGE.feet * unit, W_, unit);
-  const headY = picture.y + STAGE.head * unit;
   const plateY = feetY + GAP;
   const below = bottom(caseBand);
   const stage = rect(0, below, W_, bandTop - below);
+  // The lane holds three lines under the case band; no head stands in it. Each bubble hangs from the lane's foot,
+  // just over the heads, and a longer intent grows up the lane.
+  const laneH = y(N.laneH, W.laneH);
+  const laneY = below + GAP;
+  const ceiling = laneY + laneH + GAP;
+  const figureH = Math.min((STAGE.feet - STAGE.head) * unit, feetY - ceiling);
 
   // Enemies across the right, Augie at the left.
   const augieX = STAGE.detectiveX * W_;
@@ -252,13 +270,11 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const plateW = Math.max(minPlate, slotW - 8);
   const enemyPlates = enemySlots.map((s) => rect(s.x + (s.w - plateW) / 2, plateY, plateW, plateH));
 
-  // The lane hangs just over the heads, under the case band; the bubbles over their enemies.
-  const laneH = y(N.laneH, W.laneH);
+  // The bubbles over their enemies, in the lane.
   const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
   const rowRight = enemySlots.length > 0 ? right(enemySlots[enemySlots.length - 1]!) : W_ - 16;
-  const intentLane = rect(rowX, Math.max(below + GAP, headY - GAP - laneH), rowRight - rowX, laneH);
+  const intentLane = rect(rowX, laneY, rowRight - rowX, laneH);
   const bubbles = enemySlots.map((s) => rect(s.x + 2, intentLane.y, s.w - 4, intentLane.h));
-  const ceiling = intentLane.y + y(ONE_LINE.n, ONE_LINE.w) + GAP;
 
   // The Scene plaque stands in the gap between Augie's reach and the first enemy's slot, under the case band.
   const gapFrom = augieX + AUGIE_REACH.right * W_ + 8;
@@ -266,6 +282,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const sceneW = Math.min(x(N.scene.w, W.scene.w), gapTo - gapFrom);
   const sceneH = y(N.scene.h, W.scene.h) + (c.stalling ? y(N.stallingLine, W.stallingLine) : 0);
   const scene = rect(gapFrom + (gapTo - gapFrom - sceneW) / 2, below + 6, sceneW, sceneH);
+  const midStage = rect(gapFrom, below, gapTo - gapFrom, bandTop - below);
 
   // The player plate under Augie's feet; NEXT TURN lines grow it upward.
   const grow = c.nextTurn * NEXT_TURN_LINE;
@@ -311,9 +328,11 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     picture,
     stage,
     inPlay,
+    midStage,
     scene,
     intentLane,
-    augie: { feet: { x: augieX, y: feetY }, height: (STAGE.feet - STAGE.head) * unit },
+    augie: { feet: { x: augieX, y: feetY }, height: figureH },
+    augieBack: augieX - AUGIE_REACH.left * W_ * (figureH / ((STAGE.feet - STAGE.head) * unit)),
     enemySlots,
     enemyFeet,
     unit,

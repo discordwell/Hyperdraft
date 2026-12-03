@@ -47,6 +47,8 @@ export type StageProbe = {
     readonly drain: number;
     readonly pool: number;
     readonly leaving: boolean;
+    /** The top of the figure's idle as drawn now (its head), on the canvas. */
+    readonly top: number;
   }[];
   readonly fx: readonly string[];
   /** How long each of the last 120 frames took to lay out, in ms of real time. */
@@ -248,7 +250,8 @@ export class StageApp {
       lamp: d.lampHolder(),
       figures: [...d.rigs.values()].map((r) => {
         const s = sample(r, t, { now, reduced, drunk });
-        return { who: r.who, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null };
+        const spot = this.views.get(r.who)?.spot(s, r);
+        return { who: r.who, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, top: Math.round(r.feetY - (spot?.height ?? 0)) };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       frameMs: [...this.frameMs],

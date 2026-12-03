@@ -204,8 +204,8 @@ export class ActorView {
 
   /**
    * The figure's own pixels per texture pixel, before the row's fit: real art at the picture's scale (the manifest),
-   * a drawing at its height share from its idle pose; an enemy no taller than its head under the ceiling (a one-line
-   * intent), so its intent never covers its face.
+   * a drawing at its height share from its idle pose; an enemy no taller than its head under the ceiling (the whole
+   * intent lane), so no intent covers its face.
    */
   private naturalScale(r: Rig): number {
     const idle = this.idle;

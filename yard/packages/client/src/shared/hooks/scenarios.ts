@@ -1,9 +1,13 @@
 // The client's own fixtures, for the few moments no wiki example or seeded run
-// reaches, so the e2e cue census sees them. Each is an executable example in
-// the core's format, with every shuffle stated: a deck of 5 is drawn whole.
+// reaches, so the e2e cue census sees them and the e2e specs can measure them.
+// Each is an executable example in the core's format: an encounter example
+// states every shuffle (a deck of 5 is drawn whole); a run example inside a
+// case (the wiki's `inCase`) states its first and rolls the rest from its seed.
 
-import type { Example } from "@yard/core";
+import type { Example, RunExample } from "@yard/core";
 import { cardId, caseId } from "@yard/core";
+// The wiki's shorthand for a run example inside a case, read by path as fixtures.ts reads its examples (request K9).
+import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
 const card = (label: string, id: string) => ({ label, card: cardId(id), upgraded: false });
 
@@ -52,4 +56,59 @@ const pierNine: Example = {
   script: [{ act: { do: "play", card: "Duck", target: null } }],
 };
 
-export const clientExamples: readonly Example[] = [spendCut, pierNine];
+/**
+ * Big Sal's back office with the Goon marked three ways (Exposed, Shaken, Bleeding), so a plate carries its fullest
+ * chip row and the intents count statuses "by then" (VERIFY-client-b defects 1 and 2: at 1024 and 1280 the plate cut
+ * its chips in half, and a three-line intent covered the Goon's head).
+ */
+const markedGoon: RunExample = {
+  kind: "run",
+  id: "client-marked-goon",
+  title: "The Goon marked three ways in Big Sal's back office",
+  teaches: [],
+  setup: inCase("big_sals_back_office", {
+    deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Jab", "jab")],
+    shuffles: [["Skin", "Cheap", "Friend", "Duck", "Jab"]],
+    enemies: { Sal: 1, Goon: 2 },
+  }),
+  // After the plays the Goon carries all three; after the end of turn the new Goon's Grab counts "by then: your
+  // Exposed 1", three lines at 1280.
+  script: [play("Skin", "Goon"), play("Cheap", "Goon"), play("Friend", "Goon"), endTurn()],
+};
+
+/**
+ * Sorkin's back room on turn 1: the Scene's runner brings a Pickpocket and advances the rival, so the plaque reads
+ * "The runner: 1 Pickpocket arrives and Advance 1" (VERIFY-client-b defect 3: the plaque cut the advance off).
+ */
+const sorkinRunner: RunExample = {
+  kind: "run",
+  id: "client-sorkin-runner",
+  title: "The runner in Sorkin's back room",
+  teaches: [],
+  setup: inCase("sorkin_writes_everything_down", {
+    deck: [card("Snoop", "snoop"), card("CaseFile", "case_file"), card("Duck", "duck"), card("Jab", "jab"), card("RoughUp", "rough_up")],
+    shuffles: [["Snoop", "CaseFile", "Duck", "Jab", "RoughUp"]],
+    enemies: { Ragpicker: 1 },
+  }),
+  script: [],
+};
+
+/**
+ * The Jungle under the viaduct with "Not a bull" filled on turn 1: Act 1's longest on-fill line ("When it fills, every
+ * Jungle Buzzard flees and the Scene does nothing instead of ...") under a DONE stamp (VERIFY-client-b: it ran 6 px
+ * past its card's foot at 1440).
+ */
+const viaductFilled: RunExample = {
+  kind: "run",
+  id: "client-viaduct-filled",
+  title: "Not a bull, filled",
+  teaches: [],
+  setup: inCase("the_jungle_under_the_viaduct", {
+    deck: [card("TalkA", "sweet_talk"), card("TalkB", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+    shuffles: [["TalkA", "TalkB", "Jab", "Duck", "Snoop"]],
+    enemies: { Buzzard: 1 },
+  }),
+  script: [endTurn("TalkA", "TalkB")],
+};
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled];
