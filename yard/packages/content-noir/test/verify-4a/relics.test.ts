@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { cardUid, economyValue, legalActions, newRun, relicId, seed, step } from "@yard/core";
 import { A1_1B, noir } from "../../src/index.ts";
-import { begin, view, block, drunk, enc, end, energy, G, hand, hp, my, obs, ok, paired, placed, play, scry, scryAllBack, spendLimit, st, windowOf } from "./fixture.ts";
+import { begin, view, block, drunk, edit, enc, end, endR, energy, flatEvents, G, hand, hp, my, obs, ok, paired, placed, play, scry, scryAllBack, spendLimit, st, windowOf } from "./fixture.ts";
 
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
 
@@ -81,24 +81,14 @@ describe("rare relics", () => {
     expect(hp(s, 1)).toBe(197);
   });
 
-  // "While your Drunk is 3 or more, Drunk does not lower your spend limit, and your spend limit is 1 higher."
-  it("Bootlegger's Truck: Drunk 3 gives 3 spends; Drunk 2 gives 2", () => {
-    let s = begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["bootleggers_truck"] });
-    s = play(s, 1);
-    expect(drunk(s)).toBe(2);
-    expect(spendLimit(s)).toBe(2);
-    s = play(s, 2);
-    expect(drunk(s)).toBe(3);
-    expect(spendLimit(s)).toBe(3);
+  // "Whenever an Attack card misses, deal 10 damage to all enemies and draw 2 cards." (the bill, 2026-12-03)
+  it("Bootlegger's Truck: a Reeling Needle Beer misses, keeps its energy and Drink, and the Truck hits every enemy for 10 and draws 2", () => {
+    const s = play(edit(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), (e) => void (e.turnState.reeling = true)), 1, 3);
+    expect([enc(s).enemies.map((e) => e.hp), energy(s), drunk(s), hand(s).length]).toEqual([[200 - 10], 4, 1, 4 + 2]);
   });
-  it("Bootlegger's Truck: Drunk 4 still 3 spends (0 without it)", () => {
-    let s = begin("v4_post", ["bathtub_gin", "bathtub_gin"], { relics: ["bootleggers_truck"] });
-    s = play(play(s, 1), 2);
-    expect(drunk(s)).toBe(4);
-    expect(spendLimit(s)).toBe(3);
-    let t = begin("v4_post", ["bathtub_gin", "bathtub_gin"]);
-    t = play(play(t, 1), 2);
-    expect(spendLimit(t)).toBe(0);
+  it("Bootlegger's Truck: a Needle Beer that lands fires nothing", () => {
+    const s = play(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), 1, 3);
+    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 5], 4]);
   });
 
   // "Unused energy carries over to your next turn, up to 3."
@@ -131,11 +121,14 @@ describe("rare relics", () => {
 
 describe("boss relics", () => {
   // "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4."
-  it("Gin Mill: turn 1 at Drunk 3 (it dropped from 4), 4 energy, 1 spend", () => {
+  // 2026-12-03, the bill: turn 1 pays a bill of 2 (Drunk 4 read before the drop), turn 2 a bill of 1; the spends are untouched.
+  it("Gin Mill: turn 1 at Drunk 3 (it dropped from 4), 4 energy, 2 spends, and turn 2's bill of 1 on the screen", () => {
     const s = begin("v4_post", [], { relics: ["gin_mill"] });
     expect(drunk(s)).toBe(3);
     expect(energy(s)).toBe(4);
-    expect(spendLimit(s)).toBe(1);
+    expect(spendLimit(s)).toBe(2);
+    const v = obs(s).screen;
+    expect(v.view === "encounter" && v.bill.next).toMatchObject({ bill: 1, then: 0 });
   });
   it("Gin Mill: turn 2 at Drunk 2, 2 spends, 4 energy", () => {
     const s = end(begin("v4_post", [], { relics: ["gin_mill"] }));
@@ -381,43 +374,32 @@ describe("relics with part 4 vocabulary", () => {
     expect(hand(s).length).toBe(4);
   });
 
-  // "At the end of your turn, if your Drunk is 3 or more, your Drunk becomes 0."
-  it("Breath Mints: Drunk 3 at the end of the turn is 0 next turn", () => {
+  // "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1." (the bill, 2026-12-03)
+  it("Breath Mints: the binge turn drops nothing more, the dry turn after it drops 1 more", () => {
     let s = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["breath_mints"] }), 1), 2);
-    expect(drunk(s)).toBe(3);
+    expect([drunk(s), spendLimit(s)]).toEqual([3, 2]);
+    s = end(s);
+    expect(drunk(s)).toBe(2);
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
-  it("Breath Mints: Drunk 2 is 1 next turn; the binge turn's spend is still lowered", () => {
-    let s = play(begin("v4_post", ["bathtub_gin"], { relics: ["breath_mints"] }), 1);
-    s = end(s);
-    expect(drunk(s)).toBe(1);
-    let t = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye"], { relics: ["breath_mints"] }), 1), 2);
-    expect(spendLimit(t)).toBe(1);
-    void t;
+
+  // "Whenever you play a Drink card, if you are Reeling, you are no longer Reeling and draw 1 card." (the bill, 2026-12-03)
+  it("Hair of the Dog: a Shot of Rye while Reeling steadies you and draws 1, and Drunk still drops each turn", () => {
+    let s = play(edit(begin("v4_post", ["shot_of_rye", "jab"], { relics: ["hair_of_the_dog"] }), (e) => void (e.turnState.reeling = true)), 1);
+    expect([enc(s).turnState.reeling, hand(s).length, drunk(s)]).toEqual([false, 5, 1]);
+    s = play(s, 2, 1);
+    expect(hp(s, 1)).toBe(200 - 6);
+    expect(drunk(end(s))).toBe(0);
   });
 
-  // "Your Drunk does not drop at the start of your turn. Whenever you play a Drink card, gain 1 energy."
-  it("Hair of the Dog: Shot of Rye gives 2 energy; Drunk 1 stays 1 next turn", () => {
-    let s = play(begin("v4_post", ["shot_of_rye"], { relics: ["hair_of_the_dog"] }), 1);
-    expect(energy(s)).toBe(5);
-    s = end(s);
-    expect(drunk(s)).toBe(1);
-  });
-  it("Hair of the Dog: Drunk only climbs over turns", () => {
-    let s = play(begin("v4_post", ["bathtub_gin"], { relics: ["hair_of_the_dog"] }), 1);
-    s = end(end(s));
-    expect(drunk(s)).toBe(2);
-  });
-
-  // "Whenever you play a Drink card, if your Drunk is 3 or more, Fill 1."
-  it("Rosa's Tab: the drink that takes you to 3 Fills 1", () => {
-    const s = play(play(begin("v4_steps", ["shot_of_rye", "bathtub_gin"], { relics: ["rosas_tab"] }), 1), 2);
-    expect(placed(s)).toEqual(["done", 0, 0]);
-  });
-  it("Rosa's Tab: a drink that ends at Drunk 2 Fills nothing", () => {
-    const s = play(begin("v4_steps", ["bathtub_gin"], { relics: ["rosas_tab"] }), 1);
-    expect(placed(s)).toEqual([0, 0, 0]);
+  // "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols." (the bill, 2026-12-03)
+  it("Rosa's Tab: a Blurred Jab spent shows a wild, which fills the lips step", () => {
+    const blurredJab = (relics: string[]) => edit(begin("v4_steps", ["jab"], { relics }), (e) => void (e.piles.hand[0]!.blurred = true));
+    expect(ok(blurredJab([]), { t: "endTurn", spend: [cardUid(1)], optionalFirst: false })).toBe(false);
+    const r = endR(blurredJab(["rosas_tab"]), [1]);
+    expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["wild"]);
+    expect(placed(r.state)).toEqual(["done", 0, 0]);
   });
 
   // "When you close a case, gain 10 gold."

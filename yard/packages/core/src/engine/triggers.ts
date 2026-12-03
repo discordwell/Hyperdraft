@@ -34,6 +34,8 @@ export type HookEvent =
   | { readonly on: "hunch" }
   | { readonly on: "floor" }
   | { readonly on: "drinkPlayed"; readonly card: CardUid }
+  /** V35: the card that missed, and the target it was played at. */
+  | { readonly on: "cardMissed"; readonly card: CardUid; readonly target: EnemyUid | null }
   | { readonly on: "scried" }
   | { readonly on: "enemyDefeated"; readonly enemy: EnemyUid }
   | { readonly on: "playerStepFilled"; readonly optional: boolean }
@@ -64,6 +66,7 @@ function subjectOf(event: HookEvent): Subject | null {
     case "cardDrawnPaired":
     case "cardSpent":
     case "drinkPlayed":
+    case "cardMissed":
       return { subj: "card", uid: event.card };
     case "statusApplied":
       return event.subject;
@@ -89,7 +92,7 @@ export function fireHook(es: EncSim, event: HookEvent): void {
   for (const { trigger, source } of activeTriggers(es)) {
     if (!matches(trigger, source, event)) continue;
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
-    firing.push({ trigger, source, ctx: { source, target: null, subject, paired: event.on === "cardSpent" && event.paired } });
+    firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
   }
   for (let i = firing.length - 1; i >= 0; i--) {
     const { trigger, source, ctx } = firing[i]!;

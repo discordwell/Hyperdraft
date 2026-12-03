@@ -124,7 +124,7 @@ function step(s: StepView, n: string): string {
 
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined): string[] {
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
-  const you = [`Energy ${v.energy}`, `Block ${v.block}`, `Drunk ${v.drunk}${v.drunkStays === null ? "" : " (does not drop)"}`, `Spend limit ${v.spendLimit}`];
+  const you = [`Energy ${v.energy}`, `Block ${v.block}`, `Drunk ${v.drunk} (free to ${v.bill.free}, cap ${v.bill.cap})`, `Spend limit ${v.spendLimit}`];
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn} (Heat on turn ${v.heatTurn})`, `You: ${you.join(", ")}`, "Case:"];
@@ -147,7 +147,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
+  // Rules 166-171 (2026-12-03): this turn's bill, shown before you act.
+  if (v.bill.reeling) lines.push("Reeling: the first Attack card you play this turn misses: it deals no damage and does the rest of its text (rules 169, 170).");
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.blurred ? " [Blurred]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
@@ -161,8 +163,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     lines.push(`The current step takes no symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
-  // H1 in tier 2 pilot 1: a player at Drunk 4 under Hair of the Dog ended turn after turn with no way to spend.
-  if (v.drunkStays !== null && v.drunkStays.spendLimit === 0) lines.push("Your Drunk does not drop, so your spend limit stays 0 in your later turns this encounter unless an effect raises it (rules 82, 84).");
+  // Rule 172: what the next turn pays if you end your turn now.
+  if (v.bill.next !== null) lines.push(`${v.bill.next.text} (rules 165-172).`);
   // Rule 160: shown once the count nears the limit.
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;

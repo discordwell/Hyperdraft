@@ -54,10 +54,11 @@ describe("rules 80-84: Drink", () => {
     s = act(noir, s, follow!.action).state;
     expect(drunk(s)).toBe(0);
   });
-  it("rule 84: spend limit 2 at Drunk 2, 1 at Drunk 3, 0 at Drunk 4; Grease Palm still adds 1 at Drunk 4", () => {
+  // 2026-12-03: rule 84 is retired; the bill (rules 165-172) costs the next turn, never this turn's spends.
+  it("rule 84 retired: spend limit 2 at Drunk 2, 3 and 4; Grease Palm adds 1 at Drunk 4", () => {
     const s = start(g, { case: "d_post", deck: deck("grease_palm", "v_boot", "v_boot", "v_boot", "v_boot", "v_boot") });
-    expect([2, 3, 4].map((d) => maxSpend(setDrunk(s, d)))).toEqual([2, 1, 0]);
-    expect(maxSpend(play(g, setDrunk(s, 4), 1))).toBe(1);
+    expect([2, 3, 4].map((d) => maxSpend(setDrunk(s, d)))).toEqual([2, 2, 2]);
+    expect(maxSpend(play(g, setDrunk(s, 4), 1))).toBe(3);
   });
   it("rule 10: a spent Drink adds no Drunk and gives no energy", () => {
     const s = end(g, start(g, { case: "d_post", deck: deck("shot_of_rye") }), [1]);

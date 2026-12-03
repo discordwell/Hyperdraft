@@ -472,19 +472,27 @@ describe("statics V29-V34", () => {
     expect(enc(drops).enemies[0]!.statuses.exposed).toBe(0);
   });
 
-  it("V34c: past Drunk 2 the truck takes no spend and gives one, whatever Iron Liver says", () => {
-    const limit = (drunk: number, rel: string[]) => {
-      const s = edit(begin("x_post", ["x_boot"], rel), (c) => void (enc(c).player.drunk = drunk));
-      const v = observe(G, s).screen;
-      return v.view === "encounter" ? v.spendLimit : -1;
-    };
-    expect([limit(2, ["x_truck"]), limit(3, ["x_truck"]), limit(4, ["x_truck", "iron_liver"])]).toEqual([2, 3, 3]);
-    expect([limit(3, []), limit(4, [])]).toEqual([1, 0]);
+  // 2026-12-03: V34c and V34d were rewritten for the bill (Rosa's Tab and Iron Liver).
+  const blurFirst = (s: GameState): GameState => edit(s, (c) => void (enc(c).piles.hand[0]!.blurred = true));
+
+  it("V34c: a Blurred card is spendable only under blurredSpendWild, and is spent as 1 wild, so Hunch reads no kind from it", () => {
+    const keys = (s: GameState) => legalActions(G, s).map((l) => l.key);
+    expect(keys(blurFirst(begin("x_post", ["x_lens", "x_lips", "x_key"])))).not.toContain("endTurn:1,2");
+    const s = blurFirst(begin("x_post", ["x_lens", "x_lips", "x_key"], ["x_rosa"]));
+    expect(keys(s)).toContain("endTurn:1,2");
+    const r = act(G, s, { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    const spent = flatEvents(r.events).find((e) => e.e === "spent");
+    expect(spent?.["symbols"]).toEqual(["lips", "wild"]);
+    expect(caseShape(r.state)).toEqual(["2/40"]);
   });
 
-  it("V34d: Drunk does not drop at the start of your turn", () => {
-    const s = edit(begin("x_post", ["x_boot"], ["x_hair"]), (c) => void (enc(c).player.drunk = 2));
-    expect(enc(end(G, s)).player.drunk).toBe(2);
+  it("V34d: a Blurred card is playable only under blurPlayable, for its cost plus the extra", () => {
+    const plain = blurFirst(begin("x_post", ["x_energy2"]));
+    expect(legalActions(G, plain).some((l) => l.key === "play:1")).toBe(false);
+    const s = blurFirst(begin("x_post", ["x_energy2"], ["x_liver"]));
+    const v = observe(G, s).screen;
+    expect(v.view === "encounter" && v.hand[0]).toMatchObject({ blurred: true, cost: 1, playable: true, why: null });
+    expect(enc(play(G, s, 1)).player.energy).toBe(3 - 1 + 2);
   });
 
   it("V34e: unused energy carries over up to the cap, and rule 13 adds to it", () => {

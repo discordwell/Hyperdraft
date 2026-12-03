@@ -9,6 +9,7 @@ export const economy: Economy = {
   handCap: 10,
   // 2026-12-03 maintainer's ruling on loops: "You can play at most 30 cards in one turn", shown on screen only from the 20th play.
   playsPerTurn: { limit: 30, shownFrom: 20 },
+  // Retired: the engine reads tuning.drunkCap; this mirror stays for packages/client until it reads the tuning's (2026-12-03).
   drunkCap: 4,
   heatGrit: 1,
   // 2026-12-03 maintainer's ruling on fights that cannot end: Stalling every enemy turn from the 6th Heat turn,
@@ -44,6 +45,13 @@ export const tuning: Tuning = {
   draw: 5,
   hunch: { threshold: 4, wilds: 1, allFive: 2 },
   floor: { minSpent: 2, wilds: 1 },
+  // 2026-12-03, the owner's drinking direction as the maintainer ruled it: "play now, pay later". Drunk above the
+  // free line, read as your next turn starts, gives each drawn card 20% Blur and you 25% Reeling per point
+  // (rules 165-172). Starting values for measurement (Fork 3).
   drunkFree: 2,
+  drunkCap: 4,
+  blurPerPoint: 2000,
+  reelPerPoint: 2500,
+  blurSpendable: false,
   heatTurnOffset: 0,
 };

@@ -7,7 +7,7 @@
 
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
-import type { EncounterState } from "../state.ts";
+import type { EncounterState, HandCard } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -15,6 +15,7 @@ import { deckCards, defOf, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
+import { rollBlur } from "./bill.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -36,13 +37,17 @@ export function formDrawPile(es: EncSim): void {
  * full hand ends the draw and leaves the card on top (rule 18). After each
  * card: pairs.checkPairOnDraw, then `cardDrawn` triggers. Returns cards drawn.
  *
+ * `blurChance` is rule 13's draw only (rules 166, 168): each card that is not
+ * Junk is rolled for Blur as it joins the hand, keyed by its place in this
+ * draw. Every other draw passes nothing, so its cards are never Blurred.
+ *
  * Each card's triggers finish before the next card is drawn, on a stack of
  * their own, so Master Plan pairs a card before the next card is checked
  * against it, and the running effect's stack is not touched. Triggers never
  * pause (DESIGN.md section 5, choice 8). A trigger that ends the encounter
  * ends the draw (rule 39).
  */
-export function drawCards(es: EncSim, n: number): number {
+export function drawCards(es: EncSim, n: number, blurChance = 0): number {
   const piles = es.enc.piles;
   const hooks: EncSim = { ...es, stack: [] };
   let drawn = 0;
@@ -59,7 +64,9 @@ export function drawCards(es: EncSim, n: number): number {
     const fromWindow = piles.window.length > 0; // rule 88
     const uid = fromWindow ? piles.window.shift() : piles.unseen.shift();
     if (uid === undefined) throw new Error("drawCards: draw pile emptied under us");
-    piles.hand.push({ uid, paired: false });
+    const card: HandCard = { uid, paired: false };
+    if (blurChance > 0 && defOf(es.game, es.run, uid).type !== "junk" && rollBlur(es, drawn, blurChance)) card.blurred = true;
+    piles.hand.push(card);
     const index = piles.hand.length - 1;
     es.log.emit({ e: "cardMoved", card: uid, from: fromWindow ? "window" : "unseen", to: "hand", index });
     drawn += 1;

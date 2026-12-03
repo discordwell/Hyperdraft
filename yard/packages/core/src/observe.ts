@@ -13,7 +13,7 @@ import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
-import { cardDef, caseDef, defOf, deckCards, encSim, enemyByUid, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
+import { cardDef, caseDef, defOf, deckCards, encSim, enemyByUid, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay } from "./engine/encounter.ts";
 import { legalActions } from "./engine/step.ts";
 import type { ActorForecast } from "./engine/forecast.ts";
@@ -21,6 +21,10 @@ import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
 import { patternOf } from "./engine/intents.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
+import { billChances, billOf, playCost } from "./engine/bill.ts";
+import type { TurnForecast } from "./engine/forecast.ts";
+import { opsIn } from "./query.ts";
+import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
@@ -46,8 +50,11 @@ export type CardFaceView = {
 /** A card the player owns. */
 export type CardView = CardFaceView & { readonly uid: CardUid };
 
+/** A hand card: `cost` is what playing it costs now (Iron Liver's extra on a Blurred card, V34d). */
 export type HandCardView = CardView & {
   readonly paired: boolean;
+  /** Rule 166: it came up Blurred this turn, so it cannot be played or spent (rule 167) unless a relic says so. */
+  readonly blurred: boolean;
   readonly playable: boolean;
   /** Why it cannot be played now ("it costs 2 energy and you have 1 (rule 15)"), or null when it can (engine/encounter.ts cannotPlay). */
   readonly why: string | null;
@@ -98,6 +105,39 @@ export type StepView = {
   readonly onFill: string | null;
 };
 
+/**
+ * The bill on the screen (rules 165-172; the owner's "play now, pay later",
+ * 2026-12-03): the free line, this turn's Reeling (the hand marks its Blurred
+ * cards), and what the next turn will pay if you end your turn now.
+ */
+export type BillView = {
+  /** Rule 165: Drunk up to this is no bill. */
+  readonly free: number;
+  /** Rules 81, 143: Drunk never goes above this. */
+  readonly cap: number;
+  /** Rule 169: you are Reeling now, so the first Attack card you play this turn misses (rule 170). */
+  readonly reeling: boolean;
+  /**
+   * Rule 172: the bill your next turn starts with if you end your turn now,
+   * shown whenever your Drunk is above the free line now, the next turn's
+   * would be, or hidden intents may add Drunk; null otherwise and when the
+   * encounter will end before your next turn.
+   */
+  readonly next: {
+    readonly bill: number;
+    /** Each card of the next turn's draw comes up Blurred on this chance, in basis points (rule 166). */
+    readonly blur: number;
+    /** The next turn is Reeling on this chance, in basis points (rule 169). */
+    readonly reel: number;
+    /** The bill of the turn after it, if that turn drinks nothing and no enemy adds Drunk. */
+    readonly then: number;
+    /** V34f: hidden enemy intents may add Drunk the forecast cannot count. */
+    readonly mayRise: boolean;
+    /** "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1". */
+    readonly text: string;
+  } | null;
+};
+
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
@@ -105,7 +145,13 @@ export type EncounterView = {
   readonly heatTurn: number;
   readonly energy: number;
   readonly drunk: number;
-  /** V34d (Hair of the Dog): your Drunk does not drop at the start of your turn, so the spend limit your later turns start from, with no change this turn counted; null when Drunk drops (rule 82). */
+  /** The bill (rules 165-172): the free line, Reeling, and the next turn's odds. */
+  readonly bill: BillView;
+  /**
+   * Retired with the old Hair of the Dog's `drunkStays` (2026-12-03): Drunk
+   * always drops now, so this is always null. Kept only because
+   * packages/client still reads it; it goes when the client stops.
+   */
   readonly drunkStays: { readonly spendLimit: number } | null;
   readonly spendLimit: number;
   readonly block: number;
@@ -337,6 +383,40 @@ function statusesByThen(now: EncSim, f: ActorForecast): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// The bill (rules 165-172)
+
+/** "40%", "12.5%": basis points as a percentage. */
+function percent(bps: number): string {
+  const whole = idiv(bps, 100);
+  const rest = bps - whole * 100;
+  if (rest === 0) return `${whole}%`;
+  const tenths = idiv(rest, 10);
+  return rest === tenths * 10 ? `${whole}.${tenths}%` : `${whole}.${String(rest).padStart(2, "0")}%`;
+}
+
+/** Rule 172's line: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or "Next turn: no bill". */
+function nextBillText(bill: number, blur: number, reel: number, then: number, mayRise: boolean): string {
+  const now = bill === 0 ? "Next turn: no bill" : `Next turn: bill ${bill}, each drawn card ${percent(blur)} Blurred, ${percent(reel)} Reeling`;
+  const later = bill === 0 ? "" : `; then ${then === 0 ? "no bill" : `bill ${then}`}`;
+  return `${now}${later}${mayRise ? "; hidden intents may add Drunk" : ""}`;
+}
+
+function billView(es: EncSim, fc: TurnForecast, hidden: boolean): BillView {
+  const { tuning } = es.game.content;
+  const drunk = es.enc.player.drunk;
+  // V34f: an enemy whose hidden intent can add Drunk (rule 143) may raise the next bill.
+  const mayRise = hidden && es.enc.enemies.some((e) => enemyDef(es.game.content, e.enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "addDrunk" && op.n > 0)));
+  const base = { free: tuning.drunkFree, cap: tuning.drunkCap, reeling: es.enc.turnState.reeling };
+  const f = fc.drunk;
+  if (f === null) return { ...base, next: null };
+  const bill = billOf(f.next, tuning);
+  if (drunk <= tuning.drunkFree && bill === 0 && !mayRise) return { ...base, next: null };
+  const { blur, reel } = billChances(bill, tuning);
+  const then = billOf(f.then, tuning);
+  return { ...base, next: { bill, blur, reel, then, mayRise, text: nextBillText(bill, blur, reel, then, mayRise) } };
+}
+
+// ---------------------------------------------------------------------------
 // Screens
 
 function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView {
@@ -421,12 +501,15 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     heatTurn: enc.heatTurn,
     energy: enc.player.energy,
     drunk: enc.player.drunk,
-    // The limit with this turn's changes taken out, Drunk as it stays.
-    drunkStays: hasStatic(es, "drunkStays") ? { spendLimit: game.rules.caseTrack.spendLimit({ ...es, enc: { ...enc, turnState: { ...enc.turnState, spendDelta: 0 } } }) } : null,
+    bill: billView(es, fc, hidden),
+    drunkStays: null,
     spendLimit: game.rules.caseTrack.spendLimit(es),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
-    hand: enc.piles.hand.map((h) => ({ ...combatCardView(es, h.uid, "hand"), paired: h.paired, playable: playable.has(h.uid), why: cannotPlay(es, h.uid) })),
+    hand: enc.piles.hand.map((h) => {
+      const face = faceOf(game, es.run, h.uid);
+      return { ...combatCardView(es, h.uid, "hand"), cost: face === null ? null : playCost(es, h.uid, face), paired: h.paired, blurred: h.blurred === true, playable: playable.has(h.uid), why: cannotPlay(es, h.uid) };
+    }),
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
     discard: enc.piles.discard.map(cview),

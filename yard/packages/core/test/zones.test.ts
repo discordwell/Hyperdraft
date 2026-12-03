@@ -146,7 +146,7 @@ const RELICS: RelicDef[] = [
 const CONTENT = {
   name: "test",
   economy: { handCap: 10, drunkCap: 4 },
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
   cards: Object.fromEntries(CARDS.map((c) => [c.id, c])),
   relics: Object.fromEntries(RELICS.map((r) => [r.id, r])),
 } as unknown as Content;

@@ -24,7 +24,20 @@ const widestSpend = (g: typeof game, s: GameState) => Math.max(...legalActions(g
 
 describe("tuning (section 9's forks)", () => {
   it("the defaults are section 3.1's numbers", () => {
-    expect(game.content.tuning).toEqual({ spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 });
+    expect(game.content.tuning).toEqual({
+      spendLimit: 2,
+      draw: 5,
+      hunch: { threshold: 4, wilds: 1, allFive: 2 },
+      floor: { minSpent: 2, wilds: 1 },
+      drunkFree: 2,
+      drunkCap: 4,
+      blurPerPoint: 2000,
+      reelPerPoint: 2500,
+      blurSpendable: false,
+      heatTurnOffset: 0,
+    });
+    // The retired mirror the client still reads (2026-12-03) must agree with the tuning's cap.
+    expect(game.content.economy.drunkCap).toBe(game.content.tuning.drunkCap);
   });
 
   it("spendLimit (Fork 1): a limit of 3 offers three-card spends", () => {
@@ -67,13 +80,25 @@ describe("tuning (section 9's forks)", () => {
     expect(wildsOf(endEvents(g, s, [1]), "floor")).toBe(2);
   });
 
-  it("drunkFree (Fork 3): with 3 free, Drunk 3 costs no spend", () => {
-    const limit = (g: typeof game) => {
+  // 2026-12-03, the bill's numbers (rules 165-172).
+  it("drunkFree, blurPerPoint and reelPerPoint (Fork 3): the next bill and its chances move with them, and Drunk never costs a spend", () => {
+    const next = (g: typeof game) => {
       const v = observe(g, edit(begin(g, "t_post", []), (c) => void (enc(c).player.drunk = 3))).screen;
-      return v.view === "encounter" ? v.spendLimit : -1;
+      if (v.view !== "encounter") throw new Error("not an encounter");
+      return [v.spendLimit, v.bill.next === null ? null : [v.bill.next.bill, v.bill.next.blur, v.bill.next.reel]];
     };
-    expect(limit(game)).toBe(1);
-    expect(limit(withTuning(game, { drunkFree: 3 }))).toBe(2);
+    expect(next(game)).toEqual([2, [1, 2000, 2500]]);
+    expect(next(withTuning(game, { drunkFree: 3 }))).toEqual([2, null]);
+    expect(next(withTuning(game, { blurPerPoint: 1000, reelPerPoint: 5000 }))).toEqual([2, [1, 1000, 5000]]);
+  });
+
+  it("blurSpendable (Fork 3): a Blurred card can be spent, with its own symbols", () => {
+    const blurred = (g: typeof game) => edit(begin(g, "t_post", ["t_lens", "t_lips"]), (c) => void (enc(c).piles.hand[0]!.blurred = true));
+    const spendsCard1 = (g: typeof game) => legalActions(g, blurred(g)).some((l) => l.action.t === "endTurn" && l.action.spend.includes(cardUid(1)));
+    expect(spendsCard1(game)).toBe(false);
+    const g = withTuning(game, { blurSpendable: true });
+    expect(spendsCard1(g)).toBe(true);
+    expect(endEvents(g, blurred(g), [1, 2]).find((e) => e.e === "spent")?.["symbols"]).toEqual(["lens", "lips"]);
   });
 
   it("heatTurnOffset (Fork 6): every Heat turn moves, never before turn 1", () => {

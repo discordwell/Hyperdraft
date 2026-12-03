@@ -66,7 +66,7 @@ function driveDownTo(es: EncSim, floor: number): void {
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();
-      if (frame.done !== null) finishCardPlay(es, frame.done.card);
+      if (frame.done !== null) finishCardPlay(es, frame.done.card, frame.ctx);
       continue;
     }
     frame.next += 1;
@@ -146,7 +146,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "energy":
       return enc.player.energy;
     case "playedThisTurn":
-      return enc.turnState.played;
+      return c.only === "drink" ? enc.turnState.drinksPlayed : enc.turnState.played;
     case "pairedInHand":
       return enc.piles.hand.filter((h) => h.paired).length;
     case "exhausted":
@@ -175,6 +175,8 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "reeling":
+      return es.enc.turnState.reeling;
   }
 }
 

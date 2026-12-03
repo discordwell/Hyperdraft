@@ -55,6 +55,10 @@ export const rngKeys = {
   arrivalCast: (enc: EncounterKey, uid: number) => key(`cast/${enc}/arrival/${uid}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
+  /** Rule 166: the Blur roll of the card at `place` (from 0) in rule 13's draw of `turn`. */
+  blur: (enc: EncounterKey, turn: number, place: number) => key(`blur/${enc}/${turn}/${place}`),
+  /** Rule 169: the Reeling roll as `turn` starts. */
+  reeling: (enc: EncounterKey, turn: number) => key(`reeling/${enc}/${turn}`),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
   sampleUnseen: () => key("sample/unseen"),
   /** A public sample's further tries at an intent the screen shows as nothing (engine/public-sample.ts). */

@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CaseDef, CaseId, CaseTier, Content, Effect, FlagId, GameState, Trigger } from "@yard/core";
-import { OPS_ALLOWED_IN, SCHEMA, cardId, contentHash, createLog, encSim, finishEncounter, initialRun, loopsIn, observe, opsIn, seed, startEncounter, step } from "@yard/core";
+import { OPS_ALLOWED_IN, SCHEMA, cardId, contentHash, createLog, encSim, finishEncounter, initialRun, loopsIn, observe, opsIn, relicId, seed, startEncounter, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
 
@@ -134,7 +134,15 @@ describe("lint 12: no loop of 3 or fewer distinct cards and relics gives back mo
     };
     const cards = { ...content.cards };
     for (const id of [cardId("black_coffee"), cardId("under_the_table")]) cards[id] = noExhaust(content.cards[id]!);
-    const before: Content = { ...content, cards };
+    // The texts of that time: Black Coffee drew 2 (3 upgraded) and Hair of the Dog gave 1 energy a drink. The
+    // bill (2026-12-03) cut Black Coffee to 1 card and rewrote Hair of the Dog, so neither loops today.
+    const coffee = cards[cardId("black_coffee")]!;
+    if (coffee.type !== "skill") throw new Error("Black Coffee is not a skill");
+    const drawing = (f: typeof coffee.base, n: number) => ({ ...f, effect: [{ op: "setDrunk", n: 0 }, { op: "draw", n }] as Effect });
+    cards[cardId("black_coffee")] = { ...coffee, base: drawing(coffee.base, 2), upgraded: drawing(coffee.upgraded, 3) };
+    const hair = content.relics[relicId("hair_of_the_dog")]!;
+    const oldHair = { ...hair, passives: { triggers: [{ on: "drinkPlayed", when: null, effect: [{ op: "gainEnergy", n: 1 }] }] as Trigger[], statics: [] } };
+    const before: Content = { ...content, cards, relics: { ...content.relics, [hair.id]: oldHair } };
     const found = loopsIn(before, 3).map((l) => [...l.pieces].sort().join(" + "));
     expect(found).toEqual(expect.arrayContaining(["under_the_table", "black_coffee + bourbon", "black_coffee + shot_of_rye", "absinthe + black_coffee + hair_of_the_dog"]));
   });

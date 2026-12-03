@@ -432,14 +432,14 @@ describe("cards with part 4 vocabulary", () => {
     expect(spendLimit(end(play(begin("v4_post", ["under_the_table"], { pad: PAD12 }), 1)))).toBe(2);
   });
 
-  // "Your Drunk becomes 0. Draw 2 cards."
-  it("Black Coffee after Bathtub Gin: Drunk 0 and 2 spends again", () => {
+  // "Your Drunk becomes 0. Draw 1 card. Exhaust." (the bill, 2026-12-03)
+  it("Black Coffee after Bathtub Gin: Drunk 0, and it replaces itself", () => {
     const s = play(play(begin("v4_post", ["bathtub_gin", "bathtub_gin", "black_coffee"], { pad: PAD12 }), 1), 3);
-    expect([drunk(s), spendLimit(s), hand(s).length]).toEqual([0, 2, 5]);
+    expect([drunk(s), spendLimit(s), hand(s).length]).toEqual([0, 2, 4]);
   });
-  it("Black Coffee at Drunk 0 just draws", () => {
+  it("Black Coffee at Drunk 0 just replaces itself", () => {
     const s = play(begin("v4_post", ["black_coffee"], { pad: PAD12 }), 1);
-    expect([drunk(s), hand(s).length]).toEqual([0, 6]);
+    expect([drunk(s), hand(s).length]).toEqual([0, 5]);
   });
 
   // "Gain 1 energy, plus 1 for each Drunk you have. Drink 2."

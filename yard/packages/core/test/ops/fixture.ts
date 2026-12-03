@@ -107,7 +107,7 @@ const economy = { handCap: 10, drunkCap: 4 } as Economy;
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
   cards: indexById(cards),
   relics: indexById(relics),
   enemies: indexById([enemy(RAT, "Sewer Rat", 5), enemy(GOON, "Goon", 14)]),
@@ -150,6 +150,7 @@ export const ops: OpRegistry = {
   drink: standIn<"drink">((op) => (op.n === 1 ? "drink" : `drink ${op.n}`)),
   setDrunk: standIn<"setDrunk">((op) => `your Drunk becomes ${op.n}`),
   addDrunk: standIn<"addDrunk">((op) => `adds ${op.n} Drunk`),
+  endReeling: standIn<"endReeling">(() => "you are no longer Reeling"),
 };
 
 const unused = () => {
@@ -169,7 +170,7 @@ export function makeGame(overrides: Partial<OpRegistry> = {}): Game {
       describeStep: unused,
       describeGoal: unused,
     },
-    drink: { canPlay: unused, turnStart: unused, spendPenalty: unused },
+    drink: { canPlay: unused, turnStart: unused },
   };
   return { content, rules };
 }

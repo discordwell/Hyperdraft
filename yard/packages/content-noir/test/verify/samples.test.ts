@@ -344,13 +344,19 @@ describe("section 6.3 relics", () => {
     s = play(g, s, 2);
     expect(enc(s).player.drunk).toBe(1);
   });
-  it("Iron Liver: Drunk 3 costs no spend and Drunk 4 costs 1", () => {
-    const limit = (drunk: number, relics: string[]) => {
-      const s = edit(at(relics), (c) => { enc(c).player.drunk = drunk; });
-      return maxSpend(s);
-    };
-    expect([limit(3, []), limit(4, [])]).toEqual([1, 0]);
-    expect([limit(3, ["iron_liver"]), limit(4, ["iron_liver"])]).toEqual([2, 1]);
+  // Changed for the bill (2026-12-03): "You may play a Blurred card for 1 more energy."
+  it("Iron Liver: a Blurred Jab is played for 2 energy, not 1, and is still not spendable; without it, it cannot be played", () => {
+    const blurredJab = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.blurred = true; });
+    const keys = (s: GameState) => legalActions(g, s).map((a) => a.key);
+    const plain = blurredJab([]);
+    expect(keys(plain)).not.toContain("play:1:e1");
+    const v = observe(g, plain).screen;
+    expect(v.view === "encounter" && v.hand[0]!.why).toBe("it is Blurred this turn (rule 167)");
+    const liver = blurredJab(["iron_liver"]);
+    expect(keys(liver)).toContain("play:1:e1");
+    expect(keys(liver).some((k) => k.startsWith("endTurn:1"))).toBe(false);
+    const s = play(g, liver, 1, 1);
+    expect([enc(s).player.energy, hp(s, 1)]).toEqual([3 - 2, 194]);
   });
   it("Gin Mill: 4 energy each turn, and Drunk 4 at the start of each encounter, 3 as turn 1 starts (part 4 section 0)", () => {
     const s = at(["gin_mill"]);

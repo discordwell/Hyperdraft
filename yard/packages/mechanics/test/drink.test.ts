@@ -1,4 +1,4 @@
-// Drinking (rules 13, 80-84, 143; Hip Flask, Iron Liver, Gin Mill).
+// Drinking (rules 13, 80-83, 143; Hip Flask, Gin Mill, Breath Mints' negative addDrunk, Hair of the Dog's endReeling).
 // Unit: drink, scry and pairs (U4).
 //
 // The engine's staticsOf (U1) is faked: it reads the statics of the relics a
@@ -8,15 +8,15 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { CardFace, EncSim, GameEvent, Op, StaticMod, TextCtx } from "@yard/core";
-import { canPlayDrink, drinkOf, drunkTurnStart, spendPenalty } from "../src/drink/drunk.ts";
+import { canPlayDrink, drinkOf, drunkTurnStart } from "../src/drink/drunk.ts";
 import { drink } from "../src/drink/ops/drink.ts";
 import { setDrunk } from "../src/drink/ops/setDrunk.ts";
 import { addDrunk } from "../src/drink/ops/addDrunk.ts";
+import { endReeling } from "../src/drink/ops/endReeling.ts";
 
 const fake = vi.hoisted(() => {
   const statics: Record<string, StaticMod[]> = {
     hip_flask: [{ mod: "firstDrinkFree" }],
-    iron_liver: [{ mod: "drunkThreshold", threshold: 3 }],
     gin_mill: [{ mod: "energyPerTurn", delta: 1 }],
   };
   return {
@@ -37,9 +37,9 @@ type Sim = { es: EncSim; events: GameEvent[] };
 function sim(drunk: number, relics: string[] = []): Sim {
   const events: GameEvent[] = [];
   const es = {
-    game: { content: { economy: { drunkCap: 4 }, tuning: { drunkFree: 2 } } },
+    game: { content: { tuning: { drunkFree: 2, drunkCap: 4 } } },
     run: { relics },
-    enc: { player: { energy: 3, block: 0, drunk, firstDrinkUsed: false }, piles: { habits: [] } },
+    enc: { player: { energy: 3, block: 0, drunk, firstDrinkUsed: false }, piles: { habits: [] }, turnState: { reeling: false } },
     log: { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] },
     stack: [],
   } as unknown as EncSim;
@@ -52,6 +52,7 @@ const GIN = face({ op: "gainEnergy", n: 3 }, { op: "drink", n: 2 });
 const JAB = face({ op: "damage", amount: 6, times: 1, target: { sel: "chosen" } });
 const CTX = { source: { src: "case" }, target: null, subject: null, paired: false } as const;
 const TC = { game: {}, combat: null } as unknown as TextCtx;
+const INTENT = { ...TC, voice: "it" } as TextCtx;
 
 /** Plays the face's drink operations as the interpreter would. */
 function playDrink(s: Sim, f: CardFace): void {
@@ -88,8 +89,8 @@ describe("Drink (rules 80-81)", () => {
     expect(canPlayDrink(sim(drunk).es, f)).toBe(expected);
   });
 
-  it("rule 82 / 13: Drunk drops by 1 at the start of the turn, never below 0", () => {
-    const s = sim(2);
+  it("rule 82 / 13: Drunk drops by 1 at the start of the turn, never below 0, whatever relics are held", () => {
+    const s = sim(2, ["hip_flask", "gin_mill"]);
     drunkTurnStart(s.es);
     drunkTurnStart(s.es);
     drunkTurnStart(s.es);
@@ -98,18 +99,6 @@ describe("Drink (rules 80-81)", () => {
       { e: "drunk", delta: -1, after: 1 },
       { e: "drunk", delta: -1, after: 0 },
     ]);
-  });
-
-  it.each([
-    [0, 0], [1, 0], [2, 0], [3, 1], [4, 2],
-  ])("rule 84: Drunk %i lowers the spend limit by %i", (drunk, penalty) => {
-    expect(spendPenalty(sim(drunk).es)).toBe(penalty);
-  });
-
-  it.each([
-    [2, 0], [3, 0], [4, 1],
-  ])("Iron Liver: Drunk %i lowers the spend limit by %i (Drunk minus 3, not minus 2)", (drunk, penalty) => {
-    expect(spendPenalty(sim(drunk, ["iron_liver"]).es)).toBe(penalty);
   });
 });
 
@@ -149,17 +138,36 @@ describe("enemy Drunk and Gin Mill (rules 143, 13)", () => {
     expect(s.events).toEqual([{ e: "drunk", delta: 1, after: 4 }]);
   });
 
-  it("Gin Mill (rule 13): Drunk becomes 3 at the start of the encounter and drops to 2 as turn 1 starts", () => {
+  it("Gin Mill (rule 13): Drunk becomes 4 at the start of the encounter and drops to 3 as turn 1 starts", () => {
     const s = sim(0, ["gin_mill"]);
-    setDrunk.execute({ op: "setDrunk", n: 3 }, CTX, s.es);
-    expect(s.es.enc.player.drunk).toBe(3);
+    setDrunk.execute({ op: "setDrunk", n: 4 }, CTX, s.es);
+    expect(s.es.enc.player.drunk).toBe(4);
     drunkTurnStart(s.es);
-    expect(s.es.enc.player.drunk).toBe(2);
-    expect(spendPenalty(s.es)).toBe(0);
+    expect(s.es.enc.player.drunk).toBe(3);
     expect(s.events).toEqual([
-      { e: "drunk", delta: 3, after: 3 },
-      { e: "drunk", delta: -1, after: 2 },
+      { e: "drunk", delta: 4, after: 4 },
+      { e: "drunk", delta: -1, after: 3 },
     ]);
+  });
+
+  it("Breath Mints: a negative addDrunk in a passive drops Drunk, never below 0", () => {
+    const s = sim(1);
+    addDrunk.execute({ op: "addDrunk", n: -1 }, CTX, s.es);
+    addDrunk.execute({ op: "addDrunk", n: -1 }, CTX, s.es);
+    expect(s.es.enc.player.drunk).toBe(0);
+    expect(s.events).toEqual([{ e: "drunk", delta: -1, after: 0 }]);
+  });
+});
+
+describe("endReeling (V36, Hair of the Dog)", () => {
+  it("ends Reeling, and does nothing without it", () => {
+    const s = sim(3);
+    s.es.enc.turnState.reeling = true;
+    endReeling.execute({ op: "endReeling" }, CTX, s.es);
+    expect(s.es.enc.turnState.reeling).toBe(false);
+    endReeling.execute({ op: "endReeling" }, CTX, s.es);
+    expect(s.es.enc.turnState.reeling).toBe(false);
+    expect(s.events).toEqual([]);
   });
 });
 
@@ -168,7 +176,9 @@ describe("text (rendered from the operations)", () => {
     [drink.text({ op: "drink", n: 1 }, TC), "drink"],
     [drink.text({ op: "drink", n: 2 }, TC), "drink 2"],
     [setDrunk.text({ op: "setDrunk", n: 3 }, TC), "your Drunk becomes 3"],
-    [addDrunk.text({ op: "addDrunk", n: 1 }, TC), "adds 1 Drunk"],
+    [addDrunk.text({ op: "addDrunk", n: 1 }, INTENT), "adds 1 Drunk"],
+    [addDrunk.text({ op: "addDrunk", n: -1 }, TC), "your Drunk drops by 1"],
+    [endReeling.text({ op: "endReeling" }, TC), "you are no longer Reeling"],
   ])("%s", (text, expected) => {
     expect(text).toBe(expected);
   });

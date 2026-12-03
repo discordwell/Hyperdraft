@@ -128,7 +128,7 @@ function cardView(n: number, name: string, symbols: CardView["symbols"], text: s
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
-  return { ...c, paired, playable, why: playable ? null : "it would take your Drunk above 4 (rule 81)" };
+  return { ...c, paired, blurred: false, playable, why: playable ? null : "it would take your Drunk above 4 (rule 81)" };
 }
 
 const JAB = { ...cardView(1, "Jab", ["boot"], "Deal 6 damage.", 1), type: "attack" as const };
@@ -167,6 +167,7 @@ export function encounterObservation(): Observation {
       heatTurn: 5,
       energy: 3,
       drunk: 0,
+      bill: { free: 2, cap: 4, reeling: false, next: null },
       drunkStays: null,
       spendLimit: 2,
       plays: null,

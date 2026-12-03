@@ -29,8 +29,13 @@ export type Count =
   | { readonly count: "differentSymbols"; readonly in: "otherCards" | "hand" | "window" }
   /** V1: the energy you have now. */
   | { readonly count: "energy" }
-  /** V2: cards whose play has finished this turn (encounter.finishCardPlay); the card reading it never counts itself. */
-  | { readonly count: "playedThisTurn" }
+  /**
+   * V2: cards whose play has finished this turn (encounter.finishCardPlay); the
+   * card reading it never counts itself. A card that missed counts (rule 170).
+   * `only: "drink"` (2026-12-03, Breath Mints) counts only cards with a `drink`
+   * operation, Hip Flask's free one included.
+   */
+  | { readonly count: "playedThisTurn"; readonly only?: "drink" }
   /** V3: stacks of one status on one unit, read when the operation runs (rule 68). */
   | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
   /** V4: enemies of any type on the board now. */
@@ -94,7 +99,9 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly atLeast: number }
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
-  | { readonly cond: "targetDefeated" };
+  | { readonly cond: "targetDefeated" }
+  /** V37 (2026-12-03, Hair of the Dog): you are Reeling (rule 169), read when it is reached. */
+  | { readonly cond: "reeling" };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
@@ -169,8 +176,10 @@ export type AddJunkOp = { readonly op: "addJunk"; readonly card: CardId; readonl
 export type RewriteStepOp = { readonly op: "rewriteStep"; readonly step: StepRef; readonly to: StepDef };
 /** Rule 60: fills the rival meter when the acting actor is one the case names. */
 export type AdvanceOp = { readonly op: "advance"; readonly n: number };
-/** Rule 143: never above the cap. */
+/** Rule 143: never above the cap. A negative n in a passive drops Drunk, never below 0 (Breath Mints, 2026-12-03). */
 export type AddDrunkOp = { readonly op: "addDrunk"; readonly n: number };
+/** V36 (2026-12-03, Hair of the Dog): your Reeling ends with no miss (rule 170), so nothing that watches for a miss happens. */
+export type EndReelingOp = { readonly op: "endReeling" };
 /** Rule 144: to the hand, or the discard pile if the hand is full. */
 export type AddCardOp = { readonly op: "addCard"; readonly card: CardId; readonly upgraded: boolean; readonly temporary: boolean };
 
@@ -214,6 +223,7 @@ export type Op =
   | RewriteStepOp
   | AdvanceOp
   | AddDrunkOp
+  | EndReelingOp
   | AddCardOp
   | SetFlagOp
   | RewardOp
@@ -234,7 +244,7 @@ export type Effect = readonly Op[];
  */
 const PASSIVE = [
   "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
-  "delay", "giveBoth", "changeIntent", "meter", "heal", "if",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if", "addDrunk", "endReeling",
 ] as const satisfies readonly OpKind[];
 
 /**
@@ -301,8 +311,14 @@ export type Trigger =
   | { readonly on: "hunch"; readonly when: Condition | null; readonly effect: Effect }
   /** V22, rule 21 step 5: right after the Floor's wild is placed. */
   | { readonly on: "floor"; readonly when: Condition | null; readonly effect: Effect }
-  /** V23: after a played card with a `drink` operation has finished (rule 16). Subject: the card. */
+  /** V23: after a played card with a `drink` operation has finished (rules 16, 173). Subject: the card. */
   | { readonly on: "drinkPlayed"; readonly when: Condition | null; readonly effect: Effect }
+  /**
+   * V35 (2026-12-03, Bootlegger's Truck): after the card that missed has
+   * finished (rules 16, 170), so at most once a turn; never when V36 ends
+   * Reeling. Subject: the card; its chosen target is the target.
+   */
+  | { readonly on: "cardMissed"; readonly when: Condition | null; readonly effect: Effect }
   /** V24: after a scry that revealed at least one card has placed its last card (rule 90). */
   | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
   /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
@@ -320,8 +336,6 @@ export type Hook = Trigger["on"] | "stepFilled";
 export type StaticMod =
   /** Little Black Book. Still never counts as a different symbol (rule 2). */
   | { readonly mod: "symbolIsWild"; readonly symbol: Sym }
-  /** Iron Liver: the spend penalty is Drunk minus this, not minus 2 (rule 84). */
-  | { readonly mod: "drunkThreshold"; readonly threshold: number }
   | { readonly mod: "scryBonus"; readonly n: number }
   | { readonly mod: "hunchBonus"; readonly n: number }
   | { readonly mod: "drawPerTurn"; readonly delta: number }
@@ -342,10 +356,10 @@ export type StaticMod =
   | { readonly mod: "spendFromWindow" }
   /** V34b: rule 53 skips the drop of Exposed and Shaken on enemies. */
   | { readonly mod: "enemyStatusesStay" }
-  /** V34c: while Drunk is past the free level, no penalty and the spend limit is 1 higher. */
-  | { readonly mod: "drunkBoost" }
-  /** V34d: rule 13 skips the Drunk drop. */
-  | { readonly mod: "drunkStays" }
+  /** V34c (2026-12-03, Rosa's Tab): rule 167's "or spent" is off, and a Blurred card spent shows 1 wild in place of its symbols. */
+  | { readonly mod: "blurredSpendWild" }
+  /** V34d (2026-12-03, Iron Liver): rule 167's "played" is off; a Blurred card is played for `extraCost` more energy. */
+  | { readonly mod: "blurPlayable"; readonly extraCost: number }
   /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
   | { readonly mod: "energyCarry"; readonly cap: number }
   /** V34f: the observation hides enemy intents (not the Scene's). */

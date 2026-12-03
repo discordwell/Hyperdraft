@@ -35,6 +35,16 @@ const spendLimit = (s: GameState) => {
   return v.spendLimit;
 };
 const withDrunk = (s: GameState, drunk: number) => edit(s, (c) => void (enc(c).player.drunk = drunk));
+/** Rule 169 by hand: you are Reeling this turn. */
+const reeling = (s: GameState) => edit(s, (c) => void (enc(c).turnState.reeling = true));
+/** Rule 166 by hand: the first hand card came up Blurred. */
+const blurFirst = (s: GameState) => edit(s, (c) => void (enc(c).piles.hand[0]!.blurred = true));
+/** Rule 172: the next turn's bill and the one after it if you end your turn now (0 when none is shown). */
+const nextBill = (s: GameState) => {
+  const v = observe(G, s).screen;
+  if (v.view !== "encounter") throw new Error("not in an encounter");
+  return { bill: v.bill.next?.bill ?? 0, then: v.bill.next?.then ?? 0 };
+};
 const withWindow = (s: GameState, uids: number[]) =>
   edit(s, (c) => {
     const p = enc(c).piles;
@@ -63,10 +73,10 @@ describe("text: each relic prints part 4's text", () => {
     index_box: "At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both.",
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
-    breath_mints: "At the end of your turn, if your Drunk is 3 or more, your Drunk becomes 0.",
-    hair_of_the_dog: "Your Drunk does not drop at the start of your turn. Whenever you play a Drink card, gain 1 energy.",
-    rosas_tab: "Whenever you play a Drink card, if your Drunk is 3 or more, Fill 1.",
-    bootleggers_truck: "While your Drunk is 3 or more, Drunk does not lower your spend limit, and your spend limit is 1 higher.",
+    breath_mints: "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1.",
+    hair_of_the_dog: "Whenever you play a Drink card, if you are Reeling, you are no longer Reeling and draw 1 card.",
+    rosas_tab: "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols.",
+    bootleggers_truck: "Whenever an Attack card misses, deal 10 damage to all enemies and draw 2 cards.",
   };
 
   it("covers exactly the relics written", () => {
@@ -300,42 +310,56 @@ describe("drinking", () => {
     expect(handUids(play(G, begin("x_post", ["x_energy2"], ["bar_tab"]), 1))).toEqual([2, 3, 4, 5]);
   });
 
-  it("Breath Mints: at Drunk 3 the turn's spend is still taxed, then Drunk becomes 0", () => {
+  // 2026-12-03, the bill (part 4 §16): Breath Mints, Hair of the Dog, Rosa's Tab and Bootlegger's Truck were
+  // redesigned; each test plays its text against what it does. Iron Liver is part 1's sample (samples.test.ts).
+  it("Breath Mints: after a turn with no Drink card your Drunk drops by 1 more, so Drunk 3 starts the next turn at 2, no bill", () => {
     const s = withDrunk(begin("x_post", ["x_boot", "x_lens"], ["breath_mints"]), 3);
-    expect(accepted(G, s, { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(false);
-    const next = end(G, s, [1]);
-    expect(enc(next).player.drunk).toBe(0);
-    expect(spendLimit(next)).toBe(2);
+    expect(accepted(G, s, { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(nextBill(s)).toEqual({ bill: 0, then: 0 });
+    expect(enc(end(G, s, [1])).player.drunk).toBe(1);
+    expect(enc(end(G, withDrunk(begin("x_post", ["x_boot"]), 3))).player.drunk).toBe(2);
   });
 
-  it("Breath Mints: at Drunk 2 nothing happens, and Drunk drops as usual", () => {
-    expect(enc(end(G, withDrunk(begin("x_post", ["x_boot"], ["breath_mints"]), 2))).player.drunk).toBe(1);
+  it("Breath Mints: a turn with a Drink card drops nothing more", () => {
+    const s = play(G, withDrunk(begin("x_post", ["x_drink"], ["breath_mints"]), 2), 1);
+    expect(nextBill(s)).toEqual({ bill: 1, then: 0 });
+    expect(enc(end(G, s)).player.drunk).toBe(2);
   });
 
-  it("Hair of the Dog: Drunk does not drop at the start of your turn", () => {
-    expect(enc(end(G, withDrunk(begin("x_post", ["x_boot"], ["hair_of_the_dog"]), 2))).player.drunk).toBe(2);
+  it("Hair of the Dog: a Drink card while Reeling ends the Reeling and draws 1 card, so the next Attack lands", () => {
+    const s = play(G, reeling(begin("x_post", ["x_drink", "x_throw"], ["hair_of_the_dog"])), 1);
+    expect([enc(s).turnState.reeling, handUids(s)]).toEqual([false, [2, 3, 4, 5, 6]]);
+    expect(hp(play(G, s, 2, 1))).toEqual([200 - 12]);
   });
 
-  it("Hair of the Dog: a Drink card gives 1 energy, and a card that is not a Drink gives none", () => {
-    const drank = play(G, begin("x_post", ["x_drink"], ["hair_of_the_dog"]), 1);
-    expect([enc(drank).player.energy, enc(drank).player.drunk]).toEqual([3 + 1 + 1, 1]);
-    expect(enc(play(G, begin("x_post", ["x_energy2"], ["hair_of_the_dog"]), 1)).player.energy).toBe(3 + 2);
+  it("Hair of the Dog: without Reeling a Drink card draws nothing, and while Reeling it fires once a turn", () => {
+    expect(handUids(play(G, begin("x_post", ["x_drink"], ["hair_of_the_dog"]), 1))).toEqual([2, 3, 4, 5]);
+    const twice = play(G, play(G, reeling(begin("x_post", ["x_drink", "x_drink"], ["hair_of_the_dog"])), 1), 2);
+    expect(handUids(twice)).toEqual([3, 4, 5, 6]);
   });
 
-  it("Rosa's Tab: a Drink that leaves you at Drunk 3 or more Fills 1", () => {
-    const s = play(G, withDrunk(begin("x_post", ["x_drink"], ["rosas_tab"]), 2), 1);
-    expect(enc(s).player.drunk).toBe(3);
-    expect(caseShape(s)).toEqual(["1/40"]);
+  it("Hair of the Dog: a Drink card that is an Attack misses first, ending the Reeling, so Hair draws nothing (rule 173)", () => {
+    const s = play(G, reeling(begin("x_post", ["x_beer"], ["hair_of_the_dog"])), 1, 1);
+    expect([hp(s), enc(s).turnState.reeling, handUids(s), enc(s).player.drunk]).toEqual([[200], false, [2, 3, 4, 5], 1]);
   });
 
-  it("Rosa's Tab: a Drink below Drunk 3 Fills nothing", () => {
-    const s = play(G, withDrunk(begin("x_post", ["x_drink"], ["rosas_tab"]), 1), 1);
-    expect(caseShape(s)).toEqual(["0/40"]);
+  it("Rosa's Tab: a Blurred card can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
+    const blurred = (relics: string[]) => blurFirst(begin("x_post", ["x_lens", "x_lips", "x_key", "x_book", "x_boot"], relics));
+    expect(accepted(G, blurred([]), { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(false);
+    const r = endTurn(blurred(["rosas_tab"]), [1, 2]);
+    expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["lips", "wild"]);
+    expect(caseShape(r.state)).toEqual(["2/40"]);
   });
 
-  it("Bootlegger's Truck: past Drunk 2 the penalty is gone and the limit is 1 higher", () => {
-    const at = (drunk: number, relics: string[]) => spendLimit(withDrunk(begin("x_post", ["x_boot"], relics), drunk));
-    expect([at(2, ["bootleggers_truck"]), at(3, ["bootleggers_truck"]), at(5, ["bootleggers_truck"])]).toEqual([2, 3, 3]);
-    expect([at(2, []), at(3, []), at(4, [])]).toEqual([2, 1, 0]);
+  it("Bootlegger's Truck: an Attack card that misses deals 10 damage to all enemies and draws 2 cards", () => {
+    const s = play(G, reeling(begin("x_three", ["x_throw"], ["bootleggers_truck"])), 1, 3);
+    expect([hp(s), handUids(s), enc(s).turnState.reeling]).toEqual([[200 - 10], [2, 3, 4, 5, 6, 7], false]);
+  });
+
+  it("Bootlegger's Truck: an Attack card that lands fires nothing, nor does Reeling that Hair of the Dog ends", () => {
+    const landed = play(G, begin("x_three", ["x_throw"], ["bootleggers_truck"]), 1, 3);
+    expect([hp(landed), handUids(landed)]).toEqual([[5, 5, 200 - 12], [2, 3, 4, 5]]);
+    const cured = play(G, play(G, reeling(begin("x_three", ["x_drink", "x_throw"], ["bootleggers_truck", "hair_of_the_dog"])), 1), 2, 3);
+    expect(hp(cured)).toEqual([5, 5, 200 - 12]);
   });
 });

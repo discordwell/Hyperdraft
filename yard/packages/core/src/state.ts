@@ -107,8 +107,13 @@ export type RunState = {
 // ---------------------------------------------------------------------------
 // The encounter (rules 12-95)
 
-/** Rule 14: the hand is a row; rule 93: Paired lasts until the card leaves the hand. */
-export type HandCard = { readonly uid: CardUid; paired: boolean };
+/**
+ * Rule 14: the hand is a row; rule 93: Paired lasts until the card leaves the
+ * hand. Rule 166: `blurred` is set on a card of rule 13's draw whose Blur roll
+ * landed, and absent otherwise; it goes when the card leaves the hand or the
+ * turn ends (rule 167). Not a status (rule 78).
+ */
+export type HandCard = { readonly uid: CardUid; paired: boolean; blurred?: true };
 
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
@@ -135,7 +140,7 @@ export type Piles = {
 export type PlayerCombat = {
   energy: number;
   block: number;
-  /** 0 to the cap (rules 80-84). Not a status (rule 78). */
+  /** 0 to the cap (rules 80-83, 143). Not a status (rule 78). Read for the bill as your turn starts (rule 165). */
   drunk: number;
   statuses: Statuses;
   /** Hip Flask: whether the first Drink card this encounter has been played. */
@@ -232,11 +237,19 @@ export type TurnState = {
   nextPlayHasBoth: boolean;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
   pooledWilds: number | null;
+  /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
+  drinksPlayed: number;
+  /**
+   * Rule 169: rolled as the turn starts; while true, the next Attack card
+   * played misses. Ends when a card has missed, an effect ends it (V36), or
+   * the turn has ended (rule 170). Not a status (rule 78).
+   */
+  reeling: boolean;
 };
 
 /** The turn state every player turn starts with (rule 24). */
 export function freshTurnState(): TurnState {
-  return { spendDelta: 0, bothPlayed: [], bothPaired: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null };
+  return { spendDelta: 0, bothPlayed: [], bothPaired: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null, drinksPlayed: 0, reeling: false };
 }
 
 // Resolution as data (bible part 3 section 2: "A choice that pauses an effect ... is stored as data").
@@ -266,6 +279,8 @@ export type EffectCtx = {
   readonly subject: Subject | null;
   /** Rule 94: whether the played card was Paired as it left the hand. */
   readonly paired: boolean;
+  /** Rule 170: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
+  readonly misses?: true;
 };
 
 /** One effect part-way through. `next` is the index of the next operation. */

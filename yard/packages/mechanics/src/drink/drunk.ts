@@ -1,8 +1,10 @@
-// Drunk (rules 80-84, 143). Unit: drink, scry and pairs (U4).
+// Drunk (rules 80-83, 143). Unit: drink, scry and pairs (U4).
 // Rule 83 (Drunk resets when an encounter ends) is the engine's finishEncounter.
+// The bill Drunk runs up (rules 165-174) is the engine's (core engine/bill.ts):
+// it reads Drunk as the turn starts, just before drunkTurnStart drops it.
 
 import type { CardFace, EncSim } from "@yard/core";
-import { hasStatic, staticsOf } from "@yard/core";
+import { staticsOf } from "@yard/core";
 
 /** The Drunk a face adds when played: the sum of its top-level `drink` operations (lint: at most one). */
 export function drinkOf(face: CardFace): number {
@@ -16,38 +18,24 @@ export function nextDrinkFree(es: EncSim): boolean {
   return !es.enc.player.firstDrinkUsed && staticsOf(es, "firstDrinkFree").length > 0;
 }
 
-/** Rule 81 (Hip Flask counted): drunk + what this play adds <= economy.drunkCap. */
+/** Rule 81 (Hip Flask counted): drunk + what this play adds <= tuning.drunkCap. */
 export function canPlayDrink(es: EncSim, face: CardFace): boolean {
   const n = drinkOf(face);
   if (n === 0) return true;
   const adds = nextDrinkFree(es) ? 0 : n;
-  return es.enc.player.drunk + adds <= es.game.content.economy.drunkCap;
-}
-
-/** Rule 13: Drunk drops by 1, never below 0, unless drunkStays (V34d). Emits `drunk`. */
-export function drunkTurnStart(es: EncSim): void {
-  if (hasStatic(es, "drunkStays")) return;
-  setDrunkTo(es, es.enc.player.drunk - 1);
+  return es.enc.player.drunk + adds <= es.game.content.tuning.drunkCap;
 }
 
 /**
- * Rule 84: max(0, drunk - threshold) once Drunk is past tuning.drunkFree, the
- * threshold being drunkFree or Iron Liver's drunkThreshold, the largest
- * counting. Under drunkBoost (V34c), past the free level it is -1: no
- * penalty, and the spend limit 1 higher, whatever drunkThreshold says.
+ * Rules 13 and 82: Drunk drops by 1, never below 0, just after the bill has
+ * read it. Nothing stops the drop (2026-12-03: the old Hair of the Dog did,
+ * and with Gin Mill it locked a case for good). Emits `drunk`.
  */
-export function spendPenalty(es: EncSim): number {
-  const free = es.game.content.tuning.drunkFree;
-  const drunk = es.enc.player.drunk;
-  // "While your Drunk is 3 or more": 3 is the first point above the free 2.
-  if (drunk <= free) return 0;
-  if (hasStatic(es, "drunkBoost")) return -1;
-  let threshold = free;
-  for (const mod of staticsOf(es, "drunkThreshold")) threshold = Math.max(threshold, mod.threshold);
-  return Math.max(0, drunk - threshold);
+export function drunkTurnStart(es: EncSim): void {
+  setDrunkTo(es, es.enc.player.drunk - 1);
 }
 
-/** Adds Drunk, capped at economy.drunkCap (rule 143). Emits `drunk`. */
+/** Adds Drunk, or with a negative n drops it, kept within 0 and tuning.drunkCap (rule 143). Emits `drunk`. */
 export function addDrunk(es: EncSim, n: number): void {
   setDrunkTo(es, es.enc.player.drunk + n);
 }
@@ -55,7 +43,7 @@ export function addDrunk(es: EncSim, n: number): void {
 /** Sets Drunk to `n`, kept within 0 and the cap (rules 81, 143); emits `drunk` when it changes. */
 export function setDrunkTo(es: EncSim, n: number): void {
   const player = es.enc.player;
-  const after = Math.min(es.game.content.economy.drunkCap, Math.max(0, n));
+  const after = Math.min(es.game.content.tuning.drunkCap, Math.max(0, n));
   const delta = after - player.drunk;
   if (delta === 0) return;
   player.drunk = after;
