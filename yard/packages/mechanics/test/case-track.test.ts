@@ -7,6 +7,7 @@
 // fakes that follow their documented contracts, so these tests exercise the
 // case track alone.
 
+import { freshTurnState } from "@yard/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CardDef,
@@ -172,13 +173,8 @@ const ECONOMY: Content["economy"] = {
   maxHp: 70,
   startGold: 99,
   energy: 3,
-  draw: 5,
   handCap: 10,
-  spendLimit: 2,
-  drunkFree: 2,
   drunkCap: 4,
-  hunchWilds: { four: 1, five: 2 },
-  floor: { minSpent: 2, wilds: 1 },
   heatGrit: 1,
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
@@ -300,6 +296,7 @@ function setup(spec: Spec) {
   const content = {
     name: "test",
     economy: ECONOMY,
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
     cards: Object.fromEntries(cards.map((c) => [c.id, c])),
     relics: Object.fromEntries(relics.map((r) => [r.id, r])),
     enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, e])),
@@ -370,10 +367,11 @@ function setup(spec: Spec) {
     scene: { cursor: { taken: 0, lastPick: null }, intent: null },
     progress: initCase(game, caseDef, run),
     swaps: [],
-    turnState: { spendDelta: 0, bothPlayed: uids.slice(hand.length), placed: false },
+    turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },
     encounterSpendDelta: 0,
     shuffles: 0,
     bonusRewards: [],
+    delayed: [],
     pending: null,
   };
   const log = recordingLog();
@@ -424,11 +422,11 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     expect(t.es.enc.player.energy).toBe(3);
   });
 
-  it("rule 25: spent cards go to the discard pile and leave the hand", () => {
+  it("rule 25: spent cards leave the hand for the discard pile in the order they sat in the hand, whatever order the spend names them", () => {
     const t = setup({ steps: cellarSteps(), hand: [["lips"], ["lens"], ["key"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(2), t.uid(1)], false);
     expect(t.es.enc.piles.hand.map((h) => h.uid)).toEqual([t.uid(3)]);
-    expect(t.es.enc.piles.discard).toEqual([t.uid(2), t.uid(1)]);
+    expect(t.es.enc.piles.discard).toEqual([t.uid(1), t.uid(2)]);
   });
 
   it("rules 28, 31: cellar line A, a lens cannot go on the lips step and is lost", () => {
@@ -584,14 +582,14 @@ describe("the spend limit (rules 23, 24, 84)", () => {
     expect(spendLimit(t.es)).toBe(3);
     expect(t.eventsOf("spendLimit")).toEqual([{ e: "spendLimit", delta: 1, lasts: "turn" }]);
     // The engine resets turnState at the start of each turn (rule 24).
-    t.es.enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
+    t.es.enc.turnState = freshTurnState();
     expect(spendLimit(t.es)).toBe(2);
   });
 
   it("rule 24: a change that says it lasts the encounter survives the turn reset", () => {
     const t = setup({ steps: cellarSteps() });
     caseOps.spendLimit.execute({ op: "spendLimit", delta: 1, lasts: "encounter" }, ctx(), t.es);
-    t.es.enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
+    t.es.enc.turnState = freshTurnState();
     expect(spendLimit(t.es)).toBe(3);
   });
 

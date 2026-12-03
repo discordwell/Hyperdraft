@@ -1,6 +1,7 @@
 // The player's turn: rules 13, 17, 21, 72, 76, 77, and the spend sets (rules 7, 9, 22-24).
 // Unit: engine (U1). Collaborators from other units are faked (./fakes/).
 
+import { freshTurnState } from "../../src/index.ts";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { C, R, A, E, calls, capture, labels, sim, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
@@ -85,7 +86,7 @@ describe("starting your turn", () => {
     es.enc.turnState.spendDelta = 1;
     es.enc.turnState.bothPlayed.push(uid(1));
     startPlayerTurn(es);
-    expect(es.enc.turnState).toEqual({ spendDelta: 0, bothPlayed: [], placed: false });
+    expect(es.enc.turnState).toEqual(freshTurnState());
   });
 });
 

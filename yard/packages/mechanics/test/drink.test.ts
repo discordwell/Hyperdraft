@@ -26,16 +26,20 @@ const fake = vi.hoisted(() => {
   };
 });
 
-vi.mock("@yard/core", async (importOriginal) => ({ ...(await importOriginal<object>()), staticsOf: fake.staticsOf }));
+vi.mock("@yard/core", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  staticsOf: fake.staticsOf,
+  hasStatic: (es: EncSim, kind: string) => fake.staticsOf(es, kind).length > 0,
+}));
 
 type Sim = { es: EncSim; events: GameEvent[] };
 
 function sim(drunk: number, relics: string[] = []): Sim {
   const events: GameEvent[] = [];
   const es = {
-    game: { content: { economy: { drunkFree: 2, drunkCap: 4 } } },
+    game: { content: { economy: { drunkCap: 4 }, tuning: { drunkFree: 2 } } },
     run: { relics },
-    enc: { player: { energy: 3, block: 0, drunk, firstDrinkUsed: false } },
+    enc: { player: { energy: 3, block: 0, drunk, firstDrinkUsed: false }, piles: { habits: [] } },
     log: { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] },
     stack: [],
   } as unknown as EncSim;

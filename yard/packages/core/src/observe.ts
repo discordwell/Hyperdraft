@@ -20,7 +20,8 @@ import { computeHit, isAttack } from "./engine/damage.ts";
 import { HESITATE, actionDef, patternOf } from "./engine/intents.ts";
 import { forecast, forecastAct, livesToAct, stallingAhead } from "./engine/forecast.ts";
 import { evalAmount, evalCondition } from "./engine/interpreter.ts";
-import { effectiveSymbols } from "./engine/triggers.ts";
+import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
+import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
 import { capitalize, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
@@ -104,7 +105,19 @@ export type EncounterView = {
   readonly optional: (StepView & { readonly reward: string }) | null;
   /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
   readonly meter: { readonly name: string; readonly result: string; readonly filled: number; readonly size: number } | null;
-  readonly pending: { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number } | null;
+  /** A paused effect's choice: a scried card to place (rule 86), or cards of the hand still to put on top (V12) or Exhaust (V13). */
+  readonly pending:
+    | { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number }
+    | { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }
+    | null;
+  /** V34f (Smoked Glasses): enemy intents are not shown (each enemy's `intent` is null) and are left out of `incoming`; the Scene's still shows. */
+  readonly intentsHidden: boolean;
+  /** V11: "Next turn: draw 1 card", one per stored effect, until it happens. */
+  readonly nextTurn: readonly string[];
+  /** V16: "Your next card has Both" while the marker is set. */
+  readonly nextPlayHasBoth: boolean;
+  /** V34e: the energy rule 17 would keep if you ended your turn now, or null without energyCarry. */
+  readonly energyCarry: number | null;
   /** Rule 153, shown like an intent: the HP Stalling will take at the end of the coming enemy turn ("Stalling: you lose 2 HP"), or null. */
   readonly stalling: { readonly loss: number; readonly text: string } | null;
   /**
@@ -235,11 +248,12 @@ function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Status
       intentNumbers(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx, actor, out);
     } else if (op.op === "attack") {
       const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "attack"));
-      if (out.attack === null) out.attack = { perHit, hits: op.times };
-      out.toPlayer += perHit * op.times;
+      const hits = Math.max(0, evalAmount(es, op.times, ctx));
+      if (out.attack === null) out.attack = { perHit, hits };
+      out.toPlayer += perHit * hits;
     } else if (op.op === "damage" && op.target.sel === "player") {
       const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "damage"));
-      out.toPlayer += perHit * op.times;
+      out.toPlayer += perHit * Math.max(0, evalAmount(es, op.times, ctx));
     }
   }
 }
@@ -272,13 +286,15 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   // Rule 47: each intent is shown against the forecast as it stands when that
   // enemy acts, left to right, so a Grab's Exposed shows in the next Punch.
   const fes = forecast(es);
+  // V34f: hidden intents show nothing and count for nothing in incoming.
+  const hidden = hasStatic(es, "hideIntents");
   let hits = 0;
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
     const intent = intentView(fes, { actor: "enemy", uid: e.uid }, e.intent, { src: "enemy", enemy: e.uid }, fes.enc.enemies.find((f) => f.uid === e.uid)!.statuses);
-    if (livesToAct(fes, e.uid)) hits += intent.toPlayer;
+    if (livesToAct(fes, e.uid) && !hidden) hits += intent.toPlayer;
     forecastAct(fes, e.uid);
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent: intent.view };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent: hidden ? null : intent.view };
   });
   const scene = intentView(fes, { actor: "scene" }, enc.scene.intent, { src: "scene" }, null);
   hits += scene.toPlayer;
@@ -300,7 +316,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   // the step ("sets *cufflink*"), the rival's result as an order ("Rewrite ...,
   // and set *letter_burned*"), as section 6.5 prints them.
   const printed = (effect: Effect, source: EffectSource, voice: "it" | "you"): string => {
-    const text = clauses(withVoice({ game, combat: { es, ctx: { source, target: null, subject: null, paired: false } } }, voice), effect);
+    const text = clauses(withVoice({ game, combat: { es, ctx: { source, target: null, subject: null, paired: false } } }, voice), effect, { orders: true });
     return voice === "you" ? capitalize(text) : text;
   };
   const opt = enc.progress.optional;
@@ -341,7 +357,16 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     steps,
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
-    pending: pending === null ? null : { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining },
+    pending:
+      pending === null
+        ? null
+        : pending.choice.choice === "scryPlace"
+          ? { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining }
+          : { choice: pending.choice.choice, remaining: pending.choice.remaining },
+    intentsHidden: hidden,
+    nextTurn: enc.delayed.map((d) => `Next turn: ${clauses({ game, combat: { es, ctx: { source: d.source, target: null, subject: null, paired: false } }, voice: "you" }, d.effect)}`),
+    nextPlayHasBoth: enc.turnState.nextPlayHasBoth,
+    energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP` },
     // Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess; Stalling is HP lost, past Block.
     incoming: { total: hits + stall, afterBlock: (hits > enc.player.block ? hits - enc.player.block : 0) + stall },

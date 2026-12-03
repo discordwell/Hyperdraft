@@ -2,8 +2,10 @@
 
 The deterministic TypeScript core of HYPERDRAFT YARD, proven first on the noir
 detective game. The rules are fixed in `docs/yard/noir/bible/01-mechanics.md`
-(cited here as "rule N" and "section N") and the build in
-`docs/yard/noir/bible/03-build-and-evals.md`. This file says what the data
+(cited here as "rule N" and "section N"), the build in
+`docs/yard/noir/bible/03-build-and-evals.md`, and the full card and relic set,
+with the 34 vocabulary additions it needs ("V1" to "V34"), in
+`docs/yard/noir/bible/04-cards-and-relics.md` section 10. This file says what the data
 looks like, why, where each rule lives in code, and how the remaining work is
 split. The bar is the owner's: every mechanic works exactly as its rule says.
 
@@ -78,6 +80,8 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
   its own cost, keywords and effect. A Habit's faces add `passives` (rule 5).
   Junk has no faces and no symbols (rule 9), only `leaves: "encounter" | "act"
   | "never"`, so a Junk card that can be played or spent cannot be written.
+  A face's optional `spent` effect is its Spent: text (V18), the one thing
+  spending does besides placing symbols.
   Symbols are a tuple of 0 to 3 (rule 3). Keywords are Exhaust, Both and
   Pocket. Drink is an operation, because its place in the text matters
   ("Gain 1 energy. Draw 1 card. Drink."), and `n: 1 | 2` makes lint 3 the type.
@@ -109,35 +113,64 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
 - **Acts** name cold opens, the boss (flag-chosen variants with a fallback),
   the midpoint, elites, the lead pool and street leads. The run is won by the
   last act's boss (rule 102), so content with one act is a whole game.
-- **Economy** holds every number of section 3.1. Percentages are basis points
-  (10000 = 100%). Balance changes are data changes.
+- **Economy** holds the numbers of section 3.1 that no fork varies.
+  Percentages are basis points (10000 = 100%). Balance changes are data
+  changes.
+- **Tuning** holds the numbers section 9's forks vary: the spend limit, the
+  cards drawn each turn, Hunch's threshold and its two payouts, the Floor
+  (`null` for none) with its minimum spend and wilds, the free Drunk level of
+  rule 84, and an offset added to every Heat turn. The engine reads each where
+  its rule applies, the content's values are the defaults, and a playtest bot
+  forks a game with `withTuning(game, { draw: 6 })` (`rules.ts`). Each number
+  lives in one place, so these five left `Economy`.
 
 ### 2.3 Operations (`core/src/ops.ts`)
 
 An effect is `readonly Op[]`, run one at a time (rule 68). `Op` is a closed
-union of 27 kinds: the 13 card ops, 11 enemy and Scene ops and 4 case and run
-ops of section 8 (`damage` and `applyStatus` are shared), plus `if`.
+union of 32 kinds: the 13 card ops, 11 enemy and Scene ops and 4 case and run
+ops of section 8 (`damage` and `applyStatus` are shared), `if`, and part 4's
+`delay` (V11), `topdeck` (V12), `exhaustFromHand` (V13), `meter` (V14) and
+`giveBoth` (V16). `fill` takes `on: "optional"` (V15), `changeIntent` takes
+`allEnemies` (V17), and `damage` and `attack` take a counted number of hits
+(V10; the Ragman's Foreclose is 4 once for each Debtor).
 
-- **Amounts** are a constant or `{ base, per, of: Count }` with the eight
-  counts of section 8. An enemy `attack` takes an amount too (the Ragman's
-  Foreclose is 4 for each Debtor, one hit). Every Angle is `{ base: 4, per: 4, of:
-  differentStatusesOn(chosen) }`. Integers only.
+- **Amounts** are a constant or `{ base, per, of: Count }`. There are 13
+  counts: section 8's `windowSize`, `drunk`, `turn`, `differentStatusesOn`,
+  `filledSteps` and `enemiesNamed`; `differentSymbols` with `in: "otherCards" |
+  "hand" | "window"` (V6, which replaced `differentSymbolsInOtherCards`); and
+  V1 to V7's `energy`, `playedThisTurn`, `statusStacks`, `enemies`,
+  `pairedInHand` and `exhausted`. Every count has a "for each" phrase, an
+  "equal to" phrase and a condition phrase in `text/grammar.ts`. Every Angle
+  is `{ base: 4, per: 4, of: differentStatusesOn(chosen) }`. Integers only.
 - **Selectors** (`Sel`) are data: `chosen`, `allEnemies`, `player`, `self`,
   `leftOfSelf`, `subject` (the unit a trigger's event touched) and `named`.
   Each operation's field narrows which selectors it accepts
   (`SelOf<"chosen" | ...>`), so a Bluff aimed at all enemies does not typecheck.
-- **Conditions** are the five of section 8. `flag` has `set: boolean` for
-  "unless".
+- **Conditions** are the five of section 8, `compare` (V8: a count at least
+  or at most a number, read when the `if` is reached) and `targetDefeated`
+  (V9). `flag` has `set: boolean` for "unless".
 - **`if`** expresses "Paired:" text. "Draw 1 card. Paired: draw 2 cards
   instead." is `if(paired, then [draw 2], else [draw 1])`; "Paired: gain 1
   energy." has an empty `else`. The renderer prints these forms.
-- **Triggers** are a union on `on` with an optional condition and an effect.
-  `stepFilled` is not a trigger: it is `StepDef.onFill`.
-- **Static modifiers** are the eight of section 8, read at a named point and
-  never run.
-- `OPS_ALLOWED_IN` lists which operations each content slot (card, passive,
-  intent, case effect) may use. Content tests enforce it. The type does not,
-  because `if` holds any effect.
+- **Triggers** are a union on `on` with an optional condition and an effect:
+  section 8's seven, `cardDrawn`, and part 4's `cardSpent`, `turnEnd`,
+  `hunch`, `floor`, `drinkPlayed`, `scried`, `enemyDefeated`,
+  `playerStepFilled` and `caseClosed` (V19 to V27). `statusApplied` takes the
+  `status` and `by: "enemy"` filters (V28). `stepFilled` is not a trigger: it
+  is `StepDef.onFill`.
+- **Static modifiers** are read at a named point and never run: section 8's
+  eight (`spendLimitAlways` gains a live `when` condition, V33) and part 4's
+  `hunchThreshold`, `floorRule`, `endOfTurnKeep`, `economy`,
+  `spendFromWindow`, `enemyStatusesStay`, `drunkBoost`, `drunkStays`,
+  `energyCarry` and `hideIntents` (V29 to V34).
+- `OPS_ALLOWED_IN` lists which operations each content slot may use: `card`,
+  `passive`, `spent` (a Spent: text and a delayed effect, the passive set),
+  `intent`, `caseEffect` and `run` (a `caseClosed` trigger: `heal` and
+  `reward`). Only the card slot holds the operations that pause (`scry`,
+  `topdeck`, `exhaustFromHand`). Content tests enforce it. The type does not,
+  because `if` holds any effect. `triggerFeedsItself` (`engine/triggers.ts`)
+  is V28's lint: a trigger whose effect fires its own hook with no filter
+  never ends, and the content test fails it.
 
 **Deviation: the `cardDrawn` hook.** Section 8 lists 7 hooks. Master Plan
 ("Each card you draw is Paired") needs a trigger on every drawn card, and
@@ -182,15 +215,22 @@ again.
 - **Paused effects.** The interpreter runs from an explicit frame stack:
   `Frame = { effect, next, ctx, done }`. A scry pauses by moving the stack
   into `enc.pending = { choice, stack }`; the `scryPlace` action restores and
-  drives it. `ctx` is data: the source (which also decides whether damage is
+  drives it. A `topdeck` or `exhaustFromHand` pauses the same way with a
+  `topdeck` or `exhaustFromHand` choice and `remaining`; each `chooseCard`
+  takes one card of the hand (`engine/choose.ts`), so a choice never offers
+  more than 10 actions. `ctx` is data: the source (which also decides whether damage is
   an attack, rule 64), the chosen target, the trigger subject, and whether the
   played card was Paired as it left the hand (rule 94). `done` is data too:
   `{ done: "cardPlayed", card }` moves a played card on after its text
   finishes, even if that text paused.
-- `turnState` (spend delta, Both cards played, whether anything went onto a
-  step) resets every turn, which is rule 24. `placed` makes rule 29's "nothing
-  at all went onto a step this turn" literal: a Fill played earlier in the
-  turn counts.
+- `turnState` (spend delta, Both cards played and which were Paired, whether
+  anything went onto a step, cards played, the Both marker of V16, and the
+  wilds Fills gave in rule 21 steps 2 and 3) resets every turn, which is rule
+  24; `freshTurnState()` builds it. `placed` makes rule 29's "nothing at all
+  went onto a step this turn" literal: a Fill played earlier in the turn
+  counts.
+- `EncounterState.delayed` holds V11's stored effects, each with its source
+  and the turn it happens on, until the end of that turn's rule 13.
 - `EncounterState.soured` records a soured lead's case (rules 118, 148), so
   closing it pays no card.
 
@@ -198,8 +238,10 @@ again.
 
 `Action` is a union on `t`. `endTurn` carries the spend set and, when an
 optional step is open, whether it goes first (rules 21, 42); one action, not a
-sequence of marks, because rule 27 makes the order irrelevant. `scryPlace`
-answers a pending scry. Rewards, the Fence and Study name cards and relics by
+sequence of marks, because rule 27 makes the order irrelevant. Under
+`spendFromWindow` (V34a) the window's front card may be in the set.
+`scryPlace` answers a pending scry; `chooseCard` and `doneChoosing` answer a
+pending topdeck or exhaust (V12, V13). Rewards, the Fence and Study name cards and relics by
 id. `actionKey` makes a canonical string per action (spend sets sorted), and
 `step` accepts an action only if its key is among `legalActions`' keys.
 
@@ -271,7 +313,11 @@ status and intent section 7.2 states.
 
 What a bot or model player sees, never `GameState`: run info, the screen as
 display data (cards with rendered text, intents with computed damage, the case
-track, the window, incoming damage after Block) and the legal actions. An
+track, the window, incoming damage after Block) and the legal actions. Part 4
+adds the pending hand choice, "Next turn: ..." for each stored effect (V11),
+the Both marker (V16), the energy that would carry over (V34e), and
+`intentsHidden` (V34f: enemy intents are null and left out of Incoming; the
+Scene's still shows). An
 offered card (reward, Fence) is a `CardFaceView`, which has no uid until the
 card is taken. `protocol/src/narrate.ts` turns a step's events into short
 lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
@@ -297,9 +343,9 @@ lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 | 4-9 | `content.ts` CardDef, Keyword; `engine/encounter.ts` canPlayCard, finishCardPlay; `engine/turn.ts` spendSets; `engine/zones.ts` discardHandAtEndOfTurn (8) |
 | 10 | `mechanics/case/spend.ts` endTurnSpend |
 | 11 | `content.ts` faces; `run/off-duty.ts` studyAction |
-| 12-17 | `engine/turn.ts` startPlayerTurn, endTurn; `engine/encounter.ts` playCard, finishCardPlay |
+| 12-17 | `engine/turn.ts` startPlayerTurn (13 with V11's stored effects, V34d, V34e), endTurn (17 with V34e); `engine/encounter.ts` playCard, finishCardPlay |
 | 18-20 | `engine/zones.ts` drawCards, shuffleDiscardIntoDraw |
-| 21 | `engine/turn.ts` endTurn, with `caseTrack.endTurnSpend` for its middle |
+| 21 | `engine/turn.ts` endTurn: step 1 is the action, steps 2 to 6 `caseTrack.endTurnSpend` (`mechanics/case/spend.ts`), step 7 `zones.discardHandAtEndOfTurn` with V31, step 8 `decayStatuses` |
 | 22-29 | `mechanics/case/spend.ts`, `mechanics/case/place.ts` |
 | 30-37 | `mechanics/case/progress.ts`, `steps.ts`, `place.ts` |
 | 38 | `mechanics/case/ops/fill.ts`, spend.fillWilds |
@@ -336,6 +382,7 @@ lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 | 144 | `ops/addCard.ts`; `engine/zones.ts` toHandOrDiscard |
 | 146 | `engine/encounter.ts` startEncounter (rngKeys.cast) |
 | Section 8 | `core/src/ops.ts`; one module per operation in `core/src/ops/`, `mechanics/src/case/ops/`, `mechanics/src/drink/ops/` |
+| Part 4, section 10 | counts and conditions: `engine/interpreter.ts` evalCount, evalCondition, with phrases in `text/grammar.ts`; hooks: `engine/triggers.ts` (filters), fired from `encounter.ts` (V23, V25), `scry.ts` (V24), `mechanics/case/spend.ts` (V19-V22), `mechanics/case/steps.ts` (V26), `run/rewards.ts` (V27); statics: `triggers.ts` staticTotal (V33), `case/spend.ts` (V29, V30), `zones.ts` (V31), `run/economy.ts` (V32), `turn.ts` spendSets (V34a), `statuses.ts` (V34b), `drink/drunk.ts` (V34c, V34d), `turn.ts` (V34e), `observe.ts` (V34f); tuning: `content.ts` Tuning, read in `turn.ts`, `case/spend.ts`, `drink/drunk.ts`, `run/difficulty.ts` |
 
 A rule's executable examples carry its number in `teaches`. The wiki's coverage
 check (lint 10) reads those lists.
@@ -468,6 +515,66 @@ the engine and its tests changed to match (marked **Ruled**).
 - **The calendar's fixed numbers** (midpoint day 4, soured leads open 2 days,
   2 elites on Regular, the elite day windows) stay named constants in
   `run/leads.ts`: they are rules, not tuning.
+
+### 5.2 Readings taken for bible part 4's vocabulary (2026-12-03)
+
+Section 10 of part 4 is built as written except for these readings, where it
+left a case open or where the literal version would have broken determinism
+or another rule. Each has a test in `content-noir/test/verify/vocab.test.ts`
+(behaviour, one test per ordering claim), `content-noir/test/vocab-text.test.ts`
+(every part 4 text that uses an addition, rendered from its data),
+`content-noir/test/verify/tuning.test.ts` (one test per tuning knob) or
+`sim/test/vocab-tier0.test.ts` (random encounters over all of it under every
+Tier 0 check).
+
+- **V11.** A stored effect records the turn it happens on, as well as its
+  effect and source. Without it, a `delay` in a start-of-turn trigger would run
+  in the same rule 13 that stored it.
+- **V12, V13.** One `chooseCard` per card, never a subset in one action, so a
+  search sees at most 10 children. A topdeck takes min(N, hand) cards, fixed
+  as it starts.
+- **V16.** The marker is used by the next card played, even one with Both of
+  its own; an Inside Job played as that next card gets Both and sets the
+  marker again. Two `giveBoth` before a play still mark one card.
+- **V18, V19.** A Spent: text runs as its card, never as an attack, with the
+  card as its subject and the Paired state it had as it left the hand.
+- **V25.** Its subject is the defeated enemy, which is already gone, so "it"
+  in the effect names nothing. "Your turn" is the player phase from turn 1 on,
+  rule 21 included.
+- **V29.** With hunchThreshold statics in force, the largest replaces the
+  tuning's threshold, even a smaller one.
+- **V30.** Several floorRule statics: the smallest `minSpent` and the largest
+  `wilds` count.
+- **V32.** "Read live" for lead lifespans is kept by moving the last day of
+  every open lead when a lifespan relic is gained (`run/leads.ts`
+  shiftOpenLeads); soured leads, the midpoint and Hard's forced elite keep
+  their deadlines. Off-duty actions are read when an act starts, after the
+  boss relic is chosen; Study when it opens.
+- **V34c.** "Drunk 3 or more" is the tuning's free level plus 1. Rule 84's
+  slot `spendPenalty` returns -1 there, raising the limit.
+- **V34f.** The observation's `intentsHidden` is true and enemy intents are
+  null. The Tier 1 intent prior from each pattern's public odds is the bots'
+  work and is not built here.
+- **V8 text.** "N or more" and "N or fewer" always take the plural ("1 or more
+  cards").
+- **Text.** `clauses()` joins with "and" ("gain 1 energy and draw 1 card");
+  only the rival's result and the optional step's reward pass `orders` and
+  keep ", and". `heal` reads "heal 6", as part 4 prints Dime Novel and
+  Shoeshine Kit.
+- **Act 1 (story sections 5, 8, 10).** Two additions: `SummonOp.cast` names
+  an arrival (the Nightbird's Mack shown as Leon Hatch, the Ragman's Debtors
+  wearing faces the run met), each `fromClosed` arrival rolling on its own key
+  (`rngKeys.arrivalCast`); and `AttackOp.times` takes a count, so Foreclose is
+  4 once for each Debtor, as the story writes it, and Grit pays on each hit.
+  Rule 146's "an enemy that arrives later shows no such name" then needs ",
+  unless its arrival names one" in the bible.
+- **Rule 25, fixed.** Spent cards went to the discard pile in the order of
+  the action's uids; they now go in hand order, left to right, as the rule
+  says (`mechanics/test/case-track.test.ts`).
+- **The simulator.** `encounterState` now finishes an encounter won as it
+  starts (Press Card on a one-step case), as `step` does; the Tier 0 Incoming
+  check skips an end of turn that changed a status beyond rule 21's drop (a
+  turnEnd trigger or a Spent: text) and a screen with hidden intents.
 
 ## 6. Units
 

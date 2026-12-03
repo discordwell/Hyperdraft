@@ -6,6 +6,7 @@
 // advance, drink, setDrunk, addDrunk) are stand-ins here, because core's tests
 // cannot depend on the mechanics package.
 
+import { freshTurnState } from "../../src/index.ts";
 import type {
   CardDef,
   CardId,
@@ -101,11 +102,12 @@ const testCase: CaseDef = {
 
 export const relics: RelicDef[] = [];
 
-const economy = { handCap: 10, drunkFree: 2, drunkCap: 4 } as Economy;
+const economy = { handCap: 10, drunkCap: 4 } as Economy;
 
 export const content: Content = {
   name: "test",
   economy,
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
   cards: indexById(cards),
   relics: indexById(relics),
   enemies: indexById([enemy(RAT, "Sewer Rat", 5), enemy(GOON, "Goon", 14)]),
@@ -144,6 +146,7 @@ export const ops: OpRegistry = {
   spendLimit: standIn<"spendLimit">((op) => `your spend limit is ${op.delta} higher this turn`),
   rewriteStep: standIn<"rewriteStep">(() => "rewrite step 2 to 3 of lens"),
   advance: standIn<"advance">((op) => `advance ${op.n}`),
+  meter: standIn<"meter">((op) => `take ${op.n} boxes off the rival's meter`),
   drink: standIn<"drink">((op) => (op.n === 1 ? "drink" : `drink ${op.n}`)),
   setDrunk: standIn<"setDrunk">((op) => `your Drunk becomes ${op.n}`),
   addDrunk: standIn<"addDrunk">((op) => `adds ${op.n} Drunk`),
@@ -231,10 +234,11 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       meter: null,
     },
     swaps: [],
-    turnState: { spendDelta: 0, bothPlayed: [], placed: false },
+    turnState: freshTurnState(),
     encounterSpendDelta: 0,
     shuffles: 1,
     bonusRewards: [],
+    delayed: [],
     pending: null,
   };
   const state: GameState = {

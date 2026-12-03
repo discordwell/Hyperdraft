@@ -5,6 +5,7 @@
 // kept on the hand card until it leaves. Collaborators other units fill are
 // faked as in zones.test.ts.
 
+import { freshTurnState } from "../src/index.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardDef, Content, EncSim, Frame, GameEvent, GameState, Keyword, RelicDef, RngKey, Symbols, Effect, CardUid, Choice, EffectSource, Passives } from "../src/index.ts";
 import { caseId, cardId, relicId, seed } from "../src/ids.ts";
@@ -134,7 +135,8 @@ const RELICS: RelicDef[] = [
 
 const CONTENT = {
   name: "test",
-  economy: { handCap: 10, drunkFree: 2, drunkCap: 4 },
+  economy: { handCap: 10, drunkCap: 4 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
   cards: Object.fromEntries(CARDS.map((c) => [c.id, c])),
   relics: Object.fromEntries(RELICS.map((r) => [r.id, r])),
 } as unknown as Content;
@@ -158,8 +160,8 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
         enemies: [], nextEnemyUid: 1, scene: { cursor: { taken: 0, lastPick: null }, intent: null },
-        progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: { spendDelta: 0, bothPlayed: [], placed: false },
-        encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], pending: null,
+        progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: freshTurnState(),
+        encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },
   };

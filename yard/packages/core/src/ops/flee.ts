@@ -16,7 +16,7 @@ export const flee: OpModule<"flee"> = {
       if (es.enc.outcome !== null) return;
       if (!es.enc.enemies.some((e) => e.uid === uid)) continue;
       defeatEnemy(es, uid, "fled");
-      settle(es);
+      settle(es, [uid]);
     }
   },
   text(op, tc) {

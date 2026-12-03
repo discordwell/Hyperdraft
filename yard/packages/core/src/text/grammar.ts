@@ -121,40 +121,133 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
 /** A count read the same way at any time; the turn number reads by turns instead (`quantity`). */
 type SteadyCount = Exclude<Count, { readonly count: "turn" }>;
 
+/** Where V6 reads its symbols: "among the other cards in your hand", "in your hand", "in your window". */
+function symbolsWhere(within: "otherCards" | "hand" | "window"): string {
+  return within === "otherCards" ? "among the other cards in your hand" : within === "hand" ? "in your hand" : "in your window";
+}
+
 /** "for each <this>". */
-function eachPhrase(tc: TextCtx, c: SteadyCount): string {
+export function eachPhrase(tc: TextCtx, c: SteadyCount): string {
   switch (c.count) {
     case "windowSize":
       return "card in your window";
     case "drunk":
       return "Drunk you have";
-    case "differentSymbolsInOtherCards":
-      return "different symbol among the other cards in your hand";
+    case "differentSymbols":
+      return `different symbol ${symbolsWhere(c.in)}`;
     case "differentStatusesOn":
       return `different status on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
+    case "statusStacks": {
+      const name = statusName(c.status);
+      return c.target.sel === "player" ? `${name} you have` : c.target.sel === "subject" ? `${name} on it` : `${name} on the target`;
+    }
     case "filledSteps":
       return "filled step";
     case "enemiesNamed":
       return `${enemyName(tc, c.enemy)} on the board`;
+    case "enemies":
+      return "enemy on the board";
+    case "energy":
+      return "energy you have";
+    case "playedThisTurn":
+      return "card you played this turn";
+    case "pairedInHand":
+      return "Paired card in your hand";
+    case "exhausted":
+      return "card Exhausted this encounter";
   }
 }
 
 /** "equal to <this>". */
-function equalPhrase(tc: TextCtx, c: SteadyCount): string {
+export function equalPhrase(tc: TextCtx, c: SteadyCount): string {
   switch (c.count) {
     case "windowSize":
       return "the number of cards in your window";
     case "drunk":
       return "your Drunk";
-    case "differentSymbolsInOtherCards":
-      return "the number of different symbols among the other cards in your hand";
+    case "differentSymbols":
+      return `the number of different symbols ${symbolsWhere(c.in)}`;
     case "differentStatusesOn":
       return `the number of different statuses on ${c.target.sel === "player" ? "you" : unitPhrase(tc, c.target)}`;
+    case "statusStacks": {
+      const name = statusName(c.status);
+      return c.target.sel === "player" ? `your ${name}` : c.target.sel === "subject" ? `its ${name}` : `the target's ${name}`;
+    }
     case "filledSteps":
       return "the number of filled steps";
     case "enemiesNamed":
       return `the number of ${enemyNames(tc, c.enemy)} on the board`;
+    case "enemies":
+      return "the number of enemies on the board";
+    case "energy":
+      return "your energy";
+    case "playedThisTurn":
+      return "the number of cards you played this turn";
+    case "pairedInHand":
+      return "the number of Paired cards in your hand";
+    case "exhausted":
+      return "the number of cards Exhausted this encounter";
   }
+}
+
+/**
+ * V8: a count compared with a number, as a condition opens a clause: "if your
+ * window holds 4 or more cards", "if you played 1 or fewer cards this turn",
+ * "if your hand shows all 5 symbols".
+ */
+export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean): string {
+  // "N or more" takes a plural whatever N is: "1 or more cards".
+  const more = atLeast ? "or more" : "or fewer";
+  const less = atLeast ? "or more" : "or less";
+  switch (c.count) {
+    case "windowSize":
+      return `if your window holds ${n} ${more} cards`;
+    case "drunk":
+      return `if your Drunk is ${n} ${less}`;
+    case "turn":
+      return atLeast ? `if it is turn ${n} or later` : `if it is turn ${n} or earlier`;
+    case "energy":
+      return `if you have ${n} ${less} energy`;
+    case "playedThisTurn":
+      return `if you played ${n} ${more} cards this turn`;
+    case "statusStacks": {
+      const name = statusName(c.status);
+      if (c.target.sel === "player") return `if you have ${n} ${more} ${name}`;
+      return `if ${c.target.sel === "subject" ? "it" : "the target"} has ${n} ${more} ${name}`;
+    }
+    case "enemies":
+      return `if ${n} ${more} enemies are on the board`;
+    case "enemiesNamed":
+      return `if ${n} ${more} ${enemyNames(tc, c.enemy)} are on the board`;
+    case "pairedInHand":
+      return `if ${n} ${more} cards in your hand are Paired`;
+    case "exhausted":
+      return `if ${n} ${more} cards are Exhausted this encounter`;
+    case "filledSteps":
+      return `if ${n} ${more} steps are filled`;
+    case "differentStatusesOn":
+      return `if ${c.target.sel === "player" ? "you have" : `${unitPhrase(tc, c.target)} has`} ${n} ${more} different statuses`;
+    case "differentSymbols": {
+      const who = c.in === "otherCards" ? "the other cards in your hand show" : c.in === "hand" ? "your hand shows" : "your window shows";
+      if (atLeast && n === 5) return `if ${who} all 5 symbols`;
+      return `if ${who} ${n} ${more} different symbols`;
+    }
+  }
+}
+
+/**
+ * V10: how many times a hit lands, after its amount: "" once, "twice",
+ * "3 times"; a count reads "once for each <this>" outside combat and the
+ * number in it.
+ */
+export function hitsPhrase(tc: TextCtx, hits: Amount): string {
+  const shown = shownAmount(tc, hits);
+  if (shown !== null) return shown === 1 ? "" : times(shown);
+  if (typeof hits === "number") return hits === 1 ? "" : times(hits);
+  const { base, per, of } = hits;
+  if (of.count === "turn") return `${times(base + per)} on turn 1, and ${Math.abs(per)} ${per < 0 ? "fewer" : "more"} each turn after`;
+  const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;
+  return base === 0 ? each : `${times(base)}, plus ${each}`;
 }
 
 /**
@@ -166,7 +259,8 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
   if (typeof amount === "number") return amount;
   const combat = tc.combat;
   if (combat === null) return null;
-  if (amount.of.count === "differentStatusesOn" && selectUnits(combat.es, amount.of.target, combat.ctx).length === 0) return null;
+  const of = amount.of;
+  if ((of.count === "differentStatusesOn" || of.count === "statusStacks") && selectUnits(combat.es, of.target, combat.ctx).length === 0) return null;
   return evalAmount(combat.es, amount, combat.ctx);
 }
 

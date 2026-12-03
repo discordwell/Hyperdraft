@@ -7,6 +7,11 @@ import { buildExampleState, cardUid, enemyUid, observe, runExample, step } from 
 import { noir } from "../src/index.ts";
 import { wineCellarExample } from "../src/examples/wine-cellar.ts";
 
+/** The card a pending scry shows, if one is pending. */
+function scried(v: { readonly pending: EncounterView["pending"] }): number | undefined {
+  return v.pending?.choice === "scryPlace" ? v.pending.card.uid : undefined;
+}
+
 describe("executable examples", () => {
   it("Down in the Wine Cellar replays as part 1 section 7 states", () => {
     const report = runExample(noir, wineCellarExample);
@@ -88,14 +93,14 @@ describe("observing the wine cellar", () => {
   it("rules 85-88: the window is on screen during and after a scry, and the draw takes its front (line B's Snoop)", () => {
     let state = act(after(0), { do: "play", card: "Snoop", target: null });
     let v = encounter(observe(noir, state));
-    expect(v.pending?.card.uid).toBe(uidOf("DuckB"));
+    expect(scried(v)).toBe(uidOf("DuckB"));
     expect(v.pending?.remaining).toBe(2);
     expect(v.window).toEqual([]);
 
     state = act(state, { do: "scry", at: 0 });
     v = encounter(observe(noir, state));
     expect(v.window.map((c) => labelOf(c.uid))).toEqual(["DuckB"]);
-    expect(v.pending?.card.uid).toBe(uidOf("CaseFile"));
+    expect(scried(v)).toBe(uidOf("CaseFile"));
 
     state = act(act(state, { do: "scry", at: 1 }), { do: "scry", at: "discard" });
     v = encounter(observe(noir, state));

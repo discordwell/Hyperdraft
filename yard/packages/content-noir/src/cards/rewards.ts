@@ -121,8 +121,8 @@ export const rewardCards: readonly CardDef[] = [
   },
   {
     id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
-    base: face(1, [damage({ base: 0, per: 3, of: { count: "differentSymbolsInOtherCards" } })]),
-    upgraded: face(1, [damage({ base: 0, per: 4, of: { count: "differentSymbolsInOtherCards" } })]),
+    base: face(1, [damage({ base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } })]),
+    upgraded: face(1, [damage({ base: 0, per: 4, of: { count: "differentSymbols", in: "otherCards" } })]),
   },
   {
     id: cardId("eureka"), name: "Eureka", rarity: "rare", archetype: "scholar", type: "habit", symbols: ["book", "book"],

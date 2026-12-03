@@ -159,6 +159,23 @@ export function goCold(sim: Sim, open: OpenLead, canSour: boolean): void {
   if (sours) addLead(sim, { lead: open.lead, lastDay: run.day + daysOpen(game, run, SOURED_DAYS) - 1, soured: true });
 }
 
+/**
+ * V32: a lead's lifespan is read live, so a relic that changes it (Wanted
+ * Poster) changes the leads already open. `change` gives the relic; each open
+ * lead whose last day came from its lifespan (not the midpoint's or a forced
+ * elite's deadline, nor a soured lead's 2 days) moves by the difference.
+ */
+export function shiftOpenLeads(sim: Sim, change: () => void): void {
+  const { game, state } = sim;
+  const run = state.run;
+  const before = run.leads.map((open) => leadLifespan(game, run, leadDef(game.content, open.lead)));
+  change();
+  run.leads.forEach((open, i) => {
+    if (open.soured || neverCold(game, run, open.lead)) return;
+    open.lastDay += leadLifespan(game, run, leadDef(game.content, open.lead)) - before[i]!;
+  });
+}
+
 /** Rule 115's first half and 118: leads whose last day has passed leave and vanish, sour (a new soured lead open 2 days) or set their consequence flag. */
 export function leadsGoCold(sim: Sim): void {
   const { game, state } = sim;

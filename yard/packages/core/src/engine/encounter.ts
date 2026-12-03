@@ -5,8 +5,10 @@ import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef } from "../content.ts";
 import type { EncSim, Sim } from "../rules.ts";
 import type { ActiveSwap, EncounterState, EnemyState } from "../state.ts";
+import { freshTurnState } from "../state.ts";
+import type { Effect, OpKind } from "../ops.ts";
 import { encounterKey, rngKeys } from "../rng-keys.ts";
-import type { EncounterKey } from "../rng-keys.ts";
+import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { noStatuses } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf } from "./lookup.ts";
@@ -27,13 +29,17 @@ export type EncounterStart = {
   readonly street: { readonly act: ActNo; readonly day: number } | null;
 };
 
-/** Rule 146: a fixed name, or one chosen from the closed cases it lists, with a fallback. */
-function castName(sim: Sim, key: EncounterKey, slot: number, cast: CastRef | null): string | null {
+/**
+ * Rule 146: a fixed name, or one chosen from the closed cases it lists, with a
+ * fallback. A case's enemy rolls on its slot's key; an arrival that names a
+ * cast (SummonOp.cast) rolls on its own uid's key.
+ */
+export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string | null {
   if (cast === null) return null;
   if (cast.cast === "fixed") return cast.name;
   const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case));
   if (closed.length === 0) return cast.fallback;
-  const chosen = closed[rollIndex(sim.state.run, rngKeys.cast(key, slot), closed.length)];
+  const chosen = closed[rollIndex(sim.state.run, roll, closed.length)];
   if (chosen === undefined) throw new Error("unreachable: cast roll out of range");
   return chosen.name;
 }
@@ -106,10 +112,11 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     scene: { cursor: { taken: 0, lastPick: null }, intent: null },
     progress: game.rules.caseTrack.init(game, def, run),
     swaps: flagSwaps(sim, start.caseId),
-    turnState: { spendDelta: 0, bothPlayed: [], placed: false },
+    turnState: freshTurnState(),
     encounterSpendDelta: 0,
     shuffles: 0,
     bonusRewards: [],
+    delayed: [],
     pending: null,
   };
   state.screen = { screen: "encounter", enc };
@@ -119,7 +126,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
-    newEnemy(es, slot.enemy, { cast: castName(sim, key, i, slot.cast), ownStep: slot.ownStep });
+    newEnemy(es, slot.enemy, { cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep });
   });
   formDrawPile(es);
   fireHook(es, { on: "encounterStart" });
@@ -196,9 +203,10 @@ export function needsTarget(face: CardFace): boolean {
 
 /**
  * Rules 15-16, 7: the card leaves the hand at once (into `piles.resolving`),
- * energy is paid, a Both card is recorded in `turnState.bothPlayed`, and its
- * effect runs with ctx { source: card, target, paired as it left the hand }.
- * The frame's `done` moves it on via finishCardPlay.
+ * energy is paid, a Both card (or the card V16's marker gives Both, which
+ * uses the marker up) is recorded in `turnState.bothPlayed` with whether it
+ * was Paired (V19), and its effect runs with ctx { source: card, target,
+ * paired as it left the hand }. The frame's `done` moves it on via finishCardPlay.
  */
 export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): void {
   const { enc, log } = es;
@@ -215,7 +223,12 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): voi
     enc.player.energy -= face.cost;
     log.emit({ e: "energy", delta: -face.cost, after: enc.player.energy });
   }
-  if (face.keywords.includes("both")) enc.turnState.bothPlayed.push(uid);
+  const marked = enc.turnState.nextPlayHasBoth;
+  enc.turnState.nextPlayHasBoth = false;
+  if (face.keywords.includes("both") || marked) {
+    enc.turnState.bothPlayed.push(uid);
+    if (paired) enc.turnState.bothPaired.push(uid);
+  }
   runEffect(
     es,
     face.effect,
@@ -224,7 +237,11 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): voi
   );
 }
 
-/** Rule 16 / 5 / 6: after the text finishes, to the discard pile, Habits in play, or Exhausted. */
+/**
+ * Rule 16 / 5 / 6: after the text finishes, to the discard pile, Habits in
+ * play, or Exhausted. The play has then finished (V2), and a card with a
+ * `drink` operation fires `drinkPlayed` (V23), Hip Flask or not.
+ */
 export function finishCardPlay(es: EncSim, uid: CardUid): void {
   const { piles } = es.enc;
   if (piles.resolving !== uid) throw new Error(`card ${uid} is not resolving`);
@@ -241,22 +258,38 @@ export function finishCardPlay(es: EncSim, uid: CardUid): void {
     piles.discard.push(uid);
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "discard", index: piles.discard.length - 1 });
   }
+  es.enc.turnState.played += 1;
+  if (face !== null && hasOp(face.effect, "drink")) fireHook(es, { on: "drinkPlayed", card: uid });
+}
+
+/** Whether an effect holds an operation of this kind anywhere, `if` branches included. */
+function hasOp(effect: Effect, kind: OpKind): boolean {
+  return effect.some((op) => op.op === kind || (op.op === "if" && (hasOp(op.then, kind) || hasOp(op.else, kind))));
 }
 
 /**
  * Rule 69 after each hit: a player at 0 HP sets outcome "loss" (checked
  * first); enemies at 0 HP are removed (rule 58); then caseTrack.settle fills
- * Defeat steps and checks victory (rule 40).
+ * Defeat steps and checks victory (rule 40). Then, on your turn and unless the
+ * encounter was won, `enemyDefeated` fires once for each enemy removed here
+ * and each in `fled` (V25); the running loop picks the triggers up.
  */
-export function settle(es: EncSim): void {
+export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
   const { enc } = es;
   if (enc.outcome !== null) return;
   if (es.run.hp <= 0) {
     enc.outcome = "loss";
     return;
   }
-  for (const dead of enc.enemies.filter((e) => e.hp <= 0)) defeatEnemy(es, dead.uid, "killed");
+  const gone = [...fled];
+  for (const dead of enc.enemies.filter((e) => e.hp <= 0)) {
+    defeatEnemy(es, dead.uid, "killed");
+    gone.push(dead.uid);
+  }
   es.game.rules.caseTrack.settle(es);
+  if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;
+  // Pushed in reverse, so the first defeated enemy's triggers run first.
+  for (let i = gone.length - 1; i >= 0; i--) fireHook(es, { on: "enemyDefeated", enemy: gone[i]! });
 }
 
 /** Rule 58: removes the enemy now; fleeing counts as defeated. Emits `defeated`. Does not settle. */

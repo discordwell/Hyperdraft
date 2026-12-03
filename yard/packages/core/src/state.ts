@@ -111,8 +111,8 @@ export type HandCard = { readonly uid: CardUid; paired: boolean };
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
  * window (rule 85) is always a prefix of the draw pile by construction. Every
- * deck card is in exactly one zone, or is `pending.choice.card` while a scry
- * places it.
+ * deck card is in exactly one zone, or is a pending scry's `card` while the
+ * scry places it.
  */
 export type Piles = {
   /** Rule 85: cards on top of the draw pile you have seen, in order. Drawn from the front (rule 88). */
@@ -216,11 +216,24 @@ export type ActiveSwap = { readonly actor: ActorRef; readonly from: ActionId; re
 export type TurnState = {
   /** Rule 24: spend limit changes for this turn. */
   spendDelta: number;
-  /** Rule 7: Both cards played this turn, whose symbols are spent at the end of the turn. */
+  /** Rule 7: Both cards played this turn, in play order, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
+  /** V19: the Both cards that were Paired as they left the hand to be played. */
+  bothPaired: CardUid[];
   /** Rule 29: whether anything went onto a step this turn (a Fill during the turn counts), the optional step included. */
   placed: boolean;
+  /** V2: cards whose play has finished this turn. */
+  played: number;
+  /** V16: the next card played this turn has Both. */
+  nextPlayHasBoth: boolean;
+  /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
+  pooledWilds: number | null;
 };
+
+/** The turn state every player turn starts with (rule 24). */
+export function freshTurnState(): TurnState {
+  return { spendDelta: 0, bothPlayed: [], bothPaired: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null };
+}
 
 // Resolution as data (bible part 3 section 2: "A choice that pauses an effect ... is stored as data").
 
@@ -260,8 +273,19 @@ export type Frame = {
   readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | null;
 };
 
-/** Rule 86: a revealed card waiting to be put in the window or the discard pile. */
-export type Choice = { readonly choice: "scryPlace"; readonly card: CardUid; readonly remaining: number };
+/**
+ * A choice that pauses an effect. Rule 86: a revealed card waiting to be put
+ * in the window or the discard pile. V12: `remaining` cards of the hand still
+ * to put on top of the draw pile. V13: up to `remaining` more cards of the
+ * hand to Exhaust.
+ */
+export type Choice =
+  | { readonly choice: "scryPlace"; readonly card: CardUid; readonly remaining: number }
+  | { readonly choice: "topdeck"; readonly remaining: number }
+  | { readonly choice: "exhaustFromHand"; readonly remaining: number };
+
+/** V11: an effect stored to happen at the end of rule 13 on `turn`. */
+export type DelayedEffect = { readonly effect: Effect; readonly source: EffectSource; readonly turn: number };
 
 /** A paused resolution: the open choice and the frames to resume, top of the stack last. */
 export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
@@ -294,6 +318,8 @@ export type EncounterState = {
   shuffles: number;
   /** Granted by `reward` operations, paid out when the case closes. */
   bonusRewards: RewardGrant[];
+  /** V11: effects that happen next turn, in the order stored. Lost if the encounter ends first. */
+  delayed: DelayedEffect[];
   pending: Pending | null;
 };
 

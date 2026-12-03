@@ -1,6 +1,6 @@
 // The `changeIntent` operation (bible part 1 section 8). Unit: operations and text (U2).
-// Execute: Rule 56: the chosen enemy's shown intent becomes Hesitate; its pattern cursor is untouched.
-// Text, for example: change an enemy's intent to Hesitate
+// Execute: Rule 56: each named enemy's shown intent becomes Hesitate; its pattern cursor is untouched. The Scene's never (rule 49).
+// Text, for example: change an enemy's intent to Hesitate; change every enemy's intent to Hesitate (V17)
 
 import type { OpModule } from "../rules.ts";
 import { selectEnemies } from "../engine/interpreter.ts";
@@ -15,7 +15,7 @@ export const changeIntent: OpModule<"changeIntent"> = {
       es.log.emit({ e: "intent", actor: uid, action: intent.action, hesitate: true });
     }
   },
-  text() {
-    return "change an enemy's intent to Hesitate";
+  text(op) {
+    return op.target.sel === "allEnemies" ? "change every enemy's intent to Hesitate" : "change an enemy's intent to Hesitate";
   },
 };

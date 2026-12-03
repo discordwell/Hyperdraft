@@ -8,9 +8,10 @@ import { currentStep, stepComplete, surviveTurns } from "./progress.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
- * (source: step), then rule 140 `anyStepFilled` triggers, then pattern swaps
- * keyed to this step take effect (intents.refreshSwappedIntents), then the
- * victory check. For the optional step, rule 43's reward instead.
+ * (source: step), then rule 140 `anyStepFilled` triggers, then V26's
+ * `playerStepFilled` triggers, then pattern swaps keyed to this step take
+ * effect (intents.refreshSwappedIntents), then the victory check. For the
+ * optional step, rule 43's reward and then `playerStepFilled` (optional).
  *
  * Rule 39 wins over the tail: when the last step fills, its own on-fill effect
  * still happens (rule 138: the moment it fills), and then the encounter ends,
@@ -26,6 +27,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.open("caseStep", o.def.name);
     es.log.emit({ e: "stepFilled", step: key, optional: true });
     resolveAtOnce(es, o.def.reward, { src: "optional", step: key });
+    fireAtOnce(es, { on: "playerStepFilled", optional: true });
     es.log.close();
     return;
   }
@@ -37,6 +39,8 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null && currentStep(es.enc.progress) !== null) {
     fireAtOnce(es, { on: "anyStepFilled" });
+    // V26: the player's reactions come after the enemies' (rule 140).
+    fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
   }
   es.log.close();
@@ -78,10 +82,15 @@ function caseCtx(source: EffectSource): EffectCtx {
   return { source, target: null, subject: null, paired: false };
 }
 
-/** Runs an effect to completion now, on an isolated stack. */
+/** Runs a case effect to completion now, on an isolated stack. */
 export function resolveAtOnce(es: EncSim, effect: Effect, source: EffectSource): void {
+  runAtOnce(es, effect, caseCtx(source));
+}
+
+/** Runs an effect with this context to completion now, on an isolated stack. */
+export function runAtOnce(es: EncSim, effect: Effect, ctx: EffectCtx): void {
   if (effect.length === 0 || es.enc.outcome !== null) return;
-  isolated(es, () => runEffect(es, effect, caseCtx(source), null));
+  isolated(es, () => runEffect(es, effect, ctx, null));
 }
 
 /** Fires a hook and runs every trigger it pushes to completion now, on an isolated stack. */

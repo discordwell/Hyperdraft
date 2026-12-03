@@ -1,19 +1,24 @@
-// The `fill` operation (bible part 1 section 8). Unit: case track (U3).
-// Execute: Rule 38: spend.fillWilds with the evaluated amount.
-// Text, for example: fill 1
+// The `fill` operation (bible part 1 section 8; V15). Unit: case track (U3).
+// Execute: Rule 38: spend.fillWilds with the evaluated amount, on the case or the optional step.
+// Text, for example: fill 1; fill 2 on the optional step; fill 1 for each different symbol among the other cards in your hand
 
 import type { OpModule } from "@yard/core";
-import { evalAmount } from "@yard/core";
+import { eachPhrase, evalAmount, shownAmount } from "@yard/core";
 import { fillWilds } from "../spend.ts";
 
 export const fill: OpModule<"fill"> = {
   execute(op, ctx, es) {
-    fillWilds(es, evalAmount(es, op.n, ctx));
+    fillWilds(es, evalAmount(es, op.n, ctx), op.on ?? "case");
   },
   text(op, tc) {
-    if (typeof op.n === "number") return `fill ${op.n}`;
-    if (tc.combat !== null) return `fill ${evalAmount(tc.combat.es, op.n, tc.combat.ctx)}`;
-    // No card scales a Fill yet; the core has no shared amount phrase to borrow.
-    return `fill ${op.n.base} plus ${op.n.per} for each ${op.n.of.count}`;
+    const where = op.on === "optional" ? " on the optional step" : "";
+    const shown = shownAmount(tc, op.n);
+    if (shown !== null) return `fill ${shown}${where}`;
+    if (typeof op.n === "number") return `fill ${op.n}${where}`;
+    // Fill keeps "for each" even at 1 per count: "Fill 1 for each ...", "Fill 2, plus 1 for each ...".
+    const { base, per, of } = op.n;
+    if (of.count === "turn") return `fill ${base + per}${where} on turn 1, and ${per} more each turn after`;
+    const each = `${per} for each ${eachPhrase(tc, of)}`;
+    return base === 0 ? `fill ${each}${where}` : `fill ${base}${where}, plus ${each}`;
   },
 };

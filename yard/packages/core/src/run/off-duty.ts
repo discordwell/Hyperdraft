@@ -7,6 +7,7 @@ import { cardDef, cardOf, deckCards } from "../engine/lookup.ts";
 import { mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { healRun } from "./rewards.ts";
+import { economyValue } from "./economy.ts";
 
 /** Rule 109: an off-duty action is used. */
 export function spendOffDuty(run: RunState): void {
@@ -22,10 +23,10 @@ export function rest(sim: Sim): void {
   endDay(sim);
 }
 
-/** Study: spend an off-duty action and show the study screen with economy.studyUpgrades upgrades to make. */
+/** Study: spend an off-duty action and show the study screen with economy.studyUpgrades upgrades to make, after relics (V32). */
 export function openStudy(sim: Sim): void {
   spendOffDuty(sim.state.run);
-  sim.state.screen = { screen: "study", left: sim.game.content.economy.studyUpgrades };
+  sim.state.screen = { screen: "study", left: economyValue(sim.game, sim.state.run, "studyUpgrades") };
 }
 
 /** Rule 11: a playable card not yet upgraded. Junk has no upgrade. */

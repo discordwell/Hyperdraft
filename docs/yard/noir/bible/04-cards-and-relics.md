@@ -1,0 +1,502 @@
+# Design bible, part 4: cards and relics
+
+The full reward set of the noir game: 100 reward cards, 3 Junk cards and 56 relics, as the content plan of `01-mechanics.md` §5 splits them. Where this file disagrees with part 1 on a rule, part 1 wins; where it disagrees on a card, relic or number in this set, this file wins. Names follow `02-story.md` §11 where it has one.
+
+Revised once, 2026-12-03, after three critics (`notes/04-critic-sameness.md`, `04-critic-balance.md`, `04-critic-buildable.md`). §15 lists what was declined and why.
+
+## 0. How to read this file
+
+- **Text is engine text.** Every card's text and upgraded text is what `core/src/text/render.ts` prints from the card's data, in the grammar of part 1 §6: "Both." and "Pocket." first, then the effect, then "Spent:" text, then Habit passives, then "Exhaust." last. An upgrade that changes the cost starts "Costs N.". A count of 1 per unit with no base prints "equal to" ("Gain energy equal to ..."), as `grammar.ts` does today. Wording that needs a new count, condition, operation, hook or static is tagged with its entry in §10, as **(V8)**.
+- **Symbols** are listed in rule 1's order, wild last.
+- **Role:** E enabler, P payoff, U utility, B bridge. A card that is both is written E/P.
+- **Skip when** says when a sensible player passes the card. Every card has one, so none is an auto-pick on paper.
+- **Rares** carry the sentence a player says on picking one up, in quotes.
+- **Samples.** The 25 sample cards and 10 sample relics of part 1 §6 keep their text, with two exceptions found by the balance critic: Grease Palm's upgrade (cost 0 made a free spend that draws) and Gin Mill (its drawback cost a non-drinking deck nothing). Two notes for the owner, neither a defect: Every Angle counts Grit, so from the Heat turn on every enemy shows at least one status and the card gets better in long fights; and Bathtub Gin's upgrade, which drops Exhaust, makes a playable 3-energy drink every turn, so it is watched in §13.
+- **Part 1 edits this set needs** (for the next stage): §6.2 Grease Palm upgraded to "Your spend limit is 1 higher this turn. Draw 2 cards."; §6.3 Gin Mill to "your Drunk becomes 4" and its note to "turn 1 starts at Drunk 3"; rule 6 gains "or is Exhausted from your hand by an effect"; rule 10 gains "except its Spent: text"; rule 13 gains "and then effects stored for this turn happen" at its end; rule 21 takes the order in §10's preamble; rule 38 gains the exception in V15; rule 156 gains ", unless it names an enemy"; and three new rules: "Effects that happen next turn are shown until they happen.", "A spent card counts as Paired if it was Paired when it left your hand.", and "'Cards you played this turn' never counts the card that reads it."
+
+## 1. Bruiser (boot)
+
+Wins Defeat cases by killing, and closes symbol steps with boots late. Grit is the engine; multi-hit cards, Exposed from anyone and kill triggers are the payoffs. It seldom spends, so it shrugs off Drunk and takes the drinking relics gladly.
+
+| Card | Rarity | Cost | Type | Symbols | Text | Upgraded | Role | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|---|
+| Flurry | Common | 1 | Attack | boot, key | Deal 3 damage 3 times. | Deal 4 damage 3 times. | P | No Grit or Exposed source yet and the deck already deals enough damage. | Sample. Grit and Exposed pay on every hit without the card naming them. |
+| Haymaker | Common | 2 | Attack | boot | Deal 15 damage. | Deal 20 damage. | U | The deck is energy-poor or already has two big single hits. | Sample. The honest beater; one boot, so it rarely hurts the case to play it. |
+| Spit on Your Hands | Common | 1 | Attack | boot, key | Deal 5 damage. Spent: gain 1 Grit. **(V18)** | Deal 8 damage. Spent: gain 1 Grit. | E | The deck has its 1-cost Attacks and its cases rarely ask for boot or key. | The Bruiser's one dual-use card: played, it hits now; spent, it places a boot or key and keeps 1 Grit for the fight. |
+| Sucker Punch | Common | 1 | Attack | boot, lens | Apply 1 Exposed. Deal 3 damage twice. | Apply 2 Exposed. Deal 3 damage twice. | E | The deck already applies Exposed every turn. | Exposed before the hits, so the card proves its own order: 4 + 4 from 3 + 3. The 2-stack upgrade carries Exposed into the next turn. |
+| Knuckle Up | Uncommon | 1 | Skill | boot | Gain 2 Grit. Exhaust. | Gain 3 Grit. Exhaust. | E | The deck has fewer than four Attacks. | Sample. |
+| Combination | Uncommon | 1 | Attack | boot | Deal 4 damage once for each card you played this turn. **(V2, V10)** | Deal 5 damage once for each card you played this turn. | P | The deck has few 0- and 1-cost cards, so it is played second at best. | Game-changing: it wants to be the last card of a long turn, which turns drinks and cheap draw into hits, and Grit pays on every one. In combat the text shows the number: "Deal 4 damage 3 times." |
+| Iron Jaw | Uncommon | 1 | Skill | key | Gain 4 Block, plus 2 for each Grit you have. **(V3)** | Gain 6 Block, plus 3 for each Grit you have. | P | The deck has no Grit source. | Grit as defence, so a Bruiser survives Survive steps. Its key is spend fodder for a mixed case. |
+| Mean Drunk | Uncommon | 1 | Habit | lips | Whenever you play a Drink card, gain 1 Grit. **(V23)** | Costs 0. Whenever you play a Drink card, gain 1 Grit. | P | The deck holds two or fewer Drink cards. | Game-changing: every drink becomes a permanent Grit, so the Bruiser drinks to 4 in a Defeat case and stops caring about spends. |
+| Low Blow | Uncommon | 1 | Attack | lens, lips | Deal 4 damage. Apply Exposed equal to your Grit. **(V3)** | Deal 7 damage. Apply Exposed equal to your Grit. | E/P | The deck has fewer than two Grit sources. | Grit sets up the Exposed it then multiplies, so a Bruiser turn has an order: Grit first, Low Blow second, multi-hit last. Off-home symbols on purpose: a lens-and-lips case wants it spent. |
+| Throw Him Out | Uncommon | 2 | Attack | boot, wild | Deal 12 damage. If this defeats the target, Fill 1. **(V9)** | Deal 16 damage. If this defeats the target, Fill 2. | P | The deck rarely fights cases with symbol steps after a kill. | Game-changing: a kill becomes case progress, so a fighter cracks symbol steps by choosing which enemy dies when. The wild makes spending it tempting. |
+| Dutch Courage | Rare | 0 | Skill | boot | Gain Grit equal to your Drunk. Exhaust. | Gain Grit equal to your Drunk. Gain 1 energy. Exhaust. | P | The deck holds no drinks and no drinking relic. | Sample. "Now I want to drink to 4 before I throw a punch." |
+| Bad Temper | Rare | 1 | Habit | boot, key | Whenever an enemy applies a status to you, gain 1 Grit. **(V28)** | Costs 0. Whenever an enemy applies a status to you, gain 1 Grit. | P | The deck already wins its fights by turn 3, so the slow ramp is wasted. | Every Grab, Razor and Rap the Knuckles now feeds you. Grit you give yourself never triggers it, so it cannot loop. "Now I want the enemies that Expose and Shake me, and I let the Goon grab." |
+| Back Alley Rules | Rare | 1 | Habit | book | Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card. **(V25)** | Costs 0. Whenever an enemy is defeated on your turn, gain 1 energy and draw 1 card. | P | Most of the act's leads left are single-enemy cases. | A swarm becomes fuel: the wine cellar's rats pay for themselves, and kill order becomes the turn's plan. The book symbol makes a Scholar want it spent. "Now I want to fight the swarms and kill the small ones first." |
+
+Bruiser symbols: 19 in all, 9 boot (47%), 1 wild.
+
+## 2. Legwork (lens)
+
+Builds a long known window, then draws or spends exactly what the case needs. Scry is the engine; the window's size is the payoff quantity. Because triggers may not scry (`DESIGN.md` §5.8), every scry is on a card. The passives read the window at the end of the turn, when it holds what the player built, never at the start, when the draw has just taken it.
+
+| Card | Rarity | Cost | Type | Symbols | Text | Upgraded | Role | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|---|
+| Canvass | Common | 1 | Skill | lens, lips | Scry 4. | Scry 6. | E | The deck has no window payoff and already holds Snoop and another scry. | Sample. |
+| Shoe Leather | Common | 1 | Attack | lens | Deal 5 damage. Scry 2. | Deal 7 damage. Scry 3. | E | The deck needs bigger hits more than a longer window. | The one scry that fights, so Legwork has a turn-1 play in a Defeat case. |
+| Peephole | Common | 0 | Skill | wild | Scry 2. | Scry 3. | E | Nothing in the deck reads the window. | Free to play, and its wild is what any case asks for, so it is often worth more spent than played. |
+| Stakeout | Common | 1 | Skill | lens | Gain 3 Block, plus 1 for each card in your window. | Gain 4 Block, plus 2 for each card in your window. | P | The window is usually 2 or fewer cards when you need Block. | The small payoff: a known window is also a wall. |
+| Paper Trail | Uncommon | 2 | Attack | lens, book | Deal 3 damage for each card in your window. | Deal 4 damage for each card in your window. | P | The deck scries less than 6 a fight. | Sample. Owns the big window; Telegraphed owns Grit. |
+| Follow the Trail | Uncommon | 2 | Skill | lens | Draw cards equal to the number of cards in your window. | Costs 1. Draw cards equal to the number of cards in your window. | P | The window rarely holds 3 or more. | Game-changing: build the window one turn, take all of it the next, and choose your 2 spends from 9 cards. |
+| Tip-Off | Uncommon | 0 | Skill | lips, key | Draw 2 cards. Put 2 cards from your hand on top of your draw pile. **(V12)** | Draw 3 cards. Put 2 cards from your hand on top of your draw pile. | E | The deck has no use for knowing its next hand. | Digs now and sets the front of the window for the next hand, so it builds pairs (rule 91) without saying so. |
+| Dragnet | Uncommon | 2 | Attack | lens | Deal 4 damage to all enemies. Scry 3. | Deal 6 damage to all enemies. Scry 4. | U | The act's cases left have one enemy each. | Swarm answer for a deck that does not punch. |
+| Long Way Round | Uncommon | 1 | Habit | book, wild | Whenever you scry, draw 1 card. **(V24)** | Costs 0. Whenever you scry, draw 1 card. | P | The deck plays fewer than three scry cards, or its window payoffs want the window kept. | Game-changing: every scry card replaces itself, and the scry chooses the card it draws. It pulls against Paper Trail and Case Board, which want the window left alone. The wild makes a case-cracker want it spent instead. |
+| Eyes Open | Uncommon | 1 | Skill | lips | Scry 3. If your window holds 4 or more cards, gain 1 energy. **(V8)** | Scry 4. If your window holds 5 or more cards, gain 1 energy. | E/P | The deck scries only once a turn. | Played second in a scry turn it is free; played first it is a plain scry. The upgrade raises the bar with the scry, so it never pays for itself. |
+| Ahead of the Story | Rare | 2 | Habit | lens | The front card of your window may be one of the cards you spend. **(V34a)** | Costs 1. The front card of your window may be one of the cards you spend. | P | The deck has under three scry cards. | Game-changing: scry sets which symbol sits in front, and the hand keeps a card for play. "Now I want to scry every turn and play out my whole hand." |
+| Crime Scene | Rare | 1 | Skill | key, book | Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust. **(V12)** | Costs 0. Put 5 cards from your hand on top of your draw pile. Scry 5. Draw 5 cards. Exhaust. | E | The deck has no use for a rebuilt hand. | Legwork's mulligan: choose 5 of up to 9 known cards and their order, and so their pairs (rule 91); the other 4 front next turn's window. "Now I throw back a bad hand and build the one the case asks for." |
+| Case Board | Rare | 2 | Habit | lens, book | If your window holds 4 or more cards, your spend limit is 1 higher. **(V33, V8)** | Costs 1. If your window holds 4 or more cards, your spend limit is 1 higher. | P | The deck scries under 4 a turn. | Rule change: the spend Legwork always promised. The window is read as you choose your spends, so a turn's scry pays that turn. "Now I scry deep every turn, leave it, and spend three." |
+
+Legwork symbols: 19 in all, 8 lens (42%), 2 wild.
+
+## 3. Grifter (lips)
+
+Weakens and stalls enemies while the case is cracked. Statuses are the engine; different statuses on one target, stacks of one status, and stalled intents are the payoffs. A rival's Advance is just another intent to talk down, and a mark with enough Shaken talks: Twist the Knife turns stacked Shaken into case progress.
+
+| Card | Rarity | Cost | Type | Symbols | Text | Upgraded | Role | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|---|
+| Bluff | Common | 1 | Skill | lips, lips | Change an enemy's intent to Hesitate. Exhaust. | Costs 0. Change an enemy's intent to Hesitate. Exhaust. | E | The deck already has two Bluffs, or the act's leads have no rival. | Sample. Two lips: spending it is often better than playing it. |
+| Get Under His Skin | Common | 1 | Skill | lips | Apply 2 Exposed and 1 Shaken. | Apply 3 Exposed and 2 Shaken. | E | The deck already applies two statuses a turn. | Two statuses on one card for Every Angle and Con Artist. |
+| Cheap Shot | Common | 1 | Attack | boot, wild | Deal 5 damage. Apply 2 Bleeding. | Deal 7 damage. Apply 3 Bleeding. | E | The deck needs neither damage nor Bleeding. | Grifter's opener in a Defeat case; Bleeding ignores Block. |
+| Talk Him Down | Common | 1 | Skill | key | Apply 1 Shaken. Gain 2 Block, plus 2 for each Shaken on the target. **(V3)** | Apply 2 Shaken. Gain 2 Block, plus 2 for each Shaken on the target. | P | The deck has plenty of Block and no other Shaken. | Alone it is 4 Block and a Shaken; after Sweet Talk it is 8. Shaken stacks are turns of weakness, so stacking them is real, and this pays for it now. |
+| Mark | Uncommon | 1 | Skill | lips, key | Apply 4 Bleeding. | Apply 6 Bleeding. | E | The deck has Bleeding already and no Bleeding payoff. | Sample. |
+| Every Angle | Uncommon | 1 | Attack | lens, lips | Deal 4 damage, plus 4 for each different status on the target. | Deal 5 damage, plus 5 for each different status on the target. | P | The deck applies one status at most. | Sample. |
+| Cold Feet | Uncommon | 1 | Skill | book | Take 2 boxes off the rival's meter. Apply 2 Shaken to all enemies. **(V14)** | Take 3 boxes off the rival's meter. Apply 2 Shaken to all enemies. | U | No rival case is left in the act and the deck has enough Shaken. | Rival answer that is still a fog of Shaken without one. |
+| Twist the Knife | Uncommon | 1 | Skill | boot | Apply 2 Shaken. If the target has 4 or more Shaken, Fill 1. **(V3, V8)** | Apply 3 Shaken. If the target has 4 or more Shaken, Fill 1. | P | The deck applies Shaken under twice a fight. | Game-changing: Grifter's case payoff. It pays for stacking one status on one target, which pulls against Every Angle's call for different ones. The mark talks. |
+| Mutual Friend | Uncommon | 1 | Skill | book | Apply 1 Exposed, 1 Shaken and 1 Bleeding. | Apply 2 Exposed, 2 Shaken and 2 Bleeding. | E | The deck has no status payoff. | Three statuses on one card: three Con Artist triggers and Rap Sheet alone. An off-home book keeps it honest. |
+| Loose Lips | Uncommon | 0 | Skill | wild | Apply 1 Shaken to all enemies. | Apply 2 Shaken to all enemies. | U | The deck closes its cases easily and has its Shaken. | The dual-use test: a free fog, or a wild for the case. Playing it costs the card, so the choice is real. |
+| Con Artist | Rare | 2 | Habit | lips | Whenever you apply a status to an enemy, deal 3 damage to it. | Costs 1. Whenever you apply a status to an enemy, deal 3 damage to it. | P | The deck applies under 3 statuses a fight. | Sample. "Now every status card is an Attack, and all-enemy statuses clear swarms." |
+| The Long Con | Rare | 2 | Habit | lips, key | Exposed and Shaken on enemies do not drop. **(V34b)** | Costs 1. Exposed and Shaken on enemies do not drop. | P | The deck applies Exposed or Shaken once a fight at most. | Turns statuses from tempo into setup: one Exposed lasts the fight. "Now I want to spend turn 1 setting up and every turn after hitting." |
+| Everybody Freeze | Rare | 1 | Skill | lips, book | Change every enemy's intent to Hesitate. Exhaust. **(V17)** | Costs 0. Change every enemy's intent to Hesitate. Exhaust. | U | Most cases left are one enemy with no rival. | A free turn once a fight: no enemy attacks, arrivals called by enemies or enemy Advances. The Scene still acts (rule 49). "Now I can plan one greedy all-in turn each fight." |
+
+Grifter symbols: 19 in all, 8 lips (42%), 2 wild.
+
+## 4. Fixer (key)
+
+Controls the hand: pairs, held cards, extra spends, energy kept back. Hand order is the engine (new cards arrive on the right, rule 14, and a Pocket card waits on the left); Paired cards, the spend limit and energy left are the payoffs. Three of the four Pocket slots of lint 9 are here.
+
+| Card | Rarity | Cost | Type | Symbols | Text | Upgraded | Role | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|---|
+| Pick the Lock | Common | 0 | Skill | key | Draw 1 card. Paired: draw 2 cards instead. | Draw 2 cards. Paired: draw 3 cards instead. | E | The deck already draws 3 or more a turn. | Sample. |
+| Inside Man | Common | 1 | Skill | lens, key | Gain 6 Block. Paired: gain 1 energy. | Gain 9 Block. Paired: gain 1 energy. | E/P | The deck has fewer than six cards that share symbols. | Sample. |
+| Sleeve Card | Common | 1 | Skill | key, book | Pocket. Gain 5 Block. Paired: gain 8 Block instead. | Pocket. Gain 7 Block. Paired: gain 11 Block instead. | E | The deck needs no Block, or already holds two Pocket cards. | A Pocket card sits on the left of the next hand and pairs with the first card drawn; this one is cheap enough to wait. |
+| Jimmy | Common | 1 | Skill | wild | Gain 4 Block, plus 2 for each Paired card in your hand. **(V5)** | Gain 5 Block, plus 3 for each Paired card in your hand. | P | The deck has under four cards sharing a symbol. | The small payoff. Read after it leaves the hand, so its own Pairing does not count. The wild pairs with anything, so it also feeds the pairs it reads. |
+| Grease Palm | Uncommon | 1 | Skill | lips, key | Your spend limit is 1 higher this turn. Draw 1 card. | Your spend limit is 1 higher this turn. Draw 2 cards. | E | The deck's cases are mostly Defeat steps. | Sample, upgrade changed: at cost 0 two copies matched the rare Double Shift for nothing. Energy now gates every extra spend. |
+| Ace in the Hole | Uncommon | 0 | Skill | lips, key | Pocket. Paired: draw 2 cards. | Pocket. Paired: draw 3 cards. | P | The deck has under six cards showing key or lips. | Sample. |
+| Inside Job | Uncommon | 1 | Skill | book | The next card you play this turn has Both. Draw 1 card. **(V16)** | The next card you play this turn has Both. Draw 2 cards. | E | The deck has no card worth both playing and spending. | Game-changing: the best card in hand is played and its symbols still reach the case, outside the spend limit. The screen shows "Your next card has Both" until it is used. |
+| Under the Table | Uncommon | 1 | Skill | lips | Your spend limit is 1 lower this turn. Gain 2 energy. Draw 2 cards. | Your spend limit is 1 lower this turn. Gain 2 energy. Draw 3 cards. | E | The act's cases need both spends every turn. | Game-changing: sells a spend for tempo, the reverse of Grease Palm. It declares a fight turn and feeds Rainy Day Fund and Old Partner, which pay for energy left over. |
+| Rainy Day Fund | Uncommon | 1 | Habit | key | At the end of your turn, gain 3 Block for each energy you have. **(V1, V20)** | Costs 0. At the end of your turn, gain 3 Block for each energy you have. | P | The deck spends all 3 energy every turn and wants to. | Game-changing: an unplayed card is now Block, so spending two cards and playing one is a good turn. |
+| Marked Bill | Uncommon | 0 | Skill | key, wild | Pocket. Paired: gain 1 energy. Spent: next turn, draw 1 card. Exhaust. **(V18, V11)** | Pocket. Paired: gain 2 energy. Spent: next turn, draw 1 card. Exhaust. | U | The deck closes its cases and has three Pocket cards. | Its wild pairs with everything, so "Paired:" is nearly always true; Exhaust makes the played energy once a fight. Spent, it goes to the discard pile and comes back, so it stays better spent than played. |
+| Master Plan | Rare | 2 | Habit | key, key | Each card you draw is Paired. | Costs 1. Each card you draw is Paired. | E | The deck holds under three "Paired:" cards. | Sample. "Now every Paired card is live, and I take every Paired payoff I see." |
+| Double Dealing | Rare | 2 | Habit | boot | Whenever you spend a Paired card, Fill 1. **(V19)** | Costs 1. Whenever you spend a Paired card, Fill 1. | P | The deck pairs less than one card a turn. | Game-changing: a Paired card is now worth more spent than played. The boot makes a Bruiser want it spent. "Now I keep my Paired cards for the case." |
+| The Fix Is In | Rare | 2 | Habit | lips, book | At the end of your turn, Paired cards left in your hand stay in your hand. **(V31)** | Costs 1. At the end of your turn, Paired cards left in your hand stay in your hand. | P | The deck pairs under one card a hand. | Rule change: Pocket for every pair. It pulls against Double Dealing: spend a pair for a Fill now, or keep it and grow next turn's hand. "Now I keep my pairs and build a hand over two turns." |
+
+Fixer symbols: 20 in all, 9 key (45%), 2 wild.
+
+## 5. Scholar (book)
+
+Spends varied symbols for Hunch wilds. Different symbols in hand, in the window and among spent cards are the engine; Hunch itself is the payoff. Scholar wants a little of every archetype, so its own cards carry the most symbols, and its strong effects carry few.
+
+| Card | Rarity | Cost | Type | Symbols | Text | Upgraded | Role | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|---|
+| Cross-Reference | Common | 1 | Skill | lens, key, book | Draw 2 cards. | Draw 3 cards. | E | The deck already has the three symbols it shows in plenty. | Sample. |
+| Deduce | Common | 1 | Skill | book | Fill 1. Exhaust. | Fill 2. Exhaust. | U | The deck's cases are mostly Defeat steps. | Sample. |
+| Index Cards | Common | 1 | Skill | boot, lips, book | Gain 6 Block. Spent: gain 2 Block. **(V18)** | Gain 9 Block. Spent: gain 3 Block. | E | The deck has enough Block and its spends are already varied. | Played, it is a full Block card; spent, three symbols for Hunch and a little Block. Both halves are worth having, so the choice is real. |
+| Make the Connection | Common | 1 | Skill | lips | Draw 1 card, plus 1 for each filled step. | Draw 2 cards, plus 1 for each filled step. | P | The deck plays mostly one-step fights. | The late-case dig that finds the fourth symbol: it grows as the case closes. |
+| Lateral Thinking | Uncommon | 1 | Skill | book, wild | Draw 2 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy. **(V6, V8)** | Draw 3 cards. If the other cards in your hand show 4 or more different symbols, gain 1 energy. | E/P | The deck runs on two symbols. | Draws toward a Hunch hand and pays when it has one. |
+| Process of Elimination | Uncommon | 1 | Skill | lens, book | Exhaust up to 2 cards from your hand. Draw 2 cards. **(V13)** | Exhaust up to 3 cards from your hand. Draw 2 cards. | E | The deck is thin and has no Junk to clear. | Game-changing: clears Bruise, Hangover and duplicate symbols for the fight, so the next hands are varied. |
+| Train of Thought | Uncommon | 1 | Habit | book | Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card. **(V21, V11)** | Costs 0. Whenever you get a Hunch, next turn, gain 1 energy and draw 1 card. | P | The deck Hunches under once a fight. | Game-changing: a Hunch turn funds the next one, so the Scholar plans spends two turns ahead. |
+| Loose Thread | Uncommon | 1 | Skill | boot, lips, key | Draw 1 card. Spent: next turn, draw 2 cards. **(V18, V11)** | Costs 0. Draw 1 card. Spent: next turn, draw 2 cards. | E | The deck needs no variety and has its draw. | Weak to play and built to be spent: three symbols that are not book, and two cards next turn. |
+| Second Opinion | Uncommon | 1 | Skill | wild | Fill 2 on the optional step. Draw 1 card. **(V15)** | Fill 3 on the optional step. Draw 1 card. | U | The leads left have no optional steps. | Optional steps cost a spend; this pays for one without the case paying. Dead in a case with none, so it is spent there. |
+| Elementary | Uncommon | 1 | Attack | lens | Deal 3 damage for each different symbol in your window. **(V6)** | Deal 4 damage for each different symbol in your window. | P | The deck does not scry. | Theory's cousin: reads the window, so it rewards a Scholar that also scries. |
+| Eureka | Rare | 1 | Habit | book, book | Each Hunch gives you 1 more wild. | Costs 0. Each Hunch gives you 1 more wild. | P | The deck Hunches under once a fight. | Sample. "Now every spend turn is a Hunch hunt." |
+| Leap of Logic | Rare | 2 | Skill | book | Fill 1 for each different symbol among the other cards in your hand. Exhaust. **(V6, V15)** | Costs 1. Fill 1 for each different symbol among the other cards in your hand. Exhaust. | P | The deck shows three symbols or fewer. | The set's one "cash in the hand" Fill: up to Fill 5 once a fight, and the hand can still be spent after. "Now I want five different symbols in one hand, once." |
+| Mind Palace | Rare | 2 | Habit | book, wild | Hunch needs 3 different symbols, not 4. **(V29)** | Costs 1. Hunch needs 3 different symbols, not 4. | P | The deck shows two symbols at most. | Two spent two-symbol cards that share nothing now Hunch every turn. "Now I want two-symbol cards that share nothing." |
+
+Scholar symbols: 23 in all, 10 book (43%), 3 wild.
+
+## 6. Bridges (10 uncommons, one per pair)
+
+Each carries both home symbols and does something both decks want, without naming either.
+
+| Card | Pair | Cost | Type | Symbols | Text | Upgraded | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|
+| Telegraphed | Bruiser, Legwork | 2 | Attack | boot, lens | Deal 4 damage twice. If your window holds 4 or more cards, deal 4 damage twice. **(V8)** | Deal 5 damage twice. If your window holds 4 or more cards, deal 5 damage twice. | The deck holds neither Grit nor a scry that leaves 4 in the window. | A threshold, not a scale, so it never copies Paper Trail: a window of 4 gives 16 against Paper Trail's 12, a window of 6 gives Paper Trail 18 against 16, and with 2 Grit Telegraphed deals 24. Each wins in a different deck. |
+| Bar Brawl | Bruiser, Grifter | 2 | Attack | boot, lips | Deal 4 damage to all enemies twice. | Deal 6 damage to all enemies twice. | The act's cases left have one enemy each. | Sample. Grit and all-enemy Exposed both pay on every hit. |
+| Double Cross | Bruiser, Fixer | 1 | Attack | boot, key | Deal 7 damage. Paired: deal 7 damage again. | Deal 9 damage. Paired: deal 9 damage again. | The deck pairs rarely and has better 1-cost Attacks. | Sample. |
+| Theory | Bruiser, Scholar | 1 | Attack | boot, book | Deal 3 damage for each different symbol among the other cards in your hand. **(V6)** | Deal 4 damage for each different symbol among the other cards in your hand. | The deck runs on two symbols. | Sample. Its count is renamed in V6, its text unchanged. |
+| Dig Up Dirt | Legwork, Grifter | 1 | Skill | lens, lips | Scry 2. Apply Shaken equal to the number of cards in your window. | Scry 3. Apply Shaken equal to the number of cards in your window. | No window and Shaken enough already. | Game-changing: Shaken stacks are turns, so a 6-card window is a fight-long 25% cut, and it fills Twist the Knife's 4 at once. |
+| Stack the Deck | Legwork, Fixer | 1 | Skill | lens, key | Scry 3. Put a card from your hand on top of your draw pile. **(V12)** | Scry 4. Put a card from your hand on top of your draw pile. | The deck has no use for next turn's order. | Game-changing: the card put back is drawn first next turn, on the left, so it chooses the first pair of the hand. |
+| Cross-Check | Legwork, Scholar | 1 | Skill | lens, book | Scry 3. If your window shows 4 or more different symbols, draw 2 cards. **(V6, V8)** | Scry 4. If your window shows 4 or more different symbols, draw 2 cards. | The deck's window is one or two symbols deep. | Legwork orders the window, and the Scholar takes a varied hand from it now. |
+| Squeeze | Grifter, Fixer | 1 | Skill | lips, key | Apply 2 Exposed. Paired: apply 2 Shaken. | Apply 3 Exposed. Paired: apply 3 Shaken. | The deck pairs rarely and has its statuses. | A Paired Squeeze is two statuses: two Con Artist hits and an Every Angle step. |
+| Rumor Mill | Grifter, Scholar | 2 | Skill | lips, book | Apply 2 Shaken and 2 Exposed to all enemies. | Costs 1. Apply 2 Shaken and 2 Exposed to all enemies. | One-enemy cases only. | Sample. |
+| Filing System | Fixer, Scholar | 1 | Habit | key, book | Whenever you spend a card, gain 2 Block. **(V19)** | Costs 0. Whenever you spend a card, gain 2 Block. | The deck spends under 2 a turn. | Game-changing: both archetypes spend most, and extra spends become a wall too. |
+
+Bridge symbols: 20, all on their two home symbols.
+
+## 7. Neutral (25: 10 common, 10 uncommon, 5 rare; 8 drinks)
+
+Drinks, plain damage and Block, symbol fixers, and the support for optional steps, rivals, Junk, Exhaust and the end of the turn.
+
+| Card | Rarity | Cost | Type | Symbols | Text | Upgraded | Role | Skip when | Design note |
+|---|---|---|---|---|---|---|---|---|---|
+| Bourbon | Common, drink | 0 | Skill | lips | Gain 2 energy. Drink. | Gain 2 energy. Draw 1 card. Drink. | E | The deck spends 2 a turn and has no drinking relic. | Sample. |
+| Needle Beer | Common, drink | 0 | Attack | boot | Deal 5 damage. Gain 1 energy. Drink. | Deal 8 damage. Gain 1 energy. Drink. | E | The deck is a case-cracker with no drinking relic. | A drink that is an Attack: free Combination count, and Grit applies. |
+| Coffee Royale | Common, drink | 0 | Skill | lens | Gain 1 energy. Scry 3. Drink. | Gain 1 energy. Scry 5. Drink. | E | The deck does not read its window. | Legwork's drink; the Drunk window penalty is a spend, so it costs Legwork least on fight turns. |
+| Applejack | Common, drink | 0 | Skill | key | Gain 1 energy. Gain 4 Block. Drink. | Gain 1 energy. Gain 7 Block. Drink. | E | Block is plentiful. | The defensive drink. |
+| Rotgut | Common, drink | 0 | Skill | wild | Gain 1 energy, plus 1 for each Drunk you have. Drink 2. | Gain 2 energy, plus 1 for each Drunk you have. Drink 2. | E/P | The deck holds no other drink, or is already short of spends. | The last drink of the night: from Drunk 0 it gives 1 energy, after a Bourbon 2, after two drinks 3. Drunk is read before it adds its own, so drink order is a decision. |
+| Black Coffee | Common | 1 | Skill | key | Your Drunk becomes 0. Draw 2 cards. | Your Drunk becomes 0. Draw 3 cards. | U | The deck holds two drinks or fewer. | The drinker's way back to full spends on the turn it matters, and to drinking again after. |
+| Walk It Off | Common | 1 | Skill | book | Gain 8 Block. | Gain 11 Block. | U | The deck has three Block cards already. | Plain Block on a book: a filler a Scholar would rather spend. |
+| Brass Tacks | Common | 1 | Attack | lips | Deal 8 damage. If this defeats the target, draw 1 card. **(V9)** | Deal 11 damage. If this defeats the target, draw 1 card. | U | The deck has its 1-cost Attacks. | Plain damage on a talker's symbol. |
+| Off the Books | Common | 0 | Skill | wild | Fill 1 on the optional step. Exhaust. **(V15)** | Fill 2 on the optional step. Exhaust. | U | The deck already has two wilds or optional fillers. | Dead without an optional step and then a wild to spend, so never dead. |
+| Fire Escape | Common | 1 | Skill | boot | Gain 5 Block. Next turn, gain 5 Block. **(V11)** | Gain 7 Block. Next turn, gain 7 Block. | U | The deck closes cases in 3 turns. | Block that survives rule 13, so a spend-heavy next turn is still safe. |
+| Bathtub Gin | Uncommon, drink | 0 | Skill | wild | Gain 3 energy. Drink 2. Exhaust. | Gain 3 energy. Drink 2. | E | The deck needs every spend. | Sample. |
+| Sacramental Wine | Uncommon, drink | 0 | Skill | book | Gain 1 energy. Fill 1. Drink 2. Exhaust. | Gain 2 energy. Fill 1. Drink 2. Exhaust. | E | The deck already sits at Drunk 2. | Game-changing: a wild now for a spend later; free from Drunk 0, even from Drunk 1, a loss from Drunk 2. |
+| Absinthe | Uncommon, drink | 0 | Skill | lips, book | Draw 3 cards. Drink 2. | Draw 4 cards. Drink 2. | E | The deck needs both spends this turn and every turn. | Draw for a spend: the fighter's dig. |
+| Burned Bridges | Uncommon | 1 | Attack | book | Deal 4 damage, plus 3 for each card Exhausted this encounter. **(V7)** | Deal 5 damage, plus 4 for each card Exhausted this encounter. | P | The deck has under four Exhaust cards. | Exhaust's damage payoff: Bluff, Knuckle Up, Deduce, drinks and Process of Elimination all feed it. |
+| Clear Your Head | Uncommon | 1 | Skill | wild | Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust. **(V13, V7)** | Costs 0. Exhaust up to 2 cards from your hand. Gain energy equal to the number of cards Exhausted this encounter. Exhaust. | P | The deck is thin, the act adds no Junk, and it Exhausts little. | Game-changing: Exhaust's energy payoff. The count is read after the choice, so the two cards just Exhausted count. Early it is a Junk answer that pays for itself; late in an Exhaust deck it is a 5-energy turn once a fight. |
+| Lucky Break | Uncommon | 1 | Skill | wild, wild | Draw 1 card. | Draw 2 cards. | U | The deck closes its cases without help. | Game-changing: built to be spent, two wilds and a weak play, so it turns a hand's worst card into a sure symbol. |
+| Beat Him to It | Uncommon | 1 | Skill | lens | Take 2 boxes off the rival's meter. Draw 2 cards. **(V14)** | Take 3 boxes off the rival's meter. Draw 2 cards. | U | No rival case left in the act and the deck draws enough. | Rivals' answer outside Grifter, and a fair draw where there is no rival, so it is never dead. |
+| Closing In | Uncommon | 1 | Attack | lips | Deal 4 damage, plus 4 for each filled step. | Deal 5 damage, plus 5 for each filled step. | P | The deck fights mostly one-step Defeat cases. | Steps filled as a damage quantity; the boss's Defeat step comes late, when it is biggest. |
+| Night Owl | Uncommon | 0 | Skill | wild | Draw 1 card. Spent: next turn, gain 1 energy. **(V18, V11)** | Draw 1 card. Spent: next turn, gain 1 energy and draw 1 card. | U | The deck spends its two slots on better symbols. | Game-changing: rewards being spent. A free cantrip with no payload, so it feeds no loop. |
+| Crowd Control | Uncommon | 1 | Skill | key | Gain 3 Block for each enemy on the board. **(V4)** | Gain 4 Block for each enemy on the board. | P | The act's cases are single enemies. | Enemies on board as Block: the swarm case's defence. |
+| Smoking Gun | Rare | 1 | Attack | boot, lens | Both. Deal 8 damage. | Both. Deal 12 damage. | P | Neither boot nor lens steps are left in the act's leads. | Sample. "Now I play my best card and spend it too." |
+| Double Shift | Rare | 1 | Skill | wild | Your spend limit is 2 higher this turn. Exhaust. | Costs 0. Your spend limit is 2 higher this turn. Exhaust. | U | The deck can't hold four useful cards to spend. | A four-spend turn once a fight. "Now I hold my symbols for one turn that closes two steps." |
+| Snap Judgment | Rare | 1 | Skill | lens | Gain energy equal to the number of cards you played this turn. Exhaust. **(V2)** | Costs 0. Gain energy equal to the number of cards you played this turn. Exhaust. | E | The deck plays two cards a turn. | Moves the turn's middle: cheap cards first, then this, then the expensive ones. Combination stays the finisher. "Now I play my cheap cards first and my big ones after." |
+| Old Partner | Rare | 2 | Habit | lips, key | At the end of your turn, if you have 1 or more energy, Fill 1. **(V1, V8, V20)** | Costs 1. At the end of your turn, if you have 1 or more energy, Fill 1. | P | The deck is energy-starved. | A wild a turn for one unspent energy, placed with the turn's spends (V15). "Now I end every turn with one energy left." |
+| Night Shift | Rare | 1 | Habit | boot | Draw 1 more card each turn. Your spend limit is 1 lower. | Costs 0. Draw 1 more card each turn. Your spend limit is 1 lower. | U | The deck needs both spends. | Existing statics, Desk Sergeant's Ledger inverted. "Now I fight every case and let the Floor and Defeat steps do the rest." |
+
+Neutral symbols: 29 in all, 8 wild.
+
+## 8. Relics
+
+56 relics: 23 common (18 common and 5 Fence-only, which `DESIGN.md` §5.1 prices as commons), 15 uncommon, 8 rare and 10 boss. By job: 20 archetype (4 each), 8 drinking, 13 case and neutral, 5 Fence-only, 10 boss. A relic should change a rule or open a line; where one only adds a number, the note says what line it opens. Relic text lists statics before triggers (`render.ts`).
+
+### 8.1 Archetype relics (20)
+
+| Relic | Rarity | Job | Text | Design note |
+|---|---|---|---|---|
+| Brass Knuckles | Common | Bruiser | Start each encounter with 1 Grit. | Sample. |
+| Mouthguard | Common | Bruiser | Whenever an enemy applies a status to you, gain 3 Block. **(V28)** | Grabs and Distracts now cost the enemy a turn; your own Grit never triggers it. Pairs with Bad Temper. |
+| Lead Pipe | Uncommon | Bruiser | Whenever an enemy is defeated on your turn, gain 1 Grit. **(V25)** | Swarm cases ramp you: the fifth rat dies to a Jab with 4 Grit. |
+| Prize Belt | Rare | Bruiser | Whenever an enemy is defeated on your turn, your spend limit is 1 higher this turn. **(V25)** | Rule change: kills become case spends, the "closes symbol steps late" half of Bruiser that only Throw Him Out served before. |
+| Pocket Loupe | Common | Legwork | Whenever you scry, scry 1 more. | Sample. |
+| Field Glasses | Common | Legwork | Whenever you scry, deal 2 damage to all enemies. **(V24)** | Not an attack (rule 64), so no status changes it; scry cards now clear rats. |
+| Flashlight | Uncommon | Legwork | At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy. **(V20, V8, V11)** | Read at the end of the turn, before the draw takes the window: a window left standing becomes next turn's energy. |
+| Bellboy's Tip | Rare | Legwork | At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile. **(V31)** | Rule change: hand order now decides next turn's first card and its pair. |
+| Calling Card | Common | Grifter | At the start of each encounter, apply 1 Exposed to all enemies. | Exposed lasts your turn 1, so the first turn is a hitting turn. |
+| Switchblade | Common | Grifter | Whenever you apply Bleeding to an enemy, deal 2 damage to it. **(V28)** | A narrow Con Artist; damage, not a status, so no loop. |
+| Rap Sheet | Uncommon | Grifter | At the start of your turn, if Exposed, Shaken and Bleeding are each on at least one enemy, gain 1 energy. | Sample. |
+| Forged Warrant | Rare | Grifter | At the start of your turn, if it is turn 1, change every enemy's intent to Hesitate. **(V17)** | Rule change: every fight opens with a free turn. Turn 1, not the encounter start, because rule 95 shows intents after start-of-encounter effects. |
+| Matchbook | Common | Fixer | Whenever a card you draw becomes Paired, gain 2 Block. | Sample. |
+| Skeleton Key | Common | Fixer | At the start of your turn, if it is turn 1, your spend limit is 1 higher this turn. | Three spends on turn 1 crack a first step before the enemies have hit. |
+| Marked Deck | Uncommon | Fixer | Whenever you spend a Paired card, next turn, draw 1 card. **(V19, V11)** | A Paired Pick the Lock now asks a real question: play it for 2 cards now, or spend it for its key and a card next turn. |
+| Sleeve Holdout | Rare | Fixer | At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand. **(V31)** | Pocket for any card: the left card waits and pairs with the first card drawn. |
+| Reading Glasses | Common | Scholar | Whenever you get a Hunch, gain 4 Block. **(V21)** | Block arrives before the enemy turn, so a Hunch turn is a safe turn. |
+| Fountain Pen | Common | Scholar | Whenever the Floor gives you a wild, next turn, draw 1 card. **(V22, V11)** | Strand's pen. A turn with nothing to place still pays forward. |
+| Index Box | Uncommon | Scholar | At the start of your turn, if your hand shows all 5 symbols, the next card you play this turn has Both. **(V6, V8, V16)** | A fully varied hand plays its best card and spends it too. All 5, not 4, because 4 shows on most hands of any deck. |
+| Little Black Book | Rare | Scholar | Your book symbols are wild. | Sample. |
+
+### 8.2 Drinking relics (8)
+
+| Relic | Rarity | Job | Text | Design note |
+|---|---|---|---|---|
+| Hip Flask | Common | Drinking | The first Drink card you play in each encounter adds no Drunk. | Sample. |
+| Swizzle Stick | Common | Drinking | Whenever you play a Drink card, apply 1 Exposed to all enemies. **(V23)** | Drinking becomes the fighter's setup: drink, then hit. The Exposed also feeds Con Artist and Rap Sheet. |
+| Bar Tab | Common | Drinking | Whenever you play a Drink card, draw 1 card. **(V23)** | Drinks replace themselves, so a drink deck is not a short hand. |
+| Breath Mints | Common | Drinking | At the end of your turn, if your Drunk is 3 or more, your Drunk becomes 0. **(V20, V8)** | Rule change: binge on a fight turn and wake up sober. Read after your spends are chosen, so the binge turn still pays its spends. |
+| Iron Liver | Uncommon | Drinking | Drunk lowers your spend limit by your Drunk minus 3, not minus 2. | Sample. |
+| Hair of the Dog | Uncommon | Drinking | Your Drunk does not drop at the start of your turn. Whenever you play a Drink card, gain 1 energy. **(V34d, V23)** | Rule change: Drunk only climbs, so every drink is a choice about the whole fight. |
+| Rosa's Tab | Uncommon | Drinking | Whenever you play a Drink card, if your Drunk is 3 or more, Fill 1. **(V23, V8)** | Pays back the spend that drinking past 2 takes, so drinking past 2 is a real line. |
+| Bootlegger's Truck | Rare | Drinking | While your Drunk is 3 or more, Drunk does not lower your spend limit, and your spend limit is 1 higher. **(V34c)** | Rule change: past 2, Drunk stops taxing and starts paying, capped at the +1 that boss relics charge for. |
+
+### 8.3 Case and neutral relics (13)
+
+| Relic | Rarity | Job | Text | Design note |
+|---|---|---|---|---|
+| Pawn Ticket | Common | Case | When you close a case, gain 10 gold. **(V27)** | About 80 more gold an act: one more Fence card. |
+| Rabbit's Foot | Common | Case | Whenever the Floor gives you a wild, gain 5 Block. **(V22)** | A dead spend turn is now a defensive one. |
+| Umbrella | Common | Neutral | At the start of each encounter, gain 8 Block. | Encounter-start Block lasts through turn 1 (rule 13). |
+| Ashtray | Common | Neutral | At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy. **(V7, V8)** | Exhaust support: burning cards early buys energy late. |
+| Press Card | Uncommon | Case | At the start of each encounter, Fill 1. | Sample. |
+| Telephone Slug | Uncommon | Case | Whenever a step fills, next turn, gain 1 energy. **(V26, V11)** | Filling a step is tempo, so splitting symbols to fill a small step now pays. |
+| Ward Boss's Card | Uncommon | Case | At the start of your turn, if it is turn 3, take 2 boxes off the rival's meter. **(V14)** | A rival race gets two turns longer. |
+| Dime Novel | Uncommon | Case | Whenever the optional step fills, heal 6. **(V26)** | Optional steps now pay in HP too. |
+| Rubber Stamp | Uncommon | Case | The Floor gives you 2 wilds, not 1, if you spent 2 or more cards. **(V30)** | Rule change: a turn of wrong symbols is now a good turn. The clause keeps it from stacking with Loaded Dice into 2 wilds for one card. |
+| Getaway Car | Uncommon | Case | Whenever a step fills, apply 1 Shaken to all enemies. **(V26)** | A case-cracker's progress softens the coming enemy turn, and the Shaken feeds the Grifter's payoffs. |
+| Union Card | Uncommon | Neutral | At the start of your turn, if 3 or more enemies are on the board, draw 1 card. **(V4, V8)** | Crowds draw you cards. |
+| Thermos | Rare | Neutral | Unused energy carries over to your next turn, up to 3. **(V34e)** | Rule change: rule 17 off, up to a cap. Two quiet turns buy one 6-energy turn. The cap bounds every card that reads energy (Rainy Day Fund, Old Partner). |
+| Typewriter | Rare | Case | If you played 1 or fewer cards this turn, your spend limit is 1 higher. **(V33, V8, V2)** | Rule change: a turn of one play is a 3-spend turn. Read live, so the second card played takes the spend back. |
+
+### 8.4 Fence-only relics (5)
+
+Sold only at the Fence, at the common price.
+
+| Relic | Rarity | Job | Text | Design note |
+|---|---|---|---|---|
+| Loaded Dice | Fence | Case | The Floor needs only 1 spent card. **(V30)** | One wrong card still places a wild. |
+| Pawnbroker's Loupe | Fence | Run | Card rewards offer 4 cards, not 3. **(V32)** | More choice, the only relic that touches offers upward. |
+| Forged Library Card | Fence | Run | Study upgrades 3 cards, not 2. **(V32)** | Makes Study a real rival to Rest. |
+| Wanted Poster | Fence | Run | Leads stay open 1 day longer. **(V32)** | Routing slack; fewer leads go cold. Leads already on the board gain the day too. |
+| Shoeshine Kit | Fence | Run | When you close a case, heal 3. **(V27)** | 24 HP a run for the attrition deck. |
+
+### 8.5 Boss relics (10)
+
+Most share Spire's pattern: the same upside, a different drawback, so the drawback is what changes the run.
+
+| Relic | Rarity | Job | Text | "Now I want to ..." |
+|---|---|---|---|---|
+| Gin Mill | Boss | Drinking | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4. | Sample, changed: at 3 the drawback cost a non-drinking deck nothing. Turn 1 now starts at Drunk 3, one spend short. "Now I want Defeat cases, and I fight on turn 1." |
+| Desk Sergeant's Ledger | Boss | Case | Your spend limit is 1 higher. Draw 1 fewer card each turn. | Sample. "Now I want cheap draw and two-symbol cards, and I play fewer cards." |
+| Smoked Glasses | Boss | Neutral | Gain 1 more energy each turn. You cannot see enemy intents. **(V34f)** | "Now I want Block and Bluffs over precise kills, because I guess." |
+| Desk Drawer | Boss | Fixer | Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn. **(V31)** | "Now I want to hold my best cards for the turn the case needs them." |
+| Retainer | Boss | Run | Gain 1 more energy each turn. Card rewards offer 2 cards, not 3. **(V32)** | "Now I take the deck I have and win with it." |
+| Late Hours | Boss | Run | Gain 1 more energy each turn. You may take 1 fewer off-duty action in each act. **(V32)** | "Now I follow every lead and Rest less." |
+| Violin Case | Boss | Neutral | Gain 1 more energy each turn. Your spend limit is 1 lower. | "Now I'm a fighter, and I take Defeat cases and the Floor." |
+| Blank Check | Boss | Case | Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies. | "Now I close cases fast before the enemies' Grit adds up." |
+| Lamp Pin | Boss | Neutral | Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens. **(V29)** | Strand's brass lamp. The spend cost makes every case deck feel it, not only the Scholar. "Now I fight, build two-symbol decks and forget variety." |
+| Four Dollars | Boss | Case | You heal no HP when you close a case. At the start of each encounter, Fill 2. **(V32)** | Ida's money. "Now every case is short, and I have to find HP at Rest and on relics." |
+
+## 9. Junk (3)
+
+Junk shows no symbols and cannot be played or spent (rule 9), so it breaks a pair on either side of it (rule 92) and is a dead slot in the hand. Its text is rendered from `leaves`. Its answers in the set: scry may discard it from the window (rule 86), and Process of Elimination and Clear Your Head Exhaust it. Sleeve Holdout and Bellboy's Tip skip Junk, so they never keep it, and Desk Drawer keeps it with the rest of the hand.
+
+| Card | Added by | Text | Design note |
+|---|---|---|---|
+| Bruise | The Ragpicker's Rags (discard), the Precinct Dick's Book Him and the flood's payroll sack (top of the draw pile) | Leaves your deck when the encounter ends. | The small tax: one dead card in a five-card hand. On top of the draw pile it is the front of your window, so Legwork sees it coming and scries past it. |
+| Hangover | Rule 135, Hard only, in the starting deck | Can never be removed. | Clogs about every other hand. Exhaust answers it for one fight, never for the run. |
+| Chalked Palm | The Lamplighter's Chalk Your Palm (discard) and the Recorder's Enter It in the Book (top of the draw pile), Act 3 | Leaves your deck when the act's boss case closes. | Builds up over Act 3, so the decks that thin or filter (Legwork, Scholar) carry it best. |
+
+## 10. Vocabulary additions
+
+Thirty-four numbered entries, in the order a builder meets them: counts, conditions, operations, the Spent: text, hooks, statics. Each gives its shape in `ops.ts` terms, what it does, its parameters, its text template, where it sits in the turn, and its users. Counts slot into `Amount` (`base + per × count`) and so get both of `grammar.ts`'s phrases: the "for each" phrase and the "equal to" phrase; each count also gives the phrase it takes inside a V8 condition. Every entry serves at least two cards or relics except four card pieces (V5 Jimmy, V10 Combination, V34a Ahead of the Story, V34b The Long Con; the plan allows 5) and four relic statics (V34c to V34f).
+
+**The turn with these entries in place.** Rule 13 runs: Block removed; Bleeding; Drunk drops by 1 (skipped under V34d); energy set to 3 (gained under V34e); draw 5; start-of-turn relics, then Habits; then stored effects (V11) in the order stored. Rule 21 runs: (1) you choose your spends and whether the optional step goes first; these ride on the `endTurn` action, so the spend limit is read here and nothing later changes this turn's spend; (2) `turnEnd` triggers (V20); (3) Hunch is checked, then `hunch` triggers (V21); (4) symbols are placed, with every wild from steps 2 and 3 (V15); (5) the Floor is checked, then `floor` triggers (V22); (6) each spent card's Spent: text (V18), each followed by that card's `cardSpent` triggers (V19); (7) the rest of the hand is discarded, except Pocket cards and cards that V31 keeps; (8) your Exposed and Shaken drop by 1.
+
+### Counts
+
+1. **V1 `{ count: "energy" }`.** The energy you have now. Each: "energy you have". Equal: "your energy". Condition: "if you have N or more energy". Read at rule 21 step 2 it still holds the turn's energy, since rule 17 empties it later. Users: Rainy Day Fund, Old Partner.
+2. **V2 `{ count: "playedThisTurn" }`.** Cards whose play has finished this turn: the card's text is done, as `encounter.finishCardPlay` marks it. Habits and Exhaust cards count; the card reading it never does, since its own play has not finished. Each: "card you played this turn". Equal: "the number of cards you played this turn". Condition (with `atMost`): "if you played N or fewer cards this turn". Users: Combination, Snap Judgment, Typewriter.
+3. **V3 `{ count: "statusStacks"; status: StatusId; target: SelOf<"chosen" | "player" | "subject"> }`.** Stacks of one status on one unit, read when the operation runs (rule 68). Each: "<Status> on the target", "<Status> you have". Equal: "the target's <Status>", "your <Status>". Condition: "if the target has N or more <Status>", "if you have N or more <Status>". Users: Iron Jaw, Talk Him Down, Twist the Knife, Low Blow.
+4. **V4 `{ count: "enemies" }`.** Enemies on the board now, of any type; the general form of `enemiesNamed`. Each: "enemy on the board". Equal: "the number of enemies on the board". Condition: "if N or more enemies are on the board". Users: Crowd Control, Union Card.
+5. **V5 `{ count: "pairedInHand" }`.** Paired cards in your hand (rule 93). A played card has left the hand, so it is not counted. Each: "Paired card in your hand". Equal: "the number of Paired cards in your hand". Condition: "if N or more cards in your hand are Paired". Users: Jimmy.
+6. **V6 `{ count: "differentSymbols"; in: "otherCards" | "hand" | "window" }`.** Replaces `differentSymbolsInOtherCards`, which becomes `in: "otherCards"` with its text unchanged. `otherCards` and `hand` read the same cards, the hand as it is now; `otherCards` is the phrase for a card's own text, since the card has left the hand (rule 16), and `hand` the phrase for a passive. Wilds, and symbols a static makes wild, count as no symbol (rules 2, 151). Each: "different symbol among the other cards in your hand", "different symbol in your hand", "different symbol in your window". Equal: "the number of different symbols among the other cards in your hand", "... in your hand", "... in your window". Condition: "if the other cards in your hand show N or more different symbols", "if your hand shows N or more different symbols", "if your window shows N or more different symbols"; N of 5 reads "shows all 5 symbols". Users: Theory and Leap of Logic (existing), Lateral Thinking, Elementary, Cross-Check, Index Box.
+7. **V7 `{ count: "exhausted" }`.** Cards in `piles.exhausted`: cards Exhausted this encounter, by playing an Exhaust card or by V13. Each: "card Exhausted this encounter". Equal: "the number of cards Exhausted this encounter". Condition: "if N or more cards are Exhausted this encounter". Users: Burned Bridges, Ashtray, Clear Your Head.
+
+### Conditions
+
+8. **V8 `{ cond: "compare"; of: Count; atLeast: number } | { cond: "compare"; of: Count; atMost: number }`.** True when the count, read when the `if` is reached, is at least or at most the number. Its text is the count's condition phrase (V1 to V7), and for existing counts: `windowSize` "if your window holds N or more cards", `drunk` "if your Drunk is N or more". `turn` stays with `turnIs`. Users: Eyes Open, Lateral Thinking, Twist the Knife, Telegraphed, Cross-Check, Case Board, Old Partner, Flashlight, Index Box, Breath Mints, Rosa's Tab, Ashtray, Union Card, Typewriter.
+9. **V9 `{ cond: "targetDefeated" }`.** True when the card's chosen target is no longer on the board (rule 70) after an earlier operation of the same effect; fleeing counts (rule 58). Text: "If this defeats the target, <clauses>." If that kill closes the case, nothing after it happens (rule 39). Users: Throw Him Out, Brass Tacks.
+
+### Operations
+
+10. **V10 `DamageOp.times: number | Amount`.** The number of hits may scale with a count. It is read once, as the operation starts; 0 hits deals nothing. Each hit is worked out separately (rule 67). Text: a constant as now ("3 times"); a count reads "once for each <each phrase>", as "Deal 4 damage once for each card you played this turn."; in combat, where the count is known, `damage.ts` prints the number ("Deal 4 damage 3 times."). Users: Combination.
+11. **V11 `{ op: "delay"; effect: Effect }`.** Stores the effect in `EncounterState.delayed: { effect, source }[]`. It runs at the end of rule 13, after relics and Habits, in the order stored, and is lost if the encounter ends first. The stored effect takes passive operations only, never a pause. The observation lists pending effects as "Next turn: gain 5 Block; draw 1 card", rendered by the same `clauses()`, until they happen. Text: "Next turn, <clauses>."; in Spent: text, "Spent: next turn, <clauses>."; inside a trigger, "<lead>, next turn, <clauses>." Allowed in card, passive and Spent: slots. Users: Fire Escape, Loose Thread, Marked Bill, Night Owl, Train of Thought, Fountain Pen, Telephone Slug, Flashlight, Marked Deck.
+12. **V12 `{ op: "topdeck"; n: number }`.** Card slot only; pauses like scry. You choose one card per action, n times (all of them if your hand holds fewer); each goes on top of your draw pile and joins the front of your window (rule 89), so the last one chosen is drawn first. Junk may be chosen. Text: "Put a card from your hand on top of your draw pile." / "Put N cards from your hand on top of your draw pile." Users: Tip-Off, Stack the Deck, Crime Scene.
+13. **V13 `{ op: "exhaustFromHand"; n: number }`.** Card slot only; pauses. You choose one card per action, up to n, and a "done" action ends the choice early. Each chosen card is Exhausted (rule 6, which gains "or is Exhausted from your hand by an effect") and returns when the encounter ends (rule 97), Hangover included. Junk may be chosen. Text: "Exhaust up to N cards from your hand." Users: Process of Elimination, Clear Your Head.
+14. **V14 `{ op: "meter"; n: number }`.** Takes n boxes off the case's rival meter, never below 0. Does nothing with no meter or a full one, since a full meter's result has already happened (rule 61). Card and passive slots. Text: "Take 1 box off the rival's meter." / "Take N boxes off the rival's meter." Users: Cold Feet, Beat Him to It, Ward Boss's Card.
+15. **V15 `FillOp.on?: "case" | "optional"`, default `"case"`, and Fill's text.** With `"optional"` it puts N wilds on the optional step, up to its size, and a filled optional step gives its reward at once (rule 43); nothing happens with no open optional step. Text: "Fill N on the optional step." **Placement:** a Fill that happens in rule 21 before symbols are placed (steps 2 and 3) adds its wilds to the turn's symbols, which rule 27 places together; every other Fill places at once (rule 38, which gains this exception). **Scaled text:** `fill.ts` prints a scaled Fill as raw data today; it gains the shared phrases, with Fill's own wording for a per of 1: base 0 reads "Fill P for each <each phrase>", and a base reads "Fill N, plus P for each <each phrase>". Users: Second Opinion, Off the Books; the placement rule serves Old Partner; the scaled text serves Leap of Logic.
+16. **V16 `{ op: "giveBoth" }`.** Sets `turnState.nextPlayHasBoth`. The next card you play this turn has Both (rule 7) for that play: its symbols are spent at the end of the turn outside the spend limit. The marker lapses at the end of the turn; two in a row still mark only the next card. The observation shows "Your next card has Both" while it is set. Card and passive slots. Text: "The next card you play this turn has Both." Users: Inside Job, Index Box.
+17. **V17 `ChangeIntentOp.target: SelOf<"chosen" | "allEnemies">`,** and `changeIntent` joins the passive slot. Rule 56 applies to each enemy; the Scene's intent is untouched (rule 49). Text: "Change every enemy's intent to Hesitate." Users: Everybody Freeze, Forged Warrant.
+
+### Spent: text
+
+18. **V18 `CardFace.spent?: Effect`.** A card's Spent: text. Rule 10 becomes: "Spending a card never does what its text says, except its Spent: text." It runs at rule 21 step 6, after the Floor and before the discard: cards spent from the hand left to right, then Both cards in the order played, then the window card of V34a. It takes passive operations and V11, never a pause. Text: "Spent: <clauses>.", after the effect and before Habit passives and "Exhaust.". Users: Spit on Your Hands, Index Cards, Loose Thread, Marked Bill, Night Owl.
+
+### Hooks for relics and Habits
+
+Each is a `Trigger` `{ on, when, effect }` with passive operations and V11. Several triggers on one hook run as rule 13 orders start-of-turn effects: relics in the order you got them, then Habits in the order you played them. Trigger bodies of two or more clauses join with `andList` ("gain 1 energy and draw 1 card"), never the comma form `clauses()` keeps for rival results.
+
+19. **V19 `cardSpent`.** Subject: the spent card. Once per spent card, at rule 21 step 6, right after that card's Spent: text. A `paired` condition reads whether the card was Paired as it left your hand to be spent, recorded by `endTurnSpend` before `toDiscard` (new rule: "A spent card counts as Paired if it was Paired when it left your hand."). A Both card fires it with the Paired state it had when played; the window card of V34a is never Paired. Text: "Whenever you spend a card, ..."; with `paired`, "Whenever you spend a Paired card, ...". Users: Filing System, Double Dealing, Marked Deck.
+20. **V20 `turnEnd`.** Rule 21 step 2: when you end your turn, after your spends are chosen and before Hunch is checked. Your energy is still there. A spend-limit change here never affects this turn's spend. Text: "At the end of your turn, ...". Users: Rainy Day Fund, Old Partner, Flashlight, Breath Mints.
+21. **V21 `hunch`.** Rule 21 step 3, after the Hunch check gives its wilds and before symbols are placed. Text: "Whenever you get a Hunch, ...". Users: Train of Thought, Reading Glasses.
+22. **V22 `floor`.** Rule 21 step 5, right after the Floor's wild is placed (rule 29). Text: "Whenever the Floor gives you a wild, ...". Users: Fountain Pen, Rabbit's Foot.
+23. **V23 `drinkPlayed`.** Subject: the card. After a played card with a `drink` operation has finished its text (rule 16), even when Hip Flask made it add no Drunk. Text: "Whenever you play a Drink card, ...". Users: Mean Drunk, Swizzle Stick, Bar Tab, Hair of the Dog, Rosa's Tab.
+24. **V24 `scried`.** After a `scry` operation has placed its last card, once per operation, a scry bonus included; it fires only when the scry revealed at least one card (rule 90). Text: "Whenever you scry, ...". Users: Long Way Round, Field Glasses.
+25. **V25 `enemyDefeated`.** Fires only on your turn, which lasts until rule 21 ends: after rule 69 removes the defeated enemy (fleeing counts, rule 58), fills Defeat steps and checks for victory; a won encounter fires nothing. Once per enemy. Enemies defeated in the enemy turn (Bleeding, flees) fire nothing, so its energy, cards and spends are never wasted. Text: "Whenever an enemy is defeated on your turn, ...". Users: Back Alley Rules, Lead Pipe, Prize Belt.
+26. **V26 `{ on: "playerStepFilled"; optional: boolean }`.** Named apart from `Hook`'s `stepFilled`, which is a step's own on-fill effect. With `optional: false`, after a case step's own on-fill effect and the enemies' `anyStepFilled` reactions (rules 138, 140), never for the last step, since victory comes first (rule 39). With `optional: true`, after the optional step's reward (rule 43). `heal` joins the passive slot for it. Text: "Whenever a step fills, ..." / "Whenever the optional step fills, ...". Users: Telephone Slug, Getaway Car, Dime Novel.
+27. **V27 `caseClosed`.** A run hook in rule 96, after the heal and before the gold. Its effect takes `heal` and `reward` (gold) only. Text: "When you close a case, ...". Users: Pawn Ticket, Shoeshine Kit.
+28. **V28 `statusApplied` filters: `status?: StatusId` and `by?: "enemy"`.** `status` narrows the hook to one status; `by: "enemy"` on `to: "player"` counts only statuses an enemy's intent applies, so Grit and statuses you give yourself never fire it. Rule 156 gains ", unless it names an enemy". Text: "Whenever you apply <Status> to an enemy, ..." and "Whenever an enemy applies a status to you, ...". A content lint fails any trigger whose effect can fire its own hook without such a filter (Bad Temper unfiltered looped forever: `gainGrit` fires `statusApplied` on the player), and a Tier 0 regression test plays Bad Temper with Knuckle Up and asserts the turn ends. Users: Switchblade, Bad Temper, Mouthguard.
+
+### Static modifiers
+
+29. **V29 `{ mod: "hunchThreshold"; n: number }`.** Rule 26's "4 different symbols" becomes n. n of 4 or less moves the 1-wild threshold, and all 5 still give 2 wilds; n of 6 or more turns Hunch off, the 5-symbol bonus included. With several in force, the largest wins. Text: n of 4 or less, "Hunch needs N different symbols, not 4."; n of 6 or more, "Hunch never happens." Users: Mind Palace (3), Lamp Pin (6).
+30. **V30 `{ mod: "floorRule"; minSpent?: number; wilds?: number }`.** `minSpent` changes rule 29's "2 or more"; `wilds` changes its "1 wild", and counts only on a turn you spent 2 or more cards. Text: "The Floor needs only N spent card(s)." / "The Floor gives you N wilds, not 1, if you spent 2 or more cards." Users: Loaded Dice, Rubber Stamp.
+31. **V31 `{ mod: "endOfTurnKeep"; which: "leftmost" | "rightmost" | "paired" | "all"; to: "hand" | "drawTop" }`.** At rule 21 step 7, the named cards among those that would be discarded are not: `leftmost` and `rightmost` name the leftmost or rightmost such card that is not Junk; `paired` names every Paired one; `all` names every one, Junk included. Pocket cards are not candidates, since they stay anyway. `hand` keeps them in place and Paired, as Pocket does; `drawTop` puts them on top of the draw pile, the front of the window. Several such statics pick in turn, relics in the order you got them and then Habits in the order played, each from the cards not yet kept. Text: "At the end of your turn, the leftmost card left in your hand that is not Junk stays in your hand.", "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile.", "At the end of your turn, Paired cards left in your hand stay in your hand.", "Your hand is not discarded at the end of your turn." Users: Sleeve Holdout, Bellboy's Tip, The Fix Is In, Desk Drawer.
+32. **V32 `{ mod: "economy"; field: "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase"; delta?: number; set?: number }`.** `Content` stays immutable: the run layer reads `economyValue(run, field)`, the content number plus the deltas of owned relics, a `set` replacing it, never below 0, and `rewards.ts`, `leads.ts` and `off-duty.ts` call it in place of reading `content.economy`. `healAfterCase` with `set: 0` covers Regular's 5 and Hard's 3. Scope: `offerSize` applies to every card reward, the boss's rares included, never the Fence; `leadLifespan` is read live, so it also extends leads already open, and adds before Hard's −1. Text by field: "Card rewards offer N cards, not 3.", "Study upgrades N cards, not 2.", "Leads stay open N day(s) longer.", "You may take N fewer off-duty action(s) in each act.", "You heal no HP when you close a case." Users: Pawnbroker's Loupe, Forged Library Card, Wanted Poster, Retainer, Late Hours, Four Dollars.
+33. **V33 `spendLimitAlways.when?: Condition`.** The existing static, made conditional. `caseTrack.spendLimit` evaluates the condition live, so the legal spend sets at rule 21 step 1 include the extra spend while it holds and drop it once it fails; it is read before any spent card moves. Text: "<Condition>, your spend limit is N higher." Users: Typewriter (V2 at most 1), Case Board (`windowSize` at least 4).
+34. **V34, six one-rule statics,** each switching one numbered rule.
+    - a `spendFromWindow` (Ahead of the Story): at rule 21 step 1, the front card of your window is one more card you may choose to spend. It counts toward the spend limit, Hunch and the Floor, is never Paired, goes to the discard pile, and its Spent: text runs last (V18). Text: "The front card of your window may be one of the cards you spend."
+    - b `enemyStatusesStay` (The Long Con): rule 53's drop skips Exposed and Shaken on enemies. Text: "Exposed and Shaken on enemies do not drop."
+    - c `drunkBoost` (Bootlegger's Truck): while your Drunk is 3 or more, rule 84's penalty is 0 and the spend limit is 1 higher, whatever `drunkThreshold` says. Text: "While your Drunk is 3 or more, Drunk does not lower your spend limit, and your spend limit is 1 higher."
+    - d `drunkStays` (Hair of the Dog): rule 13 skips "your Drunk drops by 1". Text: "Your Drunk does not drop at the start of your turn."
+    - e `energyCarry { cap: number }` (Thermos, cap 3): at rule 17, up to `cap` energy is kept; rule 13's "your energy is set to 3" becomes "you gain 3 energy", with per-turn bonuses as usual. The observation shows carried energy. Text: "Unused energy carries over to your next turn, up to N."
+    - f `hideIntents` (Smoked Glasses): the observation shows each enemy's intent as unknown and leaves it out of incoming damage; the Scene's intent still shows. Part 3's Tier 1 turn search then needs an intent prior from each pattern's public odds (rule 48). Text: "You cannot see enemy intents."
+
+**Existing pieces used in new places, unchanged.** `spendLimit` with a negative delta in a card (Under the Table) and in a passive (Skeleton Key, Prize Belt); `setDrunk` in a card (Black Coffee) and a passive (Breath Mints); `drunk` and `filledSteps` as `Amount` counts (Rotgut, Make the Connection); `applyStatus` Grit on all enemies from a relic (Blank Check).
+
+**Supporting engine changes, not vocabulary.**
+- `clauses()` takes an `orders` option; only the rival result and the optional reward (`observe.ts`) pass it and keep ", and". Trigger, `if`, `delay` and Spent: bodies use `andList`.
+- `OPS_ALLOWED_IN.passive` gains `delay`, `giveBoth`, `changeIntent`, `meter` and `heal`; a `spent` slot equals the passive slot; a `run` slot holds `heal` and `reward` for V27.
+- Part 3's Tier 1 leaf value scores pending delayed effects (V11) with the per-operation weights it uses for effects that happen now, discounted one turn, and adds terms for window size, carried energy (V34e), kept cards (V31) and the Both marker (V16). Without them a one-turn search scores these cards at zero, and Tier 1 would blame the card for the policy's blind spot.
+
+## 11. Pairings: synergy without naming
+
+Each pairing is two cards whose texts never mention each other; they combine through a game quantity or a rule.
+
+**Bruiser**
+1. **Flurry + Low Blow.** With 2 Grit, Low Blow applies 2 Exposed, and rule 65 applies Grit and Exposed to each hit, so Flurry's 3 + 3 + 3 becomes 7 + 7 + 7.
+2. **Combination + Needle Beer.** A 0-cost drink is a played card that pays for itself, so it raises Combination's hit count for free, and every hit takes Grit.
+3. **Back Alley Rules + Bar Brawl.** Two all-enemy hits kill a row of rats or Debtors; each kill gives 1 energy and 1 card, which pays for the next attack.
+4. **Telegraphed + Knuckle Up.** Grit adds to every hit: a window of 4 and 2 Grit is 24 damage.
+5. **Iron Jaw + Knuckle Up.** The Grit an attacker gains is also Block, so the Bruiser holds a Survive step without Block cards.
+
+**Legwork**
+1. **Long Way Round + Canvass.** Canvass orders 4 cards, and Long Way Round draws the one placed in front: the scry picks its own draw.
+2. **Follow the Trail + Grease Palm.** Draw the whole known window, then spend 3 of 8 cards: the case gets exactly the symbols it asked for.
+3. **Tip-Off + Pick the Lock.** Put back two cards that share a symbol; next turn they are drawn side by side and Paired (rule 91), so Pick the Lock draws 2.
+4. **Ahead of the Story + Canvass.** Canvass decides which of 4 cards fronts the window, and that card is spent without costing a card in hand.
+5. **Case Board + Ahead of the Story.** A window of 4 gives a third spend, and the front window card can be one of the three, so three spends cost two cards from the hand.
+
+**Grifter**
+1. **Con Artist + Mutual Friend.** Three statuses are three applications (rule 79), so 9 damage from a Skill.
+2. **Every Angle + Get Under His Skin.** Two statuses on the target make Every Angle a 12 for 1 energy, and the Heat turn's Grit adds a third.
+3. **The Long Con + Twist the Knife.** Shaken never drops, so from the second play on every Twist the Knife is Fill 1.
+4. **Dig Up Dirt + Talk Him Down.** The window becomes Shaken stacks, and Talk Him Down counts them as Block.
+5. **Everybody Freeze + Double Shift.** A turn with no enemy actions to answer, so all 5 cards and 4 spends go to the case.
+
+**Fixer**
+1. **Master Plan + The Fix Is In.** Every drawn card is Paired, so every unspent card stays, and each turn draws 5 more beside them up to the 10-card cap (rule 18).
+2. **Double Dealing + Master Plan.** Every spend is now a Paired spend: two spends place their symbols and Fill 2.
+3. **Sleeve Card + Double Cross.** The Pocket card waits on the left; Double Cross shares its key, so a drawn Double Cross is Paired and hits twice.
+4. **Rainy Day Fund + Under the Table.** Under the Table trades a spend for 1 net energy and 2 cards, and every energy left at the end of the turn is 3 Block, so the fight turn it declares is also a safe one.
+5. **Inside Job + Haymaker.** 15 damage, and its boot still reaches the case outside the spend limit.
+
+**Scholar**
+1. **Mind Palace + Index Cards.** Index Cards shows three symbols, so spending it alone is a Hunch.
+2. **Leap of Logic + Cross-Reference.** Cross-Reference draws 2 into a varied hand, and Leap of Logic then Fills once per different symbol.
+3. **Train of Thought + Loose Thread.** Loose Thread's three symbols plus one lens or book card make the Hunch, and both pay next turn: two cards from Spent:, and energy and a card from the Hunch.
+4. **Eureka + Smoking Gun.** A Both card's symbols count toward Hunch outside the spend limit (rule 26), so three cards' symbols chase a Hunch worth 2 or 3 wilds.
+5. **Elementary + Canvass.** Scry 4 of a varied deck lines the window with different symbols, and Elementary reads them.
+
+**Across archetypes**
+- **Burned Bridges + Process of Elimination.** Exhausting two cards from hand is two more for the count.
+- **Snap Judgment + Combination.** Cheap cards first, Snap Judgment pays for the big ones, and Combination last counts them all.
+- **Swizzle Stick + Con Artist.** Each drink applies Exposed to every enemy, which is 3 damage to each.
+
+## 12. Game-changing cards and hook support
+
+**Uncommons that change how a turn is played (21 of 50, over the third the plan asks for).** Combination, Mean Drunk, Throw Him Out (Bruiser); Follow the Trail, Tip-Off, Long Way Round (Legwork); Twist the Knife (Grifter); Grease Palm, Ace in the Hole, Inside Job, Under the Table, Rainy Day Fund (Fixer); Process of Elimination, Train of Thought (Scholar); Dig Up Dirt, Stack the Deck, Filing System (bridges); Sacramental Wine, Clear Your Head, Lucky Break, Night Owl (neutral). Each changes what you play, what you spend or what you keep, not only a number. Every rare carries its "now I want to ..." sentence in its table.
+
+**Hook support.** Every hook of part 1 has enablers and payoffs in cards and relics.
+
+| Hook | Enablers | Payoffs and rule-benders |
+|---|---|---|
+| Grit | Knuckle Up, Spit on Your Hands, Dutch Courage, Mean Drunk, Bad Temper, Brass Knuckles, Lead Pipe | Flurry, Combination, Iron Jaw, Low Blow, Telegraphed, Bar Brawl |
+| Statuses | Get Under His Skin, Mark, Mutual Friend, Loose Lips, Cold Feet, Squeeze, Rumor Mill, Dig Up Dirt, Calling Card, Swizzle Stick, Getaway Car | Every Angle, Con Artist, Talk Him Down, Twist the Knife, The Long Con, Rap Sheet, Switchblade |
+| Drinks and Drunk | 8 drinks; Absinthe, Rotgut and Sacramental Wine take 2 Drunk | Dutch Courage, Mean Drunk, Rotgut, Black Coffee, Hip Flask, Swizzle Stick, Bar Tab, Breath Mints, Iron Liver, Hair of the Dog, Rosa's Tab, Bootlegger's Truck, Gin Mill |
+| The scry window | Canvass, Shoe Leather, Peephole, Coffee Royale, Dragnet, Eyes Open, Crime Scene, Dig Up Dirt, Stack the Deck, Cross-Check, Tip-Off | Paper Trail, Stakeout, Follow the Trail, Case Board, Telegraphed, Elementary, Cross-Check, Long Way Round, Ahead of the Story, Pocket Loupe, Field Glasses, Flashlight, Bellboy's Tip |
+| Pairs | Tip-Off, Stack the Deck, Crime Scene, Sleeve Card, Master Plan, Jimmy's and Marked Bill's wilds, Sleeve Holdout, Bellboy's Tip, The Fix Is In | Pick the Lock, Inside Man, Ace in the Hole, Double Cross, Squeeze, Jimmy, Double Dealing, Marked Deck, Matchbook |
+| Hunch | Cross-Reference, Index Cards, Loose Thread, Lateral Thinking, the three-symbol commons | Eureka, Mind Palace, Train of Thought, Leap of Logic, Reading Glasses, Index Box, Lamp Pin (its enemy) |
+| The Floor | any off-symbol spend | Fountain Pen, Rabbit's Foot, Rubber Stamp, Loaded Dice |
+| Pocket | Sleeve Card, Ace in the Hole, Marked Bill (3 of lint 9's 4) | Sleeve Holdout, The Fix Is In and Desk Drawer keep other cards |
+| Both | Smoking Gun | Inside Job, Index Box (V16) |
+| Exhaust | Knuckle Up, Dutch Courage, Bluff, Everybody Freeze, Deduce, Leap of Logic, Crime Scene, Marked Bill, Bathtub Gin, Sacramental Wine, Off the Books, Double Shift, Snap Judgment, Process of Elimination, Clear Your Head | Burned Bridges, Clear Your Head, Ashtray |
+| Habits | 18 Habits across every archetype and neutral | Habits pay by staying: Con Artist, Master Plan and Rainy Day Fund are each a fight-long rule |
+| Case progress from fighting | Any kill or Shaken stack | Throw Him Out, Twist the Knife, Prize Belt, Back Alley Rules |
+| Optional steps | Second Opinion, Off the Books | Dime Novel |
+| Rivals | Bluff, Everybody Freeze, Cold Feet, Beat Him to It | Ward Boss's Card, Forged Warrant |
+| Spent and the end of the turn | Spit on Your Hands, Index Cards, Loose Thread, Marked Bill, Night Owl (Spent:) | Filing System, Double Dealing, Marked Deck, Rainy Day Fund, Old Partner, Flashlight, Breath Mints, The Fix Is In, Typewriter, Thermos |
+| Junk | Bruise, Hangover, Chalked Palm | Process of Elimination, Clear Your Head, any scry (rule 86) |
+
+## 13. Risk flags
+
+**Most likely auto-picks.**
+1. **Smoking Gun.** Both is good in every deck, and boot and lens are common case symbols. Shipped because it is rare (about 0.4 offers a run) and its symbols fix it to boot and lens cases; skip it when the act's leads ask for lips, key and book.
+2. **Bathtub Gin.** Its upgrade, without Exhaust, is 3 energy every time it is drawn. Shipped because Drink 2 costs a spend from Drunk 1 and every turn after, and its wild is often worth more spent. Tier 1's forced take or skip watches the upgraded copy separately.
+3. **Lucky Break.** Two wilds solve any step. Shipped because a spend is the scarcest thing in the game, and two wilds are still one spend; a deck that closes cases on its own wants a play. If Tier 1 shows it above 0.85 pick rate in every context, it drops to one wild.
+4. **Inside Job.** A spend outside the limit on the best card of the hand. Shipped because it costs 1 energy, needs a card worth both playing and spending, and a Defeat-case deck has nothing to spend it on.
+5. **Case Board.** A third spend whenever the window holds 4. Shipped because it is a rare 2-cost Habit, and holding 4 costs a scry card's energy and slot every turn; if Tier 1 shows Legwork decks closing cases a turn faster than the band, the threshold rises to 5.
+
+**Most likely dead.**
+1. **Second Opinion.** Needs an optional step. Shipped because it is still a draw and a wild, so in a case with no optional step it is spent.
+2. **Off the Books.** The same, and it is a 0-cost wild, so it is never wasted.
+3. **Cold Feet.** Rivals appear in a few cases an act. Shipped because Shaken on all enemies works in every fight, so the meter is a bonus.
+4. **Ahead of the Story.** Asks for a scry every turn. Shipped because the Legwork deck that wants it already scries every turn, and its payoff is the largest change any card makes to the turn.
+5. **Low Blow.** 4 damage for 1 energy without Grit. Shipped because Bruiser has five Grit sources and its upgrade is 7, so it is dead only in a deck that should not take it.
+
+**Others to watch.**
+- **Master Plan + The Fix Is In** keeps the whole hand; the 10-card cap (rule 18) and the unchanged 3 energy and 2 spends are the brakes.
+- **Master Plan + Double Dealing** makes every spend a Fill; both rare, both Habits that cost energy.
+- **Case Board + Ahead of the Story** is three spends for two hand cards.
+- **Prize Belt** in a swarm case is a spend per kill, bounded by the cards left in hand.
+- **Clear Your Head** late in an Exhaust deck is a big energy turn once a fight.
+- **Thermos + Rainy Day Fund** is at most 18 Block a turn, since Thermos carries at most 3.
+- **Bootlegger's Truck** gives 3 spends from Drunk 3 on, one more than sober, and holding Drunk 3 costs a drink a turn.
+- **Gin Mill + Breath Mints:** the binge reset happens at the end of turn 1, after the turn-1 spend is lost, so Gin Mill keeps its drawback.
+
+## 14. Counts
+
+Counted by a script over this file's tables, which reads each row's rarity, type, symbols and tags.
+
+**Reward cards: 100.**
+
+| Group | Common | Uncommon | Rare | Total | Symbols | Home symbol | Wild |
+|---|---|---|---|---|---|---|---|
+| Bruiser | 4 | 6 | 3 | 13 | 19 | 9 boot (47%) | 1 |
+| Legwork | 4 | 6 | 3 | 13 | 19 | 8 lens (42%) | 2 |
+| Grifter | 4 | 6 | 3 | 13 | 19 | 8 lips (42%) | 2 |
+| Fixer | 4 | 6 | 3 | 13 | 20 | 9 key (45%) | 2 |
+| Scholar | 4 | 6 | 3 | 13 | 23 | 10 book (43%) | 3 |
+| Bridges | 0 | 10 | 0 | 10 | 20 | both homes on each | 0 |
+| Neutral (8 drinks) | 10 | 10 | 5 | 25 | 29 | none | 8 |
+| **All** | **30** | **50** | **20** | **100** | **149** | | **18** |
+
+- Symbols per card: 149 / 100 = **1.49** (plan: 1.5). Wild: 18 of 149 = **12.1%** (plan: about 12%), on 17 cards.
+- Symbol totals: boot 22, lens 23, lips 29, key 28, book 29, wild 18. Boot and lens run lowest because Bruiser and Legwork's strong cards carry one symbol; the starter deck's 3 boots and 3 lenses make up for it.
+- Types: 60 Skills, 22 Attacks, 18 Habits. Drinks: 8 (Bourbon, Needle Beer, Coffee Royale, Applejack, Rotgut, Bathtub Gin, Sacramental Wine, Absinthe); every one is Drink 1 or 2 (lint 3).
+- Pocket: 3 cards, all Fixer (lint 9 allows 4).
+- Game-changing uncommons: 21 of 50 (plan: at least a third, 17).
+- Sample cards kept: all 25 of part 1 §6.2; Grease Palm's upgrade changed (§0).
+
+**Relics: 56.**
+
+| Job | Common | Fence | Uncommon | Rare | Boss | Total |
+|---|---|---|---|---|---|---|
+| Archetype (4 each) | 10 | | 5 | 5 | | 20 |
+| Drinking | 4 | | 3 | 1 | | 8 |
+| Case and neutral | 4 | | 7 | 2 | | 13 |
+| Fence-only | | 5 | | | | 5 |
+| Boss | | | | | 10 | 10 |
+| **All** | **18** | **5** | **15** | **8** | **10** | **56** |
+
+Commons and Fence-only together make the plan's 23 commons. Per archetype: Bruiser 2/1/1 (common/uncommon/rare), Legwork 2/1/1, Grifter 2/1/1, Fixer 2/1/1, Scholar 2/1/1. Sample relics kept: all 10; Gin Mill's text changed (§0).
+
+**Junk: 3** (Bruise, Hangover, Chalked Palm).
+
+**Vocabulary: 34 numbered entries** in §10: 7 counts, 2 conditions, 8 operations or operation extensions, the Spent: text, 10 hooks or hook extensions, and 5 static modifiers plus one entry of 6 one-rule statics. One-off pieces: 4 cards (plan allows 5) and 4 relics.
+
+## 15. Declined
+
+The three critics made 59 findings (sameness 15, balance 20 counting sub-items, buildable 24 counting each one-line item). 58 are applied in the tables and §10 above, eight of them with a different fix than the critic proposed (entries 2 to 7); one is declined. Each exception is listed with its reason, and entry 8 records one change of this revision's own that follows from them.
+
+**Declined outright**
+1. **Hair of the Dog's text (balance 17).** The critic would let Drunk drop while it is above 2, because an elite can hand the relic to a case deck unchosen. Declined: drinking is optional, a spent drink adds no Drunk (rule 10), and a deck that holds the relic simply plays two drinks a fight or none. The fight-long cost of a third drink is the relic's whole point; with the proposed text it is the base rules plus 1 energy a drink.
+
+**Applied with a different fix**
+2. **Case Board (buildable 3).** The problem, a window read after the draw empties it, is fixed. Its proposed text, end-of-turn Block per window card, is declined in favour of the sameness critic's rule change (a third spend), because the set already pays Block for too many archetype events; it is built as a live static (V33) since buildable 2 showed an end-of-turn trigger cannot add a spend.
+3. **Telegraphed (balance 10).** The proposed "Deal 2 damage once for each card in your window" keeps Paper Trail's template at a lower number. The sameness critic's threshold gives a different shape, so it is used.
+4. **Rainy Day Fund and Thermos (balance 4).** The unbounded Block is fixed by capping Thermos's carry at 3 instead of adding `Amount.max` for one card. The cap bounds every card that reads energy, now and later.
+5. **Breath Mints (balance 8, sameness second tier).** The balance text ("lose 1 Drunk while 2 or more") nudges a number. The sameness critic's binge reset is used, moved to the end of the turn: at the start of the turn it would erase Gin Mill's new turn-1 drawback.
+6. **Beat Him to It (balance 17).** Cost 0 would make a free cantrip. Replaced outright instead: "Take 2 boxes off the rival's meter. Draw 2 cards.", a fair draw where no rival plays.
+7. **Marked Deck (balance 5), The Fix Is In (balance 11) and Snap Judgment (balance 12).** Their number fixes are moot: the sameness critic's findings 2 and 6 replace all three cards outright.
+8. **Black Coffee and the draft's `loseDrunk` operation (no critic).** With Breath Mints moved to `setDrunk`, Black Coffee became `loseDrunk`'s only user, so it uses `setDrunk` too ("Your Drunk becomes 0.") and the entry is deleted. From Drunk 4 or 3 it returns the same spends as before, and its upgrade draws 3 at cost 1 instead of 2 at cost 0, which was a free card-positive draw.

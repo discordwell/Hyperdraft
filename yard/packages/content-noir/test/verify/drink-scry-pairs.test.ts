@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, legalActions, observe, step } from "@yard/core";
+import { cardUid, legalActions, observe, step, scriedCard } from "@yard/core";
 import { act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -83,11 +83,11 @@ describe("rules 85-90: scry and the window", () => {
   });
   it("rule 86: scry reveals one card at a time; each goes anywhere in the window or to the discard pile", () => {
     let s = play(g, start(g, { case: "d_post", deck: deck("v_scry3") }), 1);
-    expect(enc(s).pending?.choice.card).toBe(6);
+    expect(scriedCard(enc(s))).toBe(6);
     s = scryAt(g, s, 0);
-    expect(enc(s).pending?.choice.card).toBe(7);
+    expect(scriedCard(enc(s))).toBe(7);
     s = scryAt(g, s, 0);
-    expect(enc(s).pending?.choice.card).toBe(8);
+    expect(scriedCard(enc(s))).toBe(8);
     s = scryAt(g, s, "discard");
     expect(enc(s).piles.window).toEqual([7, 6]);
     expect(enc(s).piles.discard).toEqual([8, 1]);
@@ -97,7 +97,7 @@ describe("rules 85-90: scry and the window", () => {
     s = play(g, s, 1);
     for (let i = 0; i < 3; i++) s = scryAt(g, s, enc(s).piles.window.length);
     s = play(g, s, 2);
-    expect(enc(s).pending?.choice.card).toBe(9);
+    expect(scriedCard(enc(s))).toBe(9);
     expect(legalActions(g, s).map((a) => (a.action.t === "scryPlace" ? a.action.at : null))).toEqual([0, 1, 2, 3, "discard"]);
     s = scryAt(g, s, 1);
     expect(enc(s).piles.window).toEqual([6, 9, 7, 8]);
@@ -124,7 +124,7 @@ describe("rules 85-90: scry and the window", () => {
     let s = start(g, { case: "d_post", deck: deck("v_scry3") });
     s = edit(s, (c) => { const p = enc(c).piles; p.discard.push(...(p.unseen.splice(1) as never[])); });
     s = play(g, s, 1);
-    expect(enc(s).pending?.choice.card).toBe(6);
+    expect(scriedCard(enc(s))).toBe(6);
     s = scryAt(g, s, 0);
     expect(enc(s).pending).toBeNull();
     expect(enc(s).piles.discard.length).toBe(5);

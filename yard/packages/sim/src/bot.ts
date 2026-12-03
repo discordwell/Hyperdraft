@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { SCHEMA, capped, caseDef, contentHash, createLog, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, capped, caseDef, contentHash, createLog, encSim, finishEncounter, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // A seeded generator for the bot's own choices (the engine's rolls are keyed
@@ -205,7 +205,7 @@ function census(state: GameState): string | null {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
-    ...(pending === null ? [] : [pending.choice.card]),
+    ...(pending?.choice.choice === "scryPlace" ? [pending.choice.card] : []),
   ];
   const a = [...deck].sort((x, y) => x - y).join(",");
   const b = [...placed].sort((x, y) => x - y).join(",");
@@ -227,15 +227,25 @@ function blockEvents(entries: readonly LogEntry[], kind: string): GameEvent[] | 
 const CHANGES_THE_ENEMY_TURN: ReadonlySet<GameEvent["e"]> = new Set(["stepFilled", "meterFull", "arrived", "defeated", "intent", "rewritten"]);
 
 /**
+ * Whether ending the turn changed a status the hits read beyond rule 21's own
+ * drop: an enemy's statuses, or a status gained by the player (a turnEnd
+ * trigger or a Spent: text, V18 and V20, which the shown number does not foresee).
+ */
+function statusChangedAtEnd(end: readonly GameEvent[]): boolean {
+  return end.some((e) => e.e === "status" && (e.unit.unit === "enemy" || e.delta > 0));
+}
+
+/**
  * Rules 47 and 154: what the screen showed as Incoming is what the enemy turn
  * did to you, hits before Block plus Stalling, whenever ending the turn changed
- * nothing about the enemies and the encounter went on.
+ * nothing about the enemies and the encounter went on. Hidden intents (V34f)
+ * show no Incoming to check.
  */
 function forecastHeld(shown: number, events: readonly LogEntry[], next: GameState): boolean | null {
   const end = blockEvents(events, "endTurn");
   const enemy = blockEvents(events, "enemyTurn");
   if (end === null || enemy === null || next.screen.screen !== "encounter") return null;
-  if (end.some((e) => CHANGES_THE_ENEMY_TURN.has(e.e))) return null;
+  if (end.some((e) => CHANGES_THE_ENEMY_TURN.has(e.e)) || statusChangedAtEnd(end)) return null;
   if (enemy.some((e) => e.e === "stepFilled" || e.e === "meterFull")) return null;
   let landed = 0;
   for (const e of enemy) {
@@ -273,7 +283,7 @@ function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Count
   if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
   const over = overCap(game, next);
   if (over !== null) throw new InvariantError(over);
-  if (shown !== null && shown.view === "encounter") {
+  if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
     const held = forecastHeld(shown.incoming.total, result.events, next);
     if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
     if (held === true) c.forecastChecked++;
@@ -340,7 +350,10 @@ export function encounterState(game: Game, setup: EncounterSetup, runSeed: numbe
   });
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
   const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
-  startEncounter({ game, state, log: createLog(false) }, { caseId: setup.caseId, soured: setup.soured, street });
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId: setup.caseId, soured: setup.soured, street });
+  // As `step` does: an encounter can end as it starts (Press Card filling a one-step case).
+  if (state.screen.screen === "encounter" && state.screen.enc.outcome !== null) finishEncounter(encSim(sim));
   return state;
 }
 

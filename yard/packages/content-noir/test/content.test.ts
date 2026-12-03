@@ -4,15 +4,21 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, mulBps } from "@yard/core";
+import { OPS_ALLOWED_IN, mulBps, triggerFeedsItself } from "@yard/core";
+import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 
 // ---------------------------------------------------------------------------
 // Walking the content
 
-/** Every operation in an effect, `if` branches included. */
+/** Every operation in an effect, `if` branches included. A delayed effect (V11) is located on its own, in the `spent` slot. */
 function opsIn(effect: Effect): Op[] {
   return effect.flatMap((op) => (op.op === "if" ? [op, ...opsIn(op.then), ...opsIn(op.else)] : [op]));
+}
+
+/** A trigger's slot: a `caseClosed` trigger's is `run` (V27), every other relic or Habit trigger's `passive`. */
+function triggerSlot(t: Trigger): Slot {
+  return t.on === "caseClosed" ? "run" : "passive";
 }
 
 type Slot = keyof typeof OPS_ALLOWED_IN;
@@ -37,11 +43,12 @@ function allEffects(): Located[] {
     if (card.type === "junk") continue;
     for (const [level, f] of [["base", card.base], ["upgraded", card.upgraded]] as const) {
       out.push({ where: `card ${card.id} ${level}`, slot: "card", effect: f.effect });
-      if ("passives" in f) for (const t of f.passives.triggers) out.push({ where: `card ${card.id} ${level} ${t.on}`, slot: "passive", effect: t.effect });
+      if (f.spent !== undefined) out.push({ where: `card ${card.id} ${level} spent`, slot: "spent", effect: f.spent });
+      if ("passives" in f) for (const t of f.passives.triggers) out.push({ where: `card ${card.id} ${level} ${t.on}`, slot: triggerSlot(t), effect: t.effect });
     }
   }
   for (const relic of Object.values(content.relics)) {
-    for (const t of relic.passives.triggers) out.push({ where: `relic ${relic.id} ${t.on}`, slot: "passive", effect: t.effect });
+    for (const t of relic.passives.triggers) out.push({ where: `relic ${relic.id} ${t.on}`, slot: triggerSlot(t), effect: t.effect });
   }
   for (const e of enemies) {
     out.push(...patternEffects(`enemy ${e.id}`, e.pattern));
@@ -56,7 +63,10 @@ function allEffects(): Located[] {
   }
   for (let i = 0; i < out.length; i++) {
     const { where, effect } = out[i]!;
-    for (const op of opsIn(effect)) if (op.op === "rewriteStep") out.push(...stepEffects(`${where} rewrite`, op.to));
+    for (const op of opsIn(effect)) {
+      if (op.op === "rewriteStep") out.push(...stepEffects(`${where} rewrite`, op.to));
+      if (op.op === "delay") out.push({ where: `${where} delay`, slot: "spent", effect: op.effect });
+    }
   }
   return out;
 }
@@ -210,7 +220,7 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
     // Each hit as it lands (rule 65): the enemy's Grit added, times 1.5 while you are Exposed, rounded down.
     let incoming = 0;
     for (const { u, a } of shown) {
-      for (const op of a.effect) if (op.op === "attack") incoming += op.times * mulBps((op.amount as number) + u.grit, exposed > 0 ? 15000 : 10000);
+      for (const op of a.effect) if (op.op === "attack") incoming += (op.times as number) * mulBps((op.amount as number) + u.grit, exposed > 0 ? 15000 : 10000);
     }
     for (const op of sceneAction?.effect ?? []) {
       if (op.op === "damage" && op.target.sel === "player") {
@@ -339,9 +349,20 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
   it.each(Object.keys(OPS_ALLOWED_IN) as Slot[])("%s effects use only their slot's operations", (slot) => {
     const allowed: readonly string[] = OPS_ALLOWED_IN[slot];
     const located = allEffects().filter((l) => l.slot === slot);
-    expect(located.length).toBeGreaterThan(0);
+    // Spent: text and caseClosed triggers arrive with the full set (bible part 4); every other slot is in use now.
+    if (slot !== "spent" && slot !== "run") expect(located.length).toBeGreaterThan(0);
     const bad = located.flatMap((l) => opsIn(l.effect).filter((op) => !allowed.includes(op.op)).map((op) => `${l.where}: ${op.op}`));
     expect(bad).toEqual([]);
+  });
+
+  it("V28: no relic or Habit trigger can fire its own hook without a filter that stops it", () => {
+    const triggers: { where: string; trigger: Trigger }[] = [];
+    for (const card of Object.values(content.cards)) {
+      if (card.type !== "habit") continue;
+      for (const f of [card.base, card.upgraded]) for (const t of f.passives.triggers) triggers.push({ where: `card ${card.id}`, trigger: t });
+    }
+    for (const relic of Object.values(content.relics)) for (const t of relic.passives.triggers) triggers.push({ where: `relic ${relic.id}`, trigger: t });
+    expect(triggers.filter((t) => triggerFeedsItself(t.trigger)).map((t) => t.where)).toEqual([]);
   });
 
   it("a card has Drink at most once per face", () => {
@@ -523,7 +544,9 @@ describe("section 6.1 to 6.3 tables", () => {
 
   it("section 3.1: the economy", () => {
     const e = content.economy;
-    expect([e.maxHp, e.startGold, e.energy, e.draw, e.handCap, e.spendLimit, e.drunkFree, e.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 4]);
+    const t = content.tuning;
+    expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, t.drunkFree, e.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 4]);
+    expect([t.hunch, t.floor, t.heatTurnOffset]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }, 0]);
     expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },

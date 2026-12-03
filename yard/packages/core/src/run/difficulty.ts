@@ -7,6 +7,7 @@ import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
 import { mulBps, mulBpsCeil } from "../math.ts";
+import { adjusted, economyValue } from "./economy.ts";
 
 /** The symbol way of a step, if it has one (rule 37 allows at most one). */
 export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
@@ -34,16 +35,16 @@ function withExtraSymbols(step: CaseStepDef, extra: number): CaseStepDef {
 }
 
 /**
- * The case as played: Heat 1 earlier on Hard (134) and when soured (148); the
- * largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured (148).
- * "Largest" ties go to the earliest step. The two changes add up, and Heat
- * never comes before turn 1.
+ * The case as played: Heat moved by tuning.heatTurnOffset (Fork 6), then 1
+ * earlier on Hard (134) and when soured (148); the largest symbol step +1 on
+ * Hard in Acts 2 and 3 (136) and when soured (148). "Largest" ties go to the
+ * earliest step. The changes add up, and Heat never comes before turn 1.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const def = caseDef(game.content, caseId);
   const hard = game.content.economy.hard;
   const isHard = run.difficulty === "hard";
-  const heatEarlier = (isHard ? hard.heatTurn : 0) + (soured ? 1 : 0);
+  const heatEarlier = (isHard ? hard.heatTurn : 0) + (soured ? 1 : 0) - game.content.tuning.heatTurnOffset;
   const extra = (isHard && run.act >= 2 ? hard.largestStepExtra : 0) + (soured ? 1 : 0);
   if (heatEarlier === 0 && extra === 0) return def;
   const largest = extra === 0 ? -1 : largestSymbolStep(def.steps);
@@ -57,9 +58,9 @@ export function enemyMaxHp(game: Game, run: RunState, tier: CaseTier, enemy: Ene
   return enemy.hp;
 }
 
-/** Rule 131. */
+/** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */
 export function leadLifespan(game: Game, run: RunState, lead: LeadDef): number {
-  return daysOpen(game, run, lead.lifespan);
+  return daysOpen(game, run, adjusted(game, run, "leadLifespan", lead.lifespan));
 }
 
 /** Rule 131 on any number of days, such as a soured lead's 2 (rule 118). */
@@ -67,9 +68,9 @@ export function daysOpen(game: Game, run: RunState, days: number): number {
   return run.difficulty === "hard" ? Math.max(1, days - game.content.economy.hard.leadLifespan) : days;
 }
 
-/** Rules 96 and 133: HP healed after closing a case. */
+/** Rules 96 and 133: HP healed after closing a case, after relics (V32). */
 export function healAfterCase(game: Game, run: RunState): number {
-  return game.content.economy.healAfterCase[run.difficulty];
+  return economyValue(game, run, "healAfterCase");
 }
 
 /** Rules 101 and 133: HP healed after an Act 1 or Act 2 boss (a share of missing HP, rounded down). */

@@ -2,14 +2,16 @@
 // Execute: Rules 54-55: encounter.addEnemy up to `upTo` of that enemy on the board.
 // Text, for example: 1 Sewer Rat arrives; a Goon arrives, up to 2 Goons
 //
-// An arrival takes the cast-free slot data the case gives its enemy type: the
-// step "its case's step" means for that type (rule 142), and no cast name
-// (rule 146 names the case's own enemies). In combat the text shows how many
+// An arrival takes the slot data the case gives its enemy type: the step "its
+// case's step" means for that type (rule 142). It shows a cast name only when
+// the summon names one (rule 146 otherwise names the case's own enemies), each
+// arrival rolling its own from a `fromClosed` list. In combat the text shows how many
 // will arrive now under the cap ("1 Sewer Rat arrives"); outside it, the cap
 // is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats").
 
 import type { OpModule } from "../rules.ts";
-import { addEnemy } from "../engine/encounter.ts";
+import { addEnemy, castName } from "../engine/encounter.ts";
+import { rngKeys } from "../rng-keys.ts";
 import { arriving } from "../engine/forecast.ts";
 import { caseDef } from "../engine/lookup.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
@@ -20,7 +22,8 @@ export const summon: OpModule<"summon"> = {
     const ownStep = slot?.ownStep ?? null;
     for (let i = 0; i < op.count; i++) {
       if (arriving(es, op) === 0) return;
-      addEnemy(es, op.enemy, { cast: null, ownStep });
+      const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, es.enc.nextEnemyUid), op.cast);
+      addEnemy(es, op.enemy, { cast, ownStep });
     }
   },
   text(op, tc) {

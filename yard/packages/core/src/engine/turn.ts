@@ -2,29 +2,32 @@
 
 import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
+import { freshTurnState } from "../state.ts";
 import { defOf } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
-import { staticTotal } from "./triggers.ts";
+import { hasStatic, staticTotal, staticsOf } from "./triggers.ts";
 import { fireHook } from "./triggers.ts";
-import { drive } from "./interpreter.ts";
+import { drive, runEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk drops (rules.drink.turnStart);
- * energy set to economy.energy plus energyPerTurn statics; draw economy.draw
- * plus drawPerTurn statics (zones.drawCards); then turnStart triggers, relics in
- * the order got and then Habits in the order played. Resets `turnState`.
+ * energy set to economy.energy plus energyPerTurn statics (added to the
+ * carried energy under energyCarry, V34e); draw tuning.draw plus drawPerTurn
+ * statics (zones.drawCards); then turnStart triggers, relics in the order got
+ * and then Habits in the order played; then the effects stored for this turn,
+ * in the order stored (V11). Resets `turnState`.
  */
 export function startPlayerTurn(es: EncSim): void {
   const { enc, log } = es;
-  const { economy } = es.game.content;
+  const { economy, tuning } = es.game.content;
   const player = enc.player;
   log.open("turnStart", `Turn ${enc.turn + 1}`);
   enc.turn += 1;
   enc.phase = "player";
   // Rule 24: this turn's spend limit changes start from nothing.
-  enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
+  enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
 
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1.
@@ -36,12 +39,14 @@ export function startPlayerTurn(es: EncSim): void {
   bleed(es, { unit: "player" });
   if (enc.outcome === null) {
     es.game.rules.drink.turnStart(es);
-    const energy = Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
+    // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
+    const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
+    const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
     if (energy !== player.energy) {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, Math.max(0, economy.draw + staticTotal(es, "drawPerTurn")));
+    drawCards(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn")));
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
   }
@@ -49,15 +54,25 @@ export function startPlayerTurn(es: EncSim): void {
     fireHook(es, { on: "turnStart" });
     drive(es);
   }
+  // V11: effects stored for this turn, after relics and Habits, in the order stored.
+  const due = enc.delayed.filter((d) => d.turn === enc.turn);
+  enc.delayed = enc.delayed.filter((d) => d.turn !== enc.turn);
+  for (const d of due) {
+    if (enc.outcome !== null) break;
+    runEffect(es, d.effect, { source: d.source, target: null, subject: null, paired: false }, null);
+  }
   log.close();
 }
 
 /**
- * Rule 21, in order: the chosen spend (already legal) goes to
- * caseTrack.endTurnSpend, which does Hunch, placement and the Floor; then the
- * rest of the hand is discarded except Pocket cards (zones.discardHandAtEndOfTurn);
- * then the player's Exposed and Shaken drop by 1 (rule 76). Unless the
- * encounter ended, the enemy turn runs (enemy-turn.ts) and the next turn starts.
+ * Rule 21, in order: the chosen spend (already legal, step 1) goes to
+ * caseTrack.endTurnSpend, which does steps 2 to 6 (turnEnd triggers, Hunch,
+ * placement, the Floor, Spent: texts); then (step 7) the rest of the hand is
+ * discarded except Pocket cards and the cards endOfTurnKeep statics keep
+ * (zones.discardHandAtEndOfTurn); then (step 8) the player's Exposed and
+ * Shaken drop by 1 (rule 76); then rule 17, with energyCarry's cap (V34e).
+ * Unless the encounter ended, the enemy turn runs (enemy-turn.ts) and the
+ * next turn starts.
  */
 export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
   const { enc, log } = es;
@@ -66,10 +81,11 @@ export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: bo
   if (enc.outcome === null) {
     discardHandAtEndOfTurn(es);
     decayStatuses(es, "player");
-    // Rule 17: unused energy is lost.
-    if (enc.player.energy !== 0) {
-      log.emit({ e: "energy", delta: -enc.player.energy, after: 0 });
-      enc.player.energy = 0;
+    // Rule 17: unused energy is lost, but for what energyCarry keeps.
+    const kept = Math.min(enc.player.energy, energyCarryCap(es));
+    if (enc.player.energy !== kept) {
+      log.emit({ e: "energy", delta: kept - enc.player.energy, after: kept });
+      enc.player.energy = kept;
     }
   }
   log.close();
@@ -79,13 +95,25 @@ export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: bo
   startPlayerTurn(es);
 }
 
-/** Every legal spend set for the current hand: subsets of spendable cards (not Junk) of size 0..spendLimit. */
+/** V34e: how much energy rule 17 keeps; the largest cap in force, 0 without energyCarry. */
+export function energyCarryCap(es: EncSim): number {
+  let cap = 0;
+  for (const s of staticsOf(es, "energyCarry")) cap = Math.max(cap, s.cap);
+  return cap;
+}
+
+/** The cards you may spend: the hand's, and the window's front card under spendFromWindow (V34a). Junk never (rule 9). */
+export function spendableCards(es: EncSim): CardUid[] {
+  const { piles } = es.enc;
+  const front = piles.window[0];
+  const cards = piles.hand.map((h) => h.uid);
+  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
+  return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
+}
+
+/** Every legal spend set: subsets of the spendable cards of size 0..spendLimit. */
 export function spendSets(es: EncSim): CardUid[][] {
-  // Rule 9: Junk cannot be spent.
-  const spendable = es.enc.piles.hand
-    .map((h) => h.uid)
-    .filter((uid) => defOf(es.game, es.run, uid).type !== "junk")
-    .sort((a, b) => a - b);
+  const spendable = spendableCards(es).sort((a, b) => a - b);
   const limit = Math.min(spendable.length, Math.max(0, es.game.rules.caseTrack.spendLimit(es)));
   const out: CardUid[][] = [];
   // By size, then ascending uids: combinations in lexicographic order for each size.

@@ -3,7 +3,7 @@
 // disagree with behaviour. Unit: operations and text (U2).
 //
 // Card text order: "Both." and "Pocket." first, then the effect's sentences,
-// then Habit passives, then "Exhaust." last. Consecutive applyStatus operations
+// then "Spent: <clauses>." (V18), then Habit passives, then "Exhaust." last. Consecutive applyStatus operations
 // on one target join into one sentence ("Apply 2 Shaken and 2 Exposed to all
 // enemies."). An `if` on `paired` with an else renders "<else>. Paired: <then>
 // instead."; without else, "Paired: <then>."; a then-branch repeating the
@@ -21,11 +21,11 @@
 // 1 Goon arrives", section 6.4).
 
 import type { ActionDef, CardDef, CardFace, RelicDef } from "../content.ts";
-import type { ApplyStatusOp, Condition, Effect, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
+import type { ApplyStatusOp, Condition, Effect, EconomyField, Op, OpKind, Passives, Trigger, StaticMod } from "../ops.ts";
 import type { TextCtx } from "../rules.ts";
 import { statusGroupText } from "../ops/applyStatus.ts";
 import { shownAttack } from "../ops/attack.ts";
-import { andList, capitalize, plural, quantity, sentence, shownAmount, statusName, voiceOf, withVoice } from "./grammar.ts";
+import { andList, capitalize, comparePhrase, plural, quantity, sentence, shownAmount, statusName, voiceOf, withVoice } from "./grammar.ts";
 
 /** The text of a card face, as the bible's tables print it ("Scry 3. Draw 1 card."). */
 export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean): string {
@@ -35,6 +35,7 @@ export function cardText(tc: TextCtx, def: CardDef, upgraded: boolean): string {
   if (face.keywords.includes("both")) parts.push("Both.");
   if (face.keywords.includes("pocket")) parts.push("Pocket.");
   parts.push(effectText(tc, face.effect, face));
+  if (face.spent !== undefined && face.spent.length > 0) parts.push(`Spent: ${clauses(withVoice(tc, "you"), face.spent)}.`);
   if (def.type === "habit") parts.push(passivesText(tc, (upgraded ? def.upgraded : def.base).passives));
   if (face.keywords.includes("exhaust")) parts.push("Exhaust.");
   return parts.filter((p) => p !== "").join(" ");
@@ -79,15 +80,16 @@ export function effectText(tc: TextCtx, effect: Effect, _face: CardFace | null):
 }
 
 /**
- * An effect as lower-case clauses in one sentence. Orders join as separate
- * clauses, with a comma before "and", as section 6.5 prints a rival's result:
- * "Rewrite step 3 to 3 of book, and set *letter_burned*". In an intent the
- * parts are what the actor does: "gains 10 Block and 1 Grit", "2 damage and
- * 2 Exposed on you".
+ * An effect as lower-case clauses in one sentence, joined with "and" ("gain 1
+ * energy and draw 1 card"). With `orders`, they join as separate orders, with
+ * a comma before "and", as section 6.5 prints a rival's result: "Rewrite step
+ * 3 to 3 of book, and set *letter_burned*". In an intent the parts are what
+ * the actor does: "gains 10 Block and 1 Grit", "2 damage and 2 Exposed on you".
  */
-export function clauses(tc: TextCtx, effect: Effect): string {
+export function clauses(tc: TextCtx, effect: Effect, opts: { readonly orders?: boolean } = {}): string {
   const parts = groups(effect).map((item) => (item.kind === "statuses" ? statusGroupText(tc, item.ops) : opText(tc, item.op)));
-  if (voiceOf(tc) === "you") return parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]!}`;
+  if (voiceOf(tc) === "you" && opts.orders === true && parts.length > 1) return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]!}`;
+  if (voiceOf(tc) === "you") return andList(parts);
   // "gains 10 Block" and "gains 1 Grit" read "gains 10 Block and 1 Grit".
   for (let i = 1; i < parts.length; i++) {
     if (parts[i]!.startsWith(GAINS) && parts[i - 1]!.startsWith(GAINS)) parts[i] = parts[i]!.slice(GAINS.length);
@@ -114,6 +116,10 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
     }
     case "hasMeter":
       return "if the rival's meter is not full";
+    case "compare":
+      return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
+    case "targetDefeated":
+      return "if this defeats the target";
   }
 }
 
@@ -155,7 +161,7 @@ function ifSentence(tc: TextCtx, op: Extract<Op, { op: "if" }>, prev: Op | null)
 }
 
 /** Operations named by a bolded keyword of the rules; their clause keeps its capital. */
-const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance"];
+const KEYWORD_OPS: readonly OpKind[] = ["fill", "drink", "rewriteStep", "advance", "exhaustFromHand"];
 
 /** One operation's clause, from its own module. */
 function opText(tc: TextCtx, op: Op): string {
@@ -173,7 +179,9 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
   const enemy = trigger.on === "anyStepFilled" || trigger.on === "meterFull";
   const vtc = withVoice(tc, enemy ? "it" : "you");
   const body = clauses(vtc, trigger.effect);
-  const cond = trigger.when === null ? "" : `${conditionText(vtc, trigger.when)}, `;
+  // "Whenever you spend a Paired card" carries its condition in the lead.
+  const pairedSpend = trigger.on === "cardSpent" && trigger.when?.cond === "paired";
+  const cond = trigger.when === null || pairedSpend ? "" : `${conditionText(vtc, trigger.when)}, `;
   const only = trigger.effect.length === 1 ? trigger.effect[0] : undefined;
   switch (trigger.on) {
     case "encounterStart":
@@ -187,23 +195,45 @@ export function triggerText(tc: TextCtx, trigger: Trigger): string {
       return `Whenever you draw a card, ${cond}${body}.`;
     case "cardDrawnPaired":
       return `Whenever a card you draw becomes Paired, ${cond}${body}.`;
-    case "statusApplied":
+    case "statusApplied": {
+      const status = trigger.status === undefined ? "a status" : statusName(trigger.status);
+      if (trigger.by === "enemy") return `Whenever an enemy applies ${status} to ${trigger.to === "enemy" ? "an enemy" : "you"}, ${cond}${body}.`;
       return trigger.to === "enemy"
-        ? `Whenever you apply a status to an enemy, ${cond}${body}.`
-        : `Whenever a status is applied to you, ${cond}${body}.`;
+        ? `Whenever you apply ${status} to an enemy, ${cond}${body}.`
+        : `Whenever ${status} is applied to you, ${cond}${body}.`;
+    }
     case "anyStepFilled":
       return `When any step fills, ${cond}${body}.`;
     case "meterFull":
       return `When the meter fills, ${cond}${body}.`;
+    case "cardSpent":
+      return `Whenever you spend ${pairedSpend ? "a Paired card" : "a card"}, ${cond}${body}.`;
+    case "turnEnd":
+      return `At the end of your turn, ${cond}${body}.`;
+    case "hunch":
+      return `Whenever you get a Hunch, ${cond}${body}.`;
+    case "floor":
+      return `Whenever the Floor gives you a wild, ${cond}${body}.`;
+    case "drinkPlayed":
+      return `Whenever you play a Drink card, ${cond}${body}.`;
+    case "scried":
+      return `Whenever you scry, ${cond}${body}.`;
+    case "enemyDefeated":
+      return `Whenever an enemy is defeated on your turn, ${cond}${body}.`;
+    case "playerStepFilled":
+      return `Whenever ${trigger.optional ? "the optional step" : "a step"} fills, ${cond}${body}.`;
+    case "caseClosed":
+      return `When you close a case, ${cond}${body}.`;
   }
 }
 
 export function staticText(tc: TextCtx, mod: StaticMod): string {
+  const tuning = tc.game.content.tuning;
   switch (mod.mod) {
     case "symbolIsWild":
       return `Your ${mod.symbol} symbols are wild.`;
     case "drunkThreshold":
-      return `Drunk lowers your spend limit by your Drunk minus ${mod.threshold}, not minus ${tc.game.content.economy.drunkFree}.`;
+      return `Drunk lowers your spend limit by your Drunk minus ${mod.threshold}, not minus ${tuning.drunkFree}.`;
     case "scryBonus":
       return `Whenever you scry, scry ${mod.n} more.`;
     case "hunchBonus":
@@ -214,10 +244,76 @@ export function staticText(tc: TextCtx, mod: StaticMod): string {
         : `Draw ${plural(mod.delta, "more card", "more cards")} each turn.`;
     case "energyPerTurn":
       return `Gain ${Math.abs(mod.delta)} ${mod.delta < 0 ? "less" : "more"} energy each turn.`;
-    case "spendLimitAlways":
-      return `Your spend limit is ${Math.abs(mod.delta)} ${mod.delta < 0 ? "lower" : "higher"}.`;
+    case "spendLimitAlways": {
+      const change = `your spend limit is ${Math.abs(mod.delta)} ${mod.delta < 0 ? "lower" : "higher"}`;
+      return mod.when === undefined ? sentence(change) : `${capitalize(conditionText(tc, mod.when))}, ${change}.`;
+    }
     case "firstDrinkFree":
       return "The first Drink card you play in each encounter adds no Drunk.";
+    case "hunchThreshold":
+      return mod.n > 5 ? "Hunch never happens." : `Hunch needs ${mod.n} different symbols, not ${tuning.hunch.threshold}.`;
+    case "floorRule": {
+      const parts: string[] = [];
+      const floor = tuning.floor ?? { minSpent: 2, wilds: 1 };
+      if (mod.minSpent !== undefined) parts.push(`The Floor needs only ${plural(mod.minSpent, "spent card", "spent cards")}.`);
+      if (mod.wilds !== undefined) parts.push(`The Floor gives you ${plural(mod.wilds, "wild", "wilds")}, not ${floor.wilds}, if you spent ${floor.minSpent} or more cards.`);
+      return parts.join(" ");
+    }
+    case "endOfTurnKeep":
+      return keepText(mod);
+    case "economy":
+      return economyText(tc, mod);
+    case "spendFromWindow":
+      return "The front card of your window may be one of the cards you spend.";
+    case "enemyStatusesStay":
+      return "Exposed and Shaken on enemies do not drop.";
+    case "drunkBoost":
+      return `While your Drunk is ${tuning.drunkFree + 1} or more, Drunk does not lower your spend limit, and your spend limit is 1 higher.`;
+    case "drunkStays":
+      return "Your Drunk does not drop at the start of your turn.";
+    case "energyCarry":
+      return `Unused energy carries over to your next turn, up to ${mod.cap}.`;
+    case "hideIntents":
+      return "You cannot see enemy intents.";
+  }
+}
+
+/** V31's four texts. */
+function keepText(mod: Extract<StaticMod, { mod: "endOfTurnKeep" }>): string {
+  if (mod.which === "all" && mod.to === "hand") return "Your hand is not discarded at the end of your turn.";
+  const one = mod.which === "leftmost" || mod.which === "rightmost";
+  const cards =
+    mod.which === "paired" ? "Paired cards left in your hand" : mod.which === "all" ? "the cards left in your hand" : `the ${mod.which} card left in your hand that is not Junk`;
+  const where = mod.to === "hand" ? `${one ? "stays" : "stay"} in your hand` : `${one ? "goes" : "go"} on top of your draw pile instead of to your discard pile`;
+  return `At the end of your turn, ${cards} ${where}.`;
+}
+
+/** V32's texts: the number as it now reads, against the content's. */
+function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): string {
+  const eco = tc.game.content.economy;
+  const delta = mod.delta ?? 0;
+  const base: Record<Exclude<EconomyField, "leadLifespan">, number> = {
+    offerSize: eco.offerSize,
+    studyUpgrades: eco.studyUpgrades,
+    offDutyPerAct: eco.offDutyPerAct,
+    healAfterCase: eco.healAfterCase.regular,
+  };
+  switch (mod.field) {
+    case "offerSize":
+    case "studyUpgrades": {
+      const value = mod.set ?? base[mod.field] + delta;
+      const what = mod.field === "offerSize" ? "Card rewards offer" : "Study upgrades";
+      return `${what} ${plural(value, "card", "cards")}, not ${base[mod.field]}.`;
+    }
+    case "leadLifespan":
+      return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
+    case "offDutyPerAct":
+      if (mod.set !== undefined) return `You may take ${plural(mod.set, "off-duty action", "off-duty actions")} in each act.`;
+      return `You may take ${plural(Math.abs(delta), delta < 0 ? "fewer off-duty action" : "more off-duty action", delta < 0 ? "fewer off-duty actions" : "more off-duty actions")} in each act.`;
+    case "healAfterCase":
+      if (mod.set === 0) return "You heal no HP when you close a case.";
+      if (mod.set !== undefined) return `You heal ${mod.set} HP when you close a case.`;
+      return `You heal ${Math.abs(delta)} ${delta < 0 ? "less" : "more"} HP when you close a case.`;
   }
 }
 
@@ -232,9 +328,9 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   const first = effect[0];
   if (first === undefined) return action.name;
   const fixed = effect.length === 1 && first.op === "attack" ? shownAmount(vtc, first.amount) : null;
-  if (first.op === "attack" && fixed !== null) {
-    const hits = first.times === 1 ? "" : `x${first.times}`;
-    return `${action.name} ${shownAttack(vtc, fixed)}${hits}`;
+  const hits = first.op === "attack" ? shownAmount(vtc, first.times) : null;
+  if (first.op === "attack" && fixed !== null && hits !== null) {
+    return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 ? "" : `x${hits}`}`;
   }
   if (actor === "scene" && effect.every((op) => op.op === "summon")) return clauses(vtc, effect);
   return `${action.name}: ${clauses(vtc, effect)}`;

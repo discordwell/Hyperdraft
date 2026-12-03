@@ -24,7 +24,7 @@ const drunkAmount = { base: 0, per: 1, of: { count: "drunk" as const } };
 
 // Relics and a Habit whose effects reveal the order they ran in.
 const relics: RelicDef[] = [
-  relic("v_hand_block", [{ on: "turnStart", when: null, effect: [{ op: "block", amount: { base: 0, per: 1, of: { count: "differentSymbolsInOtherCards" } } }] }]),
+  relic("v_hand_block", [{ on: "turnStart", when: null, effect: [{ op: "block", amount: { base: 0, per: 1, of: { count: "differentSymbols", in: "otherCards" } } }] }]),
   relic("v_set3", [{ on: "turnStart", when: null, effect: [{ op: "setDrunk", n: 3 }] }]),
   relic("v_grit_drunk", [{ on: "turnStart", when: null, effect: [{ op: "gainGrit", n: drunkAmount }] }]),
   relic("v_start_grit_drunk", [{ on: "encounterStart", when: null, effect: [{ op: "gainGrit", n: drunkAmount }] }]),

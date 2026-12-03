@@ -33,6 +33,7 @@ export * from "./engine/interpreter.ts";
 export * from "./engine/zones.ts";
 export * from "./engine/scry.ts";
 export * from "./engine/pairs.ts";
+export * from "./engine/choose.ts";
 
 export { coreOps } from "./ops/index.ts";
 export * from "./text/grammar.ts";
@@ -46,6 +47,7 @@ export * from "./run/rewards.ts";
 export * from "./run/fence.ts";
 export * from "./run/off-duty.ts";
 export * from "./run/flags.ts";
+export * from "./run/economy.ts";
 
 export * from "./observe.ts";
 export * from "./view.ts";

@@ -25,6 +25,8 @@ export type CardFace = {
   readonly keywords: readonly Keyword[];
   /** Done when played (rule 68). */
   readonly effect: Effect;
+  /** V18: what the card does when spent (rule 10's exception), at rule 21 step 6. Passive operations and `delay`, never a pause. */
+  readonly spent?: Effect;
 };
 
 /** A Habit also has what it does while in play (rule 5). */
@@ -291,13 +293,8 @@ export type Economy = {
   readonly maxHp: number; // 70 (rule 98)
   readonly startGold: number; // 99 (rule 128)
   readonly energy: number; // 3 (rule 13)
-  readonly draw: number; // 5
   readonly handCap: number; // 10 (rule 18)
-  readonly spendLimit: number; // 2 (rule 23)
-  readonly drunkFree: number; // 2 (rule 84)
   readonly drunkCap: number; // 4 (rule 81)
-  readonly hunchWilds: { readonly four: number; readonly five: number }; // 1, 2 (rule 26)
-  readonly floor: { readonly minSpent: number; readonly wilds: number }; // 2, 1 (rule 29)
   readonly heatGrit: number; // 1 (rule 51)
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
@@ -326,11 +323,32 @@ export type Economy = {
   };
 };
 
+/**
+ * The numbers bible part 1 section 9's forks vary, which the playtest bots
+ * change through `withTuning` (rules.ts). The engine reads each one wherever
+ * its rule applies; the content's values are the defaults.
+ */
+export type Tuning = {
+  /** Rule 23: 2 (Fork 1). */
+  readonly spendLimit: number;
+  /** Rule 13: cards drawn each turn, 5 (Fork 1). */
+  readonly draw: number;
+  /** Rule 26 (Fork 2): `threshold` different symbols give `wilds`; all five give `allFive`. A threshold above 5 turns Hunch off. */
+  readonly hunch: { readonly threshold: number; readonly wilds: number; readonly allFive: number };
+  /** Rule 29 (Fork 4): `minSpent` or more spent cards and nothing placed give `wilds`; null means no Floor. */
+  readonly floor: { readonly minSpent: number; readonly wilds: number } | null;
+  /** Rule 84 (Fork 3): the Drunk that costs nothing; each point above it lowers the spend limit by 1. */
+  readonly drunkFree: number;
+  /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */
+  readonly heatTurnOffset: number;
+};
+
 // ---------------------------------------------------------------------------
 
 export type Content = {
   readonly name: string;
   readonly economy: Economy;
+  readonly tuning: Tuning;
   readonly cards: Readonly<Record<CardId, CardDef>>;
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;

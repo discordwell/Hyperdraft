@@ -102,7 +102,7 @@ describe("card text forms", () => {
     expect(text([dmg(0, { amount: { base: 4, per: 4, of: { count: "differentStatusesOn", target: chosen } } })])).toBe(
       "Deal 4 damage, plus 4 for each different status on the target.",
     );
-    expect(text([dmg(0, { amount: { base: 0, per: 3, of: { count: "differentSymbolsInOtherCards" } } })])).toBe(
+    expect(text([dmg(0, { amount: { base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } } })])).toBe(
       "Deal 3 damage for each different symbol among the other cards in your hand.",
     );
     expect(text([{ op: "gainGrit", n: { base: 0, per: 1, of: { count: "drunk" } } }])).toBe("Gain Grit equal to your Drunk.");

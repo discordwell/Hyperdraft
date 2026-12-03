@@ -1,6 +1,7 @@
 // Small hand-built states and observations for protocol tests. They use no
 // engine function, so these tests run whatever the engine's state.
 
+import { freshTurnState } from "@yard/core";
 import type {
   ActionKey,
   CardUid,
@@ -75,10 +76,11 @@ export function encounterState(): GameState {
       meter: null,
     },
     swaps: [],
-    turnState: { spendDelta: 0, bothPlayed: [], placed: false },
+    turnState: freshTurnState(),
     encounterSpendDelta: 0,
     shuffles: 1,
     bonusRewards: [],
+    delayed: [],
     pending: null,
   };
   const deck: GameState["run"]["deck"] = {};
@@ -192,6 +194,10 @@ export function encounterObservation(): Observation {
       optional: null,
       meter: null,
       pending: null,
+      intentsHidden: false,
+      nextTurn: [],
+      nextPlayHasBoth: false,
+      energyCarry: null,
       stalling: null,
       incoming: { total: 3, afterBlock: 3 },
     },

@@ -22,6 +22,7 @@ import {
   routeCase,
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
+import { economyValue } from "./economy.ts";
 import { openFence } from "./fence.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
@@ -75,7 +76,7 @@ export function endDay(sim: Sim): void {
     if (next === undefined) throw new Error(`act ${run.act} is the last act; its boss ends the run`);
     run.act = next.act;
     run.day = 1;
-    run.offDutyLeft = game.content.economy.offDutyPerAct;
+    run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
     run.fenceVisits = 0;
     for (const card of deckCards(run)) {
       if (card.lifetime !== "act") continue;

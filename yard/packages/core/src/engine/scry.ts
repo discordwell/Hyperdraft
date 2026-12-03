@@ -8,7 +8,7 @@ import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { drive, pause } from "./interpreter.ts";
-import { staticTotal } from "./triggers.ts";
+import { fireHook, staticTotal } from "./triggers.ts";
 
 /**
  * Rule 86 plus scryBonus statics: reveals the next unseen card and pauses
@@ -27,12 +27,13 @@ export function beginScry(es: EncSim, n: number): void {
 /**
  * Answers the pending scry: the revealed card goes to window index `at`
  * (0 = front, up to window length) or the discard pile. Then reveals the next
- * card, or clears `pending` and drives the restored stack (interpreter.drive).
+ * card, or clears `pending`, fires `scried` (V24: the scry revealed a card and
+ * has placed its last one) ahead of the restored stack, and drives it.
  */
 export function placeScried(es: EncSim, at: number | "discard"): void {
   const enc = es.enc;
   const pending = enc.pending;
-  if (pending === null) throw new Error("placeScried: no scry is pending");
+  if (pending === null || pending.choice.choice !== "scryPlace") throw new Error("placeScried: no scry is pending");
   const piles = enc.piles;
   const { card, remaining } = pending.choice;
   if (at === "discard") {
@@ -52,7 +53,14 @@ export function placeScried(es: EncSim, at: number | "discard"): void {
   }
   enc.pending = null;
   es.stack.push(...pending.stack);
+  fireHook(es, { on: "scried" });
   drive(es);
+}
+
+/** The card a pending scry is placing, or null when no scry is pending. */
+export function scriedCard(enc: EncounterState): CardUid | null {
+  const choice = enc.pending?.choice;
+  return choice?.choice === "scryPlace" ? choice.card : null;
 }
 
 /** The legal answers to a pending scry: 0..window.length, then "discard". */

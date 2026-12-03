@@ -1,0 +1,20 @@
+// The `delay` operation (V11). Unit: operations and text.
+// Execute: stores the effect in enc.delayed for the next turn; it happens at the very end of that turn's start (rule 13), in the order stored, and is lost if the encounter ends first.
+// Text, for example: next turn, gain 5 Block; next turn, gain 1 energy and draw 1 card
+//
+// The stored effect keeps its source, so a delayed Fill or Block is still the
+// card's or the relic's. The observation lists what is stored ("Next turn:
+// draw 1 card") until it happens.
+
+import type { OpModule } from "../rules.ts";
+import { clauses } from "../text/render.ts";
+
+export const delay: OpModule<"delay"> = {
+  execute(op, ctx, es) {
+    if (op.effect.length === 0) return;
+    es.enc.delayed.push({ effect: op.effect, source: ctx.source, turn: es.enc.turn + 1 });
+  },
+  text(op, tc) {
+    return `next turn, ${clauses(tc, op.effect)}`;
+  },
+};

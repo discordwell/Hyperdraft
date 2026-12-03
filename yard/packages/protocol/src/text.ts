@@ -74,7 +74,16 @@ function encounter(v: EncounterView): string[] {
   lines.push(...cardList("Window", v.window));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
-  if (v.pending !== null) lines.push(`Scry: place ${card(v.pending.card)} (${v.pending.remaining} more to reveal)`);
+  if (v.intentsHidden) lines.push("Enemy intents are hidden.");
+  for (const n of v.nextTurn) lines.push(n);
+  if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
+  if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
+  const p = v.pending;
+  if (p !== null) {
+    if (p.choice === "scryPlace") lines.push(`Scry: place ${card(p.card)} (${p.remaining} more to reveal)`);
+    else if (p.choice === "topdeck") lines.push(`Choose ${p.remaining === 1 ? "a card" : `${p.remaining} cards`} of your hand to put on top of your draw pile.`);
+    else lines.push(`Choose up to ${p.remaining === 1 ? "1 card" : `${p.remaining} cards`} of your hand to Exhaust.`);
+  }
   return lines;
 }
 

@@ -22,6 +22,10 @@ import { reward } from "./reward.ts";
 import { heal } from "./heal.ts";
 import { swapAction } from "./swapAction.ts";
 import { ifOp } from "./if.ts";
+import { delay } from "./delay.ts";
+import { topdeck } from "./topdeck.ts";
+import { exhaustFromHand } from "./exhaustFromHand.ts";
+import { giveBoth } from "./giveBoth.ts";
 
 export const coreOps: CoreOps = {
   damage,
@@ -44,4 +48,8 @@ export const coreOps: CoreOps = {
   heal,
   swapAction,
   if: ifOp,
+  delay,
+  topdeck,
+  exhaustFromHand,
+  giveBoth,
 };

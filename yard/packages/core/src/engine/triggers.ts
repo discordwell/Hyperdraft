@@ -1,8 +1,9 @@
 // Triggers and static modifiers from relics, Habits in play and enemies.
 // Unit: engine (U1).
 
-import type { CardUid } from "../ids.ts";
-import type { Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
+import type { CardUid, EnemyUid } from "../ids.ts";
+import type { Effect, Op, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
+import type { StatusId } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
 import type { EncSim } from "../rules.ts";
@@ -22,9 +23,19 @@ export type HookEvent =
    * player's own cards, Habits and relics apply. A trigger on statuses going
    * onto the player fires whoever applied them.
    */
-  | { readonly on: "statusApplied"; readonly subject: Subject; readonly by: EffectSource }
+  | { readonly on: "statusApplied"; readonly subject: Subject; readonly status: StatusId; readonly by: EffectSource }
   | { readonly on: "anyStepFilled" }
-  | { readonly on: "meterFull" };
+  | { readonly on: "meterFull" }
+  /** `paired`: whether the card was Paired as it left the hand to be spent (V19). */
+  | { readonly on: "cardSpent"; readonly card: CardUid; readonly paired: boolean }
+  | { readonly on: "turnEnd" }
+  | { readonly on: "hunch" }
+  | { readonly on: "floor" }
+  | { readonly on: "drinkPlayed"; readonly card: CardUid }
+  | { readonly on: "scried" }
+  | { readonly on: "enemyDefeated"; readonly enemy: EnemyUid }
+  | { readonly on: "playerStepFilled"; readonly optional: boolean }
+  | { readonly on: "caseClosed" };
 
 function isPlayerSource(source: EffectSource): boolean {
   return source.src === "card" || source.src === "habit" || source.src === "relic";
@@ -37,7 +48,11 @@ function matches(trigger: Trigger, source: EffectSource, event: HookEvent): bool
     if (trigger.to !== (event.subject.subj === "player" ? "player" : "enemy")) return false;
     // "Whenever you apply a status to an enemy": not Heat, not an enemy buffing itself or its row.
     if (trigger.to === "enemy" && isPlayerSource(source) && !isPlayerSource(event.by)) return false;
+    // V28: one status only; and "an enemy applies" (rule 156, unless it names an enemy).
+    if (trigger.status !== undefined && trigger.status !== event.status) return false;
+    if (trigger.by === "enemy" && event.by.src !== "enemy") return false;
   }
+  if (trigger.on === "playerStepFilled" && event.on === "playerStepFilled" && trigger.optional !== event.optional) return false;
   return true;
 }
 
@@ -45,9 +60,13 @@ function subjectOf(event: HookEvent): Subject | null {
   switch (event.on) {
     case "cardDrawn":
     case "cardDrawnPaired":
+    case "cardSpent":
+    case "drinkPlayed":
       return { subj: "card", uid: event.card };
     case "statusApplied":
       return event.subject;
+    case "enemyDefeated":
+      return { subj: "enemy", uid: event.enemy };
     default:
       return null;
   }
@@ -65,7 +84,8 @@ export function fireHook(es: EncSim, event: HookEvent): void {
   const firing: { readonly effect: Trigger["effect"]; readonly ctx: EffectCtx }[] = [];
   for (const { trigger, source } of activeTriggers(es)) {
     if (!matches(trigger, source, event)) continue;
-    const ctx: EffectCtx = { source, target: null, subject, paired: false };
+    // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
+    const ctx: EffectCtx = { source, target: null, subject, paired: event.on === "cardSpent" && event.paired };
     if (trigger.when !== null && !evalCondition(es, trigger.when, ctx)) continue;
     firing.push({ effect: trigger.effect, ctx });
   }
@@ -90,29 +110,48 @@ function passivesInOrder(es: EncSim): { readonly passives: Passives; readonly so
   ];
 }
 
-/** All static modifiers of one kind now in force (relics, then Habits in play). */
-export function staticsOf<K extends StaticModKind>(es: EncSim, kind: K): Extract<StaticMod, { readonly mod: K }>[] {
-  const out: Extract<StaticMod, { readonly mod: K }>[] = [];
-  for (const { passives } of passivesInOrder(es)) {
+type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
+
+/** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */
+export function staticsWithSource<K extends StaticModKind>(es: EncSim, kind: K): { readonly mod: StaticOf<K>; readonly source: EffectSource }[] {
+  const out: { mod: StaticOf<K>; source: EffectSource }[] = [];
+  for (const { passives, source } of passivesInOrder(es)) {
     for (const s of passives.statics) {
-      if (s.mod === kind) out.push(s as Extract<StaticMod, { readonly mod: K }>);
+      if (s.mod === kind) out.push({ mod: s as StaticOf<K>, source });
     }
   }
   return out;
 }
 
-/** The sum of a numeric static modifier's values (n, delta) now in force; 0 if none. */
+/** All static modifiers of one kind now in force (relics, then Habits in play). */
+export function staticsOf<K extends StaticModKind>(es: EncSim, kind: K): StaticOf<K>[] {
+  return staticsWithSource(es, kind).map((s) => s.mod);
+}
+
+/** Whether a static modifier of this kind is in force. */
+export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
+  return staticsWithSource(es, kind).length > 0;
+}
+
+/**
+ * The sum of a numeric static modifier's values (n, delta) now in force; 0 if
+ * none. A spendLimitAlways with a condition (V33) counts only while it holds,
+ * read now.
+ */
 export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "drawPerTurn" | "energyPerTurn" | "spendLimitAlways"): number {
   let total = 0;
-  for (const s of staticsOf(es, kind)) {
+  for (const { mod: s, source } of staticsWithSource(es, kind)) {
     switch (s.mod) {
       case "scryBonus":
       case "hunchBonus":
         total += s.n;
         break;
+      case "spendLimitAlways":
+        if (s.when !== undefined && !evalCondition(es, s.when, { source, target: null, subject: null, paired: false })) break;
+        total += s.delta;
+        break;
       case "drawPerTurn":
       case "energyPerTurn":
-      case "spendLimitAlways":
         total += s.delta;
         break;
     }
@@ -145,4 +184,40 @@ export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonl
     for (const trigger of enemyDef(es.game.content, e.enemy).triggers) out.push({ trigger, source });
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// V28's lint: a trigger whose own effect fires the hook it listens on, with
+// no filter that stops it, never ends (Bad Temper unfiltered: its gainGrit is
+// a status applied to the player, which fires it again).
+
+/** Every operation in an effect, `if` branches and delayed effects included. */
+function opsIn(effect: Effect): Op[] {
+  return effect.flatMap((op): Op[] => {
+    if (op.op === "if") return [op, ...opsIn(op.then), ...opsIn(op.else)];
+    if (op.op === "delay") return [op, ...opsIn(op.effect)];
+    return [op];
+  });
+}
+
+/**
+ * Whether a relic's or Habit's trigger can fire itself: a `statusApplied`
+ * trigger whose effect applies a status it listens for, from the player (so
+ * `by: "enemy"` stops it), to the side it watches. Content lints call this.
+ */
+export function triggerFeedsItself(trigger: Trigger): boolean {
+  if (trigger.on !== "statusApplied" || trigger.by === "enemy") return false;
+  return opsIn(trigger.effect).some((op) => {
+    let status: StatusId;
+    let side: "player" | "enemy" | "both";
+    if (op.op === "gainGrit") {
+      status = "grit";
+      side = "player";
+    } else if (op.op === "applyStatus") {
+      status = op.status;
+      side = op.target.sel === "player" || op.target.sel === "self" ? "player" : op.target.sel === "subject" ? "both" : "enemy";
+    } else return false;
+    if (trigger.status !== undefined && trigger.status !== status) return false;
+    return side === "both" || side === trigger.to;
+  });
 }

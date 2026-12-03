@@ -11,21 +11,23 @@ import type { OpModule, TextCtx } from "../rules.ts";
 import { computeHit, dealHit, isAttack } from "../engine/damage.ts";
 import { statusesOf } from "../engine/statuses.ts";
 import { actorOf, evalAmount, pushInOrder, selectEnemies } from "../engine/interpreter.ts";
-import { quantity, times, words } from "../text/grammar.ts";
+import { hitsPhrase, quantity, words } from "../text/grammar.ts";
 
 export const attack: OpModule<"attack"> = {
   execute(op, ctx, es) {
     const attacker = actorOf(ctx);
     if (attacker?.unit === "enemy" && selectEnemies(es, { sel: "self" }, ctx).length === 0) return;
-    if (op.times === 1) {
+    // The number of hits is read once, as the attack starts (rule 68).
+    const hits = evalAmount(es, op.times, ctx);
+    if (hits === 1) {
       dealHit(es, ctx.source, attacker, { unit: "player" }, evalAmount(es, op.amount, ctx), isAttack(ctx.source, "attack"));
       return;
     }
     const one = { ...op, times: 1 };
-    pushInOrder(es, Array.from({ length: op.times }, () => ({ op: one, ctx })));
+    pushInOrder(es, Array.from({ length: Math.max(0, hits) }, () => ({ op: one, ctx })));
   },
   text(op, tc) {
-    const hits = op.times === 1 ? "" : times(op.times);
+    const hits = hitsPhrase(tc, op.times);
     return words(quantity(tc, op.amount, () => "damage", { fix: (n) => shownAttack(tc, n) }), hits);
   },
 };

@@ -37,6 +37,13 @@ function nameOf(obs: Observation, look: Lookup, a: Action): string {
     }
     case "scryPlace":
       return a.at === "discard" ? "scry: discard" : `scry: window ${a.at}`;
+    case "chooseCard": {
+      const pending = screen.view === "encounter" ? screen.pending : null;
+      const verb = pending?.choice === "exhaustFromHand" ? "exhaust" : "put on top";
+      return `${verb} ${look.card(a.card)}`;
+    }
+    case "doneChoosing":
+      return "exhaust no more";
     case "follow": {
       const lead = screen.view === "board" ? screen.leads.find((l) => l.lead === a.lead) : undefined;
       const title = lead?.title ?? a.lead;

@@ -23,6 +23,7 @@ import { defOf, encSim, faceOf } from "./lookup.ts";
 import { canPlayCard, finishEncounter, needsTarget, playCard } from "./encounter.ts";
 import { endTurn, spendSets } from "./turn.ts";
 import { placeScried, scryOptions } from "./scry.ts";
+import { chooseCard, doneChoosing, handChoiceOptions } from "./choose.ts";
 import { boardAction, boardActions } from "../run/days.ts";
 import { rewardAction, rewardActions } from "../run/rewards.ts";
 import { fenceAction, fenceActions } from "../run/fence.ts";
@@ -52,6 +53,12 @@ function encounterAction(es: EncSim, action: Action): void {
     }
     case "scryPlace":
       inBlock(es, "play", "scry", () => placeScried(es, action.at));
+      return;
+    case "chooseCard":
+      inBlock(es, "play", "choose", () => chooseCard(es, action.card));
+      return;
+    case "doneChoosing":
+      inBlock(es, "play", "choose", () => doneChoosing(es));
       return;
     case "endTurn":
       endTurn(es, action.spend, action.optionalFirst);
@@ -97,12 +104,13 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
   return { ok: true, state: sim.state, events: sim.log.take() };
 }
 
-/** The encounter screen's actions: a scry answer while one is pending, else plays then spends. */
+/** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
 function encounterActions(es: EncSim): LegalAction[] {
   const { enc } = es;
   if (enc.outcome !== null) return [];
   if (enc.pending !== null) {
-    return scryOptions(enc).map((at) => legal({ t: "scryPlace", at }));
+    if (enc.pending.choice.choice === "scryPlace") return scryOptions(enc).map((at) => legal({ t: "scryPlace", at }));
+    return handChoiceOptions(enc).map(legal);
   }
   const out: LegalAction[] = [];
   for (const { uid } of enc.piles.hand) {
@@ -129,7 +137,8 @@ function legal(action: Action): LegalAction {
 /**
  * Every legal action, in a deterministic order: plays (hand order, then target
  * order), then endTurn spends (by size, then ascending uids; optionalFirst
- * false before true), or the scry placements, or the screen's actions.
+ * false before true), or the answers to a pending choice (scry placements;
+ * hand cards in order, then doneChoosing), or the screen's actions.
  * Empty only on the `over` screen.
  */
 export function legalActions(game: Game, state: GameState): LegalAction[] {
@@ -163,10 +172,13 @@ function keyText(a: Action): string {
       return `endTurn:${[...a.spend].sort((x, y) => x - y).join(",")}${a.optionalFirst ? ":opt" : ""}`;
     case "scryPlace":
       return `scryPlace:${a.at}`;
+    case "chooseCard":
+      return `chooseCard:${a.card}`;
     case "follow":
       return a.route === null ? `follow:${a.lead}` : `follow:${a.lead}:${a.route}`;
     case "offDuty":
       return `offDuty:${a.what}`;
+    case "doneChoosing":
     case "walkBeat":
     case "skipCard":
     case "leaveFence":

@@ -32,7 +32,7 @@ export const ifPaired = (then: Effect, otherwise: Effect = []): Op => ({ op: "if
 export const setFlag = (flag: FlagId): Op => ({ op: "setFlag", flag });
 
 // Enemy and Scene operations (section 8).
-export const attack = (amount: Amount, times = 1): Op => ({ op: "attack", amount, times });
+export const attack = (amount: Amount, times: number | Amount = 1): Op => ({ op: "attack", amount, times });
 export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, target: self });
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });

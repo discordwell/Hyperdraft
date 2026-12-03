@@ -51,4 +51,6 @@ export const rngKeys = {
   street: (act: ActNo, day: number) => key(`street/a${act}/${day}`),
   /** Rule 146: a cast name chosen from closed cases. */
   cast: (enc: EncounterKey, slot: number) => key(`cast/${enc}/${slot}`),
+  /** Rule 146 for an arrival that names a cast (SummonOp.cast), by the arrival's enemy uid. */
+  arrivalCast: (enc: EncounterKey, uid: number) => key(`cast/${enc}/arrival/${uid}`),
 } as const;

@@ -6,6 +6,7 @@
 // A test file that imports this must first mock the interpreter (and, where
 // it draws or discards, the zones) with the fakes in ./fakes/.
 
+import { freshTurnState } from "../../src/index.ts";
 import type {
   ActionDef,
   CardDef,
@@ -36,8 +37,7 @@ import { evalCondition, selectUnits } from "./fakes/interpreter.ts";
 // Content
 
 export const economy: Economy = {
-  maxHp: 70, startGold: 99, energy: 3, draw: 5, handCap: 10, spendLimit: 2, drunkFree: 2, drunkCap: 4,
-  hunchWilds: { four: 1, five: 2 }, floor: { minSpent: 2, wilds: 1 }, heatGrit: 1,
+  maxHp: 70, startGold: 99, energy: 3, handCap: 10, drunkCap: 4, heatGrit: 1,
   healAfterCase: { regular: 5, hard: 3 }, bossHealMissing: { regular: 7500, hard: 5000 }, restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 }, cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 }, removal: { base: 75, step: 25 },
@@ -209,6 +209,7 @@ const index = <T extends { readonly id: string }>(items: readonly T[]): Record<s
 export const content: Content = {
   name: "test",
   economy,
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, heatTurnOffset: 0 },
   cards: index(cards),
   relics: index(relics),
   enemies: index(enemies),
@@ -234,14 +235,14 @@ function actor(ctx: EffectCtx): UnitRef | null {
 const testOps: Partial<Record<OpKind, { execute: (op: never, ctx: EffectCtx, es: EncSim) => void }>> = {
   damage: {
     execute(op: Op & { op: "damage" }, ctx, es) {
-      for (let i = 0; i < op.times; i++) {
+      for (let i = 0; i < (op.times as number); i++) {
         for (const unit of selectUnits(es, op.target, ctx)) dealHit(es, ctx.source, actor(ctx), unit, op.amount as number, isAttack(ctx.source, "damage"));
       }
     },
   },
   attack: {
     execute(op: Op & { op: "attack" }, ctx, es) {
-      for (let i = 0; i < op.times; i++) dealHit(es, ctx.source, actor(ctx), { unit: "player" }, op.amount as number, isAttack(ctx.source, "attack"));
+      for (let i = 0; i < (op.times as number); i++) dealHit(es, ctx.source, actor(ctx), { unit: "player" }, op.amount as number, isAttack(ctx.source, "attack"));
     },
   },
   block: {
@@ -305,7 +306,7 @@ export const caseTrack: CaseTrack = {
     optional: null,
     meter: null,
   }),
-  spendLimit: (es) => Math.max(0, es.game.content.economy.spendLimit + es.enc.turnState.spendDelta),
+  spendLimit: (es) => Math.max(0, es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta),
   hasOpenOptional: () => false,
   endTurnSpend: (es, spend) => {
     calls.push(`endTurnSpend:${spend.join(",")}`);
@@ -422,7 +423,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
     enemies: enemyList, nextEnemyUid: enemyList.length + 1,
     scene: { cursor: { taken: 1, lastPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     progress: caseTrack.init(game, def, runState(spec)),
-    swaps: [], turnState: { spendDelta: 0, bothPlayed: [], placed: false }, encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], pending: null,
+    swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
   };
 }
 

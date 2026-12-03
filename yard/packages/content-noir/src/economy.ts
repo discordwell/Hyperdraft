@@ -1,18 +1,13 @@
 // Bible part 1 section 3.1. Unit: noir content (U6).
 
-import type { Economy } from "@yard/core";
+import type { Economy, Tuning } from "@yard/core";
 
 export const economy: Economy = {
   maxHp: 70,
   startGold: 99,
   energy: 3,
-  draw: 5,
   handCap: 10,
-  spendLimit: 2,
-  drunkFree: 2,
   drunkCap: 4,
-  hunchWilds: { four: 1, five: 2 },
-  floor: { minSpent: 2, wilds: 1 },
   heatGrit: 1,
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
@@ -35,4 +30,14 @@ export const economy: Economy = {
   leadCap: 4,
   studyUpgrades: 2,
   hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+};
+
+/** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */
+export const tuning: Tuning = {
+  spendLimit: 2,
+  draw: 5,
+  hunch: { threshold: 4, wilds: 1, allFive: 2 },
+  floor: { minSpent: 2, wilds: 1 },
+  drunkFree: 2,
+  heatTurnOffset: 0,
 };

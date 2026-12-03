@@ -8,7 +8,7 @@
 import type { ActionId, CardId, EnemyId, FlagId, StepKey } from "./ids.ts";
 import type { NonEmpty, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
-import type { StepDef } from "./content.ts";
+import type { CastRef, StepDef } from "./content.ts";
 
 // ---------------------------------------------------------------------------
 // Value expressions (section 8, "Amounts")
@@ -20,8 +20,25 @@ export type Count =
   | { readonly count: "drunk" }
   /** Rule 12: the current turn number. */
   | { readonly count: "turn" }
-  /** Theory: different symbols among the cards in your hand (the played card has left it, rule 16). Wilds count as no symbol (rule 2). */
-  | { readonly count: "differentSymbolsInOtherCards" }
+  /**
+   * Different symbols among cards (V6). `otherCards` and `hand` read the hand
+   * as it is now: `otherCards` is the phrase for a card's own text, since the
+   * played card has left the hand (rule 16), `hand` the phrase for a passive.
+   * Wilds, and symbols a static makes wild, count as no symbol (rules 2, 151).
+   */
+  | { readonly count: "differentSymbols"; readonly in: "otherCards" | "hand" | "window" }
+  /** V1: the energy you have now. */
+  | { readonly count: "energy" }
+  /** V2: cards whose play has finished this turn (encounter.finishCardPlay); the card reading it never counts itself. */
+  | { readonly count: "playedThisTurn" }
+  /** V3: stacks of one status on one unit, read when the operation runs (rule 68). */
+  | { readonly count: "statusStacks"; readonly status: StatusId; readonly target: SelOf<"chosen" | "player" | "subject"> }
+  /** V4: enemies of any type on the board now. */
+  | { readonly count: "enemies" }
+  /** V5: Paired cards in your hand (rule 93); a played card has left the hand. */
+  | { readonly count: "pairedInHand" }
+  /** V7: cards Exhausted this encounter (piles.exhausted). */
+  | { readonly count: "exhausted" }
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
@@ -72,7 +89,14 @@ export type Condition =
   /** Rap Sheet: each listed status is on at least one enemy. */
   | { readonly cond: "statusesOnEnemies"; readonly statuses: NonEmpty<StatusId> }
   /** The case has a rival meter that has not filled. */
-  | { readonly cond: "hasMeter" };
+  | { readonly cond: "hasMeter" }
+  /** V8: the count, read as the `if` is reached, is at least or at most the number. The turn number stays with `turnIs`. */
+  | { readonly cond: "compare"; readonly of: Count; readonly atLeast: number }
+  | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
+  /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
+  | { readonly cond: "targetDefeated" };
+
+export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 
 // ---------------------------------------------------------------------------
 // Rewards an operation can grant (section 8 `reward`; rule 43)
@@ -89,8 +113,8 @@ export type RewardGrant =
 export type DamageOp = {
   readonly op: "damage";
   readonly amount: Amount;
-  /** Hits, each worked out separately (rule 67). */
-  readonly times: number;
+  /** Hits, each worked out separately (rule 67). A count (V10) is read once, as the operation starts. */
+  readonly times: number | Amount;
   readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "named">;
 };
 export type BlockOp = { readonly op: "block"; readonly amount: Amount };
@@ -105,10 +129,10 @@ export type ApplyStatusOp = {
   readonly stacks: Amount;
   readonly target: SelOf<"chosen" | "allEnemies" | "subject" | "player" | "self" | "named">;
 };
-/** Bluff. The only replacement intent is Hesitate (rule 57). */
-export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen">; readonly to: "hesitate" };
-/** Rule 38. */
-export type FillOp = { readonly op: "fill"; readonly n: Amount };
+/** Bluff; Everybody Freeze with allEnemies (V17). The only replacement intent is Hesitate (rule 57); the Scene is untouched (rule 49). */
+export type ChangeIntentOp = { readonly op: "changeIntent"; readonly target: SelOf<"chosen" | "allEnemies">; readonly to: "hesitate" };
+/** Rule 38. `on: "optional"` (V15) puts the wilds on the open optional step instead; default "case". */
+export type FillOp = { readonly op: "fill"; readonly n: Amount; readonly on?: "case" | "optional" };
 /** Rule 24: a change lasts for this turn unless it says otherwise. */
 export type SpendLimitOp = { readonly op: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" };
 /** Master Plan: the drawn card (the trigger's subject) becomes Paired. */
@@ -116,13 +140,27 @@ export type SetPairedOp = { readonly op: "setPaired" };
 export type GainGritOp = { readonly op: "gainGrit"; readonly n: Amount };
 /** Gin Mill: Drunk becomes n. */
 export type SetDrunkOp = { readonly op: "setDrunk"; readonly n: number };
+/** V11: the effect is stored and happens at the very end of the next turn's start (rule 13), unless the encounter ends first. Passive operations only. */
+export type DelayOp = { readonly op: "delay"; readonly effect: Effect };
+/** V12: you choose n cards from your hand, one at a time, each going on top of your draw pile (rule 89). Pauses. */
+export type TopdeckOp = { readonly op: "topdeck"; readonly n: number };
+/** V13: you choose up to n cards from your hand, one at a time, and each is Exhausted (rule 6). Pauses. */
+export type ExhaustFromHandOp = { readonly op: "exhaustFromHand"; readonly n: number };
+/** V14: takes n boxes off the rival's meter, never below 0; nothing with no meter or a full one (rule 61). */
+export type MeterOp = { readonly op: "meter"; readonly n: number };
+/** V16: the next card you play this turn has Both (rule 7) for that play. */
+export type GiveBothOp = { readonly op: "giveBoth" };
 
 /** Enemy and Scene operations (section 8, 11 ops; `damage` and `applyStatus` are shared above). */
-/** Each hit's number may scale with a count (the Ragman's Foreclose: 4 for each Debtor). */
-export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number };
+/** Each hit's number, and the number of hits, may scale with a count (the Ragman's Foreclose: 4, once for each Debtor). */
+export type AttackOp = { readonly op: "attack"; readonly amount: Amount; readonly times: number | Amount };
 export type GainBlockOp = { readonly op: "gainBlock"; readonly amount: number; readonly target: SelOf<"self" | "leftOfSelf"> };
-/** Rules 54-55. `upTo` caps how many of this enemy can be on the board. */
-export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null };
+/**
+ * Rules 54-55. `upTo` caps how many of this enemy can be on the board. `cast`
+ * names each arrival (rule 146 as Act 1 needs it: the Nightbird's Mack shown
+ * as Leon Hatch, the Ragman's Debtors wearing faces the run met).
+ */
+export type SummonOp = { readonly op: "summon"; readonly enemy: EnemyId; readonly count: number; readonly upTo: number | null; readonly cast?: CastRef };
 /** Rule 58: a fleeing enemy is defeated. */
 export type FleeOp = { readonly op: "flee"; readonly target: SelOf<"self" | "named" | "allEnemies"> };
 /** Rule 63. */
@@ -163,6 +201,11 @@ export type Op =
   | SetPairedOp
   | GainGritOp
   | SetDrunkOp
+  | DelayOp
+  | TopdeckOp
+  | ExhaustFromHandOp
+  | MeterOp
+  | GiveBothOp
   | AttackOp
   | GainBlockOp
   | SummonOp
@@ -189,12 +232,32 @@ export type Effect = readonly Op[];
  * enforce this (an `if` holds any Effect); the content lint does, using this
  * table, and the interpreter assumes it.
  */
+const PASSIVE = [
+  "damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk",
+  "delay", "giveBoth", "changeIntent", "meter", "heal", "if",
+] as const satisfies readonly OpKind[];
+
+/**
+ * Which slot of content may use which operations. The type system does not
+ * enforce this (an `if` holds any Effect); the content lint does, using this
+ * table, and the interpreter assumes it. Only the card slot may pause (scry,
+ * topdeck, exhaustFromHand). `spent` is a card's Spent: text (V18) and a
+ * delayed effect's body (V11); `run` is a `caseClosed` trigger's (V27).
+ */
 export const OPS_ALLOWED_IN = {
-  card: ["damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk", "if"],
-  passive: ["damage", "block", "draw", "gainEnergy", "applyStatus", "fill", "spendLimit", "setPaired", "gainGrit", "setDrunk", "if"],
+  card: [
+    "damage", "block", "draw", "scry", "gainEnergy", "drink", "applyStatus", "changeIntent", "fill", "spendLimit", "gainGrit", "setDrunk",
+    "delay", "topdeck", "exhaustFromHand", "meter", "giveBoth", "if",
+  ],
+  passive: PASSIVE,
+  spent: PASSIVE,
   intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "if"],
   caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "if"],
+  run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
+
+/** Operations that pause for a choice (only the card slot holds them). */
+export const PAUSING_OPS = ["scry", "topdeck", "exhaustFromHand"] as const satisfies readonly OpKind[];
 
 // ---------------------------------------------------------------------------
 // Hooks and triggers (section 8, "Hooks")
@@ -214,11 +277,40 @@ export type Trigger =
   | { readonly on: "cardDrawn"; readonly when: Condition | null; readonly effect: Effect }
   /** Subject: the drawn card that became Paired (rule 91). */
   | { readonly on: "cardDrawnPaired"; readonly when: Condition | null; readonly effect: Effect }
-  /** Subject: the unit the status went on. Rule 79 orders these between statuses. */
-  | { readonly on: "statusApplied"; readonly to: "enemy" | "player"; readonly when: Condition | null; readonly effect: Effect }
+  /**
+   * Subject: the unit the status went on. Rule 79 orders these between
+   * statuses. V28: `status` narrows it to one status; `by: "enemy"` counts
+   * only statuses an enemy applies (rule 156, "unless it names an enemy").
+   */
+  | {
+      readonly on: "statusApplied";
+      readonly to: "enemy" | "player";
+      readonly status?: StatusId;
+      readonly by?: "enemy";
+      readonly when: Condition | null;
+      readonly effect: Effect;
+    }
   /** Rule 140: an enemy's reaction, after the step's own on-fill effect. */
   | { readonly on: "anyStepFilled"; readonly when: Condition | null; readonly effect: Effect }
-  | { readonly on: "meterFull"; readonly when: Condition | null; readonly effect: Effect };
+  | { readonly on: "meterFull"; readonly when: Condition | null; readonly effect: Effect }
+  /** V19, rule 21 step 6: once per spent card, after its Spent: text. Subject: the card; `paired` reads whether it was Paired as it left your hand. */
+  | { readonly on: "cardSpent"; readonly when: Condition | null; readonly effect: Effect }
+  /** V20, rule 21 step 2: after your spends are chosen, before Hunch is checked. */
+  | { readonly on: "turnEnd"; readonly when: Condition | null; readonly effect: Effect }
+  /** V21, rule 21 step 3: after Hunch gives its wilds, before symbols are placed. */
+  | { readonly on: "hunch"; readonly when: Condition | null; readonly effect: Effect }
+  /** V22, rule 21 step 5: right after the Floor's wild is placed. */
+  | { readonly on: "floor"; readonly when: Condition | null; readonly effect: Effect }
+  /** V23: after a played card with a `drink` operation has finished (rule 16). Subject: the card. */
+  | { readonly on: "drinkPlayed"; readonly when: Condition | null; readonly effect: Effect }
+  /** V24: after a scry that revealed at least one card has placed its last card (rule 90). */
+  | { readonly on: "scried"; readonly when: Condition | null; readonly effect: Effect }
+  /** V25: once per enemy defeated on your turn (fleeing counts), after rule 69 settles; nothing once the encounter is won. Subject: the enemy. */
+  | { readonly on: "enemyDefeated"; readonly when: Condition | null; readonly effect: Effect }
+  /** V26: after a case step's on-fill effect and reactions (never the last step, rule 39), or after the optional step's reward. */
+  | { readonly on: "playerStepFilled"; readonly optional: boolean; readonly when: Condition | null; readonly effect: Effect }
+  /** V27, rule 96: after the heal, before the gold. `run` slot: heal and gold rewards. */
+  | { readonly on: "caseClosed"; readonly when: Condition | null; readonly effect: Effect };
 
 export type Hook = Trigger["on"] | "stepFilled";
 
@@ -234,9 +326,33 @@ export type StaticMod =
   | { readonly mod: "hunchBonus"; readonly n: number }
   | { readonly mod: "drawPerTurn"; readonly delta: number }
   | { readonly mod: "energyPerTurn"; readonly delta: number }
-  | { readonly mod: "spendLimitAlways"; readonly delta: number }
+  /** V33: with `when`, in force only while the condition holds, read live as spends are chosen. */
+  | { readonly mod: "spendLimitAlways"; readonly delta: number; readonly when?: Condition }
   /** Hip Flask: the first Drink card played each encounter adds no Drunk. */
-  | { readonly mod: "firstDrinkFree" };
+  | { readonly mod: "firstDrinkFree" }
+  /** V29: rule 26's 4 becomes n; 6 or more turns Hunch off. The largest in force wins. */
+  | { readonly mod: "hunchThreshold"; readonly n: number }
+  /** V30: rule 29's "2 or more" (`minSpent`) and its 1 wild (`wilds`, only on a turn you spent 2 or more). */
+  | { readonly mod: "floorRule"; readonly minSpent?: number; readonly wilds?: number }
+  /** V31, rule 21 step 7: these cards are not discarded. */
+  | { readonly mod: "endOfTurnKeep"; readonly which: "leftmost" | "rightmost" | "paired" | "all"; readonly to: "hand" | "drawTop" }
+  /** V32: a run number, read through run/economy.ts economyValue. */
+  | { readonly mod: "economy"; readonly field: EconomyField; readonly delta?: number; readonly set?: number }
+  /** V34a: the front card of your window may be one of your spends. */
+  | { readonly mod: "spendFromWindow" }
+  /** V34b: rule 53 skips the drop of Exposed and Shaken on enemies. */
+  | { readonly mod: "enemyStatusesStay" }
+  /** V34c: while Drunk is past the free level, no penalty and the spend limit is 1 higher. */
+  | { readonly mod: "drunkBoost" }
+  /** V34d: rule 13 skips the Drunk drop. */
+  | { readonly mod: "drunkStays" }
+  /** V34e: rule 17 keeps up to `cap` energy, and rule 13 adds to it. */
+  | { readonly mod: "energyCarry"; readonly cap: number }
+  /** V34f: the observation hides enemy intents (not the Scene's). */
+  | { readonly mod: "hideIntents" };
+
+/** V32: the run numbers a relic may change. */
+export type EconomyField = "offerSize" | "studyUpgrades" | "leadLifespan" | "offDutyPerAct" | "healAfterCase";
 
 export type StaticModKind = StaticMod["mod"];
 

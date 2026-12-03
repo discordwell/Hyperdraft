@@ -1,17 +1,17 @@
 // End-of-turn spending (rules 21-29, 7, 10, 84) and Fill (rule 38).
 // Unit: case track (U3).
 
-import type { CardSymbol, CardUid, EncSim, Sym } from "@yard/core";
-import { effectiveSymbols, inSymbolOrder, staticTotal, toDiscard } from "@yard/core";
+import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
+import { effectiveSymbols, faceOf, inSymbolOrder, staticTotal, staticsOf, toDiscard } from "@yard/core";
 import { planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { currentStep, defeatDoneKeys } from "./progress.ts";
-import { fillStep, settle } from "./steps.ts";
+import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
-/** Rule 23: economy.spendLimit + turn and encounter deltas + spendLimitAlways statics - rules.drink.spendPenalty, never below 0. */
+/** Rule 23: tuning.spendLimit + turn and encounter deltas + spendLimitAlways statics (V33's read live) - rules.drink.spendPenalty, never below 0. */
 export function spendLimit(es: EncSim): number {
   const limit =
-    es.game.content.economy.spendLimit +
+    es.game.content.tuning.spendLimit +
     es.enc.turnState.spendDelta +
     es.enc.encounterSpendDelta +
     staticTotal(es, "spendLimitAlways") -
@@ -19,57 +19,148 @@ export function spendLimit(es: EncSim): number {
   return Math.max(0, limit);
 }
 
-/** Rule 26: wilds from a turn's spent symbols (Both cards included); wilds never count as a kind (rule 2). Eureka's hunchBonus adds to a Hunch that fires. */
-export function hunchWilds(spent: readonly (readonly CardSymbol[])[], four: number, five: number, bonus: number): number {
+/**
+ * Rule 26: wilds from a turn's spent symbols (Both cards included); wilds
+ * never count as a kind (rule 2). `threshold` kinds give `wilds`, all five
+ * give `allFive`; a threshold above 5 turns Hunch off (V29). Eureka's
+ * hunchBonus adds to a Hunch that fires.
+ */
+export function hunchWilds(spent: readonly (readonly CardSymbol[])[], hunch: Tuning["hunch"], bonus: number): number {
   const kinds = new Set<Sym>();
   for (const card of spent) for (const s of card) if (s !== "wild") kinds.add(s);
-  if (kinds.size >= 5) return five + bonus;
-  if (kinds.size === 4) return four + bonus;
+  if (hunch.threshold > 5) return 0;
+  if (kinds.size >= 5) return hunch.allFive + bonus;
+  if (kinds.size >= hunch.threshold) return hunch.wilds + bonus;
   return 0;
 }
 
-/**
- * Rule 21 middle: collect the spent cards' and Both cards' effective symbols
- * (triggers.effectiveSymbols), emit `spent`, spent cards to the discard pile
- * (rule 25), Hunch, place step by step (re-planned after each fill, since an
- * on-fill effect may Rewrite or summon), lost symbols, then the Floor: 2+
- * cards spent, Both included, and nothing from this spend went onto a step,
- * the optional step included (economy.floor.wilds placed on the case). Stops
- * the moment the encounter ends (rule 39).
- *
- * Spent cards leave the hand before their symbols are placed, so an on-fill
- * effect sees the hand without them. Rule 10: a spent card's text never runs.
- */
-export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
-  const cards = [...spend, ...es.enc.turnState.bothPlayed];
-  if (cards.length === 0) return;
-  const economy = es.game.content.economy;
-  es.log.open("spend", "spend");
-
-  const perCard = cards.map((uid) => effectiveSymbols(es, uid));
-  const all = inSymbolOrder(perCard.flat());
-  es.log.emit({ e: "spent", cards, symbols: all });
-  for (const uid of spend) toDiscard(es, uid);
-
-  const hunch = hunchWilds(perCard, economy.hunchWilds.four, economy.hunchWilds.five, staticTotal(es, "hunchBonus"));
-  if (hunch > 0) es.log.emit({ e: "hunch", wilds: hunch });
-
-  const symbols = all.filter((s): s is Sym => s !== "wild");
-  const wilds = all.length - symbols.length + hunch;
-  placePool(es, { symbols, wilds }, optionalFirst);
-
-  // Rule 29: the Floor. "Nothing at all went onto a step this turn" includes a Fill played earlier this turn.
-  if (es.enc.outcome === null && cards.length >= economy.floor.minSpent && !es.enc.turnState.placed) {
-    es.log.emit({ e: "floor", wilds: economy.floor.wilds });
-    placePool(es, { symbols: [], wilds: economy.floor.wilds }, false);
-  }
-  es.log.close();
+/** Rule 26 as in force: the tuning's threshold, or the largest hunchThreshold static (V29). */
+export function hunchRule(es: EncSim): Tuning["hunch"] {
+  const base = es.game.content.tuning.hunch;
+  const mods = staticsOf(es, "hunchThreshold");
+  if (mods.length === 0) return base;
+  return { ...base, threshold: Math.max(...mods.map((m) => m.n)) };
 }
 
-/** Rule 38 (Fill N, Press Card, Deduce): N wilds placed now like spent symbols. */
-export function fillWilds(es: EncSim, n: number): void {
+/**
+ * Rule 29 as in force for a turn that spent `spent` cards: the wilds the Floor
+ * gives, or 0 when it does not apply by count (it still needs nothing placed).
+ * No Floor in the tuning, no Floor. floorRule statics (V30): the smallest
+ * minSpent, and the largest wilds on a turn that spent the tuning's minimum.
+ */
+export function floorWilds(es: EncSim, spent: number): number {
+  const floor = es.game.content.tuning.floor;
+  if (floor === null) return 0;
+  const mods = staticsOf(es, "floorRule");
+  let minSpent = floor.minSpent;
+  let wilds = floor.wilds;
+  for (const m of mods) {
+    if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);
+    if (m.wilds !== undefined && spent >= floor.minSpent) wilds = Math.max(wilds, m.wilds);
+  }
+  return spent >= minSpent ? wilds : 0;
+}
+
+type SpentCard = { readonly uid: CardUid; readonly paired: boolean };
+
+/**
+ * Rule 21 steps 2 to 6, the middle of the end of the turn:
+ *
+ * 2. `turnEnd` triggers (V20), with energy still there. Their Fills wait in
+ *    `turnState.pooledWilds` (V15).
+ * Spent cards go to the discard pile (rule 25): hand cards left to right,
+ *    then the window's front card under spendFromWindow (V34a).
+ * 3. Hunch (rule 26) from the spent and Both cards' symbols, then `hunch`
+ *    triggers (V21), whose Fills also wait.
+ * 4. Symbols, Hunch wilds and the waiting wilds are placed together, step by
+ *    step and re-planned after each fill (rules 27, 33, 42, 138).
+ * 5. The Floor (rule 29), then `floor` triggers (V22).
+ * 6. Each spent card's Spent: text and then its `cardSpent` triggers (V18,
+ *    V19): hand cards left to right, Both cards in play order, the window card
+ *    last, each with whether it was Paired as it left the hand.
+ *
+ * Stops the moment the encounter ends (rule 39). A spent card's text never
+ * runs (rule 10), only its Spent: text.
+ */
+export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
+  const { enc, log } = es;
+  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired }));
+  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false }));
+  const both: SpentCard[] = enc.turnState.bothPlayed.map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid) }));
+  const spent = [...fromHand, ...fromWindow];
+  const cards = [...spent, ...both].map((c) => c.uid);
+
+  // Step 2.
+  enc.turnState.pooledWilds = 0;
+  fireAtOnce(es, { on: "turnEnd" });
+  if (enc.outcome !== null) return;
+
+  const block = cards.length > 0;
+  if (block) log.open("spend", "spend");
+  const perCard = cards.map((uid) => effectiveSymbols(es, uid));
+  const all = inSymbolOrder(perCard.flat());
+  if (block) log.emit({ e: "spent", cards, symbols: all });
+  for (const c of spent) toDiscard(es, c.uid);
+
+  // Step 3.
+  const hunch = hunchWilds(perCard, hunchRule(es), staticTotal(es, "hunchBonus"));
+  if (hunch > 0) {
+    log.emit({ e: "hunch", wilds: hunch });
+    fireAtOnce(es, { on: "hunch" });
+  }
+  const pooled = enc.turnState.pooledWilds ?? 0;
+  enc.turnState.pooledWilds = null;
+
+  // Step 4.
+  const symbols = all.filter((s): s is Sym => s !== "wild");
+  const wilds = all.length - symbols.length + hunch + pooled;
+  if (enc.outcome === null && symbols.length + wilds > 0) placePool(es, { symbols, wilds }, optionalFirst);
+
+  // Step 5. "Nothing at all went onto a step this turn" includes a Fill played earlier this turn.
+  const floor = floorWilds(es, cards.length);
+  if (enc.outcome === null && floor > 0 && !enc.turnState.placed) {
+    log.emit({ e: "floor", wilds: floor });
+    placePool(es, { symbols: [], wilds: floor }, false);
+    fireAtOnce(es, { on: "floor" });
+  }
+
+  // Step 6.
+  for (const c of [...fromHand, ...both, ...fromWindow]) {
+    if (enc.outcome !== null) break;
+    const text = faceOf(es.game, es.run, c.uid)?.spent ?? [];
+    runAtOnce(es, text, { source: { src: "card", card: c.uid, attack: false }, target: null, subject: { subj: "card", uid: c.uid }, paired: c.paired });
+    fireAtOnce(es, { on: "cardSpent", card: c.uid, paired: c.paired });
+  }
+  if (block) log.close();
+}
+
+/**
+ * Rule 38 (Fill N, Press Card, Deduce): N wilds placed now like spent symbols,
+ * except during rule 21 steps 2 and 3, when they join the turn's symbols
+ * (V15). With `on: "optional"` they go on the open optional step instead, up
+ * to its size, at once.
+ */
+export function fillWilds(es: EncSim, n: number, on: "case" | "optional" = "case"): void {
   if (n <= 0) return;
+  if (on === "optional") return fillOptional(es, n);
+  const ts = es.enc.turnState;
+  if (ts.pooledWilds !== null) {
+    ts.pooledWilds += n;
+    return;
+  }
   placePool(es, { symbols: [], wilds: n }, false);
+}
+
+/** V15: wilds on the optional step, up to its size; a filled one gives its reward at once (rule 43). Nothing with no open optional step. */
+function fillOptional(es: EncSim, n: number): void {
+  const opt = es.enc.progress.optional;
+  if (opt === null || opt.filled) return;
+  const take = Math.min(n, opt.def.goal.count - opt.placed);
+  if (take <= 0) return;
+  opt.placed += take;
+  es.enc.turnState.placed = true;
+  es.log.emit({ e: "placed", step: opt.def.key, optional: true, n: take, after: opt.placed });
+  if (opt.placed >= opt.def.goal.count) fillStep(es, opt.def.key, true);
 }
 
 /**

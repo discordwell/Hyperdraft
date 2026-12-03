@@ -98,7 +98,8 @@ export function evalAmount(es: EncSim, amount: Amount, ctx: EffectCtx): number {
   return amount.base + amount.per * evalCount(es, amount.of, ctx);
 }
 
-function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
+/** A count's value now (rule 68: read when the operation runs). */
+export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
   const enc = es.enc;
   switch (c.count) {
     case "windowSize":
@@ -107,20 +108,35 @@ function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.player.drunk;
     case "turn":
       return enc.turn;
-    case "differentSymbolsInOtherCards": {
+    case "differentSymbols": {
       // The played card is in `resolving`, not the hand (rule 16). Wilds count as no symbol (rule 2).
+      const cards = c.in === "window" ? enc.piles.window : enc.piles.hand.map((h) => h.uid);
       const seen = new Set<Sym>();
-      for (const h of enc.piles.hand) for (const s of effectiveSymbols(es, h.uid)) if (s !== "wild") seen.add(s);
+      for (const uid of cards) for (const s of effectiveSymbols(es, uid)) if (s !== "wild") seen.add(s);
       return SYMBOLS.filter((s) => seen.has(s)).length;
     }
     case "differentStatusesOn": {
       const unit = selectUnits(es, c.target, ctx)[0];
       return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit));
     }
+    case "statusStacks": {
+      const unit = selectUnits(es, c.target, ctx)[0];
+      return unit === undefined ? 0 : statusesOf(es, unit)[c.status];
+    }
     case "filledSteps":
       return enc.progress.steps.filter((s) => s.filled).length;
     case "enemiesNamed":
       return enc.enemies.filter((e) => e.enemy === c.enemy).length;
+    case "enemies":
+      return enc.enemies.length;
+    case "energy":
+      return enc.player.energy;
+    case "playedThisTurn":
+      return enc.turnState.played;
+    case "pairedInHand":
+      return enc.piles.hand.filter((h) => h.paired).length;
+    case "exhausted":
+      return enc.piles.exhausted.length;
   }
 }
 
@@ -138,6 +154,13 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
       const meter = es.enc.progress.meter;
       return meter !== null && meter.filled < meter.size;
     }
+    case "compare": {
+      const n = evalCount(es, cond.of, ctx);
+      return "atLeast" in cond ? n >= cond.atLeast : n <= cond.atMost;
+    }
+    case "targetDefeated":
+      // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
+      return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
   }
 }
 

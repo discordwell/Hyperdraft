@@ -5,7 +5,7 @@
 // and one text function (bible part 3 section 2). `OpRegistry` is a mapped
 // type, so leaving an operation out of a game's rules is a type error.
 
-import type { Content, CardFace, CaseDef, Goal, StepDef } from "./content.ts";
+import type { Content, CardFace, CaseDef, Goal, StepDef, Tuning } from "./content.ts";
 import type { EffectCtx, CaseProgress, EncounterState, Frame, GameState, RunState } from "./state.ts";
 import type { CardUid } from "./ids.ts";
 import type { OpKind, OpOf } from "./ops.ts";
@@ -66,7 +66,7 @@ export type OpModule<K extends OpKind> = {
 export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
-export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance";
+export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
 export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
@@ -82,10 +82,13 @@ export type CaseTrack = {
   /** Whether an optional step is open, so `endTurn` offers `optionalFirst: true` (rule 42). */
   readonly hasOpenOptional: (es: EncSim) => boolean;
   /**
-   * Rule 21 from "Hunch is checked" through "the Floor is checked": Hunch (26),
-   * placement (27, 33, 42), lost symbols (28), the Floor (29), spent cards to
-   * the discard pile (25), on-fill effects and victory (138-140, 39). The
-   * engine has already checked the spend is legal and runs the rest of rule 21.
+   * Rule 21 steps 2 to 6: `turnEnd` triggers (V20), spent cards to the
+   * discard pile (25), Hunch (26) and `hunch` triggers (V21), placement (27,
+   * 33, 42) with the wilds Fills gave in steps 2 and 3 (V15), lost symbols
+   * (28), the Floor (29) and `floor` triggers (V22), then each spent card's
+   * Spent: text and `cardSpent` triggers (V18, V19); on-fill effects and
+   * victory (138-140, 39) throughout. The engine has already checked the
+   * spend is legal and runs the rest of rule 21.
    */
   readonly endTurnSpend: (es: EncSim, spend: readonly CardUid[], optionalFirst: boolean) => void;
   /** Rule 53: Survive steps gain 1. Called after the Scene acts. */
@@ -107,7 +110,7 @@ export type DrinkRules = {
   readonly canPlay: (es: EncSim, face: CardFace) => boolean;
   /** Rule 13's "your Drunk drops by 1 (never below 0)". */
   readonly turnStart: (es: EncSim) => void;
-  /** Rule 84 (with Iron Liver's threshold): how much Drunk lowers the spend limit now. */
+  /** Rule 84 (with Iron Liver's threshold): how much Drunk lowers the spend limit now; negative when it raises it (Bootlegger's Truck, V34c). */
   readonly spendPenalty: (es: EncSim) => number;
 };
 
@@ -122,3 +125,8 @@ export type Game = {
   readonly content: Content;
   readonly rules: Rules;
 };
+
+/** The game with some of section 9's tuning numbers changed, for the playtest bots' forks. Content stays immutable. */
+export function withTuning(game: Game, change: Partial<Tuning>): Game {
+  return { ...game, content: { ...game.content, tuning: { ...game.content.tuning, ...change } } };
+}

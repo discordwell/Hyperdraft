@@ -6,7 +6,7 @@ import type { StatusId, Statuses } from "../statuses.ts";
 import { STATUSES } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
 import { enemyByUid } from "./lookup.ts";
-import { fireHook } from "./triggers.ts";
+import { fireHook, hasStatic } from "./triggers.ts";
 import { loseHp } from "./damage.ts";
 
 /** The unit's statuses (player or enemy). */
@@ -41,11 +41,12 @@ export function applyStatus(es: EncSim, unit: UnitRef, status: StatusId, stacks:
   if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
   changeStacks(es, unit, status, stacks);
   const subject: Subject = unit.unit === "player" ? { subj: "player" } : { subj: "enemy", uid: unit.uid };
-  fireHook(es, { on: "statusApplied", subject, by: ctx.source });
+  fireHook(es, { on: "statusApplied", subject, status, by: ctx.source });
 }
 
-/** Rule 76: Exposed and Shaken lose 1 stack for the player, or for every enemy. */
+/** Rule 76: Exposed and Shaken lose 1 stack for the player, or for every enemy (not under The Long Con, V34b). */
 export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
+  if (side === "enemies" && hasStatic(es, "enemyStatusesStay")) return;
   const units: UnitRef[] = side === "player" ? [{ unit: "player" }] : es.enc.enemies.map((e) => ({ unit: "enemy", uid: e.uid }));
   for (const unit of units) {
     changeStacks(es, unit, "exposed", -1);

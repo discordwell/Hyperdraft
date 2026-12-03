@@ -79,7 +79,10 @@ function startEncounter(sim: Sim, start: EncounterStart): void {
     turn: 1,
     phase: "player",
     outcome: null,
+    enemies: [],
+    piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     bonusRewards: [],
+    delayed: [],
     pending: null,
   } as unknown as EncounterState;
   sim.state.screen = { screen: "encounter", enc };

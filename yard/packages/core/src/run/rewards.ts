@@ -11,12 +11,14 @@ import { rngKeys } from "../rng-keys.ts";
 import { rollBelow } from "../rng.ts";
 import { caseDef, createCard } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
-import { runEffect } from "../engine/interpreter.ts";
+import { drive, runEffect } from "../engine/interpreter.ts";
+import { fireHook } from "../engine/triggers.ts";
+import { economyValue } from "./economy.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
 import { healAfterBoss, healAfterCase } from "./difficulty.ts";
 import { endDay } from "./days.ts";
-import { addFollowUps } from "./leads.ts";
+import { addFollowUps, shiftOpenLeads } from "./leads.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
@@ -41,9 +43,12 @@ export function gainGold(sim: Sim, delta: number): void {
   sim.log.emit({ e: "gold", delta, after: run.gold });
 }
 
+/** Gives a relic. A relic that changes lead lifespans (V32) changes the leads already open too, since the number is read live. */
 export function giveRelic(sim: Sim, relic: RelicId): void {
-  sim.state.run.relics.push(relic);
-  sim.log.emit({ e: "relic", relic });
+  shiftOpenLeads(sim, () => {
+    sim.state.run.relics.push(relic);
+    sim.log.emit({ e: "relic", relic });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -82,7 +87,9 @@ function rollOffer(game: Game, run: RunState, key: RngKey, tier: CaseTier | "rar
   const eco = game.content.economy;
   const pool = rewardCards(game);
   const out: CardOffer[] = [];
-  for (let i = 0; i < eco.offerSize; i++) {
+  // V32: every card reward, the boss's rares included, offers economyValue's number.
+  const size = economyValue(game, run, "offerSize");
+  for (let i = 0; i < size; i++) {
     const n = start + ROLLS_PER_CARD * i;
     const left = pool.filter((c) => !out.some((o) => o.card === c.id));
     if (left.length === 0) break;
@@ -133,8 +140,22 @@ export function isLastAct(game: Game, run: RunState): boolean {
 }
 
 /**
+ * V27: `caseClosed` triggers, after the heal and before the gold. Like the
+ * onClose effect, they belong to the closing, so they run with the outcome
+ * cleared and it is put back after.
+ */
+function fireCaseClosed(es: EncSim): void {
+  const outcome = es.enc.outcome;
+  es.enc.outcome = null;
+  fireHook(es, { on: "caseClosed" });
+  drive(es);
+  es.enc.outcome = outcome;
+}
+
+/**
  * Rule 96, called by encounter.finishEncounter on victory, while the encounter
- * is still on screen: the case's onClose effect; heal; gold; an elite's relic;
+ * is still on screen: the case's onClose effect; heal; caseClosed triggers
+ * (V27); gold; an elite's relic;
  * bonus grants from `reward` operations; run.closed; then the reward screen
  * with the card choice (and, after an Act 1 or 2 boss, rule 101's heal, boss
  * relic choice and rare card choice). The last act's boss wins the run (102).
@@ -148,6 +169,7 @@ export function closeCase(es: EncSim): void {
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
   healRun(es, healAfterCase(game, run));
+  fireCaseClosed(es);
   gainGold(es, eco.gold[def.tier]);
   if (def.tier === "elite") {
     for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);

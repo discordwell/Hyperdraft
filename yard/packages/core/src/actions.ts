@@ -17,6 +17,10 @@ export type Action =
   | { readonly t: "endTurn"; readonly spend: readonly CardUid[]; readonly optionalFirst: boolean }
   /** Rule 86: put the revealed card at this index of the window (0 = front), or discard it. */
   | { readonly t: "scryPlace"; readonly at: number | "discard" }
+  /** V12, V13: the card of your hand a pending topdeck or exhaustFromHand takes next. */
+  | { readonly t: "chooseCard"; readonly card: CardUid }
+  /** V13: Exhaust no more cards ("up to N"). */
+  | { readonly t: "doneChoosing" }
   // Board (rules 108-111, 119)
   /** `route` is 0 or 1 for a split lead (rule 147), null otherwise. */
   | { readonly t: "follow"; readonly lead: LeadId; readonly route: 0 | 1 | null }

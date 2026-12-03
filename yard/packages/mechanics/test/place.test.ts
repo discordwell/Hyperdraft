@@ -97,6 +97,8 @@ describe("planPlacement (rule 27)", () => {
   });
 });
 
+const HUNCH = { threshold: 4, wilds: 1, allFive: 2 };
+
 describe("hunchWilds (rule 26)", () => {
   it.each([
     [[["lips"], ["lens"]], 0],
@@ -104,12 +106,12 @@ describe("hunchWilds (rule 26)", () => {
     [[["boot", "lens"], ["lips", "key"], ["book"]], 2],
     [[["wild"], ["boot"], ["lens"], ["lips"]], 0],
   ] as const)("%j gives %i", (spent, wilds) => {
-    expect(hunchWilds(spent, 1, 2, 0)).toBe(wilds);
+    expect(hunchWilds(spent, HUNCH, 0)).toBe(wilds);
   });
 
   it("Eureka adds to a Hunch that fires, and only then", () => {
-    expect(hunchWilds([["boot"], ["lens", "key"], ["lips"]], 1, 2, 1)).toBe(2);
-    expect(hunchWilds([["boot"], ["lens"]], 1, 2, 1)).toBe(0);
+    expect(hunchWilds([["boot"], ["lens", "key"], ["lips"]], HUNCH, 1)).toBe(2);
+    expect(hunchWilds([["boot"], ["lens"]], HUNCH, 1)).toBe(0);
   });
 });
 

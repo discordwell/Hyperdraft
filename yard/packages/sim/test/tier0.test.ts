@@ -53,7 +53,7 @@ function cardCensus(state: GameState): { deck: CardUid[]; placed: CardUid[] } {
     ...piles.exhausted,
     ...piles.habits,
     ...(piles.resolving === null ? [] : [piles.resolving]),
-    ...(pending === null ? [] : [pending.choice.card]),
+    ...(pending?.choice.choice === "scryPlace" ? [pending.choice.card] : []),
   ];
   return { deck, placed };
 }

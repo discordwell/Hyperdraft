@@ -11,8 +11,8 @@ import type { EncounterState } from "../state.ts";
 import type { Zone } from "../events.ts";
 import { rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { deckCards, faceOf } from "./lookup.ts";
-import { fireHook } from "./triggers.ts";
+import { deckCards, defOf, faceOf } from "./lookup.ts";
+import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
 
@@ -108,6 +108,12 @@ export function toDiscard(es: EncSim, uid: CardUid): void {
   move(es, uid, "discard", () => piles.discard.push(uid) - 1);
 }
 
+/** Rule 6 as V13 extends it: a card Exhausted from the hand by an effect, until the encounter ends. */
+export function toExhausted(es: EncSim, uid: CardUid): void {
+  const piles = es.enc.piles;
+  move(es, uid, "exhausted", () => piles.exhausted.push(uid) - 1);
+}
+
 /** Rule 89: on top of the draw pile, joining the front of the window. */
 export function toDrawTop(es: EncSim, uid: CardUid): void {
   const piles = es.enc.piles;
@@ -131,14 +137,33 @@ export function toHandOrDiscard(es: EncSim, uid: CardUid): void {
 }
 
 /**
- * Rule 21's "the rest of your hand is discarded except Pocket cards" (rule 8).
- * Spent cards have already left the hand. Cards go left to right; a Pocket
- * card stays where it is in the row and stays Paired (rule 93: it has not left
- * the hand).
+ * Rule 21 step 7: "the rest of your hand is discarded except Pocket cards"
+ * (rule 8) and the cards endOfTurnKeep statics keep (V31). Spent cards have
+ * already left the hand. A Pocket card, or one kept "in your hand", stays
+ * where it is in the row and stays Paired (rule 93: it has not left the hand).
+ * The keep statics pick in turn, relics in the order got and then Habits in
+ * the order played, each from the cards not yet kept; `leftmost` and
+ * `rightmost` never name Junk. Cards kept "on top of your draw pile" go there
+ * with the leftmost on top; the rest go to the discard pile left to right.
  */
 export function discardHandAtEndOfTurn(es: EncSim): void {
-  const leaving = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
-  for (const h of leaving) toDiscard(es, h.uid);
+  const candidates = es.enc.piles.hand.filter((h) => !faceOf(es.game, es.run, h.uid)?.keywords.includes("pocket"));
+  const kept = new Set<CardUid>();
+  const toTop: CardUid[] = [];
+  for (const keep of staticsOf(es, "endOfTurnKeep")) {
+    const open = candidates.filter((h) => !kept.has(h.uid));
+    const notJunk = open.filter((h) => defOf(es.game, es.run, h.uid).type !== "junk");
+    const named =
+      keep.which === "all" ? open : keep.which === "paired" ? open.filter((h) => h.paired) : [keep.which === "leftmost" ? notJunk[0] : notJunk[notJunk.length - 1]];
+    for (const h of named) {
+      if (h === undefined) continue;
+      kept.add(h.uid);
+      if (keep.to === "drawTop") toTop.push(h.uid);
+    }
+  }
+  for (const h of candidates) if (!kept.has(h.uid)) toDiscard(es, h.uid);
+  const top = candidates.filter((h) => toTop.includes(h.uid));
+  for (let i = top.length - 1; i >= 0; i--) toDrawTop(es, top[i]!.uid);
 }
 
 /** Where a card is now. A card in no pile (just created, or outside the encounter) is in the "deck". */
@@ -151,7 +176,8 @@ export function zoneOf(enc: EncounterState, uid: CardUid): Zone {
   if (piles.exhausted.includes(uid)) return "exhausted";
   if (piles.habits.includes(uid)) return "habits";
   if (piles.resolving === uid) return "resolving";
-  if (enc.pending?.choice.card === uid) return "revealed";
+  const choice = enc.pending?.choice;
+  if (choice?.choice === "scryPlace" && choice.card === uid) return "revealed";
   return "deck";
 }
 

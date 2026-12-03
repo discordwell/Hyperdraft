@@ -1,6 +1,6 @@
 // The `heal` operation (bible part 1 section 8). Unit: operations and text (U2).
 // Execute: Heal the player, capped at max HP (rule 98).
-// Text, for example: heal 5 HP
+// Text, for example: heal 6 (bible part 4 prints Dime Novel and Shoeshine Kit so)
 
 import type { OpModule } from "../rules.ts";
 import { healPlayer } from "../engine/damage.ts";
@@ -15,6 +15,6 @@ export const heal: OpModule<"heal"> = {
     if (healed > 0) es.log.emit({ e: "hp", unit: { unit: "player" }, delta: healed, after: es.run.hp, cause: "heal" });
   },
   text(op, tc) {
-    return words("heal", quantity(tc, op.amount, () => "HP"));
+    return words("heal", quantity(tc, op.amount, () => ""));
   },
 };
