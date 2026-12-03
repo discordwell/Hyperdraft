@@ -254,10 +254,19 @@ id. `actionKey` makes a canonical string per action (spend sets sorted), and
 `step` returns `EventBlock[]`: nested blocks (`play`, `trigger`, `turnStart`,
 `enemyTurn`, `caseStep` and others) of events that record values at the time
 (`hp` with `delta` and `after`, `cardMoved` with zones and index, `placed`
-with the step's progress after). `View` is the projection a client draws, and
+with the step's progress after). `View` is the engine's projection, and
 Tier 0 checks `foldEvents(projectView(old), events) == projectView(new)`.
 Every change visible in `View` therefore needs an event. With
 `{ events: false }` the log is a no-op and the state must be identical.
+
+These events and `projectView` are the engine's whole record: a shuffle's
+dealt order and every intent rolled, hidden ones included. A client or a
+narration shows only `playerEvents(events, observe(before), observe(after))`
+and keeps `playerView(state)` (both in `engine/public-sample.ts`): the
+shuffle names its cards in uid order, and an intent event survives only when
+the later screen shows that very intent. Folding `playerEvents` into
+`playerView` gives the next `playerView`. `protocol/narrate.ts` reads only
+`playerEvents`.
 
 - `encounterStarted` carries the case track as it starts (`steps`, `meter`,
   rule 141's starting progress included), so a client can draw it.
@@ -334,8 +343,10 @@ card is taken. `protocol/src/narrate.ts` turns a step's events into short
 lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 
 `engine/public-sample.ts` owns what a player cannot see: the run seed and
-forced rolls, the unseen pile's order, and, under hideIntents, the shown
-intents. `publicSample(game, state, seed)` redraws all of it, and a bot plans
+forced rolls, the unseen pile's order, and every intent pick the screen does
+not show (under hideIntents, under a Hesitate a card made, and an action
+rule 155 shows as nothing). `publicSample(game, state, seed)` redraws all of
+it, a pick shown as nothing until the redraw shows nothing too, and a bot plans
 only on such samples (sim's `PublicModel`), so a hidden field added to state
 is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 "never twice in a row".
@@ -371,7 +382,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 41-43 | `mechanics/case/place.ts`, `steps.ts` fillStep |
 | 44-45, 142 | `mechanics/case/progress.ts` rewriteStep; `case/ops/rewriteStep.ts` |
 | 46-48, 53, 56-57, 155 | `engine/intents.ts`; `ops/changeIntent.ts`; `text/render.ts` (155) |
-| 47, 153, 154, 159 | `engine/forecast.ts` forecast, stallingAhead; `engine/enemy-turn.ts` (153, 159, with `economy.stallingEveryTurnFrom`); `observe.ts` |
+| 47, 153, 154, 155, 159 | `engine/forecast.ts` forecastTurn (ends the turn on a copy, watching each actor through `ActWatch`); `engine/enemy-turn.ts` (153, 159, with `economy.stallingEveryTurnFrom`); `observe.ts` |
 | 49-52, 54-55 | `engine/enemy-turn.ts`; `engine/encounter.ts` addEnemy; `ops/summon.ts` |
 | 58-59 | `engine/encounter.ts` defeatEnemy; `ops/flee.ts` |
 | 60-62 | `mechanics/case/rival.ts`; `case/ops/advance.ts` |
@@ -667,6 +678,34 @@ Tier 0 check).
   from the pick before it (`PatternCursor.prevPick`), so "never twice in a row"
   holds in samples; `sim/test/hidden.test.ts` checks a Goon never shows a
   second grab in any sample, and fails with the pick forgotten.
+
+### 5.5 Readings taken for the phase 4a review (2026-12-03)
+
+- **Rules 47, 154: "if you end your turn now".** The forecast ends the turn
+  on a copy with no spend and runs the enemy turn there (`forecastTurn`), so
+  a Both card filling a step, its on-fill flee or swap, and end-of-turn
+  triggers all count. Each intent is read as its actor comes to act, an
+  end-of-turn swap applied. The copy's seed and unseen order are public
+  redraws, hidden intents do nothing in it, a pending choice is dropped, and
+  you cannot fall in it. Incoming's "after your current Block" is read as the
+  Block each hit meets, Block gained at the end of the turn or during the
+  enemy turn (Rainy Day Fund, Mouthguard) included. An enemy that arrives at
+  the end of your turn and acts that enemy turn adds its hits to Incoming,
+  though it has no row on the screen yet.
+- **Rule 155: does nothing.** An action whose intent ran in the forecast
+  with no event and no swap shows no intent: an Advance on a full meter, a
+  Rewrite of a filled step. One that never comes to act is judged from its
+  effect as it stands. Hesitate, by card or by swap, always shows.
+- **Card text in combat (rules 16, 68).** A hand card's numbers come from a
+  copy of its play (`text/hand.ts`): the card out of the hand, its cost paid,
+  each part read after the parts before it. After a part that waits for a
+  choice, meets unseen cards or ends the encounter, counts print as their
+  rule. A card that targets shows a sentence as it lands when every target
+  agrees, else as read with no target (a hit before the target's own
+  statuses). Spent: texts, Habit passives in hand, stored next-turn effects,
+  a step's on-fill and cards outside the hand print counts as their rule; a
+  Habit in play keeps its numbers now. Grit a trigger gives between two hits
+  of one part (Lead Pipe on a kill) is not in that part's number.
 
 ## 6. Units
 
