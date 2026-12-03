@@ -63,7 +63,11 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
             onClick={() => aimKey !== undefined && store.press(aimKey)}
             style={at(r, { ...base, border: `var(--stroke) ${intent.hesitate ? "dashed" : "solid"} var(--ink)`, boxShadow: "var(--shadow-hard)", cursor: aimKey !== undefined ? "crosshair" : undefined })}
           >
-            {intent.attack !== null && <Glyph glyph={{ set: "intent", name: "attack" }} size={small ? 14 : 18} title="attack" />}
+            {intent.attack !== null && (
+              <span style={{ display: "inline-flex", color: "var(--mark)" }}>
+                <Glyph glyph={{ set: "intent", name: "attack" }} size={small ? 14 : 18} title="attack" />
+              </span>
+            )}
             {/* SPEC §5.5: up to 3 lines, the "by then" note included, then an ellipsis. Regression (2026-12-03, VERIFY-client
                 defect 8): with a "by then" note the text stopped at 2 lines, and the note that explains the number was cut. */}
             <span data-intent-text="true" style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>

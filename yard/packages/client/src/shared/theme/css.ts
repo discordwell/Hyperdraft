@@ -24,6 +24,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--ground": c.ground,
     "--line": c.line,
     "--shadow": c.shadow,
+    "--mark": c.mark,
     "--hot": c.hot.fill,
     "--on-hot": c.hot.text,
     "--key": c.key,

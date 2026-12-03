@@ -36,3 +36,17 @@ Run: 2026-12-03. Paths: yard/packages/client/**. Notes: this file.
 - Step row (skin.parts.steps "row"): one slate band behind the steps, links through the gaps (yellow into reached).
   The case name, turn and fuse stay in the title panel at the left: SPEC §15 S1 reads the case's name there; the band
   itself holds no "THE CASE".
+- Built (202500d7): run screens on --ground (charcoal) with flat slate panels (cal days, Study pairs, duty tiles,
+  dialogs), --on-paper for text on paper, rounded paper/ink/plate boxes; compact CardFace in B's frame; title and NEW
+  RUN in B show bg/district/flats whole (run/parts.tsx WholePicture: picture the box's width, figures by the
+  manifest's canvas/spritePxPerUnit/anchor/baseline in percentages, feet on 0.82), Augie at 0.68, foot fading to
+  ground, rain only if the manifest says (flats: dry). Only the title and NEW RUN carry a background picture.
+- Armed pennant: the long label broke into a smeared double line at 14 px with a 3 px offset; now two lines at 18 px
+  with a 1.5 px offset (data-long). Pile buttons in B carry a stack of card backs; intent attack mark is --mark (red).
+- e2e: faces (both skins), stage, acceptance, screens, verify-fixes, run-screens, seams: 48 of 49 on port 4588; the
+  one failure was S11's line "open slots equal spendLimit": it counted [data-region=clip] [data-slot], which is never
+  above 0 because the slots are the panel's siblings, and passed only while drunk-cap ended at limit 0; the yard-drunk
+  merge (the bill) left the limit at 2. Selector fixed; acceptance 233 pass, 0 fail on port 4589.
+- e2e/skins.spec.ts: 29 screens x 2 skins x 2 sizes into shots/skin-b/ (116 png), plus the LOOK switch test. Looked
+  at every B 1440 shot, the B 1024 board/fence/reward/over/boss/rain/new-run/settings and A's title/board/fence/
+  study (A unchanged).

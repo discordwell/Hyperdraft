@@ -138,6 +138,7 @@ for (const s of [SKINS.A, SKINS.B]) {
       pair("step done", c.step.done.text, c.step.done.fill, 4.5);
       pair("step now", c.step.now.text, c.step.now.fill, 4.5);
       pair("step waiting", c.step.wait.text, c.step.wait.fill, 4.5);
+      pair("attack mark on a bubble", c.mark, c.paper, 3);
       for (const act of [1, 2, 3] as const) {
         const a = c.acts[act];
         pair(`on-spot, act ${act}`, a.onSpot, a.spot, 4.5);

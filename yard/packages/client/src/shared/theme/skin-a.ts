@@ -27,6 +27,7 @@ export const skinA: Skin = {
     ground: INK,
     line: PAPER,
     shadow: INK,
+    mark: INK,
     hot: { fill: PAPER, text: INK },
     key: "#0000FF",
     // Contrast (SPEC §9.1): paper on red 6.19, ink on red 2.48, so Act 2's marks on ink are paper.

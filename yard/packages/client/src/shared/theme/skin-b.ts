@@ -45,6 +45,7 @@ export const skinB: Skin = {
     ground: CHARCOAL,
     line: LINE,
     shadow: `${CHARCOAL}B3`,
+    mark: RED,
     hot: { fill: RED, text: CREAM },
     key: "#0000FF",
     acts: {

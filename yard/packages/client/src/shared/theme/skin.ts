@@ -74,6 +74,8 @@ export type Skin = {
     readonly line: string;
     /** The hard shadow under a raised panel, a tip or a card (may carry alpha). */
     readonly shadow: string;
+    /** An enemy's attack mark on its intent bubble (A: the bubble's ink; B: pulp red, as B3's dagger is). */
+    readonly mark: string;
     /** The hot colour: danger, the armed END TURN, a hit. */
     readonly hot: Fill;
     /** Never drawn: the matte key for sprites. */
