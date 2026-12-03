@@ -1,0 +1,158 @@
+// The art catalog against content and the story (SPEC §10, story §13): every
+// character, case and cast name content uses has its images and its drawn
+// stand-in; every style packet yields a prompt for every image; the status
+// column comes from the files on disk; and the resolver shows a parent's art.
+
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import { buildCatalog } from "../../src/shared/assets/catalog.ts";
+import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
+import { hashId } from "../../src/shared/assets/draw/seed.ts";
+import { CAST, PEOPLE } from "../../src/assets/cast.ts";
+import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
+import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
+import { CASE_SETTINGS, DISTRICTS } from "../../src/assets/settings.ts";
+import type { ArtPaths } from "../../../../tools/art/jobs.ts";
+import { buildArtCatalog } from "../../../../tools/art/jobs.ts";
+import { SKINS, readPacket } from "../../../../tools/art/packets.ts";
+import { readStory } from "../../../../tools/art/story.ts";
+import { STORY_PATH, packetPath } from "../../../../tools/art/catalog.ts";
+
+const content = noir.content;
+const rows = buildCatalog(content);
+const keys = new Set(rows.map((r) => r.key));
+const story = readStory(STORY_PATH);
+
+/** Every name content casts over an enemy (rule 146), wherever it sits: case slots, summons, defeat goals. */
+function castNames(): Set<string> {
+  const names = new Set<string>();
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) return v.forEach(walk);
+    if (v === null || typeof v !== "object") return;
+    const o = v as Record<string, unknown>;
+    if (o["cast"] === "fixed" && typeof o["name"] === "string") names.add(o["name"]);
+    if (o["cast"] === "fromClosed") {
+      for (const c of o["choices"] as readonly { readonly name: string }[]) names.add(c.name);
+      names.add(o["fallback"] as string);
+    }
+    if (typeof o["cast"] === "string" && o["cast"] !== "fixed" && o["cast"] !== "fromClosed" && Object.keys(o).length === 1) names.add(o["cast"]);
+    Object.values(o).forEach(walk);
+  };
+  walk(content);
+  return names;
+}
+
+function tempPaths(): ArtPaths {
+  const root = mkdtempSync(join(tmpdir(), "yard-art-"));
+  const p = { jobsDir: join(root, "catalog"), rawDir: join(root, "raw"), finalDir: join(root, "final"), lockedDir: join(root, "locked") };
+  for (const d of Object.values(p)) mkdirSync(d, { recursive: true });
+  return p;
+}
+
+describe("content names no character the catalog lacks", () => {
+  it("has every pose and a drawn figure for every enemy", () => {
+    for (const def of Object.values(content.enemies)) {
+      const poses = def.role === "boss" ? ["idle", "attack1", "attack2", "hit", "defeat"] : ["idle", "attack", "hit"];
+      for (const pose of poses) expect(keys.has(`char/${def.id}/${pose}`), `${def.id} ${pose}`).toBe(true);
+      expect(DRAWN_CHARACTERS, def.id).toContain(def.id);
+    }
+  });
+
+  it("has a bust for every name content casts, and every person the story gives a portrait", () => {
+    const names = castNames();
+    expect(names.size).toBeGreaterThan(0);
+    for (const name of names) {
+      expect(Object.keys(CAST), `content casts "${name}"`).toContain(name);
+      const person = CAST[name];
+      if (person !== null && person !== undefined) expect(keys.has(`bust/${person}`), name).toBe(true);
+    }
+    for (const p of PEOPLE) expect(keys.has(`bust/${p}`), p).toBe(true);
+  });
+
+  it("stages every case, with a plate for it and for its district", () => {
+    for (const c of Object.values(content.cases)) {
+      expect(CASE_SETTINGS[c.id], `${c.id} has no setting in src/assets/settings.ts`).toBeDefined();
+      expect(keys.has(`bg/case/${c.id}`), c.id).toBe(true);
+      expect(keys.has(`bg/district/${CASE_SETTINGS[c.id]!.district}`), c.id).toBe(true);
+    }
+  });
+});
+
+describe("the drawn stand-ins", () => {
+  it("draws every kind of character differently, and every pose differently from its idle", () => {
+    const seen = new Map<number, string>();
+    for (const id of DRAWN_CHARACTERS) {
+      const idle = figureSvg(id, "minion", "idle", 1);
+      const h = hashId(idle);
+      expect(seen.get(h), `${id} draws like ${seen.get(h)}`).toBeUndefined();
+      seen.set(h, id);
+      const poses = id === "augie" ? ["boot", "lens", "lips", "key", "book", "drink", "hurt"] : id === "ragman" ? ["attack1", "attack2", "hit", "defeat"] : ["attack", "hit"];
+      for (const pose of poses) expect(figureSvg(id, "minion", pose, 1), `${id} ${pose}`).not.toBe(idle);
+    }
+  });
+
+  it("draws a plate for every district and every case, none alike, in the act's spot only", () => {
+    const seen = new Set<number>();
+    const svgs = [...DISTRICTS.map((d) => districtPlateSvg(d, 1)), ...Object.keys(CASE_SETTINGS).map((c) => casePlateSvg(c, 1))];
+    for (const s of svgs) {
+      seen.add(hashId(s));
+      // Packet A: ink, paper and the act's spot, nothing else.
+      const colours = new Set(s.match(/#[0-9A-Fa-f]{6}\b/g));
+      expect([...colours].sort()).toEqual(["#0F0D0C", "#E8931C", "#EFE4CB"]);
+    }
+    expect(seen.size).toBe(svgs.length);
+  });
+});
+
+describe("the image jobs", () => {
+  it("builds a prompt for every image from each style packet and the story", () => {
+    const marks = { A: "Style: stark graphic-novel ink illustration.", B: "pulp-magazine cover illustration", C: "1940s theatrical cel animation", D: "Style: shadow theatre." } as const;
+    for (const skin of SKINS) {
+      const cat = buildArtCatalog({ content, rows, story, recipe: readPacket(skin, packetPath(skin)), paths: tempPaths() });
+      const all = [...cat.sheets, ...cat.jobs];
+      expect(new Set(all.map((j) => j.out)).size, skin).toBe(all.length);
+      for (const j of all) expect(j.prompt, `${skin} ${j.key}`).toContain(marks[skin]);
+      for (const def of Object.values(content.enemies)) {
+        if (def.id === "debtor") continue;
+        const idle = cat.jobs.find((j) => j.key === `char/${def.id}/idle`);
+        expect(idle, `${skin} ${def.id}`).toBeDefined();
+        expect(idle!.prompt.toLowerCase()).toContain(story.enemyLook(def.name).toLowerCase());
+        expect(idle!.transparent).toBe(true);
+        expect(idle!.refs).toEqual([cat.sheets.find((s) => s.key === `sheet/${def.id}`)!.out]);
+      }
+      for (const pose of Object.keys(story.augiePoses)) expect(cat.jobs.find((j) => j.key === `char/augie/${pose}`)!.prompt).toContain(story.augiePoses[pose]!);
+      for (const j of cat.jobs.filter((x) => x.kind === "bgCase" || x.kind === "bgDistrict")) expect([j.size, j.transparent]).toEqual([[1672, 941], false]);
+      // Made rows and skipped rows together are the whole catalog, once each.
+      expect(cat.jobs.length + cat.skipped.length).toBe(rows.length);
+    }
+  });
+
+  it("reads each image's status from the files on disk", () => {
+    const paths = tempPaths();
+    writeFileSync(join(paths.finalDir, "char.mugger.idle.webp"), "x");
+    writeFileSync(join(paths.rawDir, "char.goon.idle.png"), "x");
+    writeFileSync(join(paths.lockedDir, "hoodlum_attack.png"), "x");
+    const cat = buildArtCatalog({ content, rows, story, recipe: readPacket("A", packetPath("A")), paths });
+    const status = (key: string): string | undefined => [...cat.jobs, ...cat.skipped].find((j) => j.key === key)?.status;
+    expect(status("char/mugger/idle")).toBe("real");
+    expect(status("char/goon/idle")).toBe("generated");
+    expect(status("char/mugger/attack")).toBe("standin");
+    expect(status("char/goon/hit")).toBe("drawn");
+    // The Debtor shows the Mugger's art (story §10), so it is never made and stands where the Mugger stands.
+    expect(cat.jobs.some((j) => j.key.startsWith("char/debtor/"))).toBe(false);
+    expect(status("char/debtor/idle")).toBe("real");
+  });
+});
+
+describe("the resolver", () => {
+  it("shows a district's real art for a case staged on it, and draws a room until its own exists", async () => {
+    await initAssets(content, () => Promise.resolve({ skin: "A", real: { "bg.district.flats": "bg.district.flats.webp" }, standins: { bg_alley: "bg_alley.png" } }));
+    expect(resolveAsset("bg/case/chalk_on_the_water_tower", 1)).toMatchObject({ status: "real", url: "art/A/bg.district.flats.webp" });
+    expect(resolveAsset("bg/case/wine_cellar", 1)?.status).toBe("drawn");
+    expect(resolveAsset("bg/case/fulton_street_at_dawn", 1)).toMatchObject({ status: "standin", url: "art/A/standin/bg_alley.png" });
+    expect(resolveAsset("char/goon/idle", 1)?.status).toBe("drawn");
+  });
+});

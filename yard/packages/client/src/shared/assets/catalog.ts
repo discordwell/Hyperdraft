@@ -8,8 +8,10 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { Content, EnemyDef } from "@yard/core";
+import { PEOPLE } from "../../assets/cast.ts";
+import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 
-export type AssetKind = "char" | "bust" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel";
+export type AssetKind = "char" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel";
 
 export type Facing = "left" | "right";
 
@@ -18,8 +20,16 @@ export type CatalogRow = {
   readonly kind: AssetKind;
   /** The content id it depicts: an enemy, card, relic or case id, an act number, a character's name. */
   readonly contentId: string;
+  /** A character's pose, or null. */
+  readonly pose: string | null;
   /** Its file name in `public/art/<skin>/`, without the extension (PNG or WebP; WebP wins). */
   readonly file: string;
+  /**
+   * A key whose real art this one shows until its own exists, and which no image
+   * is made for: a case staged on its district plate, the Debtor on the
+   * Mugger's sprite (story §10, §13).
+   */
+  readonly parent: string | null;
   /** The stand-in's file name in `public/art/<skin>/standin/`, without extension, or null for none. */
   readonly standin: string | null;
   /** Which way the drawing must face on screen (packet A: Augie right, enemies left). */
@@ -36,8 +46,8 @@ export type CatalogRow = {
 export const AUGIE_POSES = ["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt"] as const;
 export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
-/** The story's speaking characters with a bust (SPEC §10). */
-export const BUSTS = ["augie", "ida", "strand", "doc", "rosa", "tuesday", "benny"] as const;
+/** The story's speaking characters with a bust (SPEC §10, story §13). */
+export const BUSTS = PEOPLE;
 export const PANELS = ["room9", "ball", "ending"] as const;
 
 /** Skin A's stand-ins for Augie's poses (SPEC §8.2). */
@@ -62,33 +72,55 @@ function standinFacing(name: string | null): Facing {
   return name !== null && name.startsWith("detective") ? "right" : "left";
 }
 
+/**
+ * Packet A's sample sprites stand in only for the one kind each fits, so every
+ * other kind keeps its own drawn figure: the hoodlum (hunched, a lead pipe) is
+ * the Mugger, the cultist the Act 3 robed singers, the summoned thing a summon.
+ * A character with a stand-in keeps it for every pose.
+ */
 function enemyStandin(def: EnemyDef, pose: string): string | null {
-  const act = def.acts[0] ?? 1;
-  if (act === 3) return pose === "idle" ? (def.role === "summon" ? "summoned_idle" : "cultist_idle") : null;
-  if (def.role !== "bruiser" && def.role !== "minion") return null;
-  const base = pose === "attack" || pose === "attack1" || pose === "attack2" ? "hoodlum_attack" : pose === "idle" || pose === "hit" ? "hoodlum_idle" : null;
-  if (base === null) return null;
-  return act === 2 ? `${base}_red` : base;
+  if (def.id === "mugger") return pose === "attack" || pose === "attack1" || pose === "attack2" ? "hoodlum_attack" : "hoodlum_idle";
+  if (def.role === "summon") return "summoned_idle";
+  if (def.id === "chorister") return "cultist_idle";
+  return null;
 }
 
-const row = (r: Omit<CatalogRow, "standinFacing"> & { readonly standinFacing?: Facing }): CatalogRow => ({ ...r, standinFacing: r.standinFacing ?? standinFacing(r.standin) });
+/** The enemy whose real art a derived enemy shows (story §10: the Debtor wears another Act 1 sprite, "a yard man" on the Mugger). */
+const DERIVED_ENEMY: Readonly<Record<string, string>> = { debtor: "mugger" };
+
+const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readonly standinFacing?: Facing; readonly pose?: string; readonly parent?: string | null }): CatalogRow => ({
+  ...r,
+  pose: r.pose ?? null,
+  parent: r.parent ?? null,
+  standinFacing: r.standinFacing ?? standinFacing(r.standin),
+});
+
+/** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
+function casePlateStandin(caseId: string, act: number): string | null {
+  return settingOf(caseId, act).place === "street" ? (ACT_PLATE[act] ?? null) : null;
+}
 
 /** Every row the content needs, in a stable order. */
 export function buildCatalog(content: Content): CatalogRow[] {
   const rows: CatalogRow[] = [];
   for (const pose of AUGIE_POSES) {
-    rows.push(row({ key: `char/augie/${pose}`, kind: "char", contentId: "augie", file: `char.augie.${pose}`, standin: AUGIE_STANDIN[pose], facing: "right", poseScale: AUGIE_STANDIN[pose] === "detective_examine" ? 0.86 : 1, role: null, act: null }));
+    rows.push(row({ key: `char/augie/${pose}`, kind: "char", contentId: "augie", pose, file: `char.augie.${pose}`, standin: AUGIE_STANDIN[pose], facing: "right", poseScale: AUGIE_STANDIN[pose] === "detective_examine" ? 0.86 : 1, role: null, act: null }));
   }
   const enemies = Object.values(content.enemies).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const def of enemies) {
     const poses = def.role === "boss" ? BOSS_POSES : ENEMY_POSES;
     for (const pose of poses) {
-      rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, file: `char.${def.id}.${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
+      const from = DERIVED_ENEMY[def.id];
+      rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
   }
   for (const b of BUSTS) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
-  for (const c of cases) rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, standin: ACT_PLATE[c.act] ?? null, facing: "right", poseScale: 1, role: null, act: c.act }));
+  for (const c of cases) {
+    const s = settingOf(c.id, c.act);
+    rows.push(row({ key: `bg/case/${c.id}`, kind: "bgCase", contentId: c.id, file: `bg.case.${c.id}`, parent: s.place === "district" ? `bg/district/${s.district}` : null, standin: casePlateStandin(c.id, c.act), facing: "right", poseScale: 1, role: null, act: c.act }));
+  }
   for (const a of [1, 2, 3]) rows.push(row({ key: `bg/act/${a}`, kind: "bgAct", contentId: String(a), file: `bg.act.${a}`, standin: ACT_PLATE[a] ?? null, facing: "right", poseScale: 1, role: null, act: a }));
   for (const c of cases) rows.push(row({ key: `scene/${c.id}`, kind: "scene", contentId: c.id, file: `scene.${c.id}`, standin: null, facing: "left", poseScale: 1, role: null, act: c.act }));
   const cards = Object.values(content.cards).sort((a, b) => (a.id < b.id ? -1 : 1));

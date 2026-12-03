@@ -1,7 +1,8 @@
 // The placeholder loader (SPEC §10): resolves a catalog key to the best image
-// on disk, real art first, then the skin's stand-in, then a drawing made in
-// code. Every image the client shows comes through `resolveAsset`; nothing
-// else builds an art path.
+// on disk, real art first (its own, then its parent's), then the skin's
+// stand-in, then a drawing made in code (characters and plates in src/assets/,
+// the rest in draw/). Every image the client shows comes through
+// `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
 import type { ArtStatus, CatalogRow } from "./catalog.ts";
@@ -9,9 +10,11 @@ import { CATALOG } from "./catalog.gen.ts";
 import { bustSvg } from "./draw/bust.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
-import { plateSvg, panelSvg } from "./draw/plate.ts";
+import { panelSvg } from "./draw/plate.ts";
 import { svgUrl } from "./draw/seed.ts";
-import { silhouetteSvg } from "./draw/silhouette.ts";
+import { figureSvg } from "../../assets/figures.ts";
+import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
+import type { DistrictId } from "../../assets/settings.ts";
 import { skin } from "../theme/skin-a.ts";
 
 export type AssetStatus = "real" | "standin" | "drawn";
@@ -71,14 +74,19 @@ function drawing(row: CatalogRow, act: number): string | null {
   let svg: string | null = null;
   switch (row.kind) {
     case "char":
-      svg = silhouetteSvg(row.contentId, row.role ?? "bruiser", row.act ?? act);
+      svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
       break;
     case "bust":
       svg = bustSvg(row.contentId);
       break;
     case "bgCase":
+      svg = casePlateSvg(row.contentId, row.act ?? act);
+      break;
+    case "bgDistrict":
+      svg = districtPlateSvg(row.contentId as DistrictId, act);
+      break;
     case "bgAct":
-      svg = plateSvg(row.contentId, row.act ?? act);
+      svg = actPlateSvg(row.act ?? act);
       break;
     case "scene":
       svg = null;
@@ -110,7 +118,7 @@ export function resolveAsset(key: string, act: number): Resolved | null {
     assetErrors.push(`unknown asset key ${key}`);
     return null;
   }
-  const real = status.real[row.file];
+  const real = status.real[row.file] ?? (row.parent === null ? undefined : status.real[rows.get(row.parent)?.file ?? ""]);
   if (real !== undefined) return { row, status: "real", url: `${artBase()}${real}`, mirror: false };
   if (row.standin !== null) {
     const name = recolour(row.standin, act);

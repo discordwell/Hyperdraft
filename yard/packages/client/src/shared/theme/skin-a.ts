@@ -56,6 +56,8 @@ export type Skin = {
   /** Packet A forbids paper texture and grain; another skin may set an image or a filter. */
   readonly textureSurface: string;
   readonly grain: string;
+  /** How light falls off in the stand-ins drawn in code: "bands" of flat inks, or "smooth" gradients. Packet A has no gradients. */
+  readonly lightFalloff: "bands" | "smooth";
   readonly time: { readonly cut: number; readonly fast: number; readonly base: number; readonly slow: number; readonly beat: number };
   readonly ease: { readonly out: string; readonly in: string; readonly snap: string };
   readonly motion: {
@@ -132,6 +134,7 @@ export const skinA: Skin = {
   edgeRough: 1.2,
   textureSurface: "none",
   grain: "none",
+  lightFalloff: "bands",
   time: { cut: 0, fast: 120, base: 200, slow: 350, beat: 600 },
   ease: {
     out: "cubic-bezier(0.16, 1, 0.3, 1)",

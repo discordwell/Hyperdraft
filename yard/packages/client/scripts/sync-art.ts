@@ -1,8 +1,9 @@
 // Fills `public/art/<skin>/` and writes the catalog (SPEC §10). Run by
 // `pnpm client:art`, and before every dev server and build.
 //
-// 1. Writes src/shared/assets/catalog.gen.ts and catalog.keys.json from
-//    content: every key, file name and stand-in. Deterministic, so committed.
+// 1. Writes src/shared/assets/catalog.gen.ts from content: every key, file
+//    name and stand-in. Deterministic, so committed. The list of images to
+//    make, with their prompts, is `pnpm art:catalog` (tools/art/catalog.ts).
 // 2. Copies the skin's stand-ins from art-runs/yard-noir/style/<skin>/locked/
 //    (and its recolour/ folder) into public/art/<skin>/standin/.
 // 3. Copies real art from the art pipeline's output folder, flat names such
@@ -37,9 +38,7 @@ function writeIfChanged(path: string, text: string): boolean {
 
 const rows = buildCatalog(noir.content);
 const gen = join(client, "src/shared/assets/catalog.gen.ts");
-const keys = join(client, "src/shared/assets/catalog.keys.json");
 const wroteGen = writeIfChanged(gen, catalogSource(rows));
-writeIfChanged(keys, `${JSON.stringify(rows.map((r) => ({ key: r.key, file: r.file, kind: r.kind, contentId: r.contentId, facing: r.facing })), null, 1)}\n`);
 
 mkdirSync(join(out, "standin"), { recursive: true });
 const standins: Record<string, string> = {};
