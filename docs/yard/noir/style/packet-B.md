@@ -76,7 +76,7 @@ No asset uses pure black (`#000000`) or a neutral grey. The darkest darks are de
 Every prompt ends with the core block for its act, the closing for its layer joined to the core by one space, and its background or no-text line. In order, by kind:
 
 - **Model sheet:** the catalog's sheet frame, the character (the story's description, then the line under Character colours), core and figure closing, the model-sheet background line.
-- **Pose:** the reference sentence (the approved sheet passed by path), the sprite frame and the pose, the character, core and figure closing, the sprite background line.
+- **Pose:** the reference sentence (the approved sheet passed by path), the sprite frame and the pose (the catalog's words, or the line under Pose words below), the character, core and figure closing, the sprite background line.
 - **Bust:** the bust frame, the character, core and figure closing, the sprite background line.
 - **Card:** the card frame and the card's picture brief (`yard/tools/art/subjects/cards.json`, fitted to the card closing: one subject close on a plain ground), core and card closing, the no-text line. A card that shows the detective opens with the reference sentence and passes his approved sheet, as the probe's haymaker did.
 - **Relic:** the relic frame line and the relic's picture brief, core and object closing, the object background line.
@@ -196,8 +196,14 @@ An enemy faces screen-left and so shows its left side: its main prop is in its l
 - **Sergeant Benny Lusk**: The tight uniform is ultramarine blue with brass buttons; the gold tooth is one warm highlight; the envelope is pulp cream.
 - **Mayor Ambrose Hale**: The silver hair is pale cream with cool lilac shadows; the sash is cadmium red over an umber evening coat; the carnation is pulp cream.
 
+## Pose words
+
+The catalog's words for an enemy pose (`yard/tools/art/jobs.ts`, `enemyPose`), replaced in this style by the line under the pose's name. A pose with no line keeps the catalog's words. In the pilot (2026-12-03) the catalog's hit, "recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance", drew the Nightbird mid-stride with a calm face: her poised stance from the sheet won, and nothing in the picture said she had been struck. The line below names what a struck body shows.
+
+- **hit**: reeling back from a hard blow that came from screen-left, still facing screen-left in three-quarter view: the head knocked back, the eyes squeezed shut and the mouth open in pain, the body thrown backward toward screen-right and off balance, one arm or forepaw flung out wide, the weight on the back foot, with no blood, cuts or wounds
+
 ## Key colour
 
-- **Sprites:** real alpha (`--transparent`), cleaned with `matte`.
+- **Sprites:** real alpha (`--transparent`), cleaned with `matte`. Gate on `review.py`'s `edge_px`, not on the matte's `fringe_px`. The gouache edge is one pixel of partial alpha (median about 115), then two rings at alpha 240 to 249. Those pixels are 96% opaque, but the matte's snap starts at 250, so `fringe_px` reads 3 for about half of B's sprites, the probe's kept ones included. `edge_px` counts the outer rings whose median alpha is under 224, and a sprite passes at 2 or less. In the pilot every sprite measured 1, and none showed a halo over the band's violet at 2x.
 - **Fallback key: magenta `#FF00FF`.** This style paints its shadows in ultramarine, so pure blue is out (PROBE.md rule 4). Magenta is far from every colour above: the nearest, mauve `#A97FA6`, differs by 127 in green. Expect a gradient border (PROBE.md measured drift up to 31 levels) and match at tolerance 40. The key line: `Background: a perfectly flat solid magenta (#FF00FF), one uniform colour edge to edge, with nothing else in frame: no floor, ground line, cast shadow, reflection, vignette, gradient, text or letters.`
 - **Model sheets:** flat light grey `#C4C4C4`. A sheet is only a reference, and a neutral ground casts no colour into a painted figure. A saturated ground would show up as reflected light in gouache. Neither palette uses a neutral grey, so the key cannot collide.

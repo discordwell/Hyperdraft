@@ -19,7 +19,8 @@ exists, it writes:
     and at 138 px wide (a card in the hand);
   - relics.png: each matted relic at 64 and 48 px (the relic tile) on the
     interface black, the sheet blown up 3x so a viewer sees the pixels;
-  - review.json: the matte report and a few measures per job; for a whole-picture
+  - review.json: the matte report and a few measures per job (for a sprite, edge_px:
+    the outer rings that are visibly translucent, the edge gate for style B); for a whole-picture
     plate, the band's mean luminance (38% to 82% of the height) and the brightest
     of the zones behind the figures' heads and shoulders (38% to 60%, at each slot).
 It prints one line per job: the measures the recipe gates on.
@@ -29,7 +30,7 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageStat
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageStat
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from codex_image import matte  # noqa: E402
@@ -86,6 +87,30 @@ def band_measures(stage):
     return round(band, 1), max(zones)
 
 
+def edge_px(sprite, rings=3, cut=224):
+    """How many of the outer rings of a matted sprite are visibly translucent (median alpha under `cut`).
+
+    The matte's fringe_px counts a ring as soft when most of it is under alpha 250. Style B's
+    gouache edge is one ring at about alpha 115 and two at 240 to 249 (96% opaque), so fringe_px
+    reads 3 where the eye sees a 1 px edge (packet B, Key colour; style B pilot, 2026-12-03)."""
+    alpha = sprite.getchannel("A")
+    solid = alpha.point(lambda v: 255 if v else 0)
+    soft = 0
+    for _ in range(rings):
+        inner = solid.filter(ImageFilter.MinFilter(3))
+        ring = ImageChops.subtract(solid, inner)
+        hist = alpha.histogram(mask=ring)
+        n, acc = sum(hist), 0
+        if n == 0:
+            break
+        median = next(v for v, c in enumerate(hist) if (acc := acc + c) * 2 >= n)
+        if median >= cut:
+            break
+        soft += 1
+        solid = inner
+    return soft
+
+
 def figure(sprite):
     """The sprite cropped to its alpha box."""
     return sprite.crop(sprite.getchannel("A").getbbox())
@@ -125,6 +150,7 @@ def main(argv=None):
             rep["mode"] = im.mode
             rep["matte"] = m
             sp = Image.open(dst).convert("RGBA")
+            rep["edge_px"] = edge_px(sp)
             box = sp.getchannel("A").getbbox()
             rep["margins"] = [box[0], box[1], sp.width - box[2], sp.height - box[3]]
             fig = figure(sp)
@@ -152,7 +178,7 @@ def main(argv=None):
         gate = ""
         if "matte" in rep:
             m = rep["matte"]
-            gate = f"alpha={m['alpha']} mode={rep['mode']} components={m['components']} fringe={m['fringe_px']} margins={rep['margins']} body_lum={rep['body_median_lum']:.0f}"
+            gate = f"alpha={m['alpha']} mode={rep['mode']} components={m['components']} fringe={m['fringe_px']} edge={rep['edge_px']} margins={rep['margins']} body_lum={rep['body_median_lum']:.0f}"
         else:
             gate = f"near_black={rep['near_black']}" + (f" shown={rep['near_black_shown']}" if "near_black_shown" in rep else "")
             if "band_lum" in rep:

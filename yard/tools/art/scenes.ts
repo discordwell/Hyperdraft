@@ -6,8 +6,11 @@
 // to 82% of the height dark: so the light and the focal thing sit above the
 // band, and each other thing sits above it or low and dark inside it, between
 // or beside where the figures stand (the detective at the left, the enemies at
-// the right). B's key is in screen space from the upper left, so in Acts 1 and
-// 2 the light source is in the upper left; Act 3's is just out of frame at the
+// the right). A tall thing that rises through the band is lit only above it
+// (darkBelow), and a big one whose lit part comes down to the band's top edge
+// stands in the middle, between the detective and the enemies, where no head
+// is. B's key is in screen space from the upper left, so in Acts 1 and 2 the
+// light source is in the upper left; Act 3's is just out of frame at the
 // lower left (packet B's ruling). No scene names people, rain, steam, mist,
 // smoke, writing, black or grey.
 //
@@ -35,6 +38,18 @@ const BULB = "A bare bulb in a tin shade hangs high at the upper left, the one l
 const BOARDS = "Bare floorboards run straight across the floor, one plain dark plane.";
 const COBBLES = "The street is dark cobbles laid as one plain, flat plane, with no puddles.";
 const PLANKS = "The pier's planks run straight across the floor, one plain dark plane.";
+/**
+ * A thing that stands on the floor and rises through the band. "Lit on its
+ * left" of the whole thing painted it lit all the way down (style B pilot,
+ * 2026-12-03: the paddy wagon's whole body came back pale lilac behind the
+ * enemies' heads), so such a scene says which part is lit and that the rest
+ * is in shadow. Where it stands matters too: Sorkin's vault door, "on the back
+ * wall to the right" with "its top half above the band", put its lit wheel
+ * right behind an enemy's head, and the coal chute slanting down from the
+ * upper left crossed behind the detective's.
+ */
+const darkBelow = (part: string, plural = false): string =>
+  `${part} ${plural ? "stay" : "stays"} unlit, in the band's deep ultramarine and violet shadow, as dark as the wall around ${plural ? "them" : "it"}.`;
 const LOFT_COATS = "Rows of old coats hang limp and empty from lines strung high under the rafters across the top of the picture, above the band, with no heads, hands or faces in them.";
 
 /** Plate scenes by catalog key (bg/district/<id>, bg/case/<id>). */
@@ -108,7 +123,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/night_court": {
     place: "the night court at a city precinct in 1931, late at night, empty",
     light: "A brass ceiling lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper panelling.",
-    focal: "The judge's high bench stands at the back in the middle, its top edge and the empty judge's chair rising above the band, lit on their left; it is the focal point.",
+    focal: `The judge's high bench stands at the back in the middle, its top edge and the empty judge's chair rising above the band and lit on their left; it is the focal point. ${darkBelow("The front of the bench below them")}`,
     others: [
       "Tall dark wood panelling runs along the back wall, its top above the band.",
       "A wooden rail runs low across the back of the band in front of the bench, dark, its top well below the characters' heads.",
@@ -130,11 +145,11 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/sorkins_vault": {
     place: "a rag dealer's loft in the Flats at night, by an old bank vault door",
     light: `${BULB} the rafters and the upper back wall.`,
-    focal: "On the back wall to the right, the round steel door of an old bank vault stands shut, its top half above the band, lit on its left by the bulb; it is the focal point.",
+    focal: `In the middle of the back wall, between where the characters stand, the round steel door of an old bank vault stands shut, its top half above the band and lit on its left by the bulb; it is the focal point. ${darkBelow("Its lower half")}`,
     others: [
       LOFT_COATS,
       "The loft's heavy roof beams cross the top of the picture.",
-      "A dark heap of rag bales lies low against the back wall in the middle of the band, in shadow.",
+      "A dark heap of rag bales lies low against the back wall on the right, below the characters' shoulders, in shadow.",
     ],
     floor: BOARDS,
   },
@@ -163,7 +178,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/wine_cellar": {
     place: "the wine cellar of a rich man's house in 1931, damp from the river, at night",
     light: "An oil lantern hung from a hook high on the left wall, at the upper left, is the one light source, throwing hot chrome-yellow and orange light across the brick vault above it.",
-    focal: "At the right end of the low brick vault, above the band, a heavy oak door at the top of a short stone stair stands shut, lit on its left; it is the focal point.",
+    focal: `At the right end of the low brick vault, above the band, a heavy oak door at the top of a short stone stair stands shut, lit on its left; it is the focal point. ${darkBelow("The stair below it")}`,
     others: [
       "Wine racks line the back wall low and dark inside the band, the bottles suggested by a few broad strokes.",
       "A damp dark stain spreads across the upper brick on the right where the river seeps in.",
@@ -188,7 +203,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     focal: "Above the band in the middle of the back wall, a large gilt-framed mirror hangs over the mantel, its glass dark and showing nothing; it is the focal point.",
     others: [
       "Below the mirror, a marble fireplace stands low and dark in the band, a fire laid in the grate and not lit.",
-      "Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour.",
+      `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", true)}`,
       "A heavy leather armchair sits low and dark at the far left edge.",
     ],
     floor: "A plain dark carpet covers the floor, one flat plane.",
@@ -196,7 +211,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/the_gray_homburg": {
     place: "a warehouse on Pier Nine at night, a new padlock on its old door",
     light: `${BULB} the roof trusses and the upper back wall.`,
-    focal: "At the top of a tall stack of big wooden crates on the right, above the band, one crate stands open with the round silver back of a hand mirror showing over its edge, lit by the bulb; it is the focal point.",
+    focal: `At the top of a tall stack of big wooden crates on the right, above the band, one crate stands open with the round silver back of a hand mirror showing over its edge, lit by the bulb; it is the focal point. ${darkBelow("The crates below it", true)}`,
     others: [
       "The tall old warehouse doors in the left wall are shut with a new padlock, low and dark in the band.",
       "Heavy roof trusses cross the top of the picture.",
@@ -229,7 +244,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/sorkin_writes_everything_down": {
     place: "the back room of an old pawnshop in the Flats at night",
     light: "A brass lamp hangs high at the upper left, the one light source, throwing hot chrome-yellow light across the upper back wall.",
-    focal: "High on the back wall, a tall wooden cabinet of broad drawers rises above the band, each drawer with a small blank card in its brass holder, lit on its left; it is the focal point.",
+    focal: `High on the back wall, a tall wooden cabinet of broad drawers rises above the band, each drawer with a small blank card in its brass holder, its upper drawers lit on their left; it is the focal point. ${darkBelow("Its lower drawers", true)}`,
     others: [
       "A brass trumpet and a mantel clock with a blank face, no numerals or hands, sit on a high shelf on the left, above the band.",
       "A tall ledger desk stands low and dark in the middle of the band.",
@@ -242,7 +257,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     light: "A tall window high in the left wall, at the upper left, its blind half drawn, is the one light source: hot chrome-yellow and orange light from a street lamp outside falls through it in one slanted shape across the upper back wall.",
     focal: "Above the band on the back wall, a big stuffed shark mounted on a board, its jaws open, is lit on its left; it is the focal point.",
     others: [
-      "A heavy steel safe stands against the wall on the right, its top above the band, shut.",
+      "High on the back wall to the right, above the band, a heavy steel wall safe is set into the wall, shut.",
       "A heavy desk stands low and dark in the middle of the band, one closed ledger on it.",
       "A hat stand at the far left edge holds a pale fedora, in shadow.",
     ],
@@ -272,10 +287,10 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   },
   "bg/case/rats_in_the_coal_cellar_act1": {
     place: "a tenement coal cellar in the Flats at night",
-    light: "A coal-chute hatch open high in the upper left wall lets in the hot chrome-yellow and orange light of a street lamp outside, the one light source, in one slanted shape across the brick vault.",
-    focal: "A big riveted iron boiler stands against the back wall on the right, its domed top above the band, lit on its left; it is the focal point.",
+    light: "A small square hatch open high in the upper left wall lets in the hot chrome-yellow and orange light of a street lamp outside, the one light source, in one slanted shape across the brick vault.",
+    focal: `A big riveted iron boiler stands against the back wall on the right, its domed top above the band and lit on its left; it is the focal point. ${darkBelow("Its body below the dome")}`,
     others: [
-      "A wide iron chute slants down from the hatch to a heap of coal low in the middle of the band, dark.",
+      "A heap of coal lies low and dark in the middle of the band, between where the characters stand, unlit.",
       "The low brick vault arches across the top of the picture.",
       "A wooden coal bin stands low and dark at the far right edge.",
     ],
@@ -306,7 +321,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/the_paddy_wagon_act1": {
     place: "a Flats street at night beside a police paddy wagon",
     light: `${LAMP_POST} the upper tenement fronts.`,
-    focal: "The square ultramarine body of a police paddy wagon stands at the back on the right, its roof and its round police lamp, unlit, above the band, lit on its left; it is the focal point.",
+    focal: `A square police paddy wagon stands at the back on the right. Only its roof and its round police lamp, unlit, rise above the band, and they catch the light on their left; it is the focal point. ${darkBelow("The wagon's body below the roof")}`,
     others: [
       "Tenement fronts with low stoops line the back of the band in shadow.",
       "A fire escape zigzags high on the left wall, above the band.",
@@ -328,7 +343,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/case/dips_on_the_trolley_act1": {
     place: "a trolley stop on a Flats street at night",
     light: `${LAMP_POST} the roof of the trolley car.`,
-    focal: "A trolley car stands at the stop along the back of the picture, its rounded roof and its trolley pole reaching up to the wire above the band, lit warm along the roof; it is the focal point. Its windows are dark and empty.",
+    focal: `A trolley car stands at the stop along the back of the picture, its rounded roof and its trolley pole reaching up to the wire above the band, lit warm along the roof; it is the focal point. ${darkBelow("The car's body below the roof")} Its windows are dark and empty.`,
     others: [
       "The overhead trolley wire runs across the top of the picture.",
       "The brick fronts of shops rise behind the trolley car, dark, above the band.",

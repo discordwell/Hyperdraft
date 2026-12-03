@@ -177,6 +177,18 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
     }
   });
 
+  it("draws a hit in style B with the packet's Pose words, and in a packet without them with the catalog's", () => {
+    // Style B pilot (2026-12-03): the catalog's hit drew the Nightbird mid-stride with a calm face.
+    const own = readPacket("B", packetPath("B")).pose("hit");
+    expect(own).toMatch(/the eyes squeezed shut and the mouth open in pain/);
+    const hits = cat.jobs.filter((j) => j.key.endsWith("/hit"));
+    expect(hits.length).toBeGreaterThan(10);
+    for (const j of hits) expect(poseLine(j), j.key).toBe(`Pose: ${own}.`);
+    expect(poseLine(job("char/nightbird/idle"))).toContain("standing in the stance the description gives");
+    const c = catalogOf("C", briefs).jobs.find((j) => j.key === "char/nightbird/hit")!;
+    expect(poseLine(c)).toBe("Pose: recoiling from a blow that came from screen-left, thrown back toward screen-right and off balance, still facing screen-left.");
+  });
+
   it("shows a striking move in an attack pose, not the first move in the pattern", () => {
     // The Mugger opens with Size Up (Grit) and strikes with Swing; the Ragman opens by calling a Debtor.
     expect(poseLine(job("char/mugger/attack"))).toContain('"Swing"');
@@ -239,6 +251,16 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
       expect(scene.light, j.key).toMatch(act3 ? /just out of frame at the lower left/ : /upper left/);
       expect(j.prompt.split("\n")[0], j.key).toBe(block(act3 ? "Stage line, Act 3" : "Stage line, Acts 1 and 2"));
     }
+  });
+
+  it("lights only the part above the band of a thing that stands on the floor, and stands a tall one between the characters", () => {
+    // Style B pilot (2026-12-03): "the paddy wagon ... lit on its left" came back lit pale all the way down, behind the enemies' heads;
+    // Sorkin's vault door "on the back wall to the right" put its lit wheel behind an enemy's head; a coal chute slanting from the upper left crossed behind the detective's.
+    const lit = ["the_paddy_wagon_act1", "sorkins_vault", "rats_in_the_coal_cellar_act1", "night_court", "sorkin_writes_everything_down", "the_gray_homburg", "wine_cellar", "ashworth_study", "dips_on_the_trolley_act1"];
+    for (const id of lit) expect(sceneText(PLATE_SCENES[`bg/case/${id}`]!), id).toMatch(/\bstays? unlit, in the band's deep ultramarine and violet shadow/);
+    expect(PLATE_SCENES["bg/case/sorkins_vault"]!.focal).toMatch(/^In the middle of the back wall, between where the characters stand/);
+    expect(sceneText(PLATE_SCENES["bg/case/rats_in_the_coal_cellar_act1"]!)).not.toContain("chute");
+    for (const [key, s] of Object.entries(PLATE_SCENES)) expect(sceneText(s), key).not.toMatch(/\b(drawers|crates|shelves) stays\b/);
   });
 
   it("names no people, weather or writing in a scene", () => {

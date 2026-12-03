@@ -285,11 +285,14 @@ function attackMoves(def: EnemyDef): readonly { readonly name: string; readonly 
  * first and second striking moves, which the stage alternates; every other
  * enemy has idle, attack and hit. No boss has an `attack` pose and no other
  * enemy an `attack1`. Every pose faces screen-left, toward the detective.
+ * A style packet's own words for the pose (`own`, packet B's Pose words)
+ * take the place of these.
  */
-export function enemyPose(def: EnemyDef, pose: string): string {
+export function enemyPose(def: EnemyDef, pose: string, own: string | null = null): string {
   const boss = def.role === "boss";
   const allowed: readonly string[] = boss ? BOSS_POSES : ENEMY_POSES;
   if (!allowed.includes(pose)) throw new Error(`${def.id} has no pose "${pose}": a ${boss ? "boss" : "non-boss"} has ${allowed.join(", ")}`);
+  if (own !== null) return own;
   const moves = attackMoves(def);
   const strike = (n: number): string => {
     const m = moves[n] ?? moves[0]!;
@@ -441,7 +444,7 @@ export function buildArtCatalog(o: { readonly content: Content; readonly rows: r
         const pose =
           row.contentId === "augie"
             ? `${story.augiePoses[row.pose ?? "idle"] ?? row.pose}: ${AUGIE_POSE[row.pose ?? "idle"] ?? "as the story says"}, three-quarter view facing screen-right`
-            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, row.pose ?? "idle");
+            : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, row.pose ?? "idle", recipe.pose(row.pose ?? "idle"));
         const ref = sheetOf(row.contentId, row.facing);
         job({
           size: c.wide ? SIZE.landscape : SIZE.portrait,

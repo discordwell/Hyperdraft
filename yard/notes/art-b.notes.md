@@ -89,3 +89,118 @@ art-runs/yard-noir/** (not style/**, nothing of style C), this notes file.
   art-runs/yard-noir/review/B/sheets.png. Rejects and reasons: art-runs/yard-noir/rejected/B/log.md.
 - Rule added to packet B's Character colours: where the hand does not matter, a line names none; a metal
   that must read warm is not called brass beside the core's "never brass, copper or gold".
+
+# Style B pilot (prove the prompts on every kind before the full batch)
+
+Run: 2026-12-03, from about 15:00Z. Paths owned: yard/tools/art/** (subjects/ only to fix a failing brief),
+docs/yard/noir/style/packet-B.md, art-runs/yard-noir/** (not style/**, nothing of C), this notes file.
+Raw in raw/B, mattes in matte/B (review.py), rejects to rejected/B with a log line. final/B left to the full run.
+
+## Progress
+- Step 1: `pnpm art:catalog B` -> 268 jobs + 16 sheets (all generated); card briefs 111/111, relic 56/56;
+  every card and relic prompt contains its brief verbatim (script, 0 missing). jobs.json identical to the
+  one on disk before the run.
+- Pilot 1 (catalog/B/pilot1.json, 23 jobs filtered from jobs.json): char augie idle + boot, mugger idle +
+  attack, nightbird idle + hit, ragman defeat (boss); bust augie, dot; bg case the_paddy_wagon_act1 (lamp
+  post street), the_ledger_cage (bulb, loft coats), smoke_over_tar_street (fire), district crown_hill
+  (Act 3, low-left light); panel ball (Act 3, people); cards jab (Attack, detective + sheet), needle_beer
+  (drink), case_board (Habit), peephole (Skill), hangover (Junk); relics press_card, loaded_dice,
+  lead_pipe (grey metal), typewriter (no letters).
+- 14:53-14:59:47Z pilot 1 done: 23 ok, 0 failed, 13 of 13 transparent calls RGBA. review.py -> catalog/B/review/pilot1/.
+- Pilot 1 verdicts (each looked at full size, sprites stood on all four plates, cards at 300 and 138 px in the
+  client's 3:1 cover window, relics at 64 and 48 px and large on slate):
+  - PASS char augie idle (match cupped in both hands, tape left, brass button top of row, faces right), augie boot
+    (bare right fist forward, taped left at the jaw), mugger attack (pipe overhead in both hands, faces left),
+    nightbird idle (cigarette high in the left hand, clutch low right, fox head, faces left), ragman defeat
+    (slumped heap, pole in the right hand, ledger chained left, no blood, faces left).
+  - PASS bust augie (faces right, button, tie, stubble; tool chose 1536x1024), bust dot (adult, hacked orange-red
+    hair, boy's tweed coat, lockpick tin at chest height, faces right; left margin 15 px).
+  - PASS plates the_ledger_cage (band_lum 32, behind_heads 94: the cage's lilac mesh and shelf sit behind the
+    third enemy slot but every figure reads), smoke_over_tar_street (band 35, behind_heads 48: fire and
+    wallpaper above the band, plain violet wall in it), crown_hill (Act 3: blank clock face, grotesques and
+    unlit lamps above the band, chartreuse light from the lower left on the floor; band_lum 62, lighter by
+    design in the pastel act, still darker than a lit coat).
+  - PASS panel ball (Act 3 stipple, chandelier, three masked adults cut at the shoulders, light from the lower
+    left), cards needle_beer (an awl-like steel needle through the cork, not a syringe), case_board (four blank
+    cards, red string pin to pin, one running off), peephole (fisheye circle on violet; it overflows the 3:1
+    window top and bottom but reads), hangover (ice bag, eyes shut, morning-sun ground); relics press_card
+    (fedora with a blank press card, no letters), loaded_dice (red pips, the drilled ring shows large), lead_pipe
+    (cool blue-violet, crimped end, taped grip), typewriter (dark green, blank keys, blank sheet).
+  - FAIL mugger idle (stray white block in the canvas corner: 2 components), nightbird hit (a calm strut, not a
+    hit), card jab (open-hand grip, not a punch), the_paddy_wagon_act1 (wagon lit pale down through the band:
+    behind_heads 143).
+  - Edges: matte fringe_px reads 3 on 8 of 13 transparent images, but ring alpha medians are ~115 / 247 / 249:
+    one translucent pixel, then two rings 96% opaque that miss the 250 snap. Same profile as the probe's kept
+    sprites. No halo over the band violet at 2x. review.py now reports edge_px (rings with median alpha < 224):
+    the gate for B, written into packet B's Key colour.
+- Round 2 changes (B only; A, C, D catalogs byte-identical except card/jab, whose brief is shared):
+  - packet B "## Pose words": hit = head knocked back, eyes shut, mouth open in pain, thrown back off balance,
+    arm or forepaw flung out, no blood. packets.ts Recipe.pose, jobs.ts enemyPose(def, pose, own).
+  - scenes.ts darkBelow(): paddy wagon, Sorkin's vault door, coal-cellar boiler, night-court bench, pawnshop
+    cabinet say only their upper part is lit and the rest stays in the band's shadow.
+  - subjects/cards.json jab: "taped left fist, closed tight, lands a short straight punch square on the chin".
+  - Tests: 26/26 (two new); tsc on tools/art clean.
+- Pilot 2 (catalog/B/pilot2.json, 17): retry mugger idle; hit poses nightbird, mugger, sewer_rat (new words, a
+  man and an animal); card jab; plates paddy wagon, sorkins_vault, rats_in_the_coal_cellar_act1, night_court,
+  sorkin_writes_everything_down; the briefs writer's least sure cards every_angle, theory,
+  process_of_elimination, mutual_friend, sacramental_wine, crowd_control; panel room9 (Act 1 panel).
+- 15:06:33Z pilot 2 started (batch -j 3, log catalog/B/pilot2.log).
+- 15:11:01Z pilot 2 done: 17 ok, 0 failed. Review over all pilot images: catalog/B/review/pilot_all/.
+- Pilot 2 verdicts:
+  - PASS mugger idle v2 (1 component, edge 1), hit poses nightbird v2, mugger, sewer_rat (head knocked back,
+    eyes shut, mouth open, arm or forepaw out, thrown back off balance, face still left, no blood; the rat
+    rears on its hind legs, colours as its sheet), card jab v2 (closed taped fist on the chin, head knocked
+    back), paddy wagon v2 (body dark in the band, roof and lamp lit; band 28, behind_heads 38), night_court
+    (bench top and chair lit, front dark; 97: the lit panelling ends just above the detective's hat),
+    sorkin_writes_everything_down (upper drawers lit, lower dark, blank card holders, blank clock; 57),
+    panel room9 (bare bulb over an empty table, green walls, no clock).
+  - PASS the least-sure cards: every_angle (the punch three times in a three-panel mirror), theory (hat off,
+    seltzer, ashtray and telephone at once; the dial has no digits), process_of_elimination (two turned away,
+    one sweating face front on cream), mutual_friend (grinning man in a loud check hauling a scowling man and
+    a scowling woman, adults), sacramental_wine (two glass cruets on linen, water and the dregs of red wine;
+    reads as two glass jugs, the name does the rest), crowd_control (chair leg through two handles).
+  - FAIL sorkins_vault (the lit vault wheel behind the second enemy's head, 137), rats_in_the_coal_cellar
+    (a lit chute behind the detective's head, 130).
+- Round 3 for plates (the last): a tall thing that rises through the band stands in the middle, between the
+  detective and the enemies, and darkBelow() marks the lower part of every such thing unlit. sorkins_vault:
+  door to the middle, bales low right; rats: no chute, coal heap low in the middle, "a small square hatch";
+  big_sals_back_office: safe set high in the wall as in the probe's office; gray_homburg (crate stack),
+  wine_cellar (stair), ashworth_study (bookcases), dips_on_the_trolley (car body): lower parts unlit.
+  darkBelow agrees with a plural part (the pawnshop cabinet's prompt changes "stays" to "stay": its approved
+  image was made with the old word). Tests 26/26, tsc clean, A/C/D unchanged but for card/jab.
+- Pilot 3 (catalog/B/pilot3.json, 8): the 7 plates the round-3 change touches, and chorister idle (the
+  pilot's only Act 3 figure).
+- 15:14:23-15:17:03Z pilot 3 done: 8 ok, 0 failed.
+- Pilot 3 verdicts:
+  - PASS rats_in_the_coal_cellar v2 (no chute, coal heap low mid, boiler body dark; 41), big_sals_back_office
+    (shark focal above the band, safe high on the wall, desk low mid; 43), the_gray_homburg (crate stack dark
+    below the lit top crate; 50), wine_cellar (door above the band, stair dark; 63: the door's lit foot ends
+    behind the third slot's hat), ashworth_study (gilt mirror dark glass, fireplace low mid, bookcases dark
+    below; 57), dips_on_the_trolley (roof lit, body and windows dark; the rails are two pale lines at the feet).
+  - PASS chorister idle (Act 3 core: bone surplice, plum cassock, mauve hymnal at the chest, singing, faces
+    left; 1 component, edge 1). On Crown Hill beside the Act 1 cast every figure reads. Watch in the full
+    run: the surplice has a fine crinkle texture and the face is smoother and more lifelike than the Act 1
+    figures'.
+  - HOLD BACK sorkins_vault v2 (door mid-stage, but lit lilac-grey down through the band: 123). Plates used
+    their three rounds; moved to rejected/B, scene not changed again. Proposed: the door wholly above the
+    band, high on the back wall in the middle, like the probe office's wall safe.
+- Sidecars: 41 of 42 kept pilot images carry the catalog's current prompt; sorkin_writes_everything_down was
+  made with "Its lower drawers stays" (now "stay").
+
+## Pilot result
+- 48 generations (23 + 17 + 8), 0 failed calls, 18 of 18 transparent calls RGBA; 41 approved in raw/B
+  (char 10, bust 2, case plates 11 + district 1, panels 2, cards 11, relics 4; matte/B holds the sprite and relic
+  mattes), 7 in rejected/B with log lines. Batch time: 23 in 6.8 min, 17 in 4.5, 8 in 2.7 (about 17 s per
+  image at -j 3), so the remaining 227 take about 65 min plus retries.
+- Rounds used per kind: char 2 (hit words; one artefact retry), bust 1, plates 3 (darkBelow, then placement),
+  panel 1, cards 2 (jab brief), relics 1.
+- Ready for the full batch, holding back bg/case/sorkins_vault. After the batch, run
+  `python3 yard/tools/art/review.py art-runs/yard-noir/catalog/B/jobs.json` and look at every stage.*.png:
+  passing plates measured behind_heads_p95 38 to 97, failing ones 123 to 143. Gate sprites on edge_px <= 2
+  and components, not fringe_px.
+- Weakest passes, to look at first: the_ledger_cage (lilac cage mesh in the band behind the third slot, 94),
+  night_court (lit panelling ends just above the detective's hat, 97), crown_hill (Act 3 band 62 by design),
+  card peephole (the circle overflows the strip), card sacramental_wine (reads as two glass jugs).
+- Not seen in the pilot: plates with something tall on the right that the rounds did not touch
+  (closing_time_at_the_anchor's bar, the_school's chalkboard, the_ledger_cage's kind); Act 2 plates; the
+  Chorister's attack and hit; boss attack poses in B; Act 1 district plates.

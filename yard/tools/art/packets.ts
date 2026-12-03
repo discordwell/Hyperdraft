@@ -48,6 +48,8 @@ export type Recipe = {
    * when the packet gives the character no line.
    */
   paint(name: string): string | null;
+  /** The packet's own words for an enemy pose, by pose name, in place of the catalog's; null keeps the catalog's. */
+  pose(name: string): string | null;
   /** The cleared treatment's lines, or null for a packet that keeps the catalog's letterbox plates and frames. */
   readonly cleared: Cleared | null;
   /** What the recipe had to fill in that the packet does not give. */
@@ -63,8 +65,8 @@ const FRAMING = "The picture fills the whole frame edge to edge: no border, no f
 const reference = (who: string): string =>
   `The reference image is a character model sheet showing one ${who} from the front, in three-quarter view and in profile. Draw that same character, matching the face, hair, hat, clothes, props, colours and proportions exactly. This is a new image, not an edit of the reference.`;
 
-/** A packet with no per-character lines, and the object line made from its sprite line. */
-const noPaint = (): null => null;
+/** What a packet without per-character lines or pose words gives for them, and the object line made from its sprite line. */
+const none = (): null => null;
 const objectLine = (sprite: string): string => sprite.replace("Only the figure", "Only the object").replace("floor, ground line", "table, surface");
 
 /** Folds a character's name for matching: lower case, no leading "the". */
@@ -121,7 +123,8 @@ function packetA(md: string): Recipe {
     sheetBackground: quoteAfter(md, "Model-sheet background line"),
     framing: quoteAfter(md, "Card and background framing line"),
     reference,
-    paint: noPaint,
+    paint: none,
+    pose: none,
     cleared: null,
     notes: [
       "packet A's detective INKS line makes his coat cream and gives him no colour; the story (§2) gives Augie a dusty tan overcoat and a tie in the act's spot. Augie's prompts carry both until one changes",
@@ -145,6 +148,7 @@ function packetB(md: string): Recipe {
     icon: fence(md, "Object closing"),
   };
   const colours = namedLines(md, "Character colours");
+  const poses = namedLines(md, "Pose words");
   return {
     skin: "B",
     style: (layer, act) => [`${core(act)} ${closing[layer]}`],
@@ -154,6 +158,7 @@ function packetB(md: string): Recipe {
     framing: fence(md, "No-text line for pictures"),
     reference,
     paint: (name) => colours.get(foldName(name)) ?? null,
+    pose: (name) => poses.get(foldName(name)) ?? null,
     cleared: { stage, objectFrame: fence(md, "Frame line for relics") },
     notes: [],
   };
@@ -176,6 +181,7 @@ function packetC(md: string): Recipe {
     framing: fence(md, "Framing line for pictures"),
     reference,
     paint: (name) => colours.get(foldName(name)) ?? null,
+    pose: none,
     cleared: null,
     notes: [],
   };
@@ -202,7 +208,8 @@ function packetD(md: string): Recipe {
     sheetBackground: SHEET_BACKGROUND,
     framing: FRAMING,
     reference: (who) => ref.replace("<character>", who),
-    paint: noPaint,
+    paint: none,
+    pose: none,
     cleared: null,
     notes,
   };
