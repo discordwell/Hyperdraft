@@ -1,6 +1,7 @@
 // Room 9 (SPEC §7.8, story section 12): after a lost run, one panel with no
-// spot colour, green walls drawn as paper on ink, a hanging bulb and Strand at
-// the desk. One scene plays, the first eligible in order, each once. A press
+// spot colour: green walls drawn as paper on ink, a hanging bulb and Strand
+// at the desk. One scene plays, the first eligible in order, each once; with
+// none eligible, Strand reads back a true line from the dead run. A press
 // moves on to the summary.
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run.
@@ -8,7 +9,11 @@
 import { useEffect, useState } from "react";
 import type { ClientProfile } from "../shared/session/profile.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { resolveAsset } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { runAccount } from "./account.ts";
+import { Bulb } from "./parts.tsx";
+import "./style.ts";
 
 export type Room9Scene = { readonly id: string; readonly title: string; readonly line: string; readonly eligible: (p: ClientProfile) => boolean };
 
@@ -31,6 +36,30 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
   return ROOM9_SCENES.find((s) => s.eligible(p) && !p.room9Seen.includes(s.id)) ?? null;
 }
 
+/** Story section 12's hint when no scene is left: Strand reads back a true line from the dead run, its last case and turn. */
+export function readBack(caseName: string | null, turn: number | null): string {
+  if (caseName === null) return "From the top, Mr. Sloane. Slower this time.";
+  return `You say you went down in ${caseName}${turn === null ? "" : ` on turn ${turn}`}, Mr. Sloane. From the top. Slower this time.`;
+}
+
+/** The room drawn in code: wall seams as paper lines on ink, the bulb, the desk. Real art (`panel/room9`) replaces it by file name. */
+function Room() {
+  return (
+    <svg width="100%" height="100%" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+      <rect width="960" height="540" fill="var(--ink)" />
+      {[120, 240, 360, 600, 720, 840].map((x) => (
+        <line key={x} x1={x} y1={0} x2={x} y2={380} stroke="var(--paper)" strokeWidth={1.5} />
+      ))}
+      <line x1={0} y1={300} x2={960} y2={300} stroke="var(--paper)" strokeWidth={3} />
+      <rect x={250} y={392} width={460} height={34} fill="var(--paper)" />
+      <rect x={280} y={426} width={26} height={114} fill="var(--paper)" />
+      <rect x={654} y={426} width={26} height={114} fill="var(--paper)" />
+      <rect x={560} y={372} width={46} height={22} fill="var(--ink)" stroke="var(--paper)" strokeWidth={2} />
+      <path d="M612 380 h12 a6 6 0 0 1 0 10 h-12" fill="none" stroke="var(--paper)" strokeWidth={2} />
+    </svg>
+  );
+}
+
 export function Room9() {
   const store = useStore();
   const snap = useSnap();
@@ -40,18 +69,39 @@ export function Room9() {
     document.documentElement.dataset["act"] = "none";
     if (scene !== null) store.markRoom9(scene.id);
   }, [scene, store]);
-  const last = snap.journal.at(-1)?.lines.at(-1) ?? "That isn't how it went.";
+  const fatal = [...runAccount(snap.journal, { startHp: 0, lost: true })].reverse().find((l) => l.kind === "case");
+  const line = scene?.line ?? readBack(fatal?.kind === "case" ? fatal.name : null, fatal?.kind === "case" ? fatal.turn : null);
+  const panel = resolveAsset("panel/room9", 1);
+  const drawn = panel === null || panel.status === "drawn";
   return (
-    <div data-region="room9" className="col ink" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 16, border: "var(--stroke-heavy) solid var(--paper)" }} onClick={() => store.dismissRoom9()}>
-      <div className="display">ROOM 9</div>
-      <div style={{ width: 160, height: 160 }}>
-        <Art assetKey="bust/strand" act={1} />
+    <div data-region="room9" className="run-screen" style={{ display: "block", cursor: "pointer" }} onClick={() => store.dismissRoom9()}>
+      <div style={{ position: "absolute", left: "50%", top: 40, width: 960, height: 540, transform: "translateX(-50%)", border: "var(--stroke-heavy) solid var(--paper)", overflow: "hidden" }}>
+        {drawn ? (
+          <>
+            <Room />
+            <div style={{ position: "absolute", left: 330, top: 0, width: 300, height: 400 }}>
+              <Bulb width={300} height={400} cone="paper" />
+            </div>
+            <div style={{ position: "absolute", left: 425, top: 250, width: 110, height: 142, overflow: "hidden" }}>
+              <Art assetKey="bust/strand" act={1} />
+            </div>
+          </>
+        ) : (
+          <Art assetKey="panel/room9" act={1} />
+        )}
+        <div className="kicker" style={{ position: "absolute", left: 16, top: 12, background: "var(--ink)", padding: "2px 6px" }}>
+          ROOM 9, FOURTH PRECINCT
+        </div>
       </div>
-      <h2>{scene?.title ?? "Room 9"}</h2>
-      <p style={{ maxWidth: 640, textAlign: "center", fontSize: "var(--fs-lg)" }}>{scene?.line ?? last}</p>
-      <button type="button" data-control="room9-next" onClick={() => store.dismissRoom9()}>
-        GO ON
-      </button>
+      <div className="col" style={{ position: "absolute", left: "50%", top: 600, width: 960, transform: "translateX(-50%)", gap: 10, alignItems: "center", textAlign: "center" }}>
+        <h2 style={{ fontSize: "calc(var(--fs-xl) * 1.4)" }}>{scene?.title ?? "Room 9"}</h2>
+        <p className="serif" style={{ margin: 0, fontSize: "var(--fs-xl)", lineHeight: 1.35, maxWidth: 820 }}>
+          {line}
+        </p>
+        <button type="button" data-control="room9-next" onClick={() => store.dismissRoom9()} style={{ marginTop: 8 }}>
+          GO ON
+        </button>
+      </div>
     </div>
   );
 }

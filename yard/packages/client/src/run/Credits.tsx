@@ -3,21 +3,33 @@
 
 import { AUDIO_MANIFEST } from "../audio/manifest.gen.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
+import { skin } from "../shared/theme/skin-a.ts";
 
 export function Credits() {
   return (
     <Drawer title="CREDITS" kind="credits">
-      {AUDIO_MANIFEST.length === 0 ? (
-        <p>No music or ambience files yet.</p>
-      ) : (
-        <ul>
-          {AUDIO_MANIFEST.map((a) => (
-            <li key={a.file}>
-              {a.title}, {a.author}, {a.licence} (<a href={a.evidence}>source</a>)
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="col" style={{ gap: 14, marginTop: 8 }}>
+        <p className="serif" style={{ margin: 0 }}>
+          {skin.title.brand}: {skin.title.name}. Faces: League Gothic, Source Serif 4 and Courier Prime, under the SIL Open Font License. Sound effects are synthesized.
+        </p>
+        <h3>MUSIC AND AMBIENCE</h3>
+        {AUDIO_MANIFEST.length === 0 ? (
+          <p className="serif" style={{ margin: 0 }}>
+            No music or ambience files yet.
+          </p>
+        ) : (
+          <ul className="serif" style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+            {AUDIO_MANIFEST.map((a) => (
+              <li key={a.file}>
+                <b>{a.title}</b>, {a.author}. {a.licence}.{" "}
+                <a href={a.evidence} target="_blank" rel="noreferrer" style={{ color: "inherit" }}>
+                  Source
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </Drawer>
   );
 }

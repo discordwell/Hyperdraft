@@ -2,26 +2,36 @@
 // the key help. Each lists public data only; the draw pile shows the window in
 // order, then the other unseen cards sorted by name under ORDER UNKNOWN.
 
-import { useState } from "react";
-import type { CardView, FlagId } from "@yard/core";
+import { useEffect, useRef, useState } from "react";
+import type { CardSymbol, CardType, CardView } from "@yard/core";
 import type { DrawerKind } from "../../shared/app/store.ts";
-import { useSnap, useStore } from "../../shared/app/context.tsx";
+import { useSnap } from "../../shared/app/context.tsx";
 import { Drawer } from "../../shared/ui/Drawer.tsx";
 import { CardFace } from "../../shared/ui/CardFace.tsx";
 import { RelicTile } from "../../shared/ui/RelicTile.tsx";
 import { Settings } from "../Settings.tsx";
 import { Credits } from "../Credits.tsx";
+import { SYMBOL_ORDER } from "../parts.tsx";
 
 type Sort = "symbol" | "type" | "cost";
 
-function sorted(cards: readonly CardView[], by: Sort): CardView[] {
-  const key = (c: CardView): string => (by === "type" ? c.type : by === "cost" ? String(c.cost ?? 9) : (c.symbols[0] ?? "~"));
-  return [...cards].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.name < b.name ? -1 : 1));
+const TYPE_ORDER: readonly CardType[] = ["attack", "skill", "habit", "junk"];
+
+function rank<T>(order: readonly T[], v: T | undefined): number {
+  const i = v === undefined ? -1 : order.indexOf(v);
+  return i < 0 ? order.length : i;
+}
+
+/** The deck in the chosen order, ties by name then upgrade. Symbol sorts by the first printed symbol, in rule order. */
+export function sortedDeck(cards: readonly CardView[], by: Sort): CardView[] {
+  const key = (c: CardView): number =>
+    by === "type" ? rank(TYPE_ORDER, c.type) : by === "cost" ? (c.cost ?? 99) : rank<CardSymbol>(SYMBOL_ORDER, c.symbols[0]);
+  return [...cards].sort((a, b) => key(a) - key(b) || a.name.localeCompare(b.name) || Number(a.upgraded) - Number(b.upgraded) || a.uid - b.uid);
 }
 
 function Faces(props: { readonly cards: readonly CardView[]; readonly act: number }) {
   return (
-    <div className="row">
+    <div className="row" style={{ gap: 8 }}>
       {props.cards.map((c) => (
         <div key={c.uid} data-card-uid={c.uid}>
           <CardFace face={c} act={props.act} size="compact" />
@@ -32,7 +42,6 @@ function Faces(props: { readonly cards: readonly CardView[]; readonly act: numbe
 }
 
 export function Drawers(props: { readonly kind: DrawerKind }) {
-  const store = useStore();
   const snap = useSnap();
   const [sort, setSort] = useState<Sort>("type");
   const obs = snap.obs;
@@ -46,45 +55,43 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
     case "deck":
       return (
         <Drawer title={`DECK ${obs.run.deck.length}`} kind="deck">
-          <div className="row">
+          <div className="row" role="radiogroup" aria-label="Sort by" style={{ gap: 6, alignItems: "center", marginBottom: 10 }}>
+            <span className="kicker">SORT BY</span>
             {(["symbol", "type", "cost"] as const).map((s) => (
-              <button type="button" key={s} data-selected={sort === s ? "true" : undefined} onClick={() => setSort(s)}>
+              <button type="button" key={s} role="radio" aria-checked={sort === s} data-selected={sort === s ? "true" : undefined} onClick={() => setSort(s)} style={{ fontSize: "var(--fs-md)" }}>
                 {s}
               </button>
             ))}
           </div>
-          <Faces cards={sorted(obs.run.deck, sort)} act={act} />
+          <Faces cards={sortedDeck(obs.run.deck, sort)} act={act} />
         </Drawer>
       );
     case "relics":
       return (
-        <Drawer title="RELICS" kind="relics">
-          {obs.run.relics.length === 0 ? <p>No relics yet.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
+        <Drawer title={`RELICS ${obs.run.relics.length}`} kind="relics">
+          <div className="col" style={{ gap: 8 }}>
+            {obs.run.relics.length === 0 ? <p className="serif">No relics yet. A case can pay one, and the Fence sells them.</p> : obs.run.relics.map((r) => <RelicTile key={r.relic} relic={r.relic} name={r.name} text={r.text} act={act} />)}
+          </div>
         </Drawer>
       );
     case "casebook":
       return (
-        <Drawer title="CASEBOOK" kind="casebook">
-          <ul className="type">
-            {[...obs.run.flags].reverse().map((f) => (
-              <li key={f}>{store.game.content.flags[f as FlagId]?.meaning ?? f}</li>
-            ))}
-          </ul>
+        <Drawer title={`CASEBOOK ${obs.run.flags.length}`} kind="casebook">
+          {obs.run.flags.length === 0 ? (
+            <p className="serif">Nothing noted yet. What Augie learns that changes a later case is written here.</p>
+          ) : (
+            <ol className="type" style={{ margin: 0, paddingLeft: 20, display: "flex", flexDirection: "column", gap: 10, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+              {[...obs.run.flags].reverse().map((f) => (
+                <li key={f} data-flag={f}>
+                  {obs.run.flagMeanings[f] ?? f}
+                </li>
+              ))}
+            </ol>
+          )}
         </Drawer>
       );
     case "log":
-      return (
-        <Drawer title="LOG" kind="log">
-          <div className="type small">
-            {snap.journal
-              .flatMap((j) => [`> ${j.name}`, ...j.lines])
-              .slice(-200)
-              .map((l, i) => (
-                <div key={i}>{l}</div>
-              ))}
-          </div>
-        </Drawer>
-      );
+      return <Log />;
     case "window":
     case "draw": {
       if (enc === null) return null;
@@ -114,6 +121,32 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   }
 }
 
+/** The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. */
+function Log() {
+  const snap = useSnap();
+  const end = useRef<HTMLDivElement>(null);
+  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: l }))]).slice(-200);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [lines.length]);
+  return (
+    <Drawer title="LOG" kind="log">
+      <div className="type" style={{ fontSize: "var(--fs-sm)", lineHeight: 1.45 }}>
+        {lines.map((l) =>
+          l.head ? (
+            <div key={l.k} className="display" style={{ marginTop: 8, fontSize: "var(--fs-md)" }}>
+              {l.text}
+            </div>
+          ) : (
+            <div key={l.k}>{l.text}</div>
+          ),
+        )}
+        <div ref={end} />
+      </div>
+    </Drawer>
+  );
+}
+
 const KEYS: readonly (readonly [string, string])[] = [
   ["1 to 9, 0", "select hand card 1 to 10"],
   ["P or Enter", "play the selected card, or aim it"],
@@ -125,20 +158,25 @@ const KEYS: readonly (readonly [string, string])[] = [
   ["Space", "skip a replay; again to jump to its end"],
   ["Esc", "cancel, close a panel, or jump to a replay's end"],
   ["D X K C L", "draw pile, discard, deck, casebook, log"],
-  ["Board: 1 to 6, Enter", "select and follow a lead; Left or Right picks a route"],
+  ["Board: 1 to 6, Enter", "focus a lead's FOLLOW, then press it; Left or Right moves between them"],
   ["R S F", "rest, study, the Fence"],
   ["Reward: 1 to 3, Enter; N", "take a card or relic; skip"],
+  ["Study: 1 to 9, Enter", "focus an UPGRADE, then press it"],
 ];
 
 function Help() {
   return (
     <Drawer title="KEYS" kind="help">
-      <table>
+      <table style={{ borderCollapse: "collapse" }}>
         <tbody>
           {KEYS.map(([k, v]) => (
-            <tr key={k}>
-              <td className="display">{k}</td>
-              <td>{v}</td>
+            <tr key={k} style={{ borderBottom: "var(--stroke-hair) dashed var(--paper)" }}>
+              <td className="display" style={{ padding: "6px 10px 6px 0", verticalAlign: "top" }}>
+                {k}
+              </td>
+              <td className="serif" style={{ padding: "6px 0" }}>
+                {v}
+              </td>
             </tr>
           ))}
         </tbody>

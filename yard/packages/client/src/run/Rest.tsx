@@ -1,18 +1,40 @@
 // Rest has no view of its own (SPEC §7.6): Doc's morgue plays over the board
-// while the `day "offDuty"` replay runs, with the heal rising in the run bar.
+// for the 1.2 s rest beat, a bust under a hanging bulb, while the heal rises
+// in the run bar. The heal is the step's own `hp` event; a press skips it.
 
 import { useSnap } from "../shared/app/context.tsx";
 import { Art } from "../shared/ui/Art.tsx";
+import { healOf } from "./account.ts";
+import { Bulb } from "./parts.tsx";
+
+/** Story bible part 2 §7, Doc Hennessy's line. */
+const DOC = "Third floater this month with no name and clean fingernails. You'd think the river did manicures.";
 
 export function Rest() {
   const snap = useSnap();
+  const heal = healOf(snap.lastEvents);
+  const act = snap.obs?.run.act ?? 1;
   return (
-    <div data-region="rest" className="col ink" style={{ position: "absolute", inset: "20% 30%", alignItems: "center", justifyContent: "center", gap: 8, border: "var(--stroke) solid var(--paper)", zIndex: "var(--z-flight)" }}>
-      <div style={{ width: 120, height: 120 }}>
-        <Art assetKey="bust/doc" act={snap.obs?.run.act ?? 1} />
+    <div data-region="rest" className="col" style={{ position: "absolute", left: "50%", top: "50%", width: 560, height: 380, transform: "translate(-50%, -50%)", zIndex: "var(--z-flight)", background: "var(--ink)", border: "var(--stroke) solid var(--paper)", overflow: "hidden", gap: 0 }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 300 }}>
+        <Bulb width={560} height={300} cone="spot" />
       </div>
-      <div className="display">THE MORGUE</div>
-      <div className="display">HP {snap.view?.hp ?? 0}</div>
+      <div style={{ position: "absolute", left: 200, top: 140, width: 160, height: 160, border: "var(--stroke) solid var(--ink)" }}>
+        <Art assetKey="bust/doc" act={act} />
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 80, background: "var(--ink)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px" }}>
+        <div className="col" style={{ gap: 2 }}>
+          <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
+            THE MORGUE
+          </span>
+          <span className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-sm)", maxWidth: 340 }}>
+            “{DOC}”
+          </span>
+        </div>
+        <span className="num rise" style={{ fontSize: "var(--fs-num)" }} aria-label={heal > 0 ? `You heal ${heal}` : "You are at full HP"}>
+          {heal > 0 ? `+${heal} HP` : "FULL HP"}
+        </span>
+      </div>
     </div>
   );
 }

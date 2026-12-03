@@ -16,4 +16,12 @@ export type JournalEntry = {
   /** The encounter's case name, when the action was taken in one. */
   readonly caseName: string | null;
   readonly lines: readonly string[];
+  /**
+   * The run summary's account (§7.8), absent in older saves: HP after the
+   * action, the encounter's turn when it was taken in one, and, when it closed
+   * a case, the HP the case's rewards healed.
+   */
+  readonly hp?: number;
+  readonly turn?: number;
+  readonly closeHeal?: number;
 };

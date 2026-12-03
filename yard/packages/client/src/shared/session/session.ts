@@ -111,7 +111,10 @@ export class Session {
       profile: init.profile,
       ...(setup.coldOpen === undefined ? {} : { coldOpen: setup.coldOpen as GameState["run"]["coldOpen"] }),
     });
-    const s = new Session(game, state, init);
+    // Rule 150: a cold open counts as seen once started, so abandoning the run for a new one does not deal it again.
+    const seen = init.profile.coldOpensSeen;
+    const profile = init.mode !== "run" || seen.includes(state.run.coldOpen) ? init.profile : { ...init.profile, coldOpensSeen: [...seen, state.run.coldOpen] };
+    const s = new Session(game, state, { ...init, profile });
     s.save();
     return s;
   }
@@ -167,6 +170,7 @@ export class Session {
     const after = observe(this.game, r.state);
     const events = playerEvents(r.events, before, after);
     const lines = narrate(r.events, before, after);
+    const receipt = receiptOf(r.events, before, after);
     const entry: JournalEntry = {
       key,
       name: this.nameOf(key),
@@ -175,10 +179,12 @@ export class Session {
       day: before.run.day,
       caseName: before.screen.view === "encounter" ? before.screen.case.name : null,
       lines,
+      hp: after.run.hp,
+      ...(before.screen.view === "encounter" ? { turn: before.screen.turn } : {}),
+      ...(receipt !== null ? { closeHeal: receipt.heal } : {}),
     };
     if (isUndoable(legal.action, r.events)) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
     else this.undoStack.length = 0;
-    const receipt = receiptOf(r.events, before, after);
     if (receipt !== null) this.receipt = receipt;
     const ended = hasRunEnded(r.events);
     if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended);
