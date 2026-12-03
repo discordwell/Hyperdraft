@@ -17,6 +17,7 @@ import { closeCase } from "../run/rewards.ts";
 import { formDrawPile, removeFromHand } from "./zones.ts";
 import { runEffect, drive } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
+import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, stepViews } from "../view.ts";
@@ -275,6 +276,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid): void {
   }
   es.enc.turnState.played += 1;
   if (face !== null && hasOp(face.effect, "drink")) fireHook(es, { on: "drinkPlayed", card: uid });
+  markMargin(es, uid);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */

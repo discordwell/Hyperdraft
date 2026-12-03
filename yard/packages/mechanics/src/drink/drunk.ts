@@ -34,7 +34,9 @@ export function drunkTurnStart(es: EncSim): void {
  * Rule 84: max(0, drunk - threshold) once Drunk is past tuning.drunkFree, the
  * threshold being drunkFree or Iron Liver's drunkThreshold, the largest
  * counting. Under drunkBoost (V34c), past the free level it is -1: no
- * penalty, and the spend limit 1 higher, whatever drunkThreshold says.
+ * penalty, and the spend limit 1 higher, whatever drunkThreshold says. Fork
+ * 3's other penalties (tuning.drunkPenalty, core's engine/forks.ts) cost no
+ * spends.
  */
 export function spendPenalty(es: EncSim): number {
   const free = es.game.content.tuning.drunkFree;
@@ -42,6 +44,7 @@ export function spendPenalty(es: EncSim): number {
   // "While your Drunk is 3 or more": 3 is the first point above the free 2.
   if (drunk <= free) return 0;
   if (hasStatic(es, "drunkBoost")) return -1;
+  if ((es.game.content.tuning.drunkPenalty ?? "spends") !== "spends") return 0;
   let threshold = free;
   for (const mod of staticsOf(es, "drunkThreshold")) threshold = Math.max(threshold, mod.threshold);
   return Math.max(0, drunk - threshold);

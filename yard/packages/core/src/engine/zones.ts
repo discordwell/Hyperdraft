@@ -9,12 +9,13 @@ import type { CardUid } from "../ids.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import type { Zone } from "../events.ts";
-import { rollShuffle } from "../rng.ts";
+import { rollIndex, rollShuffle } from "../rng.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { deckCards, defOf, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
+import { drunkPenaltyIs } from "./forks.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -59,8 +60,10 @@ export function drawCards(es: EncSim, n: number): number {
     const fromWindow = piles.window.length > 0; // rule 88
     const uid = fromWindow ? piles.window.shift() : piles.unseen.shift();
     if (uid === undefined) throw new Error("drawCards: draw pile emptied under us");
-    piles.hand.push({ uid, paired: false });
-    const index = piles.hand.length - 1;
+    // Fork 3's Sloshed puts the card at a rolled place instead of the right end.
+    const sloshed = drunkPenaltyIs(es, "sloshed");
+    const index = sloshed ? rollIndex(es.run, rngKeys.sloshedDraw(es.enc.key, es.enc.turn, es.enc.shuffles, uid), piles.hand.length + 1) : piles.hand.length;
+    piles.hand.splice(index, 0, { uid, paired: false });
     es.log.emit({ e: "cardMoved", card: uid, from: fromWindow ? "window" : "unseen", to: "hand", index });
     drawn += 1;
     checkPairOnDraw(hooks, index);

@@ -53,6 +53,8 @@ export const rngKeys = {
   cast: (enc: EncounterKey, slot: number) => key(`cast/${enc}/${slot}`),
   /** Rule 146 for an arrival that names a cast (SummonOp.cast), by the arrival's enemy uid. */
   arrivalCast: (enc: EncounterKey, uid: number) => key(`cast/${enc}/arrival/${uid}`),
+  /** Fork 3's Sloshed (Tuning.drunkPenalty): where a card drawn on `turn` goes in the hand, by the encounter's shuffle count and the card. */
+  sloshedDraw: (enc: EncounterKey, turn: number, shuffles: number, card: number) => key(`sloshed/${enc}/${turn}/${shuffles}/${card}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */

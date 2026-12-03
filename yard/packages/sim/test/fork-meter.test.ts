@@ -1,0 +1,49 @@
+// The fork meter (src/fork-meter.ts) counts the same turns the harness's own
+// metrics count, from the same steps, by its own reading of the events; the
+// two must agree wherever they measure the same thing.
+
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import { ForkMeter, applyOverrides, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
+import type { ForkRow, Stats } from "../src/index.ts";
+
+function measure(game = noir, seeds = seedsOf("dev", 2)): { rows: ForkRow[]; stats: Stats } {
+  const meter = new ForkMeter(game);
+  const stats = newStats();
+  const bot = makeBot(game, { bot: "t2" });
+  const rows = seeds.map((s) => {
+    meter.begin();
+    return meter.finish(playMeasuredRun(game, s, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: meter.onStep }));
+  });
+  return { rows, stats };
+}
+
+const sum = (rows: readonly ForkRow[], key: string) => rows.reduce((a, r) => a + (r.c[key] ?? 0), 0);
+
+describe("fork meter", () => {
+  const { rows, stats } = measure();
+  const encs = Object.values(stats.encounters);
+
+  it("sees every encounter and turn the harness sees", () => {
+    expect(rows.flatMap((r) => r.enc).length).toBe(encs.reduce((a, e) => a + e.played, 0));
+    expect(sum(rows, "turns")).toBe(encs.reduce((a, e) => a + e.turns, 0));
+    expect(sum(rows, "zero")).toBe(encs.reduce((a, e) => a + e.zeroProgressTurns, 0));
+    expect(sum(rows, "turns")).toBeGreaterThan(0);
+  });
+
+  it("counts a turn with a Hunch or a Floor once, as the event counters do", () => {
+    expect(sum(rows, "hunchTurns")).toBe(stats.counters.hunch);
+    expect(sum(rows, "floorTurns")).toBe(stats.counters.floor);
+  });
+
+  it("splits turns by the current step without losing any", () => {
+    expect(sum(rows, "turns.defeat") + sum(rows, "turns.either") + sum(rows, "turns.symbols")).toBe(sum(rows, "turns"));
+    expect(sum(rows, "agreeN")).toBeLessThanOrEqual(sum(rows, "startTurns"));
+  });
+
+  it("finds no Paired card with pairs off", () => {
+    const off = measure(applyOverrides(noir, { tuning: [{ path: ["pairs"], value: false }], content: [] }), seedsOf("dev", 1));
+    expect(sum(off.rows, "pairedPlayed") + sum(off.rows, "pairedSpent") + sum(off.rows, "pairedHeld")).toBe(0);
+    expect(sum(rows, "pairedPlayed") + sum(rows, "pairedSpent") + sum(rows, "pairedHeld")).toBeGreaterThan(0);
+  });
+});

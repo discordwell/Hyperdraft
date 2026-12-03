@@ -339,12 +339,37 @@ export type Tuning = {
   readonly draw: number;
   /** Rule 26 (Fork 2): `threshold` different symbols give `wilds`; all five give `allFive`. A threshold above 5 turns Hunch off. */
   readonly hunch: { readonly threshold: number; readonly wilds: number; readonly allFive: number };
-  /** Rule 29 (Fork 4): `minSpent` or more spent cards and nothing placed give `wilds`; null means no Floor. */
-  readonly floor: { readonly minSpent: number; readonly wilds: number } | null;
+  /**
+   * Rule 29 (Fork 4): `minSpent` or more spent cards and nothing placed give `wilds`; null means no Floor.
+   * `energy` (Fork 4's alternative, draft C's "pay 2 energy"): the Floor happens only if you have that
+   * much energy left as the turn ends, and takes it.
+   */
+  readonly floor: { readonly minSpent: number; readonly wilds: number; readonly energy?: number } | null;
   /** Rule 84 (Fork 3): the Drunk that costs nothing; each point above it lowers the spend limit by 1. */
   readonly drunkFree: number;
   /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */
   readonly heatTurnOffset: number;
+  // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
+  // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
+  /**
+   * Fork 3: what Drunk past the free level costs. "spends" is rule 84. "sloshed" is draft A's: no
+   * spend loss; cards you draw go to random places in your hand, each scry reveals 1 fewer, and
+   * Hunch never happens. "leftmost" is draft C's: no spend loss, but you can spend only the leftmost
+   * card in your hand. Iron Liver's threshold moves where each starts.
+   */
+  readonly drunkPenalty?: "spends" | "sloshed" | "leftmost";
+  /**
+   * Fork 2's alternative, draft C's margin: the first time the cards you play in a turn show `kinds`
+   * different symbols, scry `scry` and then draw `draw`. Null is off.
+   */
+  readonly margin?: { readonly kinds: number; readonly scry: number; readonly draw: number } | null;
+  /**
+   * Fork 4's alternative, draft A's substitution: after the turn's symbols are placed, every `n`
+   * symbols the case could not use stand in for 1 wild on the current symbol step. Null is off.
+   */
+  readonly substitution?: number | null;
+  /** Fork 8: false turns pairs off (rule 91 never pairs a drawn card, and nothing makes a card Paired). */
+  readonly pairs?: boolean;
 };
 
 // ---------------------------------------------------------------------------

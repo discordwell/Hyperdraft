@@ -46,4 +46,9 @@ export const tuning: Tuning = {
   floor: { minSpent: 2, wilds: 1 },
   drunkFree: 2,
   heatTurnOffset: 0,
+  // Fork alternatives, stated at their defaults so `pnpm sim:forks` can override them.
+  drunkPenalty: "spends",
+  margin: null,
+  substitution: null,
+  pairs: true,
 };

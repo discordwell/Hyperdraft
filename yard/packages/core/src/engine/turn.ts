@@ -10,6 +10,7 @@ import { fireHook } from "./triggers.ts";
 import { drive, pushEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
+import { drunkPenaltyIs } from "./forks.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 
 /**
@@ -117,9 +118,11 @@ export function energyCarryCap(es: EncSim): number {
 /** The cards you may spend: the hand's, and the window's front card under spendFromWindow (V34a). Junk never (rule 9). */
 export function spendableCards(es: EncSim): CardUid[] {
   const { piles } = es.enc;
+  // Fork 3's leftmost-only Drunk: the leftmost card in your hand, and nothing else.
+  const leftmost = drunkPenaltyIs(es, "leftmost");
   const front = piles.window[0];
-  const cards = piles.hand.map((h) => h.uid);
-  if (front !== undefined && hasStatic(es, "spendFromWindow")) cards.push(front);
+  const cards = (leftmost ? piles.hand.slice(0, 1) : piles.hand).map((h) => h.uid);
+  if (front !== undefined && !leftmost && hasStatic(es, "spendFromWindow")) cards.push(front);
   return cards.filter((uid) => defOf(es.game, es.run, uid).type !== "junk");
 }
 

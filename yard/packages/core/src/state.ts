@@ -10,6 +10,7 @@ import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./co
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
+import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 
 export const SCHEMA = 1;
@@ -232,6 +233,8 @@ export type TurnState = {
   nextPlayHasBoth: boolean;
   /** V15: while rule 21 steps 2 and 3 run, a Fill's wilds wait here to be placed with the turn's symbols; null otherwise. */
   pooledWilds: number | null;
+  /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
+  margin?: readonly Sym[];
 };
 
 /** The turn state every player turn starts with (rule 24). */

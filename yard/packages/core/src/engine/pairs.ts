@@ -21,6 +21,7 @@ export function sharesSymbol(a: readonly CardSymbol[], b: readonly CardSymbol[])
  * became Paired. Called by drawCards before the `cardDrawn` hook.
  */
 export function checkPairOnDraw(es: EncSim, handIndex: number): void {
+  if (es.game.content.tuning.pairs === false) return; // Fork 8's alternative
   const hand = es.enc.piles.hand;
   const left = hand[handIndex - 1];
   const drawn = hand[handIndex];
@@ -35,6 +36,7 @@ export function checkPairOnDraw(es: EncSim, handIndex: number): void {
 
 /** Master Plan's setPaired: makes a card in hand Paired and fires `cardDrawnPaired` if it was not already. */
 export function makePaired(es: EncSim, uid: CardUid): void {
+  if (es.game.content.tuning.pairs === false) return; // Fork 8's alternative
   const card = es.enc.piles.hand.find((h) => h.uid === uid);
   // Rule 93: Paired lives only in the hand, so a card that has left it is not made Paired.
   if (card === undefined || card.paired) return;

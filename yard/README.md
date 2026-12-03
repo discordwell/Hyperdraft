@@ -27,8 +27,13 @@ Run each command from this directory.
 | `pnpm sim:runs --bot t2 --runs 300` | Plays whole runs with a bot (`random`, `greedy`, `t2` turn search, `c3` encounter search) on a seed pool across worker threads, and prints win rate, HP per case, turn classes, card, relic and lead tables. Writes the stats as JSON under `packages/sim/out/`. Every flag is listed in `packages/sim/src/cli.ts`. |
 | `pnpm sim:ab --a "..." --b "..."` | Plays two bot or tuning configurations on the same seeds and reports the paired difference with a confidence interval. |
 | `pnpm sim:coverage [encounters] [runs] [t2runs]` | The fire census: random and greedy encounters and runs plus T2 runs, every step under the Tier 0 checks, then every card never played, relic or Habit trigger never fired, enemy or Scene action never shown, lead never offered, case never started, flag never set and counter at zero. Exits 1 on any crash or broken invariant. |
+| `pnpm sim:forks` | Plays bible part 1 section 9's forks 1, 2, 3, 4, 6, 7 and 8: every arm on the same dev seeds under T2 and the skill dial's middle, and under the archetype-forced decks where a fork is per archetype; reruns any arm that looks better on the confirm pool. Writes a table per fork with its thresholds to `packages/sim/out/forks/`. `--runs N`, `--forks 1,4`, `--no-confirm`. |
 | `pnpm wiki:build` | Builds the wiki into `packages/wiki/dist`: a page per card, relic, enemy, status, keyword, rules section and worked example, with the rules quoted from the bible. Runs every check first. |
 | `pnpm wiki:check` | Runs the wiki's checks alone: the rules data against the bible, every example through the engine, enemy sentences against simulated fights, card text against effects, links, and the rule-coverage ratchet. `--raise-baseline` records new coverage. |
+| `pnpm client:dev` | Starts the browser game on Vite, port 4317, after syncing the art and rendering the sounds. |
+| `pnpm client:build` | Writes the browser game as a static site to `packages/client/dist/`, with the wiki copied to `dist/wiki/` when `pnpm wiki:build` has run. Every URL is relative, so the site works from any subpath. |
+| `pnpm client:test` | Runs the client's Vitest suites alone. `pnpm test` runs them too. |
+| `pnpm client:e2e` | Builds the site, then plays it in Chromium through the real controls: a won Act 1 run, a run that ends in a death, and every executable example, checking the page against a Node copy of the game after every action; then SPEC §15's acceptance list, the screens a run rarely reaches, and the sound. Writes screenshots, `shots/cue-census.json` and `shots/acceptance.json` under `packages/client/`. Takes about 15 minutes. |
 
 `pnpm play` takes `--seed N`, `--hard`, `--example ID` and `--json`. With
 `--json`, each state is one JSON line holding what happened, the observation
@@ -63,3 +68,4 @@ starting with `>` say what the last action did.
 | `packages/protocol` | The observation as text, action names, command parsing, step narration, and `bin/play.ts`. |
 | `packages/sim` | The bots (random, greedy, turn search T2, encounter search C3) that see only the observation and public samples, the measured-run harness, the worker pool, the fire census, `bin/random-runs.ts`, `bin/bench.ts`, and the Tier 0 property tests. |
 | `packages/wiki` | The wiki generator and its checks (`bin/build.ts`, `bin/check.ts`), and its own worked examples. |
+| `packages/client` | The browser game: a static React and Pixi site that runs `step`, `legalActions` and `observe` in the page and animates each step by replaying its events. Its own [README](packages/client/README.md) says how it is laid out. |
