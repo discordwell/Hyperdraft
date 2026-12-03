@@ -88,12 +88,12 @@ Report: `drunk-verify.md` (23 findings). Scripts: `verify-drunk/` (uncommitted, 
 - [x] F6 rule 129 (Blur keyed by place); F7 rule 171 (playing never rolls)
 - [x] F12 rule 143 / part 4 §12 Bootlegger's Bottle unreachable
 - [x] F11/F21 BRIEF 5.1 spend wording; F18 SPEC.md; F19 drafts; F22 DESIGN.md:874; F23 cellar comment
-- [ ] F4 T2 leaf ignores Rosa's Tab and the Truck
-- [ ] F13-F17 fire gate: Black Coffee, Hair, Gin Mill, Truck, Iron Liver, Sacramental Wine, Mean Drunk
-- [ ] F3 Reeling small by Fork 3's bar (maintainer's call)
-- [ ] F5 bot cost
-- [ ] F20 client: out of scope (no edits to packages/client)
-- [ ] Finish: typecheck, test, lint, wiki:check, sim:coverage
+- [x] F4 T2 leaf ignores Rosa's Tab and the Truck
+- [x] F13-F17 fire gate: Black Coffee, Hair, Gin Mill, Truck, Iron Liver, Sacramental Wine, Mean Drunk
+- [x] F3 Reeling small by Fork 3's bar (maintainer's call)
+- [x] F5 bot cost
+- [x] F20 client: out of scope (no edits to packages/client)
+- [x] Finish: typecheck, test, lint, wiki:check, sim:coverage
 
 ### Progress
 
@@ -122,3 +122,31 @@ Report: `drunk-verify.md` (23 findings). Scripts: `verify-drunk/` (uncommitted, 
   - Mean Drunk: preferred, 32 own, 44 plays in 23 runs, HP as the boss starts -0.24 [-0.57, 0.09]. AI dead at level
     3 for every Habit: T2's leaf has no term for a Habit in play, so a Habit is played only when its trigger pays
     the same turn. Official T2 300: Habit played/drawn 0-24% (Mean Drunk is the highest). Not drinking-specific.
+- Natural T2 300 (dev) with the relief vs before: wins 293 vs 294 (1 discordant pair), HP as the boss starts -0.08
+  [-0.23, 0.06], final -0.23 [-0.68, 0.22]; turns at 3+ 254 -> 270; Truck fires 2 -> 7, Rosa's spends 14 -> 19.
+  Few runs hold them (Truck 56 encounters, Rosa's 115), so the natural rise is small.
+- F3 (Reeling small by Fork 3's bar): default 2000/2500 lost 194 damage over 83 Reeling turns (2.3 a turn; 40 of 83
+  played no Attack). The listed lever 1000/5000: 449 over 146 (3.1 a turn; 76 of 146 played no Attack), wins
+  294 vs 293, HP as the boss starts +0.07 [-0.12, 0.27]. Neither reaches 6: with "the first Attack misses", the bot
+  throws no punch or the cheap one. Left to the maintainer, as Fork 3 says; the ruling fixes 20%/25%.
+- Fire gate, the rest:
+  - Hair of the Dog: effect and hook work (forced from run start: 9 cures in 100 runs; fire-gate test). It needs a
+    Reeling turn with a drink in hand, and T2 is Reeling on under 1% of turns. Design, tied to F3: Reeling is rare
+    and cheap, so a Reeling cure seldom matters. The relief gives it nothing on purpose (the search sees the cure
+    within the turn). Fork 3's 1000/5000 lever doubles Reeling turns (83 -> 146) and still 0 natural cures.
+  - Gin Mill: a boss relic taken after the Act 1 boss, and an Act 1 run ends there, so no encounter follows. The
+    same holds for every boss relic in this build. Forced from run start it fires in every encounter. Act 2 shows it.
+  - Bootlegger's Truck: natural 2 -> 7 fires with the relief; forced 15 -> 30. Iron Liver: natural 2 Blurred plays
+    (held 64 encounters, and T2 is Blurred on 0.7% of draws); forced 18 -> 26.
+- F5 bot cost: official `sim:runs --bot t2 --runs 300 --workers 4` after the relief: 1,618.1 step calls per decision
+  (1,620.0 before it, 1,463.8 at the merge base), 1.45 s per run at this load. The relief costs nothing (it runs
+  only at billed leaves). The +11% since the merge base is not the search keys: the marks they add are equal on
+  any two plays of one card set, so they split no transposition. Inferred cause: rule 84 used to shrink the spend
+  limit the moment a drink passed 2, so every branch that drank had fewer end-turn spends to try; now it keeps all.
+  Under the 2.5 s gate; left as is.
+- Gates before sim:coverage: typecheck clean; test 121 files / 2556 tests; lint 20; wiki:check all ok (manual 11998).
+- `pnpm sim:coverage --workers 4`: problems 0, 493 of 500 T2 runs won, 216 s. relicsNeverFired: hair_of_the_dog
+  (as before; see above). enemyActionsNeverShown: the Act 3 Chorister's two actions.
+- Not fixed here: F3 (maintainer's call), F20 (packages/client is other runs'; SPEC 6.5 now says what to draw),
+  Black Coffee and Sacramental Wine (design), Mean Drunk (T2 has no leaf value for a Habit in play: all Habits),
+  Gin Mill (no encounter after an Act 1 boss).
