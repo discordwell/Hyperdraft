@@ -23,8 +23,6 @@ export type StageScene = {
   readonly caseId: string;
   readonly augie: { readonly feet: Point; readonly height: number };
   readonly enemies: readonly StageActor[];
-  /** The pose Augie shows when a card is played (SPEC §8.2, theme/poses.ts). Unused by the stage, which reads the card itself; kept for callers. */
-  readonly poseOfPlay?: (cardUid: number) => string;
   readonly reducedMotion: boolean;
 };
 

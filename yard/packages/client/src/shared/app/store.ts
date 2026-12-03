@@ -76,6 +76,8 @@ export type Snapshot = {
   readonly receipt: CaseReceipt | null;
   /** The run's seed, once the run is over (§7.8). */
   readonly seed: number | null;
+  /** Counts the sessions this store has begun: a new run, a continue, a fixture. The stage starts afresh with each. */
+  readonly session: number;
 };
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
@@ -135,6 +137,7 @@ export class Store {
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: Settings;
   private saveLoad: SaveLoad;
+  private sessions = 0;
   readonly errors: string[] = [];
 
   constructor(deps: StoreDeps) {
@@ -205,6 +208,7 @@ export class Store {
       journal: this.session?.journal ?? [],
       receipt: this.session?.receipt ?? null,
       seed: this.session?.seedIfOver() ?? null,
+      session: this.sessions,
     };
   }
 
@@ -237,6 +241,7 @@ export class Store {
 
   private begin(session: Session, beats: boolean): void {
     this.session = session;
+    this.sessions++;
     this.appScreen = "game";
     this.room9 = false;
     this.clearUi();

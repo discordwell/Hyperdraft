@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { Card } from "./card/Card.tsx";
+import { Card } from "../shared/ui/card/Card.tsx";
 import { caretOf } from "./caret.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";

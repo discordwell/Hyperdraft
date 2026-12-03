@@ -10,6 +10,7 @@ import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
+import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { RunScreen } from "./parts.tsx";
 
 /** Story bible part 2 §7, Rosa Quill's line. */
@@ -69,7 +70,7 @@ export function Fence() {
               return (
                 <div key={i} className="offer" data-offer={c.card.card} data-sold={c.sold ? "true" : undefined}>
                   <div style={{ position: "relative" }}>
-                    <CardFace face={c.card} act={act} size="hand" />
+                    <ScaledCard face={c.card} act={act} />
                     {c.sold && <Sold />}
                   </div>
                   <div className="price" aria-label={`Price ${c.price}`}>
@@ -176,7 +177,7 @@ function RemoveDialog(props: { readonly deck: readonly CardView[]; readonly pric
           return (
             <div key={c.uid} className="col" style={{ gap: 2, alignItems: "center" }}>
               <button type="button" className="pick" data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} disabled={!can} aria-label={`${c.name}${c.upgraded ? "+" : ""}${can ? "" : ": cannot be removed"}`} onClick={() => store.setRemoval({ pick: c.uid })}>
-                <CardFace face={c} act={act} size="compact" />
+                <CardFace face={c} act={act} />
               </button>
               {!can && <span className="need">CANNOT BE REMOVED</span>}
             </div>

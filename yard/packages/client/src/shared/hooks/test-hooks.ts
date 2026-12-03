@@ -11,6 +11,7 @@ import { legalOf } from "../app/legal.ts";
 import { assetErrors } from "../assets/resolve.ts";
 import type { FixtureSpec } from "./fixtures.ts";
 import { cellarSession, exampleSession } from "./fixtures.ts";
+import { cueRow } from "./cue-rows.ts";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -33,6 +34,8 @@ export interface YardHooks {
   foldOk(): boolean;
   log(): readonly string[];
   errors(): readonly string[];
+  /** How many times each SPEC §8.5 row has played since the hooks installed, counting only cues shown in motion (not skipped or at Instant). */
+  cues(): Readonly<Record<string, number>>;
 }
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -49,6 +52,12 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
   };
   window.addEventListener("error", (e) => consoleErrors.push(String(e.message)));
   window.addEventListener("unhandledrejection", (e) => consoleErrors.push(String(e.reason)));
+  const shownCues: Record<string, number> = {};
+  store.timeline.subscribe((d) => {
+    if (d.snap || d.cue.t !== "event") return;
+    const row = cueRow(d.cue.event, d.cue.within);
+    shownCues[row] = (shownCues[row] ?? 0) + 1;
+  });
 
   const idle = (): boolean => {
     const s = store.getSnapshot();
@@ -146,6 +155,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     foldOk: () => store.timeline.lastFoldOk,
     log: () => store.getSnapshot().journal.flatMap((j) => j.lines),
     errors: () => [...consoleErrors, ...store.errors, ...store.timeline.errors, ...assetErrors],
+    cues: () => ({ ...shownCues }),
   };
   (window as unknown as { __yard: YardHooks }).__yard = hooks;
   return hooks;

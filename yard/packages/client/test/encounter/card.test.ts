@@ -4,8 +4,8 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { keyword, keywordsIn } from "../../src/encounter/card/keywords.ts";
-import { framePath } from "../../src/encounter/card/Card.tsx";
+import { keyword, keywordsIn } from "../../src/shared/ui/card/keywords.ts";
+import { framePath } from "../../src/shared/ui/card/Card.tsx";
 import { assets, enc, render, s1, tagsWith } from "./helpers.ts";
 
 const rules = JSON.parse(readFileSync(new URL("../../../wiki/data/rules.json", import.meta.url), "utf8")) as { rules: { n: number; text: string }[] };

@@ -12,11 +12,15 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { CardFaceView } from "@yard/core";
-import { useStore } from "../../shared/app/context.tsx";
-import { Art } from "../../shared/ui/Art.tsx";
-import { Glyph, Symbols } from "../../shared/ui/Glyph.tsx";
+import { useStore } from "../../app/context.tsx";
+import { skin } from "../../theme/skin-a.ts";
+import { Art } from "../Art.tsx";
+import { Glyph, Symbols } from "../Glyph.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
+import { installCardCss } from "./style.ts";
+
+installCardCss();
 
 export type CardProps = {
   readonly face: CardFaceView;
@@ -112,7 +116,10 @@ export function Card(props: CardProps) {
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
   const band = junk ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
-  const nameSize = f.name.length > 19 ? (narrow ? 12 : 13) : f.name.length > 15 ? (narrow ? 13 : 15) : narrow ? 16 : 18;
+  // A name past 19 letters ("Process of Elimination") was cut mid-glyph at 13 px: it takes the least size and may
+  // break onto a second line, which the cost disc's height holds.
+  const long = f.name.length > 19;
+  const nameSize = long ? 11 : f.name.length > 15 ? (narrow ? 13 : 15) : narrow ? 16 : 18;
   const textSize = f.text.length > 90 ? "var(--fs-2xs)" : narrow ? "var(--fs-xs)" : "var(--fs-sm)";
   const artH = Math.round((w - 2 * pad) / 3);
   const knocked = props.playable === false;
@@ -145,7 +152,7 @@ export function Card(props: CardProps) {
               {f.cost}
             </span>
           )}
-          <span className="display" style={{ flex: 1, minWidth: 0, fontSize: nameSize, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>
+          <span className="display" data-card-name="true" style={{ flex: 1, minWidth: 0, fontSize: nameSize, lineHeight: 1, whiteSpace: long ? "normal" : "nowrap", overflow: "hidden", textOverflow: "clip", maxHeight: 2 * nameSize }}>
             {f.name}
             {f.upgraded && <span data-plus="true">+</span>}
           </span>
@@ -204,6 +211,22 @@ export function Card(props: CardProps) {
           </button>
         ))}
       {tip !== null && <KeywordTip k={tip} />}
+    </div>
+  );
+}
+
+/**
+ * A card on a run screen (a reward, the Fence): the face the hand draws, at the
+ * hand's size scaled by the container's `--face-k`, so the card offered is the
+ * card the player will hold, keyword tips included.
+ */
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number }) {
+  const { w, h } = skin.card.wide;
+  return (
+    <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
+      <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
+        <Card face={props.face} act={props.act} w={w} h={h} tips />
+      </div>
     </div>
   );
 }

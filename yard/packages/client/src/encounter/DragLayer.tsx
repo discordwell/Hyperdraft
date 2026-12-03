@@ -5,7 +5,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useStore } from "../shared/app/context.tsx";
-import { Card } from "./card/Card.tsx";
+import { Card } from "../shared/ui/card/Card.tsx";
 import { dragOf } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";

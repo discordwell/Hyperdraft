@@ -136,10 +136,10 @@ export const RUN_CSS = `
 .reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 288px 1fr; grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
 .reward-receipt { min-height: 0; overflow-y: auto; }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.offer-face { width: calc(var(--card-w) * 1.4); height: calc(var(--card-h) * 1.4); }
+.offer-face { --face-k: 1.4; }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
 .fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
-.fence-cards .face { width: calc(var(--card-w) * 1.15) !important; height: calc(var(--card-h) * 1.15) !important; }
+.fence-cards { --face-k: 1.15; }
 .fence-relics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .remove-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--card-w) * 0.8 + 6px), 1fr)); gap: 10px; align-content: start; }
 .study-grid { flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 16px; align-content: start; }
@@ -150,13 +150,13 @@ export const RUN_CSS = `
   .reward-grid .receipt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 14px; clip-path: none; }
   .reward-grid .receipt .line { border-bottom: 0; padding: 0; gap: 6px; }
   .reward-grid .receipt .relic { max-width: 360px; }
-  .offer-face { width: calc(var(--card-w) * 1.2); height: calc(var(--card-h) * 1.2); }
+  .offer-face { --face-k: 1.2; }
   .fence-grid { grid-template-columns: 1fr; grid-template-rows: 1fr auto; gap: 10px; padding: 10px 12px; }
   .fence-rosa { order: 2; display: grid !important; grid-template-columns: 64px auto 1fr auto 200px; align-items: center; column-gap: 14px; }
   .fence-rosa .rosa-bust { width: 64px !important; }
   .fence-rosa .rosa-gold { margin-top: 0 !important; font-size: var(--fs-xl) !important; }
   .fence-cards { grid-template-columns: repeat(6, var(--card-w)); gap: 8px; }
-  .fence-cards .face { width: var(--card-w) !important; height: var(--card-h) !important; }
+  .fence-cards { --face-k: 1; }
   .fence-relics { gap: 8px; }
   .fence-relics .relic-offer { padding: 8px !important; }
   .fence-relics .tx { font-size: var(--fs-sm) !important; }

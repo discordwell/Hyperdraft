@@ -12,18 +12,21 @@ Run each command from `yard/`.
 | Command | What it does |
 |---|---|
 | `pnpm client:dev` | Syncs the art, renders the sounds and starts Vite on port 4317. |
-| `pnpm client:build` | The same syncs, then writes the static site to `packages/client/dist/`. Every URL is relative, so the site works from any subpath. |
+| `pnpm client:build` | The same syncs, then writes the static site to `packages/client/dist/`, and copies the wiki (`pnpm wiki:build` writes `packages/wiki/dist/`) to `dist/wiki/`, where the WIKI button and the inspect panels link. Every URL is relative, so the site works from any subpath. |
 | `pnpm client:test` | Runs the client's Vitest suites (`test/`). `pnpm test` runs them too. |
-| `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright: a whole run chosen by the greedy bot and made by clicking the real controls, then the Fence, Study, the crowded cellar, a scry, Room 9, 1024 by 768 and the stage without WebGL. Fails on any console error, stuck control or observation that differs from a Node copy of the run. Screenshots go to `packages/client/shots/`. |
+| `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright (about 15 minutes). `e2e/act1.spec.ts` plays a won Act 1 run, a run that ends in a death, and every executable example, every action by clicking the real controls; after each action the page's observation must equal a Node copy's, the drawing must end where the state is, what the page shows (read back from its data attributes) must equal the observation, and no console error or missing, silent or late sound may appear. Its last test fails when a row of SPEC §8.5 or a sound of §8.7 never played, and writes `shots/cue-census.json`. `e2e/acceptance.spec.ts` takes SPEC §15's shots into `shots/acceptance/`, checks every line a page can answer, and writes `shots/acceptance.json`. The other specs cover seams between the parts, the screens a run rarely reaches, and the sound. |
 | `pnpm client:art` | Writes the asset catalog from content and copies stand-ins and real art into `public/art/A/` (see "Art"). |
 | `pnpm client:sfx` | Renders the effect sounds into `public/audio/sfx/` (`tools/audio/render-sfx.ts`). |
 | `pnpm client:music` | Downloads the music and ambience beds, checks each licence page says CC0, normalizes and encodes them into `public/audio/music/`, and writes `public/audio/CREDITS.md` and `src/audio/manifest.gen.ts`. Dev and build run it with `--ensure`, which builds only missing beds, from the download cache when it can. |
 | `pnpm client:audio-report` | Reports every audio file's peak, loudness and length, and fails on one that breaks a rule. |
 | `pnpm typecheck` | Includes `tsc -p packages/client`. |
 
-`?hooks=1` on the page installs `window.__yard` (SPEC §14.2). `?nowebgl=1`
+`?hooks=1` on the page installs `window.__yard` (SPEC §14.2), plus
+`__yard.cues()`, the count of each SPEC §8.5 row played in motion. `?nowebgl=1`
 forces the DOM stage. Playwright uses the Chromium that `@playwright/test`
 1.65.0 installed in `~/Library/Caches/ms-playwright`; no browser download.
+`YARD_E2E_PORT=4531 pnpm --filter @yard/client e2e e2e/acceptance.spec.ts`
+runs one spec on its own port and results folder beside another run.
 
 With `?hooks=1` the stage also installs `window.__yardStage.probe()`: each
 figure's pose, place, ink, flash and pool now, and the last frames' cost.
@@ -63,13 +66,13 @@ through that area's owner. `shared/` changes rarely and carries tests.
 
 | Folder | Owner | Holds |
 |---|---|---|
-| `src/shared/` | shared | `app/` (store, shell, keys routing), `session/`, `timeline/`, `preview/`, `layout/`, `theme/` (skin A tokens, glyphs, poses), `assets/` (catalog, resolver, code drawings), `ui/` (CardFace, ActionButton, RunBar, Drawer, Inspect and the other primitives), `hooks/` (`window.__yard`, fixtures) |
+| `src/shared/` | shared | `app/` (store, shell, keys routing), `session/`, `timeline/`, `preview/`, `layout/`, `theme/` (skin A tokens, glyphs, poses), `assets/` (catalog, resolver, code drawings), `ui/` (`card/`: the card face every screen draws, its keywords and CSS; CardFace, the compact face for lists; ActionButton, RunBar, Drawer, Inspect and the other primitives), `hooks/` (`window.__yard`, fixtures, the client's own scenarios, the §8.5 rows) |
 | `src/stage/` | stage | the Pixi app, the rig and effects, the DOM fallback, `cues.ts` |
 | `src/encounter/` | encounter UI | every React element of the encounter screen, targeting, keys, `cues.ts` |
 | `src/run/` | run screens | title, new run, intro card, board, reward, Fence, Study, Rest, Room 9, summary, settings, credits, drawers, `teach/`, keys, `cues.ts` |
 | `src/audio/` | audio | the audio engine, `cues.ts`, the beds, the mixer's rules, the manifest; `tools/audio/` (patches, render, music, measure); `window.__yardAudio` under `?hooks=1` |
 | `src/assets/` | art | the stand-ins drawn in code: a figure per enemy kind and Augie's poses (`figures.ts`), a plate per district and case (`plates.ts`, from `settings.ts`), a bust per person (`busts.ts`, `cast.ts`) |
-| `scripts/sync-art.ts`, `e2e/`, `test/shared/` | shared | |
+| `scripts/sync-art.ts`, `e2e/`, `test/shared/` | shared | `e2e/policy.ts` is the e2e player (sim's greedy bot, steered to the Fence and Rest); `e2e/mirror.ts` the Node copy; `e2e/displayed.ts` reads what the page shows; `e2e/drive.ts` turns an action into presses |
 
 Tests live in `test/<area>/` as `*.test.ts`. They run in Node; a test can
 render a screen to markup with `react-dom/server`, as
@@ -136,3 +139,17 @@ style packet and the story's descriptions and each image's status on disk.
   400 ms press do (SPEC §6.1 item 1 asks for both).
 - The spend's symbol tokens fly to the steps that take them by the symbol
   words in each step's text, until request K8 puts the symbols on `placed`.
+- Fixtures load the wiki's examples by path (`hooks/fixtures.ts`), as the card
+  keywords read the wiki's rules, until request K9 exports them. A run
+  example's actions are found by matching each step of its trace.
+  `hooks/scenarios.ts` adds the client's own examples for moments no example
+  or seeded run reaches (Under the Table's closed spend slot).
+- A played card hangs at three quarters of hand size, high on the stage
+  between Augie's reach and the first intent bubble (SPEC §8.4 says "above
+  Augie"); hung at hand size beside him, it hid the pose the play causes.
+- At 1024 the side column widens into the room the steps leave (232 px with 3
+  steps, against §5.3's 108), and its reward and result lines stop at whole
+  lines with an ellipsis; pointing opens all of both.
+- Room 9 draws in `NO_SPOT_ACT`: the one thing a bust colours with the spot
+  prints in paper there.
+- The receipt shows HEALED even when the heal is 0.

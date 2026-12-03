@@ -8,10 +8,10 @@
 // says what they mean, which the wiki prints on its rule pages: the card types
 // (rule 4), Habit (rule 5) and "Spent:" (rule 10).
 
-import type { Term } from "../../../../wiki/src/terms.ts";
-import { buildTerms, findTerms, slugOf } from "../../../../wiki/src/terms.ts";
-import type { RuleBook } from "../../../../wiki/src/rules.ts";
-import book from "../../../../wiki/data/rules.json" with { type: "json" };
+import type { Term } from "../../../../../wiki/src/terms.ts";
+import { buildTerms, findTerms, slugOf } from "../../../../../wiki/src/terms.ts";
+import type { RuleBook } from "../../../../../wiki/src/rules.ts";
+import book from "../../../../../wiki/data/rules.json" with { type: "json" };
 
 const RULES = book as RuleBook;
 

@@ -9,9 +9,9 @@ import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
 import { Chips } from "../shared/ui/Chip.tsx";
 import { skin } from "../shared/theme/skin-a.ts";
-import { Card } from "./card/Card.tsx";
-import type { Keyword } from "./card/keywords.ts";
-import { keyword, keywordList, wikiSlug } from "./card/keywords.ts";
+import { Card } from "../shared/ui/card/Card.tsx";
+import type { Keyword } from "../shared/ui/card/keywords.ts";
+import { keyword, keywordList, wikiSlug } from "../shared/ui/card/keywords.ts";
 import type { EncounterModel } from "./model.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;

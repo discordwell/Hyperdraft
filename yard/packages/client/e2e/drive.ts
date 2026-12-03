@@ -30,7 +30,8 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "play": {
       if (!(await visible(page, sel(key)))) {
         const selected = await page.locator(`[data-card-uid="${action.card}"][data-selected="true"]`).count();
-        if (selected === 0) await page.locator(`[data-select="${action.card}"]`).click();
+        // In an overlapping hand only a card's left strip shows; a person points there, not at its covered middle.
+        if (selected === 0) await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 } });
       }
       if (!(await visible(page, sel(key)))) await page.locator(`[data-aim="${action.card}"]`).click();
       await pressKey(page, key);

@@ -69,7 +69,7 @@ export function Study() {
           {done.map((c) => (
             <div key={`done${c.uid}`} className="pair" data-card-uid={c.uid} data-done="true">
               <div className="pair-faces" style={{ position: "relative", alignSelf: "center" }}>
-                <CardFace face={c} act={act} size="compact" />
+                <CardFace face={c} act={act} />
                 <span className="plus-stamp" aria-label="Upgraded">
                   +
                 </span>
@@ -85,11 +85,11 @@ export function Study() {
             return (
               <div key={up.uid} className="pair" data-card-uid={up.uid}>
                 <div className="pair-faces">
-                  <CardFace face={now} act={act} size="compact" />
+                  <CardFace face={now} act={act} />
                   <span className="pair-arrow" aria-hidden="true">
                     ›
                   </span>
-                  <CardFace face={up} act={act} size="compact" />
+                  <CardFace face={up} act={act} />
                 </div>
                 <Diff now={now} up={up} />
                 <ActionButton actionKey={keyOf(obs, "upgrade", (a) => a.card === up.uid)}>UPGRADE {now.name.toUpperCase()}</ActionButton>

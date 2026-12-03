@@ -4,7 +4,9 @@
 
 import { defineConfig } from "@playwright/test";
 
-const PORT = 4318;
+// YARD_E2E_PORT lets two e2e runs share the machine without sharing a port or a results folder
+// (one run clearing test-results/ under another broke its trace once).
+const PORT = Number(process.env["YARD_E2E_PORT"] ?? 4318);
 
 export default defineConfig({
   testDir: "e2e",
@@ -13,6 +15,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [["list"]],
+  outputDir: `test-results/${PORT}`,
   use: {
     baseURL: `http://127.0.0.1:${PORT}/play/yard-noir/`,
     viewport: { width: 1440, height: 900 },

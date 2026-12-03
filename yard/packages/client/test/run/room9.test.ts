@@ -1,0 +1,37 @@
+// Regression (2026-12-03): Room 9 drew Strand's bust in Act 1's palette, so his
+// pencil printed in amber, where SPEC §7.8 and §15 S18 say Room 9 shows no spot
+// colour. Every image the panel draws must hold ink and paper only.
+
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import { legalOf } from "../../src/shared/app/legal.ts";
+import { Store } from "../../src/shared/app/store.ts";
+import { memoryStore } from "../../src/shared/session/save.ts";
+import { skin } from "../../src/shared/theme/skin-a.ts";
+import { ManualClock } from "../../src/shared/timeline/clock.ts";
+import { assets, render } from "../encounter/helpers.ts";
+
+describe("Room 9", () => {
+  it("draws Strand and the room without the spot colour", async () => {
+    await assets();
+    const clock = new ManualClock();
+    const store = new Store({ game: noir, clock, storage: memoryStore(), strict: true, randomSeed: () => 9 });
+    store.setSettings({ speed: "instant" });
+    store.newRun("regular", { seed: 1 });
+    clock.advance(1000);
+    // Ending every turn spending nothing loses the run.
+    for (let i = 0; i < 2000 && store.getSnapshot().screen !== "room9"; i++) {
+      const o = store.getSnapshot().obs!;
+      const key = legalOf(o, "endTurn").find((l) => l.action.spend.length === 0)?.key ?? legalOf(o, "follow")[0]?.key ?? legalOf(o, "takeCard")[0]?.key ?? o.legal[0]!.key;
+      expect(store.press(key)).toBeNull();
+      clock.advance(400);
+    }
+    expect(store.getSnapshot().screen).toBe("room9");
+    const markup = render(store);
+    const images = [...markup.matchAll(/src="data:image\/svg\+xml;charset=utf-8,([^"]*)"/g)].map((m) => decodeURIComponent(m[1]!.replaceAll("&amp;", "&")).toLowerCase());
+    expect(markup).toContain('data-asset="bust/strand"');
+    expect(images.length).toBeGreaterThan(0);
+    const spots = [1, 2, 3].map((a) => skin.color.acts[a as 1 | 2 | 3].spot.toLowerCase());
+    for (const svg of images) for (const spot of spots) expect(svg).not.toContain(spot);
+  });
+});

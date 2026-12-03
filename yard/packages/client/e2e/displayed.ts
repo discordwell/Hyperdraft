@@ -1,0 +1,128 @@
+// What the page shows, read back from the DOM's data attributes, beside what
+// the observation says it should show (SPEC §14.1). After every action of an
+// e2e run the two must be equal: the numbers a player reads (HP, gold, energy,
+// Drunk, Block, each enemy's HP, the turn, the steps filled), the cards in the
+// hand in order, the leads, the offers, and on the run screens the controls
+// that carry each legal action.
+
+import type { Page } from "@playwright/test";
+import type { Observation } from "@yard/core";
+
+export type Shown = {
+  readonly screen: string;
+  readonly hp: readonly number[];
+  readonly gold: readonly number[];
+  readonly encounter?: {
+    readonly hand: readonly number[];
+    readonly enemies: readonly { readonly uid: number; readonly hp: number; readonly block: number }[];
+    readonly energy: number;
+    readonly drunk: number;
+    readonly turn: number;
+    readonly block: number;
+    readonly incoming: number;
+    readonly spendLimit: number;
+    readonly steps: readonly { readonly key: string; readonly filled: boolean }[];
+    readonly remaining: number | null;
+  };
+  readonly leads?: readonly string[];
+  readonly today?: number;
+  readonly offers?: readonly string[];
+  readonly relicOffers?: readonly string[];
+  readonly sold?: readonly string[];
+  /** Run screens: the enabled controls' action keys, sorted. */
+  readonly keys?: readonly string[];
+};
+
+/** Reads the page once React has drawn the settled state. */
+export async function shown(page: Page): Promise<Shown> {
+  return page.evaluate(async () => {
+    await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+    const all = (css: string, root: ParentNode = document) => [...root.querySelectorAll<HTMLElement>(css)];
+    const num = (el: Element | null | undefined, attr: string): number => Number(el?.getAttribute(attr) ?? Number.NaN);
+    const screen = document.body.dataset["screen"] ?? "";
+    const out: Record<string, unknown> = {
+      screen,
+      hp: all("[data-hp]").map((e) => num(e, "data-hp")),
+      gold: all("[data-gold]").map((e) => num(e, "data-gold")),
+    };
+    if (screen === "encounter") {
+      const plate = document.querySelector("[data-region=player-plate]");
+      out["encounter"] = {
+        hand: all("[data-hand-uid]").map((e) => num(e, "data-hand-uid")),
+        enemies: all("[data-enemy-uid]")
+          .filter((e) => e.querySelector("[data-enemy-hp]") !== null)
+          .map((e) => ({ uid: num(e, "data-enemy-uid"), hp: num(e.querySelector("[data-enemy-hp]"), "data-enemy-hp"), block: e.querySelector("[data-enemy-block]") === null ? 0 : num(e.querySelector("[data-enemy-block]"), "data-enemy-block") })),
+        energy: num(document.querySelector("[data-energy]"), "data-energy"),
+        drunk: num(document.querySelector("[data-drunk]"), "data-drunk"),
+        turn: num(document.querySelector("[data-turn]"), "data-turn"),
+        block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
+        incoming: num(document.querySelector("[data-incoming]"), "data-incoming"),
+        spendLimit: num(document.querySelector("[data-spend-limit]"), "data-spend-limit"),
+        steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
+        remaining: document.querySelector("[data-remaining]") === null ? null : num(document.querySelector("[data-remaining]"), "data-remaining"),
+      };
+    } else if (screen !== "intro" && screen !== "title" && screen !== "newRun") {
+      out["keys"] = all("[data-action-key]:not([disabled])")
+        .map((e) => e.dataset["actionKey"]!)
+        .sort();
+    }
+    if (screen === "board") {
+      out["leads"] = all("[data-lead-id]").map((e) => e.dataset["leadId"]!);
+      out["today"] = num(document.querySelector("[data-day][data-today]"), "data-day");
+    }
+    if (screen === "reward" || screen === "fence") {
+      out["offers"] = all("[data-offer]").map((e) => e.dataset["offer"]!);
+      out["relicOffers"] = all(".relic-offer[data-relic-id]").map((e) => e.dataset["relicId"]!);
+    }
+    if (screen === "fence") out["sold"] = all("[data-offer][data-sold=true]").map((e) => e.dataset["offer"]!);
+    return out as Shown;
+  });
+}
+
+/** What the page should show for an observation. `room9`: a lost run shows Room 9 before its summary. */
+export function expected(o: Observation, room9: boolean): Shown {
+  const s = o.screen;
+  const screen = s.view === "over" && s.result === "lost" && room9 ? "room9" : s.view;
+  const base = { screen, hp: [], gold: [] };
+  const run = { hp: [o.run.hp], gold: [o.run.gold] };
+  const keys = [...new Set(o.legal.map((l) => l.key))].sort();
+  switch (s.view) {
+    case "encounter":
+      return {
+        screen,
+        ...run,
+        hp: [o.run.hp],
+        encounter: {
+          hand: s.hand.map((h) => h.uid),
+          enemies: s.enemies.map((e) => ({ uid: e.uid, hp: e.hp, block: e.block })),
+          energy: s.energy,
+          drunk: s.drunk,
+          turn: s.turn,
+          block: s.block,
+          incoming: s.incoming.total,
+          spendLimit: s.spendLimit,
+          steps: s.steps.map((x) => ({ key: x.key, filled: x.filled })),
+          remaining: s.pending?.choice === "scryPlace" ? s.pending.remaining : null,
+        },
+      };
+    case "board":
+      return { screen, ...run, keys, leads: s.leads.map((l) => l.lead), today: o.run.day };
+    case "reward":
+      return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" ? s.choice.options.map((r) => r.relic) : [] };
+    case "fence":
+      return {
+        screen,
+        ...run,
+        gold: [o.run.gold, o.run.gold],
+        // REMOVE A CARD opens a dialog of the deck; each removal's control lives there (SPEC §7.4).
+        keys: keys.filter((k) => !k.startsWith("removeCard:")),
+        offers: s.cards.map((c) => c.card.card),
+        relicOffers: s.relics.map((r) => r.relic),
+        sold: s.cards.filter((c) => c.sold).map((c) => c.card.card),
+      };
+    case "study":
+      return { screen, ...run, keys };
+    case "over":
+      return { ...base, screen, ...(screen === "over" ? run : {}), keys: [] };
+  }
+}

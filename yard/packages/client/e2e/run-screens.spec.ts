@@ -7,6 +7,7 @@ import { expect, test } from "@playwright/test";
 import { perform, waitIdle } from "./drive.ts";
 import { hooks, shot, watchErrors } from "./helpers.ts";
 import { Mirror } from "./mirror.ts";
+import { GREEDY } from "./policy.ts";
 
 /** Every lead folder on screen shows its whole text: no lead text scrolls inside its folder. */
 async function leadTextsFit(page: import("@playwright/test").Page): Promise<string[]> {
@@ -78,7 +79,7 @@ test("at 1024 a board of five leads scrolls to the leads past its edge", async (
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  const mirror = new Mirror(7, "regular", "somebodys_been_in_her_room");
+  const mirror = Mirror.run(7, "regular", "somebodys_been_in_her_room", GREEDY);
   await page.evaluate(() => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load({ newRun: { seed: 7, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   // The greedy bot's run reaches a board of five leads on day 10.
   for (let i = 0; i < 300; i++) {

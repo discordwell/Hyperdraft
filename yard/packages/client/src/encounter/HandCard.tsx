@@ -15,7 +15,7 @@ import { keyOf } from "../shared/app/legal.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Symbols } from "../shared/ui/Glyph.tsx";
-import { Card } from "./card/Card.tsx";
+import { Card } from "../shared/ui/card/Card.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import type { EncounterModel, HandSlot } from "./model.ts";

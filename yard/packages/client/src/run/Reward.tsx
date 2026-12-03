@@ -11,7 +11,7 @@ import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
-import { CardFace } from "../shared/ui/CardFace.tsx";
+import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { DeckStrip, RunScreen } from "./parts.tsx";
 
@@ -27,14 +27,13 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         <span>CLOSED ON TURN</span>
         <span>{r.turn}</span>
       </div>
-      {r.heal > 0 && (
-        <div className="line">
-          <span>HEALED {r.heal}</span>
-          <span>
-            HP {r.hpAfter}/{r.maxHp}
-          </span>
-        </div>
-      )}
+      {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under Four Dollars). */}
+      <div className="line">
+        <span>HEALED {r.heal}</span>
+        <span>
+          HP {r.hpAfter}/{r.maxHp}
+        </span>
+      </div>
       {r.gold > 0 && (
         <div className="line">
           <span>GOLD</span>
@@ -78,7 +77,7 @@ export function Reward() {
                   return (
                     <div key={i} className="offer" data-offer={o.card} onPointerEnter={() => setGhost(o.symbols)} onPointerLeave={() => setGhost(null)} onFocus={() => setGhost(o.symbols)} onBlur={() => setGhost(null)}>
                       <div className="offer-face">
-                        <CardFace face={o} act={act} size="fill" />
+                        <ScaledCard face={o} act={act} />
                       </div>
                       <ActionButton actionKey={key} className="btn-big">
                         TAKE

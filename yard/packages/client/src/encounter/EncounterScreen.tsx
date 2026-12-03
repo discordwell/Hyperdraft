@@ -4,13 +4,12 @@
 // every preview from the core run on a public sample.
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import type { CardDef, EnemyId } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
-import { playPose } from "../shared/theme/poses.ts";
 import { MarginNoteSlot } from "../shared/ui/MarginNoteSlot.tsx";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import type { StageScene } from "../stage/scene.ts";
+import { sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
@@ -60,30 +59,11 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const after = settled ? playAfter(session, playKey) : null;
   const aimKeys = new Map<number, string>();
   if (snap.aiming !== null) for (const o of options) if (o.target !== null) aimKeys.set(o.target, o.key);
-  const content = store.game.content;
-  const scene: StageScene | null = useMemo(() => {
-    if (m === null) return null;
-    const stage = m.layout.stage;
-    return {
-      width: stage.w,
-      height: stage.h,
-      act: m.act,
-      caseId: m.enc.case.id,
-      augie: { feet: { x: m.layout.augie.feet.x - stage.x, y: m.layout.augie.feet.y - stage.y }, height: m.layout.augie.height },
-      enemies: m.pv.enemies.map((e, i) => {
-        const def = m.enc.enemies.find((x) => x.uid === e.uid)?.enemy;
-        const role = def === undefined ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-        const feet = m.layout.enemyFeet[i] ?? { x: 0, y: 0 };
-        return { uid: e.uid, id: def ?? "goon", role, feet: { x: feet.x - stage.x, y: feet.y - stage.y }, height: m.layout.personHeight, slotWidth: m.layout.enemySlots[i]?.w ?? 100 };
-      }),
-      poseOfPlay: (uid) => {
-        const id = m.faceOf(uid)?.card;
-        const def: CardDef | undefined = id === undefined ? undefined : content.cards[id];
-        return def === undefined ? "book" : playPose(def, false);
-      },
-      reducedMotion: snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced),
-    };
-  }, [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, snap.settings.motion]);
+  const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
+  const scene: StageScene | null = useMemo(
+    () => (m === null ? null : sceneOf(m.layout, m.pv, m.enc, m.act, store.game.content, reducedMotion)),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, reducedMotion],
+  );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
   return (
@@ -91,7 +71,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <style>{ENCOUNTER_CSS}</style>
       <RunBar hideHp style={at(m.layout.runBar)} />
       <CaseBand m={m} preview={spend} />
-      <StageCanvas rect={m.layout.stage} scale={props.frame.scale} scene={scene} />
+      <StageCanvas key={snap.session} rect={m.layout.stage} scale={props.frame.scale} scene={scene} />
       <InPlayRail m={m} />
       <ScenePlaque m={m} />
       <IntentLane m={m} />

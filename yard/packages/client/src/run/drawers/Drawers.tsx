@@ -34,7 +34,7 @@ function Faces(props: { readonly cards: readonly CardView[]; readonly act: numbe
     <div className="row" style={{ gap: 8 }}>
       {props.cards.map((c) => (
         <div key={c.uid} data-card-uid={c.uid}>
-          <CardFace face={c} act={props.act} size="compact" />
+          <CardFace face={c} act={props.act} />
         </div>
       ))}
     </div>
