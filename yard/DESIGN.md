@@ -15,7 +15,7 @@ yard/
   packages/mechanics     @yard/mechanics     the case track (case/) and drinking (drink/), plugged into core's slots.
   packages/content-noir  @yard/content-noir  the noir game as data, the executable examples, and `noir: Game`.
   packages/protocol      @yard/protocol      observation as text, action names, command parsing; bin/play.ts is the text game.
-  packages/sim           @yard/sim           empty shell; holds the Tier 0 property tests.
+  packages/sim           @yard/sim           the random and greedy bots with Tier 0 checks on every step; bin/random-runs.ts and bin/bench.ts.
 ```
 
 Dependencies point one way: `core` <- `mechanics` <- `content-noir`; `protocol`
@@ -47,7 +47,8 @@ include `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and
 fail the typecheck there.
 
 Commands, from `yard/`: `pnpm install`, `pnpm typecheck`, `pnpm test`,
-`pnpm lint` (the determinism lint alone), `pnpm play`.
+`pnpm lint` (the determinism lint alone), `pnpm play`, `pnpm sim`,
+`pnpm bench`. README.md says what each does.
 
 ## 2. Data shapes
 
@@ -94,7 +95,11 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
   `onFill` effect (rule 138) and flag-gated `startProgress` (rule 141). The
   optional step is symbols only. A rival has a meter size, the actors whose
   `advance` counts, and a result effect. Enemy slots carry a cast name (rule
-  146) and the step "its case's step" means for that enemy (rule 142).
+  146), the step "its case's step" means for that enemy (rule 142), and an
+  optional `ifFlag`: the enemy is there only when that flag is set as the
+  encounter starts ("the midpoint case gains a Goon"). A Defeat goal names
+  `all`, an enemy type, or `{ cast }`, the one enemy shown under a fixed cast
+  name ("Defeat Haller" among three Goons).
   `onClose` runs when the case closes; the Ashworth Study's "sets letter_found
   unless the letter burned" is `if(flag letter_burned unset, setFlag)`.
 - **Leads** have a hint text, lifespan, cold outcome (`vanish`, `sour`,
@@ -114,7 +119,8 @@ union of 27 kinds: the 13 card ops, 11 enemy and Scene ops and 4 case and run
 ops of section 8 (`damage` and `applyStatus` are shared), plus `if`.
 
 - **Amounts** are a constant or `{ base, per, of: Count }` with the eight
-  counts of section 8. Every Angle is `{ base: 4, per: 4, of:
+  counts of section 8. An enemy `attack` takes an amount too (the Ragman's
+  Foreclose is 4 for each Debtor, one hit). Every Angle is `{ base: 4, per: 4, of:
   differentStatusesOn(chosen) }`. Integers only.
 - **Selectors** (`Sel`) are data: `chosen`, `allEnemies`, `player`, `self`,
   `leftOfSelf`, `subject` (the unit a trigger's event touched) and `named`.
@@ -181,8 +187,12 @@ again.
   played card was Paired as it left the hand (rule 94). `done` is data too:
   `{ done: "cardPlayed", card }` moves a played card on after its text
   finishes, even if that text paused.
-- `turnState` (spend delta, Both cards played) resets every turn, which is
-  rule 24.
+- `turnState` (spend delta, Both cards played, whether anything went onto a
+  step) resets every turn, which is rule 24. `placed` makes rule 29's "nothing
+  at all went onto a step this turn" literal: a Fill played earlier in the
+  turn counts.
+- `EncounterState.soured` records a soured lead's case (rules 118, 148), so
+  closing it pays no card.
 
 ### 2.5 Actions (`core/src/actions.ts`)
 
@@ -203,6 +213,14 @@ Tier 0 checks `foldEvents(projectView(old), events) == projectView(new)`.
 Every change visible in `View` therefore needs an event. With
 `{ events: false }` the log is a no-op and the state must be identical.
 
+- `encounterStarted` carries the case track as it starts (`steps`, `meter`,
+  rule 141's starting progress included), so a client can draw it.
+- Every zone change is one `cardMoved`. A new card (a reward, a Junk card, a
+  temporary card) is a `cardGained`, which adds it to the deck only, and, in
+  an encounter, a `cardMoved` from `deck` into its pile. Playing a card goes
+  through `zones.removeFromHand` and adding one through
+  `zones.toHandOrDiscard`, `toDiscard` or `toDrawTop`.
+
 ### 2.7 Randomness (`core/src/rng.ts`, `core/src/rng-keys.ts`)
 
 A roll is `hash32(seed, key, n)`: a pure function of the run seed, a key and a
@@ -211,6 +229,9 @@ counter, with no stream state to save. Keys come only from `rngKeys`
 Fence, lead, and the others rule 129 names), so lint 7 holds by construction.
 The Scene's arrival rolls are its intent rolls. An encounter's key is its case
 id, plus act and day for a street case (rule 122).
+
+A `reward` operation's grants each roll on their own key,
+`rngKeys.bonus(encounter, n)`.
 
 `run.forced` maps a key to a stated result (a shuffle order, a pick, an
 index). The engine checks it before hashing. That is how the bible's playtest
@@ -224,7 +245,9 @@ with `execute(op, ctx, es)` and `text(op, tc)`. Leaving an operation out of
 package. Text functions return a lower-case clause; `text/render.ts` composes
 card, relic and intent text from them, so text cannot disagree with
 behaviour. With `tc.combat` set, numbers come from the same functions the
-executor uses (rule 47).
+executor uses (rule 47). `tc.voice` says who the text speaks about: card,
+relic and Habit text speaks to the player ("deal 6 damage"), intent text
+describes the actor ("gains 10 Block").
 
 `EncSim` is the working context inside `step`: the game, the cloned state,
 the log, the encounter, the run and the frame stack.
@@ -237,14 +260,21 @@ labels mapped to arrival order), a script of actions and checks, and the rule
 numbers it teaches. `expect` checks the state after the previous action.
 `afterEnemyTurn` checks the moment between an enemy turn and the next player
 turn, read from the view fold, because the bible's replay states Block and
-Drunk at that moment and `endTurn` runs on into the next turn. The wine cellar
-example is `content-noir/src/examples/wine-cellar.ts`.
+Drunk at that moment and `endTurn` runs on into the next turn. Checks cover
+the case, HP, Block, Drunk, energy, gold, the hand, Paired cards, enemies,
+statuses, the turn and the result; `intent` (the shown text) and `incoming`
+read `observe`, so they go in `expect` only. The wine cellar example is
+`content-noir/src/examples/wine-cellar.ts`; it checks every draw, cost, hit,
+status and intent section 7.2 states.
 
 ### 2.10 Observation (`core/src/observe.ts`)
 
 What a bot or model player sees, never `GameState`: run info, the screen as
 display data (cards with rendered text, intents with computed damage, the case
-track, the window, incoming damage after Block) and the legal actions.
+track, the window, incoming damage after Block) and the legal actions. An
+offered card (reward, Fence) is a `CardFaceView`, which has no uid until the
+card is taken. `protocol/src/narrate.ts` turns a step's events into short
+lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 
 ## 3. Determinism
 
@@ -325,8 +355,10 @@ Each is decided here so the units agree. Change one only here first.
    enemy turn waits for rule 53.
 5. **The Scene's arrival rolls** are its intent rolls,
    `intent/<encounter>/scene/<turn>`.
-6. **Defeat goals name an enemy type.** "Defeat Big Sal" is true when no enemy
-   of that type is on the board.
+6. **Defeat goals name an enemy type or a fixed cast.** "Defeat Big Sal" is
+   true when no enemy of that type is on the board; "Defeat Haller" when no
+   enemy shown as Fritz Haller is. A content test checks that a cast-named
+   goal names exactly one fixed cast among its case's enemies.
 7. **A Defeat way counts as boot once for its step** in rule 113, even when
    the step's symbol way also names boot.
 8. **Only card effects pause.** Scry is not allowed in triggers, intents or
@@ -338,11 +370,79 @@ Each is decided here so the units agree. Change one only here first.
     `content-noir/src/acts.ts` is a provisional act that makes a whole run
     playable in text. Its ids are placeholders until the content unit authors
     them.
-11. **The wine cellar's follow-up** (split lead A1-2) is left for the content
-    unit; the cellar's `followUps` is empty until it exists.
+11. **The wine cellar's follow-up** is the split lead A1-2, authored.
+
+### 5.1 Readings taken at integration
+
+Where the numbered rules leave a case open, the engine takes these readings.
+Each is also listed as a bible problem for the design to settle.
+
+- **Rule 79, Con Artist.** A player's "whenever you apply a status to an
+  enemy" trigger fires only for statuses from the player's cards, Habits and
+  relics; a trigger on statuses applied to the player fires whoever applied
+  them; an enemy's trigger fires for any applier. Heat's Grit (rule 51) is a
+  rule, not an effect, so it fires no trigger. Applying 0 stacks is not an
+  application.
+- **Rule 139.** A flag swap is in force only if its flag was set when the
+  encounter started; a step swap applies the moment the step fills.
+- **Rule 13 against encounter-start Block.** Block gained at the start of an
+  encounter is removed as turn 1 starts.
+- **Rule 17.** Unused energy is set to 0 at the end of the turn, with an event.
+- **Rule 146.** When several listed closed cases qualify, the name is a keyed
+  roll among them; a summoned enemy gets no cast name and takes the ownStep of
+  the case's first slot of its type.
+- **Rules 67, 68 and arrivals.** A multi-target, multi-hit operation fixes its
+  targets when it starts.
+- **Theory.** Wilds, and books under Little Black Book, count as no symbol.
+- **Rules 39 and 138, 140.** The last step's own on-fill effect still runs (it
+  happens "the moment the step fills"); then the encounter ends, so no "when
+  any step fills" reaction runs after the last step.
+- **Rules 28 and 42.** The optional step gets symbols only when chosen first;
+  leftovers that the case cannot use are lost, not given to it. Chosen first,
+  it takes as many as it can, leaving the case the most it can use.
+- **Rule 25.** Spent cards reach the discard pile before their symbols are
+  placed.
+- **Rule 141.** On a Survive step, starting progress is survived turns.
+- **Rule 1 in step text.** Symbols print in rule 1's order ("2 of boot or
+  key"), not section 6.5's order.
+- **Rules 18 and 19.** With a full hand and an empty draw pile, the draw ends
+  without shuffling.
+- **Rules 8 and 93.** A Pocket card keeps its place and stays Paired.
+- **Rule 144.** An added card is not drawn, so it is never Paired by rule 91.
+- **Master Plan.** Each drawn card's triggers finish before the next draw.
+- **Rule 84 with Iron Liver.** The penalty is Drunk minus the largest
+  threshold in force, never below 0. **Rule 81 with Hip Flask:** a free first
+  Drink is playable at Drunk 4.
+- **Rule 90.** A scry that asks for 0 or fewer cards does nothing.
+- **Rules 116 and 117.** Follow-ups and the midpoint are never evicted; a new
+  lead always arrives, past 4 if nothing can be evicted. A follow-up's last
+  day is the day it joined plus its lifespan.
+- **Rule 118.** A soured lead that goes cold vanishes; its 2 days also take
+  Hard's -1. Leads still open when the act ends go cold.
+- **Rules 121 and 132.** The first elite can be one of day 2's leads; Hard's
+  third elite arrives on a rolled day from 3 to 10 other than day 4.
+- **Rule 124.** Pity moves points from common to rare and the rare chance is
+  clamped at 0, so the three chances always sum to 100%.
+- **Rule 126.** The Fence's cards use rule 123's normal odds without pity, its
+  relics any non-boss relic not owned, and a Fence-only relic costs the
+  common price.
+- **Rule 100.** An elite's relic is uniform over the common, uncommon and rare
+  relics not owned; a soured elite still pays it.
+- **Rules 101 and 102.** The last act's boss still pays rule 96's rewards, and
+  the run is won after that choice.
+- **Rules 136 and 148.** "Largest symbol step" includes a two-way step's
+  symbol way, and Hard and souring add up.
+- **Rule 113.** A case with no symbol step and no Defeat step hints boot.
+- **Rule 47.** A shown intent's numbers use the statuses current when it is
+  shown, even a stack that expires before the enemy acts; `incoming` sums the
+  shown numbers.
+- **The calendar's fixed numbers** (midpoint day 4, soured leads open 2 days,
+  2 elites on Regular, the elite day windows) stay named constants in
+  `run/leads.ts`: they are rules, not tuning.
 
 ## 6. Units
 
+This section is the record of how the work was split; the units are merged.
 Seven units can run at once. Each owns the files listed and nothing else, and
 depends on the others only through the types and signatures already written.
 Every function body to write throws `notImplemented` today.
@@ -473,3 +573,8 @@ The integrator merges the seven, runs `pnpm typecheck` and `pnpm test`, and
 owns the two end-to-end gates: the wine cellar example and
 `sim/test/tier0.test.ts` (replay, save and load, card conservation, a legal
 action in every live state, the event fold, HP bounds, events off).
+
+`pnpm sim` runs the same checks on every step of 2,000 random encounters
+(any case, random decks, relics and flags) and 400 whole runs (random and
+greedy policies), and prints each mechanic's counter. The integration notes
+are in `notes/integrate.notes.md`.
