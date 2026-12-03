@@ -64,3 +64,18 @@ and `04-cards-and-relics.md`.
 - Self-checks run: grep for "spend" near "Drunk" in both files finds only text naming the penalty as replaced; table pipe counts consistent; every keyword (bill, Blurred, Reeling, misses) has a numbered rule.
 - Wiki drift (not fixed, outside this run's files): `packages/wiki/data/rules.json` matched the base bible and no longer matches. Three wiki tests fail (rules.test "data/rules.json is the bible as it stands", build.test "passes every check" and "reports on its checks page"). The run that builds the bill runs `pnpm --filter @yard/wiki rules` and gives rules 165 to 172 examples or `no-example.json` entries.
 - Code still on the old rule (for the engine run): DESIGN.md; core ops.ts, content.ts, rules.ts (`DrinkRules.spendPenalty`), observe.ts (`drunkStays`), text/render.ts; mechanics drink/drunk.ts, drink/index.ts, case/spend.ts and their tests; content-noir cards-neutral and drink-scry-pairs tests; protocol text.ts and fixtures.
+
+## Pass 2: the critics' findings (2026-12-03)
+
+Three critics (balance, rules-reader, owner-fit). Decisions, one line each:
+
+- Accept: Truck "...and draw 2 cards" (critic 1.1); notes for §1 and §8.2 rewritten with the per-point arithmetic.
+- Accept: Hair "Whenever you play a Drink card, if you are Reeling, you are no longer Reeling and draw 1 card." (critic 1.2), new V37 `reeling` condition.
+  Decline critic 3.6's "leftmost Blurred card is no longer Blurred": at bill 1 one drink (which re-creates bill 1) clears the whole bill on 74% of turns (P(<=1 Blurred of 5 at 20%)), and it repeats Iron Liver's job.
+- Accept: V34c timing (1.3); V36 never fires cardMissed, rule 170 "an effect ends it" (1.4, 2.5).
+- Accept: Black Coffee "Draw 1 card" (1.5); upgrade "Scry 2. Draw 1 card." so the upgrade does not restore the free erasure.
+- Accept: notes in 1.6 a-c, 3.7 a-c, 2.7, 2.8.
+- Accept: rule 13/168 name which start-of-turn draws are rolled (2.1); new rule 173 "watch for a card you play" timing (2.2); Junk never Blurred (2.3); rule 172 rewritten (2.4 a-e, 3.1, 3.2 tail); new rule 174 a Blurred card is otherwise a hand card (3.4); rule 84 "Retired" (2.6 second half).
+- Accept as measurement only: Fork 3 gains "damage lost to misses per Reeling turn" and the 1000/5000 alternative (1.1 lever, 3.5).
+- Out of this pass's files, for the maintainer: BRIEF §5.1 "can still be spent" (3.3); wiki EXTRA_FORMS (2.6); Reeling scaling with the bill (3.5, ruling item 4); blur/reel weights (1.1, ruling items 2, 8).
+- 2026-12-03: pass 2 written: part 1 rules 13, 78, 84, 166, 168, 170, 172, new 173 (§2.2) and 174 (§2.7), §1, §3.1, §6.3 note, §8 pieces, Fork 3, §11.8; part 4 Bruiser intro, Mean Drunk, Black Coffee (text), Absinthe, Hair of the Dog and Bootlegger's Truck (text), Gin Mill note, §10 preamble, turn, V23, V34c, V34d, V35, V36, new V37, Tier 1 leaf, §11 drinking 2 to 4, §12 bill row, §13, §14 vocabulary, §15 entry 8, §16. Wiki extractor parses the new rules (scratch run): Bill still has no users until terms.ts gains forms.
