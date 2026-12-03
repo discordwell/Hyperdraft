@@ -8,7 +8,7 @@
 // staging; when the preview kills, it arms in two presses (§6.8).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { CardSymbol, CardUid } from "@yard/core";
+import type { CardSymbol, CardUid, EncounterView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
@@ -80,20 +80,38 @@ function Glasses(props: { readonly n: number; readonly cap: number; readonly aft
   );
 }
 
+/**
+ * The forecast's rows, head and words, in order. Each head appears once: closing the case is said in the CASE row.
+ * Regression (2026-12-03, VERIFY-client-b): a closing turn labelled two rows CASE, the second "closes. Nothing acts
+ * after it."
+ */
+export function receiptRows(f: Forecast, enc: EncounterView, spends: readonly { readonly name: string; readonly symbols: readonly string[] }[]): (readonly [string, string])[] {
+  const s = f.summary;
+  const threats = enc.enemies.flatMap((e) => (e.intent === null ? [] : [`${e.cast ?? e.name}: ${e.intent.text}`]));
+  if (enc.scene.intent !== null) threats.push(`${enc.scene.name}: ${enc.scene.intent.text}`);
+  if (enc.stalling !== null) threats.push(enc.stalling.text);
+  const placed = f.placed.length === 0 ? "nothing goes on the case" : f.placed.map((p) => `${p.n} on ${p.name}${p.fills ? ", which fills" : ""}`).join("; ");
+  const rows: (readonly [string, string])[] = [
+    ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
+    ["CASE", s.closes ? `${placed}. The case closes, and nothing acts after it.` : placed],
+  ];
+  if (s.hunchWilds > 0) rows.push(["HUNCH", `+${s.hunchWilds} wild`]);
+  if (s.floorWilds > 0) rows.push(["FLOOR", `+${s.floorWilds} wild`]);
+  else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
+  if (s.lost > 0) rows.push(["LOST", `${s.lost} symbol${s.lost === 1 ? "" : "s"} no step can take`]);
+  if (s.closes) return rows;
+  if (f.discards.length > 0) rows.push(["HAND", `${f.discards.join(", ")} to the discard pile`]);
+  if (f.keeps.length > 0) rows.push(["KEEP", f.keeps.join(", ")]);
+  rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
+  rows.push(["YOU", `${f.hp === null ? `about ${enc.incoming.afterBlock} HP (shown threats only)` : `-${f.hp} HP`}${f.blocked > 0 ? `, ${f.blocked} into Block` : ""}${f.statuses.length > 0 ? `, ${f.statuses.join(", ")}` : ""}${f.added > 0 ? `, ${f.added} card${f.added === 1 ? "" : "s"} added to your piles` : ""}`]);
+  if (f.hp === null && f.then !== null) rows.push(["AFTER", `then ${f.then}: what follows is not known yet`]);
+  return rows;
+}
+
 /** The whole forecast, standing on the clip's top edge over the stage's lower right. */
 function Receipt(props: { readonly f: Forecast; readonly m: EncounterModel; readonly staged: readonly CardUid[] }) {
   const { f, m } = props;
-  const s = f.summary;
-  const row = (head: string, body: string) => (
-    <div style={{ display: "flex", gap: 8 }}>
-      <b style={{ width: 54, flex: "none" }}>{head}</b>
-      <span>{body}</span>
-    </div>
-  );
   const spends = [...props.staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
-  const threats = m.enc.enemies.flatMap((e) => (e.intent === null ? [] : [`${e.cast ?? e.name}: ${e.intent.text}`]));
-  if (m.enc.scene.intent !== null) threats.push(`${m.enc.scene.name}: ${m.enc.scene.intent.text}`);
-  if (m.enc.stalling !== null) threats.push(m.enc.stalling.text);
   return (
     <div
       data-region="end-turn-forecast"
@@ -104,23 +122,12 @@ function Receipt(props: { readonly f: Forecast; readonly m: EncounterModel; read
       <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
         AT THE END OF THIS TURN
       </div>
-      {row("SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; "))}
-      {row("CASE", f.placed.length === 0 ? "nothing goes on the case" : f.placed.map((p) => `${p.n} on ${p.name}${p.fills ? ", which fills" : ""}`).join("; "))}
-      {s.hunchWilds > 0 && row("HUNCH", `+${s.hunchWilds} wild`)}
-      {s.floorWilds > 0 && row("FLOOR", `+${s.floorWilds} wild`)}
-      {m.enc.floorOff && row("FLOOR", "not this turn: something already went on a step")}
-      {s.lost > 0 && row("LOST", `${s.lost} symbol${s.lost === 1 ? "" : "s"} no step can take`)}
-      {s.closes ? (
-        row("CASE", "closes. Nothing acts after it.")
-      ) : (
-        <>
-          {f.discards.length > 0 && row("HAND", `${f.discards.join(", ")} to the discard pile`)}
-          {f.keeps.length > 0 && row("KEEP", f.keeps.join(", "))}
-          {row("THEN", threats.length === 0 ? "no shown threats" : threats.join("; "))}
-          {row("YOU", `${f.hp === null ? `about ${m.enc.incoming.afterBlock} HP (shown threats only)` : `-${f.hp} HP`}${f.blocked > 0 ? `, ${f.blocked} into Block` : ""}${f.statuses.length > 0 ? `, ${f.statuses.join(", ")}` : ""}${f.added > 0 ? `, ${f.added} card${f.added === 1 ? "" : "s"} added to your piles` : ""}`)}
-          {f.hp === null && f.then !== null && row("AFTER", `then ${f.then}: what follows is not known yet`)}
-        </>
-      )}
+      {receiptRows(f, m.enc, spends).map(([head, body]) => (
+        <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
+          <b style={{ width: 54, flex: "none" }}>{head}</b>
+          <span>{body}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -319,7 +326,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
             <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} />
           </button>
         ) : asking ? (
-          <div className="row" style={{ flex: 1, gap: 6, flexWrap: "nowrap" }}>
+          // Both buttons take the row's height, so the pennant's label stands in the middle of its cloth. Regression
+          // (2026-12-03, VERIFY-client-b): `.row` sat END ANYWAY at its content's height and the label on the top edge.
+          <div className="row" style={{ flex: 1, gap: 6, flexWrap: "nowrap", alignItems: "stretch" }}>
             <UiButton onClick={() => store.disarmEndTurn()} data={{ control: "end-turn-back" }}>
               BACK
             </UiButton>

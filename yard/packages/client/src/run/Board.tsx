@@ -4,7 +4,7 @@
 // arrived this morning are pinned in; a followed lead lifts as the day turns.
 
 import { useRef, useState } from "react";
-import type { BoardView } from "@yard/core";
+import type { BoardView, Observation } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { boardLayout } from "../shared/layout/board.ts";
@@ -114,12 +114,22 @@ export function Board(props: { readonly frame: Frame }) {
   );
 }
 
-/** The three off-duty tiles (SPEC §7.1): each says it uses the day and 1 off duty, and is enabled only by its own action. */
+/** Rest's preview for each board the tiles have drawn, kept so a board still shown says what it said. */
+const restPreviews = new WeakMap<Observation, { readonly heal: number; readonly after: number } | null>();
+
+/**
+ * The three off-duty tiles (SPEC §7.1): each says it uses the day and 1 off duty, and is enabled only by its own
+ * action. They read the board shown, as the run bar does: while Rest's beat plays, the board under it is still the
+ * day that rested. Regression (2026-12-03, VERIFY-client-b): the REST tile under the morgue panel read the next
+ * state's heal while the run bar still said the HP before it.
+ */
 function OffDuty(props: { readonly narrow: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  const obs = snap.obs!;
-  const rest = store.currentSession()?.previewRest() ?? null;
+  const obs = snap.shown ?? snap.obs!;
+  const live = obs === snap.obs;
+  if (live && !restPreviews.has(obs)) restPreviews.set(obs, store.currentSession()?.previewRest() ?? null);
+  const rest = restPreviews.get(obs) ?? null;
   const restKey = keyOf(obs, "offDuty", (a) => a.what === "rest");
   const board = obs.screen.view === "board" ? obs.screen : null;
   const reason = board?.offDutyLeft === 0 ? "No off-duty days left in this act." : board?.mustFollow != null ? "A lead must be followed today." : undefined;

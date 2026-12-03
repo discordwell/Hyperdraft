@@ -52,3 +52,38 @@ Run: 2026-12-03. Paths: yard/packages/client/**. Notes: this file.
   study (A unchanged).
 - Final: pnpm typecheck clean; client unit 32 files / 147 tests pass; full client e2e on e56eae02's build (port 4591):
   69 passed in 34.1 min; skins.spec rerun with the intro card (port 4592): 5 passed, 120 shots in shots/skin-b/.
+
+## Fix pass: VERIFY-client-b.md (2026-12-03)
+- Read VERIFY-client-b.md, the README, layout/encounter.ts, EnemyPlate, IntentLane, HandCard, Card. Vertical budget
+  (design px): at 1280 the lane is clamped under the case band (154..208) while a normal head stands at 189; at 1440
+  188..248 against 237. So a 3-line bubble covers heads at both (#2), and #1's plate needs ~8 px more at 1024/1280.
+  The slot-number row above the cards (22 px) is the one strip of the stack that holds nothing the plates need.
+- Repro fixture `client-marked-goon` (hooks/scenarios.ts, a run example via the wiki's dsl): Big Sal's back office,
+  the Goon given Exposed, Shaken and Bleeding, then an end of turn whose new Goon's Grab counts "by then: your
+  Exposed 1". Reproduced #1 (plate 78 px of content in 48 at 1024/1280; 62 at 1440: three chips wrap) and #2 (1280:
+  bubble 144..193 over a head at ~190).
+- Fix #1/#2: slot numbers became a badge on each card's corner (SLOT_NO 18 -> 6); the lane sits right under the
+  case band and holds 3 lines; ceiling = lane foot for every figure; figure height = min(0.42 unit, feet - ceiling)
+  (1280: 292 of 302, heads at 0.415). Bubbles hang from the lane's foot (atFoot) and grow up. Enemy plate: name and
+  HP on one row, a 7 px bar, then Block + statuses as one fitted row (Chips `fit`: words, else glyph + count with the
+  word on pointing), the plate standing on its foot with min-height, so nothing is ever cut. Clip slots gave back the
+  12 px the band lost (44/60). Picture top now -75 at 1440 (9.3%), -87 at 1280 (12.1%).
+- Found while reproducing: at 1024 "Grab: 3 damage and 2 Exposed on you / by then: your Exposed 1" ran to 4 lines and
+  the note was cut. IntentText steps 12 -> 11 -> 10 px, the attack fist rides the first line. Fonts load lazily, so
+  `useFontsIn` (now shared/ui/fonts.ts) counts loadingdone events and every fit keys on it.
+- Cost: Big Sal and the Peacoat now stand about Augie's height (the ceiling is the lane's foot); #6 stays a departure.
+- #3 plaque: layout scene h 48/56 -> 60/70 (name + two intent lines), height auto up to that, words step down past it.
+  Fixture `client-sorkin-runner`. #4 PAIRED: the text keeps a 14 px strip at its foot when Paired (fit key has
+  paired). #7/#16a: skin parts.guard "shield" (B) with stage.guard tokens; stage.flash 0.5 in B (towardMatrix).
+  #8 Room 9: STRAND {left 360, size 230, tableEdge 348, cut 889/1024}; the bust is clipped at the table's back edge.
+  #10 END ANYWAY: `.row` aligned flex-start; the asking row stretches. #11 REST tile reads snap.shown, its preview
+  cached per shown observation. #12 inspect: layout.midStage (between Augie's reach and the row, under the plaque).
+  #13 receiptRows: one CASE row ("... The case closes, and nothing acts after it."). #14 OnFill: steps 12/11/10 px,
+  then whole lines with an ellipsis (fixture `client-viaduct-filled`). #15 note width stops at layout.augieBack - 8;
+  its pencil line under the plates (z live - 1). #16b pencilPath in the title's own pixels (no stretched viewBox).
+  #9 burst 82 -> 92 at 1440 (column budget), 74 at 1280 (short column), 66 at 1024; plays line beside the energy;
+  piles 26 px in a short column. The bottom band lost 12 px to the slot badge, so the column's worst case (three
+  piles, a window card) had to be re-budgeted.
+- Probe: figures carry `top`. Tests: layout (lane/ceiling, band 10 px over the cards), verify-b.test (receipt rows,
+  pencil), rest-tile.test (fails on the old read), marks.test (B's flash keeps the painting; B's guard a shield),
+  e2e/verify-b.spec.ts 15 tests pass on port 4733. Client unit: 35 files, 154 tests pass.

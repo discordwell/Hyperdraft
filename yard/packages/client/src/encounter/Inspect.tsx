@@ -36,12 +36,15 @@ function Definitions(props: { readonly list: readonly Keyword[] }) {
 }
 
 /**
- * The panel stands on the stage's left, over Augie, so it hides neither the case band, the Scene plaque nor the
- * enemy being read. Regression (2026-12-03, VERIFY-client defect 9): it covered the Scene plaque.
+ * The panel stands in the stage's middle, between Augie and the enemies under the Scene plaque, so it hides neither
+ * the case band, the plaque, Augie nor the enemy being read; it may reach down over the hand, which waits while it is
+ * open. Regressions (2026-12-03): VERIFY-client defect 9, it covered the Scene plaque; VERIFY-client-b, standing
+ * over Augie it covered his head and shoulders.
  */
-function placeOf(m: EncounterModel) {
-  const s = m.layout.stage;
-  return { left: s.x + 16, top: s.y + 8, right: "auto", maxHeight: s.h - 16 } as const;
+export function placeOf(m: EncounterModel) {
+  const b = m.layout.midStage;
+  const top = m.layout.scene.y + m.layout.scene.h + 8;
+  return { left: b.x, top, right: "auto", width: Math.min(360, b.w), maxHeight: m.layout.hand.y + m.layout.hand.h - top } as const;
 }
 
 function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel }) {

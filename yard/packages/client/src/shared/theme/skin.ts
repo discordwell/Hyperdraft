@@ -43,6 +43,11 @@ export type Parts = {
    * the stage's rule (the maintainer's ruling, 2026-12-03), raining only where the art's manifest says.
    */
   readonly backdrop: "drawn" | "whole";
+  /**
+   * Block held on the stage: A's tall paper crescent with an ink seam, or B's shield, the mark B's screens give Block.
+   * Regression (2026-12-03, VERIFY-client-b defect 7): B drew A's crescent, a white blade on the painted stage.
+   */
+  readonly guard: "crescent" | "shield";
 };
 
 export type Skin = {
@@ -129,6 +134,13 @@ export type Skin = {
     readonly poolAlpha: number;
     /** The backing behind interface text that used to stand on flat ink (CSS colour; may carry alpha). */
     readonly panel: string;
+    /** The Block guard's face and its rim (`parts.guard`). */
+    readonly guard: { readonly fill: string; readonly rim: string };
+    /**
+     * How far a hit's flash turns a figure to paper, 0 to 1: A's flat paper silhouette at 1; below 1 the painting
+     * shows through, lit (VERIFY-client-b: A's full flash made a painted figure a flat cream cut-out).
+     */
+    readonly flash: number;
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {

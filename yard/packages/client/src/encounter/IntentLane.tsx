@@ -6,10 +6,13 @@
 // shows that action in a dashed bubble (rule 155). `intent.action` is never
 // drawn. Bubbles flip as `intent` cues land.
 
+import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import type { EncounterModel } from "./model.ts";
-import { at } from "./place.ts";
+import { at, atFoot } from "./place.ts";
 import type { Aim } from "./targeting.ts";
 
 export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Aim }) {
@@ -28,18 +31,21 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
         const intent = snap.intents.has(key) ? snap.intents.get(key)! : (view?.intent ?? null);
         const small = r.w < 130;
         // Three lines must fit inside the lane's height less the frame (3 px borders and padding): 14 px at 1440's 60 px
-        // lane, 12 px at 1024's 54 px one, at 1.12 leading.
-        const base = { padding: "3px 5px", fontSize: small || r.h < 58 ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.12, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", height: "auto", maxHeight: r.h } as const;
+        // lane, 12 px at 1024's 54 px one, at 1.12 leading. A bubble hangs from the lane's foot, just over the heads,
+        // and a longer intent grows up the lane, which no head stands in (layout/encounter.ts). Regression
+        // (2026-12-03, VERIFY-client-b defect 2): a bubble hung from the lane's top and a third line covered the
+        // Goon's head at 1280.
+        const base = { ...atFoot(r, layout.backdrop.h), padding: "3px 5px", fontSize: small || r.h < 58 ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.12, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", maxHeight: r.h } as const;
         if (enc.intentsHidden)
           return (
-            <div key={e.uid} data-bubble={e.uid} className="paper display" aria-label="Intent hidden" style={at(r, { ...base, justifyContent: "center", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-xl)" })}>
+            <div key={e.uid} data-bubble={e.uid} className="paper display" aria-label="Intent hidden" style={{ ...base, justifyContent: "center", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-xl)" }}>
               ?
             </div>
           );
         if (intent === null) {
           if (view?.idle == null) return null;
           return (
-            <div key={e.uid} data-bubble={e.uid} data-idle="true" className="ink" style={at(r, { ...base, border: "var(--stroke-hair) dashed var(--paper)" })}>
+            <div key={e.uid} data-bubble={e.uid} data-idle="true" className="ink" style={{ ...base, border: "var(--stroke-hair) dashed var(--paper)" }}>
               <Glyph glyph={{ set: "intent", name: "hesitate" }} size={14} />
               <span>{view.idle}</span>
             </div>
@@ -61,26 +67,60 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
             // plate is the one button with the key.
             onPointerEnter={() => aimKey !== undefined && store.setAimAt(e.uid)}
             onClick={() => aimKey !== undefined && store.press(aimKey)}
-            style={at(r, { ...base, border: `var(--stroke) ${intent.hesitate ? "dashed" : "solid"} var(--ink)`, boxShadow: "var(--shadow-hard)", cursor: aimKey !== undefined ? "crosshair" : undefined })}
+            style={{ ...base, border: `var(--stroke) ${intent.hesitate ? "dashed" : "solid"} var(--ink)`, boxShadow: "var(--shadow-hard)", cursor: aimKey !== undefined ? "crosshair" : undefined }}
           >
-            {intent.attack !== null && (
-              <span style={{ display: "inline-flex", color: "var(--mark)" }}>
-                <Glyph glyph={{ set: "intent", name: "attack" }} size={small ? 14 : 18} title="attack" />
-              </span>
-            )}
-            {/* SPEC §5.5: up to 3 lines, the "by then" note included, then an ellipsis. Regression (2026-12-03, VERIFY-client
-                defect 8): with a "by then" note the text stopped at 2 lines, and the note that explains the number was cut. */}
-            <span data-intent-text="true" style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-              {intent.text}
-              {intent.byThen.length > 0 && (
-                <span className="small" data-by-then="true" style={{ display: "block" }}>
-                  by then: {intent.byThen.join(", ")}
-                </span>
-              )}
-            </span>
+            <IntentText
+              lead={
+                intent.attack !== null && (
+                  // In the text's first line, so the lines under it take the bubble's whole width.
+                  <span style={{ display: "inline-flex", color: "var(--mark)", verticalAlign: "-0.2em", marginRight: 3 }}>
+                    <Glyph glyph={{ set: "intent", name: "attack" }} size={small || r.h < 58 ? 13 : 16} title="attack" />
+                  </span>
+                )
+              }
+              text={intent.text}
+              byThen={intent.byThen}
+              sizes={small || r.h < 58 ? NARROW_SIZES : WIDE_SIZES}
+            />
           </div>
         );
       })}
     </>
+  );
+}
+
+/** The intent's sizes, largest first: the lane's own, then down to 10 px before the third line's ellipsis. */
+const WIDE_SIZES = ["var(--fs-md)", "var(--fs-sm)", "var(--fs-xs)", "11px"] as const;
+const NARROW_SIZES = ["var(--fs-xs)", "11px", "10px"] as const;
+
+/**
+ * SPEC §5.5: up to 3 lines, the "by then" note included, then an ellipsis; a text that needs a fourth line first
+ * steps its size down. Regressions (2026-12-03): VERIFY-client defect 8, with a "by then" note the text stopped at 2
+ * lines and the note that explains the number was cut; VERIFY-client-b, at 1024 a Grab with its note ran to four
+ * lines in a 150 px bubble and the note was cut.
+ */
+function IntentText(props: { readonly lead: ReactNode; readonly text: string; readonly byThen: readonly string[]; readonly sizes: readonly string[] }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const fonts = useFontsIn();
+  const key = `${props.text}|${props.byThen.join(",")}|${props.sizes.join(",")}|${fonts}`;
+  const [fit, setFit] = useState({ key: "", at: 0 });
+  const at = fit.key === key ? fit.at : 0;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    const over = el.scrollHeight > el.clientHeight + 1;
+    if (fit.key !== key) setFit({ key, at: 0 });
+    else if (over && at < props.sizes.length - 1) setFit({ key, at: at + 1 });
+  });
+  return (
+    <span ref={ref} data-intent-text="true" data-fit={at} style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", fontSize: props.sizes[at] }}>
+      {props.lead}
+      {props.text}
+      {props.byThen.length > 0 && (
+        <span className="small" data-by-then="true" style={{ display: "block", fontSize: "min(var(--fs-xs), 1em)" }}>
+          by then: {props.byThen.join(", ")}
+        </span>
+      )}
+    </span>
   );
 }

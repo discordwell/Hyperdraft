@@ -125,12 +125,15 @@ describe("the whole-picture stage", () => {
     }
   });
 
-  it("stands the figures with heads at 40% and feet at 82% of the picture, the detective at 0.17 of the width", () => {
+  it("stands the figures with heads at about 40% and feet at 82% of the picture, the detective at 0.17 of the width", () => {
     for (const [w, h] of SIZES) {
       const { l } = layoutAt(w, h, 3);
       const p = l.picture;
       expect(l.augie.feet.y).toBeCloseTo(p.y + STAGE.feet * p.h, 6);
-      expect(l.augie.feet.y - l.augie.height).toBeCloseTo(p.y + STAGE.head * p.h, 6);
+      // At 40% where the lane leaves the room, a little lower where it does not (1280 by 720: 41.5%).
+      const head = (l.augie.feet.y - l.augie.height - p.y) / p.h;
+      expect(head, `${w}x${h}`).toBeGreaterThanOrEqual(STAGE.head - 1e-9);
+      expect(head, `${w}x${h}`).toBeLessThan(STAGE.head + 0.02);
       expect(l.augie.feet.x).toBeCloseTo(0.17 * p.w, 6);
       expect(l.unit).toBe(p.h);
       for (const feet of l.enemyFeet) expect(feet.y).toBe(l.augie.feet.y);
@@ -158,6 +161,31 @@ describe("the whole-picture stage", () => {
         expect(l.ceiling, at).toBeGreaterThan(l.intentLane.y);
         expect(l.ceiling, at).toBeLessThan(l.augie.feet.y - l.augie.height * 0.8);
       }
+  });
+
+  // Regression (2026-12-03, VERIFY-client-b defect 2): under the case band the lane was pushed down over the heads,
+  // and a bubble's third line covered the Goon's face at 1280 by 720 (lane 154 to 208, heads at 189).
+  it("keeps every head under the whole intent lane, the lane under the case band", () => {
+    for (const [w, h] of [...SIZES, [1280, 800], [1366, 768]] as const)
+      for (const n of [1, 3, 6]) {
+        const { l } = layoutAt(w, h, n);
+        const at = `${w}x${h} e${n}`;
+        const lane = l.intentLane;
+        expect(lane.y, at).toBeGreaterThanOrEqual(l.caseBand.y + l.caseBand.h);
+        expect(l.ceiling, at).toBeGreaterThanOrEqual(lane.y + lane.h);
+        // Augie, and every enemy of his height, stands with his head at or under the ceiling.
+        expect(l.augie.feet.y - l.augie.height, at).toBeGreaterThanOrEqual(l.ceiling - 1e-9);
+        for (const b of l.bubbles) expect(b.y + b.h, at).toBeLessThanOrEqual(l.ceiling);
+      }
+  });
+
+  // Regression (2026-12-03, VERIFY-client-b defects 1 and 2): the row of slot numbers over the cards took 22 px of the
+  // stack; the numbers are a badge on each card's corner now, 6 px above it.
+  it("starts the bottom band 10 px over the cards, so the plates and the lane keep the room", () => {
+    for (const [w, h] of SIZES) {
+      const { l } = layoutAt(w, h, 3);
+      expect(l.handCards[0]!.y - l.bottom.y, `${w}x${h}`).toBe(10);
+    }
   });
 
   // Measured on the style B stand-in finals (notes/client-stage-b.notes.md): each idle's reach left and right of its

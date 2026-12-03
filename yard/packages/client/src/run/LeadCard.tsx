@@ -8,7 +8,7 @@
 // outright, its text hints at what it needs (the hint glyph, never a lineup).
 
 import type { CSSProperties, RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { LeadView, Observation } from "@yard/core";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -26,11 +26,47 @@ export type LeadCardProps = {
   readonly style: CSSProperties;
 };
 
-/** The red pencil: a hand-drawn ring around the title, in the spot. */
+/** The title's left padding when it is ringed (style.ts `.lead-title[data-pencil]`): the ring's left arc stands in it. */
+export const PENCIL_PAD = 10;
+
+/**
+ * The red pencil's ring around a title box `w` by `h` px (its left padding included), in that box's pixels: over the
+ * text's top, round the right, under its foot, up the left padding, and a tail that crosses the start above the
+ * text. Drawn in pixels, not stretched, so no width brings it over a letter. Regression (2026-12-03,
+ * VERIFY-client-b): stretched to a long title, the stroke crossed its first letter ("TWELVE").
+ */
+export function pencilPath(w: number, h: number): string {
+  const x0 = -8;
+  const x1 = w + 8;
+  const y0 = -7;
+  const y1 = h + 6;
+  const p = (x: number, y: number) => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
+  return [
+    `M${p(x0 + 8, y0 + 1)}`,
+    `C${p(w * 0.3, y0 - 3)}, ${p(w * 0.7, y0 - 3)}, ${p(x1 - 6, y0)}`,
+    `C${p(x1 + 5, y0 + 3)}, ${p(x1 + 5, y1 - 3)}, ${p(x1 - 8, y1)}`,
+    `C${p(w * 0.7, y1 + 3)}, ${p(w * 0.3, y1 + 3)}, ${p(x0 + 6, y1 - 1)}`,
+    `C${p(x0 - 5, y1 - 4)}, ${p(x0 - 5, y0 + 5)}, ${p(x0 + 16, y0 - 3)}`,
+  ].join(" ");
+}
+
+/** The red pencil: a hand-drawn ring around the title, in the spot, sized to the title as it lays out. */
 function Pencil() {
+  const ref = useRef<SVGSVGElement>(null);
+  const [box, setBox] = useState<{ readonly w: number; readonly h: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current?.parentElement;
+    if (el == null) return;
+    const read = () => setBox((b) => (b !== null && b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth, h: el.clientHeight }));
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   return (
-    <svg className="pencil" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M6 20 C 2 6, 40 1, 72 3 C 97 5, 99 22, 90 33 C 74 40, 24 40, 7 31 C 1 26, 4 13, 18 8" fill="none" stroke="var(--spot)" strokeWidth={3} vectorEffect="non-scaling-stroke" strokeLinecap="round" />
+    <svg ref={ref} className="pencil" viewBox={box === null ? undefined : `0 0 ${box.w} ${box.h}`} aria-hidden="true">
+      {box !== null && <path d={pencilPath(box.w, box.h)} fill="none" stroke="var(--spot)" strokeWidth={3} strokeLinecap="round" />}
     </svg>
   );
 }

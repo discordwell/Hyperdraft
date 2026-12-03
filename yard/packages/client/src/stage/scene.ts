@@ -37,7 +37,7 @@ export type StageScene = {
   readonly unit: number;
   /** Where the bottom band (the hand, the window column, the clip) starts: the shade under it rises from here. */
   readonly bandTop: number;
-  /** No enemy's head stands above this (the layout's `ceiling`, under a one-line intent). */
+  /** No enemy's head stands above this (the layout's `ceiling`, under the whole intent lane). */
   readonly ceiling: number;
   readonly augie: { readonly feet: Point; readonly height: number };
   readonly enemies: readonly StageActor[];

@@ -13,11 +13,12 @@
 // symbols; a few premium cards do both.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
 import { skin } from "../../theme/skin.ts";
 import { Art } from "../Art.tsx";
+import { useFontsIn } from "../fonts.ts";
 import { Glyph, Symbols } from "../Glyph.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
@@ -137,30 +138,12 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
   );
 }
 
-/** Fonts load after the first paint; a face measured before then is measured again once they are in. */
-let fontsIn = typeof document === "undefined" || document.fonts === undefined || document.fonts.status === "loaded";
-const fontWaiters = new Set<() => void>();
-if (!fontsIn) {
-  void document.fonts.ready.then(() => {
-    fontsIn = true;
-    for (const fn of fontWaiters) fn();
-  });
-}
-function useFontsIn(): boolean {
-  return useSyncExternalStore(
-    (fn) => {
-      fontWaiters.add(fn);
-      return () => fontWaiters.delete(fn);
-    },
-    () => fontsIn,
-    () => true,
-  );
-}
-
 /** The name's sizes, largest first; past the last it wraps onto a second line, which the cost disc's height holds. */
 const NAME_SIZES = { wide: [18, 16, 15, 14, 13, 12, 11], narrow: [16, 15, 14, 13, 12, 11] } as const;
 /** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
+/** The PAIRED tab (style.ts `.enc-paired`, 15 px at the text's foot, 6 px over the band) keeps this much of the text's foot. */
+const PAIRED_TAB = 14;
 /** Past 11 px, the art strip gives the text its height, down to this share of its own. */
 const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
 
@@ -180,7 +163,8 @@ export function Card(props: CardProps) {
   const start: Fit = { name: 0, wrap: false, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
-  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}`;
+  const paired = props.paired === true;
+  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${w}|${h}|${paired}|${fonts}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -300,11 +284,14 @@ export function Card(props: CardProps) {
             </span>
           )}
         </div>
-        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined }}>
+        {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
+            run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
+            EXPOS" with the tab over the rest. */}
+        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
           <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
         </div>
       </div>
-      {props.paired === true && (
+      {paired && (
         <span className="enc-paired display" data-paired-tab="true" style={{ bottom: band + 6 }}>
           PAIRED
         </span>

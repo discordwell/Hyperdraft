@@ -13,10 +13,13 @@ import { WindowList } from "./WindowList.tsx";
 
 export function LeftColumn(props: { readonly m: EncounterModel; readonly after: PlayAfter | null }) {
   const { enc, pv, layout } = props.m;
-  const narrow = layout.leftColumn.w < 190;
+  // Compact where the column is narrow (1024) or short (1280 by 720's 194 px, as tall as 1024's).
+  const narrow = layout.leftColumn.w < 190 || layout.leftColumn.h < 210;
   const disc = narrow ? 50 : 62;
-  // The starburst's points reach past the disc's square, into the column's padding.
-  const burst = narrow ? 66 : 82;
+  // The starburst's points reach past the disc's square, into the column's padding. B's mock draws it about 112 px
+  // across at 1440; the column holds the window and three piles under it, which leaves room for 92 there and 66 at
+  // 1024 and 1280 (VERIFY-client-b: 82 read small beside B's).
+  const burst = layout.leftColumn.w < 190 ? 66 : narrow ? 74 : 92;
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", gap: narrow ? 4 : 6 })}>
@@ -48,15 +51,16 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
             </span>
           )}
           {enc.energyCarry !== null && <span className="enc-line">KEEPS {enc.energyCarry}</span>}
+          {/* The plays line stands beside the energy, in the burst's height, so the window and the piles keep theirs. */}
+          {enc.plays !== null && (
+            <span className="small" data-plays={enc.plays.played} aria-label={`${enc.plays.played} of ${enc.plays.limit} plays this turn`} style={{ lineHeight: 1.15 }}>
+              {enc.plays.text}
+            </span>
+          )}
         </div>
       </div>
-      {enc.plays !== null && (
-        <div className="small" data-plays={enc.plays.played} aria-label={`${enc.plays.played} of ${enc.plays.limit} plays this turn`} style={{ flex: "none" }}>
-          {enc.plays.text}
-        </div>
-      )}
       <WindowList m={props.m} rows={narrow ? 4 : 5} />
-      <Piles m={props.m} />
+      <Piles m={props.m} narrow={narrow} />
     </div>
   );
 }

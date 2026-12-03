@@ -10,7 +10,7 @@ import { Chips } from "../shared/ui/Chip.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { guideMarks } from "./guide.ts";
 import type { EncounterModel } from "./model.ts";
-import { at } from "./place.ts";
+import { at, atFoot } from "./place.ts";
 import { HpBar } from "./PlayerPlate.tsx";
 import type { Aim } from "./targeting.ts";
 
@@ -33,19 +33,22 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
         const no = aim !== undefined ? props.aim.order.indexOf(e.uid) + 1 : null;
         const title = props.m.enemyName(e.uid);
         const known = v ?? snap.knownEnemies.get(e.uid);
+        // Three rows: the name with the HP beside it, the bar, then Block and the statuses on one fitted row (Chips
+        // `fit`). Regression (2026-12-03, VERIFY-client-b defect 1): name, HP and chips stood on rows 57 px tall in a
+        // 48 px plate at 1024 and 1280, and the plate cut BLEEDING 2 and SHAKEN 2 in half.
         const body = (
           <span style={{ display: "flex", flexDirection: "column", gap: 2, width: "100%", textAlign: "left" }}>
-            <span className="display" style={{ lineHeight: 1, fontSize: r.w < 110 ? "var(--fs-sm)" : "var(--fs-md)", whiteSpace: "nowrap", overflow: "hidden" }}>
-              {no !== null && (
-                <span className="enc-badge" data-aim-no={no} style={{ marginRight: 4, ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
-                  {no}
-                </span>
-              )}
-              {title}
-            </span>
-            {known?.cast != null && <span className="small" style={{ lineHeight: 1 }}>{known.name}</span>}
-            <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-              <span className="display" data-enemy-hp={e.hp} style={{ whiteSpace: "nowrap", fontSize: "var(--fs-sm)" }}>
+            <span className="row display" style={{ gap: 4, alignItems: "baseline", flexWrap: "nowrap", lineHeight: 1, fontSize: r.w < 110 ? "var(--fs-sm)" : "var(--fs-md)" }}>
+              <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                {no !== null && (
+                  <span className="enc-badge" data-aim-no={no} style={{ marginRight: 4, ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
+                    {no}
+                  </span>
+                )}
+                {title}
+                {known?.cast != null && <span className="small" style={{ textTransform: "none", marginLeft: 4 }}>{known.name}</span>}
+              </span>
+              <span data-enemy-hp={e.hp} style={{ flex: "none", whiteSpace: "nowrap", fontSize: "var(--fs-sm)" }}>
                 {e.hp}/{max}
                 {cut !== undefined && (
                   <span data-preview="true" data-hp-cut={cut} style={{ outline: "none" }}>
@@ -54,17 +57,24 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
                   </span>
                 )}
               </span>
-              <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={8} label={`${title} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
             </span>
-            <span className="row" style={{ gap: 3, alignItems: "center" }}>
-              {e.block > 0 && (
-                <span className="enc-badge small" data-enemy-block={e.block} aria-label={`Block ${e.block}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-                  <Glyph glyph={{ set: "ui", name: "block" }} size={12} />
-                  BLOCK {e.block}
-                </span>
-              )}
-              <Chips statuses={e.statuses} ghost={props.ghostChips.get(e.uid) ?? null} />
+            <span className="row" style={{ flexWrap: "nowrap" }}>
+              <HpBar hp={e.hp} max={max} cutTo={cut ?? null} height={7} label={`${title} HP ${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}`} />
             </span>
+            <Chips
+              statuses={e.statuses}
+              ghost={props.ghostChips.get(e.uid) ?? null}
+              fit
+              leadKey={String(e.block)}
+              lead={(spelling) =>
+                e.block > 0 && (
+                  <span className="enc-badge small" data-enemy-block={e.block} aria-label={`Block ${e.block}`} title={spelling === "compact" ? `BLOCK ${e.block}` : undefined} style={{ display: "inline-flex", alignItems: "center", gap: 2, whiteSpace: "nowrap" }}>
+                    <Glyph glyph={{ set: "ui", name: "block" }} size={12} />
+                    {spelling === "compact" ? e.block : `BLOCK ${e.block}`}
+                  </span>
+                )
+              }
+            />
           </span>
         );
         const intent = v?.intent?.text ?? null;
@@ -91,17 +101,22 @@ export function EnemyPlates(props: { readonly m: EncounterModel; readonly aim: A
               ev.preventDefault();
               store.inspect({ kind: "enemy", uid: e.uid });
             }}
-            style={at(r, {
+            // The plate stands on its foot and is at least its slot's height; content that still needs more (many
+            // statuses on a narrow plate) grows it upward over the floor, never cut.
+            style={{
+              ...atFoot(r, layout.backdrop.h),
+              maxHeight: undefined,
+              minHeight: r.h,
+              display: "flex",
               padding: 3,
               fontSize: "var(--fs-xs)",
               zIndex: "var(--z-live)",
-              overflow: "hidden",
               outline: aim === undefined ? undefined : focus ? "var(--stroke-heavy) solid var(--spot)" : "var(--stroke) dashed var(--spot)",
               outlineOffset: focus ? 3 : 0,
-            })}
+            }}
           >
             {aim !== undefined ? (
-              <ActionButton actionKey={aim} onFocus={() => store.setAimAt(e.uid)} style={{ width: "100%", height: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
+              <ActionButton actionKey={aim} onFocus={() => store.setAimAt(e.uid)} style={{ flex: 1, width: "100%", padding: 2, textTransform: "none", background: "var(--plate)", color: "var(--on-plate)", border: "none", minHeight: 0 }}>
                 {body}
               </ActionButton>
             ) : (
