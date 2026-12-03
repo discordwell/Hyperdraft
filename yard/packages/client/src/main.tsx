@@ -17,7 +17,7 @@ import { browserStore } from "./shared/session/save.ts";
 import { installSkin } from "./shared/theme/css.ts";
 import { skin } from "./shared/theme/skin-a.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
-import { AudioEngine } from "./audio/engine.ts";
+import { installAudio } from "./audio/install.ts";
 
 installSkin(skin);
 const clock = new BrowserClock();
@@ -29,9 +29,7 @@ const store = new Store({
   randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
 });
 
-const audio = new AudioEngine(store.getSnapshot().settings.volumes);
-store.timeline.subscribe((d) => audio.onCue(d));
-window.addEventListener("pointerdown", () => audio.unlock(), { once: true });
+installAudio(store, { hooks: new URLSearchParams(location.search).has("hooks") });
 
 const ready = Promise.all([initAssets(noir.content), document.fonts.ready]).then(() => undefined);
 if (new URLSearchParams(location.search).has("hooks")) installHooks(store, clock, ready);

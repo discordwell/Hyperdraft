@@ -1,0 +1,122 @@
+// The audio files (SPEC §8.7, §8.8, audio.md section 4): every patch renders
+// a sound that meets the loudness rules, the same samples every time; the
+// music tool refuses a page that is not CC0, trims, loops without a seam and
+// limits; the manifest's beds meet the loudness targets; and each screen kind
+// has its beds.
+
+import { describe, expect, it } from "vitest";
+import type { SoundId } from "../../src/audio/cues.ts";
+import { BED_IDS, bedsFor } from "../../src/audio/beds.ts";
+import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
+import type { ScreenKind } from "../../src/shared/app/store.ts";
+import { skin } from "../../src/shared/theme/skin-a.ts";
+import { measure } from "../../tools/audio/loudness.ts";
+import { sfxProblems } from "../../tools/audio/measure.ts";
+import { bakeLoop, limit, readFreesound, readOga, trimSilence } from "../../tools/audio/music.ts";
+import { PATCHES } from "../../tools/audio/patches.ts";
+import type { Patch } from "../../tools/audio/patches.ts";
+import { renderVariant } from "../../tools/audio/render-sfx.ts";
+
+describe("effects", () => {
+  it("every variant of every patch renders a sound inside the loudness rules", async () => {
+    const problems: string[] = [];
+    for (const [id, p] of Object.entries(PATCHES) as [SoundId, Patch][]) {
+      for (let v = 0; v < p.variants; v++) {
+        const m = measure(await renderVariant(id, p, v));
+        for (const pr of sfxProblems(id, p, m)) problems.push(`${id}.${v}: ${pr}`);
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("renders the same samples every time, and different samples for each variant", async () => {
+    for (const id of ["card.shuffle", "case.typewriter", "hit.attack"] as const) {
+      const a = await renderVariant(id, PATCHES[id], 0);
+      const b = await renderVariant(id, PATCHES[id], 0);
+      const c = await renderVariant(id, PATCHES[id], 1);
+      expect(Buffer.from(a.buffer).equals(Buffer.from(b.buffer)), id).toBe(true);
+      expect(Buffer.from(a.buffer).equals(Buffer.from(c.buffer)), id).toBe(false);
+    }
+  });
+});
+
+describe("the music tool", () => {
+  const oga = (licence: string) =>
+    `<title>Moil | OpenGameArt.org</title><div class="field-name-author-submitter"><div class="field-label">Author:&nbsp;</div><span class='username'><a href="/users/ruskerdax">Ruskerdax</a></span></div>` +
+    `<a href="https://opengameart.org/sites/default/files/moil.mp3" type="audio/mpeg; length=7403151">moil.mp3</a><div class='license-name'>${licence}</div>`;
+
+  it("reads an OpenGameArt page's own licence field, and the file length the page declares", () => {
+    const f = readOga(oga("CC0"), "https://opengameart.org/sites/default/files/moil.mp3");
+    expect(f).toMatchObject({ licence: "CC0", title: "Moil", author: "Ruskerdax", declaredBytes: 7403151 });
+    // audio.md: Coffee Black and Noire Crime Time are CC-BY 3.0; the tool must not take them.
+    expect(readOga(oga("CC-BY 3.0"), "https://opengameart.org/sites/default/files/moil.mp3").licence).toBe("CC-BY 3.0");
+    expect(() => readOga(oga("CC0"), "https://opengameart.org/sites/default/files/other.mp3")).toThrow(/does not list/);
+  });
+
+  it("takes a Freesound page as CC0 only when every licence link on it is the CC0 deed", () => {
+    const page = (deeds: string) =>
+      `<meta property="og:audio:artist" content="AugustSandberg" /><meta property="og:audio:title" content="Dharamshala Rain" />` +
+      `<a href="https://cdn.freesound.org/previews/508/508527_1934171-hq.mp3"></a><div data-duration="1276.47"></div>${deeds}`;
+    expect(readFreesound(page(`<a href="https://creativecommons.org/publicdomain/zero/1.0/">`))).toMatchObject({ licence: "CC0", declaredSeconds: 1276.47 });
+    expect(readFreesound(page(`<a href="https://creativecommons.org/licenses/by/4.0/">`)).licence).not.toBe("CC0");
+  });
+
+  it("cuts leading and trailing silence, as Moil's 1.75 s lead", () => {
+    const x = new Float32Array(2 * 48_000).fill(0);
+    for (let i = 20_000; i < 60_000; i++) x[i] = 0.5;
+    const r = trimSilence(x, 2);
+    expect(r.pcm.length).toBe(40_000);
+    expect(r.leadS).toBeCloseTo(10_000 / 48_000, 6);
+  });
+
+  it("bakes a loop whose last frame runs into its first with no jump", () => {
+    const f = 220;
+    const x = new Float32Array(48_000 * 3).map((_, i) => Math.sin((2 * Math.PI * f * i) / 48_000 + 0.3 * Math.sin(i / 9000)));
+    const loop = bakeLoop(x, 1, 1000, 48_000, 4800);
+    const wrap = Math.abs(loop[0]! - loop[loop.length - 1]!);
+    let steepest = 0;
+    for (let i = 1; i < loop.length; i++) steepest = Math.max(steepest, Math.abs(loop[i]! - loop[i - 1]!));
+    expect(wrap).toBeLessThanOrEqual(steepest * 1.05);
+  });
+
+  it("limits every sample under the ceiling and never steps the gain", () => {
+    const x = new Float32Array(48_000).map((_, i) => 0.3 * Math.sin(i / 7) * (i > 24_000 && i < 24_100 ? 3.5 : 1));
+    const before = Float32Array.from(x);
+    const most = limit(x, 1, -2);
+    const c = 10 ** (-2 / 20);
+    expect(Math.max(...x.map(Math.abs))).toBeLessThanOrEqual(c + 1e-6);
+    expect(most).toBeGreaterThan(0);
+    // Far from the peak, nothing changes.
+    expect(x[1000]).toBeCloseTo(before[1000]!, 6);
+  });
+});
+
+describe("the beds", () => {
+  it("lists every bed once, CC0, with its evidence page, at the loudness targets", () => {
+    expect(AUDIO_MANIFEST.map((f) => f.id)).toEqual(BED_IDS);
+    for (const f of AUDIO_MANIFEST) {
+      expect(f.licence, f.id).toBe("CC0 1.0");
+      expect(f.evidence, f.id).toMatch(/^https:\/\/(opengameart\.org\/content|freesound\.org\/people)\//);
+      expect(Math.abs(f.lufs - (f.bus === "music" ? skin.audio.musicLufs : skin.audio.ambienceLufs)), f.id).toBeLessThanOrEqual(1);
+      expect(f.truePeak, f.id).toBeLessThanOrEqual(skin.audio.truePeak + 0.5);
+      expect(f.play, f.id).toBe(f.seconds < 45 ? "buffer" : "element");
+      expect(f.sha256, f.id).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
+  it("gives each screen kind its beds (SPEC §8.8)", () => {
+    const at = (screen: ScreenKind, act: 1 | 2 | 3 | null = 1, tier: "normal" | "elite" | "boss" | null = null) => bedsFor({ screen, act, tier });
+    expect(at("title")).toEqual({ music: "once-in-a-while", ambience: "rain" });
+    expect(at("board").music).toBe("stay-around");
+    expect(at("study").music).toBe("stay-around");
+    expect(at("fence")).toEqual({ music: "drunken-saloon", ambience: "bar" });
+    expect(at("encounter", 1, "normal").music).toBe("moil");
+    expect(at("intro", 1, "normal").music).toBe("moil");
+    expect(at("encounter", 1, "elite").music).toBe("spy-loop");
+    expect(at("encounter", 1, "boss").music).toBe("spy-loop");
+    expect(at("encounter", 2, "boss").music).toBe("passenger");
+    expect(at("encounter", 3, "normal").music).toBe("ambient-horror");
+    expect(at("encounter", 3, "boss").music).toBe("shadows-gather");
+    expect(at("room9")).toEqual({ music: null, ambience: "room-tone" });
+  });
+});

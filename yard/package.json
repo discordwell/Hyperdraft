@@ -28,7 +28,9 @@
     "client:e2e": "pnpm --filter @yard/client build && pnpm --filter @yard/client e2e",
     "client:art": "pnpm --filter @yard/client art",
     "client:sfx": "pnpm --filter @yard/client sfx",
-    "art:catalog": "node tools/art/catalog.ts"
+    "art:catalog": "node tools/art/catalog.ts",
+    "client:music": "pnpm --filter @yard/client music",
+    "client:audio-report": "pnpm --filter @yard/client audio-report"
   },
   "devDependencies": {
     "@types/node": "25.9.12",

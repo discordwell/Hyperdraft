@@ -1,41 +1,257 @@
 // The audio engine (SPEC §8.7, §8.8, §9.7): one AudioContext started on the
-// first press, five buses with user volumes into a limiter, and at most 3
-// effect voices plus 1 interface voice. It plays a cue's rendered buffer when
-// scripts/render-sfx.ts has made one and stays silent otherwise. Snap cues
-// (a skip or Instant) play nothing.
+// first press; five buses (master, then music, ambience, effects and
+// interface, each with the player's volume) into a limiter at -1 dBTP; event
+// sounds placed on the audio clock; music and ambience beds crossfaded by
+// screen. The rules it plays by (voices, the 40 ms rule, ducking) live in
+// mixer.ts. It never feeds anything back into the game.
 
+import type { Content } from "@yard/core";
+import type { Settings, Volumes } from "../shared/session/save.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
-import type { Volumes } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin-a.ts";
-import { soundFor } from "./cues.ts";
+import type { BedId, Beds } from "./beds.ts";
+import type { Sound, SoundId } from "./cues.ts";
+import { busOf, soundsFor } from "./cues.ts";
+import type { AudioFile, AudioIndex, BedFormat } from "./files.ts";
+import { BED_TYPES, bedUrl, INDEX_URL, sfxUrl } from "./files.ts";
+import { AUDIO_MANIFEST } from "./manifest.gen.ts";
+import type { Duck, Voice } from "./mixer.ts";
+import { dbToGain, drunkCents, mergeDuck, VoicePolicy } from "./mixer.ts";
 
 type Bus = keyof Volumes;
 
-const dbToGain = (db: number): number => 10 ** (db / 20);
+/** What became of one sound a cue asked for. */
+export type Outcome =
+  | "played"
+  /** The same sound started within 40 ms. */
+  | "deduped"
+  /** Every voice it could take held a higher-ranked sound. */
+  | "voices"
+  /** No rendered file, or the file failed to load or decode. */
+  | "missing"
+  /** The file decoded to silence. */
+  | "silent"
+  /** Its buffer decoded too late to play in time. */
+  | "late"
+  /** Before the first press: no audio context yet. */
+  | "locked"
+  /** A skipped replay or Instant: no sound (SPEC §8.1). */
+  | "snap";
+
+export type SoundLog = { readonly replay: number; readonly seq: number; readonly event: string; readonly sound: SoundId; readonly outcome: Outcome; readonly file: string | null };
+
+export type BedState = { readonly id: BedId | null; readonly playing: boolean; readonly error: string | null; readonly detune: number };
+
+export type EngineState = {
+  readonly context: AudioContextState | "none";
+  readonly buses: Readonly<Record<Bus, number>>;
+  readonly music: BedState;
+  readonly ambience: BedState;
+  readonly voices: number;
+  readonly loaded: number;
+};
+
+/** Every sound plays this long after the frame that delivered its cue, minus how late that frame was, so frame jitter never moves it. */
+const LEAD = 0.025;
+/** SPEC §8.7: a skip ramps playing sounds out over 20 ms. */
+const FADE = 0.02;
+/** A decoded file under this peak counts as silent. */
+export const SILENT_DB = -50;
+const LOG_MAX = 20_000;
+
+type Loaded = { readonly ok: true; readonly buf: AudioBuffer; readonly peakDb: number } | { readonly ok: false; readonly error: string };
+
+type Playing = { readonly voice: Voice; readonly src: AudioBufferSourceNode; readonly gain: GainNode };
+
+function peakDb(buf: AudioBuffer): number {
+  let peak = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) for (const s of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(s));
+  return peak > 0 ? 20 * Math.log10(peak) : Number.NEGATIVE_INFINITY;
+}
+
+/** One bed bus: the bed playing, the ones parked for later, and their crossfades. */
+class BedLayer {
+  private readonly engine: AudioEngine;
+  readonly out: GainNode;
+  private current: { readonly id: BedId; readonly gain: GainNode; el: HTMLAudioElement | null; src: AudioBufferSourceNode | null; error: string | null } | null = null;
+  private readonly parked = new Map<BedId, { readonly gain: GainNode; readonly el: HTMLAudioElement }>();
+  private cents = 0;
+  private stopped = false;
+
+  constructor(engine: AudioEngine, out: GainNode) {
+    this.engine = engine;
+    this.out = out;
+  }
+
+  state(): BedState {
+    const c = this.current;
+    if (c === null) return { id: null, playing: false, error: null, detune: this.cents };
+    const playing = !this.stopped && (c.el !== null ? !c.el.paused && c.el.currentTime > 0 : c.src !== null);
+    return { id: c.id, playing, error: c.error, detune: this.cents };
+  }
+
+  set(id: BedId | null): void {
+    if (this.current?.id === id && !this.stopped) return;
+    this.stopped = false;
+    const ctx = this.engine.context();
+    if (ctx === null) return;
+    const fade = skin.audio.musicCrossfade / 1000;
+    const now = ctx.currentTime;
+    const old = this.current;
+    if (old !== null) {
+      old.gain.gain.cancelScheduledValues(now);
+      old.gain.gain.setValueAtTime(old.gain.gain.value, now);
+      old.gain.gain.linearRampToValueAtTime(0, now + fade);
+      if (old.src !== null) {
+        old.src.stop(now + fade + 0.05);
+        const g = old.gain;
+        setTimeout(() => g.disconnect(), (fade + 0.2) * 1000);
+      }
+      const el = old.el;
+      if (el !== null) {
+        this.parked.set(old.id, { gain: old.gain, el });
+        setTimeout(() => {
+          if (this.current?.el !== el) el.pause();
+        }, (fade + 0.1) * 1000);
+      }
+    }
+    this.current = null;
+    if (id === null) return;
+    const file = this.engine.fileFor(id);
+    if (file === null) {
+      this.current = { id, gain: ctx.createGain(), el: null, src: null, error: "no file" };
+      this.engine.noteBedError(id, "no file");
+      return;
+    }
+    const parked = this.parked.get(id);
+    const gain = parked?.gain ?? ctx.createGain();
+    if (parked === undefined) {
+      gain.gain.value = 0;
+      gain.connect(this.out);
+    }
+    const cur = { id, gain, el: null as HTMLAudioElement | null, src: null as AudioBufferSourceNode | null, error: null as string | null };
+    this.current = cur;
+    const fadeIn = (at: number) => {
+      gain.gain.cancelScheduledValues(at);
+      gain.gain.setValueAtTime(gain.gain.value, at);
+      gain.gain.linearRampToValueAtTime(1, at + fade);
+    };
+    if (file.meta.play === "element") {
+      const el = parked?.el ?? new Audio(file.url);
+      if (parked === undefined) {
+        el.loop = true;
+        el.preload = "auto";
+        el.preservesPitch = false;
+        el.addEventListener("error", () => {
+          cur.error = `media error ${el.error?.code ?? "?"}`;
+          this.engine.noteBedError(id, cur.error);
+        });
+        ctx.createMediaElementSource(el).connect(gain);
+      }
+      cur.el = el;
+      el.playbackRate = 2 ** (this.cents / 1200);
+      el.play().then(
+        () => fadeIn(ctx.currentTime),
+        (e: unknown) => {
+          cur.error = String(e);
+          this.engine.noteBedError(id, cur.error);
+        },
+      );
+    } else {
+      void this.engine.load(file.url).then((l) => {
+        if (this.current !== cur) return;
+        if (!l.ok) {
+          cur.error = l.error;
+          this.engine.noteBedError(id, l.error);
+          return;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = l.buf;
+        src.loop = true;
+        // The loop ends at the length music.ts encoded, not at the codec's padded frame.
+        src.loopEnd = Math.min(file.meta.seconds, l.buf.duration);
+        src.detune.value = this.cents;
+        src.connect(gain);
+        src.start();
+        cur.src = src;
+        fadeIn(ctx.currentTime);
+      });
+    }
+  }
+
+  /** A loss: the music fades out at `at` and stays out until the bed changes (SPEC §8.5). */
+  stop(at: number): void {
+    const c = this.current;
+    if (c === null) return;
+    this.stopped = true;
+    c.gain.gain.cancelScheduledValues(at);
+    c.gain.gain.setTargetAtTime(0, at, 0.1);
+  }
+
+  detune(cents: number): void {
+    if (cents === this.cents) return;
+    this.cents = cents;
+    const c = this.current;
+    if (c?.el != null) c.el.playbackRate = 2 ** (cents / 1200);
+    if (c?.src != null) c.src.detune.value = cents;
+  }
+}
 
 export class AudioEngine {
+  private readonly content: Content;
   private ctx: AudioContext | null = null;
   private buses: Partial<Record<Bus, GainNode>> = {};
-  private readonly buffers = new Map<string, Promise<AudioBuffer | null>>();
-  private effectVoices = 0;
-  private serial = 0;
-  private readonly recent = new Map<string, number>();
-  private volumes: Volumes;
-  /** Rendered cues and their variant counts, from audio/sfx/index.json (scripts/render-sfx.ts). */
-  private rendered: Readonly<Record<string, number>> = {};
+  private duckNode: GainNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private music: BedLayer | null = null;
+  private ambience: BedLayer | null = null;
+  private index: AudioIndex | null = null;
+  private format: BedFormat = "webm";
+  private readonly buffers = new Map<string, Promise<Loaded>>();
+  private readonly decoded = new Map<string, Loaded>();
+  private readonly policy = new VoicePolicy();
+  private readonly playing = new Map<number, Playing>();
+  private duck: Duck | null = null;
+  /** How many times each sound has played, so its variants take turns (SPEC §8.7). */
+  private readonly serial = new Map<SoundId, number>();
+  private settings: Settings;
+  private beds: Beds = { music: null, ambience: null };
+  private drunk = 0;
+  private lastSnapReplay = -1;
+  private readonly entries: SoundLog[] = [];
+  private readonly bedErrors: string[] = [];
+  private meterPeak = 0;
+  private meterTimer: ReturnType<typeof setInterval> | null = null;
 
-  constructor(volumes: Volumes) {
-    this.volumes = volumes;
+  constructor(content: Content, settings: Settings) {
+    this.content = content;
+    this.settings = settings;
+  }
+
+  context(): AudioContext | null {
+    return this.ctx;
   }
 
   /** Starts the context on the first press (SPEC §7.9). Safe to call on every press. */
   unlock(): void {
-    if (this.ctx !== null || typeof AudioContext === "undefined") return;
-    const ctx = new AudioContext();
+    if (this.ctx !== null) {
+      if (this.ctx.state === "suspended") void this.ctx.resume();
+      return;
+    }
+    if (typeof AudioContext === "undefined") return;
+    const ctx = new AudioContext({ latencyHint: "interactive" });
+    this.ctx = ctx;
+    this.applySession();
     const limiter = ctx.createDynamicsCompressor();
     limiter.threshold.value = skin.audio.truePeak;
+    limiter.knee.value = 0;
     limiter.ratio.value = 20;
-    limiter.connect(ctx.destination);
+    limiter.attack.value = 0.002;
+    limiter.release.value = 0.12;
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 2048;
+    limiter.connect(analyser).connect(ctx.destination);
+    this.analyser = analyser;
     const master = ctx.createGain();
     master.connect(limiter);
     this.buses.master = master;
@@ -44,65 +260,263 @@ export class AudioEngine {
       g.connect(master);
       this.buses[b] = g;
     }
-    this.ctx = ctx;
-    this.setVolumes(this.volumes);
-    void fetch("audio/sfx/index.json")
-      .then((r) => (r.ok ? r.json() : {}))
-      .then((j: Record<string, number>) => (this.rendered = j))
-      .catch(() => {});
+    const duck = ctx.createGain();
+    duck.connect(this.buses.music!);
+    this.duckNode = duck;
+    this.music = new BedLayer(this, duck);
+    this.ambience = new BedLayer(this, this.buses.ambience!);
+    this.applyVolumes(this.settings.volumes, 0);
+    const probe = document.createElement("audio");
+    this.format = probe.canPlayType(BED_TYPES.webm) !== "" ? "webm" : "m4a";
+    void ctx.resume();
+    void fetch(INDEX_URL)
+      .then((r) => (r.ok ? (r.json() as Promise<AudioIndex>) : { sfx: {}, beds: {} }))
+      .catch((): AudioIndex => ({ sfx: {}, beds: {} }))
+      .then((j) => {
+        this.index = j;
+        this.setBeds(this.beds, true);
+        // Decode every effect now, so the first hit is not late.
+        for (const [id, n] of Object.entries(j.sfx)) for (let v = 0; v < n; v++) void this.load(sfxUrl(id, v));
+      });
   }
 
-  setVolumes(v: Volumes): void {
-    this.volumes = v;
-    const g = skin.audio.gain;
-    const set = (b: Bus, db: number) => {
-      const node = this.buses[b];
-      if (node !== undefined) node.gain.value = dbToGain(db) * v[b];
-    };
-    set("master", g.master);
-    set("music", g.music);
-    set("ambience", g.ambience);
-    set("effects", g.effects);
-    set("ui", g.ui);
+  // -------------------------------------------------------------------------
+  // Settings
+
+  setSettings(s: Settings): void {
+    const was = this.settings;
+    this.settings = s;
+    if (s.volumes !== was.volumes) this.applyVolumes(s.volumes, 0.015);
+    if (s.playWhenMuted !== was.playWhenMuted) this.applySession();
   }
 
-  /** A timeline cue: the event's sound, if it has one and a rendered buffer exists. */
-  onCue(d: Delivered): void {
-    if (d.snap || d.cue.t !== "event" || this.ctx === null) return;
-    const cue = soundFor(d.cue.event, d.cue.within);
-    if (cue === null) return;
-    const variants = this.rendered[cue.id] ?? 0;
-    if (variants === 0) return;
-    // The same cue twice within 40 ms plays once (SPEC §8.1).
-    const now = this.ctx.currentTime * 1000;
-    if ((this.recent.get(cue.id) ?? -1e9) > now - 40) return;
-    this.recent.set(cue.id, now);
-    if (this.effectVoices >= skin.audio.voices.effects) return;
-    const variant = this.serial++ % variants;
-    void this.play(`audio/sfx/${cue.id}.${variant}.wav`, cue.gain ?? 1);
-  }
-
-  private async play(url: string, gain: number): Promise<void> {
+  private applyVolumes(v: Volumes, tc: number): void {
     const ctx = this.ctx;
-    const bus = this.buses.effects;
-    if (ctx === null || bus === undefined) return;
+    if (ctx === null) return;
+    const g = skin.audio.gain;
+    for (const b of ["master", "music", "ambience", "effects", "ui"] as const) {
+      const node = this.buses[b];
+      if (node === undefined) continue;
+      const target = dbToGain(g[b]) * v[b];
+      if (tc === 0) node.gain.value = target;
+      else node.gain.setTargetAtTime(target, ctx.currentTime, tc);
+    }
+  }
+
+  /** iOS: the mute switch silences web audio unless the session type is "playback" (SPEC §7.11). */
+  private applySession(): void {
+    const nav = navigator as Navigator & { audioSession?: { type: string } };
+    if (nav.audioSession === undefined) return;
+    try {
+      nav.audioSession.type = this.settings.playWhenMuted ? "playback" : "auto";
+    } catch {
+      // Experimental API (audio.md): a browser that refuses keeps its default.
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Beds
+
+  /** The beds the presented screen wants (beds.ts). Before the first press they wait. */
+  setBeds(b: Beds, force = false): void {
+    if (!force && b.music === this.beds.music && b.ambience === this.beds.ambience) return;
+    this.beds = b;
+    if (this.ctx === null || this.index === null) return;
+    this.music?.set(b.music);
+    this.ambience?.set(b.ambience);
+  }
+
+  /** The presented Drunk: 3 detunes the music 15 cents, 4 detunes it 30 (SPEC §8.8). */
+  setDrunk(drunk: number): void {
+    if (drunk === this.drunk) return;
+    this.drunk = drunk;
+    this.music?.detune(drunkCents(drunk));
+  }
+
+  fileFor(id: BedId): { readonly url: string; readonly meta: AudioFile } | null {
+    const meta = AUDIO_MANIFEST.find((f) => f.id === id);
+    const formats = this.index?.beds[id] ?? [];
+    if (meta === undefined || formats.length === 0) return null;
+    const format = formats.includes(this.format) ? this.format : formats[0]!;
+    return { url: bedUrl(meta.file, format), meta };
+  }
+
+  noteBedError(id: BedId, error: string): void {
+    this.bedErrors.push(`${id}: ${error}`);
+  }
+
+  // -------------------------------------------------------------------------
+  // Effects
+
+  /** Fetches and decodes a file once. */
+  load(url: string): Promise<Loaded> {
+    const ctx = this.ctx;
+    if (ctx === null) return Promise.resolve({ ok: false, error: "no context" });
     let p = this.buffers.get(url);
     if (p === undefined) {
       p = fetch(url)
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url))))
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: HTTP ${r.status}`))))
         .then((b) => ctx.decodeAudioData(b))
-        .catch(() => null);
+        .then((buf): Loaded => ({ ok: true, buf, peakDb: peakDb(buf) }))
+        .catch((e: unknown): Loaded => ({ ok: false, error: String(e) }))
+        .then((l) => {
+          this.decoded.set(url, l);
+          return l;
+        });
       this.buffers.set(url, p);
     }
-    const buf = await p;
-    if (buf === null) return;
+    return p;
+  }
+
+  /**
+   * A timeline cue (SPEC §8.5): each sound its event makes, placed on the audio
+   * clock. `lateMs` is how far the replay had already run past the cue when the
+   * frame delivered it; the drunk level is read from the presented View.
+   */
+  onCue(d: Delivered, lateMs: number, speedFactor: number): void {
+    if (d.view.encounter !== null) this.setDrunk(d.view.encounter.drunk);
+    if (d.snap && d.replay !== this.lastSnapReplay) {
+      this.lastSnapReplay = d.replay;
+      this.skip();
+    }
+    if (d.cue.t !== "event") return;
+    const event = d.cue.event;
+    for (const s of soundsFor(event, { within: d.cue.within, content: this.content })) {
+      const log = (outcome: Outcome, file: string | null = null) => this.record({ replay: d.replay, seq: d.seq, event: event.e, sound: s.id, outcome, file });
+      if (d.snap) {
+        log("snap");
+        continue;
+      }
+      const ctx = this.ctx;
+      if (ctx === null || this.index === null) {
+        log("locked");
+        continue;
+      }
+      const n = this.index.sfx[s.id] ?? 0;
+      if (n === 0) {
+        log("missing");
+        continue;
+      }
+      const k = this.serial.get(s.id) ?? 0;
+      this.serial.set(s.id, k + 1);
+      const url = sfxUrl(s.id, k % n);
+      const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + ((s.delay ?? 0) * speedFactor) / 1000;
+      const ready = this.decoded.get(url);
+      if (ready !== undefined) log(this.start(s, ready, at), url);
+      else
+        void this.load(url).then((l) => {
+          // A buffer that arrives within 80 ms still plays; later, it would land on the wrong moment.
+          log(ctx.currentTime > at + 0.08 ? "late" : this.start(s, l, Math.max(at, ctx.currentTime)), url);
+        });
+    }
+  }
+
+  private start(s: Sound, l: Loaded, at: number): Outcome {
+    const ctx = this.ctx!;
+    if (!l.ok) return "missing";
+    if (l.peakDb < SILENT_DB) return "silent";
+    const rate = 2 ** ((s.detune ?? 0) / 1200);
+    const dur = l.buf.duration / rate;
+    const admit = this.policy.admit(s.id, at, dur);
+    if (admit.kind !== "play") return admit.kind;
+    for (const v of admit.steal) this.fadeOut(v.key, at);
     const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const g = ctx.createGain();
-    g.gain.value = gain;
-    src.connect(g).connect(bus);
-    this.effectVoices++;
-    src.onended = () => this.effectVoices--;
-    src.start();
+    src.buffer = l.buf;
+    src.detune.value = s.detune ?? 0;
+    const gain = ctx.createGain();
+    gain.gain.value = s.gain ?? 1;
+    src.connect(gain).connect(this.buses[busOf(s.id)]!);
+    const key = admit.voice.key;
+    this.playing.set(key, { voice: admit.voice, src, gain });
+    src.onended = () => {
+      this.playing.delete(key);
+      this.policy.release(key, ctx.currentTime);
+    };
+    src.start(at);
+    if (s.duck !== undefined) this.duckMusic(s.duck, at, dur);
+    if (s.stopMusic === true) this.music?.stop(at);
+    return "played";
+  }
+
+  /** Ramps one voice out over 20 ms from `at`; one that has not started yet never starts. */
+  private fadeOut(key: number, at: number): void {
+    const p = this.playing.get(key);
+    const ctx = this.ctx;
+    if (p === undefined || ctx === null) return;
+    this.playing.delete(key);
+    const from = Math.max(at, ctx.currentTime);
+    if (p.voice.start >= from) {
+      p.src.stop(p.voice.start);
+      return;
+    }
+    p.gain.gain.setTargetAtTime(0, from, FADE / 3);
+    p.src.stop(from + FADE);
+  }
+
+  /** SPEC §8.7: a skip ramps playing sounds out over 20 ms and drops queued ones. */
+  skip(): void {
+    const ctx = this.ctx;
+    if (ctx === null) return;
+    for (const key of [...this.playing.keys()]) this.fadeOut(key, ctx.currentTime);
+    this.policy.clear();
+  }
+
+  private duckMusic(db: number, at: number, hold: number): void {
+    const ctx = this.ctx;
+    const node = this.duckNode;
+    if (ctx === null || node === null) return;
+    const d = skin.audio.duckMusic;
+    this.duck = mergeDuck(this.duck, { db, at, until: at + hold });
+    const g = node.gain;
+    const now = ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setValueAtTime(g.value, now);
+    g.setTargetAtTime(dbToGain(this.duck.db), Math.max(now, this.duck.at), d.downMs / 3000);
+    g.setTargetAtTime(1, this.duck.until, d.upMs / 3000);
+  }
+
+  // -------------------------------------------------------------------------
+  // What tests read (SPEC §14): the log of every sound a cue asked for, the state, a level meter.
+
+  private record(e: SoundLog): void {
+    this.entries.push(e);
+    if (this.entries.length > LOG_MAX) this.entries.splice(0, this.entries.length - LOG_MAX);
+  }
+
+  /** Returns the log since the last drain and empties it. */
+  drain(): SoundLog[] {
+    return this.entries.splice(0, this.entries.length);
+  }
+
+  errors(): readonly string[] {
+    return this.bedErrors;
+  }
+
+  state(): EngineState {
+    const bus = (b: Bus) => this.buses[b]?.gain.value ?? 0;
+    return {
+      context: this.ctx?.state ?? "none",
+      buses: { master: bus("master"), music: bus("music"), ambience: bus("ambience"), effects: bus("effects"), ui: bus("ui") },
+      music: this.music?.state() ?? { id: null, playing: false, error: null, detune: 0 },
+      ambience: this.ambience?.state() ?? { id: null, playing: false, error: null, detune: 0 },
+      voices: this.ctx === null ? 0 : this.policy.sounding(this.ctx.currentTime).length,
+      loaded: [...this.decoded.values()].filter((l) => l.ok).length,
+    };
+  }
+
+  /** The output's peak in dBFS since the last call: listening by measurement. */
+  meter(): number {
+    const a = this.analyser;
+    if (a === null) return Number.NEGATIVE_INFINITY;
+    if (this.meterTimer === null) {
+      const data = new Float32Array(a.fftSize);
+      this.meterTimer = setInterval(() => {
+        a.getFloatTimeDomainData(data);
+        for (const s of data) this.meterPeak = Math.max(this.meterPeak, Math.abs(s));
+      }, 20);
+    }
+    const p = this.meterPeak;
+    this.meterPeak = 0;
+    return p > 0 ? 20 * Math.log10(p) : Number.NEGATIVE_INFINITY;
   }
 }

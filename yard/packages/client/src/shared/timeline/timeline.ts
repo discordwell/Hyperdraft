@@ -187,6 +187,11 @@ export class Timeline {
     return this.id;
   }
 
+  /** The running replay's rate: 1, or 4 after a first skip (SPEC §6.10). Audio reads it to time sounds and to hear a skip. */
+  playRate(): number {
+    return this.running ? this.rate : 1;
+  }
+
   /** Milliseconds into the running replay, and its length, at the current speed. */
   progress(): { readonly t: number; readonly total: number } {
     return { t: this.t, total: this.total };
