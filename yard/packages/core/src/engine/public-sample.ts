@@ -26,11 +26,9 @@ import { effectiveAction, nextAction } from "./intents.ts";
  */
 export function publicSample(game: Game, state: GameState, sampleSeed: Seed): GameState {
   const s = cloneState(state);
-  s.run = { ...s.run, seed: sampleSeed, forced: {} };
+  redrawPiles(s, sampleSeed);
   if (s.screen.screen !== "encounter") return s;
   const enc = s.screen.enc;
-  const sorted = [...enc.piles.unseen].sort((a, b) => a - b);
-  enc.piles.unseen = shuffled(sampleSeed, rngKeys.sampleUnseen(), sorted);
   const es = encSim({ game, state: s, log: createLog(false) });
   if (!hasStatic(es, "hideIntents")) return s;
   for (const e of enc.enemies) {
@@ -41,4 +39,17 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
     e.intent = { action: effectiveAction(es, actor, nextAction(es, actor, enemyDef(game.content, e.enemy).pattern, e.cursor, enc.turn)), hesitate: false };
   }
   return s;
+}
+
+/**
+ * The hidden parts of a state's piles and rolls, drawn again in place from
+ * `sampleSeed`: the seed itself, the forced rolls, and the unseen pile's order
+ * (a seeded shuffle of its uids in ascending order, so the true order cannot
+ * leak through). The screen's forecast plays on such a copy too.
+ */
+export function redrawPiles(s: GameState, sampleSeed: Seed): void {
+  s.run = { ...s.run, seed: sampleSeed, forced: {} };
+  if (s.screen.screen !== "encounter") return;
+  const piles = s.screen.enc.piles;
+  piles.unseen = shuffled(sampleSeed, rngKeys.sampleUnseen(), [...piles.unseen].sort((a, b) => a - b));
 }

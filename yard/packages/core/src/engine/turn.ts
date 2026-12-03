@@ -10,6 +10,7 @@ import { fireHook } from "./triggers.ts";
 import { drive, pushEffect } from "./interpreter.ts";
 import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
+import type { ActWatch } from "./enemy-turn.ts";
 
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk drops (rules.drink.turnStart);
@@ -82,8 +83,12 @@ export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: bo
   startPlayerTurn(es);
 }
 
-/** endTurn short of the next turn: rule 21 and the enemy turn, stopping before the next draw, so a search can value the end of a turn. */
-export function endTurnThroughEnemyTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
+/**
+ * endTurn short of the next turn: rule 21 and the enemy turn, stopping before
+ * the next draw, so a search can value the end of a turn and the screen can
+ * forecast it (`watch`, forecast.ts).
+ */
+export function endTurnThroughEnemyTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean, watch?: ActWatch): void {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   es.game.rules.caseTrack.endTurnSpend(es, spend, optionalFirst);
@@ -99,7 +104,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, spend: readonly CardUid[], o
   }
   log.close();
   if (enc.outcome !== null) return;
-  runEnemyTurn(es);
+  runEnemyTurn(es, watch);
 }
 
 /** V34e: how much energy rule 17 keeps; the largest cap in force, 0 without energyCarry. */

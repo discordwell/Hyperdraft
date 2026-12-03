@@ -1,12 +1,21 @@
 // The enemy turn. Unit: engine (U1).
 
 import type { EncSim } from "../rules.ts";
+import type { IntentActor } from "../rng-keys.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, changeStacks, decayStatuses } from "./statuses.ts";
 import { actionDef, patternOf, showIntents } from "./intents.ts";
 import { runEffect } from "./interpreter.ts";
 import { loseHp } from "./damage.ts";
 import { heatTurnsSoFar } from "./forecast.ts";
+
+/**
+ * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
+ * it comes to act ("comes": an enemy before its Block goes and it bleeds, the
+ * Scene before it acts), right before its intent runs ("runs") and right after
+ * ("ran"). It changes nothing.
+ */
+export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "ran") => void;
 
 /**
  * Rule 51, in order: from the Heat turn on, every enemy gains economy.heatGrit
@@ -18,15 +27,15 @@ import { heatTurnsSoFar } from "./forecast.ts";
  * enemy's Exposed and Shaken drop by 1, and every enemy and the Scene show
  * their next intents. Stops at once if the encounter ends.
  */
-export function runEnemyTurn(es: EncSim): void {
+export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
   const { enc, log } = es;
   enc.phase = "enemy";
   log.open("enemyTurn", `Enemy turn ${enc.turn}`);
-  enemyPhase(es);
+  enemyPhase(es, watch);
   log.close();
 }
 
-function enemyPhase(es: EncSim): void {
+function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
   const { enc, log } = es;
   // Rule 153: with no enemy at the start only the Scene acts, and it can only add
   // enemies, so "none at the start and none at the end" is "none at any point".
@@ -41,6 +50,8 @@ function enemyPhase(es: EncSim): void {
   for (const uid of enc.enemies.map((e) => e.uid)) {
     const e = enemyByUid(es, uid);
     if (e === null) continue;
+    const actor: IntentActor = { actor: "enemy", uid };
+    watch?.(es, actor, "comes");
     log.open("enemyAct", enemyDef(es.game.content, e.enemy).name);
     // Rule 52 / 72: its Block is removed when it acts.
     if (e.block > 0) {
@@ -52,8 +63,10 @@ function enemyPhase(es: EncSim): void {
     bleed(es, { unit: "enemy", uid });
     const intent = e.intent;
     if (enc.outcome === null && enemyByUid(es, uid) !== null && intent !== null && !intent.hesitate) {
-      const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid }), intent.action);
+      const action = actionDef(patternOf(es.game, es, actor), intent.action);
+      watch?.(es, actor, "runs");
       runEffect(es, action.effect, { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false }, null);
+      watch?.(es, actor, "ran");
     }
     log.close();
     if (enc.outcome !== null) return;
@@ -61,9 +74,13 @@ function enemyPhase(es: EncSim): void {
 
   const scene = enc.scene.intent;
   if (scene !== null && !scene.hesitate) {
-    const pattern = patternOf(es.game, es, { actor: "scene" });
+    const actor: IntentActor = { actor: "scene" };
+    const pattern = patternOf(es.game, es, actor);
+    watch?.(es, actor, "comes");
     log.open("sceneAct", "Scene");
+    watch?.(es, actor, "runs");
     runEffect(es, actionDef(pattern, scene.action).effect, { source: { src: "scene" }, target: null, subject: null, paired: false }, null);
+    watch?.(es, actor, "ran");
     log.close();
     if (enc.outcome !== null) return;
   }

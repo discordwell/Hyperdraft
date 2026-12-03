@@ -67,8 +67,9 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
   return [`${label}:`, ...cards.map((c) => `  ${card(c)}`)];
 }
 
-/** "intends Bite 2"; an actor with no shown intent (a Scene without a pattern, an arrival before rule 53) does nothing. */
-function intent(i: IntentView | null): string {
+/** "intends Bite 2"; an actor with no shown intent (a Scene without a pattern, an action that does nothing, rule 155) does nothing; under V34f an enemy's intent is hidden. */
+function intent(i: IntentView | null, hidden: boolean): string {
+  if (hidden) return "intent hidden";
   if (i === null) return "does nothing";
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   return `intends ${midSentence(i.text)}`;
@@ -96,11 +97,12 @@ function encounter(v: EncounterView, known: ReadonlySet<string> | undefined): st
   for (const e of v.enemies) {
     const st = statusText(e.statuses);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent)}`);
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, v.intentsHidden)}`);
   }
-  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent)}`);
+  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false)}`);
   if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (${v.stalling.why === "longFight" ? "the fight has gone on too long" : "no enemy on the board"})`);
-  lines.push(`Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
+  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene and Stalling still show on their own lines.
+  lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
@@ -108,7 +110,6 @@ function encounter(v: EncounterView, known: ReadonlySet<string> | undefined): st
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
-  if (v.intentsHidden) lines.push("Enemy intents are hidden.");
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);

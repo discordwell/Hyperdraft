@@ -225,6 +225,6 @@ describe("numbers shown in combat come from the state the text is given (observe
     const call = { id: actionId("a"), name: "Call", effect: [{ op: "summon", enemy: GOON, count: 2, upTo: 2 }] } as const;
     expect(actionText(scene, call, "scene")).toBe("1 Goon arrives");
     es.enc.enemies.push({ ...es.enc.enemies[0]!, uid: enemyUid(3) });
-    expect(actionText(scene, call, "scene")).toBe("no Goons arrive");
+    expect(actionText(scene, call, "scene")).toBe("No Goons arrive");
   });
 });

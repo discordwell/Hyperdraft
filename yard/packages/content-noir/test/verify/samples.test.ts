@@ -2,7 +2,7 @@
 // enemy, played through the real `step` with exact amounts and targets.
 
 import { describe, expect, it } from "vitest";
-import type { GameState, PatternDef, TextCtx } from "@yard/core";
+import type { CaseDef, GameState, PatternDef, TextCtx } from "@yard/core";
 import { actionText, cardDef, cardId, caseDef, caseId, enemyDef, enemyId, legalActions, observe } from "@yard/core";
 import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, start, symbolsGoal } from "./helpers.ts";
 
@@ -367,8 +367,8 @@ describe("section 6.3 relics", () => {
 
 describe("section 6.4 enemies", () => {
   const DUCKS = Array<string>(10).fill("duck");
-  function fight(enemies: string[], turns: number, picks: { actor: number; turn: number; action: string }[] = []) {
-    const c = caseOf(`v_${enemies.join("_")}`, { enemies: enemies as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
+  function fight(enemies: string[], turns: number, picks: { actor: number; turn: number; action: string }[] = [], rival: CaseDef["rival"] = null) {
+    const c = caseOf(`v_${enemies.join("_")}`, { enemies: enemies as never, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }], rival });
     const ge = gameWith({ cases: [c] });
     let s = start(ge, { case: c.id, deck: DUCKS, picks });
     const log: { hp: number; intents: (string | undefined)[]; enemies: number }[] = [];
@@ -429,7 +429,8 @@ describe("section 6.4 enemies", () => {
     expect(full.log.map((l) => l.enemies)).toEqual([3, 3, 3]);
   });
   it("The Butler: 18 HP, advances its meter by 1 each turn and never attacks", () => {
-    const { log, s } = fight(["butler"], 3);
+    // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
+    const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: [{ actor: "enemy", enemy: "butler" as never }], result: [] });
     expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
     expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);

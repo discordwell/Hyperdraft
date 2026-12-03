@@ -10,16 +10,13 @@ import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
-import type { CardOffer, EffectCtx, EffectSource, GameState, RunState, ShownIntent } from "./state.ts";
-import type { ActionDef, CardDef, PatternDef } from "./content.ts";
+import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
+import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
-import type { IntentActor } from "./rng-keys.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef } from "./engine/lookup.ts";
 import { legalActions } from "./engine/step.ts";
-import { computeHit, isAttack } from "./engine/damage.ts";
-import { HESITATE, actionDef, patternOf } from "./engine/intents.ts";
-import { arriving, forecast, forecastAct, livesToAct, stallingAhead } from "./engine/forecast.ts";
-import { evalAmount, evalCondition } from "./engine/interpreter.ts";
+import type { ActorForecast } from "./engine/forecast.ts";
+import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -255,56 +252,20 @@ function combatCardView(es: EncSim, uid: CardUid, paired: boolean): CardView {
 }
 
 // ---------------------------------------------------------------------------
-// Intents (rule 47: the hit as it will land, read from engine/forecast.ts's copy)
-
-/** `acts`: whether any part of the effect does something now (rule 155); an attack or damage with 0 hits, or a summon that brings no one, does not. */
-type IntentNumbers = { attack: { perHit: number; hits: number } | null; toPlayer: number; acts: boolean };
-
-/** Walks an intent's effect as it would run now, `if` branches decided by the current state. */
-function intentNumbers(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null, out: IntentNumbers): void {
-  const you = es.enc.player.statuses;
-  for (const op of effect) {
-    if (op.op === "if") {
-      intentNumbers(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx, actor, out);
-    } else if (op.op === "attack") {
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "attack"));
-      const hits = Math.max(0, evalAmount(es, op.times, ctx));
-      if (hits === 0) continue;
-      out.acts = true;
-      if (out.attack === null) out.attack = { perHit, hits };
-      out.toPlayer += perHit * hits;
-    } else if (op.op === "damage" && op.target.sel === "player") {
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, "damage"));
-      const hits = Math.max(0, evalAmount(es, op.times, ctx));
-      if (hits === 0) continue;
-      out.acts = true;
-      out.toPlayer += perHit * hits;
-    } else if (op.op === "summon") {
-      // A summon with the board at its cap brings no one.
-      if (arriving(es, op) > 0) out.acts = true;
-    } else {
-      out.acts = true;
-    }
-  }
-}
+// Intents (rules 47 and 155: read from engine/forecast.ts, which ends the turn on a copy)
 
 /**
- * An intent as shown. An action that does nothing shows as no intent, as a
- * Scene without a pattern does: section 6.5's Ashworth Scene "otherwise
- * nothing", or an attack whose hits come to 0 as it would run (rule 155).
- * Hesitate is the exception, an intent rule 57 names.
+ * An intent as shown, its numbers read as the actor comes to act. An action
+ * that does nothing shows as no intent (rule 155), as a Scene without a
+ * pattern does: the Ragman's Foreclose with no Debtor, Call in a Debt with
+ * both Debtors standing, an Advance on a full meter. Hesitate is the
+ * exception, an intent rule 57 names.
  */
-function intentView(es: EncSim, who: IntentActor, shown: ShownIntent | null, source: EffectSource, actor: Statuses | null): { view: IntentView | null; toPlayer: number } {
-  if (shown === null) return { view: null, toPlayer: 0 };
-  const def: ActionDef = shown.hesitate ? HESITATE : actionDef(patternOf(es.game, es, who), shown.action);
-  const ctx: EffectCtx = { source, target: null, subject: null, paired: false };
-  const numbers: IntentNumbers = { attack: null, toPlayer: 0, acts: false };
-  intentNumbers(es, def.effect, ctx, actor, numbers);
-  // Rule 155: the Ragman's Foreclose with no Debtor ("4, once for each Debtor") hits 0 times and shows nothing;
-  // so does Call in a Debt with both Debtors standing.
-  if (!numbers.acts && def.id !== HESITATE.id) return { view: null, toPlayer: 0 };
-  const text = actionText({ game: es.game, combat: { es, ctx } }, def, who.actor);
-  return { view: { action: def.id, name: def.name, text, hesitate: shown.hesitate, attack: numbers.attack }, toPlayer: numbers.toPlayer };
+function intentView(f: ActorForecast): IntentView | null {
+  if (f.intent === null || !f.shown) return null;
+  const n = intentNumbers(f.at, f.actor, f.intent);
+  const text = actionText({ game: f.at.game, combat: { es: f.at, ctx: n.ctx } }, n.def, f.actor.actor);
+  return { action: n.def.id, name: n.def.name, text, hesitate: f.intent.hesitate, attack: n.attack };
 }
 
 // ---------------------------------------------------------------------------
@@ -316,22 +277,17 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const playable = new Set<number>();
   for (const l of legal) if (l.action.t === "play") playable.add(l.action.card);
 
-  // Rule 47: each intent is shown against the forecast as it stands when that
-  // enemy acts, left to right, so a Grab's Exposed shows in the next Punch.
-  const fes = forecast(es);
+  // Rules 47, 153-155: what ending the turn now leads to, read from a copy (engine/forecast.ts).
+  const fc = forecastTurn(es);
   // V34f: hidden intents show nothing and count for nothing in incoming.
   const hidden = hasStatic(es, "hideIntents");
-  let hits = 0;
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
-    const intent = intentView(fes, { actor: "enemy", uid: e.uid }, e.intent, { src: "enemy", enemy: e.uid }, fes.enc.enemies.find((f) => f.uid === e.uid)!.statuses);
-    if (livesToAct(fes, e.uid) && !hidden) hits += intent.toPlayer;
-    forecastAct(fes, e.uid);
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent: hidden ? null : intent.view };
+    const intent = intentView(fc.enemies.get(e.uid)!);
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
   });
-  const scene = intentView(fes, { actor: "scene" }, enc.scene.intent, { src: "scene" }, null);
-  hits += scene.toPlayer;
-  const stall = stallingAhead(es);
+  const scene = intentView(fc.scene);
+  const stall = fc.stalling;
 
   const kase = caseDef(game.content, enc.caseId);
   const current = enc.progress.steps.findIndex((s) => !s.filled);
@@ -406,7 +362,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     exhausted: enc.piles.exhausted.map(cview),
     habits: enc.piles.habits.map(cview),
     enemies,
-    scene: { name: kase.scene.name, intent: scene.view },
+    scene: { name: kase.scene.name, intent: scene },
     steps,
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
@@ -424,8 +380,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     plays: playsView(game, enc.turnState.played),
     energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP`, why: stall >= game.content.economy.stallingEveryTurnFrom ? "longFight" : "noEnemy" },
-    // Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess; Stalling is HP lost, past Block.
-    incoming: { total: hits + stall, afterBlock: (hits > enc.player.block ? hits - enc.player.block : 0) + stall },
+    // Each hit meets your Block as it stands then; Stalling is HP lost, past Block.
+    incoming: { total: fc.hits + stall, afterBlock: fc.pastBlock + stall },
   };
 }
 
