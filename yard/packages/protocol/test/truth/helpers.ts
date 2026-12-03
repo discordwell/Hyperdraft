@@ -13,9 +13,11 @@ import type {
   EncounterView,
   EnemyDef,
   EventBlock,
+  FlagId,
   Game,
   GameEvent,
   GameState,
+  LegalAction,
   LogEntry,
   Op,
   RelicDef,
@@ -23,7 +25,26 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, observe, step, stepKey } from "@yard/core";
+import {
+  SCHEMA,
+  actionId,
+  buildExampleState,
+  cardUid,
+  caseDef,
+  caseId,
+  contentHash,
+  createLog,
+  enemyId,
+  enemyUid,
+  finishEndedEncounters,
+  indexById,
+  initialRun,
+  observe,
+  seed,
+  startEncounter,
+  step,
+  stepKey,
+} from "@yard/core";
 import { noir } from "@yard/content-noir";
 
 export { noir };
@@ -104,6 +125,77 @@ export function start(game: Game, opts: { case: string; deck: string[]; relics?:
     picks: [],
     enemies,
   });
+}
+
+export type EncounterSetup = {
+  readonly caseId: CaseDef["id"];
+  readonly difficulty: "regular" | "hard";
+  readonly soured: boolean;
+  readonly deck: readonly { readonly card: CardId; readonly upgraded: boolean }[];
+  readonly relics: readonly RelicId[];
+  readonly flags: readonly FlagId[];
+  readonly hp: number;
+};
+
+/** A fresh encounter of any case, as sim's encounterState builds one: a run with this deck, relics and flags, then the encounter's start. */
+export function encounterOf(game: Game, setup: EncounterSetup, runSeed: number): GameState {
+  const run = initialRun(game, { seed: seed(runSeed), difficulty: setup.difficulty, forced: {}, deck: setup.deck, hp: setup.hp, gold: 99, relics: setup.relics, flags: setup.flags });
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const street = caseDef(game.content, setup.caseId).street ? { act: run.act, day: 2 } : null;
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId: setup.caseId, soured: setup.soured, street });
+  finishEndedEncounters(sim);
+  return state;
+}
+
+/** The starter deck at full HP, no relics or flags. */
+export function starter(game: Game, caseId: CaseDef["id"]): EncounterSetup {
+  return { caseId, difficulty: "regular", soured: false, deck: game.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [], flags: [], hp: 200 };
+}
+
+export type Rand = { next(): number; below(n: number): number; chance(p: number): boolean };
+
+/** A seeded generator (mulberry32), as sim's `rand`. */
+export function rand(seedValue: number): Rand {
+  let a = seedValue >>> 0;
+  const next = (): number => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  return { next, below: (n) => Math.floor(next() * n), chance: (p) => next() < p };
+}
+
+/** A random encounter over everything the content holds, as sim's randomEncounterSetup: any case, a random deck, relics and flags. */
+export function randomSetup(game: Game, r: Rand): EncounterSetup {
+  const { content } = game;
+  const cases = Object.values(content.cases);
+  const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
+  const junk = Object.values(content.cards).filter((c) => c.type === "junk");
+  const relics = Object.values(content.relics);
+  const deck = Array.from({ length: 8 + r.below(8) }, () => ({ card: playable[r.below(playable.length)]!.id, upgraded: r.chance(0.3) }));
+  if (r.chance(0.3)) deck.push({ card: junk[r.below(junk.length)]!.id, upgraded: false });
+  const picked = new Set<RelicId>();
+  for (let i = r.below(4); i > 0; i--) picked.add(relics[r.below(relics.length)]!.id);
+  return {
+    caseId: cases[r.below(cases.length)]!.id,
+    difficulty: r.chance(0.3) ? "hard" : "regular",
+    soured: r.chance(0.15),
+    deck,
+    relics: [...picked],
+    flags: Object.values(content.flags).filter(() => r.chance(0.3)).map((f) => f.id),
+    hp: 30 + r.below(41),
+  };
+}
+
+/** Uniform over the kinds of legal action, then within the kind, as sim's randomPolicy. */
+export function randomAction(r: Rand, legal: readonly LegalAction[]): LegalAction {
+  const kinds = [...new Set(legal.map((l) => l.action.t))];
+  const kind = kinds[r.below(kinds.length)]!;
+  const of = legal.filter((l) => l.action.t === kind);
+  return of[r.below(of.length)]!;
 }
 
 export function enc(state: GameState): EncounterState {

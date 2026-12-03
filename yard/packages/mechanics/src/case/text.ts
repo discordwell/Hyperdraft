@@ -1,7 +1,7 @@
 // Step text (rule 32's wording). Unit: case track (U3).
 
 import type { Game, Goal, StepDef } from "@yard/core";
-import { SYMBOLS, enemyDef, orList, plural } from "@yard/core";
+import { SYMBOLS, enemyDef, midSentence, orList, plural } from "@yard/core";
 
 /** "2 of lens or book", "Defeat Big Sal", "Defeat all enemies", "Survive 2 enemy turns". Symbols in rule 1's order. */
 export function describeGoal(game: Game, goal: Goal): string {
@@ -10,7 +10,7 @@ export function describeGoal(game: Game, goal: Goal): string {
       return `${goal.count} of ${orList(SYMBOLS.filter((s) => goal.accepts.includes(s)))}`;
     case "defeat":
       if (goal.enemy === "all") return "Defeat all enemies";
-      return `Defeat ${typeof goal.enemy === "object" ? goal.enemy.cast : enemyDef(game.content, goal.enemy).name}`;
+      return `Defeat ${midSentence(typeof goal.enemy === "object" ? goal.enemy.cast : enemyDef(game.content, goal.enemy).name)}`;
     case "survive":
       return `Survive ${plural(goal.turns, "enemy turn", "enemy turns")}`;
   }

@@ -328,7 +328,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     expect(enemiesOf(s)).toContain("peacoat");
   });
   it("its steps read as the story writes them, after the crowd", () => {
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).steps.map((s) => s.text)).toEqual(["Survive 1 enemy turn", "3 of lens or key", "Defeat The Peacoat", "3 of boot or lips"]);
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).steps.map((s) => s.text)).toEqual(["Survive 1 enemy turn", "3 of lens or key", "Defeat the Peacoat", "3 of boot or lips"]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });
@@ -495,7 +495,7 @@ describe("engine text", () => {
     expect(scene(C.cleanHands, "pickers")).toBe("1 Ragpicker arrives");
     expect(scene(C.sorkin, "runner")).toBe("The runner: Advance 1");
     expect(scene(C.sorkin, "in_the_back")).toBe("The runner: 1 Pickpocket arrives and Advance 1");
-    expect(scene(C.twelveDollars, "the_peacoat")).toBe("1 The Peacoat arrives");
+    expect(scene(C.twelveDollars, "the_peacoat")).toBe("The Peacoat arrives");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 4 damage to you");
     expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to Defeat all enemies, or 4 of key or book");
   });

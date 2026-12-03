@@ -2,7 +2,7 @@
 // Tier 2). Unit: protocol (U7).
 
 import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, Statuses, StepView } from "@yard/core";
-import { STATUSES } from "@yard/core";
+import { STATUSES, midSentence } from "@yard/core";
 import { actionNames } from "./names.ts";
 import type { NamedAction } from "./names.ts";
 
@@ -70,8 +70,8 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
 /** "intends Bite 2"; an actor with no shown intent (a Scene without a pattern, an arrival before rule 53) does nothing. */
 function intent(i: IntentView | null): string {
   if (i === null) return "does nothing";
-  // The intent's text already carries its numbers ("Two Swings 7x2").
-  return `intends ${i.text}`;
+  // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
+  return `intends ${midSentence(i.text)}`;
 }
 
 function step(s: StepView, n: string): string {

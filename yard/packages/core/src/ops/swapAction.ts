@@ -8,6 +8,7 @@ import type { ActorRef } from "../ops.ts";
 import type { PatternDef } from "../content.ts";
 import { refreshSwappedIntents } from "../engine/intents.ts";
 import { caseDef, enemyDef } from "../engine/lookup.ts";
+import { midSentence } from "../text/grammar.ts";
 
 export const swapAction: OpModule<"swapAction"> = {
   execute(op, _ctx, es) {
@@ -16,7 +17,7 @@ export const swapAction: OpModule<"swapAction"> = {
   },
   text(op, tc) {
     const pattern = patternFor(tc, op.actor);
-    const owner = op.actor.actor === "scene" ? "the Scene" : enemyDef(tc.game.content, op.actor.enemy).name;
+    const owner = op.actor.actor === "scene" ? "the Scene" : midSentence(enemyDef(tc.game.content, op.actor.enemy).name);
     return `${owner}'s ${actionName(pattern, op.from)} becomes ${actionName(pattern, op.to)}`;
   },
 };

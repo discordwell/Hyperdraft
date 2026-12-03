@@ -80,8 +80,18 @@ export function statusName(s: StatusId): string {
   return STATUS_NAMES[s];
 }
 
+// Content names some enemies with an article ("The Peacoat"); the text keeps
+// the name and writes it as a sentence needs it.
+
+/** A name as it reads after other words: "The Peacoat" -> "the Peacoat"; a name without the article is unchanged. */
+export function midSentence(name: string): string {
+  return name.startsWith("The ") ? `the ${name.slice("The ".length)}` : name;
+}
+
+/** The enemy as a kind of enemy, for "each Goon", "every Peacoat flees", "Peacoat on the board": a leading "The" goes. */
 export function enemyName(tc: TextCtx, id: EnemyId): string {
-  return enemyDef(tc.game.content, id).name;
+  const name = enemyDef(tc.game.content, id).name;
+  return name.startsWith("The ") ? name.slice("The ".length) : name;
 }
 
 /** "Goon" -> "Goons". */
@@ -89,9 +99,11 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
-/** "1 Sewer Rat", "2 Sewer Rats". */
+/** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
-  return n === 1 ? `1 ${enemyName(tc, id)}` : `${n} ${enemyNames(tc, id)}`;
+  const name = enemyDef(tc.game.content, id).name;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : `1 ${name}`;
+  return `${n} ${enemyNames(tc, id)}`;
 }
 
 /** How a unit selector reads as an object: "the target", "it", "you", "itself", "all enemies", "each Goon". */

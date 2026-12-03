@@ -338,6 +338,7 @@ export function actionText(tc: TextCtx, action: ActionDef, actor: "enemy" | "sce
   if (first.op === "attack" && fixed !== null && hits !== null) {
     return `${action.name} ${shownAttack(vtc, fixed)}${hits === 1 ? "" : `x${hits}`}`;
   }
-  if (actor === "scene" && effect.every((op) => op.op === "summon")) return clauses(vtc, effect);
+  // A label of its own, so it opens with a capital: "1 Sewer Rat arrives", "The Peacoat arrives".
+  if (actor === "scene" && effect.every((op) => op.op === "summon")) return capitalize(clauses(vtc, effect));
   return `${action.name}: ${clauses(vtc, effect)}`;
 }
