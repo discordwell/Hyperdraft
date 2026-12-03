@@ -1,5 +1,6 @@
-// Flags shared by bin/sim-runs.ts and bin/sim-ab.ts.
+// Flags shared by bin/sim-runs.ts, bin/sim-ab.ts, bin/fights.ts and the other sim commands.
 //
+//   --skill expert|mid|newcomer|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
@@ -43,9 +44,31 @@ export type RunFlags = Config & {
   readonly taskSize: number;
   readonly out: string | null;
   readonly tier0: "off" | "on" | "deep";
+  /** The last `--skill` named, or null. */
+  readonly skill: SkillName | null;
 };
 
 const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
+
+/**
+ * The named skills every sim command reads with `--skill`, so a new
+ * calibration changes this table and nothing else. `provisional` marks a
+ * skill whose flags are known to be stale.
+ */
+export const SKILLS = {
+  expert: { flags: "--bot t2", provisional: false },
+  mid: { flags: "--bot t2 --fallible 10", provisional: false },
+  // The sim diagnosis's N4 (act1-diagnosis-sim.md section 1), calibrated before the plan cache made the
+  // fallible dial stronger (fixes-check.md section 5) and missing the players' Big Sal turns and card picks.
+  newcomer: { flags: "--bot t2 --fallible 4 --run study=7.5 --run rest=20", provisional: true },
+  greedy: { flags: "--bot greedy", provisional: false },
+} as const satisfies Record<string, { readonly flags: string; readonly provisional: boolean }>;
+
+export type SkillName = keyof typeof SKILLS;
+
+function isSkill(s: string): s is SkillName {
+  return Object.hasOwn(SKILLS, s);
+}
 
 function int(flag: string, v: string | undefined): number {
   const n = Number(v);
@@ -54,7 +77,9 @@ function int(flag: string, v: string | undefined): number {
 }
 
 /** Parses the flags. Unknown flags are an error, so a typo never runs the default by accident. */
-export function parseFlags(argv: readonly string[]): RunFlags {
+export function parseFlags(argv0: readonly string[]): RunFlags {
+  const argv = [...argv0];
+  let skill: SkillName | null = null;
   let bot: BotKind = "t2";
   let runs = 100;
   let pool: PoolName = "dev";
@@ -83,6 +108,14 @@ export function parseFlags(argv: readonly string[]): RunFlags {
       return v;
     };
     switch (flag) {
+      case "--skill": {
+        const v = next();
+        if (!isSkill(v)) throw new Error(`--skill must be one of ${Object.keys(SKILLS).join(", ")}`);
+        skill = v;
+        // Spelled out in place, so the flags after it win.
+        argv.splice(i + 1, 0, ...splitFlags(SKILLS[v].flags));
+        break;
+      }
       case "--bot": {
         const v = next();
         if (!(BOTS as readonly string[]).includes(v)) throw new Error(`--bot must be one of ${BOTS.join(", ")}`);
@@ -196,7 +229,7 @@ export function parseFlags(argv: readonly string[]): RunFlags {
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out, tier0 };
+  return { spec, overrides: { tuning, content }, difficulty, runs, pool, from, workers, taskSize, out, tier0, skill };
 }
 
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */
@@ -204,9 +237,11 @@ export function splitFlags(s: string): string[] {
   return s.trim().split(/\s+/).filter((x) => x.length > 0);
 }
 
-export function describeSpec(c: Config): string {
+export function describeSpec(c: Config & { readonly skill?: SkillName | null }): string {
   const s = c.spec;
-  const parts: string[] = [s.bot];
+  const parts: string[] = [];
+  if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}${SKILLS[c.skill].provisional ? " (provisional)" : ""}:`);
+  parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
