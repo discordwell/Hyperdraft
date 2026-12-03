@@ -4,6 +4,9 @@
 // event comes from the effects layer on the replay's clock.
 
 export const ENCOUNTER_CSS = `
+/* The interface stands on the picture (the maintainer's ruling, 2026-12-03): what used to sit on flat ink gets a
+   panel, spread past its box so nothing inside it moves. */
+.enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); }
 .enc-hand-card { touch-action: none; }
 /* The pointed card stands whole over its neighbours and the plates, so its keyword tips show. */
 .enc-hand-card:hover { z-index: var(--z-inspect) !important; }

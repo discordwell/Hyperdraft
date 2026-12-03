@@ -14,8 +14,8 @@ Run each command from `yard/`.
 | `pnpm client:dev` | Syncs the art, renders the sounds and starts Vite on port 4317. |
 | `pnpm client:build` | The same syncs, then writes the static site to `packages/client/dist/`, and copies the wiki (`pnpm wiki:build` writes `packages/wiki/dist/`) to `dist/wiki/`, where the WIKI button and the inspect panels link. Every URL is relative, so the site works from any subpath. |
 | `pnpm client:test` | Runs the client's Vitest suites (`test/`). `pnpm test` runs them too. |
-| `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright (about 15 minutes). `e2e/act1.spec.ts` plays a won Act 1 run, a run that ends in a death, and every executable example, every action by clicking the real controls; after each action the page's observation must equal a Node copy's, the drawing must end where the state is, what the page shows (read back from its data attributes) must equal the observation, and no console error or missing, silent or late sound may appear. Its last test fails when a row of SPEC §8.5 or a sound of §8.7 never played, and writes `shots/cue-census.json`. `e2e/acceptance.spec.ts` takes SPEC §15's shots into `shots/acceptance/`, checks every line a page can answer, and writes `shots/acceptance.json`. `e2e/faces.spec.ts` measures every card face, plain and upgraded, at both hand sizes and the inspect size, every lead at a board's narrowest card, and the 1280 by 720 layouts, through `__yard.gallery`. `e2e/verify-fixes.spec.ts` replays the defects of `yard/VERIFY-client.md` through the page's controls. The other specs cover seams between the parts, the screens a run rarely reaches, and the sound. |
-| `pnpm client:art` | Writes the asset catalog from content and copies stand-ins and real art into `public/art/A/` (see "Art"). |
+| `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright (about 15 minutes). `e2e/act1.spec.ts` plays a won Act 1 run, a run that ends in a death, and every executable example, every action by clicking the real controls; after each action the page's observation must equal a Node copy's, the drawing must end where the state is, what the page shows (read back from its data attributes) must equal the observation, and no console error or missing, silent or late sound may appear. Its last test fails when a row of SPEC §8.5 or a sound of §8.7 never played, and writes `shots/cue-census.json`. `e2e/acceptance.spec.ts` takes SPEC §15's shots into `shots/acceptance/`, checks every line a page can answer, and writes `shots/acceptance.json`. `e2e/faces.spec.ts` measures every card face, plain and upgraded, at both hand sizes and the inspect size, every lead at a board's narrowest card, and the 1280 by 720 layouts, through `__yard.gallery`. `e2e/verify-fixes.spec.ts` replays the defects of `yard/VERIFY-client.md` through the page's controls. `e2e/stage.spec.ts` reads the whole-picture stage back from its probe at 1440 by 900, 1280 by 720 and 1024 by 768 (the picture the box's width, every figure's feet on its 82% line, the hand over its bottom edge) and checks that it rains exactly where the art's manifest says, still under reduced motion and without WebGL. The other specs cover seams between the parts, the screens a run rarely reaches, and the sound. |
+| `pnpm client:art` | Writes the asset catalog from content and copies the skin's art style (B) into `public/art/B/`, with the finals' `manifest.json` (see "Art"). |
 | `pnpm client:sfx` | Renders the effect sounds into `public/audio/sfx/` (`tools/audio/render-sfx.ts`). |
 | `pnpm client:music` | Downloads the music and ambience beds, checks each licence page says CC0, normalizes and encodes them into `public/audio/music/`, and writes `public/audio/CREDITS.md` and `src/audio/manifest.gen.ts`. Dev and build run it with `--ensure`, which builds only missing beds, from the download cache when it can. |
 | `pnpm client:audio-report` | Reports every audio file's peak, loudness and length, and fails on one that breaks a rule. |
@@ -31,7 +31,10 @@ runs one spec on its own port and results folder beside another run.
 `__yard.gallery(sizes, leadSizes)` draws every card and lead over the page for measuring (`hooks/gallery.tsx`).
 
 With `?hooks=1` the stage also installs `window.__yardStage.probe()`: each
-figure's pose, place, ink, flash and pool now, and the last frames' cost.
+figure's pose, place, ink, flash and pool now, the picture's key and
+rectangle, whether it rains and where the rain has scrolled, and the last
+frames' cost (`frameMs` for laying out, `tickMs` for the whole tick with its
+render).
 Under `pnpm client:dev`, `src/stage/harness/index.html?hooks=1` shows the
 stage alone with the same hooks (`&reduced=1` for reduced motion); the build
 leaves it out.
@@ -104,15 +107,45 @@ can freeze a frame for a screenshot.
 
 ## Art
 
-`scripts/sync-art.ts` writes `src/shared/assets/catalog.gen.ts` from content
-(committed; a test fails when it is stale) and fills `public/art/A/`
-(gitignored): stand-ins from `art-runs/yard-noir/style/A/locked/`, and real
-art from `art-runs/yard-noir/final/A/` (or `YARD_ART_OUT`) by flat file
-name, such as `char.augie.boot.png`. Which files exist goes to
-`public/art/A/status.json`, which the page loads at start-up. A key with no
-file is drawn in code (characters, plates and busts in `src/assets/`, card
+The owner chose style B on 2026-12-03 ("I love the vibrancy of B I just wish
+it weren't so busy"); the skin's `art` names it. `scripts/sync-art.ts` writes
+`src/shared/assets/catalog.gen.ts` from content (committed; a test fails when
+it is stale) and fills `public/art/B/` (gitignored): stand-ins from
+`art-runs/yard-noir/style/B/locked/` when there are any, and real art by flat
+file name, such as `char.augie.boot.webp`, from `YARD_ART_OUT`, else
+`art-runs/yard-noir/final/B/`, else, when that is missing or holds no image,
+`art-runs/yard-noir/final/B-standin/` (`pnpm art:finals B --out ...` made from
+the stopped run's raw images). It copies that folder's `manifest.json` too.
+`public/art/B/status.json` says which files exist and which folder they came
+from (`source`); the page loads it and the manifest at start-up. A key with
+no file is drawn in code (characters, plates and busts in `src/assets/`, card
 motifs, relic emblems and panels in `shared/assets/draw/`). A fresh clone
 without `art-runs/` draws everything.
+
+Nothing is mirrored: style B's light comes from the upper left in screen
+space, so every pose is painted facing the way it is shown (the maintainer's
+ruling, 2026-12-03). A character stand-in that faces the wrong way is drawn
+in code instead.
+
+## The stage
+
+The encounter's Pixi canvas covers the whole screen behind the interface
+(the maintainer's ruling, 2026-12-03: "a background is shown whole, behind the
+whole encounter screen, with the characters' heads at about 40% of its height
+and their feet at about 82%, and the hand of cards over its bottom edge").
+`shared/layout/encounter.ts` stacks the screen from the foot up: the hand, the
+plates under the figures' feet, the figures, the intent lane under the case
+band. The picture is the box's width at the plates' 16:9 shape; its top rises
+above the screen by what the plates need above the hand (none at 1024 by 768).
+Augie stands at 0.17 of the width and one to three enemies at 0.62, 0.77 and
+0.92; four to six spread evenly from 0.48 to 0.92, and the row shrinks as one
+until no two neighbours overlap by more than a fifth of the narrower. Real art
+stands by the manifest: each character's canvas drawn at the picture's height
+over `spritePxPerUnit`, with its anchor and baseline on the feet. A raining
+background (the manifest's `raining`) gets the rain layer (`stage/rain.ts`)
+over the picture and the figures, and the rain ambience bed. Text that sat on
+flat ink stands on a panel (`--panel`); every colour the stage draws is a
+token in the skin's `stage` block.
 
 `pnpm art:catalog <A|B|C|D>` (`tools/art/catalog.ts`) lists every image to
 make as jobs for `tools/art/codex_image.py batch`, with prompts from the named
@@ -162,3 +195,9 @@ style packet and the story's descriptions and each image's status on disk.
 - Card motifs and relic emblems draw the thing a name is for (`shared/assets/draw/objects.ts`); a relic's frame says where it comes from (medallion, shield, diamond, tag, star badge by rarity). SPEC §10's "no two share a motif" holds for each frame's relics and is checked as frame and object, not a hash.
 - Run screens, the run bar and the calendar draw from the observation of the screen presented (`Snapshot.shown`): the step's first until a cut (§3.4), so a screen being left never goes blank and Rest's heal plays before the day turns.
 - Without art for `panel/ending`, a won run's summary shows CASE CLOSED and the Ragman's line in the panel's place; the panel shows once art exists.
+- The picture is not quite whole at 1440 by 900 and 1280 by 720: its top 87 and 99 px (11% and 14%) stand above the screen, because the case band, the lane, a figure 0.42 of the picture tall, its plate and the hand do not fit the height otherwise. At 1024 by 768 it is whole.
+- At 1280 by 720 the picture fills the 1280 by 768 design box, which the app shows 1200 by 720 with 40 px of ink each side, as on every screen.
+- An enemy is never drawn taller than the room under a one-line intent bubble, so its intent never covers its face: Big Sal (1.2 of Augie) and the Peacoat (1.5) stand about 1.06 of him at 1440 by 900 and 1.14 at 1024 by 768 until the case band is shorter.
+- The IN PLAY rail, the margin notes and the guided cellar's panel keep the left margin (16 to 216 px at 1440), which now reaches about 30 px into Augie at 0.17 of the width.
+- A selected card's PLAY and SPEND controls sit on the card's own foot, not above it: the plates now stand right over the hand, and controls above a card covered a plate's preview cut.
+- The painted Room 9 panel is an empty room (its scene asks for the bulb "over a bare wooden table"), so Strand's bust is set at the desk over it, as SPEC §7.8 places him.

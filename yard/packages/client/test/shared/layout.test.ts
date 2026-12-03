@@ -1,10 +1,14 @@
-// The layout holds (SPEC §16): at 1440 by 900, 1280 by 800 and 1024 by 768,
-// with 1, 3 and 6 enemies, 3 and 5 steps, with and without the side column,
-// and 5 and 10 cards, no two sibling regions overlap; ten cards each show at
-// least 55 px; below 1024 by 700 the client asks for landscape.
+// The layout holds (SPEC §16): at 1440 by 900, 1280 by 800, 1280 by 720 and
+// 1024 by 768, with 1 to 6 enemies, 3 and 5 steps, with and without the side
+// column, and 5 and 10 cards, no two sibling regions overlap; ten cards each
+// show at least 55 px; below 1024 by 700 the client asks for landscape. The
+// whole-picture stage keeps the maintainer's ruling (2026-12-03): the picture
+// the screen's width behind everything, heads at 40% and feet at 82% of it, the
+// hand over its bottom edge, and four to six enemies that keep their intents
+// and plates and overlap by at most a fifth.
 
 import { describe, expect, it } from "vitest";
-import { encounterLayout } from "../../src/shared/layout/encounter.ts";
+import { ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameFor, overlaps } from "../../src/shared/layout/screens.ts";
 
@@ -28,11 +32,12 @@ describe("the encounter layout", () => {
     for (const [w, h] of [
       [1440, 900],
       [1280, 800],
+      [1280, 720],
       [1024, 768],
     ] as const) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      for (const enemies of [1, 3, 6])
+      for (const enemies of [1, 2, 3, 4, 5, 6])
         for (const steps of [3, 5])
           for (const side of [false, true])
             for (const hand of [1, 4, 5, 6, 10])
@@ -58,6 +63,11 @@ describe("the encounter layout", () => {
                   if (shown < 55) problems.push(`${at}: a card shows ${shown} px`);
                 }
                 for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
+                // Every enemy keeps its intent and plate inside its own slot.
+                l.enemySlots.forEach((slot, i) => {
+                  for (const [name, r] of [["bubble", l.bubbles[i]!], ["plate", l.enemyPlates[i]!]] as const)
+                    if (r.x < slot.x - 0.5 || r.x + r.w > slot.x + slot.w + 0.5) problems.push(`${at}: enemy ${i + 1}'s ${name} leaves its slot`);
+                });
               }
     }
     expect(problems).toEqual([]);
@@ -85,5 +95,108 @@ describe("the side column", () => {
     expect(narrow.steps.at(-1)!.x + narrow.steps.at(-1)!.w).toBeLessThanOrEqual(narrow.side!.x);
     expect(at(1024, 768, 5).side!.w).toBe(108);
     expect(at(1440, 900, 3).side!.w).toBe(176);
+  });
+});
+
+const SIZES = [
+  [1440, 900],
+  [1280, 720],
+  [1024, 768],
+] as const;
+
+function layoutAt(w: number, h: number, enemies: number) {
+  const f = frameFor({ w, h });
+  if (!f.ok) throw new Error("frame");
+  return { f: f.frame, l: encounterLayout(f.frame, { enemies, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 }) };
+}
+
+describe("the whole-picture stage", () => {
+  it("draws the picture the screen's width behind everything, its top never below the screen's and its bottom edge under the cards", () => {
+    for (const [w, h] of SIZES) {
+      const { f, l } = layoutAt(w, h, 3);
+      expect(l.backdrop).toEqual({ x: 0, y: 0, w: f.size.w, h: f.size.h });
+      expect(l.picture.x).toBe(0);
+      expect(l.picture.w).toBe(f.size.w);
+      expect(l.picture.h / l.picture.w).toBeCloseTo(941 / 1672, 6);
+      expect(l.picture.y).toBeLessThanOrEqual(0);
+      const cards = l.handCards[0]!;
+      expect(l.picture.y + l.picture.h, `${w}x${h}`).toBeGreaterThanOrEqual(cards.y - 1);
+      expect(l.picture.y + l.picture.h, `${w}x${h}`).toBeLessThan(cards.y + cards.h);
+    }
+  });
+
+  it("stands the figures with heads at 40% and feet at 82% of the picture, the detective at 0.17 of the width", () => {
+    for (const [w, h] of SIZES) {
+      const { l } = layoutAt(w, h, 3);
+      const p = l.picture;
+      expect(l.augie.feet.y).toBeCloseTo(p.y + STAGE.feet * p.h, 6);
+      expect(l.augie.feet.y - l.augie.height).toBeCloseTo(p.y + STAGE.head * p.h, 6);
+      expect(l.augie.feet.x).toBeCloseTo(0.17 * p.w, 6);
+      expect(l.unit).toBe(p.h);
+      for (const feet of l.enemyFeet) expect(feet.y).toBe(l.augie.feet.y);
+    }
+  });
+
+  it("puts one to three enemies at 0.62, 0.77 and 0.92 of the width, as the art review composes them", () => {
+    for (const [w, h] of SIZES)
+      for (const n of [1, 2, 3]) {
+        const { l } = layoutAt(w, h, n);
+        expect(l.enemyFeet.map((p) => p.x / w)).toEqual([0.62, 0.77, 0.92].slice(0, n).map((x) => expect.closeTo(x, 6)));
+      }
+  });
+
+  it("puts every plate under its figure's feet and above the bottom band, and the intent lane over the heads under the case band", () => {
+    for (const [w, h] of SIZES)
+      for (const n of [1, 3, 6]) {
+        const { l } = layoutAt(w, h, n);
+        const at = `${w}x${h} e${n}`;
+        for (const p of [l.playerPlate, ...l.enemyPlates]) {
+          expect(p.y, at).toBeGreaterThan(l.augie.feet.y);
+          expect(p.y + p.h, at).toBeLessThanOrEqual(l.bottom.y);
+        }
+        expect(l.intentLane.y, at).toBeGreaterThanOrEqual(l.caseBand.y + l.caseBand.h);
+        expect(l.ceiling, at).toBeGreaterThan(l.intentLane.y);
+        expect(l.ceiling, at).toBeLessThan(l.augie.feet.y - l.augie.height * 0.8);
+      }
+  });
+
+  // Measured on the style B stand-in finals (notes/client-stage-b.notes.md): each idle's reach left and right of its
+  // feet at 1440 by 900, in px. A rat's body runs far ahead of its feet, so a row is fitted pair by pair.
+  const IDLE_AT_1440: Readonly<Record<string, readonly [number, number]>> = {
+    sewer_rat: [189, 53],
+    pickpocket: [85, 95],
+    goon: [74, 90],
+    ragpicker: [80, 87],
+    big_sal: [96, 112],
+    ragman: [102, 163],
+    peacoat: [113, 119],
+    mugger: [109, 62],
+    nightbird: [49, 65],
+  };
+
+  it("fits one to six of any enemies so neighbours overlap by at most a fifth of the narrower", () => {
+    const problems: string[] = [];
+    const ids = Object.keys(IDLE_AT_1440);
+    for (const [w, h] of SIZES)
+      for (const n of [1, 2, 3, 4, 5, 6])
+        for (let start = 0; start < ids.length; start++) {
+          const { l } = layoutAt(w, h, n);
+          const k = w / 1440;
+          // Every rotation of the cast, so each pair of kinds stands side by side somewhere.
+          const row = l.enemyFeet.map((p, i) => {
+            const [left, right] = IDLE_AT_1440[ids[(start + i) % ids.length]!]!;
+            return { x: p.x, left: left * k, right: right * k };
+          });
+          const fit = rowFit(row);
+          for (let i = 1; i < row.length; i++) {
+            const a = row[i - 1]!;
+            const b = row[i]!;
+            const overlap = (a.right + b.left) * fit - (b.x - a.x);
+            const narrower = Math.min(a.left + a.right, b.left + b.right) * fit;
+            if (overlap > ROW_OVERLAP * narrower + 0.01) problems.push(`${w}x${h} e${n}: ${ids[(start + i - 1) % ids.length]} then ${ids[(start + i) % ids.length]} overlap ${overlap.toFixed(1)} of ${narrower.toFixed(1)}`);
+          }
+          if (n === 1 && fit !== 1) problems.push(`${w}x${h}: a lone enemy shrinks`);
+        }
+    expect(problems).toEqual([]);
   });
 });

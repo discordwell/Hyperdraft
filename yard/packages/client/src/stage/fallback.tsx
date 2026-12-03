@@ -1,35 +1,85 @@
-// The stage without WebGL (SPEC §5.9): the plate as a background image and the
-// figures as <img> in their idle poses, each standing in its paper pool over an
-// ink shadow as on the Pixi stage. It does not move. Input never waits on it.
+// The stage without WebGL (SPEC §5.9): the picture behind the whole screen as
+// an image, the figures as <img> in their idle poses on their shadows, the
+// rain as a CSS layer where it rains, and the shade under the bottom band. It
+// does not move, except the rain (held still under reduced motion). Input
+// never waits on it.
 
+import { useMemo } from "react";
+import { artManifest, resolveAsset } from "../shared/assets/resolve.ts";
+import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { roleHeight } from "./actors.ts";
+import { heightShare } from "./actors.ts";
+import { RAIN_LAYERS, RAIN_SLANT, RAIN_TILE, rainTile } from "./rain.ts";
 import type { StageScene } from "./scene.ts";
 
-function Figure(props: { readonly assetKey: string; readonly act: number; readonly x: number; readonly y: number; readonly h: number; readonly w: number; readonly lit: boolean }) {
-  const { x, y, h, w } = props;
-  const pool = w * (props.lit ? 0.95 : 0.7);
+function Figure(props: { readonly id: string; readonly role: string; readonly act: number; readonly x: number; readonly y: number; readonly unit: number; readonly slot: number | null; readonly ceiling: number }) {
+  const { x, y } = props;
+  const key = `char/${props.id}/idle`;
+  const entry = resolveAsset(key, props.act)?.status === "real" ? artManifest()?.characters[props.id] : undefined;
+  const m = artManifest();
+  const share = heightShare(props.id, props.role);
+  const tall = share * (STAGE.feet - STAGE.head) * props.unit;
+  // Under the ceiling, as on the Pixi stage: a figure taller than the stage can show is drawn smaller, whole.
+  const fit = Math.min(1, (y - props.ceiling) / tall);
+  const unit = props.unit * fit;
+  const h = tall * fit;
+  const shadow = h * (props.role === "swarm" ? 1.4 : 0.42);
+  let box: { left: number; top: number; width: number; height: number };
+  if (entry !== undefined && m !== null) {
+    // A crowded row: the canvas at most 1.6 slots wide (a figure's alpha is about two thirds of its canvas), so
+    // neighbours overlap by about a fifth, as the Pixi stage measures exactly.
+    const k = Math.min(unit / m.spritePxPerUnit, props.slot === null ? Infinity : (props.slot * 1.6) / entry.canvas[0]);
+    box = { left: x - entry.anchor * k, top: y - entry.baseline * k, width: entry.canvas[0] * k, height: entry.canvas[1] * k };
+  } else {
+    const w = Math.min(props.slot === null ? Infinity : props.slot * 1.25, h * (props.role === "swarm" ? 2 : 0.7));
+    box = { left: x - w / 2, top: y - h, width: w, height: h };
+  }
   return (
     <>
-      <div style={{ position: "absolute", left: x - pool / 2, top: y - pool * 0.08, width: pool, height: pool * 0.16, borderRadius: "50%", background: "var(--paper)" }} />
-      <div style={{ position: "absolute", left: x - w * 0.21, top: y - w * 0.05, width: w * 0.42, height: w * 0.1, borderRadius: "50%", background: "var(--ink)" }} />
-      <div style={{ position: "absolute", left: x - w / 2, top: y - h, width: w, height: h }}>
-        <Art assetKey={props.assetKey} act={props.act} fit="contain" style={{ objectPosition: "bottom" }} />
+      <div style={{ position: "absolute", left: x - shadow / 2, top: y - shadow * 0.06, width: shadow, height: shadow * 0.12, borderRadius: "50%", background: "var(--stage-shadow)", opacity: "var(--stage-shadow-alpha)" }} />
+      <div style={{ position: "absolute", ...box }}>
+        <Art assetKey={key} act={props.act} fit="contain" style={{ objectPosition: "bottom" }} />
       </div>
     </>
   );
 }
 
+/** The rain's two tiles as data URLs, drawn once. */
+function useRainTiles(on: boolean): readonly string[] {
+  return useMemo(() => (on && typeof document !== "undefined" ? RAIN_LAYERS.map((l) => rainTile(l).toDataURL()) : []), [on]);
+}
+
+/** One rain cycle: each tile falls its own height along the slant, the near one twice as often as the far. */
+const RAIN_CSS = `
+@keyframes stage-rain { from { background-position: 0 0, 0 0; } to { background-position: ${RAIN_TILE * RAIN_SLANT}px ${RAIN_TILE}px, ${2 * RAIN_TILE * RAIN_SLANT}px ${2 * RAIN_TILE}px; } }
+[data-stage-rain] { animation: stage-rain 640ms linear infinite; }
+.enc-reduced [data-stage-rain] { animation: none; }
+`;
+
 export function StageFallback(props: { readonly scene: StageScene }) {
   const s = props.scene;
+  const p = s.picture;
+  const tiles = useRainTiles(s.raining);
+  const shadeTop = s.bandTop - s.unit * 0.08;
   return (
-    <div data-stage="fallback" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ink)" }}>
-      <Art assetKey={`bg/case/${s.caseId}`} act={s.act} />
-      <Figure assetKey="char/augie/idle" act={s.act} x={s.augie.feet.x} y={s.augie.feet.y} h={s.augie.height} w={s.augie.height * 0.5} lit />
-      {s.enemies.map((e) => {
-        const h = e.height * roleHeight(e.role);
-        return <Figure key={e.uid} assetKey={`char/${e.id}/idle`} act={s.act} x={e.feet.x} y={e.feet.y} h={h} w={Math.min(e.slotWidth * 0.92, h * (e.role === "swarm" ? 2 : 0.7))} lit={false} />;
-      })}
+    <div data-stage="fallback" data-raining={s.raining ? "true" : undefined} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ink)" }}>
+      <div style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }}>
+        <Art assetKey={s.plateKey} act={s.act} fit="cover" />
+      </div>
+      <Figure id="augie" role="augie" act={s.act} x={s.augie.feet.x} y={s.augie.feet.y} unit={s.unit} slot={null} ceiling={-Infinity} />
+      {s.enemies.map((e) => (
+        <Figure key={e.uid} id={e.id} role={e.role} act={s.act} x={e.feet.x} y={e.feet.y} unit={s.unit} slot={e.slotWidth} ceiling={s.ceiling} />
+      ))}
+      {tiles.length > 0 && (
+        <>
+          <style>{RAIN_CSS}</style>
+          <div
+            data-stage-rain="true"
+            style={{ position: "absolute", left: 0, top: 0, width: s.width, height: Math.min(s.height, p.y + p.h), backgroundImage: tiles.map((t) => `url(${t})`).join(", "), backgroundSize: `${RAIN_TILE}px ${RAIN_TILE}px`, mixBlendMode: "screen", pointerEvents: "none" }}
+          />
+        </>
+      )}
+      <div style={{ position: "absolute", left: 0, top: shadeTop, width: s.width, height: s.height - shadeTop, background: "linear-gradient(to bottom, transparent, var(--stage-shade) 33%)", opacity: "var(--stage-shade-alpha)" }} />
     </div>
   );
 }

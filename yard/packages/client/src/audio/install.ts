@@ -7,6 +7,7 @@ import type { Content } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { speedFactor } from "../shared/timeline/durations.ts";
 import type { Where } from "./beds.ts";
+import { plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
 import { bedsFor } from "./beds.ts";
 import type { EngineState, Meter, SoundLog } from "./engine.ts";
 import { AudioEngine } from "./engine.ts";
@@ -24,7 +25,9 @@ export type AudioHooks = {
 
 export function whereOf(s: Snapshot, content: Content): Where {
   const tier = s.encounter === null ? null : (content.cases[s.encounter.case.id]?.tier ?? null);
-  return { screen: s.screen, act: s.obs?.run.act ?? null, tier };
+  const act = s.obs?.run.act ?? null;
+  const raining = s.encounter !== null && rainsOn(plateKeyOf(s.encounter.case.id, act ?? 1));
+  return { screen: s.screen, act, tier, raining };
 }
 
 export function installAudio(store: Store, opts: { readonly hooks: boolean }): AudioEngine {

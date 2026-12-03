@@ -14,7 +14,7 @@ export function Art(props: { readonly assetKey: string; readonly act: number; re
       draggable={false}
       data-asset={props.assetKey}
       data-asset-status={r.status}
-      style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", transform: r.mirror ? "scaleX(-1)" : undefined, ...props.style }}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: props.fit ?? "cover", ...props.style }}
     />
   );
 }

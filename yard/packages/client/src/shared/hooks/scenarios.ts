@@ -27,4 +27,29 @@ const spendCut: Example = {
   script: [{ act: { do: "play", card: "Table", target: null } }],
 };
 
-export const clientExamples: readonly Example[] = [spendCut];
+/**
+ * Pier Nine at night, a case whose picture rains in the style B stand-ins (SPEC §5.9; owner 2026-12-03: "if you can
+ * do the rain effects for scenes where it's raining I kinda dig it"), so the stage's rain can be shot and checked
+ * without a seeded run that happens to reach it.
+ */
+const pierNine: Example = {
+  id: "client-pier-nine",
+  title: "A truck off Pier Nine, in the rain",
+  teaches: [],
+  setup: {
+    difficulty: "regular",
+    hp: 70,
+    gold: 99,
+    relics: [],
+    flags: [],
+    case: caseId("a_truck_off_pier_nine_act1"),
+    deck: [card("JabA", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("JabB", "jab"), card("CaseFile", "case_file")],
+    shuffles: [["JabA", "Duck", "Snoop", "JabB", "CaseFile"]],
+    picks: [],
+    // The pier has no enemies: the cold water is the fight (content-noir act1/street.ts).
+    enemies: {},
+  },
+  script: [{ act: { do: "play", card: "Duck", target: null } }],
+};
+
+export const clientExamples: readonly Example[] = [spendCut, pierNine];

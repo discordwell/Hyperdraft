@@ -15,7 +15,7 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   const disc = narrow ? 50 : 62;
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
   return (
-    <div data-region="left-column" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", gap: narrow ? 4 : 6 })}>
+    <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", gap: narrow ? 4 : 6 })}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}>
         <span
           data-energy={pv.energy}

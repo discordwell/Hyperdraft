@@ -54,7 +54,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
 
   if (slot.staged) {
     return (
-      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid)} aria-label={`${raw.name} is in the clip. Return it to the hand.`} style={at(props.rect, { zIndex: 1, background: "transparent", textTransform: "none", minHeight: 0 })}>
+      <button type="button" className="enc-ghost" data-ghost-uid={uid} onClick={() => store.unstage(uid)} aria-label={`${raw.name} is in the clip. Return it to the hand.`} style={at(props.rect, { zIndex: 1, background: "var(--panel)", textTransform: "none", minHeight: 0 })}>
         <span className="enc-slot-no">{slotKey(index)}</span>
         <span className="display small">IN THE CLIP</span>
         <span className="display">{raw.name}</span>
@@ -94,7 +94,10 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         {slotKey(index)}
       </span>
       {selected && !choosing && (
-        <div className="row" data-card-controls={uid} style={{ position: "absolute", bottom: "calc(100% + 20px)", left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch" }}>
+        // The selected card's controls sit on its own foot: the plates stand right over the hand since the stage shows
+        // the whole picture (the maintainer's ruling, 2026-12-03), and controls over the card would hide a plate's
+        // preview cut.
+        <div className="row" data-card-controls={uid} style={{ position: "absolute", bottom: 3, left: ctlLeft, width: ctlW, gap: 4, flexWrap: "nowrap", alignItems: "stretch", zIndex: 2 }}>
           {control.kind === "play" && (
             <ActionButton actionKey={control.key} style={{ flex: 1 }}>
               PLAY ▲

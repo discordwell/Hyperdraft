@@ -46,6 +46,25 @@ describe("the skin", () => {
     expect(bad).toEqual([]);
   });
 
+  // The interface stands on a picture since the maintainer's ruling (2026-12-03): text that stood on flat ink stands
+  // on the panel token, which must keep it readable over any picture, so the panel is checked over pure white, the
+  // worst background there is. (Over the style B finals the worst measured is 12.3 for paper and 6.4 for the act 1
+  // spot: notes/client-stage-b.notes.md.)
+  it("keeps text on the stage's panel readable over the brightest picture", () => {
+    const c = skinA.color;
+    const panel = skinA.stage.panel;
+    const a = Number.parseInt(panel.slice(7, 9) || "FF", 16) / 255;
+    const over = (bg: string) => {
+      const p = Number.parseInt(panel.slice(1, 7), 16);
+      const b = Number.parseInt(bg.slice(1), 16);
+      const ch = (sh: number) => Math.round(((p >> sh) & 255) * a + ((b >> sh) & 255) * (1 - a));
+      return `#${[16, 8, 0].map((sh) => ch(sh).toString(16).padStart(2, "0")).join("")}`;
+    };
+    const worst = over("#FFFFFF");
+    expect(contrast(c.paper, worst)).toBeGreaterThanOrEqual(4.5);
+    for (const act of [1, 2, 3] as const) expect(contrast(c.acts[act].spotOnInk, worst), `spot on the panel, act ${act}`).toBeGreaterThanOrEqual(3);
+  });
+
   it("meets contrast for every pair the tokens allow", () => {
     const c = skinA.color;
     expect(contrast(c.paper, c.ink)).toBeGreaterThanOrEqual(4.5);

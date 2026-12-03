@@ -1,10 +1,19 @@
 // The encounter screen's rectangles (SPEC §5.2, §5.3, §5.5): the 1440 by 900
-// and 1024 by 768 tables, interpolated by `between`, and the crowding rules
-// for enemies, steps and the hand. Pure, so tests check that no two regions
-// overlap at every size and count the spec names.
+// and 1024 by 768 tables, interpolated by `between`, the crowding rules for
+// enemies, steps and the hand, and the whole-picture stage. Pure, so tests
+// check that no two regions overlap at every size and count the spec names.
+//
+// The stage (the maintainer's ruling, 2026-12-03): "a background is shown
+// whole, behind the whole encounter screen, with the characters' heads at about
+// 40% of its height and their feet at about 82%, and the hand of cards over its
+// bottom edge." The picture is the screen's width at its own 16:9 shape. The
+// screen stacks, top to bottom: the run bar and the case band, the intent lane,
+// the figures, their plates under their feet, and the hand. Where the picture's
+// full height leaves no room for the plates above the hand (1440 by 900, 1280 by
+// 720), its top rises above the screen by what is missing, never its bottom.
 
 import type { Frame, Point, Rect } from "./screens.ts";
-import { between, bottom, rect } from "./screens.ts";
+import { between, bottom, rect, right } from "./screens.ts";
 
 export type EncounterCounts = {
   readonly enemies: number;
@@ -25,16 +34,26 @@ export type EncounterLayout = {
   readonly titleBlock: Rect;
   readonly steps: readonly Rect[];
   readonly side: Rect | null;
+  /** The whole screen: the stage's canvas, behind everything. */
+  readonly backdrop: Rect;
+  /** Where the background picture is drawn: the screen's width at the plates' shape; its top may sit above the screen. */
+  readonly picture: Rect;
+  /** The band the figures act in, from the case band to the hand: where a card dropped plays. */
   readonly stage: Rect;
   readonly inPlay: Rect;
   readonly scene: Rect;
   readonly intentLane: Rect;
-  /** Augie's feet and idle height. */
+  /** Augie's feet, and the detective's idle height (the ruling's 40% to 82% of the picture). */
   readonly augie: { readonly feet: Point; readonly height: number };
   readonly enemySlots: readonly Rect[];
   readonly enemyFeet: readonly Point[];
-  /** The tallest a person may stand in a slot (a rat is about half). */
-  readonly personHeight: number;
+  /** The picture's height on screen: the stage unit every figure's manifest height is a share of. */
+  readonly unit: number;
+  /**
+   * The highest an enemy's head may stand: under a one-line intent bubble. A figure the story makes taller than the
+   * stage can show under the lane is drawn only this tall, so its intent never covers its face.
+   */
+  readonly ceiling: number;
   readonly enemyPlates: readonly Rect[];
   readonly bubbles: readonly Rect[];
   readonly playerPlate: Rect;
@@ -70,6 +89,60 @@ export function namedRegions(l: EncounterLayout): Record<string, Rect> {
   return out;
 }
 
+/**
+ * The whole-picture stage as shares of the picture (tools/art/finals.ts `STAGE`, the maintainer's ruling 2026-12-03;
+ * review.py stands the detective at 0.17 of the width and one to three enemies at 0.62, 0.77 and 0.92). A plate is
+ * 1672 by 941.
+ */
+export const STAGE = { head: 0.4, feet: 0.82, detectiveX: 0.17, enemyX: [0.62, 0.77, 0.92], aspect: 941 / 1672 } as const;
+
+/**
+ * Four to six enemies (worked out 2026-12-03, notes/client-stage-b.notes.md): centres evenly from 0.48 to 0.92 of the
+ * width, so the slots stay 0.088 of the width at six (90 px at 1024, a plate of 82) and the first leaves the gap
+ * after Augie for the Scene plaque and the played card. The row is then shrunk as one (`rowFit`) until no two
+ * neighbours overlap by more than a fifth of the narrower.
+ */
+export const CROWD = { from: 0.48, to: 0.92 } as const;
+
+/** A figure on the enemies' row at its own scale: its feet's x, and how far it reaches left and right of them. */
+export type RowFigure = { readonly x: number; readonly left: number; readonly right: number };
+
+/** Neighbours may overlap by this share of the narrower figure. */
+export const ROW_OVERLAP = 0.2;
+
+/**
+ * The one scale for the enemies' row, 1 when they fit: the largest at which no two neighbours overlap by more than
+ * a fifth of the narrower. A figure's reach is lopsided (a rat's body runs far ahead of its feet), so each pair is
+ * measured, not each width against its slot.
+ */
+export function rowFit(row: readonly RowFigure[]): number {
+  const by = [...row].sort((a, b) => a.x - b.x);
+  let k = 1;
+  for (let i = 1; i < by.length; i++) {
+    const a = by[i - 1]!;
+    const b = by[i]!;
+    const reach = a.right + b.left - ROW_OVERLAP * Math.min(a.left + a.right, b.left + b.right);
+    if (reach > 0) k = Math.min(k, (b.x - a.x) / reach);
+  }
+  return Math.max(0.05, k);
+}
+
+/** The enemies' centres as shares of the width. */
+export function enemyCentres(n: number): number[] {
+  if (n <= STAGE.enemyX.length) return STAGE.enemyX.slice(0, n);
+  const step = (CROWD.to - CROWD.from) / (n - 1);
+  return Array.from({ length: n }, (_, i) => CROWD.from + i * step);
+}
+
+/** The width each enemy's slot takes, as a share of the width: the spacing of the centres. */
+export function slotShare(n: number): number {
+  return n <= STAGE.enemyX.length ? STAGE.enemyX[1] - STAGE.enemyX[0] : (CROWD.to - CROWD.from) / (n - 1);
+}
+
+/** How far Augie's idle reaches left and right of his feet, as shares of the width (style B's idle at 1440: 59 and 80 px). */
+const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
+
+// x and w of the stage's regions come from the tables; their y comes from the stack (encounterLayout).
 const N = {
   runBar: rect(0, 0, 1024, 30),
   caseBand: rect(0, 30, 1024, 120),
@@ -78,21 +151,17 @@ const N = {
   stepsToSide: 896,
   stepsTo: 1012,
   side: rect(904, 36, 108, 108),
-  stage: rect(0, 150, 1024, 350),
-  inPlay: rect(12, 156, 148, 220),
-  scene: rect(760, 156, 252, 48),
+  inPlay: { x: 12, w: 148 },
+  scene: { w: 252, h: 48 },
   stallingLine: 16,
-  intentLane: rect(400, 214, 600, 54),
-  augie: { x: 200, y: 436, h: 220 },
-  enemyRow: { from: 400, to: 1000, maxSlot: 170, person: 160, minPlate: 80 },
-  playerPlate: rect(16, 442, 368, 52),
-  plateY: 442,
+  laneH: 54,
+  minPlate: 80,
+  playerPlate: { x: 16, w: 368, h: 52 },
   plateH: 54,
-  bottom: rect(0, 500, 1024, 268),
-  leftColumn: rect(12, 508, 148, 252),
-  hand: rect(168, 508, 616, 252),
+  leftColumn: { x: 12, w: 148 },
+  hand: { x: 168, w: 616 },
   card: { w: 120, h: 180 },
-  clip: rect(792, 508, 220, 252),
+  clip: { x: 792, w: 220 },
   slot: { w: 104, h: 56 },
   endTurn: { w: 140, h: 48 },
 } as const;
@@ -105,21 +174,17 @@ const W = {
   stepsToSide: 1240,
   stepsTo: 1424,
   side: rect(1248, 44, 176, 132),
-  stage: rect(0, 184, 1440, 424),
-  inPlay: rect(16, 192, 200, 280),
-  scene: rect(1104, 192, 320, 56),
+  inPlay: { x: 16, w: 200 },
+  scene: { w: 320, h: 56 },
   stallingLine: 20,
-  intentLane: rect(600, 272, 800, 60),
-  augie: { x: 300, y: 528, h: 280 },
-  enemyRow: { from: 600, to: 1400, maxSlot: 220, person: 190, minPlate: 96 },
-  playerPlate: rect(32, 536, 544, 68),
-  plateY: 536,
+  laneH: 60,
+  minPlate: 96,
+  playerPlate: { x: 32, w: 544, h: 68 },
   plateH: 68,
-  bottom: rect(0, 608, 1440, 292),
-  leftColumn: rect(16, 616, 224, 276),
-  hand: rect(256, 616, 816, 276),
+  leftColumn: { x: 16, w: 224 },
+  hand: { x: 256, w: 816 },
   card: { w: 152, h: 212 },
-  clip: rect(1088, 616, 336, 276),
+  clip: { x: 1088, w: 336 },
   slot: { w: 156, h: 72 },
   endTurn: { w: 200, h: 56 },
 } as const;
@@ -133,10 +198,18 @@ const STEP_MIN = { n: 180, w: 240 } as const;
 const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
 export const NEXT_TURN_LINE = 22;
+/** The hand's slot numbers stand this far above its cards (styles.ts `.enc-slot-no`: 16 px and a 2 px gap). */
+const SLOT_NO = 18;
+/** The gap between stacked regions. */
+const GAP = 4;
+/** A one-line intent bubble's height (IntentLane.tsx: 3 px padding and a 3 px frame round a line at 1.12). */
+const ONE_LINE = { n: 25, w: 28 } as const;
 
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);
   const y = (n: number, w: number) => lerp(n, w, f.fy);
+  const W_ = f.size.w;
+  const H_ = f.size.h;
   const caseBand = between(N.caseBand, W.caseBand, f);
   const titleBlock = between(N.titleBlock, W.titleBlock, f);
   // Steps share the band from the title block to the side column (SPEC §5.2's table).
@@ -152,36 +225,58 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const stepW = Math.min(STEP_MAX, (to - from - STEP_GAP * (n - 1)) / n);
   const steps = Array.from({ length: c.steps }, (_, i) => rect(from + i * (stepW + STEP_GAP), titleBlock.y, stepW, titleBlock.h));
 
-  const stage = between(N.stage, W.stage, f);
-  const sceneBase = between(N.scene, W.scene, f);
-  const scene = c.stalling ? { ...sceneBase, h: sceneBase.h + y(N.stallingLine, W.stallingLine) } : sceneBase;
-  // At 1024 a Stalling line would reach into the intent lane; the lane moves down to clear it.
-  const laneBase = between(N.intentLane, W.intentLane, f);
-  const intentLane = { ...laneBase, y: Math.max(laneBase.y, bottom(scene) + 4) };
+  // The hand sits on the screen's foot; its slot numbers stand over the cards, and the bottom band starts there.
+  const card = { w: x(N.card.w, W.card.w), h: y(N.card.h, W.card.h) };
+  const handBottom = H_ - 8;
+  const cardY = handBottom - 4 - card.h;
+  const bandTop = cardY - SLOT_NO - GAP;
 
-  const row = { from: x(N.enemyRow.from, W.enemyRow.from), to: x(N.enemyRow.to, W.enemyRow.to) };
-  const maxSlot = x(N.enemyRow.maxSlot, W.enemyRow.maxSlot);
-  const minPlate = x(N.enemyRow.minPlate, W.enemyRow.minPlate);
-  const count = Math.max(1, c.enemies);
-  const slotW = Math.min(maxSlot, (row.to - row.from) / count);
-  const used = slotW * c.enemies;
-  const rowStart = row.from + (row.to - row.from - used) / 2;
-  const plateY = y(N.plateY, W.plateY);
+  // The stack from the foot up: the plates over the bottom band, the feet over the plates, and the picture placed so
+  // its 82% line is the feet, never lower than its top at the screen's top.
   const plateH = y(N.plateH, W.plateH);
-  const feetY = y(N.augie.y, W.augie.y);
-  const enemySlots = Array.from({ length: c.enemies }, (_, i) => rect(rowStart + i * slotW, stage.y, slotW, feetY - stage.y));
-  const enemyFeet = enemySlots.map((s) => ({ x: s.x + s.w / 2, y: feetY }));
+  const unit = W_ * STAGE.aspect;
+  const feetY = Math.min(STAGE.feet * unit, bandTop - GAP - plateH - GAP);
+  const picture = rect(0, feetY - STAGE.feet * unit, W_, unit);
+  const headY = picture.y + STAGE.head * unit;
+  const plateY = feetY + GAP;
+  const below = bottom(caseBand);
+  const stage = rect(0, below, W_, bandTop - below);
+
+  // Enemies across the right, Augie at the left.
+  const augieX = STAGE.detectiveX * W_;
+  const shares = enemyCentres(c.enemies);
+  const slotW = slotShare(Math.max(1, c.enemies)) * W_;
+  const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
+  const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  const minPlate = x(N.minPlate, W.minPlate);
   const plateW = Math.max(minPlate, slotW - 8);
   const enemyPlates = enemySlots.map((s) => rect(s.x + (s.w - plateW) / 2, plateY, plateW, plateH));
+
+  // The lane hangs just over the heads, under the case band; the bubbles over their enemies.
+  const laneH = y(N.laneH, W.laneH);
+  const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
+  const rowRight = enemySlots.length > 0 ? right(enemySlots[enemySlots.length - 1]!) : W_ - 16;
+  const intentLane = rect(rowX, Math.max(below + GAP, headY - GAP - laneH), rowRight - rowX, laneH);
   const bubbles = enemySlots.map((s) => rect(s.x + 2, intentLane.y, s.w - 4, intentLane.h));
+  const ceiling = intentLane.y + y(ONE_LINE.n, ONE_LINE.w) + GAP;
 
-  const plateBase = between(N.playerPlate, W.playerPlate, f);
+  // The Scene plaque stands in the gap between Augie's reach and the first enemy's slot, under the case band.
+  const gapFrom = augieX + AUGIE_REACH.right * W_ + 8;
+  const gapTo = rowX - 8;
+  const sceneW = Math.min(x(N.scene.w, W.scene.w), gapTo - gapFrom);
+  const sceneH = y(N.scene.h, W.scene.h) + (c.stalling ? y(N.stallingLine, W.stallingLine) : 0);
+  const scene = rect(gapFrom + (gapTo - gapFrom - sceneW) / 2, below + 6, sceneW, sceneH);
+
+  // The player plate under Augie's feet; NEXT TURN lines grow it upward.
   const grow = c.nextTurn * NEXT_TURN_LINE;
-  const playerPlate = { ...plateBase, y: plateBase.y - grow, h: plateBase.h + grow };
+  const pp = { x: x(N.playerPlate.x, W.playerPlate.x), w: x(N.playerPlate.w, W.playerPlate.w), h: y(N.playerPlate.h, W.playerPlate.h) };
+  const playerPlate = rect(pp.x, plateY - grow, pp.w, pp.h + grow);
+  // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
+  const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
+  const inPlay = rect(ip.x, below + 8, ip.w, playerPlate.y - 8 - (below + 8));
 
-  const hand = between(N.hand, W.hand, f);
-  const card = { w: x(N.card.w, W.card.w), h: y(N.card.h, W.card.h) };
-  const cardY = bottom(hand) - 4 - card.h;
+  const bandRect = (t: { readonly x: number; readonly w: number }, u: { readonly x: number; readonly w: number }) => rect(x(t.x, u.x), bandTop, x(t.w, u.w), handBottom - bandTop);
+  const hand = bandRect(N.hand, W.hand);
   // Up to 5 sit side by side; from 6 on they overlap evenly to fill the row (SPEC §5.5). At 1024 five cards
   // and four gaps (648 px) are wider than the row (616 px), so they overlap there too, never leaving the row.
   const handCards: Rect[] = [];
@@ -196,7 +291,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     }
   }
 
-  const clip = between(N.clip, W.clip, f);
+  const clip = bandRect(N.clip, W.clip);
   const slot = { w: x(N.slot.w, W.slot.w), h: y(N.slot.h, W.slot.h) };
   const pad = 8;
   const slotsPerRow = Math.max(1, Math.floor((clip.w - pad) / (slot.w + pad)));
@@ -212,19 +307,22 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     titleBlock,
     steps,
     side,
+    backdrop: rect(0, 0, W_, H_),
+    picture,
     stage,
-    inPlay: between(N.inPlay, W.inPlay, f),
+    inPlay,
     scene,
     intentLane,
-    augie: { feet: { x: x(N.augie.x, W.augie.x), y: feetY }, height: y(N.augie.h, W.augie.h) },
+    augie: { feet: { x: augieX, y: feetY }, height: (STAGE.feet - STAGE.head) * unit },
     enemySlots,
     enemyFeet,
-    personHeight: y(N.enemyRow.person, W.enemyRow.person),
+    unit,
+    ceiling,
     enemyPlates,
     bubbles,
     playerPlate,
-    bottom: between(N.bottom, W.bottom, f),
-    leftColumn: between(N.leftColumn, W.leftColumn, f),
+    bottom: rect(0, bandTop, W_, H_ - bandTop),
+    leftColumn: bandRect(N.leftColumn, W.leftColumn),
     hand,
     handCards,
     card,

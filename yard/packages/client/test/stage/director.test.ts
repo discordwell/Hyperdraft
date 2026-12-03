@@ -1,6 +1,6 @@
 // The director's beats that the S1 fixture does not reach, fed directly: a
-// killed figure turns ink and drains before the row closes up; a fled one turns
-// and walks off; Block that takes a whole hit rings, and cracks when emptied;
+// killed figure turns ink and drains before the row closes up; a fled one
+// walks off still facing the fight; Block that takes a whole hit rings, and cracks when emptied;
 // a status lands as its stamp.
 
 import { describe, expect, it } from "vitest";
@@ -17,6 +17,12 @@ function scene(uids: readonly number[]): StageScene {
     height: 424,
     act: 1,
     caseId: "c",
+    plateKey: "bg/case/c",
+    raining: false,
+    picture: { x: 0, y: 0, w: 1440, h: 810 },
+    unit: 810,
+    bandTop: 654,
+    ceiling: 220,
     augie: { feet: { x: 300, y: 344 }, height: 280 },
     enemies: uids.map((uid, i) => ({ uid, id: "goon", role: "minion", feet: { x: 600 + w * (i + 0.5), y: 344 }, height: 190, slotWidth: w })),
     reducedMotion: false,
@@ -45,12 +51,13 @@ describe("the director", () => {
     expect(look(d, 2, 1000 + beat.gone + beat.slide).x).toBeCloseTo(1000, 0);
   });
 
-  it("turns a fleeing enemy away and walks it off the stage's right edge", () => {
+  // The maintainer's ruling, 2026-12-03: nothing is mirrored (B's light comes from the upper left in screen space), so
+  // a fleeing enemy no longer turns away; it backs off still facing the fight.
+  it("walks a fleeing enemy off the stage's right edge", () => {
     const d = new Director(env);
     d.place(scene([1]), 0);
     d.defeat(1, "fled", 1000);
     const mid = look(d, 1, 1200);
-    expect(mid.turned).toBe(true);
     expect(mid.x).toBeGreaterThan(1000);
     expect(look(d, 1, 1000 + beat.walk).x).toBeGreaterThan(1440);
   });

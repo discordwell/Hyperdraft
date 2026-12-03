@@ -38,8 +38,8 @@ export const BED_IDS: readonly BedId[] = [
 /** What plays under a screen. */
 export type Beds = { readonly music: BedId | null; readonly ambience: BedId | null };
 
-/** Where the player is, as the beds read it: the presented screen, the act, and the encounter's tier. */
-export type Where = { readonly screen: ScreenKind; readonly act: ActNo | null; readonly tier: CaseTier | null };
+/** Where the player is, as the beds read it: the presented screen, the act, the encounter's tier, and whether it rains there. */
+export type Where = { readonly screen: ScreenKind; readonly act: ActNo | null; readonly tier: CaseTier | null; readonly raining?: boolean };
 
 const TITLE: Beds = { music: "once-in-a-while", ambience: "rain" };
 const OFFICE: Beds = { music: "stay-around", ambience: "rain" };
@@ -66,7 +66,9 @@ export function bedsFor(w: Where): Beds {
       return { music: "drunken-saloon", ambience: "bar" };
     case "intro":
     case "encounter":
-      return { music: encounterMusic(w.act, w.tier), ambience: null };
+      // owner 2026-12-03: "if you can do the rain effects for scenes where it's raining I kinda dig it". A scene
+      // whose picture rains (the stage draws it) plays the rain bed the office and the title already use.
+      return { music: encounterMusic(w.act, w.tier), ambience: w.raining === true ? "rain" : null };
     case "room9":
       return { music: null, ambience: "room-tone" };
   }

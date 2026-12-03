@@ -35,7 +35,7 @@ function Harness() {
   const scene = sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced);
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>
-      <StageCanvas rect={layout.stage} scale={f.scale} scene={scene} />
+      <StageCanvas rect={layout.backdrop} scale={f.scale} scene={scene} />
       {layout.enemyPlates.map((r, i) => (
         <div key={i} style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, border: "1px solid var(--paper)", color: "var(--paper)", font: "12px var(--font-display)" }}>
           {presented.enemies[i]?.hp}

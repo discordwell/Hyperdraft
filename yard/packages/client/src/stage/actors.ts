@@ -1,15 +1,23 @@
-// One figure on the stage in Pixi (SPEC §5.9, §10): its pose sprites, the ink
+// One figure on the stage in Pixi (SPEC §5.9, §10): its pose sprites, the
 // shadow under its feet and the lamp's pool around them. It draws whatever a
 // rig sample says and decides nothing.
 //
-// Every pose comes through the asset catalog. A texture's alpha bounds are
-// measured once at load: the feet go on the baseline at the middle of the
-// bottom rows, so a lunging pose with an arm out does not slide its body
-// back, and one scale per character comes from its idle pose (packet A).
+// Every pose comes through the asset catalog. Real art follows the finals'
+// manifest (tools/art/finals.ts): every pose of a character shares one canvas,
+// drawn at (the picture's height / spritePxPerUnit), with (anchor, baseline)
+// on the feet, so its idle stands at the manifest's height and a pose swap
+// never moves the figure. A drawing or stand-in has its alpha measured once at
+// load instead: the feet go on the middle of the bottom rows, and one scale
+// per character, from its idle pose, makes it its height share. Nothing is
+// mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the
+// upper left in screen space).
 
 import { Container, Graphics, Sprite, Texture } from "pixi.js";
-import { catalogRow, resolveAsset } from "../shared/assets/resolve.ts";
+import { artManifest, catalogRow, resolveAsset } from "../shared/assets/resolve.ts";
+import type { ManifestCharacter } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
+import type { RowFigure } from "../shared/layout/encounter.ts";
+import { STAGE } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin-a.ts";
 import type { Rig } from "./director.ts";
 import type { Spot } from "./effects.ts";
@@ -27,7 +35,8 @@ export type PoseArt = {
   readonly feetX: number;
   readonly width: number;
   readonly height: number;
-  readonly mirror: boolean;
+  /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
+  readonly placed: ManifestCharacter | null;
   readonly poseScale: number;
   readonly status: "real" | "standin" | "drawn";
 };
@@ -53,7 +62,7 @@ export function raster(url: string): Promise<HTMLCanvasElement> {
 }
 
 /** The alpha box and the feet's middle, read from a copy at most 256 px on its long side. */
-function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "mirror" | "poseScale" | "status"> {
+function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "poseScale" | "status"> {
   const w = c.width;
   const h = c.height;
   const s = Math.min(1, 256 / Math.max(w, h));
@@ -106,7 +115,13 @@ export function loadPose(id: string, pose: string, act: number): Promise<PoseArt
       r === null || r.url === null
         ? Promise.resolve(null)
         : raster(r.url)
-            .then((c) => ({ ...measure(c), texture: Texture.from(c), mirror: r.mirror, poseScale: r.row.poseScale, status: r.status }))
+            .then((c) => {
+              const m = measure(c);
+              const entry = r.status === "real" ? (artManifest()?.characters[id] ?? null) : null;
+              // A manifest canvas that is not this file's size is not this file's: measure its feet instead.
+              const placed = entry !== null && entry.canvas[0] === m.width && entry.canvas[1] === m.height ? entry : null;
+              return { ...m, texture: Texture.from(c), placed, poseScale: r.status === "standin" ? r.row.poseScale : 1, status: r.status };
+            })
             .catch(() => null);
     cache.set(cacheKey, p);
   }
@@ -114,26 +129,15 @@ export function loadPose(id: string, pose: string, act: number): Promise<PoseArt
 }
 
 /**
- * A figure's idle height as a share of the scene's person height (SPEC §5.2: a
- * person at most 190 px at 1440, a rat about 100), so a goon stands a little
- * under a bruiser and a rat is a rat, whatever box its art comes in.
+ * A figure's idle height as a share of the detective's: the manifest's (the story's heights, tools/art/finals.ts
+ * HEIGHTS) when the finals have one, else a rat is small and everyone else stands as tall as the detective (the
+ * maintainer's ruling, 2026-12-03: "An enemy stands as tall as the detective unless the story makes it small (a rat)
+ * or big").
  */
-const ROLE_HEIGHT: Readonly<Record<string, number>> = {
-  swarm: 0.52,
-  nuisance: 0.88,
-  minion: 0.92,
-  skirmisher: 0.9,
-  caller: 0.9,
-  support: 0.92,
-  rival: 0.95,
-  bruiser: 1,
-  elite: 1,
-  boss: 1,
-  summon: 1,
-};
-
-export function roleHeight(role: string): number {
-  return ROLE_HEIGHT[role] ?? 1;
+export function heightShare(id: string, role: string): number {
+  const h = artManifest()?.characters[id]?.height;
+  if (h !== undefined) return h / (STAGE.feet - STAGE.head);
+  return role === "swarm" ? 0.4 : 1;
 }
 
 export function posesOf(id: string, role: string): readonly string[] {
@@ -142,6 +146,7 @@ export function posesOf(id: string, role: string): readonly string[] {
 }
 
 const INK = pixiColor(skin.color.ink);
+const SHADOW = pixiColor(skin.stage.shadow);
 /** Floor ellipses are drawn this big and scaled down, so their edges stay smooth (a unit ellipse is tessellated as a polygon). */
 const UNIT = 200;
 
@@ -160,13 +165,17 @@ export class ActorView {
   private poolColor = -1;
   id = "";
   act = 1;
+  /** The scene's ceiling: no enemy's head stands above it. */
+  ceiling = -Infinity;
+  /** The enemies' row scale this frame (layout/encounter.ts `rowFit`), 1 for Augie. */
+  rowK = 1;
   private loading = "";
   destroyed = false;
 
   constructor() {
     this.root.addChild(this.body);
     this.floor.addChild(this.pool, this.shadow);
-    this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: INK });
+    this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: SHADOW, alpha: skin.stage.shadowAlpha });
     this.body.visible = false;
   }
 
@@ -193,18 +202,40 @@ export class ActorView {
     return this.arts.get(pose)?.status === "real";
   }
 
-  /** The figure's pixels per texture pixel: its idle pose made its role's height, shrunk only to fit its slot (SPEC §5.5). */
-  private scaleOf(r: Rig, fit: number): number {
+  /**
+   * The figure's own pixels per texture pixel, before the row's fit: real art at the picture's scale (the manifest),
+   * a drawing at its height share from its idle pose; an enemy no taller than its head under the ceiling (a one-line
+   * intent), so its intent never covers its face.
+   */
+  private naturalScale(r: Rig): number {
     const idle = this.idle;
     if (idle === null) return 0;
-    let k = (r.height * roleHeight(r.role)) / Math.max(1, idle.bottom - idle.top);
-    if (r.who !== "augie") k = Math.min(k, (fit * 0.92) / Math.max(1, idle.right - idle.left));
-    return k;
+    const m = artManifest();
+    const unit = r.height / (STAGE.feet - STAGE.head);
+    const k = idle.placed !== null && m !== null ? unit / m.spritePxPerUnit : (r.height * heightShare(r.id, r.role)) / Math.max(1, idle.bottom - idle.top);
+    return r.who === "augie" ? k : Math.min(k, (r.feetY - this.ceiling) / Math.max(1, idle.bottom - idle.top));
+  }
+
+  /**
+   * The figure's place on the enemies' row at its own scale at stage time `t` (its slot's x, sliding when the row
+   * changes, and its idle's reach), or null until loaded.
+   */
+  rowFigure(r: Rig, t: number): RowFigure | null {
+    const idle = this.idle;
+    const k = this.naturalScale(r);
+    if (idle === null || k === 0) return null;
+    const feet = idle.placed?.anchor ?? idle.feetX;
+    return { x: r.slot.at(t), left: (feet - idle.left) * k, right: (idle.right - feet) * k };
+  }
+
+  /** The figure's pixels per texture pixel: its own scale, and an enemy's the row's fit (SPEC §5.5). */
+  private scaleOf(r: Rig): number {
+    return this.naturalScale(r) * (r.who === "augie" ? 1 : this.rowK);
   }
 
   draw(r: Rig, s: Sample, filters: { readonly flash: unknown; readonly ink: unknown }, poolColor: number): void {
     const art = this.arts.get(s.pose) ?? this.idle;
-    const k = this.scaleOf(r, s.fit);
+    const k = this.scaleOf(r);
     if (art === null || k === 0) {
       this.body.visible = false;
       this.floor.visible = false;
@@ -213,15 +244,15 @@ export class ActorView {
     if (art !== this.shown) {
       this.shown = art;
       this.body.texture = art.texture;
-      this.body.anchor.set(art.feetX / art.width, art.bottom / art.height);
+      const p = art.placed;
+      this.body.anchor.set((p?.anchor ?? art.feetX) / art.width, (p?.baseline ?? art.bottom) / art.height);
     }
     this.body.visible = true;
     this.floor.visible = true;
-    const flip = (art.mirror ? -1 : 1) * (s.turned ? -1 : 1);
     const ks = k * art.poseScale;
     this.root.position.set(s.x, s.y);
     this.root.rotation = s.rotation;
-    this.body.scale.set(ks * s.sx * flip, ks * s.sy);
+    this.body.scale.set(ks * s.sx, ks * s.sy);
     const want = s.flash ? "flash" : s.ink ? "ink" : "none";
     if (want !== this.filter) {
       this.filter = want;
@@ -236,7 +267,7 @@ export class ActorView {
     this.shadow.scale.set(shadowW / UNIT, Math.max(3, shadowW * 0.12) / UNIT);
     if (poolColor !== this.poolColor) {
       this.poolColor = poolColor;
-      this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor });
+      this.pool.clear().ellipse(0, 0, UNIT, UNIT).fill({ color: poolColor, alpha: skin.stage.poolAlpha });
     }
     this.pool.visible = s.pool > 0.01;
     if (this.pool.visible) {
@@ -269,7 +300,7 @@ export class ActorView {
   /** Where the figure stands this frame, for the marks drawn over it. */
   spot(s: Sample, r: Rig): Spot {
     const idle = this.idle;
-    const k = this.scaleOf(r, s.fit);
+    const k = this.scaleOf(r);
     const h = idle === null || k === 0 ? r.height : (idle.bottom - idle.top) * k;
     const w = idle === null || k === 0 ? r.height * 0.4 : (idle.right - idle.left) * k;
     return { x: s.x, feetY: r.feetY, chestY: s.y - h * 0.6, headY: s.y - h * 0.9, front: s.x + r.side * w * 0.5, width: w, height: h, side: r.side };

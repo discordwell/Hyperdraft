@@ -139,7 +139,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   const top = rowsTop(layout.clip, slots);
   return (
     <>
-      <div data-region="clip" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })}>
+      <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })}>
         <div className="enc-line" style={{ position: "absolute", left: 8, right: 8, top: 4, justifyContent: "space-between" }}>
           <span>SPEND AT END OF TURN</span>
           <span data-region="spend-limit" data-spend-limit={limit} className="enc-badge" aria-label={`${staged.length} of ${limit} spends used`}>

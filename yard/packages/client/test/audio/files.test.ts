@@ -118,5 +118,8 @@ describe("the beds", () => {
     expect(at("encounter", 3, "normal").music).toBe("ambient-horror");
     expect(at("encounter", 3, "boss").music).toBe("shadows-gather");
     expect(at("room9")).toEqual({ music: null, ambience: "room-tone" });
+    // owner 2026-12-03: rain "for scenes where it's raining", occasionally; a dry encounter keeps no ambience.
+    expect(at("encounter", 1, "normal").ambience).toBe(null);
+    expect(bedsFor({ screen: "encounter", act: 1, tier: "normal", raining: true })).toEqual({ music: "moil", ambience: "rain" });
   });
 });

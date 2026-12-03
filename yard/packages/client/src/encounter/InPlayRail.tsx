@@ -14,7 +14,9 @@ export function InPlayRail(props: { readonly m: EncounterModel }) {
   if (pv.habits.length === 0) return <div data-region="in-play" style={at({ ...layout.inPlay, h: 1 }, { pointerEvents: "none" })} />;
   return (
     <div data-region="in-play" style={at(layout.inPlay, { display: "flex", flexDirection: "column", gap: 4, zIndex: "var(--z-live)", height: "auto", maxHeight: layout.inPlay.h, overflow: "hidden" })}>
-      <div className="enc-line">IN PLAY</div>
+      <div className="enc-line enc-panel" style={{ alignSelf: "flex-start", padding: "0 4px", boxShadow: "none" }}>
+        IN PLAY
+      </div>
       {pv.habits.slice(0, 4).map((uid) => {
         const f = faceOf(uid);
         return (

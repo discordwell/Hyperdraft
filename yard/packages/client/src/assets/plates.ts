@@ -14,6 +14,8 @@ import { ACT_DISTRICT, settingOf } from "./settings.ts";
 const W = 1440;
 const H = 424;
 const FLOOR = 304;
+/** Where the characters' feet stand on a drawn plate, as a share of its height (the stage draws it so). */
+export const PLATE_FEET = 344 / H;
 /** How far the right edge's black may reach in: the last enemy's slot ends near x 1380 at 1440. */
 const RIGHT_EDGE = 56;
 

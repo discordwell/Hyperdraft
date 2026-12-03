@@ -1,6 +1,8 @@
-// The stage region (SPEC §5.9): a Pixi canvas the size of the stage rectangle,
-// fed the scene on every render and the timeline's cues as they land. Pixi
-// runs only on the encounter screen; without WebGL the DOM fallback draws.
+// The stage (SPEC §5.9): a Pixi canvas behind the whole encounter screen (the
+// maintainer's ruling, 2026-12-03: the background is shown whole, behind the
+// whole screen), fed the scene on every render and the timeline's cues as they
+// land. Pixi runs only on the encounter screen; without WebGL the DOM fallback
+// draws.
 
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardId } from "@yard/core";
@@ -101,7 +103,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   }, [props.scene]);
 
   return (
-    <div data-region="stage" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
+    <div data-region="backdrop" aria-hidden="true" style={{ position: "absolute", left: props.rect.x, top: props.rect.y, width: props.rect.w, height: props.rect.h, overflow: "hidden" }}>
       {failed ? <StageFallback scene={props.scene} /> : <canvas ref={canvas} style={{ width: props.rect.w, height: props.rect.h, display: "block" }} />}
     </div>
   );

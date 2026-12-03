@@ -159,10 +159,10 @@ describe("the image jobs", () => {
 
 describe("the resolver", () => {
   it("shows a district's real art for a case staged on it, and draws a room until its own exists", async () => {
-    await initAssets(content, () => Promise.resolve({ skin: "A", real: { "bg.district.flats": "bg.district.flats.webp" }, standins: { bg_alley: "bg_alley.png" } }));
-    expect(resolveAsset("bg/case/chalk_on_the_water_tower", 1)).toMatchObject({ status: "real", url: "art/A/bg.district.flats.webp" });
+    await initAssets(content, () => Promise.resolve({ style: "B", source: null, real: { "bg.district.flats": "bg.district.flats.webp" }, standins: { bg_alley: "bg_alley.png" } }), async () => null);
+    expect(resolveAsset("bg/case/chalk_on_the_water_tower", 1)).toMatchObject({ status: "real", url: "art/B/bg.district.flats.webp" });
     expect(resolveAsset("bg/case/wine_cellar", 1)?.status).toBe("drawn");
-    expect(resolveAsset("bg/case/fulton_street_at_dawn", 1)).toMatchObject({ status: "standin", url: "art/A/standin/bg_alley.png" });
+    expect(resolveAsset("bg/case/fulton_street_at_dawn", 1)).toMatchObject({ status: "standin", url: "art/B/standin/bg_alley.png" });
     expect(resolveAsset("char/goon/idle", 1)?.status).toBe("drawn");
   });
 });

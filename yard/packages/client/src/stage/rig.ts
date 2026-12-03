@@ -41,11 +41,7 @@ export type Sample = {
   readonly ink: boolean;
   readonly flash: boolean;
   readonly drain: number;
-  /** The figure faces away from the fight. */
-  readonly turned: boolean;
   readonly pool: number;
-  /** The slot's width the figure fits. */
-  readonly fit: number;
 };
 
 export type SampleOpts = {
@@ -59,7 +55,7 @@ export type SampleOpts = {
 export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   const pose = r.pose.at(t);
   if (o.reduced) {
-    return { x: r.slot.final(), y: r.feetY, rotation: 0, sx: 1, sy: 1, pose, ink: r.ink.at(t), flash: false, drain: 0, turned: r.turned.at(t), pool: r.pool.final(), fit: r.fit.final() };
+    return { x: r.slot.final(), y: r.feetY, rotation: 0, sx: 1, sy: 1, pose, ink: r.ink.at(t), flash: false, drain: 0, pool: r.pool.final() };
   }
   const squash = r.squash.at(t);
   const sway = r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
@@ -73,8 +69,6 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
     ink: r.ink.at(t),
     flash: r.flash !== null && t >= r.flash.t0 && t < r.flash.t1,
     drain: r.drain.at(t),
-    turned: r.turned.at(t),
     pool: r.pool.at(t),
-    fit: r.fit.at(t),
   };
 }

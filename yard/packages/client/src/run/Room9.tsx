@@ -88,7 +88,14 @@ export function Room9() {
             </div>
           </>
         ) : (
-          <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
+          <>
+            <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
+            {/* The painted room is empty (tools/art/scenes.ts: the bulb "over a bare wooden table"); SPEC §7.8 puts Strand
+                at the desk, so his bust sits behind the table's back edge, under the bulb. */}
+            <div data-strand="desk" style={{ position: "absolute", left: 360, top: 120, width: 230, height: 230 }}>
+              <Art assetKey="bust/strand" act={NO_SPOT_ACT} fit="contain" />
+            </div>
+          </>
         )}
         <div className="kicker" style={{ position: "absolute", left: 16, top: 12, background: "var(--ink)", padding: "2px 6px" }}>
           ROOM 9, FOURTH PRECINCT

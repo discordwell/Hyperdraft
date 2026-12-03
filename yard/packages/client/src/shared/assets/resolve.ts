@@ -5,7 +5,8 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
-import type { ArtStatus, CatalogRow } from "./catalog.ts";
+import type { ArtManifest, ArtStatus, CatalogRow } from "./catalog.ts";
+import { parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
@@ -24,37 +25,65 @@ export type Resolved = {
   readonly status: AssetStatus;
   /** A URL relative to the page, or a data URL for a drawing; null for a key with nothing to draw (a Scene without an image). */
   readonly url: string | null;
-  /** The image faces the wrong way and must be mirrored. */
-  readonly mirror: boolean;
 };
 
 const rows = new Map<string, CatalogRow>(CATALOG.map((r) => [r.key, r]));
 let content: Content | null = null;
-let status: ArtStatus = { skin: skin.id, real: {}, standins: {} };
+let status: ArtStatus = { style: skin.art, source: null, real: {}, standins: {} };
+let manifest: ArtManifest | null = null;
 const drawn = new Map<string, string>();
 /** Failed loads and unknown keys, for `__yard.errors()`. */
 export const assetErrors: string[] = [];
 
-/** The folder of the current skin's art, relative to the page. */
+/** The folder of the skin's art style, relative to the page. */
 export function artBase(): string {
-  return `art/${skin.id}/`;
+  return `art/${skin.art}/`;
 }
 
-/** Loads the skin's status file written by scripts/sync-art.ts. Without one, every key is drawn. */
-export async function initAssets(c: Content, fetchStatus: () => Promise<ArtStatus | null> = defaultFetch): Promise<void> {
+/**
+ * Loads the status file and the finals' manifest that scripts/sync-art.ts wrote. Without a status every key is
+ * drawn; without a manifest every figure stands at its role's height (stage/actors.ts).
+ */
+export async function initAssets(c: Content, fetchStatus: () => Promise<ArtStatus | null> = () => fetchJson("status.json") as Promise<ArtStatus | null>, fetchManifest: () => Promise<unknown> = () => fetchJson("manifest.json")): Promise<void> {
   content = c;
-  const s = await fetchStatus();
-  if (s !== null) status = s;
+  drawn.clear();
+  const [s, m] = await Promise.all([fetchStatus(), fetchManifest()]);
+  status = s ?? { style: skin.art, source: null, real: {}, standins: {} };
+  manifest = parseManifest(m);
 }
 
-async function defaultFetch(): Promise<ArtStatus | null> {
+async function fetchJson(file: string): Promise<unknown> {
   try {
-    const r = await fetch(`${artBase()}status.json`, { cache: "no-cache" });
+    const r = await fetch(`${artBase()}${file}`, { cache: "no-cache" });
     if (!r.ok) return null;
-    return (await r.json()) as ArtStatus;
+    return await r.json();
   } catch {
     return null;
   }
+}
+
+/** The finals' manifest: each character's height, canvas, baseline and anchor, and which backgrounds rain. */
+export function artManifest(): ArtManifest | null {
+  return manifest;
+}
+
+/** The background an encounter stands on: its case's own picture, or its act's. */
+export function plateKeyOf(caseId: string, act: number): string {
+  return rows.has(`bg/case/${caseId}`) ? `bg/case/${caseId}` : `bg/act/${act}`;
+}
+
+/**
+ * Whether it rains on a background, as the finals' manifest says (tools/art/finals.ts `raining`). owner 2026-12-03:
+ * "if you can do the rain effects for scenes where it's raining I kinda dig it ... we just don't want rain all the
+ * time! Occasionally is good!"
+ */
+export function rainsOn(key: string): boolean {
+  return manifest?.raining[key] === true;
+}
+
+/** Where the real art came from (status.json `source`), for the test hooks. */
+export function artSource(): string | null {
+  return status.source;
 }
 
 export function catalogRow(key: string): CatalogRow | null {
@@ -119,13 +148,15 @@ export function resolveAsset(key: string, act: number): Resolved | null {
     return null;
   }
   const real = status.real[row.file] ?? (row.parent === null ? undefined : status.real[rows.get(row.parent)?.file ?? ""]);
-  if (real !== undefined) return { row, status: "real", url: `${artBase()}${real}`, mirror: false };
-  if (row.standin !== null) {
+  if (real !== undefined) return { row, status: "real", url: `${artBase()}${real}` };
+  // Nothing is mirrored (the maintainer's ruling, 2026-12-03: B's light comes from the upper left in screen space, so
+  // every pose is painted facing the way it is shown). A stand-in that faces the wrong way is drawn in code instead.
+  if (row.standin !== null && row.standinFacing === row.facing) {
     const name = recolour(row.standin, act);
     const file = status.standins[name];
-    if (file !== undefined) return { row, status: "standin", url: `${artBase()}standin/${file}`, mirror: row.standinFacing !== row.facing };
+    if (file !== undefined) return { row, status: "standin", url: `${artBase()}standin/${file}` };
   }
-  return { row, status: "drawn", url: drawing(row, act), mirror: false };
+  return { row, status: "drawn", url: drawing(row, act) };
 }
 
 /** The alpha bounds of an image, measured once at load, so the stage can set feet on the baseline (SPEC §10). */

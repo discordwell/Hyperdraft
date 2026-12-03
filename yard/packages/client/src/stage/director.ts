@@ -82,8 +82,6 @@ export type Rig = {
   readonly phase: number;
   height: number;
   feetY: number;
-  /** The slot's width, which a figure shrinks to fit (SPEC §5.5). */
-  readonly fit: Channel;
   /** Feet x. */
   readonly slot: Channel;
   /** Toward the other side: pull-back is negative, the lunge positive. */
@@ -101,8 +99,6 @@ export type Rig = {
   readonly ink: Steps<boolean>;
   /** 0 to 1: how much of a killed figure has drained into the floor, from the top. */
   readonly drain: Channel;
-  /** Facing away from the fight (fled). */
-  readonly turned: Steps<boolean>;
   /** The lamp's pool on the floor under it, 0 to 1. */
   readonly pool: Channel;
   shake: Shake | null;
@@ -148,7 +144,6 @@ function newRig(who: Who, side: 1 | -1): Rig {
     side,
     phase: (typeof who === "number" ? who : 0) * 977,
     height: 100,
-    fit: new Channel(100),
     feetY: 0,
     slot: new Channel(0),
     lunge: new Channel(0),
@@ -159,7 +154,6 @@ function newRig(who: Who, side: 1 | -1): Rig {
     pose: new Steps("idle"),
     ink: new Steps(false),
     drain: new Channel(0),
-    turned: new Steps(false),
     pool: new Channel(0),
     shake: null,
     flash: null,
@@ -208,16 +202,16 @@ export class Director {
   place(scene: StageScene, t: number): void {
     this.width = scene.width;
     const live = new Set<Who>(["augie"]);
-    this.put("augie", "augie", "augie", scene.augie.feet.x, scene.augie.feet.y, scene.augie.height, scene.augie.height, 1, t);
+    this.put("augie", "augie", "augie", scene.augie.feet.x, scene.augie.feet.y, scene.augie.height, 1, t);
     for (const e of scene.enemies) {
       live.add(e.uid);
-      this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, e.slotWidth, -1, t);
+      this.put(e.uid, e.id, e.role, e.feet.x, e.feet.y, e.height, -1, t);
     }
     for (const [who, r] of this.rigs) if (!live.has(who) && r.leaveAt === null) this.rigs.delete(who);
     this.snapped = false;
   }
 
-  private put(who: Who, id: string, role: string, x: number, y: number, height: number, slotWidth: number, side: 1 | -1, t: number): void {
+  private put(who: Who, id: string, role: string, x: number, y: number, height: number, side: 1 | -1, t: number): void {
     let r = this.rigs.get(who);
     if (r === undefined) {
       r = newRig(who, side);
@@ -228,25 +222,18 @@ export class Director {
       r.role = role;
       r.height = height;
       r.slot.place(x);
-      r.fit.place(slotWidth);
       r.pool.place(who === this.lamp ? 1 : POOL_REST);
       const arrival = typeof who === "number" ? this.arrivals.get(who) : undefined;
       if (arrival !== undefined) {
         this.arrivals.delete(who as number);
         this.walkIn(r, x, arrival);
       }
-    } else if ((r.slot.final() !== x || r.fit.final() !== slotWidth) && r.leaveAt === null) {
-      // The row changed: slide to the new slot, and grow or shrink to fit it, together
-      // (§8.5 `arrived`: the others slide left to make room). After a snap the row is
-      // already where it ends. A figure still falling keeps its place until it has drained away.
-      if (this.reduced || this.snapped) {
-        r.slot.place(x);
-        r.fit.place(slotWidth);
-      } else {
-        const at = Math.max(t, r.walk?.t1 ?? t, this.exitsEnd() - 60);
-        r.slot.to(at, beat.slide, x, ease.inOut);
-        r.fit.to(at, beat.slide, slotWidth, ease.inOut);
-      }
+    } else if (r.slot.final() !== x && r.leaveAt === null) {
+      // The row changed: slide to the new slot (§8.5 `arrived`: the others slide left to make room); the row's
+      // scale follows the slots as they slide (app.ts `rowFit`). After a snap the row is already where it ends. A
+      // figure still falling keeps its place until it has drained away.
+      if (this.reduced || this.snapped) r.slot.place(x);
+      else r.slot.to(Math.max(t, r.walk?.t1 ?? t, this.exitsEnd() - 60), beat.slide, x, ease.inOut);
     }
     r.height = height;
     r.feetY = y;
@@ -537,7 +524,10 @@ export class Director {
     this.walkIn(r, r.slot.final(), t);
   }
 
-  /** Killed: holds its hit pose, turns solid ink and drains into its shadow. Fled: turns and leaves to the right (§8.5). */
+  /**
+   * Killed: holds its hit pose, turns solid ink and drains into its shadow. Fled: backs off to the right into the dark
+   * (§8.5), still facing the fight: nothing is mirrored (the maintainer's ruling, 2026-12-03).
+   */
   defeat(uid: number, how: "killed" | "fled", t: number): void {
     const r = this.rigs.get(uid);
     if (r === undefined) return;
@@ -555,7 +545,6 @@ export class Director {
       r.squash.to(t, beat.drainAt, 0.05, ease.out);
       r.leaveAt = t + beat.gone;
     } else {
-      r.turned.cut(t, true);
       r.pose.cut(t, "idle");
       r.lunge.to(t, 80, 0, ease.out);
       r.slot.to(t + 40, beat.walk - 40, this.width + r.height * 0.6, ease.in);
@@ -593,10 +582,9 @@ export class Director {
     if (this.fx.length > 0) this.fx = this.fx.filter((f) => f.kind === "iris" || f.t1 > t);
     for (const [who, r] of this.rigs) {
       if (r.leaveAt !== null && t >= r.leaveAt) this.rigs.delete(who);
-      for (const c of [r.slot, r.fit, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool]) c.prune(t);
+      for (const c of [r.slot, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool]) c.prune(t);
       r.pose.prune(t);
       r.ink.prune(t);
-      r.turned.prune(t);
       if (r.shake !== null && t >= r.shake.t0 + r.shake.ms) r.shake = null;
       if (r.flash !== null && t >= r.flash.t1) r.flash = null;
       if (r.walk !== null && t >= r.walk.t1) r.walk = null;
@@ -618,11 +606,9 @@ export class Director {
         continue;
       }
       r.slot.place(r.slot.final());
-      r.fit.place(r.fit.final());
       for (const c of [r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain]) c.reset();
       r.pose.reset();
       r.ink.reset();
-      r.turned.reset();
       r.shake = null;
       r.flash = null;
       r.walk = null;

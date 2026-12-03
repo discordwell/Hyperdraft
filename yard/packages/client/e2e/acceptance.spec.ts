@@ -120,7 +120,9 @@ async function shoot(page: Page, name: string): Promise<void> {
   check(id, "No two regions overlap", r.overlaps.length === 0, r.overlaps.join("; "));
   check(id, "No text is clipped mid-glyph", "look");
   check(id, "No text is smaller than 11 px", r.small.length === 0, r.small.slice(0, 6).join("; "));
-  check(id, "Only ink, paper and the act's spot colour appear", "look");
+  // The maintainer's ruling (2026-12-03) puts style B's painted picture behind the whole encounter screen, so the line
+  // is about the interface drawn over it.
+  check(id, "The interface draws only in ink, paper and the act's spot colour, over style B's picture", "look");
   check(id, "HYPERDRAFT, where it appears, is in capitals", r.lower.length === 0, r.lower.join(" "));
 }
 
@@ -227,7 +229,9 @@ for (const size of [NARROW, WIDE]) {
       const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => ({ t: b.textContent ?? "", r: b.getBoundingClientRect().toJSON() as DOMRect })));
       const sceneBox = await page.locator("[data-region=scene]").boundingBox();
       const tops = new Set(bubbles.map((b) => Math.round(b.r.top)));
-      const touch = bubbles.some((a, i) => bubbles.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && bubbles.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x));
+      // The plaque stands left of the lane on the whole-picture stage (the maintainer's ruling, 2026-12-03), so a bubble
+      // touches it only by overlapping it on both axes.
+      const touch = bubbles.some((a, i) => bubbles.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && bubbles.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
       check(id, 'Six Sewer Rats in one row, each "SEWER RAT 5/5" with "Bite 2", bubbles at one height, none touching another or the Scene plaque', plates.length === 6 && plates.every((p) => /SEWER RAT/i.test(p) && p.includes("5/5")) && bubbles.length === 6 && bubbles.every((b) => b.t.includes("Bite 2")) && tops.size === 1 && !touch, `${plates.length} plates, ${bubbles.length} bubbles, tops ${[...tops].join(",")}`);
       const scene = await text(page, "[data-region=scene]");
       check(id, 'The Scene plaque reads "THE CELLAR" with no intent line', /THE CELLAR/i.test(scene) && e.scene.intent === null, scene);

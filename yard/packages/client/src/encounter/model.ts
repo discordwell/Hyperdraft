@@ -89,7 +89,8 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
-  // gap between Augie's reach and the first intent bubble, so it never covers the pose it causes or an intent.
+  // gap between Augie's reach and the first intent bubble, under the Scene plaque, so it never covers the pose it
+  // causes, an intent or the plaque.
   const pw = layout.card.w * PLAY_SCALE;
   const ph = layout.card.h * PLAY_SCALE;
   const reach = layout.augie.feet.x + layout.augie.height * 0.55;
@@ -107,7 +108,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
-    playPoint: { x: px, y: layout.stage.y + 12, w: pw, h: ph },
+    playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
   };
 }
 

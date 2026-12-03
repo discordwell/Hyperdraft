@@ -32,9 +32,13 @@ export type CatalogRow = {
   readonly parent: string | null;
   /** The stand-in's file name in `public/art/<skin>/standin/`, without extension, or null for none. */
   readonly standin: string | null;
-  /** Which way the drawing must face on screen (packet A: Augie right, enemies left). */
+  /** Which way the drawing must face on screen (Augie right, enemies left). */
   readonly facing: Facing;
-  /** Which way the stand-in faces, so a wrong-way stand-in is mirrored in code. */
+  /**
+   * Which way the stand-in faces. Nothing is mirrored: a stand-in that faces the wrong way is drawn in code instead.
+   * The maintainer's ruling, 2026-12-03: B's light comes from the upper left in screen space, so every pose is
+   * painted facing the way it is shown.
+   */
   readonly standinFacing: Facing;
   /** Scale on top of the character's idle constant (packet A measured the examine pose's head 16% large). */
   readonly poseScale: number;
@@ -92,7 +96,8 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
   ...r,
   pose: r.pose ?? null,
   parent: r.parent ?? null,
-  standinFacing: r.standinFacing ?? standinFacing(r.standin),
+  // Only a figure faces a way; a plate, card or bust stand-in is shown as it is.
+  standinFacing: r.standinFacing ?? (r.kind === "char" ? standinFacing(r.standin) : r.facing),
 });
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
@@ -146,11 +151,57 @@ export function catalogSource(rows: readonly CatalogRow[]): string {
   ].join("\n");
 }
 
-/** What a skin's folder holds, written by scripts/sync-art.ts and loaded by the page. */
+/** What an art style's folder holds, written by scripts/sync-art.ts and loaded by the page. */
 export type ArtStatus = {
-  readonly skin: string;
+  /** The art style (`public/art/<style>/`). */
+  readonly style: string;
+  /** The finals folder the real art came from, relative to the repository, or null when there was none. */
+  readonly source: string | null;
   /** Real art present, file name (without extension) to its file with extension. */
   readonly real: Readonly<Record<string, string>>;
   /** Stand-ins present, by stand-in name, with the act recolours (`_red`, `_green`) as their own names. */
   readonly standins: Readonly<Record<string, string>>;
 };
+
+/** A character's entry in the finals' manifest.json (tools/art/finals.ts `CharacterEntry`). */
+export type ManifestCharacter = {
+  /** The idle figure's height in stage units (a unit is the background's height). */
+  readonly height: number;
+  /** Every pose file's size in pixels. */
+  readonly canvas: readonly [number, number];
+  /** The canvas row where every pose's feet end. */
+  readonly baseline: number;
+  /** The canvas column under the middle of the feet in every pose. */
+  readonly anchor: number;
+  readonly poses: readonly string[];
+};
+
+/** The parts of tools/art/finals.ts's manifest.json the client reads. */
+export type ArtManifest = {
+  /** A sprite's pixels per stage unit: a canvas is drawn at (the background's height on screen / this). */
+  readonly spritePxPerUnit: number;
+  readonly characters: Readonly<Record<string, ManifestCharacter>>;
+  /** Background key (`bg/case/<id>`, `bg/district/<id>`, `bg/act/<n>`) to whether it rains there. */
+  readonly raining: Readonly<Record<string, boolean>>;
+};
+
+const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** Reads a manifest.json, or null when it is not one (the page then draws every figure's height from its role). */
+export function parseManifest(data: unknown): ArtManifest | null {
+  if (data === null || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
+  const stage = d["stage"] as Record<string, unknown> | undefined;
+  const chars = d["characters"] as Record<string, Record<string, unknown>> | undefined;
+  const bgs = d["backgrounds"] as Record<string, Record<string, unknown>> | undefined;
+  if (stage === undefined || !num(stage["spritePxPerUnit"]) || chars === undefined || bgs === undefined) return null;
+  const characters: Record<string, ManifestCharacter> = {};
+  for (const [id, c] of Object.entries(chars)) {
+    const canvas = c["canvas"] as unknown[];
+    if (!num(c["height"]) || !Array.isArray(canvas) || !num(canvas[0]) || !num(canvas[1]) || !num(c["baseline"]) || !num(c["anchor"])) return null;
+    characters[id] = { height: c["height"], canvas: [canvas[0], canvas[1]], baseline: c["baseline"], anchor: c["anchor"], poses: Array.isArray(c["poses"]) ? (c["poses"] as string[]) : [] };
+  }
+  const raining: Record<string, boolean> = {};
+  for (const [k, b] of Object.entries(bgs)) raining[k] = b["raining"] === true;
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, raining };
+}

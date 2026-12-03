@@ -78,8 +78,9 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const narrow = layout.titleBlock.w < 180;
   return (
     <>
-      <div data-region="case-band" style={at(layout.caseBand, { borderBottom: "var(--stroke-hair) solid var(--paper)" })} />
-      <div data-region="title" style={at(layout.titleBlock, { display: "flex", flexDirection: "column", gap: 4, justifyContent: "space-between" })}>
+      {/* The band stands on the picture (the maintainer's ruling, 2026-12-03): no rule under it; the title has a panel. */}
+      <div data-region="case-band" style={at(layout.caseBand, { pointerEvents: "none" })} />
+      <div data-region="title" className="enc-panel" style={at(layout.titleBlock, { display: "flex", flexDirection: "column", gap: 4, justifyContent: "space-between" })}>
         <h2 style={{ fontSize: narrow ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1, overflow: "hidden" }}>{enc.case.name}</h2>
         <div>
           <div className="display" style={{ fontSize: narrow ? "var(--fs-lg)" : "var(--fs-xl)", lineHeight: 1.1 }} data-turn-label="true">

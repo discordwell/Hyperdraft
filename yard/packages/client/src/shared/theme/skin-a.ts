@@ -21,6 +21,11 @@ export type SpotSet = {
 
 export type Skin = {
   readonly id: "A";
+  /**
+   * The art style whose pictures the client shows: scripts/sync-art.ts copies its finals into `public/art/<art>/`.
+   * owner 2026-12-03, choosing the art: "I love the vibrancy of B I just wish it weren't so busy" (style B, cleared).
+   */
+  readonly art: "A" | "B" | "C" | "D";
   readonly title: {
     /** owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals. */
     readonly brand: string;
@@ -35,6 +40,26 @@ export type Skin = {
     /** Never drawn: the matte key for sprites. */
     readonly key: string;
     readonly acts: { readonly [A in SpotAct]: SpotSet };
+  };
+  /**
+   * Every colour the stage draws over the picture (the maintainer's ruling, 2026-12-03: the background is shown whole
+   * behind the whole encounter screen), so a later step sets the values here and touches no component.
+   */
+  readonly stage: {
+    /** Rain streaks and splashes: the scene's light. */
+    readonly rain: string;
+    /** The shade that rises over the picture's foot behind the hand, and the ground below the picture's bottom edge. */
+    readonly shade: string;
+    /** The shade's strength where the bottom band starts and below (0 to 1). */
+    readonly shadeAlpha: number;
+    /** The contact shadow under each figure's feet, and its strength. */
+    readonly shadow: string;
+    readonly shadowAlpha: number;
+    /** The lamp's pool on the floor around the figure it finds, and its strength. */
+    readonly pool: string;
+    readonly poolAlpha: number;
+    /** The backing behind interface text that used to stand on flat ink (CSS colour; may carry alpha). */
+    readonly panel: string;
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {
@@ -105,6 +130,8 @@ const GREEN = "#8FC43A";
 
 export const skinA: Skin = {
   id: "A",
+  // owner 2026-12-03: "I love the vibrancy of B I just wish it weren't so busy". The pictures are style B's.
+  art: "B",
   // owner 2026-12-02, brand.md: HYPERDRAFT in capitals. Working title from the story bible (SPEC §1 #10).
   title: { brand: "HYPERDRAFT YARD", name: "Four Dollars", place: "Harrow, 1931" },
   wikiHref: "wiki/index.html",
@@ -119,6 +146,17 @@ export const skinA: Skin = {
       3: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
       none: { spot: PAPER, onSpot: INK, spotOnInk: PAPER },
     },
+  },
+  stage: {
+    // B3's rain (art-runs/yard-noir/style/B3/scripts/compose.py RAIN_RGB): the new light's warm white.
+    rain: "#ECE8DC",
+    shade: INK,
+    shadeAlpha: 0.6,
+    shadow: INK,
+    shadowAlpha: 0.55,
+    pool: PAPER,
+    poolAlpha: 0.14,
+    panel: `${INK}E6`,
   },
   font: {
     display: `"League Gothic", "Arial Narrow", system-ui, sans-serif`,
@@ -177,6 +215,12 @@ export const skin: Skin = skinA;
 export function hitStop(amount: number): number {
   const m = skin.motion;
   return Math.min(m.hitStopMax, m.hitStopBase + m.hitStopPerPoint * Math.max(0, amount));
+}
+
+/** A #RRGGBB colour with an alpha from 0 to 1, as #RRGGBBAA. */
+export function withAlpha(hex: string, a: number): string {
+  const n = Math.round(Math.max(0, Math.min(1, a)) * 255);
+  return `${hex.slice(0, 7)}${n.toString(16).padStart(2, "0").toUpperCase()}`;
 }
 
 /** A colour as a Pixi number (0xRRGGBB). */

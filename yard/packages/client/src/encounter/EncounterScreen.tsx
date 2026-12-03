@@ -88,16 +88,18 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   return (
     <div data-region="encounter" className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
+      <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} scene={scene} />
+      {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
+      <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       <RunBar hideHp style={at(m.layout.runBar)} />
       <CaseBand m={m} preview={spend} />
-      <StageCanvas key={snap.session} rect={m.layout.stage} scale={props.frame.scale} scene={scene} />
       <InPlayRail m={m} />
       <ScenePlaque m={m} />
       <IntentLane m={m} aim={aim} />
       <PlayerPlate m={m} />
       <EnemyHits m={m} aim={aim} />
       <EnemyPlates m={m} aim={aim} cut={cuts} ghostChips={ghosts} />
-      <div data-region="bottom" style={at(m.layout.bottom, { borderTop: "var(--stroke-hair) solid var(--paper)", pointerEvents: "none" })} />
+      <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} />
       <Hand m={m} />
       <SpendClip m={m} forecast={ahead} after={after} />
