@@ -21,7 +21,7 @@ import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, stepViews } from "../view.ts";
-import { blurPlayExtra, isBlurred, playCost } from "./bill.ts";
+import { afterMiss, blurPlayExtra, isBlurred, playCost } from "./bill.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -254,9 +254,9 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null)
     enc.player.energy -= cost;
     log.emit({ e: "energy", delta: -cost, after: enc.player.energy });
   }
-  // Rules 169-170 (2026-12-03): the first Attack card played while Reeling misses, and the miss ends the Reeling.
+  // Rules 169-170 (2026-12-03): an Attack card played while Reeling misses; whether the miss ends the Reeling is Tuning.reelMisses (bill.ts).
   const misses = def.type === "attack" && enc.turnState.reeling;
-  if (misses) enc.turnState.reeling = false;
+  if (misses) afterMiss(es);
   const marked = enc.turnState.nextPlayHasBoth;
   enc.turnState.nextPlayHasBoth = false;
   if (face.keywords.includes("both") || marked) {

@@ -53,6 +53,8 @@ export const tuning: Tuning = {
   blurPerPoint: 2000,
   reelPerPoint: 2500,
   blurSpendable: false,
+  // Rule 170 as written: the first Attack card played while Reeling misses. Stated so an override can name it (Fork 3).
+  reelMisses: "first",
   heatTurnOffset: 0,
   // Fork alternatives, stated at their defaults so `pnpm sim:forks` can override them.
   margin: null,

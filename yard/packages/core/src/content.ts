@@ -333,6 +333,12 @@ export type Economy = {
 };
 
 /**
+ * Rule 170's readings: the first Attack card you play while Reeling misses (the rule as written); the first N
+ * miss, N the bill your turn started with; or every one misses until your turn ends.
+ */
+export type ReelMisses = "first" | "bill" | "all";
+
+/**
  * The numbers bible part 1 section 9's forks vary, which the playtest bots
  * change through `withTuning` (rules.ts). The engine reads each one wherever
  * its rule applies; the content's values are the defaults.
@@ -359,6 +365,11 @@ export type Tuning = {
   readonly blurPerPoint: Bps;
   /** Rule 169: you are Reeling on this chance (basis points) per point of bill, 2500; never above 10000. */
   readonly reelPerPoint: Bps;
+  /**
+   * Rule 170 as Fork 3 may read it (2026-12-03, a knob for measuring how heavy Reeling is): which Attack cards
+   * miss while you are Reeling. Absent is "first", the rule as written.
+   */
+  readonly reelMisses?: ReelMisses;
   /** Rule 167 (Fork 3's alternative): whether a Blurred card can still be spent, false. */
   readonly blurSpendable: boolean;
   /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */

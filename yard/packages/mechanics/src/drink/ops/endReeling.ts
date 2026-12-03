@@ -5,10 +5,11 @@
 // Text: you are no longer Reeling
 
 import type { OpModule } from "@yard/core";
+import { stopReeling } from "@yard/core";
 
 export const endReeling: OpModule<"endReeling"> = {
   execute(_op, _ctx, es) {
-    es.enc.turnState.reeling = false;
+    stopReeling(es);
   },
   text() {
     return "you are no longer Reeling";

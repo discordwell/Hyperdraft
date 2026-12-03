@@ -167,7 +167,7 @@ export function encounterObservation(): Observation {
       heatTurn: 5,
       energy: 3,
       drunk: 0,
-      bill: { free: 2, cap: 4, reeling: false, blurred: { playExtra: null, spend: "no" }, next: null },
+      bill: { free: 2, cap: 4, reeling: false, misses: 0, reelMisses: "first", blurred: { playExtra: null, spend: "no" }, next: null },
       drunkStays: null,
       spendLimit: 2,
       plays: null,

@@ -34,6 +34,7 @@ describe("tuning (section 9's forks)", () => {
       blurPerPoint: 2000,
       reelPerPoint: 2500,
       blurSpendable: false,
+      reelMisses: "first",
       heatTurnOffset: 0,
       margin: null,
       substitution: null,

@@ -6,10 +6,10 @@
 // states for the relics that change a rule.
 
 import { describe, expect, it } from "vitest";
-import type { CardId, EventBlock, GameEvent, GameState, LogEntry } from "@yard/core";
+import type { CardId, EventBlock, Game, GameEvent, GameState, LogEntry } from "@yard/core";
 import { billOf, cardUid, legalActions, observe, rngKeys, step } from "@yard/core";
 import { narrate, renderObservation } from "../../src/index.ts";
-import { act, bigStep, caseOf, edit, enc, encounterOf, end, enemy, flat, gameWith, noir, play, rand, randomAction, randomSetup, screen, skill, start } from "./helpers.ts";
+import { POST, act, bigStep, caseOf, edit, enc, encounterOf, end, enemy, flat, gameWith, noir, play, rand, randomAction, randomSetup, screen, skill, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
 const TIMEOUT = Math.max(5_000, ENCOUNTERS * 40);
@@ -261,5 +261,68 @@ describe("narration says the bill as it lands", () => {
     const dry = billedTurn([]).ended;
     const plain = act(noir, dry.state, { t: "play", card: cardUid(6), target: null });
     expect(narrate(plain.events, observe(noir, dry.state), observe(noir, plain.state)).join(" ")).not.toContain("Reeling");
+  });
+});
+
+// Rule 170 read three ways (Tuning.reelMisses, 2026-12-03, Fork 3's knob for how heavy Reeling is): the first Attack
+// card misses (the rule as written), the first N miss with N the bill the turn started with, or every one misses.
+// Whatever the reading, what the screen says will miss is what misses: the count, each Attack card's "Miss.", the
+// Reeling line, and the narration.
+describe("rule 170 read three ways: the screen says what misses", () => {
+  const base = gameWith({ cases: [caseOf("truth_reel", { enemies: [POST], steps: [bigStep()] })] });
+  const under = (reading: "first" | "bill" | "all") => ({ ...base, content: { ...base.content, tuning: { ...base.content.tuning, reelMisses: reading } } });
+  /** Turn 2 draws three Jabs (6, 7, 8) and two Ducks, starting at `drunk` with the Reeling roll stated to land. */
+  const reelingTurn = (g: Game, drunk: number, deck = ["jab", "jab", "jab", "duck", "duck"], relics: string[] = []) => {
+    const s = edit(start(g, { case: "truth_reel", deck: ["duck", "duck", "duck", "duck", "duck", ...deck, "duck", "duck"], relics }), (c) => {
+      enc(c).player.drunk = drunk;
+      c.run = { ...c.run, forced: { ...c.run.forced, [rngKeys.reeling(enc(c).key, enc(c).turn + 1)]: { forced: "index" as const, index: 0 } } };
+    });
+    const ended = act(g, s, { t: "endTurn", spend: [], optionalFirst: false });
+    return { before: s, ended };
+  };
+  const reelLine = (g: Game, s: GameState) => renderObservation(observe(g, s)).split("\n").find((l) => l.startsWith("Reeling:")) ?? null;
+
+  it.each([
+    ["first", 4, [true, false, false], [1, 0, 0], "You are Reeling: your first Attack card this turn misses.", ["the first Attack card you play this turn misses", null, null]],
+    ["bill", 4, [true, true, false], [2, 1, 0], "You are Reeling: your first 2 Attack cards this turn miss.", ["the next 2 Attack cards you play this turn miss", "the next Attack card you play this turn misses", null]],
+    ["bill", 3, [true, false, false], [1, 0, 0], "You are Reeling: your first Attack card this turn misses.", ["the next Attack card you play this turn misses", null, null]],
+    ["all", 4, [true, true, true], ["all", "all", "all"], "You are Reeling: every Attack card you play this turn misses.", ["every Attack card you play this turn misses", "every Attack card you play this turn misses", "every Attack card you play this turn misses"]],
+  ] as const)("%s at Drunk %i: three Jabs miss as %j, and the screen said so before each", (reading, drunk, missed, shown, turnLine, lines) => {
+    const g = under(reading);
+    const { before, ended } = reelingTurn(g, drunk);
+    expect(narrate(ended.events, observe(g, before), observe(g, ended.state))).toContain(turnLine);
+    let s = ended.state;
+    for (const [i, uid] of [6, 7, 8].entries()) {
+      const v = screen(g, s);
+      expect(v.bill.misses, `Jab ${i + 1}: the count`).toBe(shown[i]);
+      const line = lines[i];
+      expect(reelLine(g, s), `Jab ${i + 1}: the line`).toBe(line === null ? null : `Reeling: ${line}: it deals no damage and does the rest of its text (rules 169, 170).`);
+      // Every Jab still in hand says the same, and says what this one does.
+      for (const h of v.hand.filter((x) => x.type === "attack")) expect(h.text, `Jab ${i + 1}: card ${h.uid}`).toBe(missed[i] ? "Miss." : "Deal 6 damage.");
+      const r = act(g, s, { t: "play", card: cardUid(uid), target: enc(s).enemies[0]!.uid });
+      const hit = flat(r.events).some((e) => e.e === "hit");
+      expect(!hit, `Jab ${i + 1} missed`).toBe(missed[i]);
+      expect(narrate(r.events, observe(g, s), observe(g, r.state)).includes("Jab misses: you are Reeling."), `Jab ${i + 1}: the narration`).toBe(missed[i]);
+      s = r.state;
+    }
+  });
+
+  it.each(["bill", "all"] as const)("under %s a drink that Hair of the Dog answers still ends the Reeling, and the next Jab lands", (reading) => {
+    const g = under(reading);
+    const { ended } = reelingTurn(g, 4, ["shot_of_rye", "jab", "jab", "duck", "duck"], ["hair_of_the_dog"]);
+    expect(screen(g, ended.state).bill.misses).toBe(reading === "all" ? "all" : 2);
+    const drank = act(g, ended.state, { t: "play", card: cardUid(6), target: null });
+    expect(narrate(drank.events, observe(g, ended.state), observe(g, drank.state))).toContain("You are no longer Reeling.");
+    expect([screen(g, drank.state).bill.reeling, screen(g, drank.state).bill.misses]).toEqual([false, 0]);
+    const r = act(g, drank.state, { t: "play", card: cardUid(7), target: enc(drank.state).enemies[0]!.uid });
+    expect(flat(r.events).some((e) => e.e === "hit")).toBe(true);
+  });
+
+  it("noir states the rule as written, and leaving the knob out reads the same", () => {
+    expect(noir.content.tuning.reelMisses).toBe("first");
+    const { reelMisses: _, ...without } = base.content.tuning;
+    const g = { ...base, content: { ...base.content, tuning: without } };
+    const { ended } = reelingTurn(g, 4);
+    expect(screen(g, ended.state).bill).toMatchObject({ reeling: true, misses: 1, reelMisses: "first" });
   });
 });

@@ -11,7 +11,7 @@ import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
-import type { CardDef, PatternDef } from "./content.ts";
+import type { CardDef, PatternDef, ReelMisses } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyByUid, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay } from "./engine/encounter.ts";
@@ -21,7 +21,7 @@ import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
 import { patternOf } from "./engine/intents.ts";
 import type { IntentActor } from "./rng-keys.ts";
 import { effectiveSymbols, hasStatic } from "./engine/triggers.ts";
-import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
+import { billChances, billOf, blurPlayExtra, missesShown, playCost, reelMissesOf } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { opsIn } from "./query.ts";
 import { idiv } from "./math.ts";
@@ -115,8 +115,16 @@ export type BillView = {
   readonly free: number;
   /** Rules 81, 143: Drunk never goes above this. */
   readonly cap: number;
-  /** Rule 169: you are Reeling now, so the first Attack card you play this turn misses (rule 170). */
+  /** Rule 169: you are Reeling now, so the next Attack card you play misses (rule 170); `misses` says how many do. */
   readonly reeling: boolean;
+  /**
+   * Rule 170 as Tuning.reelMisses reads it: how many more Attack cards you play
+   * this turn miss, 0 when you are not Reeling, "all" when every one does. 1
+   * while Reeling under the rule as written.
+   */
+  readonly misses: number | "all";
+  /** Rule 170's reading in force (Tuning.reelMisses), so the screen can say it in words. */
+  readonly reelMisses: ReelMisses;
   /**
    * Rule 167 as the relics in force leave it: the extra energy a Blurred card
    * is played for (V34d, Iron Liver), or null when it cannot be played; and
@@ -433,7 +441,7 @@ function billView(es: EncSim, fc: TurnForecast, hidden: boolean): BillView {
   const mayRise = hidden && pourer;
   const playExtra = blurPlayExtra(es);
   const spend = hasStatic(es, "blurredSpendWild") ? "wild" : tuning.blurSpendable ? "symbols" : "no";
-  const base = { free: tuning.drunkFree, cap: tuning.drunkCap, reeling: es.enc.turnState.reeling, blurred: { playExtra, spend } as const };
+  const base = { free: tuning.drunkFree, cap: tuning.drunkCap, reeling: es.enc.turnState.reeling, misses: missesShown(es), reelMisses: reelMissesOf(tuning), blurred: { playExtra, spend } as const };
   const f = fc.drunk;
   if (f === null) return { ...base, next: null };
   const bill = billOf(f.next, tuning);

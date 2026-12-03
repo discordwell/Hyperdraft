@@ -158,7 +158,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     if (after.screen.view !== "encounter") return;
     const blurred = after.screen.hand.filter((h) => h.blurred).map((h) => n.card(h.uid));
     if (blurred.length > 0) lines.push(`${blurred.join(" and ")} ${blurred.length === 1 ? "comes" : "come"} up Blurred: ${blurredMeans(after.screen.bill.blurred)}.`);
-    if (after.screen.bill.reeling) lines.push("You are Reeling: your first Attack card this turn misses.");
+    const m = after.screen.bill.misses;
+    if (after.screen.bill.reeling) lines.push(m === "all" ? "You are Reeling: every Attack card you play this turn misses." : m === 1 ? "You are Reeling: your first Attack card this turn misses." : `You are Reeling: your first ${m} Attack cards this turn miss.`);
   };
   const flushDraws = () => {
     if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
@@ -166,7 +167,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   };
   // Rule 170: while Reeling, the first Attack card played misses; the earlier screen says which cards are Attacks.
   const attacks = new Set(before.screen.view === "encounter" ? before.screen.hand.filter((h) => h.type === "attack").map((h) => h.uid as number) : []);
-  let reeling = before.screen.view === "encounter" && before.screen.bill.reeling;
+  // How many miss is Tuning.reelMisses's reading, which the earlier screen gives (1 as rule 170 is written).
+  let missesLeft: number | "all" = before.screen.view === "encounter" && before.screen.bill.reeling ? before.screen.bill.misses : 0;
+  const reeling = () => missesLeft === "all" || missesLeft > 0;
   // Rule 170's "an effect ends it": the line after the trigger whose text speaks of Reeling (Hair of the Dog), said
   // once the step shows Reeling gone with no miss (drunk verify, finding 5).
   let steadiedAt: number | null = null;
@@ -190,8 +193,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
           joined.delete(e.card);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
-        else if (e.to === "resolving" && reeling && attacks.has(e.card)) {
-          reeling = false;
+        else if (e.to === "resolving" && reeling() && attacks.has(e.card)) {
+          if (missesLeft !== "all") missesLeft -= 1;
           lines.push(`${n.card(e.card)} misses: you are Reeling.`);
         }
         else if (e.to === "revealed") lines.push(`Scry reveals ${n.card(e.card)}.`);
@@ -277,7 +280,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "turnStarted":
         triggeredThisTurnStart = false;
         billDue = true;
-        reeling = false;
+        missesLeft = 0;
         lines.push(`Turn ${e.turn}.`);
         break;
       case "heat":
@@ -324,7 +327,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "triggered":
         triggeredThisTurnStart = true;
         lines.push(`${triggerName(n, e.by)} triggers.`);
-        if (reeling && steadiedAt === null && speaksOfReeling(e.by)) steadiedAt = lines.length;
+        if (reeling() && steadiedAt === null && speaksOfReeling(e.by)) steadiedAt = lines.length;
         break;
       case "intent":
         // Intents rolled at a turn's start are on the screen; one a card changes mid-turn is news.
@@ -351,6 +354,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   }
   flushDraws();
   if (billDue) sayBill();
-  if (reeling && after.screen.view === "encounter" && !after.screen.bill.reeling) lines.splice(steadiedAt ?? lines.length, 0, "You are no longer Reeling.");
+  if (reeling() && after.screen.view === "encounter" && !after.screen.bill.reeling) lines.splice(steadiedAt ?? lines.length, 0, "You are no longer Reeling.");
   return lines.map((l) => l.charAt(0).toUpperCase() + l.slice(1));
 }
