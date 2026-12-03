@@ -22,6 +22,11 @@ export type AbSummary = {
   readonly hpDiff: number;
   readonly hpLo: number;
   readonly hpHi: number;
+  /** HP as the boss case starts, B minus A, over the pairs where both reached it, with its 95% interval and the count. */
+  readonly bossDiff: number;
+  readonly bossLo: number;
+  readonly bossHi: number;
+  readonly bossPairs: number;
   /** Seeds B won and A lost, and the reverse. */
   readonly bOnly: number;
   readonly aOnly: number;
@@ -52,6 +57,7 @@ export function summarise(a: readonly RunRow[], b: readonly RunRow[], p: SprtPar
   if (a.length !== b.length) throw new Error("paired rows differ in length");
   const wins: number[] = [];
   const hps: number[] = [];
+  const boss: number[] = [];
   let winsA = 0;
   let winsB = 0;
   let aOnly = 0;
@@ -68,9 +74,11 @@ export function summarise(a: readonly RunRow[], b: readonly RunRow[], p: SprtPar
     if (wb > wa) bOnly++;
     wins.push(wb - wa);
     hps.push(finalHp(rb) - finalHp(ra));
+    if (ra.bossHp !== null && rb.bossHp !== null) boss.push(rb.bossHp - ra.bossHp);
   }
   const w = meanCi(wins);
   const h = meanCi(hps);
+  const bh = meanCi(boss);
   const up = Math.log((0.5 + p.effect) / 0.5);
   const down = Math.log((0.5 - p.effect) / 0.5);
   // "B better" test: each B-only pair is evidence for H1; "A better" mirrors it.
@@ -82,7 +90,7 @@ export function summarise(a: readonly RunRow[], b: readonly RunRow[], p: SprtPar
   if (llrB >= accept) decision = "b-better";
   else if (llrA >= accept) decision = "a-better";
   else if (llrB <= reject && llrA <= reject) decision = "no-difference";
-  return { pairs: a.length, winsA, winsB, winDiff: w.mean, winLo: w.lo, winHi: w.hi, hpDiff: h.mean, hpLo: h.lo, hpHi: h.hi, bOnly, aOnly, llrB, llrA, decision };
+  return { pairs: a.length, winsA, winsB, winDiff: w.mean, winLo: w.lo, winHi: w.hi, hpDiff: h.mean, hpLo: h.lo, hpHi: h.hi, bossDiff: bh.mean, bossLo: bh.lo, bossHi: bh.hi, bossPairs: boss.length, bOnly, aOnly, llrB, llrA, decision };
 }
 
 export function formatAb(s: AbSummary, labelA: string, labelB: string, p: SprtParams = SPRT_DEFAULTS): string {
@@ -93,6 +101,7 @@ export function formatAb(s: AbSummary, labelA: string, labelB: string, p: SprtPa
     `pairs ${s.pairs}: A won ${s.winsA} (${pc(s.winsA / Math.max(1, s.pairs))}%), B won ${s.winsB} (${pc(s.winsB / Math.max(1, s.pairs))}%)`,
     `win rate B - A: ${pc(s.winDiff)} points, 95% CI [${pc(s.winLo)}, ${pc(s.winHi)}]; discordant pairs: B only ${s.bOnly}, A only ${s.aOnly}`,
     `final HP B - A: ${s.hpDiff.toFixed(2)}, 95% CI [${s.hpLo.toFixed(2)}, ${s.hpHi.toFixed(2)}]`,
+    `HP as the boss starts B - A: ${s.bossDiff.toFixed(2)}, 95% CI [${s.bossLo.toFixed(2)}, ${s.bossHi.toFixed(2)}] over ${s.bossPairs} pairs that both reached it`,
     `SPRT (alpha ${p.alpha}, beta ${p.beta}, effect ${p.effect} on discordant pairs): LLR B ${s.llrB.toFixed(2)}, LLR A ${s.llrA.toFixed(2)} -> ${s.decision}`,
   ].join("\n");
 }

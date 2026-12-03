@@ -54,11 +54,11 @@ export type RunWeights = {
 
 /**
  * Fitted 2026-12-03 to P4's lookahead labels (bin/run-labels.ts fit, least
- * value lost over 1,175 labeled choices from 58 dev runs, two rounds: the
- * second labeled the states the first fit reaches). The first weights almost
- * never went off duty and lost the act's four off-duty days; these rest, study
- * and visit the Fence. On whole runs of the confirm pool: T2 +3.3 win points
- * [0.4, 6.1] and +4.6 final HP over 400 pairs, greedy +50 points over 50.
+ * value lost over 1,175 labeled choices from 58 dev runs played by the
+ * previous weights). Those almost never went off duty and lost the act's four
+ * off-duty days; these rest, study and visit the Fence. On whole runs of the
+ * confirm pool: T2 +4.1 win points [1.3, 6.9] and +5.3 final HP over 340
+ * pairs, greedy 46% -> 96% over 50.
  */
 export const RUN_WEIGHTS: RunWeights = {
   follow: 5,

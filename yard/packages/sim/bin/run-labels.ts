@@ -143,7 +143,8 @@ if (mode === "label") {
   const seeds = seedsOf(pool, flags.runs, flags.from);
   const { lookahead, ...played } = flags.spec;
   const la = lookahead ?? {};
-  const spec = { ...played, bot: "t2" as const };
+  // The playing bot takes the --run overrides too, so a fit's own states can be labeled.
+  const spec = { ...played, bot: "t2" as const, ...(Object.keys(runW).length === 0 ? {} : { run: runW }) };
   const jobs = chunk(seeds, 2).map((s) => ({ game: NOIR, spec, lookahead: la, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides }));
   const t0 = performance.now();
   let done = 0;

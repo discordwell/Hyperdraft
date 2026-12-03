@@ -51,13 +51,13 @@ const t = baseStats.turns;
 const share = (n: number) => `${pc(n / Math.max(1, t.turns))}%`;
 console.log(`base: ${describeSpec({ spec: base, overrides: flags.overrides, difficulty: flags.difficulty })} on ${flags.pool}[${flags.from}..${flags.from + seeds.length}): won ${won(baseRows)}/${baseRows.length} (${pc(won(baseRows) / baseRows.length)}%)`);
 console.log(`base turns: ${t.turns}; forced ${share(t.forced)}, clear ${share(t.clear)}, close ${share(t.close)}, trap ${share(t.trap)}`);
-console.log("card                         base picks  forced in: win B-A [95% CI] (B-only/A-only), final HP B-A [CI]      forced out: the same");
+console.log("card                         base picks  forced in: win B-A [95% CI] (B-only/A-only), HP as the boss starts B-A [CI]   forced out: the same");
 const out: Record<string, { prefer: AbSummary; omit: AbSummary; basePicked: number; baseOffered: number }> = {};
 cards.forEach((card, i) => {
   const prefer = summarise(baseRows, rowsOf(1 + 2 * i));
   const omit = summarise(baseRows, rowsOf(2 + 2 * i));
   out[card] = { prefer, omit, basePicked: picks(0, card), baseOffered: offers(0, card) };
-  const cell = (s: AbSummary) => `${pc(s.winDiff).padStart(5)} [${pc(s.winLo)}, ${pc(s.winHi)}] (${s.bOnly}/${s.aOnly}), HP ${s.hpDiff.toFixed(1)} [${s.hpLo.toFixed(1)}, ${s.hpHi.toFixed(1)}]`;
+  const cell = (s: AbSummary) => `${pc(s.winDiff).padStart(5)} [${pc(s.winLo)}, ${pc(s.winHi)}] (${s.bOnly}/${s.aOnly}), boss HP ${s.bossDiff.toFixed(1)} [${s.bossLo.toFixed(1)}, ${s.bossHi.toFixed(1)}]`;
   console.log(`${card.padEnd(28)} ${String(picks(0, card)).padStart(4)}/${String(offers(0, card)).padEnd(4)}  ${cell(prefer).padEnd(60)} ${cell(omit)}`);
 });
 console.log(`wall ${((performance.now() - t0) / 1000).toFixed(0)} s`);

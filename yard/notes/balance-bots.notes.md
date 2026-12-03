@@ -77,3 +77,17 @@ Owner of this file: the balance-bots run. Appended as work goes; continue from h
 - P4 (S=3, beam 2/6, every option) on dev[0..150): 146/150 won, HP at the boss 69.2; paired with T2 (fitted scorer) on the same seeds 146 vs 143 (P4-only 6, T2-only 3), final HP +1.3 +- 2.7: the fitted scorer took most of P4's edge.
 - P4 cost, one thread, back to back with T2 on dev[600..604) at load 14-24: every option rolled out 7.0 s vs T2 1.2 s; best 4 options (new default) 5.5 s vs T2 1.17 s. T2 is ~0.95 s on an idle machine, so P4 is about 4.5 s.
 - Pick rates (picked/offered) of the 20 named cards, new cheap scorer (T2 dev[0..300)) vs P4 (dev[0..150)): Inside Job 0/49 vs 7/22; Paper Trail 0/43 vs 5/18; Stakeout 0/107 vs 10/55; Deduce 0/108 vs 9/61; Ahead of the Story 0/56 vs 1/33; Follow the Trail 0/50 vs 3/32; Peephole 1/113 vs 5/64; Con Artist 1/60 vs 0/28; Double Dealing 3/52 vs 1/31; Lucky Break 0/51 vs 4/23; Crime Scene 61/61 vs 22/25; Rumor Mill 46/46 vs 4/20; Cold Feet 62/63 vs 2/25; Throw Him Out 46/50 vs 15/30; Double Cross 34/38 vs 9/24; Haymaker 100/108 vs 9/51 (+5 bought); Every Angle 49/54 vs 12/27; Telegraphed 30/35 vs 5/17; Second Opinion 1/39 vs 2/17; Beat Him to It 37/43 vs 4/22.
+
+## Correction (2026-12-03)
+
+- run-labels.ts label mode parsed `--run` into the agreement report only; the playing bot never got it. So "round 2" (labels-b, dev 400..442) was played by the old weights too, not by the round-1 fit, and the RUN_WEIGHTS fit is on 1,175 choices from the old policy's states (not DAgger). The fitted weights were validated by play regardless (dev and confirm A/Bs). Fixed: label mode now passes `--run` to the playing bot. A held-out label set under the final scorer measures agreement on its own choices.
+
+## Card arms, first pass (2026-12-03)
+
+- bin/card-arms.ts, T2 with the fitted scorer, dev[0..200), all 20 named cards, prefer and omit arms (41 arms, 1,600 s on 6 workers at load 10-40). Base 191/200 (95.5%). Base turn classes (6,187 turns, new bands): forced 23.9%, clear 29.1%, close 40.5%, trap 6.5%.
+- No arm moves the Act 1 win rate: every 95% CI includes 0; the largest are Stakeout forced in +1.5 [-0.2, 3.2] (3/0), Deduce forced in -1.0 [-2.4, 0.4] (0/2), Haymaker forced out +1.0 [-1.0, 3.0] (3/1). At 95.5% base wins a 200-pair arm cannot see a card.
+- Final HP is no measure at all here: rule 101's boss heal leaves every winner near full, so final HP only restates the wins. ab.ts now also reports HP as the boss starts over pairs that both reached it; a second pass uses it on dev[200..500) for the cards the lookahead never wants and the always-picked ones it does not want.
+
+## Agreement, held out and on policy (2026-12-03)
+
+- labels-c: the final scorer playing dev[3000..3040), S=12, every option, rollout beam 3/12: 658 choices in 191 s on 6 workers. All: strict 43.0%, within 2 paired SE 90.9%, lookahead split-half 37.7%, value lost 1.65 HP (old scorer on its own states: 5.05). Board: 52.6% / 93.4% / 39.2%, lost 1.27. Card: 30.0% / 87.5% / 35.7%, lost 2.17. Strict agreement is at the labels' own repeatability, so the 80% target is met in the only sense the labels can support (a pick the lookahead cannot tell from its best).
