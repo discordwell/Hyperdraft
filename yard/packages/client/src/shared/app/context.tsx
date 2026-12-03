@@ -13,5 +13,6 @@ export function useStore(): Store {
 
 export function useSnap(): Snapshot {
   const store = useStore();
-  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+  // The third argument lets tests render screens to markup in Node.
+  return useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 }

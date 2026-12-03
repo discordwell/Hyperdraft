@@ -15,7 +15,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   const app = useRef<StageApp | null>(null);
   const scene = useRef(props.scene);
   scene.current = props.scene;
-  const [failed, setFailed] = useState(() => new URLSearchParams(location.search).has("nowebgl"));
+  const [failed, setFailed] = useState(() => typeof location === "undefined" || new URLSearchParams(location.search).has("nowebgl"));
   const resolution = (globalThis.devicePixelRatio || 1) * props.scale;
 
   useEffect(() => {

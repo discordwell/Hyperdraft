@@ -38,7 +38,7 @@ export function emblemSvg(def: RelicDef, act: number): string {
     edge += `${i === 0 ? "M" : "L"}${(24 + r * Math.cos(a)).toFixed(2)} ${(24 + r * Math.sin(a)).toFixed(2)} `;
   }
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">`,
     `<path d="${edge}Z" fill="${paper}" stroke="${ink}" stroke-width="1.5"/>`,
     `<circle cx="24" cy="24" r="13" fill="${ink}"/>`,
     `<g transform="translate(24 24) rotate(${pick(h, 2, -30, 30)})"><path d="${MARKS[subject]}" fill="none" stroke="${paper}" stroke-width="2"/></g>`,

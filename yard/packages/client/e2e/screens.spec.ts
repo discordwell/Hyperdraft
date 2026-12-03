@@ -78,6 +78,27 @@ test("the board at 1024 by 768, and a reload mid-run", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a lost run shows Room 9, then the summary", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("index.html?hooks=1");
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await hooks(page, (y) => y.load({ newRun: { seed: 2, difficulty: "hard" } }, { save: true }));
+  // driveTo's simple policy loses on Hard; Room 9 plays before the summary (SPEC §7.8).
+  expect(await hooks(page, (y) => y.driveTo("over", 3000))).toBe(true);
+  const result = await hooks(page, (y) => y.observation().screen);
+  if (result.view === "over" && result.result === "lost") {
+    await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
+    await shot(page, "room9");
+    await page.locator("[data-control=room9-next]").click();
+  }
+  await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
+  await shot(page, "over-lost");
+  expect(errors).toEqual([]);
+});
+
 test("the stage without WebGL still draws", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1&nowebgl=1");

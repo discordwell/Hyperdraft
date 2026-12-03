@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Snapshot } from "./store.ts";
 import { useSnap, useStore } from "./context.tsx";
-import type { FrameResult } from "../layout/screens.ts";
+import type { Frame, FrameResult } from "../layout/screens.ts";
 import { frameFor } from "../layout/screens.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
@@ -36,7 +36,12 @@ function useViewport(): FrameResult {
 
 const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
 
-function screenNode(snap: Snapshot, frame: Extract<FrameResult, { ok: true }>["frame"]) {
+/** The screen the timeline presents, in the design box. Exported so tests can render it to markup. */
+export function Screen(props: { readonly frame: Frame }) {
+  return screenNode(useSnap(), props.frame);
+}
+
+function screenNode(snap: Snapshot, frame: Frame) {
   switch (snap.screen) {
     case "title":
       return <Title />;
@@ -142,7 +147,7 @@ export function App() {
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {screenNode(snap, f)}
+      <Screen frame={f} />
       {snap.intro !== null && <IntroCard intro={snap.intro} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
       <LiveRegion lines={snap.announce} status={snap.status} />

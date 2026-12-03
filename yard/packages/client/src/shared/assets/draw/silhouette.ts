@@ -35,7 +35,7 @@ export function silhouetteSvg(id: string, role: string, act: number): string {
   if (b.low) {
     // A low body: a rat or a dog, nose to the left (enemies face left).
     const y0 = 200 - height;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200"><path d="M${cx + width / 2} 196 C ${cx + width / 2} ${y0} ${cx - width / 3} ${y0} ${cx - width / 2} ${196 - height * 0.4} L ${cx - width / 2 - 8} ${196 - height * 0.3} L ${cx - width / 2} ${196 - height * 0.15} L ${cx - width / 2} 196 Z" fill="${ink}" stroke="${paper}" stroke-width="1.5"/><circle cx="${cx - width / 3}" cy="${196 - height * 0.45}" r="2.2" fill="${spot}"/><path d="M${cx + width / 2} 190 q 14 -6 18 4" fill="none" stroke="${ink}" stroke-width="3"/></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="200" viewBox="0 0 100 200"><path d="M${cx + width / 2} 196 C ${cx + width / 2} ${y0} ${cx - width / 3} ${y0} ${cx - width / 2} ${196 - height * 0.4} L ${cx - width / 2 - 8} ${196 - height * 0.3} L ${cx - width / 2} ${196 - height * 0.15} L ${cx - width / 2} 196 Z" fill="${ink}" stroke="${paper}" stroke-width="1.5"/><circle cx="${cx - width / 3}" cy="${196 - height * 0.45}" r="2.2" fill="${spot}"/><path d="M${cx + width / 2} 190 q 14 -6 18 4" fill="none" stroke="${ink}" stroke-width="3"/></svg>`;
   }
   const head = width * 0.36;
   const shoulders = top + head * 2.1;
@@ -48,7 +48,7 @@ export function silhouetteSvg(id: string, role: string, act: number): string {
           ? `<path d="M${cx - head * 1.2} ${top + head * 0.45} h ${head * 2.4} M${cx - head * 0.75} ${top + head * 0.45} v ${-head * 1.3} h ${head * 1.5} v ${head * 1.3}" stroke="${ink}" stroke-width="5" fill="${ink}"/>`
           : "";
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 200">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="200" viewBox="0 0 100 200">`,
     `<circle cx="${cx}" cy="${top + head * 0.95}" r="${head * 0.8}" fill="${ink}" stroke="${paper}" stroke-width="1.5"/>`,
     hat,
     `<path d="M${cx - width / 2} 200 L ${cx - width / 2 + pick(h, 4, 0, 6)} ${shoulders + 8} Q ${cx} ${shoulders - 6} ${cx + width / 2 - pick(h, 5, 0, 6)} ${shoulders + 8} L ${cx + width / 2} 200 Z" fill="${ink}" stroke="${paper}" stroke-width="1.5"/>`,

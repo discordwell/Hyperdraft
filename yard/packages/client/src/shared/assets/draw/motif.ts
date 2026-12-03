@@ -77,7 +77,7 @@ export function motifSvg(def: CardDef, symbols: readonly CardSymbol[], act: numb
   const first = symbols[0];
   const mark = first === undefined ? "" : `<g transform="translate(${pick(h, 6, 88, 104)} ${pick(h, 7, 4, 16)}) scale(0.6)"><path d="${symbolGlyphs[first].d}" fill="none" stroke="${spot}" stroke-width="2.5"/></g>`;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 40" preserveAspectRatio="xMidYMid slice">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" preserveAspectRatio="xMidYMid slice">`,
     `<rect width="120" height="40" fill="${ink}"/>`,
     `<path d="M${stripe} 0 l 18 0 l -24 40 l -18 0 z" fill="${paper}" opacity="1"/>`,
     `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})"><path d="${SUBJECTS[subject]}" fill="none" stroke="${paper}" stroke-width="3" stroke-linejoin="round"/></g>`,

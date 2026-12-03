@@ -17,6 +17,8 @@ export default defineConfig({
     baseURL: `http://127.0.0.1:${PORT}/play/yard-noir/`,
     viewport: { width: 1440, height: 900 },
     trace: "retain-on-failure",
+    // A control that cannot be pressed within 10 s is a stuck state.
+    actionTimeout: 10_000,
   },
   webServer: {
     command: `node e2e/serve.ts ${PORT}`,

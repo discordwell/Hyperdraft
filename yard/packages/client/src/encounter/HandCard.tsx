@@ -30,7 +30,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly uid: Card
     </UiButton>
   ) : undefined;
   return (
-    <div data-card-uid={uid} data-staged="false" data-selected={selected ? "true" : undefined} style={at({ ...r, y: r.y - lift }, { zIndex: selected ? 5 : 1 })}>
+    <div data-card-uid={uid} data-staged="false" data-selected={selected ? "true" : undefined} style={at({ ...r, y: r.y - lift }, { zIndex: selected ? "var(--z-preview)" : 1 })}>
       {selected && !choosing && (
         <div className="col" style={{ position: "absolute", bottom: "100%", left: 0, width: "100%", gap: 2 }}>
           {control.kind === "play" && <ActionButton actionKey={control.key}>PLAY</ActionButton>}

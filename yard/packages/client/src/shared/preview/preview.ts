@@ -16,6 +16,8 @@ export type Preview = {
   /** The sampled step's events before the first reveal, blocks kept as far as they got. */
   readonly events: readonly EventBlock[];
   readonly cut: Reveal | null;
+  /** The blocks around the cut event, outermost first, or null when nothing was cut. */
+  readonly cutWithin: readonly EventBlock["block"][] | null;
   /** observe() of the sampled result when nothing was cut. */
   readonly obs: Observation | null;
 };
@@ -38,17 +40,20 @@ export function revealOf(e: GameEvent): Reveal | null {
   }
 }
 
+type CutState = { cut: Reveal | null; within: readonly EventBlock["block"][] | null };
+
 /** The entries before the first reveal, depth first. */
-function cut(entries: readonly LogEntry[], out: { cut: Reveal | null }): LogEntry[] {
+function cut(entries: readonly LogEntry[], out: CutState, within: readonly EventBlock["block"][]): LogEntry[] {
   const kept: LogEntry[] = [];
   for (const x of entries) {
     if (out.cut !== null) break;
     if ("block" in x) {
-      kept.push({ ...x, children: cut(x.children, out) });
+      kept.push({ ...x, children: cut(x.children, out, [...within, x.block]) });
     } else {
       const r = revealOf(x);
       if (r !== null) {
         out.cut = r;
+        out.within = within;
         break;
       }
       kept.push(x);
@@ -62,9 +67,9 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
   const sample = publicSample(game, state, PREVIEW_SEED);
   const r = step(game, sample, action);
   if (!r.ok) return null;
-  const out: { cut: Reveal | null } = { cut: null };
-  const events = cut(r.events, out) as EventBlock[];
-  return { events, cut: out.cut, obs: out.cut === null ? observe(game, r.state) : null };
+  const out: CutState = { cut: null, within: null };
+  const events = cut(r.events, out, []) as EventBlock[];
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {
@@ -126,8 +131,10 @@ export function summarizeSpend(p: Preview, intentsHidden: boolean): SpendSummary
     if (e.e === "cardMoved" && e.to === "hand" && within.includes("turnStart")) drew = true;
     if (e.e === "turnStarted") enemyTurnDone = true;
   }
-  // The enemy turn ran to its end inside the kept prefix only if the next turn started, or nothing was cut.
-  const known = !intentsHidden && (p.cut === null || enemyTurnDone);
+  // Every enemy has acted once the cut falls in the enemy turn outside an enemy's own act: the Scene's act and the
+  // new intents come after the enemies' (core/src/engine/enemy-turn.ts), so their hits are all in the kept prefix.
+  const afterActs = p.cutWithin !== null && p.cutWithin.includes("enemyTurn") && !p.cutWithin.includes("enemyAct");
+  const known = !intentsHidden && (p.cut === null || enemyTurnDone || afterActs);
   return { fills, closes, hpLoss: closes ? 0 : known ? loss : null, kills, placed, filled, hunchWilds, floorWilds, lost };
 }
 

@@ -42,10 +42,19 @@ type Actor = {
 
 const textures = new Map<string, Promise<Loaded | null>>();
 
-function loadImage(url: string): Promise<HTMLImageElement> {
+/** An image as a texture source. A code drawing (an SVG data URL) is rasterized on a 2D canvas first, at 3 times its size, so its alpha survives the upload to WebGL. */
+function loadSource(url: string): Promise<HTMLImageElement | HTMLCanvasElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img);
+    img.onload = () => {
+      if (!url.startsWith("data:image/svg")) return resolve(img);
+      const k = 3;
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, (img.naturalWidth || 100) * k);
+      c.height = Math.max(1, (img.naturalHeight || 100) * k);
+      c.getContext("2d")?.drawImage(img, 0, 0, c.width, c.height);
+      resolve(c);
+    };
     img.onerror = () => reject(new Error(url));
     img.src = url;
   });
@@ -59,8 +68,13 @@ function load(key: string, act: number): Promise<Loaded | null> {
     p =
       r === null || r.url === null
         ? Promise.resolve(null)
-        : Promise.all([loadImage(r.url), measureImage(r.url)])
-            .then(([img, m]) => ({ texture: Texture.from(img), m, mirror: r.mirror, poseScale: r.row.poseScale }))
+        : Promise.all([loadSource(r.url), measureImage(r.url)])
+            .then(([src, m]) => {
+              // measureImage reads natural pixels; a rasterized drawing is k times larger.
+              const k = src instanceof HTMLCanvasElement ? src.width / m.width : 1;
+              const scaled = { width: m.width * k, height: m.height * k, top: m.top * k, bottom: m.bottom * k, left: m.left * k, right: m.right * k };
+              return { texture: Texture.from(src), m: scaled, mirror: r.mirror, poseScale: r.row.poseScale };
+            })
             .catch(() => null);
     textures.set(cacheKey, p);
   }

@@ -12,7 +12,7 @@ export function bustSvg(name: string): string {
   const cx = 50;
   const cy = 46;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">`,
     `<rect width="100" height="100" fill="${paper}"/>`,
     `<path d="M10 100 Q ${cx} ${cy + pick(h, 3, 10, 24)} 90 100 Z" fill="${ink}"/>`,
     `<circle cx="${cx}" cy="${cy}" r="${headR}" fill="${ink}"/>`,

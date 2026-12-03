@@ -2,9 +2,7 @@
 // REMOVE A CARD tile and its dialog, and LEAVE. An item no buy action names
 // keeps its face and says what it needs.
 
-import { useState } from "react";
-import type { CardUid } from "@yard/core";
-import { useSnap } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
@@ -14,9 +12,8 @@ import { RunBar } from "../shared/ui/RunBar.tsx";
 import { Stamp } from "../shared/ui/Stamp.tsx";
 
 export function Fence() {
+  const store = useStore();
   const snap = useSnap();
-  const [removing, setRemoving] = useState(false);
-  const [pick, setPick] = useState<CardUid | null>(null);
   const obs = snap.obs;
   if (obs === null || obs.screen.view !== "fence") return null;
   const f = obs.screen;
@@ -60,7 +57,7 @@ export function Fence() {
             ))}
             <div className="paper col" style={{ padding: 8, border: "var(--stroke) solid var(--ink)" }}>
               <span className="display">REMOVE A CARD</span>
-              {f.removalUsed ? <span>DONE THIS VISIT</span> : <UiButton onClick={() => setRemoving(true)} data={{ open: "remove" }}>{`REMOVE ${f.removalPrice}`}</UiButton>}
+              {f.removalUsed ? <span>DONE THIS VISIT</span> : <UiButton onClick={() => store.setRemoval({ pick: null })} data={{ open: "remove" }}>{`REMOVE ${f.removalPrice}`}</UiButton>}
             </div>
           </div>
           <div>
@@ -68,24 +65,22 @@ export function Fence() {
           </div>
         </div>
       </div>
-      {removing && (
+      {snap.removal !== null && (
         <div role="dialog" aria-label="Remove a card" data-region="remove-dialog" className="ink" style={{ position: "absolute", inset: "10% 20%", padding: 12, border: "var(--stroke) solid var(--paper)", overflowY: "auto", zIndex: "var(--z-dialog)" }}>
           <h2>REMOVE A CARD · {f.removalPrice} GOLD</h2>
           <div className="row">
             {obs.run.deck.map((c) => {
               const can = keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
               return (
-                <button type="button" key={c.uid} data-card-uid={c.uid} data-selected={pick === c.uid ? "true" : undefined} disabled={!can} title={can ? undefined : "Cannot be removed."} onClick={() => setPick(c.uid)}>
+                <button type="button" key={c.uid} data-card-uid={c.uid} data-selected={snap.removal?.pick === c.uid ? "true" : undefined} disabled={!can} title={can ? undefined : "Cannot be removed."} onClick={() => store.setRemoval({ pick: c.uid })}>
                   {c.name}
                   {c.upgraded ? "+" : ""}
                 </button>
               );
             })}
           </div>
-          <ActionButton actionKey={pick === null ? null : keyOf(obs, "removeCard", (a) => a.card === pick)} onPressed={() => setRemoving(false)}>
-            REMOVE
-          </ActionButton>{" "}
-          <button type="button" onClick={() => setRemoving(false)}>
+          <ActionButton actionKey={snap.removal.pick === null ? null : keyOf(obs, "removeCard", (a) => a.card === snap.removal?.pick)}>REMOVE</ActionButton>{" "}
+          <button type="button" onClick={() => store.setRemoval(null)}>
             BACK
           </button>
         </div>

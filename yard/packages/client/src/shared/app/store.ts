@@ -55,6 +55,8 @@ export type Snapshot = {
   /** The card being aimed (§6.2). */
   readonly aiming: CardUid | null;
   readonly drawer: DrawerKind | null;
+  /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
+  readonly removal: { readonly pick: CardUid | null } | null;
   readonly inspect: InspectTarget | null;
   /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
   readonly status: string | null;
@@ -123,6 +125,7 @@ export class Store {
   private selected: CardUid | null = null;
   private aiming: CardUid | null = null;
   private drawer: DrawerKind | null = null;
+  private removal: { readonly pick: CardUid | null } | null = null;
   private inspectTarget: InspectTarget | null = null;
   private status: string | null = null;
   private announce: readonly string[] = [];
@@ -186,6 +189,7 @@ export class Store {
       selected: this.selected,
       aiming: this.aiming,
       drawer: this.drawer,
+      removal: this.removal,
       inspect: this.inspectTarget,
       status: this.status,
       announce: this.announce,
@@ -338,6 +342,7 @@ export class Store {
     this.selected = null;
     this.aiming = null;
     this.inspectTarget = null;
+    this.removal = null;
     this.reconcileStaging();
     this.lastKind = r.replay.kind;
     this.timeline.play(r.replay);
@@ -524,6 +529,12 @@ export class Store {
     this.emit();
   }
 
+  /** Opens or closes the Fence's removal dialog; `pick` chooses the card REMOVE will send. */
+  setRemoval(r: { readonly pick: CardUid | null } | null): void {
+    this.removal = r;
+    this.emit();
+  }
+
   inspect(t: InspectTarget | null): void {
     this.inspectTarget = t;
     this.emit();
@@ -554,6 +565,7 @@ export class Store {
     this.selected = null;
     this.aiming = null;
     this.drawer = null;
+    this.removal = null;
     this.inspectTarget = null;
     this.status = null;
     this.announce = [];

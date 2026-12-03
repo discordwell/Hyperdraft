@@ -9,5 +9,8 @@
     "packages/*/test/**/*.ts",
     "packages/*/bin/**/*.ts",
     "vitest.config.ts"
+  ],
+  "exclude": [
+    "packages/client/**"
   ]
 }

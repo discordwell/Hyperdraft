@@ -105,10 +105,9 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     driveTo: async (view, maxSteps = 2000) => {
       for (let i = 0; i < maxSteps; i++) {
         await untilIdle();
-        const s = store.getSnapshot();
-        if (s.screen === "room9") store.dismissRoom9();
         const o = obs();
         if (o.screen.view === view) return true;
+        if (store.getSnapshot().screen === "room9") store.dismissRoom9();
         const key = choose(o, view);
         if (key === null) return false;
         const r = await act(key);

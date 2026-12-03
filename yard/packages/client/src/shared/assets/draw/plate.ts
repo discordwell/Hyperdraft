@@ -12,7 +12,7 @@ export function plateSvg(id: string, act: number): string {
   const spot = skin.color.acts[act === 2 ? 2 : act === 3 ? 3 : 1].spot;
   const lamp = pick(h, 1, 300, 1100);
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 424" preserveAspectRatio="xMidYMid slice">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="424" viewBox="0 0 1440 424" preserveAspectRatio="xMidYMid slice">`,
     `<rect width="1440" height="424" fill="${ink}"/>`,
     `<rect y="${pick(h, 2, 120, 150)}" width="1440" height="${pick(h, 3, 220, 250)}" fill="${spot}"/>`,
     `<path d="M0 360 L1440 ${pick(h, 4, 350, 370)} L1440 424 L0 424 Z" fill="${paper}"/>`,
@@ -28,7 +28,7 @@ export function panelSvg(id: string): string {
   const ink = skin.color.ink;
   const paper = skin.color.paper;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">`,
     `<rect width="640" height="360" fill="${ink}"/>`,
     `<rect x="24" y="24" width="592" height="312" fill="none" stroke="${paper}" stroke-width="3"/>`,
     `<path d="M320 40 v 70 M290 130 a 30 18 0 0 1 60 0 z" stroke="${paper}" stroke-width="3" fill="${paper}"/>`,
