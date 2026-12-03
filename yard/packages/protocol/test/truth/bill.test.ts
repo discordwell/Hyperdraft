@@ -1,0 +1,205 @@
+// The bill on the screen is the bill you pay (rules 165-172; the owner's
+// "play now, pay later", 2026-12-03): the next turn's bill and the one after
+// it are what the next turns read, a Blurred card is one you cannot play or
+// spend, and an Attack card that says "Miss." deals no damage. Over random
+// encounters with extra drinks, played by the random policy, plus hand-built
+// states for the relics that change a rule.
+
+import { describe, expect, it } from "vitest";
+import type { CardId, EventBlock, GameEvent, GameState, LogEntry } from "@yard/core";
+import { billOf, cardUid, legalActions, observe, rngKeys, step } from "@yard/core";
+import { narrate, renderObservation } from "../../src/index.ts";
+import { act, bigStep, caseOf, edit, enc, encounterOf, end, enemy, flat, gameWith, noir, play, rand, randomAction, randomSetup, screen, skill, start } from "./helpers.ts";
+
+const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 150);
+const TIMEOUT = Math.max(5_000, ENCOUNTERS * 40);
+const DRINKS = Object.values(noir.content.cards).filter((c) => c.type !== "junk" && c.base.effect.some((op) => op.op === "drink")).map((c) => c.id);
+
+/** Player-phase states with no choice pending, from random encounters with four extra drinks, played by the random policy. */
+function* states(seedBase: number): Generator<{ state: GameState; seed: number }> {
+  for (let i = 0; i < ENCOUNTERS; i++) {
+    const r = rand(seedBase + i);
+    const setup = randomSetup(noir, r);
+    const extra = Array.from({ length: 4 }, () => ({ card: DRINKS[r.below(DRINKS.length)]! as CardId, upgraded: r.chance(0.3) }));
+    let s = encounterOf(noir, { ...setup, deck: [...setup.deck, ...extra], hp: 999 }, seedBase + i);
+    for (let n = 0; n < 160 && s.screen.screen === "encounter"; n++) {
+      if (enc(s).turn > 14) break;
+      if (enc(s).pending === null) yield { state: s, seed: seedBase + i };
+      const res = step(noir, s, randomAction(r, legalActions(noir, s)).action, { events: false });
+      if (!res.ok) throw new Error("rejected");
+      s = res.state;
+    }
+  }
+}
+
+/** The events of the last `turnStart` block of a step. */
+function lastTurnStart(blocks: readonly EventBlock[]): GameEvent[] {
+  let found: EventBlock | null = null;
+  const walk = (entries: readonly LogEntry[]) => {
+    for (const x of entries) {
+      if (!("block" in x)) continue;
+      if (x.block === "turnStart") found = x;
+      walk(x.children);
+    }
+  };
+  walk(blocks);
+  return found === null ? [] : flat([found]);
+}
+
+/** Rules 13 and 165: the Drunk a turn start read, from its drop (a start at Drunk 0 drops nothing). */
+function drunkRead(blocks: readonly EventBlock[]): number {
+  const drop = lastTurnStart(blocks).find((e) => e.e === "drunk" && e.delta === -1);
+  return drop?.e === "drunk" ? drop.after + 1 : 0;
+}
+
+const tuning = noir.content.tuning;
+const endNow = (s: GameState) => act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+
+describe("rule 172: the next bill on the screen is the bill the next turn reads", () => {
+  it("over random encounters: the shown bill, and the bill after a dry turn when no enemy adds Drunk", () => {
+    const bad: string[] = [];
+    let billed = 0;
+    let thens = 0;
+    for (const { state, seed } of states(91_000_000)) {
+      const v = screen(noir, state);
+      const where = `seed ${seed} turn ${v.turn}`;
+      const first = endNow(state);
+      // A fall or a closed case ends the encounter before any next turn; the forecast cannot see a fall (it counts every hit).
+      if (first.state.screen.screen !== "encounter") continue;
+      const bill = billOf(drunkRead(first.events), tuning);
+      const shown = v.bill.next?.bill ?? 0;
+      if (shown !== bill) bad.push(`${where}: shown bill ${shown}, read ${bill}`);
+      if (bill > 0 && v.bill.next === null) bad.push(`${where}: a bill of ${bill} came with none shown`);
+      if (bill === 0) continue;
+      billed++;
+      const second = endNow(first.state);
+      if (second.state.screen.screen !== "encounter") continue;
+      const added = flat(second.events).some((e) => e.e === "drunk" && e.delta > 0);
+      if (added) continue;
+      thens++;
+      const then = billOf(drunkRead(second.events), tuning);
+      if (v.bill.next!.then !== then) bad.push(`${where}: shown then ${v.bill.next!.then}, read ${then}`);
+    }
+    expect(billed).toBeGreaterThan(100);
+    expect(thens).toBeGreaterThan(40);
+    expect(bad.slice(0, 20)).toEqual([]);
+  }, TIMEOUT);
+
+  it("the text screen says it plainly: bill, chances, and the bill after it", () => {
+    const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => void (enc(c).player.drunk = 4));
+    expect(screen(noir, s).bill.next).toEqual({ bill: 2, blur: 4000, reel: 5000, then: 1, mayRise: false, text: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" });
+    expect(renderObservation(observe(noir, s))).toContain("Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 (rules 165-172).");
+  });
+
+  it("Breath Mints' end-of-turn drop is in the shown bill, and in the one after it", () => {
+    const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"], relics: ["breath_mints"] }), (c) => void (enc(c).player.drunk = 4));
+    expect(screen(noir, s).bill.next).toMatchObject({ bill: 1, then: 0 });
+    expect(billOf(drunkRead(endNow(s).events), tuning)).toBe(1);
+  });
+
+  it("a case that will close at the end of the turn shows no bill (rule 172), and its Drunk is never paid (rule 83)", () => {
+    // A Both card's two boots are spent at the end of the turn (rule 7) and fill the case's only step.
+    const g = gameWith({ cards: [skill("truth_both", ["boot", "boot"], [], 0, ["both"]), skill("truth_blank", ["lens"], [])], cases: [caseOf("truth_close", { enemies: [], steps: [{ key: "s", goals: [{ goal: "symbols", accepts: ["boot"], count: 2 }] as never }] })] });
+    const s = edit(play(g, start(g, { case: "truth_close", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")] }), 1), (c) => void (enc(c).player.drunk = 4));
+    expect(screen(g, s).bill.next).toBeNull();
+    const closed = act(g, s, { t: "endTurn", spend: [], optionalFirst: false }).state;
+    expect([closed.screen.screen, closed.run.lastEncounter?.result]).toEqual(["reward", "victory"]);
+  });
+});
+
+describe("rules 166-168: Blurred on the screen is Blurred in play", () => {
+  it("over random encounters: a Blurred card is marked, has no legal play or spend, and says why", () => {
+    const bad: string[] = [];
+    let blurred = 0;
+    for (const { state, seed } of states(92_000_000)) {
+      const v = screen(noir, state);
+      const where = `seed ${seed} turn ${v.turn}`;
+      const legal = legalActions(noir, state);
+      const relics = state.run.relics.map(String);
+      for (const [i, h] of enc(state).piles.hand.entries()) {
+        const shown = v.hand[i]!;
+        if (shown.blurred !== (h.blurred === true)) bad.push(`${where}: ${shown.name} shown blurred ${shown.blurred}`);
+        if (h.blurred !== true) continue;
+        blurred++;
+        const played = legal.some((l) => l.action.t === "play" && l.action.card === h.uid);
+        const spent = legal.some((l) => l.action.t === "endTurn" && l.action.spend.includes(h.uid));
+        if (played && !relics.includes("iron_liver")) bad.push(`${where}: Blurred ${shown.name} can be played`);
+        if (spent && !relics.includes("rosas_tab")) bad.push(`${where}: Blurred ${shown.name} can be spent`);
+        if (!relics.includes("iron_liver") && shown.why !== "it is Blurred this turn (rule 167)") bad.push(`${where}: Blurred ${shown.name} says ${shown.why}`);
+      }
+    }
+    expect(blurred).toBeGreaterThan(120);
+    expect(bad.slice(0, 20)).toEqual([]);
+  }, TIMEOUT);
+});
+
+describe("rules 169-171: Reeling on the screen is a miss in play", () => {
+  const reeling = (s: GameState) => edit(s, (c) => void (enc(c).turnState.reeling = true));
+  const begin = (deck: string[], relics: string[] = []) => start(noir, { case: "ninth_street_shakedown", deck, relics });
+  const textOf = (s: GameState, uid: number) => screen(noir, s).hand.find((h) => h.uid === uid)!.text;
+
+  it("every Attack card in hand says Miss., the screen says Reeling, and the first one played deals no damage", () => {
+    const s = reeling(begin(["jab", "needle_beer", "duck", "snoop", "jab"]));
+    expect([textOf(s, 1), textOf(s, 2), textOf(s, 3)]).toEqual(["Miss.", "Miss. Gain 1 energy. Drink.", "Gain 5 Block."]);
+    expect(renderObservation(observe(noir, s))).toContain("Reeling: the first Attack card you play this turn misses: it deals no damage and does the rest of its text (rules 169, 170).");
+    const r = act(noir, s, { t: "play", card: cardUid(2), target: enc(s).enemies[0]!.uid });
+    expect(flat(r.events).filter((e) => e.e === "hit")).toEqual([]);
+    expect([enc(r.state).player.energy, enc(r.state).player.drunk, screen(noir, r.state).bill.reeling]).toEqual([4, 1, false]);
+    expect(textOf(r.state, 1)).toBe("Deal 6 damage.");
+  });
+
+  it("a Skill played while Reeling neither misses nor ends the Reeling", () => {
+    const s = play(noir, reeling(begin(["duck", "jab", "duck", "snoop", "jab"])), 1);
+    expect([screen(noir, s).bill.reeling, textOf(s, 2)]).toEqual([true, "Miss."]);
+  });
+
+  it("Hair of the Dog: after a drink the Attack cards read their damage again, and it lands", () => {
+    const s = play(noir, reeling(begin(["shot_of_rye", "jab", "duck", "snoop", "jab"], ["hair_of_the_dog"])), 1);
+    expect([screen(noir, s).bill.reeling, textOf(s, 2)]).toEqual([false, "Deal 6 damage."]);
+  });
+
+  it("Iron Liver: a Blurred card shows its cost with the extra energy, and costs it", () => {
+    const s = edit(begin(["jab", "duck", "snoop", "duck", "jab"], ["iron_liver"]), (c) => void (enc(c).piles.hand[0]!.blurred = true));
+    const jab = screen(noir, s).hand[0]!;
+    expect([jab.blurred, jab.cost, jab.playable]).toEqual([true, 2, true]);
+    expect(enc(play(noir, s, 1, enc(s).enemies[0]!.uid)).player.energy).toBe(3 - 2);
+  });
+});
+
+describe("rules 143 and 172 under Smoked Glasses: hidden intents may add Drunk", () => {
+  const BARKEEP = enemy("truth_barkeep", "Pour", 60, [{ op: "addDrunk", n: 1 }]);
+  const g = gameWith({ enemies: [BARKEEP], cases: [caseOf("truth_bar", { enemies: [BARKEEP.id], steps: [bigStep()] })] });
+  const at = (relics: string[], drunk: number) =>
+    edit(start(g, { case: "truth_bar", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"], relics }), (c) => void (enc(c).player.drunk = drunk));
+
+  it("a shown Pour counts in the next bill", () => {
+    const s = at([], 2);
+    expect(screen(g, s).bill.next).toMatchObject({ bill: 1, mayRise: false });
+    expect(billOf(drunkRead(act(g, s, { t: "endTurn", spend: [], optionalFirst: false }).events), tuning)).toBe(1);
+  });
+
+  it("a hidden one does not, and the screen warns that it may", () => {
+    const s = at(["smoked_glasses"], 2);
+    expect(screen(g, s).bill.next).toMatchObject({ bill: 0, mayRise: true, text: "Next turn: no bill; hidden intents may add Drunk" });
+    expect(end(g, s).screen.screen).toBe("encounter");
+  });
+});
+
+describe("narration says the bill as it lands", () => {
+  it("the turn start names the Blurred card and the Reeling, and the play names the miss", () => {
+    const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["duck", "duck", "snoop", "duck", "duck", "jab", "snoop", "duck", "duck", "duck"] }), (c) => {
+      enc(c).player.drunk = 4;
+      const next = enc(c).turn + 1;
+      // Stated rolls (as the bible's playtest states its shuffles): Reeling lands, Snoop (second drawn) blurs, Jab (first) does not.
+      const roll = (index: number) => ({ forced: "index" as const, index });
+      c.run = { ...c.run, forced: { ...c.run.forced, [rngKeys.reeling(enc(c).key, next)]: roll(0), [rngKeys.blur(enc(c).key, next, 0)]: roll(9999), [rngKeys.blur(enc(c).key, next, 1)]: roll(0) } };
+    });
+    const ended = endNow(s);
+    const lines = narrate(ended.events, observe(noir, s), observe(noir, ended.state));
+    expect(lines).toContain("Snoop comes up Blurred: no play or spend this turn.");
+    expect(lines).toContain("You are Reeling: your first Attack card this turn misses.");
+    const jab = enc(ended.state).piles.hand.find((h) => h.uid === cardUid(6))!;
+    const played = act(noir, ended.state, { t: "play", card: jab.uid, target: enc(ended.state).enemies[0]!.uid });
+    expect(narrate(played.events, observe(noir, ended.state), observe(noir, played.state))).toContain("Jab misses: you are Reeling.");
+  });
+});

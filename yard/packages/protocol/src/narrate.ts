@@ -140,10 +140,22 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const n = namesOf(before, after);
   const lines: string[] = [];
   let drawn: string[] = [];
+  // Rules 166-171 (2026-12-03): a turn start's bill is said once the turn has started, from the later screen.
+  let billDue = false;
+  const sayBill = () => {
+    billDue = false;
+    if (after.screen.view !== "encounter") return;
+    const blurred = after.screen.hand.filter((h) => h.blurred).map((h) => n.card(h.uid));
+    if (blurred.length > 0) lines.push(`${blurred.join(" and ")} ${blurred.length === 1 ? "comes" : "come"} up Blurred: no play or spend this turn.`);
+    if (after.screen.bill.reeling) lines.push("You are Reeling: your first Attack card this turn misses.");
+  };
   const flushDraws = () => {
     if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
     drawn = [];
   };
+  // Rule 170: while Reeling, the first Attack card played misses; the earlier screen says which cards are Attacks.
+  const attacks = new Set(before.screen.view === "encounter" ? before.screen.hand.filter((h) => h.type === "attack").map((h) => h.uid as number) : []);
+  let reeling = before.screen.view === "encounter" && before.screen.bill.reeling;
   // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
   let triggeredThisTurnStart = false;
   let pool: PoolFrom = "spent";
@@ -151,6 +163,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [])) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
+    if (billDue && !within.includes("turnStart")) sayBill();
     const by = actor === "" ? "" : `${actor}: `;
     const inSpend = within.includes("spend");
     switch (e.e) {
@@ -162,6 +175,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
           joined.delete(e.card);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
+        else if (e.to === "resolving" && reeling && attacks.has(e.card)) {
+          reeling = false;
+          lines.push(`${n.card(e.card)} misses: you are Reeling.`);
+        }
         else if (e.to === "revealed") lines.push(`Scry reveals ${n.card(e.card)}.`);
         break;
       }
@@ -244,6 +261,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "turnStarted":
         triggeredThisTurnStart = false;
+        billDue = true;
+        reeling = false;
         lines.push(`Turn ${e.turn}.`);
         break;
       case "heat":
@@ -315,5 +334,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     }
   }
   flushDraws();
+  if (billDue) sayBill();
   return lines.map((l) => l.charAt(0).toUpperCase() + l.slice(1));
 }
