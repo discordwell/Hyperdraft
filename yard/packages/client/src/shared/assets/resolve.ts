@@ -7,11 +7,11 @@
 import type { CardSymbol, Content } from "@yard/core";
 import type { ArtStatus, CatalogRow } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
-import { bustSvg } from "./draw/bust.ts";
 import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
 import { panelSvg } from "./draw/plate.ts";
 import { svgUrl } from "./draw/seed.ts";
+import { personBustSvg } from "../../assets/busts.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -77,7 +77,7 @@ function drawing(row: CatalogRow, act: number): string | null {
       svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
       break;
     case "bust":
-      svg = bustSvg(row.contentId);
+      svg = personBustSvg(row.contentId, act);
       break;
     case "bgCase":
       svg = casePlateSvg(row.contentId, row.act ?? act);

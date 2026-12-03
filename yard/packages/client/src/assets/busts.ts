@@ -1,0 +1,121 @@
+// The portrait busts drawn in code until their art exists (SPEC §10): head and
+// shoulders on a paper card, facing screen-right, each person told apart by
+// the hat, hair or prop the story gives them (story §7, §8). Packet A: ink and
+// paper, and the act's spot only on the one small thing that carries it.
+
+import type { Inks, Pt } from "./ink.ts";
+import { circle, cut, ellipse, inksFor, line, path, poly, rect, svgDoc } from "./ink.ts";
+import type { Hat } from "./figures.ts";
+import { hat, head } from "./figures.ts";
+import type { PersonId } from "./cast.ts";
+
+type Hair = "short" | "hacked" | "bun" | "waves" | "bald" | "slick" | "silver";
+
+type Bust = {
+  readonly hat: Hat | null;
+  readonly hair: Hair;
+  /** Shoulder half-width, so a thick neck or a narrow man reads. */
+  readonly shoulders: number;
+  readonly collar: "coat" | "suit" | "dress" | "uniform" | "apron" | "rags";
+  readonly extra: (k: Inks, c: Pt, r: number) => string;
+  readonly specs?: boolean;
+  readonly beard?: boolean;
+};
+
+const none = (): string => "";
+
+/** One entry per person (cast.ts PEOPLE), from the story's description. */
+const BUSTS: { readonly [P in PersonId]: Bust } = {
+  // Broken nose, gray stubble, a crushed fedora, an overcoat a size too big.
+  augie: { hat: "crushed", hair: "short", shoulders: 46, collar: "coat", extra: (k, [x, y], r) => line([[x + r * 0.2, y + r * 0.9], [x + r * 0.9, y + r * 0.7]], 2, k.ink) },
+  // Small, self-hacked red hair, a boy's tweed coat; a cigarette tin of lockpicks.
+  dot: { hat: null, hair: "hacked", shoulders: 34, collar: "coat", extra: (k, [x, y]) => rect(x + 18, y + 34, 22, 14, k.spot, ` stroke="${k.ink}" stroke-width="2"`) },
+  // A man's cardigan; the knotted handkerchief.
+  ida: { hat: null, hair: "bun", shoulders: 38, collar: "dress", extra: (k, [x, y]) => poly([[x + 14, y + 40], [x + 34, y + 34], [x + 30, y + 50]], k.spot, ` stroke="${k.ink}" stroke-width="1.6"`) },
+  // Eyepatch, army greatcoat; yellow chalk behind his ear.
+  tuesday: { hat: "shapeless", hair: "short", shoulders: 44, collar: "rags", beard: true, extra: (k, [x, y], r) => line([[x - r * 0.1, y - r * 0.15], [x + r * 1.0, y - r * 0.05]], 2.4, k.ink) + ellipse([x + r * 0.62, y - r * 0.06], r * 0.2, r * 0.16, k.ink) + line([[x - r * 0.3, y - r * 0.6], [x - r * 0.1, y + r * 0.1]], 3, k.spot) },
+  // Narrow, gray suit, rimless spectacles; a fountain pen.
+  strand: { hat: null, hair: "slick", shoulders: 34, collar: "suit", specs: true, extra: (k, [x, y]) => line([[x + 24, y + 34], [x + 27, y + 54]], 3, k.spot) },
+  // Marcel waves, green beaded dress; a bar towel on one shoulder.
+  rosa: { hat: null, hair: "waves", shoulders: 36, collar: "dress", extra: (k, [x, y]) => poly([[x - 36, y + 30], [x - 18, y + 27], [x - 15, y + 56], [x - 32, y + 58]], k.paper, ` stroke="${k.ink}" stroke-width="2"`) },
+  // Round, a rubber apron; a flask he calls formaldehyde.
+  doc: { hat: null, hair: "bald", shoulders: 48, collar: "apron", specs: true, extra: (k, [x, y]) => rect(x + 22, y + 36, 14, 20, k.ink, ` stroke="${k.paper}" stroke-width="1.6"`) },
+  // Thick neck, tight uniform, gold tooth; an envelope half out of his pocket.
+  benny: { hat: "peaked", hair: "short", shoulders: 50, collar: "uniform", extra: (k, [x, y], r) => circle([x + r * 0.95, y + r * 0.6], 2.4, k.spot) + rect(x - 32, y + 40, 20, 12, k.paper, ` stroke="${k.ink}" stroke-width="1.4"`) },
+  // Silver hair, perfect teeth; the sash and a white carnation.
+  hale: { hat: null, hair: "silver", shoulders: 42, collar: "suit", extra: (k, [x, y]) => line([[x - 36, y + 30], [x + 30, y + 62]], 9, k.spot) + circle([x + 22, y + 36], 6, k.paper, ` stroke="${k.ink}" stroke-width="1.4"`) },
+  // A witness who saw Dot run.
+  june: { hat: "cloche", hair: "short", shoulders: 34, collar: "dress", extra: (k, [x, y]) => circle([x - 8, y + 38], 3, k.spot) },
+  // A Mack: pinstripes and pomade.
+  leon: { hat: null, hair: "slick", shoulders: 40, collar: "suit", extra: (k, [x, y]) => [-20, -8, 4, 16].map((d) => cut([[x + d, y + 32], [x + d - 2, y + 60]], k, 1.2)).join("") + rect(x + 18, y + 34, 6, 8, k.spot) },
+  // Boards at 112 Tar Street; the last friend of Dot's.
+  lottie: { hat: null, hair: "bun", shoulders: 32, collar: "dress", extra: (k, [x, y]) => ellipse([x + 4, y + 34], 8, 4, k.spot) },
+  // A bantamweight with a glass jaw, nineteen.
+  stanley: { hat: "newsboy", hair: "short", shoulders: 40, collar: "rags", extra: (k, [x, y], r) => line([[x + r * 0.4, y + r * 0.75], [x + r * 0.95, y + r * 0.5]], 2, k.spot) },
+  // Pawnbroker since 1903.
+  sorkin: { hat: null, hair: "bald", shoulders: 36, collar: "suit", specs: true, beard: true, extra: (k, [x, y]) => rect(x + 16, y + 36, 16, 20, k.paper, ` stroke="${k.ink}" stroke-width="1.4"`) + line([[x + 18, y + 42], [x + 30, y + 42]], 1.6, k.spot) },
+  // The Ashworths' maid.
+  bridget: { hat: null, hair: "bun", shoulders: 32, collar: "dress", extra: (k, [x, y], r) => path(`M${x - r} ${y - r * 0.7} Q ${x} ${y - r * 1.5} ${x + r} ${y - r * 0.7} L ${x + r * 0.8} ${y - r * 0.5} L ${x - r * 0.8} ${y - r * 0.5} Z`, k.paper, ` stroke="${k.ink}" stroke-width="1.6"`) + poly([[x - 20, y + 32], [x + 20, y + 32], [x + 14, y + 58], [x - 14, y + 58]], k.paper) },
+  // A Goon: flat cap.
+  haller: { hat: "flat", hair: "short", shoulders: 50, collar: "coat", extra: (k, [x, y]) => rect(x - 12, y + 30, 5, 28, k.spot) },
+};
+
+function hairOf(kind: Hair, c: Pt, r: number, k: Inks): string {
+  const [x, y] = c;
+  switch (kind) {
+    case "hacked":
+      return path(`M${x - r * 1.1} ${y + r * 0.2} L ${x - r * 1.2} ${y - r * 0.6} L ${x - r * 0.6} ${y - r * 1.25} L ${x} ${y - r * 1.05} L ${x + r * 0.5} ${y - r * 1.3} L ${x + r * 1.15} ${y - r * 0.5} L ${x + r * 0.7} ${y - r * 0.55} L ${x + r * 0.3} ${y - r * 0.3} L ${x - r * 0.4} ${y - r * 0.4} L ${x - r * 0.7} ${y + r * 0.4} Z`, k.ink);
+    case "bun":
+      return circle([x - r * 0.9, y - r * 0.6], r * 0.45, k.ink) + path(`M${x - r * 1.05} ${y + r * 0.1} C ${x - r * 1.2} ${y - r * 1.3} ${x + r * 1.1} ${y - r * 1.4} ${x + r * 1.0} ${y - r * 0.4} L ${x + r * 0.3} ${y - r * 0.35} Z`, k.ink);
+    case "waves":
+      return path(`M${x - r * 1.15} ${y + r * 0.6} C ${x - r * 1.5} ${y - r * 1.4} ${x + r * 1.3} ${y - r * 1.6} ${x + r * 1.05} ${y - r * 0.35} Q ${x + r * 0.5} ${y - r * 0.6} ${x + r * 0.2} ${y - r * 0.2} Q ${x - r * 0.3} ${y + r * 0.2} ${x - r * 0.6} ${y + r * 0.9} Z`, k.ink) + [0.2, 0.55, 0.9].map((t) => path(`M${x - r * 1.0} ${y - r * (1.2 - t)} q ${r * 0.4} ${-r * 0.3} ${r * 0.8} 0 t ${r * 0.8} 0`, "none", ` stroke="${k.paper}" stroke-width="1.4"`)).join("");
+    case "silver":
+      return path(`M${x - r * 1.05} ${y + r * 0.1} C ${x - r * 1.2} ${y - r * 1.45} ${x + r * 1.0} ${y - r * 1.5} ${x + r * 1.0} ${y - r * 0.45} L ${x + r * 0.2} ${y - r * 0.55} Z`, k.paper, ` stroke="${k.ink}" stroke-width="2"`);
+    case "slick":
+      return hat("slick", c, r, 1, k);
+    case "short":
+      return path(`M${x - r * 1.0} ${y + r * 0.1} C ${x - r * 1.1} ${y - r * 1.25} ${x + r * 0.9} ${y - r * 1.3} ${x + r * 0.95} ${y - r * 0.5} L ${x + r * 0.2} ${y - r * 0.45} Z`, k.ink);
+    case "bald":
+      return path(`M${x - r * 0.4} ${y - r * 0.85} q ${r * 0.5} ${-r * 0.2} ${r} 0`, "none", ` stroke="${k.paper}" stroke-width="2"`);
+  }
+}
+
+function collarOf(kind: Bust["collar"], x: number, w: number, k: Inks): string {
+  const top = 74;
+  const body = path(`M${x - w} 120 Q ${x - w} ${top} ${x - 12} ${top - 4} L ${x + 12} ${top - 4} Q ${x + w} ${top} ${x + w} 120 Z`, k.ink);
+  switch (kind) {
+    case "coat":
+      return body + poly([[x - 14, top - 6], [x - 4, top + 26], [x - 22, top + 10]], k.ink, ` stroke="${k.paper}" stroke-width="1.6"`) + poly([[x + 14, top - 6], [x + 4, top + 26], [x + 22, top + 10]], k.ink, ` stroke="${k.paper}" stroke-width="1.6"`);
+    case "suit":
+      return body + poly([[x - 8, top - 4], [x + 8, top - 4], [x, top + 30]], k.paper) + line([[x, top - 2], [x, top + 24]], 3, k.ink);
+    case "dress":
+      return body + path(`M${x - 12} ${top - 4} Q ${x} ${top + 14} ${x + 12} ${top - 4}`, k.paper);
+    case "uniform":
+      return body + [0, 14, 28].map((d) => circle([x, top + 8 + d], 2.2, k.paper)).join("") + cut([[x - w + 6, top + 8], [x - w + 18, top + 6]], k, 2) + cut([[x + w - 6, top + 8], [x + w - 18, top + 6]], k, 2);
+    case "apron":
+      return body + rect(x - 18, top + 4, 36, 50, k.paper, ` stroke="${k.ink}" stroke-width="1.6"`) + line([[x - 18, top + 4], [x - 10, top - 6]], 2, k.paper) + line([[x + 18, top + 4], [x + 10, top - 6]], 2, k.paper);
+    case "rags":
+      return body + cut([[x - 20, top + 6], [x - 12, top + 30]], k) + cut([[x + 22, top + 4], [x + 16, top + 34]], k) + cut([[x - 2, top + 12], [x + 6, top + 40]], k);
+  }
+}
+
+/** A person's bust, as SVG text, in the act's spot. Unknown names fall back to Augie's build. */
+export function personBustSvg(person: string, act: number): string {
+  const b = BUSTS[person as PersonId] ?? BUSTS.augie;
+  const k = inksFor(act);
+  const c: Pt = [50, 44];
+  const r = 18;
+  return svgDoc(
+    100,
+    100,
+    [
+      rect(0, 0, 100, 100, k.paper),
+      collarOf(b.collar, 50, b.shoulders, k),
+      rect(44, 56, 12, 16, k.ink),
+      head(c, r, 1, k, { beard: b.beard === true, specs: b.specs === true }),
+      hairOf(b.hair, c, r, k),
+      b.hat === null ? "" : hat(b.hat, c, r, 1, k),
+      b.extra(k, c, r),
+    ].join(""),
+  );
+}

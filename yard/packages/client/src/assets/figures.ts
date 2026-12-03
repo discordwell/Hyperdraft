@@ -11,7 +11,7 @@ import { at, circle, cut, ellipse, inksFor, limb, line, path, poly, rect, rot, s
 
 export type Drawn = { readonly w: number; readonly h: number; readonly body: string };
 
-type Face = 1 | -1;
+export type Face = 1 | -1;
 type Pose = "idle" | "attack" | "hit" | "attack1" | "attack2" | "defeat" | "boot" | "lens" | "lips" | "key" | "book" | "drink" | "hurt";
 
 // ---------------------------------------------------------------------------
@@ -24,7 +24,7 @@ function hand(p: Pt, r: number, k: Inks): string {
 }
 
 /** A head in profile: an ink skull, a paper face on the lit side, an ink eye. */
-function head(c: Pt, r: number, f: Face, k: Inks, o: { readonly mouth?: "open" | "laugh" | undefined; readonly beard?: boolean; readonly specs?: boolean; readonly mask?: boolean; readonly tilt?: number } = {}): string {
+export function head(c: Pt, r: number, f: Face, k: Inks, o: { readonly mouth?: "open" | "laugh" | undefined; readonly beard?: boolean; readonly specs?: boolean; readonly mask?: boolean; readonly tilt?: number } = {}): string {
   const [x, y] = c;
   const X = (u: number): number => x + f * u * r;
   const Y = (v: number): number => y + v * r;
@@ -54,10 +54,10 @@ function head(c: Pt, r: number, f: Face, k: Inks, o: { readonly mouth?: "open" |
   return rot(o.tilt ?? 0, c, parts.join(""));
 }
 
-type Hat = "fedora" | "crushed" | "flat" | "newsboy" | "knit" | "cloche" | "peaked" | "watch" | "mortar" | "topper" | "slick" | "shapeless" | "hood";
+export type Hat = "fedora" | "crushed" | "flat" | "newsboy" | "knit" | "cloche" | "peaked" | "watch" | "mortar" | "topper" | "slick" | "shapeless" | "hood";
 
 /** A hat sitting on a head of radius r centred at c. `band` carries the spot when given. */
-function hat(kind: Hat, c: Pt, r: number, f: Face, k: Inks, band?: string): string {
+export function hat(kind: Hat, c: Pt, r: number, f: Face, k: Inks, band?: string): string {
   const [x, y] = c;
   const X = (u: number): number => x + f * u * r;
   const Y = (v: number): number => y + v * r;

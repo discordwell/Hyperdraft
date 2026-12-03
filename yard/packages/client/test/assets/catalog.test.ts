@@ -11,6 +11,7 @@ import { noir } from "@yard/content-noir";
 import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
+import { personBustSvg } from "../../src/assets/busts.ts";
 import { CAST, PEOPLE } from "../../src/assets/cast.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
@@ -91,6 +92,15 @@ describe("the drawn stand-ins", () => {
       seen.set(h, id);
       const poses = id === "augie" ? ["boot", "lens", "lips", "key", "book", "drink", "hurt"] : id === "ragman" ? ["attack1", "attack2", "hit", "defeat"] : ["attack", "hit"];
       for (const pose of poses) expect(figureSvg(id, "minion", pose, 1), `${id} ${pose}`).not.toBe(idle);
+    }
+  });
+
+  it("draws a different bust for every person", () => {
+    const seen = new Map<number, string>();
+    for (const p of PEOPLE) {
+      const h = hashId(personBustSvg(p, 1));
+      expect(seen.get(h), `${p} draws like ${seen.get(h)}`).toBeUndefined();
+      seen.set(h, p);
     }
   });
 

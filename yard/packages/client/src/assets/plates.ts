@@ -206,7 +206,7 @@ function dressing(d: Dress, c: Ctx): string {
     case "bed":
       return [rect(1250, F - 70, 190, 70, k.ink), line([[1250, F - 110], [1250, F + 30]], 5, k.ink), rect(1262, F - 64, 170, 16, k.paper), poly([[1300, F - 48], [1440, F - 40], [1440, F - 20], [1290, F - 24]], k.paper, ` stroke="${k.ink}" stroke-width="2"`)].join("");
     case "bench":
-      return [rect(1220, 70, 220, F - 70, k.ink), rect(1220, 64, 220, 10, k.paper), cut([[1240, 110], [1440, 110]], k), cut([[1240, 200], [1440, 200]], k), rect(1240, 0, 160, 64, k.ink), ...Array.from({ length: 8 }, (_, i) => rect(160 + i * 18, F - 60, 6, 60, k.ink)), rect(150, F - 66, 160, 8, k.ink)].join("");
+      return [rect(1220, 70, 220, F - 70, k.ink), rect(1220, 64, 220, 10, k.paper), cut([[1240, 110], [1440, 110]], k), cut([[1240, 200], [1440, 200]], k), rect(1240, 0, 160, 64, k.ink)].join("");
     case "bar":
       return [rect(1180, F - 96, 260, 96 + 40, k.ink), rect(1170, F - 104, 270, 10, k.paper), ...Array.from({ length: 7 }, (_, i) => rect(1220 + i * 30, 40, 14, 44, i % 3 === 1 ? k.spot : k.ink, ` stroke="${k.paper}" stroke-width="1.2"`)), line([[1200, 88], [1440, 88]], 4, k.ink)].join("");
     case "hearth":

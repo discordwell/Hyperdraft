@@ -38,3 +38,17 @@ codex_image.py), yard/packages/client/src/assets (+ test/assets). Spec: SPEC §1
 - Tests: test/assets/catalog.test.ts (cast names, settings, figures distinct, plates three inks and
   distinct, jobs for A-D, status from disk, parent resolve). Mutation: dropping "Leon Hatch" from CAST
   fails the cast test.
+- e7e5e0b4: catalog, tools/art, figures, plates, settings, cast, tests.
+- Busts: src/assets/busts.ts draws each of the 16 people from the story (hat, hair, collar, prop);
+  replaced draw/bust.ts. Seen on screen: Rosa in the Fence, Strand in Room 9.
+- Seen on the real stage (static build on 4378, greedy and steered runs, seeds 1-7): Dot's room,
+  wine cellar (also 1024), night court (also 1024), Fulton/Ninth/shell game (alley stand-in or Flats
+  plate), water tower, jungle, gray homburg, morgue, Sorkin, Tar Street fire, Big Sal + Goon, the
+  Anchor (Haller), paddy wagon, twelve dollars, the Roofs with the Ragman and a Debtor. Removed the
+  night court's bench rail, which landed behind the enemies after the mirror.
+- For the stage builder (not my path): after `__yard.load` swaps one fixture for another in the same
+  page, enemies with the same uid keep the old encounter's sprite (night court drew two rats after
+  the cellar). A fresh page draws them right. Also the stage asks `char/<boss>/attack`; a boss's rows
+  are attack1/attack2, so the Ragman lunges in his idle pose.
+- Greedy and steered bots die at Big Sal on most seeds right now (balance run's area; seed 1 steered
+  around elites reached the Ragman on day 12).
