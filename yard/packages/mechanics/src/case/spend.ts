@@ -56,10 +56,10 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
 
   const symbols = all.filter((s): s is Sym => s !== "wild");
   const wilds = all.length - symbols.length + hunch;
-  const placed = placePool(es, { symbols, wilds }, optionalFirst);
+  placePool(es, { symbols, wilds }, optionalFirst);
 
-  // Rule 29: the Floor.
-  if (es.enc.outcome === null && cards.length >= economy.floor.minSpent && placed === 0) {
+  // Rule 29: the Floor. "Nothing at all went onto a step this turn" includes a Fill played earlier this turn.
+  if (es.enc.outcome === null && cards.length >= economy.floor.minSpent && !es.enc.turnState.placed) {
     es.log.emit({ e: "floor", wilds: economy.floor.wilds });
     placePool(es, { symbols: [], wilds: economy.floor.wilds }, false);
   }
@@ -111,6 +111,7 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     settle(es);
     if (!cur.filled) break;
   }
+  if (placed > 0) es.enc.turnState.placed = true;
   const lost = rest.symbols.length + rest.wilds;
   if (es.enc.outcome === null && lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
   return placed;

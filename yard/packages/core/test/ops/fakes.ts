@@ -97,6 +97,23 @@ export const zoneFakes = {
     calls.push({ fn: "draw", n });
     return n;
   },
+  toDiscard(es: EncSim, uid: CardUid): void {
+    es.enc.piles.discard.push(uid);
+    es.log.emit({ e: "cardMoved", card: uid, from: "deck", to: "discard", index: es.enc.piles.discard.length - 1 });
+  },
+  toDrawTop(es: EncSim, uid: CardUid): void {
+    es.enc.piles.window.unshift(uid);
+    es.log.emit({ e: "cardMoved", card: uid, from: "deck", to: "window", index: 0 });
+  },
+  toHandOrDiscard(es: EncSim, uid: CardUid): void {
+    const piles = es.enc.piles;
+    if (piles.hand.length >= es.game.content.economy.handCap) {
+      zoneFakes.toDiscard(es, uid);
+      return;
+    }
+    piles.hand.push({ uid, paired: false });
+    es.log.emit({ e: "cardMoved", card: uid, from: "deck", to: "hand", index: piles.hand.length - 1 });
+  },
 };
 
 export const scryFakes = {

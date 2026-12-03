@@ -10,6 +10,9 @@ import type { CardSymbol } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CardLifetime } from "./state.ts";
 
+/** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
+export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly survived: number; readonly filled: boolean };
+
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
 /** Where a card is. `revealed` is a card a scry is placing; `deck` is outside an encounter. */
@@ -25,7 +28,8 @@ export type GameEvent =
   | { readonly e: "paired"; readonly cards: readonly CardUid[] }
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
-  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly upgraded: boolean; readonly lifetime: CardLifetime; readonly to: Zone }
+  /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
+  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly upgraded: boolean; readonly lifetime: CardLifetime }
   | { readonly e: "cardRemoved"; readonly card: CardUid }
   | { readonly e: "cardUpgraded"; readonly card: CardUid }
   // Units
@@ -55,7 +59,8 @@ export type GameEvent =
   | { readonly e: "meter"; readonly delta: number; readonly after: number }
   | { readonly e: "meterFull" }
   // Turn structure
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly heatTurn: number }
+  /** The case track as it starts (rule 141's starting progress included), so a client can draw it. */
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly heatTurn: number; readonly steps: readonly TrackStep[]; readonly meter: number | null }
   | { readonly e: "turnStarted"; readonly turn: number }
   | { readonly e: "heat"; readonly turn: number }
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly turn: number }

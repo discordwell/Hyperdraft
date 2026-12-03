@@ -24,7 +24,7 @@ export function startPlayerTurn(es: EncSim): void {
   enc.turn += 1;
   enc.phase = "player";
   // Rule 24: this turn's spend limit changes start from nothing.
-  enc.turnState = { spendDelta: 0, bothPlayed: [] };
+  enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
   log.emit({ e: "turnStarted", turn: enc.turn });
 
   if (player.block > 0) {

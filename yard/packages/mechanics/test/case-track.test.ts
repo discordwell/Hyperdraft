@@ -42,6 +42,7 @@ import type {
 } from "@yard/core";
 import { actionId, cardId, cardUid, caseId, encounterKey, enemyId, enemyUid, flagId, noStatuses, relicId, seed, stepKey } from "@yard/core";
 import { caseOps, caseTrack, initCase, spendLimit, settle, checkVictory, afterEnemyTurn, fillStep, rewriteStep, advanceMeter, advancingActor, describeGoal, describeStep } from "../src/case/index.ts";
+import { fillWilds } from "../src/case/spend.ts";
 
 const fake = vi.hoisted(() => ({ trace: [] as string[] }));
 
@@ -349,7 +350,7 @@ function setup(spec: Spec) {
   const enc: EncounterState = {
     key: encounterKey(CASE, null),
     caseId: CASE,
-    tier: "normal",
+    tier: "normal", soured: false,
     heatTurn: 5,
     turn: 1,
     phase: "player",
@@ -369,7 +370,7 @@ function setup(spec: Spec) {
     scene: { cursor: { taken: 0, lastPick: null }, intent: null },
     progress: initCase(game, caseDef, run),
     swaps: [],
-    turnState: { spendDelta: 0, bothPlayed: uids.slice(hand.length) },
+    turnState: { spendDelta: 0, bothPlayed: uids.slice(hand.length), placed: false },
     encounterSpendDelta: 0,
     shuffles: 0,
     bonusRewards: [],
@@ -506,6 +507,14 @@ describe("the Floor (rule 29)", () => {
     expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
+  it("rule 29: a Fill earlier in the turn is something on a step, so no Floor", () => {
+    const t = setup({ steps: cellarSteps(), hand: [["key"], ["boot"]] });
+    fillWilds(t.es, 1);
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("floor")).toEqual([]);
+    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
+  });
+
   it("rule 29: the Floor's wild is lost when the current step takes no symbols", () => {
     const t = setup({ steps: [step("fight", [defeat("all")]), step("b", [sym(1, "key")])], hand: [["key"], ["lens"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
@@ -569,14 +578,14 @@ describe("the spend limit (rules 23, 24, 84)", () => {
     expect(spendLimit(t.es)).toBe(3);
     expect(t.eventsOf("spendLimit")).toEqual([{ e: "spendLimit", delta: 1, lasts: "turn" }]);
     // The engine resets turnState at the start of each turn (rule 24).
-    t.es.enc.turnState = { spendDelta: 0, bothPlayed: [] };
+    t.es.enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
     expect(spendLimit(t.es)).toBe(2);
   });
 
   it("rule 24: a change that says it lasts the encounter survives the turn reset", () => {
     const t = setup({ steps: cellarSteps() });
     caseOps.spendLimit.execute({ op: "spendLimit", delta: 1, lasts: "encounter" }, ctx(), t.es);
-    t.es.enc.turnState = { spendDelta: 0, bothPlayed: [] };
+    t.es.enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
     expect(spendLimit(t.es)).toBe(3);
   });
 

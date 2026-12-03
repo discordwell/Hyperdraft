@@ -14,16 +14,15 @@ import { healPlayer } from "../engine/damage.ts";
 import { runEffect } from "../engine/interpreter.ts";
 import { clamp } from "../math.ts";
 import type { Bps } from "../math.ts";
-import { effectiveCase, healAfterBoss, healAfterCase } from "./difficulty.ts";
+import { healAfterBoss, healAfterCase } from "./difficulty.ts";
 import { endDay } from "./days.ts";
 import { addFollowUps } from "./leads.ts";
 
 type RewardRarity = keyof ByRarity<number>;
 export type RewardCard = PlayableCardDef & { readonly rarity: RewardRarity };
 
-/** Roll counters within one offer stream: three per card (rarity, pick, upgrade). Bonus offers start further along. */
+/** Roll counters within one offer stream: three per card (rarity, pick, upgrade). */
 const ROLLS_PER_CARD = 3;
-const BONUS_STREAM_STEP = 100;
 
 // ---------------------------------------------------------------------------
 // Run-level changes with their events
@@ -116,16 +115,6 @@ function rollRelics(run: RunState, key: RngKey, pool: RelicId[], count: number, 
 // Closing a case
 
 /**
- * The encounter does not record whether its lead was soured, but rule 148's
- * Heat turn does: a soured case starts Heat one turn earlier than the same
- * case unsoured.
- */
-function wasSoured(es: EncSim): boolean {
-  const plain = effectiveCase(es.game, es.run, es.enc.caseId, false).heatTurn;
-  return es.enc.heatTurn !== plain && es.enc.heatTurn === effectiveCase(es.game, es.run, es.enc.caseId, true).heatTurn;
-}
-
-/**
  * The case's own closing effect. Rule 39 stops effects once the case has
  * closed, and this effect belongs to the closing itself, so it runs with the
  * outcome cleared and the outcome is put back after.
@@ -154,7 +143,7 @@ export function closeCase(es: EncSim): void {
   const { game, run, enc } = es;
   const eco = game.content.economy;
   const def = caseDef(game.content, enc.caseId);
-  const soured = wasSoured(es);
+  const soured = enc.soured;
   const bossWithExtras = def.tier === "boss" && !isLastAct(game, run);
   es.log.open("reward", def.name);
   runCloseEffect(es, def.onClose);
@@ -166,13 +155,13 @@ export function closeCase(es: EncSim): void {
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardChoice[] = [];
   enc.bonusRewards.forEach((grant, i) => {
-    const start = BONUS_STREAM_STEP * (i + 1);
-    if (grant.grant === "card") bonus.push({ choice: "card", options: rollOffer(game, run, rngKeys.offer(enc.key), grant.tier, start) });
+    const key = rngKeys.bonus(enc.key, i + 1);
+    if (grant.grant === "card") bonus.push({ choice: "card", options: rollOffer(game, run, key, grant.tier, 0) });
     if (grant.grant === "relic" && grant.tier === "normal") {
-      for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, start)) giveRelic(es, relic);
+      for (const relic of rollRelics(run, key, relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
     }
     if (grant.grant === "relic" && grant.tier === "boss") {
-      bonus.push({ choice: "bossRelic", options: rollRelics(run, rngKeys.bossRelics(run.act), relicPool(game, run, ["boss"]), eco.offerSize, start) });
+      bonus.push({ choice: "bossRelic", options: rollRelics(run, key, relicPool(game, run, ["boss"]), eco.offerSize, 0) });
     }
   });
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
@@ -228,7 +217,7 @@ export function rewardAction(sim: Sim, action: Action): void {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
     const uid = createCard(sim.state.run, offer.card, offer.upgraded, "run");
-    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, upgraded: offer.upgraded, lifetime: "run", to: "deck" });
+    sim.log.emit({ e: "cardGained", card: uid, def: offer.card, upgraded: offer.upgraded, lifetime: "run" });
   } else if (head.choice === "bossRelic" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);

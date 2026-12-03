@@ -113,7 +113,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       pay(slot.price);
       slot.sold = true;
       const uid = createCard(run, slot.offer.card, slot.offer.upgraded, "run");
-      sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, upgraded: slot.offer.upgraded, lifetime: "run", to: "deck" });
+      sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, upgraded: slot.offer.upgraded, lifetime: "run" });
       return;
     }
     case "buyRelic": {

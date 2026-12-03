@@ -166,11 +166,11 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
     screen: {
       screen: "encounter",
       enc: {
-        key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", heatTurn: 5, turn: 1, phase: "player", outcome: null,
+        key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, heatTurn: 5, turn: 1, phase: "player", outcome: null,
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
         enemies: [], nextEnemyUid: 1, scene: { cursor: { taken: 0, lastPick: null }, intent: null },
-        progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: { spendDelta: 0, bothPlayed: [] },
+        progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: { spendDelta: 0, bothPlayed: [], placed: false },
         encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], pending: null,
       },
     },

@@ -12,11 +12,12 @@ import { noStatuses } from "../statuses.ts";
 import { caseDef, defOf, enemyDef, encSim, faceOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
-import { formDrawPile } from "./zones.ts";
+import { formDrawPile, removeFromHand } from "./zones.ts";
 import { runEffect, drive } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
+import { meterView, stepViews } from "../view.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -92,6 +93,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     key,
     caseId: start.caseId,
     tier: def.tier,
+    soured: start.soured,
     heatTurn: def.heatTurn,
     turn: 0,
     phase: "player",
@@ -104,7 +106,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     scene: { cursor: { taken: 0, lastPick: null }, intent: null },
     progress: game.rules.caseTrack.init(game, def, run),
     swaps: flagSwaps(sim, start.caseId),
-    turnState: { spendDelta: 0, bothPlayed: [] },
+    turnState: { spendDelta: 0, bothPlayed: [], placed: false },
     encounterSpendDelta: 0,
     shuffles: 0,
     bonusRewards: [],
@@ -114,13 +116,16 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   const es = encSim(sim);
 
   log.open("encounterStart", def.name);
-  log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn });
+  log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
   def.enemies.forEach((slot, i) => {
     newEnemy(es, slot.enemy, { cast: castName(sim, key, i, slot.cast), ownStep: slot.ownStep });
   });
   formDrawPile(es);
   fireHook(es, { on: "encounterStart" });
   drive(es);
+  // Rules 35 and 141: a current step that is already complete at the start (a
+  // Defeat with no such enemy, or starting progress that fills it) fills now.
+  settle(es);
   if (enc.outcome === null) showIntents(es, 1);
   log.close();
 
@@ -204,9 +209,7 @@ export function playCard(es: EncSim, uid: CardUid, target: EnemyUid | null): voi
   if (held === undefined) throw new Error(`card ${uid} is not in the hand`);
   // Rule 94: Paired is read as the card leaves the hand.
   const paired = held.paired;
-  enc.piles.hand.splice(at, 1);
-  enc.piles.resolving = uid;
-  log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
+  removeFromHand(es, uid);
   if (face.cost !== 0) {
     enc.player.energy -= face.cost;
     log.emit({ e: "energy", delta: -face.cost, after: enc.player.energy });

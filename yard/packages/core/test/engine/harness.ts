@@ -415,14 +415,14 @@ export function encounterState(spec: Spec = {}): EncounterState {
   const uids = (xs: readonly number[] | undefined): CardUid[] => (xs ?? []).map(cardUid);
   const enemyList = (spec.enemies ?? []).map((e, i) => enemyState(i + 1, e));
   return {
-    key: encounterKey(id, null), caseId: id, tier: "normal", heatTurn: spec.heatTurn ?? def.heatTurn,
+    key: encounterKey(id, null), caseId: id, tier: "normal", soured: false, heatTurn: spec.heatTurn ?? def.heatTurn,
     turn: spec.turn ?? 1, phase: "player", outcome: null,
     player: { energy: spec.energy ?? 3, block: spec.block ?? 0, drunk: spec.drunk ?? 0, statuses: { ...noStatuses(), ...spec.statuses }, firstDrinkUsed: false },
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },
     enemies: enemyList, nextEnemyUid: enemyList.length + 1,
     scene: { cursor: { taken: 1, lastPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     progress: caseTrack.init(game, def, runState(spec)),
-    swaps: [], turnState: { spendDelta: 0, bothPlayed: [] }, encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], pending: null,
+    swaps: [], turnState: { spendDelta: 0, bothPlayed: [], placed: false }, encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], pending: null,
   };
 }
 

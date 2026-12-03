@@ -3,21 +3,19 @@
 // Text, for example: add a temporary Jab to your hand
 //
 // The card is added, not drawn, so it does not check pairs (rule 91 is about
-// drawing). It comes from no zone, so one `cardGained` event announces it.
+// drawing). `cardGained` puts it in the deck; zones.toHandOrDiscard moves it.
 
 import type { OpModule } from "../rules.ts";
 import { cardDef, createCard } from "../engine/lookup.ts";
+import { toHandOrDiscard } from "../engine/zones.ts";
 import { article, voiceOf, words } from "../text/grammar.ts";
 
 export const addCard: OpModule<"addCard"> = {
   execute(op, _ctx, es) {
     const lifetime = op.temporary ? "encounter" : "run";
     const uid = createCard(es.run, op.card, op.upgraded, lifetime);
-    const piles = es.enc.piles;
-    const toHand = piles.hand.length < es.game.content.economy.handCap;
-    if (toHand) piles.hand.push({ uid, paired: false });
-    else piles.discard.push(uid);
-    es.log.emit({ e: "cardGained", card: uid, def: op.card, upgraded: op.upgraded, lifetime, to: toHand ? "hand" : "discard" });
+    es.log.emit({ e: "cardGained", card: uid, def: op.card, upgraded: op.upgraded, lifetime });
+    toHandOrDiscard(es, uid);
   },
   text(op, tc) {
     const name = cardDef(tc.game.content, op.card).name;

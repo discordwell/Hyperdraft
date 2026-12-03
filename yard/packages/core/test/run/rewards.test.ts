@@ -118,7 +118,7 @@ describe("closing a case (rules 96, 98, 100)", () => {
     if (take.t !== "takeCard") throw new Error("expected takeCard");
     rewardAction(s, take);
     expect(Object.values(s.state.run.deck).map((c) => c.card)).toEqual([take.card]);
-    expect(s.log.events.some((e) => e.e === "cardGained" && e.def === take.card && e.to === "deck")).toBe(true);
+    expect(s.log.events.some((e) => e.e === "cardGained" && e.def === take.card)).toBe(true);
   });
 });
 

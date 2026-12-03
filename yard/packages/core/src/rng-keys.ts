@@ -33,6 +33,8 @@ export const rngKeys = {
     key(`intent/${enc}/${who.actor === "scene" ? "scene" : `e${who.uid}`}/${turn}`),
   /** The card reward after closing a case (rules 123-125). */
   offer: (enc: EncounterKey) => key(`offer/${enc}`),
+  /** The n-th `reward` operation's grant in an encounter, from 1 (rule 43). */
+  bonus: (enc: EncounterKey, n: number) => key(`bonus/${enc}/${n}`),
   /** The boss relic choice (rule 101). */
   bossRelics: (act: ActNo) => key(`bossRelics/a${act}`),
   /** An elite's relic (rule 100). */

@@ -105,7 +105,8 @@ describe("foldEvents", () => {
       block("play", [
         { e: "cardMoved", card: uid(5), from: "unseen", to: "revealed", index: 0 },
         { e: "cardMoved", card: uid(5), from: "revealed", to: "window", index: 1 },
-        { e: "cardGained", card: uid(7), def: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter", to: "window" },
+        { e: "cardGained", card: uid(7), def: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter" },
+        { e: "cardMoved", card: uid(7), from: "deck", to: "window", index: 0 },
         { e: "cardMoved", card: uid(7), from: "window", to: "hand", index: 3 },
         { e: "paired", cards: [uid(3), uid(7)] },
       ]),

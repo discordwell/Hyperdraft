@@ -3,6 +3,7 @@
 // pairs, shuffles or hand cap; those are U4's and tested there.
 
 import type { EncSim } from "../../../src/rules.ts";
+import type { CardUid } from "../../../src/ids.ts";
 
 export function formDrawPile(es: EncSim): void {
   const order = Object.values(es.run.deck).map((c) => c.uid);
@@ -32,4 +33,12 @@ export function discardHandAtEndOfTurn(es: EncSim): void {
     piles.discard.push(uid);
     es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "discard", index: piles.discard.length - 1 });
   }
+}
+
+/** Rule 16: the played card leaves the hand for `resolving`. */
+export function removeFromHand(es: EncSim, uid: CardUid): void {
+  const piles = es.enc.piles;
+  piles.hand = piles.hand.filter((h) => h.uid !== uid);
+  piles.resolving = uid;
+  es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "resolving", index: 0 });
 }

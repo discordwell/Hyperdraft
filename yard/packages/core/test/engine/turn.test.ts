@@ -85,7 +85,7 @@ describe("starting your turn", () => {
     es.enc.turnState.spendDelta = 1;
     es.enc.turnState.bothPlayed.push(uid(1));
     startPlayerTurn(es);
-    expect(es.enc.turnState).toEqual({ spendDelta: 0, bothPlayed: [] });
+    expect(es.enc.turnState).toEqual({ spendDelta: 0, bothPlayed: [], placed: false });
   });
 });
 

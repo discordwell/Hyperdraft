@@ -6,9 +6,9 @@
 import type { CardUid, EnemyUid, StepKey } from "./ids.ts";
 import type { Statuses } from "./statuses.ts";
 import { noStatuses } from "./statuses.ts";
-import type { EventBlock, GameEvent, LogEntry, Zone } from "./events.ts";
+import type { EventBlock, GameEvent, LogEntry, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
-import type { GameState } from "./state.ts";
+import type { CaseProgress, GameState } from "./state.ts";
 
 export type View = {
   readonly hp: number;
@@ -27,8 +27,7 @@ export type View = {
     readonly exhausted: readonly CardUid[];
     readonly habits: readonly CardUid[];
     readonly enemies: readonly { readonly uid: EnemyUid; readonly hp: number; readonly block: number; readonly statuses: Statuses }[];
-    /** `size` is the symbol goal's count, or null; a Rewrite changes it. */
-    readonly steps: readonly { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly survived: number; readonly filled: boolean }[];
+    readonly steps: readonly TrackStep[];
     readonly meter: number | null;
   } | null;
 };
@@ -37,6 +36,14 @@ export type View = {
 export function stepSize(def: StepDef): number | null {
   for (const goal of def.goals) if (goal.goal === "symbols") return goal.count;
   return null;
+}
+
+export function stepViews(progress: CaseProgress): TrackStep[] {
+  return progress.steps.map((s) => ({ key: s.key, placed: s.placed, size: stepSize(s.def), survived: s.survived, filled: s.filled }));
+}
+
+export function meterView(progress: CaseProgress): number | null {
+  return progress.meter === null ? null : progress.meter.filled;
 }
 
 export function projectView(state: GameState): View {
@@ -62,8 +69,8 @@ export function projectView(state: GameState): View {
       exhausted: [...p.exhausted],
       habits: [...p.habits],
       enemies: enc.enemies.map((e) => ({ uid: e.uid, hp: e.hp, block: e.block, statuses: { ...e.statuses } })),
-      steps: enc.progress.steps.map((s) => ({ key: s.key, placed: s.placed, size: stepSize(s.def), survived: s.survived, filled: s.filled })),
-      meter: enc.progress.meter === null ? null : enc.progress.meter.filled,
+      steps: stepViews(enc.progress),
+      meter: meterView(enc.progress),
     },
   };
 }
@@ -179,12 +186,6 @@ function apply(v: MView, ev: GameEvent): void {
       return;
     case "cardGained":
       insertSorted(v.deck, ev.card);
-      // Rule 144: to the hand's right end or the discard pile; rule 89: a card put on top of the draw pile joins the front of the window.
-      if (enc !== null) {
-        if (ev.to === "hand") put(enc, ev.card, "hand", enc.hand.length);
-        else if (ev.to === "window" || ev.to === "unseen") put(enc, ev.card, ev.to, 0);
-        else if (isListZone(ev.to)) put(enc, ev.card, ev.to, enc[ev.to].length);
-      }
       return;
     case "cardRemoved":
       v.deck = v.deck.filter((u) => u !== ev.card);
@@ -256,7 +257,6 @@ function apply(v: MView, ev: GameEvent): void {
       if (enc !== null) enc.meter = ev.after;
       return;
     case "encounterStarted":
-      // The event names no steps or meter, so the case track starts empty here (reported to the integrator).
       v.encounter = {
         turn: 0,
         energy: 0,
@@ -270,8 +270,8 @@ function apply(v: MView, ev: GameEvent): void {
         exhausted: [],
         habits: [],
         enemies: [],
-        steps: [],
-        meter: null,
+        steps: ev.steps.map((s) => ({ ...s })),
+        meter: ev.meter,
       };
       return;
     case "turnStarted":

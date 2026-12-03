@@ -259,8 +259,10 @@ describe("enemy and Scene operations", () => {
     expect(es.run.deck[cardUid(1)]).toEqual({ uid: cardUid(1), card: cardId("bruise"), upgraded: false, lifetime: "encounter" });
     expect(es.run.deck[cardUid(2)]!.lifetime).toBe("act");
     expect(es.log.events).toEqual([
-      { e: "cardGained", card: cardUid(1), def: cardId("bruise"), upgraded: false, lifetime: "encounter", to: "discard" },
-      { e: "cardGained", card: cardUid(2), def: cardId("chalked_palm"), upgraded: false, lifetime: "act", to: "window" },
+      { e: "cardGained", card: cardUid(1), def: cardId("bruise"), upgraded: false, lifetime: "encounter" },
+      { e: "cardMoved", card: cardUid(1), from: "deck", to: "discard", index: 0 },
+      { e: "cardGained", card: cardUid(2), def: cardId("chalked_palm"), upgraded: false, lifetime: "act" },
+      { e: "cardMoved", card: cardUid(2), from: "deck", to: "window", index: 0 },
     ]);
   });
 

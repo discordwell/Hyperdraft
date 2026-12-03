@@ -73,6 +73,7 @@ function startEncounter(sim: Sim, start: EncounterStart): void {
   const enc = {
     key: encounterKey(start.caseId, start.street),
     caseId: start.caseId,
+    soured: start.soured,
     tier: caseDef(sim.game.content, start.caseId).tier,
     heatTurn: def.heatTurn,
     turn: 1,

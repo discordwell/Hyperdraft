@@ -215,7 +215,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
   const enc: EncounterState = {
     key: encounterKey(CASE, null),
     caseId: CASE,
-    tier: "normal",
+    tier: "normal", soured: false,
     heatTurn: 5,
     turn: 1,
     phase: "player",
@@ -231,7 +231,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       meter: null,
     },
     swaps: [],
-    turnState: { spendDelta: 0, bothPlayed: [] },
+    turnState: { spendDelta: 0, bothPlayed: [], placed: false },
     encounterSpendDelta: 0,
     shuffles: 1,
     bonusRewards: [],

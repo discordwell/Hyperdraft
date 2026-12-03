@@ -218,6 +218,8 @@ export type TurnState = {
   spendDelta: number;
   /** Rule 7: Both cards played this turn, whose symbols are spent at the end of the turn. */
   bothPlayed: CardUid[];
+  /** Rule 29: whether anything went onto a step this turn (a Fill during the turn counts), the optional step included. */
+  placed: boolean;
 };
 
 // Resolution as data (bible part 3 section 2: "A choice that pauses an effect ... is stored as data").
@@ -268,6 +270,8 @@ export type EncounterState = {
   readonly key: EncounterKey;
   readonly caseId: CaseId;
   readonly tier: CaseTier;
+  /** Rules 118, 148: the harder version of a soured lead, which pays no card. */
+  readonly soured: boolean;
   /** After difficulty (rule 134) and souring (rule 148). */
   readonly heatTurn: number;
   /** Rule 12. */

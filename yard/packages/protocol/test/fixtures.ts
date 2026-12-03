@@ -33,7 +33,7 @@ export function encounterState(): GameState {
   const enc: EncounterState = {
     key: "wine_cellar" as EncounterState["key"],
     caseId: caseId("wine_cellar"),
-    tier: "normal",
+    tier: "normal", soured: false,
     heatTurn: 5,
     turn: 2,
     phase: "player",
@@ -75,7 +75,7 @@ export function encounterState(): GameState {
       meter: null,
     },
     swaps: [],
-    turnState: { spendDelta: 0, bothPlayed: [] },
+    turnState: { spendDelta: 0, bothPlayed: [], placed: false },
     encounterSpendDelta: 0,
     shuffles: 1,
     bonusRewards: [],
