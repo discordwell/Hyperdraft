@@ -1,0 +1,58 @@
+// Turns an action into presses on the real controls (SPEC §6.14): select a
+// card and press PLAY, PLAY ON or AIM then an enemy; stage each card of a
+// spend with its SPEND band, then END TURN; open the removal dialog and pick
+// the card; every other action is one button. Before each final press it
+// checks that exactly one enabled element carries the action's key (§14.1).
+
+import type { Page } from "@playwright/test";
+import { expect } from "@playwright/test";
+import type { Action } from "@yard/core";
+
+const sel = (key: string): string => `[data-action-key="${key.replace(/["\\]/g, "\\$&")}"]`;
+
+export async function waitIdle(page: Page, timeout = 20_000): Promise<void> {
+  await page.waitForFunction(() => (window as unknown as { __yard: { idle(): boolean } }).__yard.idle(), undefined, { timeout, polling: 20 });
+}
+
+async function pressKey(page: Page, key: string): Promise<void> {
+  const enabled = page.locator(`${sel(key)}:not([disabled])`);
+  await expect(enabled, `exactly one enabled control carries ${key}`).toHaveCount(1);
+  await enabled.click();
+}
+
+async function visible(page: Page, css: string): Promise<boolean> {
+  return (await page.locator(css).count()) > 0;
+}
+
+export async function perform(page: Page, key: string, action: Action): Promise<void> {
+  await waitIdle(page);
+  switch (action.t) {
+    case "play": {
+      if (!(await visible(page, sel(key)))) {
+        const selected = await page.locator(`[data-card-uid="${action.card}"][data-selected="true"]`).count();
+        if (selected === 0) await page.locator(`[data-select="${action.card}"]`).click();
+      }
+      if (!(await visible(page, sel(key)))) await page.locator(`[data-aim="${action.card}"]`).click();
+      await pressKey(page, key);
+      return;
+    }
+    case "endTurn": {
+      for (const uid of action.spend) {
+        if ((await page.locator(`[data-staged="true"][data-card-uid="${uid}"]`).count()) > 0) continue;
+        await page.locator(`[data-spend="${uid}"]`).first().click();
+      }
+      if (action.optionalFirst) await page.locator("[data-control=optional-first]").click();
+      if (await visible(page, "[data-control=end-turn-arm]")) await page.locator("[data-control=end-turn-arm]").click();
+      await pressKey(page, key);
+      return;
+    }
+    case "removeCard": {
+      await page.locator("[data-open=remove]").click();
+      await page.locator(`[data-region=remove-dialog] [data-card-uid="${action.card}"]`).click();
+      await pressKey(page, key);
+      return;
+    }
+    default:
+      await pressKey(page, key);
+  }
+}

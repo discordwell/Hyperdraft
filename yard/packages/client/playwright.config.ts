@@ -1,0 +1,27 @@
+// Playwright drives the built site (SPEC §14, §15): `pnpm client:e2e` builds,
+// then serves dist/ under a subpath and runs e2e/. It uses the Chromium that
+// @playwright/test 1.65.0 already installed on this machine.
+
+import { defineConfig } from "@playwright/test";
+
+const PORT = 4318;
+
+export default defineConfig({
+  testDir: "e2e",
+  testMatch: "*.spec.ts",
+  timeout: 300_000,
+  fullyParallel: false,
+  workers: 1,
+  reporter: [["list"]],
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}/play/yard-noir/`,
+    viewport: { width: 1440, height: 900 },
+    trace: "retain-on-failure",
+  },
+  webServer: {
+    command: `node e2e/serve.ts ${PORT}`,
+    url: `http://127.0.0.1:${PORT}/play/yard-noir/index.html`,
+    reuseExistingServer: false,
+    timeout: 30_000,
+  },
+});

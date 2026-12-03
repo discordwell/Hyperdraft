@@ -1,0 +1,565 @@
+// The client's store: one object that wires the Session (the game), the
+// Timeline (what the screen shows) and the client's own state (staging,
+// selection, drawers), and the one path every press takes (SPEC §3.2, §6.10).
+// React reads it through useSyncExternalStore; the stage and audio subscribe
+// to the timeline's cues. No state library (SPEC §12).
+
+import type { CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, Observation, ScreenView, View } from "@yard/core";
+import type { JournalEntry } from "../session/journal.ts";
+import type { CaseReceipt } from "../session/receipt.ts";
+import type { Committed, Session } from "../session/session.ts";
+import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
+import type { ClientProfile } from "../session/profile.ts";
+import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
+import type { KeyValueStore, SaveLoad, Settings } from "../session/save.ts";
+import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } from "../session/save.ts";
+import type { Clock } from "../timeline/clock.ts";
+import type { Delivered } from "../timeline/cue.ts";
+import { Timeline } from "../timeline/timeline.ts";
+
+export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
+
+export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "draw" | "discard" | "exhausted" | "window" | "help" | "settings" | "credits";
+
+export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
+
+export type InspectTarget =
+  | { readonly kind: "card"; readonly uid: CardUid }
+  | { readonly kind: "enemy"; readonly uid: number }
+  | { readonly kind: "step"; readonly key: string };
+
+/** The intro card over the stage plate (SPEC §7.2). */
+export type Intro = { readonly caseName: string; readonly heatTurn: number; readonly day: number; readonly firstOfRun: boolean };
+
+/** Everything React draws from, rebuilt on every change. */
+export type Snapshot = {
+  readonly screen: ScreenKind;
+  /** The newest observation; decisions read it as soon as step returns (§3.2 rule 3). */
+  readonly obs: Observation | null;
+  /** The presented View: every number that animates. */
+  readonly view: View | null;
+  /** The encounter whose names, steps and intents the encounter screen draws (the newest that is one). */
+  readonly encounter: EncounterView | null;
+  /** The presented encounter, kept as a still picture after encounterEnded until the cut (§4.2). */
+  readonly stillEncounter: NonNullable<View["encounter"]> | null;
+  /** Each actor's intent as presented, by "e<uid>" or "scene"; flips as `intent` cues land. */
+  readonly intents: ReadonlyMap<string, IntentView | null>;
+  readonly busy: boolean;
+  readonly replayKind: "own" | "other" | null;
+  /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
+  readonly inert: boolean;
+  readonly intro: Intro | null;
+  readonly resting: boolean;
+  readonly staging: Staging;
+  readonly selected: CardUid | null;
+  /** The card being aimed (§6.2). */
+  readonly aiming: CardUid | null;
+  readonly drawer: DrawerKind | null;
+  readonly inspect: InspectTarget | null;
+  /** One line under the controls: "That is no longer possible.", "2 of 2 spends used." */
+  readonly status: string | null;
+  /** The newest narration lines, for the polite live region. */
+  readonly announce: readonly string[];
+  readonly mode: Session["mode"] | null;
+  readonly suggested: string | null;
+  readonly undoDepth: number;
+  readonly settings: Settings;
+  readonly save: SaveLoad;
+  readonly saveError: string | null;
+  readonly profile: ClientProfile;
+  readonly revision: number;
+  /** The last step's player events (the board's day line reads its leadGone events). */
+  readonly lastEvents: readonly EventBlock[];
+  readonly journal: readonly JournalEntry[];
+  readonly receipt: CaseReceipt | null;
+  /** The run's seed, once the run is over (§7.8). */
+  readonly seed: number | null;
+};
+
+const NO_STAGING: Staging = { spend: [], optionalFirst: false };
+
+/** SPEC §6.10: how long commit controls ignore presses after a replay the player did not start. */
+export const INERT_MS = 300;
+
+function screenOf(s: ScreenView): ScreenKind {
+  return s.view;
+}
+
+function intentsOf(obs: Observation | null): Map<string, IntentView | null> {
+  const m = new Map<string, IntentView | null>();
+  if (obs === null || obs.screen.view !== "encounter") return m;
+  for (const e of obs.screen.enemies) m.set(`e${e.uid}`, e.intent);
+  m.set("scene", obs.screen.scene.intent);
+  return m;
+}
+
+export type StoreDeps = {
+  readonly game: Game;
+  readonly clock: Clock;
+  readonly storage: KeyValueStore | null;
+  /** Development and tests throw on a fold mismatch (§3.2 rule 4). */
+  readonly strict: boolean;
+  readonly randomSeed: () => number;
+};
+
+export class Store {
+  readonly game: Game;
+  readonly timeline: Timeline;
+  private readonly deps: StoreDeps;
+  private session: Session | null = null;
+  private snap: Snapshot;
+  private readonly listeners = new Set<() => void>();
+  private appScreen: "title" | "newRun" | "game" = "title";
+  private presentedScreen: ScreenKind = "title";
+  private before: Observation | null = null;
+  private lastEncounterObs: EncounterView | null = null;
+  private still: NonNullable<View["encounter"]> | null = null;
+  private intents = new Map<string, IntentView | null>();
+  private intro: Intro | null = null;
+  private resting = false;
+  private room9 = false;
+  private staging: Staging = NO_STAGING;
+  private stagedTurn = -1;
+  private selected: CardUid | null = null;
+  private aiming: CardUid | null = null;
+  private drawer: DrawerKind | null = null;
+  private inspectTarget: InspectTarget | null = null;
+  private status: string | null = null;
+  private announce: readonly string[] = [];
+  private lastEvents: readonly EventBlock[] = [];
+  private inertUntil = 0;
+  private lastKind: "own" | "other" = "other";
+  private inertTimer: ReturnType<typeof setTimeout> | null = null;
+  private settings: Settings;
+  private saveLoad: SaveLoad;
+  readonly errors: string[] = [];
+
+  constructor(deps: StoreDeps) {
+    this.deps = deps;
+    this.game = deps.game;
+    this.settings = readSettings(deps.storage);
+    this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game);
+    this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict });
+    this.timeline.speed = this.settings.speed;
+    this.timeline.subscribe((d) => this.onCue(d));
+    this.timeline.onSettle(() => this.onSettle());
+    this.snap = this.build();
+  }
+
+  /** The client's one clock (SPEC §1 #18); the stage animates on it. */
+  get clock(): Clock {
+    return this.deps.clock;
+  }
+
+  // -------------------------------------------------------------------------
+  // React
+
+  subscribe = (fn: () => void): (() => void) => {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  };
+
+  getSnapshot = (): Snapshot => this.snap;
+
+  private emit(): void {
+    this.snap = this.build();
+    for (const fn of this.listeners) fn();
+  }
+
+  private build(): Snapshot {
+    const obs = this.session?.obs() ?? null;
+    const encounter = obs !== null && obs.screen.view === "encounter" ? obs.screen : this.lastEncounterObs;
+    const presented = this.session === null ? null : this.timeline.view();
+    return {
+      screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.presentedScreen) : this.appScreen,
+      obs,
+      view: presented,
+      encounter,
+      stillEncounter: presented?.encounter ?? this.still,
+      intents: new Map(this.intents),
+      busy: this.timeline.busy(),
+      replayKind: this.timeline.kind(),
+      inert: this.isInert(),
+      intro: this.intro,
+      resting: this.resting,
+      staging: this.staging,
+      selected: this.selected,
+      aiming: this.aiming,
+      drawer: this.drawer,
+      inspect: this.inspectTarget,
+      status: this.status,
+      announce: this.announce,
+      mode: this.session?.mode ?? null,
+      suggested: this.session?.suggested() ?? null,
+      undoDepth: this.session?.undoDepth() ?? 0,
+      settings: this.settings,
+      save: this.saveLoad,
+      saveError: this.session?.saveError ?? null,
+      profile: this.session?.profile ?? profileOf(this.saveLoad),
+      revision: this.session?.revision ?? 0,
+      lastEvents: this.lastEvents,
+      journal: this.session?.journal ?? [],
+      receipt: this.session?.receipt ?? null,
+      seed: this.session?.seedIfOver() ?? null,
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Reading the game (public data only)
+
+  currentSession(): Session | null {
+    return this.session;
+  }
+
+  nameOf(key: string): string {
+    return this.session?.nameOf(key) ?? key;
+  }
+
+  isLegal(key: string): boolean {
+    return this.session?.isLegal(key) ?? false;
+  }
+
+  /** Whether a press reaches controls now; false while a replay the player did not start runs (§6.10). */
+  interceptsInput(): boolean {
+    return this.timeline.busy() && this.timeline.kind() === "other";
+  }
+
+  private isInert(): boolean {
+    return this.deps.clock.now() < this.inertUntil;
+  }
+
+  // -------------------------------------------------------------------------
+  // Starting and leaving
+
+  private begin(session: Session, beats: boolean): void {
+    this.session = session;
+    this.appScreen = "game";
+    this.room9 = false;
+    this.clearUi();
+    this.before = session.obs();
+    this.lastEncounterObs = session.obs().screen.view === "encounter" ? (session.obs().screen as EncounterView) : null;
+    this.intents = intentsOf(session.obs());
+    this.presentedScreen = screenOf(session.obs().screen);
+    this.timeline.reset(session.view());
+    if (beats && session.obs().screen.view === "encounter") {
+      // §3.3: newRun returns the cold open with no events; the intro card plays from the observation.
+      const enc = session.obs().screen as EncounterView;
+      this.intro = { caseName: enc.case.name, heatTurn: enc.heatTurn, day: session.obs().run.day, firstOfRun: true };
+      this.presentedScreen = "intro";
+      this.lastKind = "other";
+      this.timeline.play({ events: [], expected: session.view(), kind: "other", beats: ["intro"] });
+    }
+    this.emit();
+  }
+
+  newRun(difficulty: Difficulty, opts: { readonly seed?: number; readonly coldOpen?: string; readonly mode?: "run" | "fixture" } = {}): void {
+    const mode = opts.mode ?? "run";
+    const session = SessionClass.newRun(
+      this.game,
+      { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
+      { mode, store: mode === "run" ? this.deps.storage : null, profile: profileOf(this.saveLoad) },
+    );
+    if (mode === "run") this.saveLoad = { kind: "none", profile: session.profile };
+    this.begin(session, true);
+  }
+
+  continueRun(): boolean {
+    if (this.saveLoad.kind !== "ok") return false;
+    this.begin(SessionClass.resume(this.game, this.saveLoad.envelope, this.deps.storage), false);
+    return true;
+  }
+
+  /** Starts any prepared session: the guided cellar, a fixture. */
+  load(session: Session, beats = false): void {
+    this.begin(session, beats);
+  }
+
+  toTitle(): void {
+    if (this.timeline.busy()) this.timeline.finish();
+    this.appScreen = "title";
+    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.game);
+    this.session = null;
+    this.clearUi();
+    this.emit();
+  }
+
+  openNewRun(): void {
+    this.appScreen = "newRun";
+    this.emit();
+  }
+
+  dismissRoom9(): void {
+    if (!this.room9) return;
+    this.room9 = false;
+    this.presentedScreen = "over";
+    this.emit();
+  }
+
+  // -------------------------------------------------------------------------
+  // The one path every press takes
+
+  /** Sends one action. Returns the refusal reason, or null when it was accepted. */
+  press(key: string): string | null {
+    const s = this.session;
+    if (s === null) return NO_LONGER_POSSIBLE;
+    if (this.interceptsInput()) {
+      this.skip();
+      return "skipped";
+    }
+    if (this.isInert()) return "inert";
+    // §6.10: during the player's own replay, a new action first jumps it to its end.
+    if (this.timeline.busy()) this.timeline.finish();
+    const r = s.act(key, this.restBeat(key));
+    if (!r.ok) {
+      this.status = r.reason;
+      this.emit();
+      return r.reason;
+    }
+    this.afterCommit(r);
+    return null;
+  }
+
+  private restBeat(key: string): ("rest")[] {
+    const l = this.session?.obs().legal.find((x) => x.key === key);
+    return l !== undefined && l.action.t === "offDuty" && l.action.what === "rest" ? ["rest"] : [];
+  }
+
+  private afterCommit(r: Committed): void {
+    this.before = r.before;
+    if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
+    if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
+    this.status = r.leftScript ? "You are off the notes now. The rats keep coming." : null;
+    this.announce = r.lines;
+    this.lastEvents = r.replay.events;
+    this.room9 = r.runEnded === "lost";
+    this.intents = intentsOf(r.before);
+    this.presentedScreen = screenOf(r.before.screen);
+    if (r.replay.beats?.includes("rest") === true) this.resting = true;
+    this.selected = null;
+    this.aiming = null;
+    this.inspectTarget = null;
+    this.reconcileStaging();
+    this.lastKind = r.replay.kind;
+    this.timeline.play(r.replay);
+    if (this.timeline.busy()) this.emit();
+  }
+
+  private onCue(d: Delivered): void {
+    const obs = this.session?.obs() ?? null;
+    const c = d.cue;
+    if (c.t === "beat") {
+      if (c.beat === "intro" && c.edge === "end") this.intro = null;
+      if (c.beat === "rest" && c.edge === "end") this.resting = false;
+    } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
+      this.intro = { caseName: obs.screen.case.name, heatTurn: obs.screen.heatTurn, day: obs.run.day, firstOfRun: false };
+      this.presentedScreen = "intro";
+    } else if (c.t === "event") {
+      const e = c.event;
+      if (e.e === "encounterStarted") {
+        this.intro = null;
+        this.presentedScreen = "encounter";
+        this.still = null;
+      } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
+        this.presentedScreen = "board";
+      } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
+        const key = e.actor === null ? "scene" : `e${e.actor}`;
+        const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
+        this.intents.set(key, now);
+      }
+    }
+    // Keep the last presented encounter for the still picture after encounterEnded.
+    if (d.view.encounter !== null) this.still = d.view.encounter;
+    if (!d.snap) this.emit();
+  }
+
+  private onSettle(): void {
+    const s = this.session;
+    if (s === null) return;
+    const obs = s.obs();
+    this.before = obs;
+    this.intents = intentsOf(obs);
+    this.intro = null;
+    this.resting = false;
+    this.presentedScreen = screenOf(obs.screen);
+    if (obs.screen.view === "encounter") this.lastEncounterObs = obs.screen;
+    if (this.timeline.lastFoldOk === false) this.errors.push(...this.timeline.errors.slice(-1));
+    // §6.10: commit buttons stay inert for 300 ms after a replay the player did not start.
+    if (this.lastKind === "other") {
+      this.inertUntil = this.deps.clock.now() + INERT_MS;
+      if (this.inertTimer !== null) clearTimeout(this.inertTimer);
+      this.inertTimer = setTimeout(() => {
+        this.inertTimer = null;
+        this.emit();
+      }, INERT_MS + 10);
+    }
+    this.emit();
+  }
+
+  /** A press or Space during a replay: the first plays the rest at 4 times speed, the second jumps to the end. */
+  skip(): void {
+    this.timeline.skip();
+    this.emit();
+  }
+
+  // -------------------------------------------------------------------------
+  // Staging, selection, targeting (§6.1 to §6.3): client state, never sent until END TURN.
+
+  /** Every card some legal end of turn can spend. */
+  spendable(): ReadonlySet<number> {
+    const out = new Set<number>();
+    for (const l of this.session?.obs().legal ?? []) if (l.action.t === "endTurn") for (const u of l.action.spend) out.add(u);
+    return out;
+  }
+
+  endTurnKey(): string | null {
+    return this.session?.endTurnKey(this.staging.spend, this.staging.optionalFirst) ?? null;
+  }
+
+  /** Whether TAKE SYMBOLS FIRST shows: a legal end of turn with the staged set takes the optional step first (§6.7). */
+  optionalFirstOffered(): boolean {
+    return this.session?.endTurnKey(this.staging.spend, true) != null;
+  }
+
+  stage(uid: CardUid): void {
+    const obs = this.session?.obs();
+    if (obs === undefined || obs.screen.view !== "encounter") return;
+    if (this.staging.spend.includes(uid)) return;
+    if (!this.spendable().has(uid)) {
+      this.status = "That card cannot be spent.";
+    } else if (this.staging.spend.length >= obs.screen.spendLimit) {
+      this.status = `${obs.screen.spendLimit} of ${obs.screen.spendLimit} spends used.`;
+    } else {
+      this.staging = { ...this.staging, spend: [...this.staging.spend, uid] };
+      this.stagedTurn = obs.screen.turn;
+      this.status = null;
+      if (this.selected === uid) this.selected = null;
+      this.reconcileStaging();
+    }
+    this.emit();
+  }
+
+  unstage(uid: CardUid): void {
+    this.staging = { ...this.staging, spend: this.staging.spend.filter((u) => u !== uid) };
+    if (!this.optionalFirstOffered()) this.staging = { ...this.staging, optionalFirst: false };
+    this.emit();
+  }
+
+  toggleOptionalFirst(): void {
+    if (!this.optionalFirstOffered() && !this.staging.optionalFirst) return;
+    this.staging = { ...this.staging, optionalFirst: !this.staging.optionalFirst };
+    this.emit();
+  }
+
+  /** Sets the staging directly (the test hook `stage`). */
+  setStaging(spend: readonly CardUid[], optionalFirst = false): void {
+    this.staging = { spend: [...spend], optionalFirst };
+    this.stagedTurn = this.session?.obs().screen.view === "encounter" ? (this.session.obs().screen as EncounterView).turn : -1;
+    this.emit();
+  }
+
+  /** §6.3.5: after every step, drop staged cards that left the hand, then return the newest while no legal end of turn spends the set. */
+  private reconcileStaging(): void {
+    const obs = this.session?.obs();
+    if (obs === undefined || obs.screen.view !== "encounter") {
+      this.staging = NO_STAGING;
+      return;
+    }
+    const enc = obs.screen;
+    if (enc.turn !== this.stagedTurn) {
+      this.staging = NO_STAGING;
+      this.stagedTurn = enc.turn;
+      return;
+    }
+    const here = new Set<number>([...enc.hand.map((h) => h.uid), ...enc.window.map((w) => w.uid)]);
+    let spend = this.staging.spend.filter((u) => here.has(u));
+    let optionalFirst = this.staging.optionalFirst;
+    const s = this.session!;
+    if (optionalFirst && s.endTurnKey(spend, true) === null) optionalFirst = false;
+    while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
+      const back = spend[spend.length - 1]!;
+      spend = spend.slice(0, -1);
+      const name = enc.hand.find((h) => h.uid === back)?.name ?? "A card";
+      this.status = `${name} returned: spend limit ${enc.spendLimit}.`;
+    }
+    this.staging = { spend, optionalFirst };
+  }
+
+  select(uid: CardUid | null): void {
+    this.selected = this.selected === uid ? null : uid;
+    this.aiming = null;
+    this.emit();
+  }
+
+  aim(uid: CardUid): void {
+    this.selected = uid;
+    this.aiming = uid;
+    this.emit();
+  }
+
+  /** Esc: close a panel first, then cancel aiming or selection (§6.12). Never skips a choice. */
+  cancel(): void {
+    if (this.inspectTarget !== null) this.inspectTarget = null;
+    else if (this.drawer !== null) this.drawer = null;
+    else if (this.aiming !== null) this.aiming = null;
+    else if (this.selected !== null) this.selected = null;
+    else if (this.timeline.busy()) this.timeline.finish();
+    this.emit();
+  }
+
+  undo(): boolean {
+    const s = this.session;
+    if (s === null || !s.undo()) return false;
+    this.timeline.reset(s.view());
+    this.intents = intentsOf(s.obs());
+    this.presentedScreen = screenOf(s.obs().screen);
+    this.selected = null;
+    this.aiming = null;
+    this.reconcileStaging();
+    this.emit();
+    return true;
+  }
+
+  openDrawer(k: DrawerKind | null): void {
+    this.drawer = this.drawer === k ? null : k;
+    this.emit();
+  }
+
+  inspect(t: InspectTarget | null): void {
+    this.inspectTarget = t;
+    this.emit();
+  }
+
+  setStatus(line: string | null): void {
+    this.status = line;
+    this.emit();
+  }
+
+  setSettings(patch: Partial<Settings>): void {
+    this.settings = { ...this.settings, ...patch };
+    this.timeline.speed = this.settings.speed;
+    writeSettings(this.deps.storage, this.settings);
+    this.emit();
+  }
+
+  resetSettings(): void {
+    this.setSettings(DEFAULT_SETTINGS);
+  }
+
+  markRoom9(scene: string): void {
+    this.session?.markRoom9(scene);
+  }
+
+  private clearUi(): void {
+    this.staging = NO_STAGING;
+    this.selected = null;
+    this.aiming = null;
+    this.drawer = null;
+    this.inspectTarget = null;
+    this.status = null;
+    this.announce = [];
+    this.intro = null;
+    this.resting = false;
+    this.still = null;
+    this.lastEvents = [];
+  }
+}

@@ -1,0 +1,49 @@
+// The run screens' cue table (SPEC §12): the DOM side of run events. The run
+// builder hangs the calendar tear, lead arrivals and the receipt count-in on
+// these entries.
+
+import type { EventCueTable } from "../shared/timeline/cue.ts";
+
+export type RunCue = { readonly effect: string; readonly target: string };
+
+export const runCues: EventCueTable<RunCue | null> = {
+  cardMoved: null,
+  shuffled: null,
+  paired: null,
+  handFull: null,
+  cardGained: () => ({ effect: "fly-to-deck", target: "[data-region=run-bar]" }),
+  cardRemoved: () => ({ effect: "tear", target: "[data-region=run-bar]" }),
+  cardUpgraded: (e) => ({ effect: "stamp-plus", target: `[data-card-uid="${e.card}"]` }),
+  hit: null,
+  hp: null,
+  block: null,
+  status: null,
+  energy: null,
+  drunk: null,
+  spendLimit: null,
+  arrived: null,
+  defeated: null,
+  triggered: (e) => (e.by.src === "relic" ? { effect: "flash", target: `[data-relic-id="${e.by.relic}"]` } : null),
+  intent: null,
+  spent: null,
+  hunch: null,
+  floor: null,
+  placed: null,
+  symbolsLost: null,
+  survived: null,
+  stepFilled: null,
+  rewritten: null,
+  meter: null,
+  meterFull: null,
+  encounterStarted: null,
+  turnStarted: null,
+  heat: null,
+  encounterEnded: null,
+  gold: () => ({ effect: "count", target: "[data-gold]" }),
+  flag: () => ({ effect: "type-line", target: "[data-region=run-bar]" }),
+  relic: (e) => ({ effect: "fly-to-shelf", target: `[data-relic-id="${e.relic}"]` }),
+  day: () => ({ effect: "tear", target: "[data-region=calendar]" }),
+  leadArrived: (e) => ({ effect: "pin", target: `[data-lead-id="${e.lead}"]` }),
+  leadGone: (e) => ({ effect: e.why, target: `[data-lead-id="${e.lead}"]` }),
+  runEnded: null,
+};

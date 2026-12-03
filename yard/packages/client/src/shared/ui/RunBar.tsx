@@ -1,0 +1,61 @@
+// The run bar on every screen (SPEC §4.2 `RunView`): the act and its name, the
+// day strip, HARD, HP (except on the encounter screen, where the player plate
+// owns it), gold, the relic shelf, DECK, CASEBOOK and the menu. Numbers that
+// animate come from the presented View.
+
+import type { CSSProperties } from "react";
+import { useSnap, useStore } from "../app/context.tsx";
+import { Art } from "./Art.tsx";
+
+export const DAYS_PER_ACT = 12;
+
+export function RunBar(props: { readonly hideHp?: boolean; readonly style?: CSSProperties }) {
+  const store = useStore();
+  const snap = useSnap();
+  const obs = snap.obs;
+  if (obs === null) return null;
+  const run = obs.run;
+  const view = snap.view;
+  const actName = store.game.content.acts.find((a) => a.act === run.act)?.name ?? "";
+  return (
+    <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
+      <span>
+        ACT {run.act} <span className="spot">{actName.toUpperCase()}</span>
+      </span>
+      {run.difficulty === "hard" && <span data-hard="true">HARD</span>}
+      <span className="row" style={{ gap: 2, alignItems: "center" }} aria-label={`Day ${run.day} of ${DAYS_PER_ACT}`}>
+        DAY
+        {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
+          <span key={i} data-today={i + 1 === run.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === run.day ? "var(--spot)" : i + 1 < run.day ? "var(--paper)" : "transparent" }} />
+        ))}
+      </span>
+      {props.hideHp !== true && (
+        <span data-hp={view?.hp ?? run.hp}>
+          HP {view?.hp ?? run.hp}/{run.maxHp}
+        </span>
+      )}
+      <span data-gold={view?.gold ?? run.gold}>GOLD {view?.gold ?? run.gold}</span>
+      <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ display: "flex", gap: 2, minWidth: 44, padding: "0 4px", border: "none" }}>
+        {run.relics.map((r) => (
+          <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
+            <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
+          </span>
+        ))}
+      </button>
+      <span style={{ flex: 1 }} />
+      <button type="button" onClick={() => store.openDrawer("deck")}>
+        DECK {view?.deck.length ?? run.deck.length}
+      </button>
+      <button type="button" onClick={() => store.openDrawer("casebook")}>
+        CASEBOOK {run.flags.length}
+      </button>
+      <button type="button" onClick={() => store.openDrawer("log")}>
+        LOG
+      </button>
+      <button type="button" onClick={() => store.openDrawer("settings")} aria-label="Menu">
+        ≡
+      </button>
+      {snap.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}
+    </div>
+  );
+}

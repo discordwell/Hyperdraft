@@ -36,6 +36,11 @@ export type SaveLoad =
   /** "This save is from another build." The profile is kept. */
   | { readonly kind: "stale"; readonly profile: ClientProfile };
 
+/** The profile a load carries, whichever way it went. */
+export function profileOf(l: SaveLoad): ClientProfile {
+  return l.kind === "ok" ? l.envelope.profile : l.profile;
+}
+
 const hashes = new WeakMap<Game, string>();
 
 /** The running content's hash, computed once per game. */

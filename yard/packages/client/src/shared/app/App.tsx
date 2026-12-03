@@ -1,0 +1,151 @@
+// The app shell (SPEC §3.4, §5.4, §6.10, §6.12): picks the screen the timeline
+// presents, fits the design box to the window, routes keys, and turns a press
+// during a replay the player did not start into a skip, so it never lands on a
+// new control.
+
+import { useEffect, useRef, useState } from "react";
+import type { Snapshot } from "./store.ts";
+import { useSnap, useStore } from "./context.tsx";
+import type { FrameResult } from "../layout/screens.ts";
+import { frameFor } from "../layout/screens.ts";
+import { setSpotAct } from "../theme/css.ts";
+import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
+import { encounterKey } from "../../encounter/keys.ts";
+import { Board } from "../../run/Board.tsx";
+import { Drawers } from "../../run/drawers/Drawers.tsx";
+import { Fence } from "../../run/Fence.tsx";
+import { IntroCard } from "../../run/IntroCard.tsx";
+import { NewRun } from "../../run/NewRun.tsx";
+import { Over } from "../../run/Over.tsx";
+import { Reward } from "../../run/Reward.tsx";
+import { Room9 } from "../../run/Room9.tsx";
+import { Study } from "../../run/Study.tsx";
+import { Title } from "../../run/Title.tsx";
+import { runKey } from "../../run/keys.ts";
+
+function useViewport(): FrameResult {
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => {
+    const on = () => setSize({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  return frameFor(size);
+}
+
+const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebook" | "log">> = { d: "draw", x: "discard", k: "deck", c: "casebook", l: "log" };
+
+function screenNode(snap: Snapshot, frame: Extract<FrameResult, { ok: true }>["frame"]) {
+  switch (snap.screen) {
+    case "title":
+      return <Title />;
+    case "newRun":
+      return <NewRun />;
+    case "intro":
+    case "encounter":
+      return <EncounterScreen frame={frame} />;
+    case "board":
+      return <Board frame={frame} />;
+    case "reward":
+      return <Reward />;
+    case "fence":
+      return <Fence />;
+    case "study":
+      return <Study />;
+    case "room9":
+      return <Room9 />;
+    case "over":
+      return <Over />;
+  }
+}
+
+export function App() {
+  const store = useStore();
+  const snap = useSnap();
+  const fit = useViewport();
+  const swallowClick = useRef(false);
+  const scry = useRef({ caret: 0 });
+
+  useEffect(() => {
+    document.body.dataset["screen"] = snap.screen;
+    document.body.dataset["busy"] = String(snap.busy);
+    document.body.dataset["inert"] = String(snap.inert);
+  }, [snap.screen, snap.busy, snap.inert]);
+
+  useEffect(() => {
+    if (snap.screen === "room9") setSpotAct("none");
+    else setSpotAct(snap.obs?.run.act ?? 1);
+  }, [snap.screen, snap.obs?.run.act]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat || e.metaKey || e.altKey || (e.ctrlKey && e.key !== "z")) return;
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const s = store.getSnapshot();
+      if (e.key === " ") {
+        if (s.busy) {
+          store.skip();
+          e.preventDefault();
+        }
+        return;
+      }
+      if (e.key === "Escape") {
+        store.cancel();
+        return;
+      }
+      // §6.10: during a replay the player did not start, keys only skip.
+      if (store.interceptsInput()) return;
+      if (e.key === "?") {
+        store.openDrawer("help");
+        return;
+      }
+      if (s.drawer !== null) return;
+      const drawer = DRAWER_KEYS[e.key.toLowerCase()];
+      if (s.screen === "encounter" && encounterKey(e, store, s, scry.current)) {
+        e.preventDefault();
+        return;
+      }
+      if (drawer !== undefined && s.obs !== null && s.screen !== "title") {
+        store.openDrawer(drawer);
+        return;
+      }
+      if (runKey(e, store, s)) e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [store]);
+
+  if (!fit.ok)
+    return (
+      <div data-region="landscape" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", padding: 16 }}>
+        Turn the device to landscape, or widen the window.
+      </div>
+    );
+  const f = fit.frame;
+  return (
+    <div
+      data-region="app"
+      style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", overflow: "hidden" }}
+      onPointerDownCapture={(e) => {
+        if (!store.interceptsInput()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        swallowClick.current = true;
+        store.skip();
+      }}
+      onClickCapture={(e) => {
+        if (!swallowClick.current) return;
+        swallowClick.current = false;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {screenNode(snap, f)}
+      {snap.intro !== null && <IntroCard intro={snap.intro} />}
+      {snap.drawer !== null && <Drawers kind={snap.drawer} />}
+      <LiveRegion lines={snap.announce} status={snap.status} />
+    </div>
+  );
+}

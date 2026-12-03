@@ -206,6 +206,11 @@ export class Session {
     return true;
   }
 
+  /** The run's seed, shown with COPY on the summary (§7.8): public only once the run is over. */
+  seedIfOver(): number | null {
+    return this.state.screen.screen === "over" ? this.state.run.seed : null;
+  }
+
   /** Room 9 marks a scene as played (§7.8). */
   markRoom9(scene: string): void {
     if (this.profile.room9Seen.includes(scene)) return;
