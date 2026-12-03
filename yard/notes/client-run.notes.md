@@ -59,3 +59,4 @@ Run: client run screens (packages/client/src/run, test/run), 2026-12-03. Spec: d
   observation, so a gone lead is already gone; the day line says what happened. Arrivals pin in.
 - Walking the beat (rule 111) is drawn but not seen in a browser: no driven run reached it.
 - Room 9's "Mayor" scene stays ineligible until the profile records Hale seen (Act 3).
+- 8e6d34ea: e2e check that a five-lead board at 1024 (greedy seed 7, day 10) scrolls to its last lead; 6/6 passed.
