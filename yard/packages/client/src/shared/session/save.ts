@@ -1,0 +1,153 @@
+// Saves (SPEC §3.5): one localStorage slot, written synchronously with every
+// accepted step and every undo, holding the state as plain data with its
+// schema and content hash. A save from another build is refused on load, and
+// its profile is still read, so a new build keeps the player's history.
+
+import type { Game, GameState } from "@yard/core";
+import { SCHEMA, contentHash } from "@yard/core";
+import type { JournalEntry } from "./journal.ts";
+import type { ClientProfile } from "./profile.ts";
+import { NEW_CLIENT_PROFILE, parseProfile } from "./profile.ts";
+import type { CaseReceipt } from "./receipt.ts";
+import type { Speed } from "../timeline/durations.ts";
+
+export const SAVE_KEY = "yard.noir.save";
+export const SETTINGS_KEY = "yard.noir.settings";
+
+export type KeyValueStore = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
+export type Envelope = {
+  readonly v: 1;
+  readonly schema: number;
+  readonly contentHash: string;
+  readonly state: GameState;
+  readonly journal: readonly JournalEntry[];
+  readonly profile: ClientProfile;
+  readonly receipt: CaseReceipt | null;
+};
+
+export type SaveLoad =
+  | { readonly kind: "none"; readonly profile: ClientProfile }
+  | { readonly kind: "ok"; readonly envelope: Envelope }
+  /** "This save is from another build." The profile is kept. */
+  | { readonly kind: "stale"; readonly profile: ClientProfile };
+
+const hashes = new WeakMap<Game, string>();
+
+/** The running content's hash, computed once per game. */
+export function hashOf(game: Game): string {
+  let h = hashes.get(game);
+  if (h === undefined) {
+    h = contentHash(game.content);
+    hashes.set(game, h);
+  }
+  return h;
+}
+
+export function envelopeOf(game: Game, state: GameState, journal: readonly JournalEntry[], profile: ClientProfile, receipt: CaseReceipt | null): Envelope {
+  return { v: 1, schema: SCHEMA, contentHash: hashOf(game), state, journal, profile, receipt };
+}
+
+/** Writes the slot. Returns the error text when storage throws; the game keeps playing either way. */
+export function writeSave(store: KeyValueStore, env: Envelope): string | null {
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(env));
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+}
+
+export function readSave(store: KeyValueStore, game: Game): SaveLoad {
+  let raw: string | null;
+  try {
+    raw = store.getItem(SAVE_KEY);
+  } catch {
+    return { kind: "none", profile: NEW_CLIENT_PROFILE };
+  }
+  if (raw === null) return { kind: "none", profile: NEW_CLIENT_PROFILE };
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return { kind: "stale", profile: NEW_CLIENT_PROFILE };
+  }
+  if (typeof parsed !== "object" || parsed === null) return { kind: "stale", profile: NEW_CLIENT_PROFILE };
+  const env = parsed as Partial<Envelope>;
+  const profile = parseProfile(env.profile);
+  if (env.v !== 1 || env.schema !== SCHEMA || env.contentHash !== hashOf(game) || env.state === undefined) return { kind: "stale", profile };
+  return { kind: "ok", envelope: { v: 1, schema: SCHEMA, contentHash: env.contentHash, state: env.state, journal: env.journal ?? [], profile, receipt: env.receipt ?? null } };
+}
+
+/** The browser's localStorage, or null when the browser blocks it. */
+export function browserStore(): KeyValueStore | null {
+  try {
+    const s = globalThis.localStorage;
+    const probe = "yard.noir.probe";
+    s.setItem(probe, "1");
+    s.removeItem(probe);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+export function memoryStore(): KeyValueStore & { readonly data: Map<string, string> } {
+  const data = new Map<string, string>();
+  return {
+    data,
+    getItem: (k) => data.get(k) ?? null,
+    setItem: (k, v) => void data.set(k, v),
+    removeItem: (k) => void data.delete(k),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Settings (SPEC §7.11), under their own key.
+
+export type Volumes = { readonly master: number; readonly music: number; readonly ambience: number; readonly effects: number; readonly ui: number };
+
+export type Settings = {
+  readonly speed: Speed;
+  /** "system" follows prefers-reduced-motion (SPEC §6.13). */
+  readonly motion: "system" | "reduced" | "full";
+  readonly volumes: Volumes;
+  readonly marginNotes: boolean;
+  readonly notesSeen: readonly string[];
+  /** iOS: play sound when the mute switch is on. */
+  readonly playWhenMuted: boolean;
+};
+
+export const DEFAULT_SETTINGS: Settings = {
+  speed: "normal",
+  motion: "system",
+  volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
+  marginNotes: true,
+  notesSeen: [],
+  playWhenMuted: false,
+};
+
+export function readSettings(store: KeyValueStore | null): Settings {
+  if (store === null) return DEFAULT_SETTINGS;
+  try {
+    const raw = store.getItem(SETTINGS_KEY);
+    if (raw === null) return DEFAULT_SETTINGS;
+    const s = JSON.parse(raw) as Partial<Settings>;
+    return { ...DEFAULT_SETTINGS, ...s, volumes: { ...DEFAULT_SETTINGS.volumes, ...s.volumes } };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function writeSettings(store: KeyValueStore | null, s: Settings): void {
+  if (store === null) return;
+  try {
+    store.setItem(SETTINGS_KEY, JSON.stringify(s));
+  } catch {
+    // Settings are a convenience; a blocked store keeps them for this page only.
+  }
+}

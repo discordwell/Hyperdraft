@@ -1,0 +1,290 @@
+// The event player (SPEC §3.1 `Timeline`, §8): turns a step's player events
+// into a timeline of cues on the client's one clock, folds each event into the
+// presented View as its cue starts, and lets the stage, the UI and audio
+// subscribe. Skip and speed change timing only: a skip folds the rest at once,
+// and every replay must end with the presented View equal to the new state's
+// (SPEC §3.2 rule 4), which `settle` checks.
+//
+// The View folded here starts from core's `playerView` and takes core's
+// `playerEvents`, so the unseen pile is held in uid order and the true draw
+// order never reaches the client (SPEC §3.2 rule 5).
+
+import type { BlockKind, EnemyUid, EventBlock, GameEvent, LogEntry, View } from "@yard/core";
+import { foldEvents } from "@yard/core";
+import { ActorCursor } from "./actor.ts";
+import type { Clock } from "./clock.ts";
+import type { Actor, BeatKind, Cue, Delivered, TimedCue } from "./cue.ts";
+import type { Speed } from "./durations.ts";
+import { beatTimings, blockTimings, eventTiming, speedFactor } from "./durations.ts";
+import { sameView } from "./display.ts";
+
+/** "own": the player's play or choice, whose controls stay live (SPEC §6.10). "other": every other replay, where a press skips. */
+export type ReplayKind = "own" | "other";
+
+export type Replay = {
+  /** What the player may see of the step's events (core's playerEvents). */
+  readonly events: readonly EventBlock[];
+  /** playerView of the new state: where the presented View must end. */
+  readonly expected: View;
+  readonly kind: ReplayKind;
+  /** Client beats played before the events (the intro card of a new run, Rest). */
+  readonly beats?: readonly BeatKind[];
+};
+
+export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
+
+type MutCue = { cue: Cue; at: number; dur: number; seq: number; view: View };
+
+type LayoutState = {
+  t: number;
+  busyUntil: number;
+  anchorAt: number;
+  prev: GameEvent | null;
+  afterHit: boolean;
+  view: View;
+  readonly cues: MutCue[];
+  readonly actors: ActorCursor;
+};
+
+function enemyRow(v: View): EnemyUid[] {
+  return v.encounter === null ? [] : v.encounter.enemies.map((e) => e.uid);
+}
+
+/** One event folded into a view, as the presented View takes it when the event's cue starts. */
+export function foldOne(view: View, e: GameEvent): View {
+  return foldEvents(view, [{ block: "play", label: "", children: [e] }]);
+}
+
+function push(s: LayoutState, cue: Cue, at: number, dur: number): void {
+  s.cues.push({ cue, at, dur, seq: s.cues.length, view: s.view });
+}
+
+function layoutEvent(e: GameEvent, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
+  const tm = eventTiming(e, { prev: s.prev, afterHit: s.afterHit, within });
+  const attach = tm.attach === true;
+  const at = attach ? s.anchorAt : s.t;
+  if (attach) s.t = Math.max(s.t, at + tm.gap);
+  else {
+    s.anchorAt = s.t;
+    s.t += tm.gap;
+  }
+  s.busyUntil = Math.max(s.busyUntil, at + tm.dur);
+  s.view = foldOne(s.view, e);
+  push(s, { t: "event", event: e, within, actor }, at, tm.dur);
+  s.afterHit = e.e === "hit" || (attach && s.afterHit);
+  s.prev = e;
+}
+
+function layoutBlock(b: EventBlock, within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
+  const bt = blockTimings[b.block];
+  let own: Actor = actor;
+  if (b.block === "enemyTurn") s.actors.enterTurn(enemyRow(s.view));
+  if (b.block === "enemyAct") own = s.actors.enterAct(b, enemyRow(s.view));
+  if (b.block === "sceneAct") own = "scene";
+  const start = s.t;
+  s.prev = null;
+  s.afterHit = false;
+  push(s, { t: "block", block: b.block, label: b.label, edge: "start", within, actor: own }, start, 0);
+  s.t += bt.lead;
+  const childStart = s.t;
+  const first = s.cues.length;
+  const outerBusy = s.busyUntil;
+  s.busyUntil = childStart;
+  s.anchorAt = childStart;
+  layoutEntries(b.children, [...within, b.block], own, s);
+  let end = Math.max(s.t, s.busyUntil);
+  const natural = end - childStart;
+  if (bt.cap !== null && natural > bt.cap) {
+    const f = bt.cap / natural;
+    for (let i = first; i < s.cues.length; i++) {
+      const c = s.cues[i]!;
+      c.at = childStart + (c.at - childStart) * f;
+      c.dur *= f;
+    }
+    end = childStart + bt.cap;
+  }
+  end = Math.max(end + bt.tail, start + bt.min);
+  s.t = end;
+  s.busyUntil = Math.max(outerBusy, end);
+  s.prev = null;
+  s.afterHit = false;
+  push(s, { t: "block", block: b.block, label: b.label, edge: "end", within, actor: own }, end, 0);
+}
+
+function layoutEntries(entries: readonly LogEntry[], within: readonly BlockKind[], actor: Actor, s: LayoutState): void {
+  for (const entry of entries) {
+    if ("block" in entry) layoutBlock(entry, within, actor, s);
+    else layoutEvent(entry, within, actor, s);
+  }
+}
+
+/**
+ * Lays a replay out on its clock: cues depth first in log order, each with its
+ * start and length at `speed`, and the presented View after it. Starts never
+ * go backwards, so folding at each start folds in log order.
+ */
+export function layoutReplay(from: View, events: readonly EventBlock[], beats: readonly BeatKind[], speed: Speed): { readonly cues: readonly TimedCue[]; readonly total: number } {
+  const s: LayoutState = { t: 0, busyUntil: 0, anchorAt: 0, prev: null, afterHit: false, view: from, cues: [], actors: new ActorCursor() };
+  for (const beat of beats) {
+    push(s, { t: "beat", beat, edge: "start" }, s.t, beatTimings[beat]);
+    s.t += beatTimings[beat];
+    push(s, { t: "beat", beat, edge: "end" }, s.t, 0);
+  }
+  s.busyUntil = s.t;
+  layoutEntries(events, [], null, s);
+  const f = speedFactor[speed];
+  const total = Math.max(s.t, s.busyUntil) * f;
+  const cues = s.cues.map((c): TimedCue => ({ cue: c.cue, at: c.at * f, dur: c.dur * f, seq: c.seq, view: c.view }));
+  return { cues, total };
+}
+
+export type TimelineOptions = {
+  /** Throw on a fold mismatch instead of snapping (development and tests; SPEC §3.2 rule 4). */
+  readonly strict: boolean;
+};
+
+export class Timeline {
+  private readonly clock: Clock;
+  private readonly strict: boolean;
+  private presented: View;
+  private cues: readonly TimedCue[] = [];
+  private next = 0;
+  private t = 0;
+  private total = 0;
+  private lastNow = 0;
+  private rate = 1;
+  private skips = 0;
+  private running = false;
+  private current: Replay | null = null;
+  private id = 0;
+  private readonly listeners = new Set<(d: Delivered) => void>();
+  private readonly settleListeners = new Set<(s: Settled) => void>();
+  speed: Speed = "normal";
+  /** The last replay's fold check (SPEC §14.2 foldOk). */
+  lastFoldOk = true;
+  readonly errors: string[] = [];
+
+  constructor(clock: Clock, view: View, opts: TimelineOptions) {
+    this.clock = clock;
+    this.presented = view;
+    this.strict = opts.strict;
+  }
+
+  /** The presented View: what the screen shows now. */
+  view(): View {
+    return this.presented;
+  }
+
+  busy(): boolean {
+    return this.running;
+  }
+
+  kind(): ReplayKind | null {
+    return this.running ? (this.current?.kind ?? null) : null;
+  }
+
+  replayId(): number {
+    return this.id;
+  }
+
+  /** Milliseconds into the running replay, and its length, at the current speed. */
+  progress(): { readonly t: number; readonly total: number } {
+    return { t: this.t, total: this.total };
+  }
+
+  subscribe(fn: (d: Delivered) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  onSettle(fn: (s: Settled) => void): () => void {
+    this.settleListeners.add(fn);
+    return () => this.settleListeners.delete(fn);
+  }
+
+  /** Snaps to a view with no replay: a load, an undo, a new session. */
+  reset(view: View): void {
+    if (this.running) this.finish();
+    this.presented = view;
+    this.lastFoldOk = true;
+  }
+
+  /** Starts a replay from the presented View. A replay still running jumps to its end first. */
+  play(replay: Replay): void {
+    if (this.running) this.finish();
+    this.id++;
+    this.current = replay;
+    const laid = layoutReplay(this.presented, replay.events, replay.beats ?? [], this.speed);
+    this.cues = laid.cues;
+    this.total = laid.total;
+    this.next = 0;
+    this.t = 0;
+    this.rate = 1;
+    this.skips = 0;
+    this.running = true;
+    this.lastNow = this.clock.now();
+    if (this.total === 0) {
+      this.deliverUntil(Number.POSITIVE_INFINITY, this.speed === "instant");
+      this.settle();
+      return;
+    }
+    this.deliverUntil(0, false);
+    const id = this.id;
+    this.clock.loop(() => this.frame(id));
+  }
+
+  /** A press during a replay: the first plays the rest at 4 times speed, the second jumps to the end (SPEC §6.10). */
+  skip(): void {
+    if (!this.running) return;
+    this.skips++;
+    if (this.skips === 1) this.rate = 4;
+    else this.finish();
+  }
+
+  /** Jumps the running replay to its end: the rest folds at once, as snaps. */
+  finish(): void {
+    if (!this.running) return;
+    this.deliverUntil(Number.POSITIVE_INFINITY, true);
+    this.settle();
+  }
+
+  private frame(id: number): boolean {
+    if (!this.running || id !== this.id) return false;
+    const now = this.clock.now();
+    this.t += (now - this.lastNow) * this.rate;
+    this.lastNow = now;
+    this.deliverUntil(this.t, false);
+    if (this.t >= this.total) {
+      this.settle();
+      return false;
+    }
+    return true;
+  }
+
+  private deliverUntil(t: number, snap: boolean): void {
+    while (this.next < this.cues.length && this.cues[this.next]!.at <= t) {
+      const c = this.cues[this.next]!;
+      this.next++;
+      this.presented = c.view;
+      const d: Delivered = { ...c, snap, replay: this.id };
+      for (const fn of this.listeners) fn(d);
+    }
+  }
+
+  private settle(): void {
+    const replay = this.current;
+    this.running = false;
+    this.current = null;
+    if (replay === null) return;
+    const mismatch = sameView(this.presented, replay.expected);
+    this.lastFoldOk = mismatch === null;
+    if (mismatch !== null) {
+      const msg = `fold mismatch after replay ${this.id}: ${mismatch}`;
+      this.errors.push(msg);
+      if (this.strict) throw new Error(msg);
+      this.presented = replay.expected;
+    }
+    const s: Settled = { replay: this.id, foldOk: mismatch === null, mismatch };
+    for (const fn of this.settleListeners) fn(s);
+  }
+}

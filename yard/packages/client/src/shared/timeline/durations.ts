@@ -1,0 +1,152 @@
+// The ms of every event, block and beat at Normal speed (SPEC §8.4, §8.5).
+// Mapped over core's unions, so a new kind fails to compile until it has a
+// timing. Owner: shared. Areas animate inside these windows; they never
+// change when the fold happens.
+
+import type { BlockKind, GameEvent, GameEventKind } from "@yard/core";
+import { hitStop, skin } from "../theme/skin-a.ts";
+import type { BeatKind, EventOf } from "./cue.ts";
+
+/**
+ * `dur`: how long the event's motion runs. `gap`: how long until the next cue
+ * may start (less than `dur` lets the next one overlap, as draws do 90 ms
+ * apart). `attach`: the event starts with the event before it instead of
+ * after it, as an `hp` or `block` that follows a `hit` plays with the hit.
+ */
+export type Timing = { readonly dur: number; readonly gap: number; readonly attach?: boolean };
+
+export type TimingCtx = {
+  /** The event before this one in log order, inside the same replay. */
+  readonly prev: GameEvent | null;
+  /** Whether `prev` is a hit or attached to one. */
+  readonly afterHit: boolean;
+  readonly within: readonly BlockKind[];
+};
+
+type EventTiming<K extends GameEventKind> = (e: EventOf<K>, c: TimingCtx) => Timing;
+
+const fixed = (ms: number): Timing => ({ dur: ms, gap: ms });
+
+export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
+  cardMoved: (e, c) => {
+    if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return { dur: 160, gap: 90 };
+    if (e.from === "hand" && e.to === "resolving") return fixed(140);
+    if (e.to === "exhausted") return fixed(300);
+    if (e.from === "resolving" && e.to === "discard") return fixed(180);
+    if (e.from === "resolving" && e.to === "habits") return fixed(250);
+    if (e.from === "hand" && e.to === "discard") {
+      // In a spend each staged card leaves in turn; at the end of a turn the unspent hand slides off together.
+      return c.within.includes("spend") ? fixed(200) : { dur: 200, gap: 0, attach: c.prev?.e === "cardMoved" && c.prev.from === "hand" && c.prev.to === "discard" };
+    }
+    if (e.from === "hand" && (e.to === "window" || e.to === "unseen")) return fixed(200);
+    if (e.from === "unseen" && e.to === "revealed") return fixed(220);
+    if (e.from === "revealed") return fixed(160);
+    if (e.from === "deck") return fixed(300);
+    if (e.to === "gone") return fixed(150);
+    return fixed(200);
+  },
+  shuffled: (e) => fixed(e.from === "deck" ? 300 : 400),
+  paired: () => fixed(160),
+  handFull: () => fixed(400),
+  cardGained: () => fixed(350),
+  cardRemoved: () => fixed(400),
+  cardUpgraded: () => fixed(450),
+  hit: (e) => fixed(220 + hitStop(e.amount)),
+  hp: (e, c) => {
+    if (e.cause === "damage") return c.afterHit ? { dur: 200, gap: 0, attach: true } : fixed(200);
+    if (e.cause === "bleeding") return fixed(250);
+    return fixed(300);
+  },
+  block: (_e, c) => (c.afterHit ? { dur: 180, gap: 0, attach: true } : fixed(180)),
+  status: () => fixed(180),
+  energy: () => fixed(150),
+  drunk: () => fixed(250),
+  spendLimit: () => fixed(300),
+  arrived: () => fixed(350),
+  defeated: (e) => fixed(e.how === "killed" ? 400 : 350),
+  triggered: () => fixed(250),
+  // Bubbles flip together: an intent right after another starts with it.
+  intent: (_e, c) => ({ dur: 150, gap: 150, attach: c.prev?.e === "intent" }),
+  spent: () => fixed(200),
+  hunch: () => fixed(400),
+  floor: () => fixed(350),
+  placed: (e) => fixed(120 + 60 * Math.max(0, e.n - 1)),
+  symbolsLost: () => fixed(300),
+  survived: () => fixed(200),
+  stepFilled: () => fixed(500),
+  rewritten: () => fixed(600),
+  meter: (e) => fixed(200 * Math.max(1, Math.abs(e.delta))),
+  meterFull: () => fixed(800),
+  encounterStarted: () => fixed(300),
+  turnStarted: () => fixed(300),
+  heat: () => fixed(500),
+  encounterEnded: (e) => fixed(e.result === "victory" ? 1200 : 1600),
+  gold: () => fixed(300),
+  // "900, not blocking": the casebook line types itself while the replay goes on.
+  flag: () => ({ dur: 900, gap: 0 }),
+  relic: () => fixed(600),
+  day: () => fixed(600),
+  leadArrived: () => ({ dur: 400, gap: 120 }),
+  leadGone: (e) => {
+    switch (e.why) {
+      case "followed":
+        return fixed(300);
+      case "vanish":
+        return fixed(400);
+      case "sour":
+        return fixed(500);
+      case "consequence":
+        return fixed(600);
+      case "closedRoute":
+        return fixed(400);
+      case "pushedOut":
+        return fixed(350);
+    }
+  },
+  runEnded: () => fixed(2000),
+};
+
+export function eventTiming(e: GameEvent, c: TimingCtx): Timing {
+  return (eventTimings[e.e] as (e: GameEvent, c: TimingCtx) => Timing)(e, c);
+}
+
+/**
+ * `lead`: time from the block's start to its first child. `tail`: after its
+ * last child ends. `min`: the block lasts at least this long. `cap`: its
+ * children are compressed to fit this long (SPEC §8.6's enemy-turn budget).
+ */
+export type BlockTiming = { readonly lead: number; readonly tail: number; readonly min: number; readonly cap: number | null };
+
+const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
+
+export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
+  play: block(0, 0, 500, null),
+  trigger: block(0, 0, 0, null),
+  turnStart: block(0, 0, 0, 800),
+  endTurn: block(0, 200, 0, null),
+  spend: block(0, 0, 0, 1400),
+  enemyTurn: block(0, 0, 0, skin.motion.enemyTurnCap),
+  // Wind-up, then the act, then the return; an empty block is a 200 ms "…" pulse.
+  enemyAct: block(100, 150, 200, null),
+  sceneAct: block(200, 0, 400, null),
+  deaths: block(0, 0, 0, null),
+  caseStep: block(0, 0, 500, null),
+  // The intro card holds 900 ms before the case band deals in (SPEC §7.2).
+  encounterStart: block(900, 0, 1800, null),
+  encounterEnd: block(0, 0, 0, null),
+  day: block(0, 0, 600, null),
+  reward: block(0, 0, 300, 600),
+  fence: block(0, 0, 300, null),
+  study: block(0, 0, 450, null),
+};
+
+export const beatTimings: { readonly [B in BeatKind]: number } = {
+  intro: 900,
+  actCard: 1200,
+  rest: 1200,
+};
+
+/** Replay speed (SPEC §7.11): Fast halves every duration; Instant folds each replay at once. */
+export type Speed = "normal" | "fast" | "instant";
+
+export const speedFactor: { readonly [S in Speed]: number } = { normal: 1, fast: 0.5, instant: 0 };

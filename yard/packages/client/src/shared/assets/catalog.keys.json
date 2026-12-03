@@ -1,0 +1,2046 @@
+[
+ {
+  "key": "char/augie/idle",
+  "file": "char.augie.idle",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/boot",
+  "file": "char.augie.boot",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/lens",
+  "file": "char.augie.lens",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/lips",
+  "file": "char.augie.lips",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/key",
+  "file": "char.augie.key",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/book",
+  "file": "char.augie.book",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/drink",
+  "file": "char.augie.drink",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/augie/hurt",
+  "file": "char.augie.hurt",
+  "kind": "char",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "char/big_sal/idle",
+  "file": "char.big_sal.idle",
+  "kind": "char",
+  "contentId": "big_sal",
+  "facing": "left"
+ },
+ {
+  "key": "char/big_sal/attack",
+  "file": "char.big_sal.attack",
+  "kind": "char",
+  "contentId": "big_sal",
+  "facing": "left"
+ },
+ {
+  "key": "char/big_sal/hit",
+  "file": "char.big_sal.hit",
+  "kind": "char",
+  "contentId": "big_sal",
+  "facing": "left"
+ },
+ {
+  "key": "char/butler/idle",
+  "file": "char.butler.idle",
+  "kind": "char",
+  "contentId": "butler",
+  "facing": "left"
+ },
+ {
+  "key": "char/butler/attack",
+  "file": "char.butler.attack",
+  "kind": "char",
+  "contentId": "butler",
+  "facing": "left"
+ },
+ {
+  "key": "char/butler/hit",
+  "file": "char.butler.hit",
+  "kind": "char",
+  "contentId": "butler",
+  "facing": "left"
+ },
+ {
+  "key": "char/chorister/idle",
+  "file": "char.chorister.idle",
+  "kind": "char",
+  "contentId": "chorister",
+  "facing": "left"
+ },
+ {
+  "key": "char/chorister/attack",
+  "file": "char.chorister.attack",
+  "kind": "char",
+  "contentId": "chorister",
+  "facing": "left"
+ },
+ {
+  "key": "char/chorister/hit",
+  "file": "char.chorister.hit",
+  "kind": "char",
+  "contentId": "chorister",
+  "facing": "left"
+ },
+ {
+  "key": "char/debtor/idle",
+  "file": "char.debtor.idle",
+  "kind": "char",
+  "contentId": "debtor",
+  "facing": "left"
+ },
+ {
+  "key": "char/debtor/attack",
+  "file": "char.debtor.attack",
+  "kind": "char",
+  "contentId": "debtor",
+  "facing": "left"
+ },
+ {
+  "key": "char/debtor/hit",
+  "file": "char.debtor.hit",
+  "kind": "char",
+  "contentId": "debtor",
+  "facing": "left"
+ },
+ {
+  "key": "char/goon/idle",
+  "file": "char.goon.idle",
+  "kind": "char",
+  "contentId": "goon",
+  "facing": "left"
+ },
+ {
+  "key": "char/goon/attack",
+  "file": "char.goon.attack",
+  "kind": "char",
+  "contentId": "goon",
+  "facing": "left"
+ },
+ {
+  "key": "char/goon/hit",
+  "file": "char.goon.hit",
+  "kind": "char",
+  "contentId": "goon",
+  "facing": "left"
+ },
+ {
+  "key": "char/jungle_buzzard/idle",
+  "file": "char.jungle_buzzard.idle",
+  "kind": "char",
+  "contentId": "jungle_buzzard",
+  "facing": "left"
+ },
+ {
+  "key": "char/jungle_buzzard/attack",
+  "file": "char.jungle_buzzard.attack",
+  "kind": "char",
+  "contentId": "jungle_buzzard",
+  "facing": "left"
+ },
+ {
+  "key": "char/jungle_buzzard/hit",
+  "file": "char.jungle_buzzard.hit",
+  "kind": "char",
+  "contentId": "jungle_buzzard",
+  "facing": "left"
+ },
+ {
+  "key": "char/mack/idle",
+  "file": "char.mack.idle",
+  "kind": "char",
+  "contentId": "mack",
+  "facing": "left"
+ },
+ {
+  "key": "char/mack/attack",
+  "file": "char.mack.attack",
+  "kind": "char",
+  "contentId": "mack",
+  "facing": "left"
+ },
+ {
+  "key": "char/mack/hit",
+  "file": "char.mack.hit",
+  "kind": "char",
+  "contentId": "mack",
+  "facing": "left"
+ },
+ {
+  "key": "char/mugger/idle",
+  "file": "char.mugger.idle",
+  "kind": "char",
+  "contentId": "mugger",
+  "facing": "left"
+ },
+ {
+  "key": "char/mugger/attack",
+  "file": "char.mugger.attack",
+  "kind": "char",
+  "contentId": "mugger",
+  "facing": "left"
+ },
+ {
+  "key": "char/mugger/hit",
+  "file": "char.mugger.hit",
+  "kind": "char",
+  "contentId": "mugger",
+  "facing": "left"
+ },
+ {
+  "key": "char/nightbird/idle",
+  "file": "char.nightbird.idle",
+  "kind": "char",
+  "contentId": "nightbird",
+  "facing": "left"
+ },
+ {
+  "key": "char/nightbird/attack",
+  "file": "char.nightbird.attack",
+  "kind": "char",
+  "contentId": "nightbird",
+  "facing": "left"
+ },
+ {
+  "key": "char/nightbird/hit",
+  "file": "char.nightbird.hit",
+  "kind": "char",
+  "contentId": "nightbird",
+  "facing": "left"
+ },
+ {
+  "key": "char/peacoat/idle",
+  "file": "char.peacoat.idle",
+  "kind": "char",
+  "contentId": "peacoat",
+  "facing": "left"
+ },
+ {
+  "key": "char/peacoat/attack",
+  "file": "char.peacoat.attack",
+  "kind": "char",
+  "contentId": "peacoat",
+  "facing": "left"
+ },
+ {
+  "key": "char/peacoat/hit",
+  "file": "char.peacoat.hit",
+  "kind": "char",
+  "contentId": "peacoat",
+  "facing": "left"
+ },
+ {
+  "key": "char/pickpocket/idle",
+  "file": "char.pickpocket.idle",
+  "kind": "char",
+  "contentId": "pickpocket",
+  "facing": "left"
+ },
+ {
+  "key": "char/pickpocket/attack",
+  "file": "char.pickpocket.attack",
+  "kind": "char",
+  "contentId": "pickpocket",
+  "facing": "left"
+ },
+ {
+  "key": "char/pickpocket/hit",
+  "file": "char.pickpocket.hit",
+  "kind": "char",
+  "contentId": "pickpocket",
+  "facing": "left"
+ },
+ {
+  "key": "char/professor/idle",
+  "file": "char.professor.idle",
+  "kind": "char",
+  "contentId": "professor",
+  "facing": "left"
+ },
+ {
+  "key": "char/professor/attack",
+  "file": "char.professor.attack",
+  "kind": "char",
+  "contentId": "professor",
+  "facing": "left"
+ },
+ {
+  "key": "char/professor/hit",
+  "file": "char.professor.hit",
+  "kind": "char",
+  "contentId": "professor",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragman/idle",
+  "file": "char.ragman.idle",
+  "kind": "char",
+  "contentId": "ragman",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragman/attack1",
+  "file": "char.ragman.attack1",
+  "kind": "char",
+  "contentId": "ragman",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragman/attack2",
+  "file": "char.ragman.attack2",
+  "kind": "char",
+  "contentId": "ragman",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragman/hit",
+  "file": "char.ragman.hit",
+  "kind": "char",
+  "contentId": "ragman",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragman/defeat",
+  "file": "char.ragman.defeat",
+  "kind": "char",
+  "contentId": "ragman",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragpicker/idle",
+  "file": "char.ragpicker.idle",
+  "kind": "char",
+  "contentId": "ragpicker",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragpicker/attack",
+  "file": "char.ragpicker.attack",
+  "kind": "char",
+  "contentId": "ragpicker",
+  "facing": "left"
+ },
+ {
+  "key": "char/ragpicker/hit",
+  "file": "char.ragpicker.hit",
+  "kind": "char",
+  "contentId": "ragpicker",
+  "facing": "left"
+ },
+ {
+  "key": "char/sewer_rat/idle",
+  "file": "char.sewer_rat.idle",
+  "kind": "char",
+  "contentId": "sewer_rat",
+  "facing": "left"
+ },
+ {
+  "key": "char/sewer_rat/attack",
+  "file": "char.sewer_rat.attack",
+  "kind": "char",
+  "contentId": "sewer_rat",
+  "facing": "left"
+ },
+ {
+  "key": "char/sewer_rat/hit",
+  "file": "char.sewer_rat.hit",
+  "kind": "char",
+  "contentId": "sewer_rat",
+  "facing": "left"
+ },
+ {
+  "key": "char/yard_bull/idle",
+  "file": "char.yard_bull.idle",
+  "kind": "char",
+  "contentId": "yard_bull",
+  "facing": "left"
+ },
+ {
+  "key": "char/yard_bull/attack",
+  "file": "char.yard_bull.attack",
+  "kind": "char",
+  "contentId": "yard_bull",
+  "facing": "left"
+ },
+ {
+  "key": "char/yard_bull/hit",
+  "file": "char.yard_bull.hit",
+  "kind": "char",
+  "contentId": "yard_bull",
+  "facing": "left"
+ },
+ {
+  "key": "bust/augie",
+  "file": "bust.augie",
+  "kind": "bust",
+  "contentId": "augie",
+  "facing": "right"
+ },
+ {
+  "key": "bust/ida",
+  "file": "bust.ida",
+  "kind": "bust",
+  "contentId": "ida",
+  "facing": "right"
+ },
+ {
+  "key": "bust/strand",
+  "file": "bust.strand",
+  "kind": "bust",
+  "contentId": "strand",
+  "facing": "right"
+ },
+ {
+  "key": "bust/doc",
+  "file": "bust.doc",
+  "kind": "bust",
+  "contentId": "doc",
+  "facing": "right"
+ },
+ {
+  "key": "bust/rosa",
+  "file": "bust.rosa",
+  "kind": "bust",
+  "contentId": "rosa",
+  "facing": "right"
+ },
+ {
+  "key": "bust/tuesday",
+  "file": "bust.tuesday",
+  "kind": "bust",
+  "contentId": "tuesday",
+  "facing": "right"
+ },
+ {
+  "key": "bust/benny",
+  "file": "bust.benny",
+  "kind": "bust",
+  "contentId": "benny",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/a_clean_pair_of_hands",
+  "file": "bg.case.a_clean_pair_of_hands",
+  "kind": "bgCase",
+  "contentId": "a_clean_pair_of_hands",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/a_truck_off_pier_nine_act1",
+  "file": "bg.case.a_truck_off_pier_nine_act1",
+  "kind": "bgCase",
+  "contentId": "a_truck_off_pier_nine_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/ashworth_study",
+  "file": "bg.case.ashworth_study",
+  "kind": "bgCase",
+  "contentId": "ashworth_study",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/big_sals_back_office",
+  "file": "bg.case.big_sals_back_office",
+  "kind": "bgCase",
+  "contentId": "big_sals_back_office",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/chalk_on_the_water_tower",
+  "file": "bg.case.chalk_on_the_water_tower",
+  "kind": "bgCase",
+  "contentId": "chalk_on_the_water_tower",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/closing_time_at_the_anchor",
+  "file": "bg.case.closing_time_at_the_anchor",
+  "kind": "bgCase",
+  "contentId": "closing_time_at_the_anchor",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/coffee_in_the_jungle_act1",
+  "file": "bg.case.coffee_in_the_jungle_act1",
+  "kind": "bgCase",
+  "contentId": "coffee_in_the_jungle_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/dips_on_the_trolley_act1",
+  "file": "bg.case.dips_on_the_trolley_act1",
+  "kind": "bgCase",
+  "contentId": "dips_on_the_trolley_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/fulton_street_at_dawn",
+  "file": "bg.case.fulton_street_at_dawn",
+  "kind": "bgCase",
+  "contentId": "fulton_street_at_dawn",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/night_court",
+  "file": "bg.case.night_court",
+  "kind": "bgCase",
+  "contentId": "night_court",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/ninth_street_shakedown",
+  "file": "bg.case.ninth_street_shakedown",
+  "kind": "bgCase",
+  "contentId": "ninth_street_shakedown",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/rats_in_the_coal_cellar_act1",
+  "file": "bg.case.rats_in_the_coal_cellar_act1",
+  "kind": "bgCase",
+  "contentId": "rats_in_the_coal_cellar_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/shell_game_act1",
+  "file": "bg.case.shell_game_act1",
+  "kind": "bgCase",
+  "contentId": "shell_game_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/smoke_over_tar_street",
+  "file": "bg.case.smoke_over_tar_street",
+  "kind": "bgCase",
+  "contentId": "smoke_over_tar_street",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/somebodys_been_in_her_room",
+  "file": "bg.case.somebodys_been_in_her_room",
+  "kind": "bgCase",
+  "contentId": "somebodys_been_in_her_room",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/sorkin_writes_everything_down",
+  "file": "bg.case.sorkin_writes_everything_down",
+  "kind": "bgCase",
+  "contentId": "sorkin_writes_everything_down",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/sorkins_vault",
+  "file": "bg.case.sorkins_vault",
+  "kind": "bgCase",
+  "contentId": "sorkins_vault",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_gray_homburg",
+  "file": "bg.case.the_gray_homburg",
+  "kind": "bgCase",
+  "contentId": "the_gray_homburg",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_jungle_under_the_viaduct",
+  "file": "bg.case.the_jungle_under_the_viaduct",
+  "kind": "bgCase",
+  "contentId": "the_jungle_under_the_viaduct",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_ledger_cage",
+  "file": "bg.case.the_ledger_cage",
+  "kind": "bgCase",
+  "contentId": "the_ledger_cage",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_paddy_wagon_act1",
+  "file": "bg.case.the_paddy_wagon_act1",
+  "kind": "bgCase",
+  "contentId": "the_paddy_wagon_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_ragmans_cart_act1",
+  "file": "bg.case.the_ragmans_cart_act1",
+  "kind": "bgCase",
+  "contentId": "the_ragmans_cart_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_roofs",
+  "file": "bg.case.the_roofs",
+  "kind": "bgCase",
+  "contentId": "the_roofs",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/the_school_on_cable_street",
+  "file": "bg.case.the_school_on_cable_street",
+  "kind": "bgCase",
+  "contentId": "the_school_on_cable_street",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/twelve_dollars_and_a_watch",
+  "file": "bg.case.twelve_dollars_and_a_watch",
+  "kind": "bgCase",
+  "contentId": "twelve_dollars_and_a_watch",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/two_drunks_swinging_act1",
+  "file": "bg.case.two_drunks_swinging_act1",
+  "kind": "bgCase",
+  "contentId": "two_drunks_swinging_act1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/case/wine_cellar",
+  "file": "bg.case.wine_cellar",
+  "kind": "bgCase",
+  "contentId": "wine_cellar",
+  "facing": "right"
+ },
+ {
+  "key": "bg/act/1",
+  "file": "bg.act.1",
+  "kind": "bgAct",
+  "contentId": "1",
+  "facing": "right"
+ },
+ {
+  "key": "bg/act/2",
+  "file": "bg.act.2",
+  "kind": "bgAct",
+  "contentId": "2",
+  "facing": "right"
+ },
+ {
+  "key": "bg/act/3",
+  "file": "bg.act.3",
+  "kind": "bgAct",
+  "contentId": "3",
+  "facing": "right"
+ },
+ {
+  "key": "scene/a_clean_pair_of_hands",
+  "file": "scene.a_clean_pair_of_hands",
+  "kind": "scene",
+  "contentId": "a_clean_pair_of_hands",
+  "facing": "left"
+ },
+ {
+  "key": "scene/a_truck_off_pier_nine_act1",
+  "file": "scene.a_truck_off_pier_nine_act1",
+  "kind": "scene",
+  "contentId": "a_truck_off_pier_nine_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/ashworth_study",
+  "file": "scene.ashworth_study",
+  "kind": "scene",
+  "contentId": "ashworth_study",
+  "facing": "left"
+ },
+ {
+  "key": "scene/big_sals_back_office",
+  "file": "scene.big_sals_back_office",
+  "kind": "scene",
+  "contentId": "big_sals_back_office",
+  "facing": "left"
+ },
+ {
+  "key": "scene/chalk_on_the_water_tower",
+  "file": "scene.chalk_on_the_water_tower",
+  "kind": "scene",
+  "contentId": "chalk_on_the_water_tower",
+  "facing": "left"
+ },
+ {
+  "key": "scene/closing_time_at_the_anchor",
+  "file": "scene.closing_time_at_the_anchor",
+  "kind": "scene",
+  "contentId": "closing_time_at_the_anchor",
+  "facing": "left"
+ },
+ {
+  "key": "scene/coffee_in_the_jungle_act1",
+  "file": "scene.coffee_in_the_jungle_act1",
+  "kind": "scene",
+  "contentId": "coffee_in_the_jungle_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/dips_on_the_trolley_act1",
+  "file": "scene.dips_on_the_trolley_act1",
+  "kind": "scene",
+  "contentId": "dips_on_the_trolley_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/fulton_street_at_dawn",
+  "file": "scene.fulton_street_at_dawn",
+  "kind": "scene",
+  "contentId": "fulton_street_at_dawn",
+  "facing": "left"
+ },
+ {
+  "key": "scene/night_court",
+  "file": "scene.night_court",
+  "kind": "scene",
+  "contentId": "night_court",
+  "facing": "left"
+ },
+ {
+  "key": "scene/ninth_street_shakedown",
+  "file": "scene.ninth_street_shakedown",
+  "kind": "scene",
+  "contentId": "ninth_street_shakedown",
+  "facing": "left"
+ },
+ {
+  "key": "scene/rats_in_the_coal_cellar_act1",
+  "file": "scene.rats_in_the_coal_cellar_act1",
+  "kind": "scene",
+  "contentId": "rats_in_the_coal_cellar_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/shell_game_act1",
+  "file": "scene.shell_game_act1",
+  "kind": "scene",
+  "contentId": "shell_game_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/smoke_over_tar_street",
+  "file": "scene.smoke_over_tar_street",
+  "kind": "scene",
+  "contentId": "smoke_over_tar_street",
+  "facing": "left"
+ },
+ {
+  "key": "scene/somebodys_been_in_her_room",
+  "file": "scene.somebodys_been_in_her_room",
+  "kind": "scene",
+  "contentId": "somebodys_been_in_her_room",
+  "facing": "left"
+ },
+ {
+  "key": "scene/sorkin_writes_everything_down",
+  "file": "scene.sorkin_writes_everything_down",
+  "kind": "scene",
+  "contentId": "sorkin_writes_everything_down",
+  "facing": "left"
+ },
+ {
+  "key": "scene/sorkins_vault",
+  "file": "scene.sorkins_vault",
+  "kind": "scene",
+  "contentId": "sorkins_vault",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_gray_homburg",
+  "file": "scene.the_gray_homburg",
+  "kind": "scene",
+  "contentId": "the_gray_homburg",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_jungle_under_the_viaduct",
+  "file": "scene.the_jungle_under_the_viaduct",
+  "kind": "scene",
+  "contentId": "the_jungle_under_the_viaduct",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_ledger_cage",
+  "file": "scene.the_ledger_cage",
+  "kind": "scene",
+  "contentId": "the_ledger_cage",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_paddy_wagon_act1",
+  "file": "scene.the_paddy_wagon_act1",
+  "kind": "scene",
+  "contentId": "the_paddy_wagon_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_ragmans_cart_act1",
+  "file": "scene.the_ragmans_cart_act1",
+  "kind": "scene",
+  "contentId": "the_ragmans_cart_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_roofs",
+  "file": "scene.the_roofs",
+  "kind": "scene",
+  "contentId": "the_roofs",
+  "facing": "left"
+ },
+ {
+  "key": "scene/the_school_on_cable_street",
+  "file": "scene.the_school_on_cable_street",
+  "kind": "scene",
+  "contentId": "the_school_on_cable_street",
+  "facing": "left"
+ },
+ {
+  "key": "scene/twelve_dollars_and_a_watch",
+  "file": "scene.twelve_dollars_and_a_watch",
+  "kind": "scene",
+  "contentId": "twelve_dollars_and_a_watch",
+  "facing": "left"
+ },
+ {
+  "key": "scene/two_drunks_swinging_act1",
+  "file": "scene.two_drunks_swinging_act1",
+  "kind": "scene",
+  "contentId": "two_drunks_swinging_act1",
+  "facing": "left"
+ },
+ {
+  "key": "scene/wine_cellar",
+  "file": "scene.wine_cellar",
+  "kind": "scene",
+  "contentId": "wine_cellar",
+  "facing": "left"
+ },
+ {
+  "key": "card/absinthe",
+  "file": "card.absinthe",
+  "kind": "card",
+  "contentId": "absinthe",
+  "facing": "right"
+ },
+ {
+  "key": "card/ace_in_the_hole",
+  "file": "card.ace_in_the_hole",
+  "kind": "card",
+  "contentId": "ace_in_the_hole",
+  "facing": "right"
+ },
+ {
+  "key": "card/ahead_of_the_story",
+  "file": "card.ahead_of_the_story",
+  "kind": "card",
+  "contentId": "ahead_of_the_story",
+  "facing": "right"
+ },
+ {
+  "key": "card/applejack",
+  "file": "card.applejack",
+  "kind": "card",
+  "contentId": "applejack",
+  "facing": "right"
+ },
+ {
+  "key": "card/back_alley_rules",
+  "file": "card.back_alley_rules",
+  "kind": "card",
+  "contentId": "back_alley_rules",
+  "facing": "right"
+ },
+ {
+  "key": "card/bad_temper",
+  "file": "card.bad_temper",
+  "kind": "card",
+  "contentId": "bad_temper",
+  "facing": "right"
+ },
+ {
+  "key": "card/bar_brawl",
+  "file": "card.bar_brawl",
+  "kind": "card",
+  "contentId": "bar_brawl",
+  "facing": "right"
+ },
+ {
+  "key": "card/bathtub_gin",
+  "file": "card.bathtub_gin",
+  "kind": "card",
+  "contentId": "bathtub_gin",
+  "facing": "right"
+ },
+ {
+  "key": "card/beat_him_to_it",
+  "file": "card.beat_him_to_it",
+  "kind": "card",
+  "contentId": "beat_him_to_it",
+  "facing": "right"
+ },
+ {
+  "key": "card/black_coffee",
+  "file": "card.black_coffee",
+  "kind": "card",
+  "contentId": "black_coffee",
+  "facing": "right"
+ },
+ {
+  "key": "card/bluff",
+  "file": "card.bluff",
+  "kind": "card",
+  "contentId": "bluff",
+  "facing": "right"
+ },
+ {
+  "key": "card/bourbon",
+  "file": "card.bourbon",
+  "kind": "card",
+  "contentId": "bourbon",
+  "facing": "right"
+ },
+ {
+  "key": "card/brass_tacks",
+  "file": "card.brass_tacks",
+  "kind": "card",
+  "contentId": "brass_tacks",
+  "facing": "right"
+ },
+ {
+  "key": "card/bruise",
+  "file": "card.bruise",
+  "kind": "card",
+  "contentId": "bruise",
+  "facing": "right"
+ },
+ {
+  "key": "card/burned_bridges",
+  "file": "card.burned_bridges",
+  "kind": "card",
+  "contentId": "burned_bridges",
+  "facing": "right"
+ },
+ {
+  "key": "card/canvass",
+  "file": "card.canvass",
+  "kind": "card",
+  "contentId": "canvass",
+  "facing": "right"
+ },
+ {
+  "key": "card/case_board",
+  "file": "card.case_board",
+  "kind": "card",
+  "contentId": "case_board",
+  "facing": "right"
+ },
+ {
+  "key": "card/case_file",
+  "file": "card.case_file",
+  "kind": "card",
+  "contentId": "case_file",
+  "facing": "right"
+ },
+ {
+  "key": "card/chalked_palm",
+  "file": "card.chalked_palm",
+  "kind": "card",
+  "contentId": "chalked_palm",
+  "facing": "right"
+ },
+ {
+  "key": "card/cheap_shot",
+  "file": "card.cheap_shot",
+  "kind": "card",
+  "contentId": "cheap_shot",
+  "facing": "right"
+ },
+ {
+  "key": "card/clear_your_head",
+  "file": "card.clear_your_head",
+  "kind": "card",
+  "contentId": "clear_your_head",
+  "facing": "right"
+ },
+ {
+  "key": "card/closing_in",
+  "file": "card.closing_in",
+  "kind": "card",
+  "contentId": "closing_in",
+  "facing": "right"
+ },
+ {
+  "key": "card/coffee_royale",
+  "file": "card.coffee_royale",
+  "kind": "card",
+  "contentId": "coffee_royale",
+  "facing": "right"
+ },
+ {
+  "key": "card/cold_feet",
+  "file": "card.cold_feet",
+  "kind": "card",
+  "contentId": "cold_feet",
+  "facing": "right"
+ },
+ {
+  "key": "card/combination",
+  "file": "card.combination",
+  "kind": "card",
+  "contentId": "combination",
+  "facing": "right"
+ },
+ {
+  "key": "card/con_artist",
+  "file": "card.con_artist",
+  "kind": "card",
+  "contentId": "con_artist",
+  "facing": "right"
+ },
+ {
+  "key": "card/crime_scene",
+  "file": "card.crime_scene",
+  "kind": "card",
+  "contentId": "crime_scene",
+  "facing": "right"
+ },
+ {
+  "key": "card/cross_check",
+  "file": "card.cross_check",
+  "kind": "card",
+  "contentId": "cross_check",
+  "facing": "right"
+ },
+ {
+  "key": "card/cross_reference",
+  "file": "card.cross_reference",
+  "kind": "card",
+  "contentId": "cross_reference",
+  "facing": "right"
+ },
+ {
+  "key": "card/crowd_control",
+  "file": "card.crowd_control",
+  "kind": "card",
+  "contentId": "crowd_control",
+  "facing": "right"
+ },
+ {
+  "key": "card/deduce",
+  "file": "card.deduce",
+  "kind": "card",
+  "contentId": "deduce",
+  "facing": "right"
+ },
+ {
+  "key": "card/dig_up_dirt",
+  "file": "card.dig_up_dirt",
+  "kind": "card",
+  "contentId": "dig_up_dirt",
+  "facing": "right"
+ },
+ {
+  "key": "card/double_cross",
+  "file": "card.double_cross",
+  "kind": "card",
+  "contentId": "double_cross",
+  "facing": "right"
+ },
+ {
+  "key": "card/double_dealing",
+  "file": "card.double_dealing",
+  "kind": "card",
+  "contentId": "double_dealing",
+  "facing": "right"
+ },
+ {
+  "key": "card/double_shift",
+  "file": "card.double_shift",
+  "kind": "card",
+  "contentId": "double_shift",
+  "facing": "right"
+ },
+ {
+  "key": "card/dragnet",
+  "file": "card.dragnet",
+  "kind": "card",
+  "contentId": "dragnet",
+  "facing": "right"
+ },
+ {
+  "key": "card/duck",
+  "file": "card.duck",
+  "kind": "card",
+  "contentId": "duck",
+  "facing": "right"
+ },
+ {
+  "key": "card/dutch_courage",
+  "file": "card.dutch_courage",
+  "kind": "card",
+  "contentId": "dutch_courage",
+  "facing": "right"
+ },
+ {
+  "key": "card/elementary",
+  "file": "card.elementary",
+  "kind": "card",
+  "contentId": "elementary",
+  "facing": "right"
+ },
+ {
+  "key": "card/eureka",
+  "file": "card.eureka",
+  "kind": "card",
+  "contentId": "eureka",
+  "facing": "right"
+ },
+ {
+  "key": "card/every_angle",
+  "file": "card.every_angle",
+  "kind": "card",
+  "contentId": "every_angle",
+  "facing": "right"
+ },
+ {
+  "key": "card/everybody_freeze",
+  "file": "card.everybody_freeze",
+  "kind": "card",
+  "contentId": "everybody_freeze",
+  "facing": "right"
+ },
+ {
+  "key": "card/eyes_open",
+  "file": "card.eyes_open",
+  "kind": "card",
+  "contentId": "eyes_open",
+  "facing": "right"
+ },
+ {
+  "key": "card/filing_system",
+  "file": "card.filing_system",
+  "kind": "card",
+  "contentId": "filing_system",
+  "facing": "right"
+ },
+ {
+  "key": "card/fire_escape",
+  "file": "card.fire_escape",
+  "kind": "card",
+  "contentId": "fire_escape",
+  "facing": "right"
+ },
+ {
+  "key": "card/flurry",
+  "file": "card.flurry",
+  "kind": "card",
+  "contentId": "flurry",
+  "facing": "right"
+ },
+ {
+  "key": "card/follow_the_trail",
+  "file": "card.follow_the_trail",
+  "kind": "card",
+  "contentId": "follow_the_trail",
+  "facing": "right"
+ },
+ {
+  "key": "card/get_under_his_skin",
+  "file": "card.get_under_his_skin",
+  "kind": "card",
+  "contentId": "get_under_his_skin",
+  "facing": "right"
+ },
+ {
+  "key": "card/grease_palm",
+  "file": "card.grease_palm",
+  "kind": "card",
+  "contentId": "grease_palm",
+  "facing": "right"
+ },
+ {
+  "key": "card/gumshoe",
+  "file": "card.gumshoe",
+  "kind": "card",
+  "contentId": "gumshoe",
+  "facing": "right"
+ },
+ {
+  "key": "card/hangover",
+  "file": "card.hangover",
+  "kind": "card",
+  "contentId": "hangover",
+  "facing": "right"
+ },
+ {
+  "key": "card/haymaker",
+  "file": "card.haymaker",
+  "kind": "card",
+  "contentId": "haymaker",
+  "facing": "right"
+ },
+ {
+  "key": "card/index_cards",
+  "file": "card.index_cards",
+  "kind": "card",
+  "contentId": "index_cards",
+  "facing": "right"
+ },
+ {
+  "key": "card/inside_job",
+  "file": "card.inside_job",
+  "kind": "card",
+  "contentId": "inside_job",
+  "facing": "right"
+ },
+ {
+  "key": "card/inside_man",
+  "file": "card.inside_man",
+  "kind": "card",
+  "contentId": "inside_man",
+  "facing": "right"
+ },
+ {
+  "key": "card/iron_jaw",
+  "file": "card.iron_jaw",
+  "kind": "card",
+  "contentId": "iron_jaw",
+  "facing": "right"
+ },
+ {
+  "key": "card/jab",
+  "file": "card.jab",
+  "kind": "card",
+  "contentId": "jab",
+  "facing": "right"
+ },
+ {
+  "key": "card/jimmy",
+  "file": "card.jimmy",
+  "kind": "card",
+  "contentId": "jimmy",
+  "facing": "right"
+ },
+ {
+  "key": "card/knuckle_up",
+  "file": "card.knuckle_up",
+  "kind": "card",
+  "contentId": "knuckle_up",
+  "facing": "right"
+ },
+ {
+  "key": "card/lateral_thinking",
+  "file": "card.lateral_thinking",
+  "kind": "card",
+  "contentId": "lateral_thinking",
+  "facing": "right"
+ },
+ {
+  "key": "card/leap_of_logic",
+  "file": "card.leap_of_logic",
+  "kind": "card",
+  "contentId": "leap_of_logic",
+  "facing": "right"
+ },
+ {
+  "key": "card/long_way_round",
+  "file": "card.long_way_round",
+  "kind": "card",
+  "contentId": "long_way_round",
+  "facing": "right"
+ },
+ {
+  "key": "card/loose_lips",
+  "file": "card.loose_lips",
+  "kind": "card",
+  "contentId": "loose_lips",
+  "facing": "right"
+ },
+ {
+  "key": "card/loose_thread",
+  "file": "card.loose_thread",
+  "kind": "card",
+  "contentId": "loose_thread",
+  "facing": "right"
+ },
+ {
+  "key": "card/low_blow",
+  "file": "card.low_blow",
+  "kind": "card",
+  "contentId": "low_blow",
+  "facing": "right"
+ },
+ {
+  "key": "card/lucky_break",
+  "file": "card.lucky_break",
+  "kind": "card",
+  "contentId": "lucky_break",
+  "facing": "right"
+ },
+ {
+  "key": "card/make_the_connection",
+  "file": "card.make_the_connection",
+  "kind": "card",
+  "contentId": "make_the_connection",
+  "facing": "right"
+ },
+ {
+  "key": "card/mark",
+  "file": "card.mark",
+  "kind": "card",
+  "contentId": "mark",
+  "facing": "right"
+ },
+ {
+  "key": "card/marked_bill",
+  "file": "card.marked_bill",
+  "kind": "card",
+  "contentId": "marked_bill",
+  "facing": "right"
+ },
+ {
+  "key": "card/master_plan",
+  "file": "card.master_plan",
+  "kind": "card",
+  "contentId": "master_plan",
+  "facing": "right"
+ },
+ {
+  "key": "card/mean_drunk",
+  "file": "card.mean_drunk",
+  "kind": "card",
+  "contentId": "mean_drunk",
+  "facing": "right"
+ },
+ {
+  "key": "card/mind_palace",
+  "file": "card.mind_palace",
+  "kind": "card",
+  "contentId": "mind_palace",
+  "facing": "right"
+ },
+ {
+  "key": "card/mutual_friend",
+  "file": "card.mutual_friend",
+  "kind": "card",
+  "contentId": "mutual_friend",
+  "facing": "right"
+ },
+ {
+  "key": "card/needle_beer",
+  "file": "card.needle_beer",
+  "kind": "card",
+  "contentId": "needle_beer",
+  "facing": "right"
+ },
+ {
+  "key": "card/night_owl",
+  "file": "card.night_owl",
+  "kind": "card",
+  "contentId": "night_owl",
+  "facing": "right"
+ },
+ {
+  "key": "card/night_shift",
+  "file": "card.night_shift",
+  "kind": "card",
+  "contentId": "night_shift",
+  "facing": "right"
+ },
+ {
+  "key": "card/off_the_books",
+  "file": "card.off_the_books",
+  "kind": "card",
+  "contentId": "off_the_books",
+  "facing": "right"
+ },
+ {
+  "key": "card/old_partner",
+  "file": "card.old_partner",
+  "kind": "card",
+  "contentId": "old_partner",
+  "facing": "right"
+ },
+ {
+  "key": "card/paper_trail",
+  "file": "card.paper_trail",
+  "kind": "card",
+  "contentId": "paper_trail",
+  "facing": "right"
+ },
+ {
+  "key": "card/peephole",
+  "file": "card.peephole",
+  "kind": "card",
+  "contentId": "peephole",
+  "facing": "right"
+ },
+ {
+  "key": "card/pick_the_lock",
+  "file": "card.pick_the_lock",
+  "kind": "card",
+  "contentId": "pick_the_lock",
+  "facing": "right"
+ },
+ {
+  "key": "card/process_of_elimination",
+  "file": "card.process_of_elimination",
+  "kind": "card",
+  "contentId": "process_of_elimination",
+  "facing": "right"
+ },
+ {
+  "key": "card/rainy_day_fund",
+  "file": "card.rainy_day_fund",
+  "kind": "card",
+  "contentId": "rainy_day_fund",
+  "facing": "right"
+ },
+ {
+  "key": "card/rotgut",
+  "file": "card.rotgut",
+  "kind": "card",
+  "contentId": "rotgut",
+  "facing": "right"
+ },
+ {
+  "key": "card/rough_up",
+  "file": "card.rough_up",
+  "kind": "card",
+  "contentId": "rough_up",
+  "facing": "right"
+ },
+ {
+  "key": "card/rumor_mill",
+  "file": "card.rumor_mill",
+  "kind": "card",
+  "contentId": "rumor_mill",
+  "facing": "right"
+ },
+ {
+  "key": "card/sacramental_wine",
+  "file": "card.sacramental_wine",
+  "kind": "card",
+  "contentId": "sacramental_wine",
+  "facing": "right"
+ },
+ {
+  "key": "card/second_opinion",
+  "file": "card.second_opinion",
+  "kind": "card",
+  "contentId": "second_opinion",
+  "facing": "right"
+ },
+ {
+  "key": "card/shoe_leather",
+  "file": "card.shoe_leather",
+  "kind": "card",
+  "contentId": "shoe_leather",
+  "facing": "right"
+ },
+ {
+  "key": "card/shot_of_rye",
+  "file": "card.shot_of_rye",
+  "kind": "card",
+  "contentId": "shot_of_rye",
+  "facing": "right"
+ },
+ {
+  "key": "card/sleeve_card",
+  "file": "card.sleeve_card",
+  "kind": "card",
+  "contentId": "sleeve_card",
+  "facing": "right"
+ },
+ {
+  "key": "card/smoking_gun",
+  "file": "card.smoking_gun",
+  "kind": "card",
+  "contentId": "smoking_gun",
+  "facing": "right"
+ },
+ {
+  "key": "card/snap_judgment",
+  "file": "card.snap_judgment",
+  "kind": "card",
+  "contentId": "snap_judgment",
+  "facing": "right"
+ },
+ {
+  "key": "card/snoop",
+  "file": "card.snoop",
+  "kind": "card",
+  "contentId": "snoop",
+  "facing": "right"
+ },
+ {
+  "key": "card/spit_on_your_hands",
+  "file": "card.spit_on_your_hands",
+  "kind": "card",
+  "contentId": "spit_on_your_hands",
+  "facing": "right"
+ },
+ {
+  "key": "card/squeeze",
+  "file": "card.squeeze",
+  "kind": "card",
+  "contentId": "squeeze",
+  "facing": "right"
+ },
+ {
+  "key": "card/stack_the_deck",
+  "file": "card.stack_the_deck",
+  "kind": "card",
+  "contentId": "stack_the_deck",
+  "facing": "right"
+ },
+ {
+  "key": "card/stakeout",
+  "file": "card.stakeout",
+  "kind": "card",
+  "contentId": "stakeout",
+  "facing": "right"
+ },
+ {
+  "key": "card/sucker_punch",
+  "file": "card.sucker_punch",
+  "kind": "card",
+  "contentId": "sucker_punch",
+  "facing": "right"
+ },
+ {
+  "key": "card/sweet_talk",
+  "file": "card.sweet_talk",
+  "kind": "card",
+  "contentId": "sweet_talk",
+  "facing": "right"
+ },
+ {
+  "key": "card/talk_him_down",
+  "file": "card.talk_him_down",
+  "kind": "card",
+  "contentId": "talk_him_down",
+  "facing": "right"
+ },
+ {
+  "key": "card/telegraphed",
+  "file": "card.telegraphed",
+  "kind": "card",
+  "contentId": "telegraphed",
+  "facing": "right"
+ },
+ {
+  "key": "card/the_fix_is_in",
+  "file": "card.the_fix_is_in",
+  "kind": "card",
+  "contentId": "the_fix_is_in",
+  "facing": "right"
+ },
+ {
+  "key": "card/the_long_con",
+  "file": "card.the_long_con",
+  "kind": "card",
+  "contentId": "the_long_con",
+  "facing": "right"
+ },
+ {
+  "key": "card/theory",
+  "file": "card.theory",
+  "kind": "card",
+  "contentId": "theory",
+  "facing": "right"
+ },
+ {
+  "key": "card/throw_him_out",
+  "file": "card.throw_him_out",
+  "kind": "card",
+  "contentId": "throw_him_out",
+  "facing": "right"
+ },
+ {
+  "key": "card/tip_off",
+  "file": "card.tip_off",
+  "kind": "card",
+  "contentId": "tip_off",
+  "facing": "right"
+ },
+ {
+  "key": "card/train_of_thought",
+  "file": "card.train_of_thought",
+  "kind": "card",
+  "contentId": "train_of_thought",
+  "facing": "right"
+ },
+ {
+  "key": "card/twist_the_knife",
+  "file": "card.twist_the_knife",
+  "kind": "card",
+  "contentId": "twist_the_knife",
+  "facing": "right"
+ },
+ {
+  "key": "card/under_the_table",
+  "file": "card.under_the_table",
+  "kind": "card",
+  "contentId": "under_the_table",
+  "facing": "right"
+ },
+ {
+  "key": "card/walk_it_off",
+  "file": "card.walk_it_off",
+  "kind": "card",
+  "contentId": "walk_it_off",
+  "facing": "right"
+ },
+ {
+  "key": "relic/ashtray",
+  "file": "relic.ashtray",
+  "kind": "relic",
+  "contentId": "ashtray",
+  "facing": "right"
+ },
+ {
+  "key": "relic/bar_tab",
+  "file": "relic.bar_tab",
+  "kind": "relic",
+  "contentId": "bar_tab",
+  "facing": "right"
+ },
+ {
+  "key": "relic/bellboys_tip",
+  "file": "relic.bellboys_tip",
+  "kind": "relic",
+  "contentId": "bellboys_tip",
+  "facing": "right"
+ },
+ {
+  "key": "relic/blank_check",
+  "file": "relic.blank_check",
+  "kind": "relic",
+  "contentId": "blank_check",
+  "facing": "right"
+ },
+ {
+  "key": "relic/bootleggers_truck",
+  "file": "relic.bootleggers_truck",
+  "kind": "relic",
+  "contentId": "bootleggers_truck",
+  "facing": "right"
+ },
+ {
+  "key": "relic/brass_knuckles",
+  "file": "relic.brass_knuckles",
+  "kind": "relic",
+  "contentId": "brass_knuckles",
+  "facing": "right"
+ },
+ {
+  "key": "relic/breath_mints",
+  "file": "relic.breath_mints",
+  "kind": "relic",
+  "contentId": "breath_mints",
+  "facing": "right"
+ },
+ {
+  "key": "relic/calling_card",
+  "file": "relic.calling_card",
+  "kind": "relic",
+  "contentId": "calling_card",
+  "facing": "right"
+ },
+ {
+  "key": "relic/desk_drawer",
+  "file": "relic.desk_drawer",
+  "kind": "relic",
+  "contentId": "desk_drawer",
+  "facing": "right"
+ },
+ {
+  "key": "relic/desk_sergeants_ledger",
+  "file": "relic.desk_sergeants_ledger",
+  "kind": "relic",
+  "contentId": "desk_sergeants_ledger",
+  "facing": "right"
+ },
+ {
+  "key": "relic/dime_novel",
+  "file": "relic.dime_novel",
+  "kind": "relic",
+  "contentId": "dime_novel",
+  "facing": "right"
+ },
+ {
+  "key": "relic/field_glasses",
+  "file": "relic.field_glasses",
+  "kind": "relic",
+  "contentId": "field_glasses",
+  "facing": "right"
+ },
+ {
+  "key": "relic/flashlight",
+  "file": "relic.flashlight",
+  "kind": "relic",
+  "contentId": "flashlight",
+  "facing": "right"
+ },
+ {
+  "key": "relic/forged_library_card",
+  "file": "relic.forged_library_card",
+  "kind": "relic",
+  "contentId": "forged_library_card",
+  "facing": "right"
+ },
+ {
+  "key": "relic/forged_warrant",
+  "file": "relic.forged_warrant",
+  "kind": "relic",
+  "contentId": "forged_warrant",
+  "facing": "right"
+ },
+ {
+  "key": "relic/fountain_pen",
+  "file": "relic.fountain_pen",
+  "kind": "relic",
+  "contentId": "fountain_pen",
+  "facing": "right"
+ },
+ {
+  "key": "relic/four_dollars",
+  "file": "relic.four_dollars",
+  "kind": "relic",
+  "contentId": "four_dollars",
+  "facing": "right"
+ },
+ {
+  "key": "relic/getaway_car",
+  "file": "relic.getaway_car",
+  "kind": "relic",
+  "contentId": "getaway_car",
+  "facing": "right"
+ },
+ {
+  "key": "relic/gin_mill",
+  "file": "relic.gin_mill",
+  "kind": "relic",
+  "contentId": "gin_mill",
+  "facing": "right"
+ },
+ {
+  "key": "relic/hair_of_the_dog",
+  "file": "relic.hair_of_the_dog",
+  "kind": "relic",
+  "contentId": "hair_of_the_dog",
+  "facing": "right"
+ },
+ {
+  "key": "relic/hip_flask",
+  "file": "relic.hip_flask",
+  "kind": "relic",
+  "contentId": "hip_flask",
+  "facing": "right"
+ },
+ {
+  "key": "relic/index_box",
+  "file": "relic.index_box",
+  "kind": "relic",
+  "contentId": "index_box",
+  "facing": "right"
+ },
+ {
+  "key": "relic/iron_liver",
+  "file": "relic.iron_liver",
+  "kind": "relic",
+  "contentId": "iron_liver",
+  "facing": "right"
+ },
+ {
+  "key": "relic/lamp_pin",
+  "file": "relic.lamp_pin",
+  "kind": "relic",
+  "contentId": "lamp_pin",
+  "facing": "right"
+ },
+ {
+  "key": "relic/late_hours",
+  "file": "relic.late_hours",
+  "kind": "relic",
+  "contentId": "late_hours",
+  "facing": "right"
+ },
+ {
+  "key": "relic/lead_pipe",
+  "file": "relic.lead_pipe",
+  "kind": "relic",
+  "contentId": "lead_pipe",
+  "facing": "right"
+ },
+ {
+  "key": "relic/little_black_book",
+  "file": "relic.little_black_book",
+  "kind": "relic",
+  "contentId": "little_black_book",
+  "facing": "right"
+ },
+ {
+  "key": "relic/loaded_dice",
+  "file": "relic.loaded_dice",
+  "kind": "relic",
+  "contentId": "loaded_dice",
+  "facing": "right"
+ },
+ {
+  "key": "relic/marked_deck",
+  "file": "relic.marked_deck",
+  "kind": "relic",
+  "contentId": "marked_deck",
+  "facing": "right"
+ },
+ {
+  "key": "relic/matchbook",
+  "file": "relic.matchbook",
+  "kind": "relic",
+  "contentId": "matchbook",
+  "facing": "right"
+ },
+ {
+  "key": "relic/mouthguard",
+  "file": "relic.mouthguard",
+  "kind": "relic",
+  "contentId": "mouthguard",
+  "facing": "right"
+ },
+ {
+  "key": "relic/pawn_ticket",
+  "file": "relic.pawn_ticket",
+  "kind": "relic",
+  "contentId": "pawn_ticket",
+  "facing": "right"
+ },
+ {
+  "key": "relic/pawnbrokers_loupe",
+  "file": "relic.pawnbrokers_loupe",
+  "kind": "relic",
+  "contentId": "pawnbrokers_loupe",
+  "facing": "right"
+ },
+ {
+  "key": "relic/pocket_loupe",
+  "file": "relic.pocket_loupe",
+  "kind": "relic",
+  "contentId": "pocket_loupe",
+  "facing": "right"
+ },
+ {
+  "key": "relic/press_card",
+  "file": "relic.press_card",
+  "kind": "relic",
+  "contentId": "press_card",
+  "facing": "right"
+ },
+ {
+  "key": "relic/prize_belt",
+  "file": "relic.prize_belt",
+  "kind": "relic",
+  "contentId": "prize_belt",
+  "facing": "right"
+ },
+ {
+  "key": "relic/rabbits_foot",
+  "file": "relic.rabbits_foot",
+  "kind": "relic",
+  "contentId": "rabbits_foot",
+  "facing": "right"
+ },
+ {
+  "key": "relic/rap_sheet",
+  "file": "relic.rap_sheet",
+  "kind": "relic",
+  "contentId": "rap_sheet",
+  "facing": "right"
+ },
+ {
+  "key": "relic/reading_glasses",
+  "file": "relic.reading_glasses",
+  "kind": "relic",
+  "contentId": "reading_glasses",
+  "facing": "right"
+ },
+ {
+  "key": "relic/retainer",
+  "file": "relic.retainer",
+  "kind": "relic",
+  "contentId": "retainer",
+  "facing": "right"
+ },
+ {
+  "key": "relic/rosas_tab",
+  "file": "relic.rosas_tab",
+  "kind": "relic",
+  "contentId": "rosas_tab",
+  "facing": "right"
+ },
+ {
+  "key": "relic/rubber_stamp",
+  "file": "relic.rubber_stamp",
+  "kind": "relic",
+  "contentId": "rubber_stamp",
+  "facing": "right"
+ },
+ {
+  "key": "relic/shoeshine_kit",
+  "file": "relic.shoeshine_kit",
+  "kind": "relic",
+  "contentId": "shoeshine_kit",
+  "facing": "right"
+ },
+ {
+  "key": "relic/skeleton_key",
+  "file": "relic.skeleton_key",
+  "kind": "relic",
+  "contentId": "skeleton_key",
+  "facing": "right"
+ },
+ {
+  "key": "relic/sleeve_holdout",
+  "file": "relic.sleeve_holdout",
+  "kind": "relic",
+  "contentId": "sleeve_holdout",
+  "facing": "right"
+ },
+ {
+  "key": "relic/smoked_glasses",
+  "file": "relic.smoked_glasses",
+  "kind": "relic",
+  "contentId": "smoked_glasses",
+  "facing": "right"
+ },
+ {
+  "key": "relic/switchblade",
+  "file": "relic.switchblade",
+  "kind": "relic",
+  "contentId": "switchblade",
+  "facing": "right"
+ },
+ {
+  "key": "relic/swizzle_stick",
+  "file": "relic.swizzle_stick",
+  "kind": "relic",
+  "contentId": "swizzle_stick",
+  "facing": "right"
+ },
+ {
+  "key": "relic/telephone_slug",
+  "file": "relic.telephone_slug",
+  "kind": "relic",
+  "contentId": "telephone_slug",
+  "facing": "right"
+ },
+ {
+  "key": "relic/thermos",
+  "file": "relic.thermos",
+  "kind": "relic",
+  "contentId": "thermos",
+  "facing": "right"
+ },
+ {
+  "key": "relic/typewriter",
+  "file": "relic.typewriter",
+  "kind": "relic",
+  "contentId": "typewriter",
+  "facing": "right"
+ },
+ {
+  "key": "relic/umbrella",
+  "file": "relic.umbrella",
+  "kind": "relic",
+  "contentId": "umbrella",
+  "facing": "right"
+ },
+ {
+  "key": "relic/union_card",
+  "file": "relic.union_card",
+  "kind": "relic",
+  "contentId": "union_card",
+  "facing": "right"
+ },
+ {
+  "key": "relic/violin_case",
+  "file": "relic.violin_case",
+  "kind": "relic",
+  "contentId": "violin_case",
+  "facing": "right"
+ },
+ {
+  "key": "relic/wanted_poster",
+  "file": "relic.wanted_poster",
+  "kind": "relic",
+  "contentId": "wanted_poster",
+  "facing": "right"
+ },
+ {
+  "key": "relic/ward_bosss_card",
+  "file": "relic.ward_bosss_card",
+  "kind": "relic",
+  "contentId": "ward_bosss_card",
+  "facing": "right"
+ },
+ {
+  "key": "panel/room9",
+  "file": "panel.room9",
+  "kind": "panel",
+  "contentId": "room9",
+  "facing": "right"
+ },
+ {
+  "key": "panel/ball",
+  "file": "panel.ball",
+  "kind": "panel",
+  "contentId": "ball",
+  "facing": "right"
+ },
+ {
+  "key": "panel/ending",
+  "file": "panel.ending",
+  "kind": "panel",
+  "contentId": "ending",
+  "facing": "right"
+ }
+]

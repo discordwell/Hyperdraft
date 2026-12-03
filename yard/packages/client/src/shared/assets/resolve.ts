@@ -1,0 +1,170 @@
+// The placeholder loader (SPEC §10): resolves a catalog key to the best image
+// on disk, real art first, then the skin's stand-in, then a drawing made in
+// code. Every image the client shows comes through `resolveAsset`; nothing
+// else builds an art path.
+
+import type { CardSymbol, Content } from "@yard/core";
+import type { ArtStatus, CatalogRow } from "./catalog.ts";
+import { CATALOG } from "./catalog.gen.ts";
+import { bustSvg } from "./draw/bust.ts";
+import { emblemSvg } from "./draw/emblem.ts";
+import { motifSvg } from "./draw/motif.ts";
+import { plateSvg, panelSvg } from "./draw/plate.ts";
+import { svgUrl } from "./draw/seed.ts";
+import { silhouetteSvg } from "./draw/silhouette.ts";
+import { skin } from "../theme/skin-a.ts";
+
+export type AssetStatus = "real" | "standin" | "drawn";
+
+export type Resolved = {
+  readonly row: CatalogRow;
+  readonly status: AssetStatus;
+  /** A URL relative to the page, or a data URL for a drawing; null for a key with nothing to draw (a Scene without an image). */
+  readonly url: string | null;
+  /** The image faces the wrong way and must be mirrored. */
+  readonly mirror: boolean;
+};
+
+const rows = new Map<string, CatalogRow>(CATALOG.map((r) => [r.key, r]));
+let content: Content | null = null;
+let status: ArtStatus = { skin: skin.id, real: {}, standins: {} };
+const drawn = new Map<string, string>();
+/** Failed loads and unknown keys, for `__yard.errors()`. */
+export const assetErrors: string[] = [];
+
+/** The folder of the current skin's art, relative to the page. */
+export function artBase(): string {
+  return `art/${skin.id}/`;
+}
+
+/** Loads the skin's status file written by scripts/sync-art.ts. Without one, every key is drawn. */
+export async function initAssets(c: Content, fetchStatus: () => Promise<ArtStatus | null> = defaultFetch): Promise<void> {
+  content = c;
+  const s = await fetchStatus();
+  if (s !== null) status = s;
+}
+
+async function defaultFetch(): Promise<ArtStatus | null> {
+  try {
+    const r = await fetch(`${artBase()}status.json`, { cache: "no-cache" });
+    if (!r.ok) return null;
+    return (await r.json()) as ArtStatus;
+  } catch {
+    return null;
+  }
+}
+
+export function catalogRow(key: string): CatalogRow | null {
+  return rows.get(key) ?? null;
+}
+
+function recolour(standin: string, act: number): string {
+  if (act === 2 && status.standins[`${standin}_red`] !== undefined) return `${standin}_red`;
+  if (act === 3 && status.standins[`${standin}_green`] !== undefined) return `${standin}_green`;
+  return standin;
+}
+
+function drawing(row: CatalogRow, act: number): string | null {
+  const cacheKey = `${row.key}@${act}`;
+  const hit = drawn.get(cacheKey);
+  if (hit !== undefined) return hit;
+  let svg: string | null = null;
+  switch (row.kind) {
+    case "char":
+      svg = silhouetteSvg(row.contentId, row.role ?? "bruiser", row.act ?? act);
+      break;
+    case "bust":
+      svg = bustSvg(row.contentId);
+      break;
+    case "bgCase":
+    case "bgAct":
+      svg = plateSvg(row.contentId, row.act ?? act);
+      break;
+    case "scene":
+      svg = null;
+      break;
+    case "card": {
+      const def = content?.cards[row.contentId as keyof Content["cards"]];
+      const symbols: readonly CardSymbol[] = def === undefined || def.type === "junk" ? [] : def.symbols;
+      svg = def === undefined ? null : motifSvg(def, symbols, act);
+      break;
+    }
+    case "relic": {
+      const def = content?.relics[row.contentId as keyof Content["relics"]];
+      svg = def === undefined ? null : emblemSvg(def, act);
+      break;
+    }
+    case "panel":
+      svg = panelSvg(row.contentId);
+      break;
+  }
+  const url = svg === null ? null : svgUrl(svg);
+  if (url !== null) drawn.set(cacheKey, url);
+  return url;
+}
+
+/** The image for a key, in the act's recolour. */
+export function resolveAsset(key: string, act: number): Resolved | null {
+  const row = rows.get(key);
+  if (row === undefined) {
+    assetErrors.push(`unknown asset key ${key}`);
+    return null;
+  }
+  const real = status.real[row.file];
+  if (real !== undefined) return { row, status: "real", url: `${artBase()}${real}`, mirror: false };
+  if (row.standin !== null) {
+    const name = recolour(row.standin, act);
+    const file = status.standins[name];
+    if (file !== undefined) return { row, status: "standin", url: `${artBase()}standin/${file}`, mirror: row.standinFacing !== row.facing };
+  }
+  return { row, status: "drawn", url: drawing(row, act), mirror: false };
+}
+
+/** The alpha bounds of an image, measured once at load, so the stage can set feet on the baseline (SPEC §10). */
+export type Measured = { readonly width: number; readonly height: number; readonly top: number; readonly bottom: number; readonly left: number; readonly right: number };
+
+const measured = new Map<string, Promise<Measured>>();
+
+export function measureImage(url: string): Promise<Measured> {
+  const hit = measured.get(url);
+  if (hit !== undefined) return hit;
+  const p = new Promise<Measured>((resolve, reject) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => {
+      const w = img.naturalWidth || 100;
+      const h = img.naturalHeight || 200;
+      const scale = Math.min(1, 256 / Math.max(w, h));
+      const cw = Math.max(1, Math.round(w * scale));
+      const ch = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = cw;
+      canvas.height = ch;
+      const g = canvas.getContext("2d", { willReadFrequently: true });
+      if (g === null) return resolve({ width: w, height: h, top: 0, bottom: h, left: 0, right: w });
+      g.drawImage(img, 0, 0, cw, ch);
+      const data = g.getImageData(0, 0, cw, ch).data;
+      let top = ch;
+      let bottom = 0;
+      let left = cw;
+      let right = 0;
+      for (let y = 0; y < ch; y++)
+        for (let x = 0; x < cw; x++)
+          if (data[(y * cw + x) * 4 + 3]! > 16) {
+            if (y < top) top = y;
+            if (y > bottom) bottom = y;
+            if (x < left) left = x;
+            if (x > right) right = x;
+          }
+      if (top > bottom) resolve({ width: w, height: h, top: 0, bottom: h, left: 0, right: w });
+      else resolve({ width: w, height: h, top: top / scale, bottom: (bottom + 1) / scale, left: left / scale, right: (right + 1) / scale });
+    };
+    img.onerror = () => {
+      assetErrors.push(`failed to load ${url.startsWith("data:") ? "a drawing" : url}`);
+      reject(new Error(`failed to load ${url}`));
+    };
+    img.src = url;
+  });
+  measured.set(url, p);
+  return p;
+}

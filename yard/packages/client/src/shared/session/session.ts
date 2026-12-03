@@ -1,0 +1,271 @@
+// The session (SPEC §3.1 `Session`): holds the GameState, calls core's `step`,
+// and hands the rest of the client only what a player may see: the
+// Observation, the legal actions by key and name, `playerEvents` for the
+// timeline, `playerView` for the fold, narration lines, and previews run on
+// public samples. Nothing outside this file reads the GameState.
+//
+// Every accepted step and every undo writes the save synchronously (§3.5),
+// except in the guided cellar and fixtures, which never touch the slot.
+
+import type { Action, ActionKey, CardUid, Difficulty, Game, GameState, LogEntry, Observation, View } from "@yard/core";
+import { actionKey, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import { actionNames, narrate } from "@yard/protocol";
+import type { Replay, ReplayKind } from "../timeline/timeline.ts";
+import type { BeatKind } from "../timeline/cue.ts";
+import type { Preview, SpendSummary } from "../preview/preview.ts";
+import { previewAction, restHeal, summarizeSpend } from "../preview/preview.ts";
+import type { JournalEntry } from "./journal.ts";
+import type { ClientProfile } from "./profile.ts";
+import { afterRunEnded } from "./profile.ts";
+import type { CaseReceipt } from "./receipt.ts";
+import { receiptOf } from "./receipt.ts";
+import type { Envelope, KeyValueStore } from "./save.ts";
+import { envelopeOf, writeSave } from "./save.ts";
+import { isUndoable } from "./undo.ts";
+
+/** "run" writes the save; "guided" is the guided wine cellar (§11.1); "fixture" is a test or example load. */
+export type SessionMode = "run" | "guided" | "fixture";
+
+/** A scripted lesson: the key the script expects at each action, or null once it is over (§11.1). */
+export type Guide = { readonly keyAt: (index: number, obs: Observation) => string | null };
+
+export type Committed = {
+  readonly ok: true;
+  readonly replay: Replay;
+  /** playerView of the state before the step: where the replay starts. */
+  readonly from: View;
+  readonly action: Action;
+  readonly before: Observation;
+  readonly after: Observation;
+  readonly lines: readonly string[];
+  /** Guided: this action left the script, so forced rolls were dropped (§11.1). */
+  readonly leftScript: boolean;
+  /** The run ended with this step. */
+  readonly runEnded: "won" | "lost" | null;
+};
+
+export type Refused = { readonly ok: false; readonly reason: string };
+
+/** SPEC §3.2 rule 2. */
+export const NO_LONGER_POSSIBLE = "That is no longer possible.";
+
+type UndoFrame = { readonly state: GameState; readonly obs: Observation; readonly journal: number; readonly receipt: CaseReceipt | null };
+
+const OWN: ReadonlySet<Action["t"]> = new Set(["play", "scryPlace", "chooseCard", "doneChoosing"]);
+
+function hasRunEnded(entries: readonly LogEntry[]): "won" | "lost" | null {
+  for (const x of entries) {
+    if ("block" in x) {
+      const r = hasRunEnded(x.children);
+      if (r !== null) return r;
+    } else if (x.e === "runEnded") return x.result;
+  }
+  return null;
+}
+
+export type SessionInit = {
+  readonly mode: SessionMode;
+  readonly store: KeyValueStore | null;
+  readonly profile: ClientProfile;
+  readonly journal?: readonly JournalEntry[];
+  readonly receipt?: CaseReceipt | null;
+  readonly guide?: Guide;
+};
+
+export class Session {
+  readonly game: Game;
+  readonly mode: SessionMode;
+  private state: GameState;
+  private observation: Observation;
+  private names: ReadonlyMap<string, string> | null = null;
+  private readonly undoStack: UndoFrame[] = [];
+  private readonly store: KeyValueStore | null;
+  private readonly guide: Guide | null;
+  private guideAt = 0;
+  private offScript = false;
+  private readonly previews = new Map<string, unknown>();
+  revision = 0;
+  journal: JournalEntry[];
+  profile: ClientProfile;
+  receipt: CaseReceipt | null;
+  /** The last save error, shown on the run bar ("Not saving: ..."). */
+  saveError: string | null = null;
+
+  constructor(game: Game, state: GameState, init: SessionInit) {
+    this.game = game;
+    this.state = state;
+    this.mode = init.mode;
+    this.store = init.store;
+    this.profile = init.profile;
+    this.journal = [...(init.journal ?? [])];
+    this.receipt = init.receipt ?? null;
+    this.guide = init.guide ?? null;
+    this.observation = observe(game, state);
+  }
+
+  /** A new run (§3.3): the state is already inside the cold open, with no events. */
+  static newRun(game: Game, setup: { readonly seed: number; readonly difficulty: Difficulty; readonly coldOpen?: string }, init: SessionInit): Session {
+    const state = newRun(game, {
+      seed: seed(setup.seed >>> 0),
+      difficulty: setup.difficulty,
+      profile: init.profile,
+      ...(setup.coldOpen === undefined ? {} : { coldOpen: setup.coldOpen as GameState["run"]["coldOpen"] }),
+    });
+    const s = new Session(game, state, init);
+    s.save();
+    return s;
+  }
+
+  static resume(game: Game, env: Envelope, store: KeyValueStore | null): Session {
+    return new Session(game, env.state, { mode: "run", store, profile: env.profile, journal: env.journal, receipt: env.receipt });
+  }
+
+  obs(): Observation {
+    return this.observation;
+  }
+
+  /** playerView of the current state: the View with the unseen pile in uid order. */
+  view(): View {
+    return playerView(this.state);
+  }
+
+  /** The action's name as the text game prints it (§6.13). */
+  nameOf(key: string): string {
+    if (this.names === null) this.names = new Map(actionNames(this.observation).map((n) => [n.legal.key, n.name]));
+    return this.names.get(key) ?? key;
+  }
+
+  isLegal(key: string): boolean {
+    return this.observation.legal.some((l) => l.key === key);
+  }
+
+  /** Guided: the key the script suggests next, or null off the script or after it. */
+  suggested(): string | null {
+    if (this.guide === null || this.offScript) return null;
+    return this.guide.keyAt(this.guideAt, this.observation);
+  }
+
+  /** One press, one action (§3.2 rule 2): the key is re-read against the current legal actions. */
+  act(key: string, beats: readonly BeatKind[] = []): Committed | Refused {
+    const legal = this.observation.legal.find((l) => l.key === key);
+    if (legal === undefined) return { ok: false, reason: NO_LONGER_POSSIBLE };
+    let from = this.state;
+    let leftScript = false;
+    if (this.guide !== null && !this.offScript) {
+      if (this.guide.keyAt(this.guideAt, this.observation) === key) this.guideAt++;
+      else {
+        // §11.1: a forced shuffle throws when the pile differs from the script's, so every forced roll goes.
+        this.offScript = true;
+        leftScript = true;
+        from = { ...from, run: { ...from.run, forced: {} } };
+      }
+    }
+    const before = this.observation;
+    const fromView = playerView(this.state);
+    const r = step(this.game, from, legal.action);
+    if (!r.ok) return { ok: false, reason: NO_LONGER_POSSIBLE };
+    const after = observe(this.game, r.state);
+    const events = playerEvents(r.events, before, after);
+    const lines = narrate(r.events, before, after);
+    const entry: JournalEntry = {
+      key,
+      name: this.nameOf(key),
+      t: legal.action.t,
+      act: before.run.act,
+      day: before.run.day,
+      caseName: before.screen.view === "encounter" ? before.screen.case.name : null,
+      lines,
+    };
+    if (isUndoable(legal.action, r.events)) this.undoStack.push({ state: this.state, obs: before, journal: this.journal.length, receipt: this.receipt });
+    else this.undoStack.length = 0;
+    const receipt = receiptOf(r.events, before, after);
+    if (receipt !== null) this.receipt = receipt;
+    const ended = hasRunEnded(r.events);
+    if (ended !== null && this.mode === "run") this.profile = afterRunEnded(this.profile, r.state, ended);
+    this.state = r.state;
+    this.commit(after);
+    this.journal.push(entry);
+    this.save();
+    const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
+    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
+  }
+
+  /** How many steps UNDO can take back (§6.9). */
+  undoDepth(): number {
+    return this.undoStack.length;
+  }
+
+  undo(): boolean {
+    const frame = this.undoStack.pop();
+    if (frame === undefined) return false;
+    this.state = frame.state;
+    this.journal.length = frame.journal;
+    this.receipt = frame.receipt;
+    this.commit(frame.obs);
+    this.save();
+    return true;
+  }
+
+  /** Room 9 marks a scene as played (§7.8). */
+  markRoom9(scene: string): void {
+    if (this.profile.room9Seen.includes(scene)) return;
+    this.profile = { ...this.profile, room9Seen: [...this.profile.room9Seen, scene] };
+    this.save();
+  }
+
+  // -------------------------------------------------------------------------
+  // Previews (§6.4), cached by revision and action key.
+
+  private cached<T>(key: string, make: () => T): T {
+    if (this.previews.has(key)) return this.previews.get(key) as T;
+    const v = make();
+    this.previews.set(key, v);
+    return v;
+  }
+
+  previewPlay(key: string): Preview | null {
+    const legal = this.observation.legal.find((l) => l.key === key);
+    if (legal === undefined || legal.action.t !== "play") return null;
+    return this.cached(`play|${key}`, () => previewAction(this.game, this.state, legal.action));
+  }
+
+  /** The legal end of turn that spends exactly `spend`, or null. */
+  endTurnKey(spend: readonly CardUid[], optionalFirst: boolean): ActionKey | null {
+    const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
+    return this.isLegal(key) ? key : null;
+  }
+
+  previewSpend(spend: readonly CardUid[], optionalFirst: boolean): (SpendSummary & { readonly preview: Preview }) | null {
+    const key = this.endTurnKey(spend, optionalFirst);
+    if (key === null) return null;
+    const legal = this.observation.legal.find((l) => l.key === key)!;
+    const hidden = this.observation.screen.view === "encounter" && this.observation.screen.intentsHidden;
+    return this.cached(`spend|${key}`, () => {
+      const p = previewAction(this.game, this.state, legal.action);
+      return p === null ? null : { ...summarizeSpend(p, hidden), preview: p };
+    });
+  }
+
+  previewRest(): { readonly heal: number; readonly after: number } | null {
+    const legal = this.observation.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
+    if (legal === undefined) return null;
+    return this.cached("rest", () => {
+      const p = previewAction(this.game, this.state, legal.action);
+      return p === null ? null : restHeal(p);
+    });
+  }
+
+  // -------------------------------------------------------------------------
+
+  private commit(obs: Observation): void {
+    this.observation = obs;
+    this.names = null;
+    this.previews.clear();
+    this.revision++;
+  }
+
+  private save(): void {
+    if (this.mode !== "run" || this.store === null) return;
+    this.saveError = writeSave(this.store, envelopeOf(this.game, this.state, this.journal, this.profile, this.receipt));
+  }
+}
