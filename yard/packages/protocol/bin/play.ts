@@ -1,49 +1,61 @@
-// The text game: `pnpm play [--seed N] [--hard] [--json]`. Reads one command a
+// The text game: `pnpm play [--seed N] [--hard] [--json] [--example ID]`. Reads one command a
 // line from stdin, prints the screen after each. With --json, prints the
 // Observation and the named actions as one JSON line per state (for agents).
 // Unit: protocol (U7).
 
 import { createInterface } from "node:readline";
-import { noir } from "@yard/content-noir";
-import { newRun, observe, seed, step } from "@yard/core";
+import { noir, wineCellarExample } from "@yard/content-noir";
+import { buildExampleState, newRun, observe, seed, step } from "@yard/core";
 import type { GameState } from "@yard/core";
-import { actionNames, parseCommand, renderObservation } from "../src/index.ts";
+import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 
-type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean };
+const examples = [wineCellarExample];
+
+type Options = { readonly seed: number; readonly hard: boolean; readonly json: boolean; readonly example: string | null };
 
 function parseArgs(argv: readonly string[]): Options {
   let n = 1;
   let hard = false;
   let json = false;
+  let example: string | null = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--hard") hard = true;
     else if (a === "--json") json = true;
+    else if (a === "--example") example = argv[++i] ?? null;
     else if (a === "--seed") {
       const v = Number(argv[++i]);
       if (!Number.isSafeInteger(v) || v < 0 || v > 0xffffffff) throw new Error("--seed takes an integer from 0 to 4294967295");
       n = v;
-    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--json]`);
+    } else throw new Error(`unknown argument ${a}; usage: play [--seed N] [--hard] [--json] [--example ${examples.map((e) => e.id).join("|")}]`);
   }
-  return { seed: n, hard, json };
+  return { seed: n, hard, json, example };
 }
 
 export async function main(argv: readonly string[]): Promise<void> {
   const opts = parseArgs(argv);
-  let state: GameState = newRun(noir, { seed: seed(opts.seed), difficulty: opts.hard ? "hard" : "regular" });
+  // An example starts from its stated setup, so the bible's replay can be played by hand.
+  const example = opts.example === null ? null : examples.find((e) => e.id === opts.example);
+  if (example === undefined) throw new Error(`no example ${opts.example}; examples: ${examples.map((e) => e.id).join(", ")}`);
+  let state: GameState =
+    example === null ? newRun(noir, { seed: seed(opts.seed), difficulty: opts.hard ? "hard" : "regular" }) : buildExampleState(noir, example.setup);
   const out = (line: string) => process.stdout.write(`${line}\n`);
 
-  const show = () => {
-    const obs = observe(noir, state);
+  let obs = observe(noir, state);
+  const show = (happened: readonly string[]) => {
+    obs = observe(noir, state);
     const named = actionNames(obs);
-    if (opts.json) out(JSON.stringify({ observation: obs, actions: named.map((n, i) => ({ n: i + 1, name: n.name, key: n.legal.key })) }));
-    else out(`\n${renderObservation(obs)}`);
+    if (opts.json) out(JSON.stringify({ happened, observation: obs, actions: named.map((n, i) => ({ n: i + 1, name: n.name, key: n.legal.key })) }));
+    else out(`${happened.length === 0 ? "" : `\n${happened.map((l) => `> ${l}`).join("\n")}\n`}\n${renderObservation(obs)}`);
     return named;
   };
   const complain = (error: string) => (opts.json ? out(JSON.stringify({ error })) : out(error));
 
-  if (!opts.json) out(`HYPERDRAFT YARD, noir. Seed ${opts.seed}${opts.hard ? ", hard" : ""}. Type a number, an action's name, or "quit".`);
-  let named = show();
+  if (!opts.json) {
+    const what = example === null ? `Seed ${opts.seed}${opts.hard ? ", hard" : ""}` : `Example ${example.title}, with its stated rolls`;
+    out(`HYPERDRAFT YARD, noir. ${what}. Type a number, an action's name, or "quit".`);
+  }
+  let named = show([]);
   const lines = createInterface({ input: process.stdin, terminal: false });
   for await (const line of lines) {
     const cmd = line.trim();
@@ -59,8 +71,9 @@ export async function main(argv: readonly string[]): Promise<void> {
       complain(`rejected: ${result.rejected.reason}`);
       continue;
     }
+    const before = obs;
     state = result.state;
-    named = show();
+    named = show(narrate(result.events, before, observe(noir, state)));
     if (state.screen.screen === "over") break;
   }
   lines.close();

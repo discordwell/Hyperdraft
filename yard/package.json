@@ -3,12 +3,16 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.2",
-  "engines": { "node": ">=25" },
+  "engines": {
+    "node": ">=25"
+  },
   "scripts": {
     "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/protocol && tsc -p packages/sim && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint": "vitest run packages/core/test/determinism.test.ts",
-    "play": "node packages/protocol/bin/play.ts"
+    "play": "node packages/protocol/bin/play.ts",
+    "sim": "node packages/sim/bin/random-runs.ts",
+    "bench": "node packages/sim/bin/bench.ts"
   },
   "devDependencies": {
     "@types/node": "25.9.12",

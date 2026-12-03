@@ -109,8 +109,15 @@ export function parseCommand(input: string, named: readonly NamedAction[]): Pars
   }
   const exact = named.find((n) => n.name === s) ?? named.find((n) => n.legal.key === s);
   if (exact !== undefined) return { ok: true, legal: exact.legal };
-  const lower = s.toLowerCase();
-  const loose = named.filter((n) => n.name.toLowerCase() === lower);
+  // Case and spacing are loose, and so is the order of spent cards (rule 27: the order never matters).
+  const canon = (name: string) => {
+    const t = name.toLowerCase().replace(/\s+/g, " ").trim();
+    const m = /^spend (.*?)(, optional step first)?$/.exec(t);
+    if (m === null) return t;
+    return `spend ${m[1]!.split(" + ").map((p) => p.trim()).sort().join(" + ")}${m[2] ?? ""}`;
+  };
+  const want = canon(s);
+  const loose = named.filter((n) => canon(n.name) === want);
   if (loose.length === 1) return { ok: true, legal: loose[0]!.legal };
   return { ok: false, error: `unknown command "${s}": type an action's number, its name, or its key` };
 }

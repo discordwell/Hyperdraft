@@ -94,6 +94,10 @@ describe("parsing commands", () => {
     expect(parseCommand("endTurn:2,3:", named)).toEqual({ ok: true, legal: LEGAL[4] });
   });
 
+  it("rule 27: accepts spent cards named in any order", () => {
+    expect(parseCommand("spend Shot of Rye #3 + Snoop #2", named)).toEqual({ ok: true, legal: LEGAL[4] });
+  });
+
   it("rejects numbers out of range, unknown text and an empty line", () => {
     expect(parseCommand("0", named).ok).toBe(false);
     expect(parseCommand("6", named)).toEqual({ ok: false, error: "no action 6: choose 1 to 5" });
