@@ -24,9 +24,9 @@ Machine load at the start: 45-56 on 16 cores (measured, `uptime`).
   any card gained, skipped or made earlier moves every later card (1,378 moved
   shuffles in 149 of 300 seeds); **F2**, an intent roll follows the
   encounter's arrival counter, so in Big Sal's back office a Goon killed early
-  changes a later Goon's punches and grabs (14 picks in 11 seeds). Neither is
-  a balance bias (both are fair draws); both break the rule's sentence and
-  loosen sim:ab's pairing whenever two arms gain different cards.
+  changes a later Goon's punches and grabs (14 picks in 11 seeds). Inferred:
+  neither biases balance (each draw is still fair); both break the rule's
+  sentence and loosen sim:ab's pairing whenever two arms gain different cards.
 - Hidden information holds: the hidden-state and screen-truth tests pass and
   an own twin probe finds no difference a public sample can see. Measured.
 - The main line merged twice with no conflict; one main-line test needed the
