@@ -115,8 +115,6 @@ function walk(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null
   }
 }
 
-const sameActor = (a: IntentActor, b: IntentActor): boolean => (a.actor === "scene" ? b.actor === "scene" : b.actor === "enemy" && a.uid === b.uid);
-
 /** The enemy turn that follows if you end your turn now with no further spend. Changes nothing in `es`. */
 export function forecastTurn(es: EncSim): TurnForecast {
   const hidden = hasStatic(es, "hideIntents");
@@ -133,13 +131,13 @@ export function forecastTurn(es: EncSim): TurnForecast {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
-    let acting: IntentActor | null = null;
+    let acting = false;
     let events = 0;
     const log: EventLog = {
       enabled: true,
       emit(e) {
         events += 1;
-        if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
+        if (e.e === "hit" && e.target.unit === "player" && acting) {
           hits += e.amount;
           pastBlock += e.amount - e.absorbed;
         }
@@ -162,13 +160,13 @@ export function forecastTurn(es: EncSim): TurnForecast {
         if (actor.actor === "scene") scene = snapshot;
         else if (entry !== undefined && !hidden) enemies.set(actor.uid, snapshot);
       } else if (moment === "runs") {
-        acting = actor;
+        acting = true;
         mark = { events, swaps: at.enc.swaps.length };
       } else {
-        acting = null;
+        acting = false;
         // Rule 155: it did nothing if it changed nothing the log records and added no swap.
         const didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
-        if (entry !== undefined && sameActor(entry.actor, actor)) {
+        if (entry !== undefined) {
           const done = { ...entry, ran: true, didNothing };
           if (actor.actor === "scene") scene = done;
           else if (!hidden) enemies.set(actor.uid, done);
