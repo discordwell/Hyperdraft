@@ -1,0 +1,267 @@
+// Lint 6's run model: every way a run can set and read flags (rules 103-107,
+// 114-122, 139, 141), searched exhaustively over the content's own acts,
+// leads and cases, so the lint can ask whether each read can see its flag
+// and each write can be read later in some run.
+//
+// A run, as the model plays it: each act starts with one of its cold opens;
+// then, in any order, it follows leads that are open (a follow-up once a case
+// that lists it has closed) to cases that can still be played, and lets
+// consequence leads go cold; then, once the midpoint has closed (rule 120),
+// the boss case its variants choose. A played case closes; what it writes
+// depends on which of its maybe-events happen (a rival's result, the optional
+// step, intents and on-fill effects that set flags) and on the flags its
+// `if`s read. Days are not modelled, so the model allows more orders than a
+// real run does: a read it calls dead is dead, a read it calls live may still
+// need a lucky calendar. Cases and leads that neither touch a flag nor lead to
+// one that does are left out, which keeps the search small.
+
+import type { CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId } from "@yard/core";
+import { caseEffects, enemiesOfCase, opsIn } from "@yard/core";
+
+/** Where a read or a write is, as the lint names it. */
+export type Site = string;
+type Located = { readonly flag: FlagId; readonly site: Site };
+
+/** When in an encounter a read or write happens: as it starts, while it is played, or as it closes. */
+type Stage = 0 | 1 | 2;
+type Staged = Located & { readonly stage: Stage };
+
+type CaseFlags = {
+  readonly starts: readonly Located[];
+  /** Effects that may or may not happen, each with the flags its `if`s read. */
+  readonly maybe: readonly { readonly site: Site; readonly effect: Effect }[];
+  readonly onClose: Effect;
+};
+
+const flagConditions = (conds: readonly (Condition | null)[]): FlagId[] => conds.flatMap((c) => (c !== null && c.cond === "flag" ? [c.flag] : []));
+const effectReads = (effect: Effect): FlagId[] => flagConditions(opsIn(effect).flatMap((op) => (op.op === "if" ? [op.cond] : [])));
+const effectWritesAny = (effect: Effect): boolean => opsIn(effect).some((op) => op.op === "setFlag");
+
+/** A case's flag reads and writes, by stage. */
+export function caseFlags(content: Content, def: CaseDef): CaseFlags {
+  const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
+  const starts: Located[] = [];
+  const swaps = (site: Site, swapsOf: readonly { readonly when: { readonly swap: string; readonly flag?: FlagId } }[]) => {
+    for (const s of swapsOf) if (s.when.swap === "flag") starts.push({ flag: s.when.flag!, site });
+  };
+  swaps(`case ${def.id} scene swap`, def.scene.pattern?.swaps ?? []);
+  for (const e of enemies) swaps(`enemy ${e.id} swap`, e.pattern.swaps);
+  for (const slot of def.enemies) if (slot.ifFlag !== undefined) starts.push({ flag: slot.ifFlag, site: `case ${def.id} enemy ${slot.enemy} if` });
+  for (const s of def.steps) for (const sp of s.startProgress) starts.push({ flag: sp.flag, site: `case ${def.id} step ${s.key} start` });
+  const maybe: { site: Site; effect: Effect }[] = [];
+  const add = (site: Site, effect: Effect) => {
+    if (effectWritesAny(effect) || effectReads(effect).length > 0) maybe.push({ site, effect });
+  };
+  for (const a of def.scene.pattern?.actions ?? []) add(`case ${def.id} scene ${a.id}`, a.effect);
+  for (const e of enemies) {
+    for (const a of e.pattern.actions) add(`enemy ${e.id} ${a.id}`, a.effect);
+    for (const t of e.triggers) {
+      add(`enemy ${e.id} ${t.on}`, t.effect);
+      for (const flag of flagConditions([t.when])) maybe.push({ site: `enemy ${e.id} ${t.on} when`, effect: [{ op: "if", cond: { cond: "flag", flag, set: true }, then: [], else: [] }] });
+    }
+  }
+  for (const s of def.steps) add(`case ${def.id} step ${s.key} onFill`, s.onFill);
+  if (def.optional !== null) add(`case ${def.id} optional`, def.optional.reward);
+  if (def.rival !== null) add(`case ${def.id} rival`, def.rival.result);
+  return { starts, maybe, onClose: def.onClose };
+}
+
+/** Every flag a case reads, at any stage (the run layer's caseReads, rule 118). */
+export function caseReads(content: Content, def: CaseDef): Set<FlagId> {
+  const f = caseFlags(content, def);
+  return new Set([...f.starts.map((s) => s.flag), ...f.maybe.flatMap((m) => effectReads(m.effect)), ...effectReads(f.onClose)]);
+}
+
+/** The ways an effect can go given the flags: per way, the flags its `if`s read and the flags it sets. A non-flag `if` can go either way. */
+function effectWays(effect: Effect, flags: ReadonlySet<FlagId>): { reads: FlagId[]; writes: FlagId[] }[] {
+  let ways: { reads: FlagId[]; writes: FlagId[] }[] = [{ reads: [], writes: [] }];
+  for (const op of effect) {
+    if (op.op === "setFlag") ways = ways.map((w) => ({ reads: w.reads, writes: [...w.writes, op.flag] }));
+    else if (op.op === "delay") ways = ways.flatMap((w) => effectWays(op.effect, flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
+    else if (op.op === "rewriteStep") ways = ways.flatMap((w) => effectWays(op.to.onFill, flags).map((x) => ({ reads: [...w.reads, ...x.reads], writes: [...w.writes, ...x.writes] })));
+    else if (op.op === "if") {
+      const read = op.cond.cond === "flag" ? [op.cond.flag] : [];
+      const branches = op.cond.cond === "flag" ? [flags.has(op.cond.flag) === op.cond.set ? op.then : op.else] : [op.then, op.else];
+      ways = ways.flatMap((w) => branches.flatMap((b) => effectWays(b, flags).map((x) => ({ reads: [...w.reads, ...read, ...x.reads], writes: [...w.writes, ...x.writes] }))));
+    }
+  }
+  return ways;
+}
+
+type Play = { readonly flags: ReadonlySet<FlagId>; readonly reads: readonly Staged[]; readonly writes: readonly Staged[] };
+
+/** Every way a case can close from these flags. */
+function playCase(cf: CaseFlags, flags: ReadonlySet<FlagId>): Play[] {
+  const starts: Staged[] = cf.starts.map((s) => ({ ...s, stage: 0 }));
+  // Each maybe-event happens or not; one that happens goes one of its ways. Order among them is free.
+  let during: { writes: Staged[]; fired: { site: Site; effect: Effect }[] }[] = [{ writes: [], fired: [] }];
+  for (const m of cf.maybe) {
+    during = during.flatMap((d) => [d, ...effectWays(m.effect, flags).map((w) => ({ writes: [...d.writes, ...w.writes.map((flag): Staged => ({ flag, site: m.site, stage: 1 }))], fired: [...d.fired, m] }))]);
+  }
+  return during.flatMap((d) => {
+    const mid = new Set([...flags, ...d.writes.map((w) => w.flag)]);
+    const duringReads: Staged[] = d.fired.flatMap((m) => effectWays(m.effect, mid).flatMap((w) => w.reads).map((flag): Staged => ({ flag, site: m.site, stage: 1 })));
+    return effectWays(cf.onClose, mid).map((w): Play => {
+      const closeReads = w.reads.map((flag): Staged => ({ flag, site: "", stage: 2 }));
+      const end = new Set([...mid, ...w.writes]);
+      return {
+        flags: end,
+        reads: [...starts, ...duringReads, ...closeReads].filter((r) => (r.stage === 0 ? flags : mid).has(r.flag)),
+        writes: [...d.writes, ...w.writes.map((flag): Staged => ({ flag, site: "", stage: 2 }))],
+      };
+    });
+  });
+}
+
+// ---------------------------------------------------------------------------
+// The search
+
+type State = {
+  readonly act: number;
+  readonly phase: "open" | "board" | "boss";
+  readonly flags: ReadonlySet<FlagId>;
+  readonly closed: ReadonlySet<CaseId>;
+  readonly used: ReadonlySet<LeadId>;
+};
+
+type Step = { readonly next: State | null; readonly reads: readonly Staged[]; readonly writes: readonly Staged[]; readonly boss?: string };
+
+export type FlagRuns = {
+  /** Every read, as `flag @ site`, and whether some run reaches it with its flag set. */
+  readonly reads: ReadonlyMap<string, boolean>;
+  /** Every write, as `flag @ site`, and whether some run reads its flag after it writes it. */
+  readonly writes: ReadonlyMap<string, boolean>;
+  /** Each act's boss variants and fallback (`act N boss <case>`), and whether some run's flags choose it. */
+  readonly bosses: ReadonlyMap<string, boolean>;
+  readonly states: number;
+};
+
+const routeCases = (l: LeadDef): CaseId[] => (l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case));
+
+export function flagRuns(content: Content): FlagRuns {
+  const cases = Object.values(content.cases);
+  const leads = Object.values(content.leads);
+  const flagsOf = new Map(cases.map((c) => [c.id, caseFlags(content, c)]));
+  const readsOf = new Map(cases.map((c) => [c.id, caseReads(content, c)]));
+  const consequences = leads.filter((l) => l.cold.cold === "consequence");
+
+  // Cases and leads that matter: those touching flags, the targets of consequence leads, and what leads to them.
+  const touches = (c: CaseDef) => readsOf.get(c.id)!.size > 0 || caseEffects(c).some(effectWritesAny) || flagsOf.get(c.id)!.maybe.some((m) => effectWritesAny(m.effect));
+  const relevant = new Set<CaseId>(cases.filter((c) => touches(c) || consequences.some((l) => routeCases(l).includes(c.id))).map((c) => c.id));
+  for (const act of content.acts) relevant.add(routeCases(content.leads[act.midpoint]!)[0]!);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const c of cases) {
+      if (relevant.has(c.id)) continue;
+      if (c.followUps.some((f) => routeCases(content.leads[f]!).some((x) => relevant.has(x)))) {
+        relevant.add(c.id);
+        grew = true;
+      }
+    }
+  }
+  const boardLeads = (act: number) => leads.filter((l) => l.act === act && routeCases(l).some((c) => relevant.has(c)));
+
+  const playable = (s: State, c: CaseId, flags: ReadonlySet<FlagId> = s.flags): boolean =>
+    content.cases[c]!.street || (!s.closed.has(c) && !consequences.some((l) => l.cold.cold === "consequence" && flags.has(l.cold.flag) && routeCases(l).includes(c)));
+  const open = (s: State, l: LeadDef): boolean =>
+    !s.used.has(l.id) && (l.kind !== "followUp" || cases.some((c) => s.closed.has(c.id) && c.followUps.includes(l.id)));
+
+  /** The run layer's flagStillRead: a playable case of this act on the board, this act's boss, or a later act reads it. */
+  const stillRead = (s: State, flag: FlagId): boolean =>
+    content.acts.some((act) => act.act >= s.act && (act.boss.variants.some((v) => flagConditions(v.when).includes(flag)) || [...act.boss.variants.map((v) => v.case), act.boss.fallback].some((c) => readsOf.get(c)!.has(flag)))) ||
+    cases.some((c) => c.tier !== "boss" && (c.act > s.act || (c.act === s.act && s.phase === "board" && playable(s, c.id))) && readsOf.get(c.id)!.has(flag));
+
+  const key = (s: State) => `${s.act}/${s.phase}/${[...s.flags].sort().join(",")}/${[...s.closed].sort().join(",")}/${[...s.used].sort().join(",")}`;
+  const plays = (s: State, c: CaseId, next: (flags: ReadonlySet<FlagId>, closed: ReadonlySet<CaseId>) => State | null, label: string): Step[] =>
+    playCase(flagsOf.get(c)!, s.flags).map((p) => ({
+      next: next(p.flags, new Set([...s.closed, c])),
+      reads: p.reads.map((r) => ({ ...r, site: r.site === "" ? `case ${c} onClose` : r.site })),
+      writes: p.writes.map((w) => ({ ...w, site: w.site === "" ? `case ${c} onClose` : w.site })),
+      boss: label,
+    }));
+
+  const steps = (s: State): Step[] => {
+    const act = content.acts.find((a) => a.act === s.act)!;
+    const nextAct = content.acts.find((a) => a.act > s.act);
+    if (s.phase === "open") {
+      return act.coldOpens.flatMap((c) =>
+        relevant.has(c) ? plays(s, c, (flags, closed) => ({ ...s, phase: "board", flags, closed }), "") : [{ next: { ...s, phase: "board" }, reads: [], writes: [] }],
+      );
+    }
+    if (s.phase === "boss") {
+      const reads: Staged[] = [];
+      let chosen = act.boss.fallback;
+      for (const v of act.boss.variants) {
+        for (const flag of flagConditions(v.when)) if (s.flags.has(flag)) reads.push({ flag, site: `act ${act.act} boss variant ${v.case}`, stage: 0 });
+        if (v.when.every((c) => c.cond === "flag" && s.flags.has(c.flag) === c.set)) {
+          chosen = v.case;
+          break;
+        }
+      }
+      const after = (flags: ReadonlySet<FlagId>): State | null => (nextAct === undefined ? null : { act: nextAct.act, phase: "open", flags, closed: new Set(), used: new Set() });
+      return plays(s, chosen, (flags) => after(flags), `act ${act.act} boss ${chosen}`).map((p) => ({ ...p, reads: [...reads, ...p.reads] }));
+    }
+    const out: Step[] = [];
+    const midpoint = routeCases(content.leads[act.midpoint]!)[0]!;
+    if (s.closed.has(midpoint)) out.push({ next: { ...s, phase: "boss" }, reads: [], writes: [] });
+    for (const l of boardLeads(s.act)) {
+      if (!open(s, l)) continue;
+      const used = l.kind === "street" ? s.used : new Set([...s.used, l.id]);
+      for (const c of routeCases(l)) if (playable(s, c) && relevant.has(c)) out.push(...plays(s, c, (flags, closed) => ({ ...s, flags, closed, used }), ""));
+      if (l.cold.cold === "consequence" && l.kind !== "midpoint" && routeCases(l).every((c) => !s.closed.has(c))) {
+        const flag = l.cold.flag;
+        const sets = stillRead(s, flag);
+        out.push({ next: { ...s, used, flags: sets ? new Set([...s.flags, flag]) : s.flags }, reads: [], writes: sets ? [{ flag, site: `lead ${l.id} cold`, stage: 2 }] : [] });
+      }
+    }
+    return out;
+  };
+
+  const at = (x: Located) => `${x.flag} @ ${x.site}`;
+  const reads = new Map<string, boolean>();
+  const writes = new Map<string, boolean>();
+  const bosses = new Map<string, boolean>();
+  for (const act of content.acts) for (const c of [...act.boss.variants.map((v) => v.case), act.boss.fallback]) bosses.set(`act ${act.act} boss ${c}`, false);
+  for (const c of cases) {
+    const f = flagsOf.get(c.id)!;
+    for (const r of f.starts) reads.set(at(r), false);
+    for (const m of f.maybe) {
+      for (const flag of effectReads(m.effect)) reads.set(at({ flag, site: m.site }), false);
+      for (const op of opsIn(m.effect)) if (op.op === "setFlag") writes.set(at({ flag: op.flag, site: m.site }), false);
+    }
+    for (const flag of effectReads(c.onClose)) reads.set(at({ flag, site: `case ${c.id} onClose` }), false);
+    for (const op of opsIn(c.onClose)) if (op.op === "setFlag") writes.set(at({ flag: op.flag, site: `case ${c.id} onClose` }), false);
+  }
+  for (const l of consequences) if (l.cold.cold === "consequence") writes.set(at({ flag: l.cold.flag, site: `lead ${l.id} cold` }), false);
+  for (const act of content.acts) for (const v of act.boss.variants) for (const flag of flagConditions(v.when)) reads.set(at({ flag, site: `act ${act.act} boss variant ${v.case}` }), false);
+
+  // Depth first with memo: the flags some run reads after each state. A street case played again changes nothing, so a state met while its own search runs adds nothing.
+  const memo = new Map<string, ReadonlySet<FlagId>>();
+  const searching = new Set<string>();
+  const readLater = (s: State): ReadonlySet<FlagId> => {
+    const k = key(s);
+    const known = memo.get(k);
+    if (known !== undefined) return known;
+    if (searching.has(k)) return new Set();
+    searching.add(k);
+    const out = new Set<FlagId>();
+    for (const st of steps(s)) {
+      if (st.boss !== undefined && st.boss !== "") bosses.set(st.boss, true);
+      const later = st.next === null ? new Set<FlagId>() : readLater(st.next);
+      for (const r of st.reads) {
+        reads.set(at(r), true);
+        out.add(r.flag);
+      }
+      for (const w of st.writes) {
+        const readInCase = st.reads.some((r) => r.flag === w.flag && r.stage >= w.stage && r.stage > 0);
+        if (readInCase || later.has(w.flag)) writes.set(at(w), true);
+      }
+      for (const f of later) out.add(f);
+    }
+    searching.delete(k);
+    memo.set(k, out);
+    return out;
+  };
+  readLater({ act: content.acts[0].act, phase: "open", flags: new Set(), closed: new Set(), used: new Set() });
+  return { reads, writes, bosses, states: memo.size };
+}

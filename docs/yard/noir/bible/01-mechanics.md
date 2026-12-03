@@ -365,7 +365,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 3. No card has Drink above 2, so every drink can be played at Drunk 2.
 4. Each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts.
 5. Hint symbols are computed by rule 113, never authored.
-6. Every flag read has a writer, and every flag written has a reader.
+6. Every flag read has a writer; every write is read after it, and every read sees its flag set, in some run the acts, leads and cases allow; every boss case is chosen by some run's flags; and a lead shows only the flags its case reads.
 7. Every random roll names its stream (rule 129).
 8. Over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom.
 9. Pocket appears on at most 4 cards.

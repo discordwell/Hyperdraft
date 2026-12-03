@@ -8,6 +8,7 @@ import { OPS_ALLOWED_IN, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
+import { flagRuns } from "./flag-runs.ts";
 
 // ---------------------------------------------------------------------------
 // Walking the content
@@ -108,7 +109,7 @@ function triggerConditions(): Condition[] {
   return triggers.flatMap((t) => (t.when === null ? [] : [t.when]));
 }
 
-/** Rule 105's "reads": every place a flag changes what happens. */
+/** Rule 105's "reads": every place a flag changes what happens. A lead's `reads` only shows them, so it is not one. */
 function flagReads(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
   const conds = (where: string, cs: readonly Condition[]) => {
@@ -126,7 +127,6 @@ function flagReads(): { flag: FlagId; where: string }[] {
     const steps: StepDef[] = [...c.steps, ...rewritesIn(c).map((r) => r.op.to)];
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
-  for (const lead of leads) for (const flag of lead.reads) out.push({ flag, where: `lead ${lead.id}` });
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
   return out;
 }
@@ -427,26 +427,57 @@ describe("authoring lints (part 1 section 5)", () => {
   });
 
   /**
-   * Flags whose only readers are in acts not yet authored. Each names the
-   * story's reader; the list must shrink to nothing as Acts 2 and 3 land.
+   * Writes read only in acts not yet authored, keyed by flag (every write of
+   * it) or by `flag @ site` (one write). Each names the story's reader; the
+   * list must shrink to nothing as Acts 2 and 3 land.
    */
   const READ_IN_LATER_ACTS: Readonly<Record<string, string>> = {
     letter_found: "story part 2 A2-4, The Hill Account: step 2 starts with 1",
     tuesday_taught: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
     mark_copied: "story part 2 section 5, Act 3's Lamplighter case: step 2 starts with 1",
     joe_named: "story part 2 A3-1, The Man in the Rain: step 3 starts with 2",
+    // Once A1-2 has gone cold its two routes can no longer be played (rule 118), so the study's on-close never reads it.
+    "letter_burned @ lead a1_2_employers_letter cold": "story part 2 section 9, Act 3's Ashworth case: Ashworth starts with 2 Grit",
   };
+  const laterAct = (write: string) => write in READ_IN_LATER_ACTS || write.split(" @ ")[0]! in READ_IN_LATER_ACTS;
+  const runs = flagRuns(content);
+  const dead = (m: ReadonlyMap<string, boolean>) => [...m].filter(([, live]) => !live).map(([k]) => k);
 
-  it("lint 6: every flag read has a writer, and every flag written has a reader", () => {
-    const reads = new Set(flagReads().map((f) => f.flag as string));
+  it("lint 6: every flag read has a writer", () => {
     const writes = new Set(flagWrites().map((f) => f.flag as string));
-    expect([...reads].filter((f) => !writes.has(f))).toEqual([]);
-    expect([...writes].filter((f) => !reads.has(f) && !(f in READ_IN_LATER_ACTS))).toEqual([]);
-    // The exemptions are still needed: each is written and has no reader yet.
-    for (const f of Object.keys(READ_IN_LATER_ACTS)) {
-      expect(writes.has(f), f).toBe(true);
-      expect(reads.has(f), f).toBe(false);
-    }
+    expect(flagReads().map((f) => f.flag as string).filter((f) => !writes.has(f))).toEqual([]);
+  });
+
+  it("lint 6: every write of a flag is read after it in some run (the run model in flag-runs.ts)", () => {
+    expect(dead(runs.writes).filter((w) => !laterAct(w))).toEqual([]);
+    // The exemptions are still needed: each matches a write no run reads.
+    for (const key of Object.keys(READ_IN_LATER_ACTS)) expect(dead(runs.writes).some((w) => w === key || w.startsWith(`${key} @ `)), key).toBe(true);
+  });
+
+  it("lint 6: every read of a flag is reached with the flag set in some run, and every boss case is chosen in some run", () => {
+    expect(dead(runs.reads)).toEqual([]);
+    expect(dead(runs.bosses)).toEqual([]);
+  });
+
+  it("lint 6 finds review finding R16: with Sorkin's Vault before the Roofs, ragman_warned is never read and the Roofs never chosen", () => {
+    const act = content.acts[0];
+    const vaultFirst = { ...act, boss: { ...act.boss, variants: [...act.boss.variants].reverse() } };
+    const old = flagRuns({ ...content, acts: [vaultFirst] });
+    expect(dead(old.reads)).toEqual(["ragman_warned @ act 1 boss variant the_roofs"]);
+    expect(dead(old.writes)).toContain("ragman_warned @ case sorkin_writes_everything_down rival");
+    expect(dead(old.bosses)).toEqual(["act 1 boss the_roofs"]);
+  });
+
+  it("lint 6: no relic or card reads a flag, since only a case can be still to come (rule 118's consequence that vanishes)", () => {
+    const cards = Object.values(content.cards);
+    const faces = cards.flatMap((c) => (c.type === "junk" ? [] : [c.base, c.upgraded]));
+    const triggers = [
+      ...cards.flatMap((c) => (c.type === "habit" ? [...c.base.passives.triggers, ...c.upgraded.passives.triggers] : [])),
+      ...Object.values(content.relics).flatMap((r) => r.passives.triggers),
+    ];
+    const effects: Effect[] = [...faces.flatMap((f) => [f.effect, ...(f.spent === undefined ? [] : [f.spent])]), ...triggers.map((t) => t.effect)];
+    const conds = [...effects.flatMap(conditionsIn), ...triggers.flatMap((t) => (t.when === null ? [] : [t.when]))];
+    expect(conds.filter((c) => c.cond === "flag")).toEqual([]);
   });
 
   it("lint 9: Pocket appears on at most 4 cards", () => {
@@ -454,7 +485,7 @@ describe("authoring lints (part 1 section 5)", () => {
     expect(pocket.length).toBeLessThanOrEqual(4);
   });
 
-  it("rule 105: a lead lists every flag its case reads when the encounter starts", () => {
+  it("rule 105: a lead lists every flag its case reads when the encounter starts, and only those", () => {
     const startReads = (c: CaseDef): FlagId[] => {
       const swaps = [c.scene.pattern, ...c.enemies.map((s) => enemyOf(s.enemy).pattern)].flatMap((p) => p?.swaps ?? []);
       return [
@@ -467,6 +498,8 @@ describe("authoring lints (part 1 section 5)", () => {
     for (const lead of leads) {
       const ids = lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);
       for (const id of ids) for (const f of startReads(caseOf(id))) if (!lead.reads.includes(f)) bad.push(`${lead.id}: ${f}`);
+      // And only those: a flag no route reads as it starts would show a change that never comes.
+      for (const f of lead.reads) if (!ids.some((id) => startReads(caseOf(id)).includes(f))) bad.push(`${lead.id} shows ${f}`);
     }
     expect(bad).toEqual([]);
   });
