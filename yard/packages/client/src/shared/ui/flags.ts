@@ -1,0 +1,39 @@
+// Flags in words a player reads (brand.md). Core's texts name a flag by its id
+// in Markdown italics ("sets *cufflink*") and the narration says "Flag set:
+// *cufflink*: ..."; the screen says what the flag means instead, as the
+// CASEBOOK drawer already does: "writes in the casebook: Augie pocketed the
+// cufflink in the Ashworth study". Regression (2026-12-03, VERIFY-client
+// defect 6): the side column and the LOG printed raw flag ids.
+
+export type FlagPart = { readonly text: string } | { readonly meaning: string };
+
+const meaningOf = (id: string, meanings: Readonly<Record<string, string>>): string => (meanings[id] ?? id.replace(/_/g, " ")).replace(/\.$/, "");
+
+/** A text with each "set(s) *flag*" as writing the flag's meaning in the casebook, and any other "*flag*" as its meaning. */
+export function flagParts(text: string, meanings: Readonly<Record<string, string>>): FlagPart[] {
+  const out: FlagPart[] = [];
+  const re = /(\b[Ss]ets? )?\*([^*]+)\*/g;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    const start = m.index;
+    if (start > at) out.push({ text: text.slice(at, start) });
+    if (m[1] !== undefined) {
+      const verb = m[1].trim();
+      const write = verb.startsWith("S") ? "W" : "w";
+      out.push({ text: `${write}${verb.toLowerCase() === "sets" ? "rites" : "rite"} in the casebook: ` });
+    }
+    out.push({ meaning: meaningOf(m[2]!, meanings) });
+    at = start + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+  return out;
+}
+
+/** A narration line for the LOG and the live region: "Flag set: *x*: meaning" reads "In the casebook: meaning". */
+export function plainLine(line: string, meanings: Readonly<Record<string, string>>): string {
+  const set = /^Flag set: \*([^*]+)\*(?::\s*(.*))?$/.exec(line);
+  if (set !== null) return `In the casebook: ${set[2] ?? `${meaningOf(set[1]!, meanings)}.`}`;
+  return flagParts(line, meanings)
+    .map((p) => ("text" in p ? p.text : p.meaning))
+    .join("");
+}

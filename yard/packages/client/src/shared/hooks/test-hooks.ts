@@ -12,6 +12,8 @@ import { assetErrors } from "../assets/resolve.ts";
 import type { FixtureSpec } from "./fixtures.ts";
 import { cellarSession, exampleSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
+import type { GallerySize } from "./gallery.tsx";
+import { mountGallery } from "./gallery.tsx";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -36,6 +38,8 @@ export interface YardHooks {
   errors(): readonly string[];
   /** How many times each SPEC §8.5 row has played since the hooks installed, counting only cues shown in motion (not skipped or at Instant). */
   cues(): Readonly<Record<string, number>>;
+  /** Draws every card, plain and upgraded, at each size over the page, for measuring faces (gallery.tsx). */
+  gallery(sizes: readonly GallerySize[]): Promise<void>;
 }
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -156,6 +160,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     log: () => store.getSnapshot().journal.flatMap((j) => j.lines),
     errors: () => [...consoleErrors, ...store.errors, ...store.timeline.errors, ...assetErrors],
     cues: () => ({ ...shownCues }),
+    gallery: (sizes) => mountGallery(store, sizes),
   };
   (window as unknown as { __yard: YardHooks }).__yard = hooks;
   return hooks;

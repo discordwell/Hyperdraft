@@ -7,6 +7,7 @@ import { Chips } from "../shared/ui/Chip.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+import { NEXT_TURN_LINE } from "../shared/layout/encounter.ts";
 
 export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo: number | null; readonly height: number; readonly label: string }) {
   const max = Math.max(1, props.max);
@@ -27,6 +28,11 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
   const max = obs.run.maxHp;
   const inc = enc.incoming;
   const narrow = layout.playerPlate.w < 450;
+  // The plate's height follows the viewport's height and its width the width, so its two rows take the smaller size
+  // on either: at 1280 by 720 the plate is 476 wide but 52 high, and 18 px rows cut "AUGIE HP 70/70" through its top.
+  // Regression (2026-12-03, VERIFY-client defect 5).
+  const short = layout.playerPlate.h - enc.nextTurn.length * NEXT_TURN_LINE < 60;
+  const size = narrow || short ? "var(--fs-md)" : "var(--fs-lg)";
   return (
     <div data-region="player-plate" className="paper" style={at(layout.playerPlate, { padding: "4px 8px", border: "var(--stroke) solid var(--ink)", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 2 })}>
       {enc.nextTurn.length > 0 && (
@@ -37,7 +43,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
           ))}
         </div>
       )}
-      <div className="row display" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8, fontSize: narrow ? "var(--fs-md)" : "var(--fs-lg)" }}>
+      <div className="row display" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8, fontSize: size }}>
         {!narrow && <span>AUGIE</span>}
         <span data-hp={hp} style={{ whiteSpace: "nowrap" }}>
           HP {hp}/{max}
@@ -51,7 +57,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
         )}
       </div>
       <div className="row" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8 }}>
-        <span className="display" data-incoming={inc.total} style={{ fontSize: narrow ? "var(--fs-md)" : "var(--fs-lg)", whiteSpace: "nowrap" }}>
+        <span className="display" data-incoming={inc.total} style={{ fontSize: size, whiteSpace: "nowrap" }}>
           {enc.intentsHidden ? "SHOWN THREATS ONLY · " : ""}INCOMING {inc.total} · {inc.afterBlock} PAST BLOCK
         </span>
         <Chips statuses={pv.statuses} />

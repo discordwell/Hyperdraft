@@ -28,7 +28,7 @@ export function Board(props: { readonly frame: Frame }) {
   const [following, setFollowing] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(0);
   const leadsRef = useRef<HTMLDivElement>(null);
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board: BoardView = obs.screen;
   const l = boardLayout(props.frame, board.leads.length);

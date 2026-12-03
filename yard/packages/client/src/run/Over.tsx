@@ -57,7 +57,7 @@ export function Over() {
   const store = useStore();
   const snap = useSnap();
   const [copied, setCopied] = useState(false);
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "over") return null;
   const won = obs.screen.result === "won";
   const run = obs.run;

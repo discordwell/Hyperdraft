@@ -39,9 +39,25 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
   const hand = enc.hand;
   const digit = k === "0" ? 10 : /^[1-9]$/.test(k) ? Number(k) : null;
   if (snap.aiming !== null) {
-    const targets = legalOf(obs, "play").filter((l) => l.action.card === snap.aiming && l.action.target !== null);
+    // Targets as the plates number them, left to right (SPEC §6.2). Left and Right move the aim, Enter plays on it.
+    // Regression (2026-12-03, VERIFY-client defect 9): only number keys worked while aiming.
+    const order = (snap.view?.encounter?.enemies ?? enc.enemies).map((e) => e.uid);
+    const targets = legalOf(obs, "play")
+      .filter((l) => l.action.card === snap.aiming && l.action.target !== null)
+      .sort((a, b) => order.indexOf(a.action.target!) - order.indexOf(b.action.target!));
     if (digit !== null && digit <= targets.length) {
       store.press(targets[digit - 1]!.key);
+      return true;
+    }
+    if (targets.length === 0) return false;
+    const at = Math.max(0, targets.findIndex((l) => l.action.target === snap.aimAt));
+    if (k === "ArrowLeft" || k === "ArrowRight") {
+      const next = (at + (k === "ArrowRight" ? 1 : -1) + targets.length) % targets.length;
+      store.setAimAt(targets[next]!.action.target);
+      return true;
+    }
+    if (k === "Enter" || k === "p" || k === "P") {
+      store.press(targets[at]!.key);
       return true;
     }
     return false;

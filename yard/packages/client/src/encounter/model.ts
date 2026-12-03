@@ -34,6 +34,8 @@ export type EncounterModel = {
   readonly hand: readonly HandSlot[];
   readonly playsOf: (uid: number) => readonly PlayOption[];
   readonly enemyName: (uid: number) => string;
+  /** An enemy's max HP, a dying one's included. */
+  readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
   readonly live: boolean;
   /** Where a played card hangs while it resolves: high between Augie's reach and the intents, at three quarters of hand size. */
@@ -62,8 +64,21 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     list.push({ key: l.key, target: l.action.target });
     plays.set(l.action.card, list);
   }
+  // A plate's title is the cast or the enemy's name, numbered as the log numbers it (the uid) while another enemy on
+  // the board shares it. An enemy dying in a replay is gone from the newest observation; the store remembers it.
+  // Regressions (2026-12-03, VERIFY-client defects 13 and 14): a dying plate read "?" and its current HP over
+  // itself, and two Ragpickers' plates both read RAGPICKER while the log said Ragpicker 1 and Ragpicker 2.
+  const known = (uid: number) => enc.enemies.find((e) => e.uid === uid) ?? snap.knownEnemies.get(uid) ?? null;
+  const titleOf = (uid: number): string => {
+    const k = known(uid);
+    return k === null ? `Enemy ${uid}` : "title" in k ? k.title : (k.cast ?? k.name);
+  };
+  const onBoard = [...new Set([...pv.enemies.map((e) => e.uid), ...enc.enemies.map((e) => e.uid)])];
   const names = new Map<number, string>();
-  for (const e of enc.enemies) names.set(e.uid, e.cast ?? e.name);
+  for (const uid of onBoard) {
+    const t = titleOf(uid);
+    names.set(uid, onBoard.some((o) => o !== uid && titleOf(o) === t) ? `${t} ${uid}` : t);
+  }
   const layout = encounterLayout(frame, {
     enemies: pv.enemies.length,
     steps: pv.steps.length,
@@ -90,6 +105,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     hand,
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
+    maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.stage.y + 12, w: pw, h: ph },
   };

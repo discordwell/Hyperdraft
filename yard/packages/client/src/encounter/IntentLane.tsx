@@ -10,8 +10,9 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
+import type { Aim } from "./targeting.ts";
 
-export function IntentLane(props: { readonly m: EncounterModel }) {
+export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Aim }) {
   const snap = useSnap();
   const store = useStore();
   const { enc, pv, layout } = props.m;
@@ -22,10 +23,12 @@ export function IntentLane(props: { readonly m: EncounterModel }) {
         const r = layout.bubbles[i];
         if (r === undefined) return null;
         const key = `e${e.uid}`;
+        const aimKey = props.aim.keys.get(e.uid);
         const view = enc.enemies.find((x) => x.uid === e.uid) ?? null;
         const intent = snap.intents.has(key) ? snap.intents.get(key)! : (view?.intent ?? null);
         const small = r.w < 130;
-        const base = { padding: "3px 5px", fontSize: small ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.2, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", height: "auto", maxHeight: r.h } as const;
+        // Three lines must fit the lane's height: 14 px at 1440's 60 px lane, 13 px at 1024's 54 px one.
+        const base = { padding: "3px 5px", fontSize: small ? "var(--fs-xs)" : r.h < 58 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.2, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", height: "auto", maxHeight: r.h } as const;
         if (enc.intentsHidden)
           return (
             <div key={e.uid} data-bubble={e.uid} className="paper display" aria-label="Intent hidden" style={at(r, { ...base, justifyContent: "center", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-xl)" })}>
@@ -53,10 +56,16 @@ export function IntentLane(props: { readonly m: EncounterModel }) {
               ev.preventDefault();
               store.inspect({ kind: "enemy", uid: e.uid });
             }}
-            style={at(r, { ...base, border: `var(--stroke) ${intent.hesitate ? "dashed" : "solid"} var(--ink)`, boxShadow: "var(--shadow-hard)" })}
+            // While aiming, pressing the bubble plays on its enemy and pointing at it moves the aim (SPEC §6.2); the
+            // plate is the one button with the key.
+            onPointerEnter={() => aimKey !== undefined && store.setAimAt(e.uid)}
+            onClick={() => aimKey !== undefined && store.press(aimKey)}
+            style={at(r, { ...base, border: `var(--stroke) ${intent.hesitate ? "dashed" : "solid"} var(--ink)`, boxShadow: "var(--shadow-hard)", cursor: aimKey !== undefined ? "crosshair" : undefined })}
           >
             {intent.attack !== null && <Glyph glyph={{ set: "intent", name: "attack" }} size={small ? 14 : 18} title="attack" />}
-            <span style={{ display: "-webkit-box", WebkitLineClamp: intent.byThen.length > 0 ? 2 : 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            {/* SPEC §5.5: up to 3 lines, the "by then" note included, then an ellipsis. Regression (2026-12-03, VERIFY-client
+                defect 8): with a "by then" note the text stopped at 2 lines, and the note that explains the number was cut. */}
+            <span data-intent-text="true" style={{ display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
               {intent.text}
               {intent.byThen.length > 0 && (
                 <span className="small" data-by-then="true" style={{ display: "block" }}>

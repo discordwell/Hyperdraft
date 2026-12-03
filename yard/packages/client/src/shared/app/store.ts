@@ -26,6 +26,9 @@ export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFir
 /** END TURN's guards (SPEC §6.8): an end of turn that kills, and the first encounter's empty end of turn. */
 export type EndGuard = "kills" | "ask";
 
+/** An enemy the session has shown: its plate's words and its max HP, kept while it dies off the newest observation. */
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number };
+
 /** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
 export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string; readonly uid?: number } };
 
@@ -45,6 +48,13 @@ export type Snapshot = {
   readonly screen: ScreenKind;
   /** The newest observation; decisions read it as soon as step returns (§3.2 rule 3). */
   readonly obs: Observation | null;
+  /**
+   * The observation of the screen presented now: the newest, or during a replay the one the step started on, whose
+   * screen stays up until a cut (§3.4). A run screen draws from it, so it never goes blank while a step that leaves
+   * it replays. Regression (2026-12-03, VERIFY-client defect 10): the board, the reward and the end of a run drew
+   * nothing for the length of the cue that left them, because the newest observation was already the next screen.
+   */
+  readonly shown: Observation | null;
   /** The presented View: every number that animates. */
   readonly view: View | null;
   /** The encounter whose names, steps and intents the encounter screen draws (the newest that is one). */
@@ -53,6 +63,8 @@ export type Snapshot = {
   readonly stillEncounter: NonNullable<View["encounter"]> | null;
   /** Each actor's intent as presented, by "e<uid>" or "scene"; flips as `intent` cues land. */
   readonly intents: ReadonlyMap<string, IntentView | null>;
+  /** Every enemy this session has shown, by uid (a dying one is gone from the newest observation). */
+  readonly knownEnemies: ReadonlyMap<number, KnownEnemy>;
   readonly busy: boolean;
   readonly replayKind: "own" | "other" | null;
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
@@ -65,6 +77,8 @@ export type Snapshot = {
   readonly selected: CardUid | null;
   /** The card being aimed (§6.2). */
   readonly aiming: CardUid | null;
+  /** While aiming, the enemy pointed at or moved to with Left and Right; null means the first target. */
+  readonly aimAt: number | null;
   readonly drawer: DrawerKind | null;
   /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
   readonly removal: { readonly pick: CardUid | null } | null;
@@ -143,11 +157,13 @@ export class Store {
   private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
   private armTimer: ReturnType<typeof setTimeout> | null = null;
   private note: ShownNote | null = null;
-  /** Every enemy this session has shown, by uid, named as the log names it (protocol's narrate). */
-  private enemies = new Map<number, string>();
+  private known: ReadonlyMap<number, KnownEnemy> = new Map();
+  /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
+  private enemies = new Map<number, KnownEnemy>();
   private noteTurn: string | null = null;
   private selected: CardUid | null = null;
   private aiming: CardUid | null = null;
+  private aimAt: number | null = null;
   private drawer: DrawerKind | null = null;
   private removal: { readonly pick: CardUid | null } | null = null;
   private inspectTarget: InspectTarget | null = null;
@@ -198,13 +214,16 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const encounter = obs !== null && obs.screen.view === "encounter" ? obs.screen : this.lastEncounterObs;
     const presented = this.session === null ? null : this.timeline.view();
+    const shown = obs === null || obs.screen.view === this.presentedScreen || this.before?.screen.view !== this.presentedScreen ? obs : this.before;
     return {
       screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.presentedScreen) : this.appScreen,
       obs,
+      shown,
       view: presented,
       encounter,
       stillEncounter: presented?.encounter ?? this.still,
       intents: new Map(this.intents),
+      knownEnemies: this.known,
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
       inert: this.isInert(),
@@ -214,6 +233,7 @@ export class Store {
       endArmed: this.endArmedNow(),
       selected: this.selected,
       aiming: this.aiming,
+      aimAt: this.aiming === null ? null : this.aimAt,
       drawer: this.drawer,
       removal: this.removal,
       inspect: this.inspectTarget,
@@ -247,11 +267,20 @@ export class Store {
 
   /** An enemy as the log names it ("Sewer Rat 2"), one that has left the board included. */
   enemyName(uid: number): string {
-    return this.enemies.get(uid) ?? `Enemy ${uid}`;
+    const e = this.enemies.get(uid);
+    return e === undefined ? `Enemy ${uid}` : `${e.title} ${uid}`;
   }
 
   private learnEnemies(...obs: readonly Observation[]): void {
-    for (const o of obs) if (o.screen.view === "encounter") for (const e of o.screen.enemies) this.enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
+    let fresh = false;
+    for (const o of obs)
+      if (o.screen.view === "encounter")
+        for (const e of o.screen.enemies)
+          if (!this.enemies.has(e.uid) || this.enemies.get(e.uid)!.maxHp !== e.maxHp) {
+            this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp });
+            fresh = true;
+          }
+    if (fresh) this.known = new Map(this.enemies);
   }
 
   nameOf(key: string): string {
@@ -281,6 +310,7 @@ export class Store {
     this.room9 = false;
     this.clearUi();
     this.enemies.clear();
+    this.known = new Map();
     this.learnEnemies(session.obs());
     this.before = session.obs();
     this.lastEncounterObs = session.obs().screen.view === "encounter" ? (session.obs().screen as EncounterView) : null;
@@ -403,6 +433,9 @@ export class Store {
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
       this.intro = { caseName: obs.screen.case.name, heatTurn: obs.screen.heatTurn, day: obs.run.day, firstOfRun: false };
       this.presentedScreen = "intro";
+      // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
+      // followed lead played over the previous encounter's end (its turn, energy and last hand) under the new band.
+      this.still = null;
     } else if (c.t === "event") {
       const e = c.event;
       if (e.e === "encounterStarted") {
@@ -566,6 +599,14 @@ export class Store {
   aim(uid: CardUid): void {
     this.selected = uid;
     this.aiming = uid;
+    this.aimAt = null;
+    this.emit();
+  }
+
+  /** Points the aim at an enemy (pointer, focus, or Left and Right); its preview draws on it (§6.2). */
+  setAimAt(uid: number | null): void {
+    if (this.aimAt === uid) return;
+    this.aimAt = uid;
     this.emit();
   }
 

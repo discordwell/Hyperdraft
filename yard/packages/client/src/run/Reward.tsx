@@ -57,7 +57,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
 export function Reward() {
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
   const choice = obs.screen.choice;
   const r = snap.receipt;

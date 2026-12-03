@@ -9,6 +9,7 @@ import { useSnap, useStore } from "./context.tsx";
 import type { Frame, FrameResult } from "../layout/screens.ts";
 import { frameFor } from "../layout/screens.ts";
 import { setSpotAct } from "../theme/css.ts";
+import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
@@ -57,7 +58,7 @@ function screenNode(snap: Snapshot, frame: Frame) {
     case "reward":
       return <Reward />;
     case "fence":
-      return <Fence />;
+      return <Fence frame={frame} />;
     case "study":
       return <Study />;
     case "room9":
@@ -152,7 +153,7 @@ export function App() {
       <Screen frame={f} />
       {snap.intro !== null && <IntroCard intro={snap.intro} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
-      <LiveRegion lines={snap.announce} status={snap.status} />
+      <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );
 }

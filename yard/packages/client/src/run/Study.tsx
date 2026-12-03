@@ -42,7 +42,7 @@ function Diff(props: { readonly now: CardView; readonly up: CardView }) {
 
 export function Study() {
   const snap = useSnap();
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "study") return null;
   const s = obs.screen;
   const act = obs.run.act;

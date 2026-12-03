@@ -132,7 +132,7 @@ const STEP_MAX = 240;
 const STEP_MIN = { n: 180, w: 240 } as const;
 const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
-const NEXT_TURN_LINE = 22;
+export const NEXT_TURN_LINE = 22;
 
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);

@@ -16,7 +16,7 @@ import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { dragOf } from "./drag.ts";
 import { DragLayer } from "./DragLayer.tsx";
-import { EnemyPlates } from "./EnemyPlate.tsx";
+import { EnemyHits, EnemyPlates } from "./EnemyPlate.tsx";
 import { forecast } from "./forecast.ts";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
@@ -32,7 +32,7 @@ import { ScenePlaque } from "./ScenePlaque.tsx";
 import { ScryTray } from "./ScryTray.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { hpCuts, playAfter } from "./targeting.ts";
+import { aimOf, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -55,11 +55,16 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
   const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
-  const cuts = hpCuts(settled ? session : null, options);
-  const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : null;
+  const aim = aimOf(snap.aiming, snap.aimAt, options, m?.pv.enemies ?? []);
+  // While aiming, only the target in focus shows its cut (SPEC §6.2: "While a target is pointed at or focused, its
+  // preview draws on it"). Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none
+  // looked focused.
+  const shownOptions = snap.aiming !== null ? options.filter((o) => o.target === aim.focus) : options;
+  const cuts = hpCuts(settled ? session : null, shownOptions);
+  // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
+  const ghosts = statusGhosts(settled ? session : null, shownOptions);
+  const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : snap.aiming !== null && aim.focus !== null ? (aim.keys.get(aim.focus) ?? null) : null;
   const after = settled ? playAfter(session, playKey) : null;
-  const aimKeys = new Map<number, string>();
-  if (snap.aiming !== null) for (const o of options) if (o.target !== null) aimKeys.set(o.target, o.key);
   const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
   const scene: StageScene | null = useMemo(
     () => (m === null ? null : sceneOf(m.layout, m.pv, m.enc, m.act, store.game.content, reducedMotion)),
@@ -88,9 +93,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <StageCanvas key={snap.session} rect={m.layout.stage} scale={props.frame.scale} scene={scene} />
       <InPlayRail m={m} />
       <ScenePlaque m={m} />
-      <IntentLane m={m} />
+      <IntentLane m={m} aim={aim} />
       <PlayerPlate m={m} />
-      <EnemyPlates m={m} aimKeys={aimKeys} cut={cuts} />
+      <EnemyHits m={m} aim={aim} />
+      <EnemyPlates m={m} aim={aim} cut={cuts} ghostChips={ghosts} />
       <div data-region="bottom" style={at(m.layout.bottom, { borderTop: "var(--stroke-hair) solid var(--paper)", pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} />
       <Hand m={m} />

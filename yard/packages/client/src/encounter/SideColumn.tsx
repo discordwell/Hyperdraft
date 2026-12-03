@@ -5,6 +5,7 @@
 import type { SpendSummary } from "../shared/preview/preview.ts";
 import { useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { plainLine } from "../shared/ui/flags.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -20,6 +21,7 @@ export function SideColumn(props: { readonly m: EncounterModel; readonly preview
   // Every hook runs before the return below: one encounter may have no column and the next one a column.
   const [open, setOpen] = useState(false);
   const { enc, layout } = props.m;
+  const meanings = props.m.obs.run.flagMeanings;
   if (layout.side === null) return null;
   const opt = enc.optional;
   const meter = enc.meter;
@@ -45,7 +47,7 @@ export function SideColumn(props: { readonly m: EncounterModel; readonly preview
   return (
     <div data-region="side" tabIndex={0} aria-label="The optional step and the rival" onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} style={at(layout.side, { display: "flex", flexDirection: "column", gap: 4 })}>
       {opt !== null && (
-        <div data-step-key={opt.key} data-optional="true" className="ink" role="group" aria-label={`Optional step ${opt.name}: ${opt.text}. If filled: ${opt.reward}`} style={{ flex: "0 0 auto", border: "var(--stroke-hair) dashed var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15, display: "flex", flexDirection: "column", gap: 1 }}>
+        <div data-step-key={opt.key} data-optional="true" className="ink" role="group" aria-label={`Optional step ${opt.name}: ${opt.text}. If filled: ${plainLine(opt.reward, meanings)}`} style={{ flex: "0 0 auto", border: "var(--stroke-hair) dashed var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15, display: "flex", flexDirection: "column", gap: 1 }}>
           <div className="display" style={{ fontSize: "var(--fs-sm)" }}>
             OPTIONAL · {opt.name}
           </div>
@@ -65,7 +67,7 @@ export function SideColumn(props: { readonly m: EncounterModel; readonly preview
         </div>
       )}
       {meter !== null && (
-        <div data-region="rival" className="ink" role="group" aria-label={`${meter.name}: ${filledBoxes} of ${meter.size}. When full: ${meter.result}`} style={{ flex: "0 0 auto", border: "var(--stroke-hair) solid var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15 }}>
+        <div data-region="rival" className="ink" role="group" aria-label={`${meter.name}: ${filledBoxes} of ${meter.size}. When full: ${plainLine(meter.result, meanings)}`} style={{ flex: "0 0 auto", border: "var(--stroke-hair) solid var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15 }}>
           <div className="display" style={{ fontSize: "var(--fs-sm)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
             RIVAL · {meter.name}
           <span style={{ display: "inline-flex", gap: 2 }}>

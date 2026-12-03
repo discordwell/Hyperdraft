@@ -11,6 +11,8 @@ import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
+import type { Frame } from "../shared/layout/screens.ts";
+import { skin } from "../shared/theme/skin-a.ts";
 import { RunScreen } from "./parts.tsx";
 
 /** Story bible part 2 §7, Rosa Quill's line. */
@@ -24,10 +26,21 @@ function Sold() {
   );
 }
 
-export function Fence() {
+/**
+ * The six card faces' scale: 1.15 at 1440 and the hand's size from 1279 down, but never wider than the row.
+ * Regression (2026-12-03, VERIFY-client defect 5): at 1280 by 720 the 1440 rules applied (the box is 1280 wide),
+ * six faces at 1.15 made the row 1389 px, and the sixth card, its price and BUY were cut off.
+ */
+export function fenceFaceScale(boxWidth: number): number {
+  const wide = boxWidth >= 1280;
+  const room = wide ? boxWidth - 2 * 16 - 220 - 24 - 5 * 16 : boxWidth - 2 * 12 - 5 * 8;
+  return Math.min(wide ? 1.15 : 1, room / (6 * skin.card.wide.w));
+}
+
+export function Fence(props: { readonly frame: Frame }) {
   const store = useStore();
   const snap = useSnap();
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "fence") return null;
   const f = obs.screen;
   const act = obs.run.act;
@@ -35,6 +48,7 @@ export function Fence() {
   const content = store.game.content;
   const seen = new Set<string>();
   const canRemove = legalOf(obs, "removeCard").length > 0;
+  const k = fenceFaceScale(props.frame.size.w);
   return (
     <RunScreen region="fence">
       <div className="fence-grid">
@@ -60,7 +74,7 @@ export function Fence() {
         </aside>
         <section className="col" style={{ gap: 10, minWidth: 0 }}>
           <span className="shelf-label">CARDS</span>
-          <div data-region="fence-cards" className="fence-cards">
+          <div data-region="fence-cards" className="fence-cards" style={{ gridTemplateColumns: `repeat(6, ${skin.card.wide.w * k}px)`, ["--face-k" as string]: k }}>
             {f.cards.map((c, i) => {
               const key = c.sold || seen.has(c.card.card) ? null : keyOf(obs, "buyCard", (a) => a.card === c.card.card);
               seen.add(c.card.card);

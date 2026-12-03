@@ -2,6 +2,7 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
+import type { Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import type { PlayOption } from "./model.ts";
@@ -20,6 +21,23 @@ export function playControl(options: readonly PlayOption[]): PlayControl {
     return o.target === null ? { kind: "play", key: o.key } : { kind: "playOn", key: o.key, target: o.target };
   }
   return { kind: "aim", options };
+}
+
+/** Each enemy's statuses that the play changes, as they stand after it (the preview's ghost chips, SPEC §6.4). */
+export function statusGhosts(session: Session | null, options: readonly PlayOption[]): Map<number, Partial<Statuses>> {
+  const out = new Map<number, Partial<Statuses>>();
+  if (session === null) return out;
+  for (const o of options) {
+    const p = session.previewPlay(o.key);
+    if (p === null) continue;
+    for (const { e } of eventsOf(p.events)) {
+      if (e.e !== "status" || e.unit.unit !== "enemy") continue;
+      // A card that hits one target previews on that target; a card that reaches every enemy previews on each.
+      if (o.target !== null && e.unit.uid !== o.target) continue;
+      out.set(e.unit.uid, { ...out.get(e.unit.uid), [e.status]: e.after });
+    }
+  }
+  return out;
 }
 
 /** Each enemy's HP after the play, from the preview's kept events. */
@@ -60,4 +78,18 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
     else if (e.e === "spendLimit") spendLimit += e.delta;
   }
   return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more" };
+}
+
+/**
+ * While aiming (SPEC §6.2): each legal target's key, left to right as the plates stand, and the one in focus,
+ * the enemy pointed at or moved to with Left and Right, else the first. Its preview is the one drawn.
+ */
+export type Aim = { readonly keys: ReadonlyMap<number, string>; readonly order: readonly number[]; readonly focus: number | null };
+
+export function aimOf(aiming: number | null, aimAt: number | null, options: readonly PlayOption[], enemies: readonly { readonly uid: number }[]): Aim {
+  const keys = new Map<number, string>();
+  if (aiming !== null) for (const o of options) if (o.target !== null) keys.set(o.target, o.key);
+  const order = enemies.map((e) => e.uid).filter((u) => keys.has(u));
+  const focus = aimAt !== null && keys.has(aimAt) ? aimAt : (order[0] ?? null);
+  return { keys, order, focus };
 }
