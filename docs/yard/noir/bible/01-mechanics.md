@@ -106,7 +106,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 63. Some intents add a Junk card to your discard pile or to the top of your draw pile.
 153. **Stalling:** from the Heat turn on, at the end of an enemy turn in which no enemy was ever on the board, you lose HP equal to the number of Heat turns so far (1 on the Heat turn, 2 on the turn after, and so on), Block does not stop it, and the screen shows it beside the intents whenever it will happen.
 154. **Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, plus Stalling, given in all and after your current Block absorbs what it can of the hits.
-155. An intent shows its action's name and what it does, such as "Bite 2" or "Call the Boys: 1 Goon arrives", except that a Scene's arrival shows only what arrives ("1 Sewer Rat arrives"), and an action that does nothing shows no intent unless it is Hesitate.
+155. An intent shows its action's name and what it does, such as "Bite 2" or "Call the Boys: 1 Goon arrives", except that a Scene's arrival shows only what arrives ("1 Sewer Rat arrives"), and an action that would do nothing shows no intent unless it is Hesitate: the screen names the action and says it does nothing now ("Call the Boys: 1 Goon arrives, up to 2 Goons" does nothing now), or, for an action that never does anything, such as a Scene's Quiet, or one picked at random, says only that the enemy or Scene does nothing.
 159. From the 12th Heat turn on, Stalling (rule 153) is paid at the end of every enemy turn, whether or not an enemy is on the board.
 
 ### 2.6 Damage and statuses

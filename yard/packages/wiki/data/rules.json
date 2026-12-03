@@ -1586,7 +1586,7 @@
     {
       "n": 155,
       "section": "2.5",
-      "text": "An intent shows its action's name and what it does, such as \"Bite 2\" or \"Call the Boys: 1 Goon arrives\", except that a Scene's arrival shows only what arrives (\"1 Sewer Rat arrives\"), and an action that does nothing shows no intent unless it is Hesitate.",
+      "text": "An intent shows its action's name and what it does, such as \"Bite 2\" or \"Call the Boys: 1 Goon arrives\", except that a Scene's arrival shows only what arrives (\"1 Sewer Rat arrives\"), and an action that would do nothing shows no intent unless it is Hesitate: the screen names the action and says it does nothing now (\"Call the Boys: 1 Goon arrives, up to 2 Goons\" does nothing now), or, for an action that never does anything, such as a Scene's Quiet, or one picked at random, says only that the enemy or Scene does nothing.",
       "order": false,
       "terms": [],
       "cites": []

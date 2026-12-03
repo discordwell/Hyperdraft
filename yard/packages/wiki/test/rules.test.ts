@@ -1,6 +1,10 @@
 // The rules data is the bible's section 2, complete and current.
 
 import { describe, expect, it } from "vitest";
+import { caseId, cardId, observe, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { renderObservation } from "@yard/protocol";
+import { encounterState } from "@yard/sim";
 import { extractFromBible, extractRules, loadRules, numberingProblems } from "../src/rules.ts";
 
 describe("rules extraction", () => {
@@ -43,5 +47,28 @@ describe("rules extraction", () => {
   it("reports gaps and repeats", () => {
     const book = extractRules(["## 2. R", "### 2.1 A", "1. a", "3. c", "3. c again"].join("\n"));
     expect(numberingProblems(book)).toEqual(["rule 2 is missing", "rule 3 appears 2 times"]);
+  });
+});
+
+// Regression: rule 155 said an action that does nothing shows no intent, while the screen has named that action since
+// 4e6af76c. The rule now quotes the screen, and this holds the two together.
+describe("rule 155 against the screen", () => {
+  const rule = loadRules().rules.find((r) => r.n === 155)!.text;
+  // Big Sal's Back Office: the Scene's Goon at the end of turn 1 makes two, so his Call the Boys on turn 2 brings no one (rule 55).
+  const deck = Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }));
+  const opening = encounterState(noir, { caseId: caseId("big_sals_back_office"), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 1);
+  const turn2 = step(noir, opening, { t: "endTurn", spend: [], optionalFirst: false }, { events: false });
+  if (!turn2.ok) throw new Error("ending turn 1 was refused");
+  const lines = renderObservation(observe(noir, turn2.state)).split("\n");
+
+  it("names an action that does nothing now, in the words the rule quotes", () => {
+    const quoted = rule.match(/\("([^"]+)" does nothing now\)/)?.[1];
+    expect(quoted).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
+    expect(lines.find((l) => l.startsWith("  Big Sal"))).toContain(`; no intent: “${quoted}” does nothing now (rule 155)`);
+  });
+
+  it("says only that the Scene does nothing when its action never does anything", () => {
+    expect(rule).toContain("for an action that never does anything, such as a Scene's Quiet, or one picked at random, says only that the enemy or Scene does nothing");
+    expect(lines).toContain("Scene: The Back Office; does nothing");
   });
 });
