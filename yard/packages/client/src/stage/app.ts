@@ -20,6 +20,7 @@ import { FxLayer, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
 import { fitPlate, loadPlate, shadeTexture } from "./plate.ts";
+import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
 import { sample } from "./rig.ts";
 import type { StageScene } from "./scene.ts";
@@ -91,7 +92,6 @@ export class StageApp {
     this.driver = new StageDriver(deps.clock, deps.timeline, { ...deps.env, hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true });
     this.sceneArt.visible = false;
     this.sceneArt.anchor.set(1, 0);
-    this.shade.texture = shadeTexture();
     app.stage.addChild(this.plate, this.sceneArt, this.floor, this.figures, this.rain.root, this.shade, this.fx.root);
     app.ticker.add(() => (this.tickStart = performance.now()), undefined, UPDATE_PRIORITY.HIGH);
     app.ticker.add(() => this.frame());
@@ -150,9 +150,10 @@ export class StageApp {
   private fitPlate(): void {
     const s = this.scene;
     if (s === null) return;
-    const shade = this.shadeRect(s);
-    this.shade.position.set(0, shade.y);
-    this.shade.setSize(s.width, shade.h);
+    const st = shadeStops(s);
+    this.shade.texture = shadeTexture(st, s.height);
+    this.shade.position.set(0, st.top);
+    this.shade.setSize(s.width, s.height - st.top);
     const t = this.plate.texture;
     if (t === Texture.EMPTY || t.width === 0) return;
     const r = fitPlate({ w: t.width, h: t.height }, this.plateStatus, s.picture);
@@ -165,11 +166,6 @@ export class StageApp {
     }
   }
 
-  /** The shade starts a little above the bottom band, so the band's top edge is never a hard line on the picture. */
-  private shadeRect(s: StageScene): { readonly y: number; readonly h: number } {
-    const y = s.bandTop - s.unit * 0.08;
-    return { y, h: s.height - y };
-  }
 
   onCue(d: Delivered): void {
     this.driver.onCue(d);

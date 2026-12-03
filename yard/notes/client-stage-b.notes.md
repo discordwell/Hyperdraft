@@ -54,3 +54,12 @@ Run: 2026-12-03. Paths: yard/packages/client/** (skin files only for what the st
   S18 failed because the real panel/room9 is an empty room -> Strand's bust at the desk over it; selected card's
   controls covered the plates -> moved onto the card's foot. Rain bed: raining encounters play the "rain" ambience.
 - Removed the rig's `fit` channel and `turned` (unused after rowFit / no mirroring).
+- Full e2e (port 4571): 59 passed, 1 failed: the won run's driver clicked a card's left strip while the card under
+  the resting pointer stood raised over it (the PLAY control now sits on the card's foot, so the pointer rests over
+  the hand after a play). Driver now moves off the hand before pointing at a card (stated in drive.ts); act1.spec
+  rerun: 4 passed (won run 5.8 min, death 5.0, every example incl. client-pier-nine with rain 9.8, census).
+- Looked at S12 (enemy turn, hand bare): the picture's bottom edge showed as a hard line at 1440. Shade now reaches
+  solid at the picture's edge (stage/shade.ts, regression test test/stage/shade.test.ts); fallback gradient keeps its
+  colour in var(--stage-shade) via color-mix (a hex in markup tripped guided.test's /#\d/ check).
+- Unit: 135 of 136 pass; the one failure is tools/art's in-progress story/packet change (catalog.test "builds a
+  prompt": Augie's prompt no longer says "cupping a match"), not a client path.

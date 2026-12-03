@@ -143,7 +143,9 @@ until no two neighbours overlap by more than a fifth of the narrower. Real art
 stands by the manifest: each character's canvas drawn at the picture's height
 over `spritePxPerUnit`, with its anchor and baseline on the feet. A raining
 background (the manifest's `raining`) gets the rain layer (`stage/rain.ts`)
-over the picture and the figures, and the rain ambience bed. Text that sat on
+over the picture and the figures, and the rain ambience bed. A shade rises
+over the picture's foot behind the bottom band and reaches solid ink at the
+picture's bottom edge (`stage/shade.ts`). Text that sat on
 flat ink stands on a panel (`--panel`); every colour the stage draws is a
 token in the skin's `stage` block.
 

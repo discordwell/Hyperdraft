@@ -43,7 +43,9 @@ export type Skin = {
   };
   /**
    * Every colour the stage draws over the picture (the maintainer's ruling, 2026-12-03: the background is shown whole
-   * behind the whole encounter screen), so a later step sets the values here and touches no component.
+   * behind the whole encounter screen), so a later step sets the values here and touches no component. owner
+   * 2026-12-03: "maybe a bit less orange--for whatever reason all of your designs are primarily orange/black. Go for
+   * authentic pupl novel cover"; the palette that answers it is still being matched, so these stay tokens.
    */
   readonly stage: {
     /** Rain streaks and splashes: the scene's light. */

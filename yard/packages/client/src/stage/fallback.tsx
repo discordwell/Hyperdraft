@@ -9,6 +9,7 @@ import { artManifest, resolveAsset } from "../shared/assets/resolve.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { heightShare } from "./actors.ts";
+import { shadeAt, shadeStops } from "./shade.ts";
 import { RAIN_LAYERS, RAIN_SLANT, RAIN_TILE, rainTile } from "./rain.ts";
 import type { StageScene } from "./scene.ts";
 
@@ -60,7 +61,8 @@ export function StageFallback(props: { readonly scene: StageScene }) {
   const s = props.scene;
   const p = s.picture;
   const tiles = useRainTiles(s.raining);
-  const shadeTop = s.bandTop - s.unit * 0.08;
+  const st = shadeStops(s);
+  const shade = (y: number) => `color-mix(in srgb, var(--stage-shade) ${Math.round(shadeAt(y, st) * 100)}%, transparent) ${Math.round(y - st.top)}px`;
   return (
     <div data-stage="fallback" data-raining={s.raining ? "true" : undefined} aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ink)" }}>
       <div style={{ position: "absolute", left: p.x, top: p.y, width: p.w, height: p.h }}>
@@ -79,7 +81,7 @@ export function StageFallback(props: { readonly scene: StageScene }) {
           />
         </>
       )}
-      <div style={{ position: "absolute", left: 0, top: shadeTop, width: s.width, height: s.height - shadeTop, background: "linear-gradient(to bottom, transparent, var(--stage-shade) 33%)", opacity: "var(--stage-shade-alpha)" }} />
+      <div style={{ position: "absolute", left: 0, top: st.top, width: s.width, height: s.height - st.top, background: `linear-gradient(to bottom, ${[st.top, (st.top + st.full) / 2, st.full, st.edge].map(shade).join(", ")})` }} />
     </div>
   );
 }

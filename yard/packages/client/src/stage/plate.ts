@@ -13,6 +13,8 @@ import { STAGE } from "../shared/layout/encounter.ts";
 import { pixiColor, skin } from "../shared/theme/skin-a.ts";
 import { PLATE_FEET } from "../assets/plates.ts";
 import { raster } from "./actors.ts";
+import type { ShadeStops } from "./shade.ts";
+import { shadeAt } from "./shade.ts";
 
 export type Plate = { readonly texture: Texture; readonly status: "real" | "standin" | "drawn" };
 
@@ -40,30 +42,30 @@ export function fitPlate(size: { readonly w: number; readonly h: number }, statu
   return { x: picture.x, y: picture.y + STAGE.feet * picture.h - feet * h, w: picture.w, h };
 }
 
-let shade: Texture | null = null;
+const shades = new Map<string, Texture>();
 
-/**
- * The shade under the bottom band, as a 1 by 256 strip stretched over the screen's width: clear at its top, the
- * skin's shade colour at `shadeAlpha` a third of the way down, and from there to its foot.
- */
-export function shadeTexture(): Texture {
-  if (shade !== null) return shade;
+/** The shade as a 1 px wide strip from `st.top` to `bottom`, one texel per screen row, made once per geometry. */
+export function shadeTexture(st: ShadeStops, bottom: number): Texture {
+  const rows = Math.max(1, Math.ceil(bottom - st.top));
+  const key = `${Math.round(st.top)}:${Math.round(st.full)}:${Math.round(st.edge)}:${rows}`;
+  const hit = shades.get(key);
+  if (hit !== undefined) return hit;
   const c = document.createElement("canvas");
   c.width = 1;
-  c.height = 256;
+  c.height = rows;
   const g = c.getContext("2d");
   if (g !== null) {
     const n = pixiColor(skin.stage.shade);
-    const img = g.createImageData(1, 256);
-    for (let y = 0; y < 256; y++) {
-      const u = Math.min(1, y / 85);
-      img.data[y * 4] = (n >> 16) & 255;
-      img.data[y * 4 + 1] = (n >> 8) & 255;
-      img.data[y * 4 + 2] = n & 255;
-      img.data[y * 4 + 3] = Math.round(255 * skin.stage.shadeAlpha * u * u * (3 - 2 * u));
+    const img = g.createImageData(1, rows);
+    for (let i = 0; i < rows; i++) {
+      img.data[i * 4] = (n >> 16) & 255;
+      img.data[i * 4 + 1] = (n >> 8) & 255;
+      img.data[i * 4 + 2] = n & 255;
+      img.data[i * 4 + 3] = Math.round(255 * shadeAt(st.top + i + 0.5, st));
     }
     g.putImageData(img, 0, 0);
   }
-  shade = Texture.from(c);
-  return shade;
+  const t = Texture.from(c);
+  shades.set(key, t);
+  return t;
 }

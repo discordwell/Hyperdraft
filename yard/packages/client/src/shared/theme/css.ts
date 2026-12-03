@@ -18,7 +18,6 @@ export function skinCss(skin: Skin): string {
     `--paper: ${skin.color.paper}`,
     `--key: ${skin.color.key}`,
     `--stage-shade: ${skin.stage.shade}`,
-    `--stage-shade-alpha: ${skin.stage.shadeAlpha}`,
     `--stage-shadow: ${skin.stage.shadow}`,
     `--stage-shadow-alpha: ${skin.stage.shadowAlpha}`,
     `--panel: ${skin.stage.panel}`,

@@ -31,7 +31,13 @@ export async function perform(page: Page, key: string, action: Action): Promise<
       if (!(await visible(page, sel(key)))) {
         const selected = await page.locator(`[data-card-uid="${action.card}"][data-selected="true"]`).count();
         // In an overlapping hand only a card's left strip shows; a person points there, not at its covered middle.
-        if (selected === 0) await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 } });
+        // A selected card's PLAY sits on its own foot since the whole-picture stage (2026-12-03), so after a play the
+        // pointer rests over the hand and the card under it stands raised over its neighbour's strip; a person moves
+        // off the hand and comes back to the card they want, and so does the driver.
+        if (selected === 0) {
+          await page.mouse.move(0, 0);
+          await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 } });
+        }
       }
       if (!(await visible(page, sel(key)))) await page.locator(`[data-aim="${action.card}"]`).click();
       await pressKey(page, key);
