@@ -1,6 +1,6 @@
 // Patterns and intents (rules 46-48, 53, 56-57, 139). Unit: engine (U1).
 
-import type { ActionId, EnemyUid } from "../ids.ts";
+import type { ActionId, EnemyOrigin, EnemyUid } from "../ids.ts";
 import { actionId } from "../ids.ts";
 import type { ActionDef, PatternDef } from "../content.ts";
 import type { EncSim, Game } from "../rules.ts";
@@ -16,7 +16,8 @@ export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate",
 /**
  * The pattern's next action for `turn`, advancing the cursor: the opener in
  * order, then the cycle, or a weighted pick rolled now (rule 48) with key
- * rngKeys.intent(enc, actor, turn) and "never twice in a row" honoured.
+ * rngKeys.intent(enc, the Scene or the enemy's origin, turn), a stated pick
+ * found by rngKeys.statedIntent, and "never twice in a row" honoured.
  */
 export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, turn: number): ActionId {
   const index = cursor.taken;
@@ -29,10 +30,18 @@ export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, 
     if (id === undefined) throw new Error("unreachable: empty cycle");
     return id;
   }
-  const picked = rollPick(es.run, rngKeys.intent(es.enc.key, actor, turn), then.options, cursor.lastPick);
+  const enc = es.enc.key;
+  const who = actor.actor === "scene" ? "scene" : originOf(es, actor.uid);
+  const picked = rollPick(es.run, rngKeys.intent(enc, who, turn), then.options, cursor.lastPick, rngKeys.statedIntent(enc, actor, turn));
   cursor.prevPick = cursor.lastPick;
   cursor.lastPick = picked;
   return picked;
+}
+
+function originOf(es: EncSim, uid: EnemyUid): EnemyOrigin {
+  const e = enemyByUid(es, uid);
+  if (e === null) throw new Error(`enemy ${uid} is not on the board`);
+  return e.origin;
 }
 
 /** Whether an active swap names this actor. */

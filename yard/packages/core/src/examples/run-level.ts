@@ -125,7 +125,7 @@ function forcedRolls(game: Game, setup: RunExampleSetup, labels: RunLabels): Par
       const n = pick.actor === "scene" ? null : e.enemies[pick.actor];
       if (pick.actor !== "scene" && n === undefined) throw new Error(`stated pick for unknown enemy label ${pick.actor}`);
       const who = n === null || n === undefined ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyUid(n) } as const);
-      forced[rngKeys.intent(key, who, pick.turn)] = { forced: "pick", action: pick.action };
+      forced[rngKeys.statedIntent(key, who, pick.turn)] = { forced: "pick", action: pick.action };
     }
   }
   return forced;

@@ -158,7 +158,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 1,
+    schema: 2,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -171,14 +171,14 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
         key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, heatTurn: 5, turn: 1, phase: "player", outcome: null,
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
-        enemies: [], nextEnemyUid: 1, scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+        enemies: [], arrived: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
         progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: freshTurnState(),
         encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },
   };
   const labels = new Map<string, CardUid>();
-  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run"));
+  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run", "start"));
   const events: GameEvent[] = [];
   const log = { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] };
   if (state.screen.screen !== "encounter") throw new Error("unreachable");

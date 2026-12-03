@@ -10,6 +10,7 @@ import { freshTurnState } from "../../src/index.ts";
 import type {
   CardDef,
   CardId,
+  CardOrigin,
   CardUid,
   CaseDef,
   Content,
@@ -20,6 +21,7 @@ import type {
   EncounterState,
   EnemyDef,
   EnemyId,
+  EnemyOrigin,
   EnemyUid,
   EventBlock,
   EventLog,
@@ -198,13 +200,14 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
   const deck: GameState["run"]["deck"] = {};
   (opts.deck ?? []).forEach((id, i) => {
     const uid = cardUid(i + 1);
-    deck[uid] = { uid, card: cardId(id), upgraded: false, lifetime: "run" };
+    deck[uid] = { uid, card: cardId(id), upgraded: false, lifetime: "run", origin: `${uid}` as CardOrigin };
   });
   const enemies = (opts.enemies ?? [{}, {}]).map((spec, i) => {
     const type = spec.enemy ?? RAT;
     const hp = spec.hp ?? 5;
     return {
       uid: enemyUid(i + 1),
+      origin: `s${i}` as EnemyOrigin,
       enemy: type,
       cast: null,
       ownStep: null,
@@ -227,7 +230,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies,
-    nextEnemyUid: enemies.length + 1,
+    arrived: enemies.map((e) => e.origin),
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: {
       steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, survived: 0, filled: false })),
@@ -243,7 +246,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 1,
+    schema: 2,
     contentHash: "test",
     run: {
       seed: seed(1),

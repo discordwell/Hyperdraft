@@ -10,7 +10,7 @@
 // is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats").
 
 import type { OpModule } from "../rules.ts";
-import { addEnemy, castName } from "../engine/encounter.ts";
+import { addEnemy, arrivalOrigin, castName } from "../engine/encounter.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { arriving } from "../engine/forecast.ts";
 import { caseDef } from "../engine/lookup.ts";
@@ -22,8 +22,9 @@ export const summon: OpModule<"summon"> = {
     const ownStep = slot?.ownStep ?? null;
     for (let i = 0; i < op.count; i++) {
       if (arriving(es, op) === 0) return;
-      const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, es.enc.nextEnemyUid), op.cast);
-      addEnemy(es, op.enemy, { cast, ownStep });
+      const origin = arrivalOrigin(es, op.enemy);
+      const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, origin), op.cast);
+      addEnemy(es, op.enemy, { origin, cast, ownStep });
     }
   },
   text(op, tc) {

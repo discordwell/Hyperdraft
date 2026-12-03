@@ -5,7 +5,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { FenceStock, GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
-import { cardDef, cardOf, createCard, deckCards, relicDef } from "../engine/lookup.ts";
+import { cardDef, cardOf, createCard, deckCards, gainPlace, relicDef } from "../engine/lookup.ts";
 import { idiv } from "../math.ts";
 import { endDay } from "./days.ts";
 import { spendOffDuty } from "./off-duty.ts";
@@ -116,7 +116,7 @@ export function fenceAction(sim: Sim, action: Action): void {
       if (slot === undefined) throw new Error(`card ${action.card} is not for sale`);
       pay(slot.price);
       slot.sold = true;
-      const uid = createCard(run, slot.offer.card, slot.offer.upgraded, "run");
+      const uid = createCard(run, slot.offer.card, slot.offer.upgraded, "run", gainPlace(state, at));
       sim.log.emit({ e: "cardGained", card: uid, def: slot.offer.card, upgraded: slot.offer.upgraded, lifetime: "run" });
       return;
     }

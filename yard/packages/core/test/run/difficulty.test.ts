@@ -126,8 +126,8 @@ describe("a new run (rules 98, 128, 130, 150)", () => {
       flags: [F("cufflink")],
     });
     expect(Object.values(run.deck)).toEqual([
-      { uid: 1, card: "duck", upgraded: true, lifetime: "run" },
-      { uid: 2, card: "jab", upgraded: false, lifetime: "run" },
+      { uid: 1, card: "duck", upgraded: true, lifetime: "run", origin: "1" },
+      { uid: 2, card: "jab", upgraded: false, lifetime: "run", origin: "2" },
     ]);
     expect(run).toMatchObject({ hp: 50, gold: 10, relics: ["rc1"], flags: ["cufflink"], nextCardUid: 3 });
   });

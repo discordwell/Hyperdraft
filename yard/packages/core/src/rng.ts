@@ -2,8 +2,9 @@
 // function of the run seed, a key from rng-keys.ts and a counter, so there is
 // no stream state to save and one card changing cannot shift another roll.
 // A shuffle or a draw from a pool gives each card or candidate a roll of its
-// own (itemRoll, by its id), so neither the pile's order nor the pool's other
-// members move it. Forced rolls in `run.forced` (state.ts) win over the hash.
+// own (itemRoll, by its id; a card's is its origin), so neither the pile's
+// order nor the pool's other members move it. Forced rolls in `run.forced`
+// (state.ts) win over the hash.
 //
 // Unit: engine (U1).
 
@@ -109,13 +110,22 @@ export function rollFrom<T>(run: RunState, key: RngKey, pool: readonly T[], id: 
 /**
  * A shuffle of cards (rules 19, 95), honouring a forced `order` (which must
  * be a permutation of `uids`, or this throws). Rule 129: each card goes by
- * its own item roll, by uid, so the order the cards reached the pile in
- * never changes the deal, and a card more or fewer moves no other card's
- * place relative to the rest.
+ * its own item roll, named by its origin (CardInstance.origin, not its uid,
+ * which counts every card made before it), so the order the cards reached
+ * the pile in never changes the deal, a card more or fewer moves no other
+ * card's place relative to the rest, and neither does a card gained or
+ * skipped earlier.
  */
 export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]): CardUid[] {
   const forced = run.forced[key];
-  if (forced === undefined) return [...uids].sort(byItemRoll(run.seed, key, 0, (u) => `${u}`));
+  if (forced === undefined) {
+    const origin = (u: CardUid): string => {
+      const card = run.deck[u];
+      if (card === undefined) throw new Error(`shuffle ${key}: card uid ${u} is not in the deck`);
+      return card.origin;
+    };
+    return [...uids].sort(byItemRoll(run.seed, key, 0, origin));
+  }
   if (forced.forced !== "order") throw new Error(`forced roll ${key} is a ${forced.forced}, not a shuffle order`);
   const byUid = (a: CardUid, b: CardUid) => a - b;
   const want = [...uids].sort(byUid);
@@ -127,16 +137,18 @@ export function rollShuffle(run: RunState, key: RngKey, uids: readonly CardUid[]
 }
 
 /**
- * A weighted pick among pattern options (rule 48), honouring a forced `pick`.
- * `exclude` is the previous pick when it is "never twice in a row".
+ * A weighted pick among pattern options (rule 48), honouring a forced `pick`
+ * stated under `stated` (rngKeys.statedIntent for an intent, which names an
+ * enemy as an example does). `exclude` is the previous pick when it is "never
+ * twice in a row".
  */
-export function rollPick(run: RunState, key: RngKey, options: readonly PickOption[], exclude: ActionId | null): ActionId {
+export function rollPick(run: RunState, key: RngKey, options: readonly PickOption[], exclude: ActionId | null, stated: RngKey = key): ActionId {
   const allowed = options.filter((o) => !(o.notTwice && o.action === exclude));
   if (allowed.length === 0) throw new Error(`no option left for ${key}: every option is excluded`);
-  const forced = run.forced[key];
+  const forced = run.forced[stated];
   if (forced !== undefined) {
-    if (forced.forced !== "pick") throw new Error(`forced roll ${key} is a ${forced.forced}, not a pick`);
-    if (!allowed.some((o) => o.action === forced.action)) throw new Error(`forced pick ${forced.action} for ${key} is not an allowed option`);
+    if (forced.forced !== "pick") throw new Error(`forced roll ${stated} is a ${forced.forced}, not a pick`);
+    if (!allowed.some((o) => o.action === forced.action)) throw new Error(`forced pick ${forced.action} for ${stated} is not an allowed option`);
     return forced.action;
   }
   const chosen = allowed[rollWeighted(run.seed, key, 0, allowed.map((o) => o.weight))];

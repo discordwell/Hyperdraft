@@ -21,6 +21,15 @@ export type CardUid = Brand<number, "CardUid">;
 /** One enemy on the board. Unique within an encounter, 1 for the first to appear. */
 export type EnemyUid = Brand<number, "EnemyUid">;
 
+/**
+ * Rule 129: where a card came from, the name its shuffle rolls read
+ * (engine/lookup.ts createCard). A uid counts every card made before it, so
+ * an unrelated gain or skip earlier would move it; this does not.
+ */
+export type CardOrigin = Brand<string, "CardOrigin">;
+/** Rule 129: where an enemy came from, the name its intent and cast rolls read (engine/encounter.ts newEnemy). */
+export type EnemyOrigin = Brand<string, "EnemyOrigin">;
+
 /** The run seed, an unsigned 32-bit integer. */
 export type Seed = Brand<number, "Seed">;
 

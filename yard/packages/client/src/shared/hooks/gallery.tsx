@@ -23,7 +23,7 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
   let uid = 1;
   for (const id of Object.keys(game.content.cards)) {
     for (const upgraded of [false, true]) {
-      deck[uid] = { uid, card: id, upgraded, lifetime: "run" } as never;
+      deck[uid] = { uid, card: id, upgraded, lifetime: "run", origin: `${uid}` } as never;
       uid++;
     }
   }

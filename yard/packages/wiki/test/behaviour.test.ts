@@ -7,7 +7,7 @@ import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@
 import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
-import { checkClaim, simulateFights } from "../src/simulate.ts";
+import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
 
 const text = (id: EnemyId) => describeEnemy(noir, noir.content.enemies[id]!).sentences.map(plainSentence).join(" ");
 const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set() });
@@ -59,7 +59,9 @@ describe("enemy sentences", () => {
 
 describe("a first pick against the engine (review R37)", () => {
   const goonCases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(GOON)).map((c) => c.id);
-  const tracks = simulateFights(noir, 100, goonCases).enemies.get(GOON)!;
+  // The check's own seed count. At 100 seeds a fair first pick has a standard error of 1.9 points, so the
+  // 5-point band failed whenever the roll keys changed and the draw fell 2.8 errors off (55.2%; 49.8% over 1600 seeds).
+  const tracks = simulateFights(noir, SEEDS, goonCases).enemies.get(GOON)!;
   const goon = describeEnemy(noir, noir.content.enemies[GOON]!);
 
   it("holds as the page states it", () => {

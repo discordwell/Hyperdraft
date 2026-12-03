@@ -1,6 +1,6 @@
 // Encounter lifecycle and playing cards. Unit: engine (U1).
 
-import type { CaseId, CardUid, EnemyId, EnemyUid, StepKey } from "../ids.ts";
+import type { CaseId, CardUid, EnemyId, EnemyOrigin, EnemyUid, StepKey } from "../ids.ts";
 import { enemyUid } from "../ids.ts";
 import type { ActNo, CardFace, CastRef } from "../content.ts";
 import type { EncSim, Sim } from "../rules.ts";
@@ -11,7 +11,7 @@ import { encounterKey, rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollFrom } from "../rng.ts";
 import { noStatuses } from "../statuses.ts";
-import { caseDef, defOf, enemyDef, encSim, faceOf } from "./lookup.ts";
+import { caseDef, defOf, enemyDef, encSim, faceOf, momentOf } from "./lookup.ts";
 import { effectiveCase, enemyMaxHp } from "../run/difficulty.ts";
 import { closeCase } from "../run/rewards.ts";
 import { formDrawPile, removeFromHand } from "./zones.ts";
@@ -34,7 +34,7 @@ export type EncounterStart = {
 /**
  * Rule 146: a fixed name, or one chosen from the closed cases it lists, with a
  * fallback. A case's enemy rolls on its slot's key; an arrival that names a
- * cast (SummonOp.cast) rolls on its own uid's key.
+ * cast (SummonOp.cast) rolls on its own origin's key.
  */
 export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string | null {
   if (cast === null) return null;
@@ -64,13 +64,14 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
   return out;
 }
 
-/** A new enemy at full HP with no intent yet. */
+/** A new enemy at full HP with no intent yet. Its uid is its place in `arrived`. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
   const hp = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
-  const uid = enemyUid(es.enc.nextEnemyUid);
-  es.enc.nextEnemyUid += 1;
+  es.enc.arrived.push(arrival.origin);
+  const uid = enemyUid(es.enc.arrived.length);
   const state: EnemyState = {
     uid,
+    origin: arrival.origin,
     enemy,
     cast: arrival.cast,
     ownStep: arrival.ownStep,
@@ -111,7 +112,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     player: { energy: 0, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies: [],
-    nextEnemyUid: 1,
+    arrived: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: game.rules.caseTrack.init(game, def, run),
     swaps: flagSwaps(sim, start.caseId),
@@ -129,7 +130,8 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
-    newEnemy(es, slot.enemy, { cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep });
+    // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.
+    newEnemy(es, slot.enemy, { origin: `s${i}` as EnemyOrigin, cast: castName(sim, rngKeys.cast(key, i), slot.cast), ownStep: slot.ownStep });
   });
   formDrawPile(es);
   fireHook(es, { on: "encounterStart" });
@@ -337,7 +339,19 @@ export function defeatEnemy(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): 
   es.log.emit({ e: "defeated", enemy: uid, how });
 }
 
-export type Arrival = { readonly cast: string | null; readonly ownStep: StepKey | null };
+export type Arrival = { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: StepKey | null };
+
+/**
+ * Rule 129: the origin of an enemy of this type arriving now: the moment
+ * (lookup.ts momentOf), its type, and how many of that type arrived at that
+ * moment before it, the defeated included. So no earlier kill or arrival
+ * moves a later arrival's rolls; two of one type at one moment are told
+ * apart in the order they arrive.
+ */
+export function arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
+  const stem = `${momentOf(es.enc)}/${enemy}#`;
+  return `${stem}${es.enc.arrived.filter((o) => o.startsWith(stem)).length}` as EnemyOrigin;
+}
 
 /**
  * Rule 54: joins the right end of the row with full HP (run/difficulty.ts

@@ -20,7 +20,7 @@ function picks(pattern: PatternDef, runSeed: number): ActionId[] {
   const out: ActionId[] = [];
   let last: ActionId | null = null;
   for (let turn = 1; turn <= TURNS; turn++) {
-    last = rollPick(run, rngKeys.intent(encounterKey(WINE_CELLAR, null), { actor: "enemy", uid: 1 as never }, turn), then.options, last);
+    last = rollPick(run, rngKeys.intent(encounterKey(WINE_CELLAR, null), "s0" as never, turn), then.options, last);
     out.push(last);
   }
   return out;

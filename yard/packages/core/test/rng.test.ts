@@ -57,10 +57,10 @@ describe("keyed rolls", () => {
       { action: a, weight: 1, notTwice: false },
       { action: b, weight: 1, notTwice: true },
     ];
-    const key = rngKeys.intent(enc, { actor: "scene" }, 1);
+    const key = rngKeys.intent(enc, "scene", 1);
     expect(rollPick(run({ [key]: { forced: "pick", action: b } }), key, options, null)).toBe(b);
     for (let t = 1; t < 50; t++) {
-      const kt = rngKeys.intent(enc, { actor: "scene" }, t);
+      const kt = rngKeys.intent(enc, "scene", t);
       expect(rollPick(run({}), kt, options, b)).toBe(a);
     }
   });

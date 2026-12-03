@@ -128,14 +128,14 @@ export function applyInPlace(es: EncSim, a: Action): void {
 }
 
 /** Things that tell a search a play met hidden information: a card left the unseen pile, the pile was reshuffled, or an enemy arrived (its intent is a roll). */
-export type ChanceMark = { readonly unseen: number; readonly shuffles: number; readonly nextEnemy: number };
+export type ChanceMark = { readonly unseen: number; readonly shuffles: number; readonly arrived: number };
 
 export function chanceMark(es: EncSim): ChanceMark {
-  return { unseen: es.enc.piles.unseen.length, shuffles: es.enc.shuffles, nextEnemy: es.enc.nextEnemyUid };
+  return { unseen: es.enc.piles.unseen.length, shuffles: es.enc.shuffles, arrived: es.enc.arrived.length };
 }
 
 export function metChance(before: ChanceMark, es: EncSim): boolean {
-  return es.enc.piles.unseen.length < before.unseen || es.enc.shuffles !== before.shuffles || es.enc.nextEnemyUid !== before.nextEnemy;
+  return es.enc.piles.unseen.length < before.unseen || es.enc.shuffles !== before.shuffles || es.enc.arrived.length !== before.arrived;
 }
 
 /**
