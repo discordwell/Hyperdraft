@@ -57,4 +57,6 @@ export const rngKeys = {
   coldOpen: () => key("coldOpen"),
   /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
   sampleUnseen: () => key("sample/unseen"),
+  /** A public sample's further tries at an intent the screen shows as nothing (engine/public-sample.ts). */
+  sampleIntent: () => key("sample/intent"),
 } as const;

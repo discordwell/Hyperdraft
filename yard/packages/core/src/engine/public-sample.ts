@@ -3,26 +3,38 @@
 // nowhere: a bot that plans on samples (packages/sim) then cannot read it.
 //
 // Hidden: the run seed and forced rolls (rule 129), the order of the unseen
-// draw pile (rules 85-90), and, under hideIntents (V34f), each enemy's shown
-// intent. Everything else in GameState is on the screen.
+// draw pile (rules 85-90), and every pick the screen does not show: each
+// enemy's intent under hideIntents (V34f), the pick under a Hesitate a card
+// made (rule 56), and an intent the screen shows as nothing (rule 155).
+// Everything else in GameState is on the screen.
 
 import type { Game } from "../rules.ts";
-import type { GameState } from "../state.ts";
+import type { EncSim } from "../rules.ts";
+import type { GameState, PatternCursor, ShownIntent } from "../state.ts";
+import type { PatternDef } from "../content.ts";
 import type { Seed } from "../ids.ts";
+import { seed } from "../ids.ts";
+import type { IntentActor } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { shuffled } from "../rng.ts";
+import { hash32, shuffled } from "../rng.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
-import { encSim, enemyDef } from "./lookup.ts";
+import { caseDef, encSim, enemyDef } from "./lookup.ts";
 import { hasStatic } from "./triggers.ts";
 import { effectiveAction, nextAction } from "./intents.ts";
+import { forecastTurn } from "./forecast.ts";
+
+/** How many draws a sample makes for an intent the screen shows as nothing, looking for one that shows nothing too. */
+const NOTHING_TRIES = 16;
 
 /**
  * A copy of `state` with every hidden part drawn again from `sampleSeed`: the
  * seed becomes it, forced rolls go, the unseen pile is a seeded shuffle of its
- * uids in ascending order (so the true order cannot leak through), and under
- * hideIntents each shown intent is rolled again from its pattern, "never twice
- * in a row" reading the pick before it (PatternCursor.prevPick).
+ * uids in ascending order (so the true order cannot leak through), and every
+ * pick the screen does not show is rolled again from its pattern, "never
+ * twice in a row" reading the pick before it (PatternCursor.prevPick). A pick
+ * under a Hesitate stays a Hesitate; a pick the screen shows as nothing is
+ * drawn again until it shows nothing too, as the screen says.
  */
 export function publicSample(game: Game, state: GameState, sampleSeed: Seed): GameState {
   const s = cloneState(state);
@@ -30,15 +42,46 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
   if (s.screen.screen !== "encounter") return s;
   const enc = s.screen.enc;
   const es = encSim({ game, state: s, log: createLog(false) });
-  if (!hasStatic(es, "hideIntents")) return s;
+  // What the screen shows, read before any pick changes; the forecast reads nothing hidden.
+  const shown = forecastTurn(es);
+  const hidden = hasStatic(es, "hideIntents");
   for (const e of enc.enemies) {
-    if (e.intent === null || e.intent.hesitate || e.cursor.taken === 0) continue;
-    e.cursor.taken -= 1;
-    e.cursor.lastPick = e.cursor.prevPick;
-    const actor = { actor: "enemy", uid: e.uid } as const;
-    e.intent = { action: effectiveAction(es, actor, nextAction(es, actor, enemyDef(game.content, e.enemy).pattern, e.cursor, enc.turn)), hesitate: false };
+    if (e.intent === null) continue;
+    const plain = !hidden && !e.intent.hesitate;
+    if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
+    // A plain intent that is not shown shows as nothing (rule 155): its redraw must show nothing too.
+    redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, plain);
   }
+  // The Scene's intent is never hidden and never Hesitates (rule 49), so only rule 155 hides it.
+  const pattern = caseDef(game.content, enc.caseId).scene.pattern;
+  if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, true);
   return s;
+}
+
+/**
+ * Rolls the actor's shown intent again: its cursor steps back over the pick
+ * and the pattern picks anew. With `nothing`, it tries other draws until the
+ * new intent also shows as nothing on the sample's screen (rule 155).
+ */
+function redraw(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: PatternCursor, nothing: boolean): void {
+  if (cursor.taken === 0) return;
+  const set = (intent: ShownIntent) => {
+    if (actor.actor === "scene") es.enc.scene.intent = intent;
+    else {
+      const e = es.enc.enemies.find((x) => x.uid === actor.uid);
+      if (e !== undefined) e.intent = intent;
+    }
+  };
+  const hesitate = actor.actor === "enemy" && es.enc.enemies.find((x) => x.uid === actor.uid)?.intent?.hesitate === true;
+  const before = { taken: cursor.taken - 1, lastPick: cursor.prevPick, prevPick: cursor.prevPick };
+  for (let k = 0; k < NOTHING_TRIES; k++) {
+    Object.assign(cursor, before);
+    const at: EncSim = k === 0 ? es : { ...es, run: { ...es.run, seed: seed(hash32(es.run.seed, rngKeys.sampleIntent(), k)) } };
+    set({ action: effectiveAction(es, actor, nextAction(at, actor, pattern, cursor, es.enc.turn)), hesitate });
+    if (!nothing) return;
+    const f = actor.actor === "scene" ? forecastTurn(es).scene : forecastTurn(es).enemies.get(actor.uid);
+    if (f === undefined || !f.shown) return;
+  }
 }
 
 /**
