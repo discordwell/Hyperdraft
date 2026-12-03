@@ -8,6 +8,7 @@
 
 import type { ActionId, CardId, CaseId, FlagId, RelicId } from "../ids.ts";
 import type { Difficulty } from "../content.ts";
+import type { StatusId } from "../statuses.ts";
 
 /** A label for a deck card in the example, such as "JabA". */
 export type CardLabel = string;
@@ -60,7 +61,13 @@ export type Check =
   /** The encounter ended this way (read from run.lastEncounter). */
   | { readonly check: "ended"; readonly result: "victory" | "loss" }
   /** The current turn, or the turn the encounter ended on once it has. */
-  | { readonly check: "turn"; readonly is: number };
+  | { readonly check: "turn"; readonly is: number }
+  /** A unit's stacks of one status (rule 78). */
+  | { readonly check: "status"; readonly unit: "player" | EnemyLabel; readonly status: StatusId; readonly is: number }
+  /** The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"). `expect` only. */
+  | { readonly check: "intent"; readonly actor: "scene" | EnemyLabel; readonly is: string }
+  /** The sum of the shown intents' damage to you (observe's incoming total). `expect` only. */
+  | { readonly check: "incoming"; readonly is: number };
 
 /**
  * `expect` checks the state after the previous action. `afterEnemyTurn` checks

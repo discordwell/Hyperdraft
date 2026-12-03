@@ -16,6 +16,8 @@ import { step } from "../engine/step.ts";
 import { initialRun } from "../run/new-run.ts";
 import type { View } from "../view.ts";
 import { foldEventsUntilLast, projectView } from "../view.ts";
+import type { Observation } from "../observe.ts";
+import { observe } from "../observe.ts";
 import type { CardLabel, Check, EnemyLabel, Example, ExampleAction, ExampleSetup, StepCheck } from "./types.ts";
 
 export type ExampleFailure = {
@@ -132,8 +134,8 @@ function showStep(c: StepCheck): string {
   return c === "done" ? "done" : `${c[0]}/${c[1]}`;
 }
 
-/** Returns null when the check holds, or what was found instead. */
-function failsCheck(check: Check, view: View, state: GameState, labels: Labels): string | null {
+/** Returns null when the check holds, or what was found instead. `obs` is null for an `afterEnemyTurn` check, which reads the view fold. */
+function failsCheck(check: Check, view: View, state: GameState, labels: Labels, obs: Observation | null): string | null {
   const enc = view.encounter;
   const ended = state.run.lastEncounter;
   const cardNames = (uids: readonly CardUid[]) => uids.map((u) => labels.cardOf.get(u) ?? `#${u}`).join(", ");
@@ -152,7 +154,21 @@ function failsCheck(check: Check, view: View, state: GameState, labels: Labels):
       return differs(`turn ${ended.turns}`, `turn ${check.is}`);
   }
   if (enc === null) return "no encounter";
+  if (check.check === "intent" || check.check === "incoming") {
+    if (obs === null) return `${check.check} checks need the state, so they go in an expect`;
+    const screen = obs.screen;
+    if (screen.view !== "encounter") return "no encounter";
+    if (check.check === "incoming") return differs(`incoming ${screen.incoming.total}`, `incoming ${check.is}`);
+    const shown =
+      check.actor === "scene" ? screen.scene.intent : screen.enemies.find((e) => e.uid === enemyLabel(labels, check.actor))?.intent;
+    return differs(`intent ${shown?.text ?? "none"}`, `intent ${check.is}`);
+  }
   switch (check.check) {
+    case "status": {
+      const statuses = check.unit === "player" ? enc.statuses : enc.enemies.find((e) => e.uid === enemyLabel(labels, check.unit))?.statuses;
+      if (statuses === undefined) return `${check.unit} is not on the board`;
+      return differs(`${check.status} ${statuses[check.status]}`, `${check.status} ${check.is}`);
+    }
     case "block":
       return differs(`block ${enc.block}`, `block ${check.is}`);
     case "drunk":
@@ -217,8 +233,9 @@ export function runExample(game: Game, example: Example): ExampleReport {
         events.push(...result.events);
       } else if ("expect" in s) {
         const view = projectView(state);
+        const obs = observe(game, state);
         for (const check of s.expect) {
-          const actual = failsCheck(check, view, state, labels);
+          const actual = failsCheck(check, view, state, labels, obs);
           if (actual !== null) failures.push({ at, check, actual });
         }
       } else {
@@ -228,7 +245,7 @@ export function runExample(game: Game, example: Example): ExampleReport {
         }
         const view = foldEventsUntilLast(projectView(prior), lastEvents, "turnStart");
         for (const check of s.afterEnemyTurn) {
-          const actual = failsCheck(check, view, state, labels);
+          const actual = failsCheck(check, view, state, labels, null);
           if (actual !== null) failures.push({ at, check, actual });
         }
       }
