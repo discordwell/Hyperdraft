@@ -211,7 +211,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       maxHp: hp,
       block: 0,
       statuses: { ...noStatuses(), ...spec.statuses },
-      cursor: { taken: 1, lastPick: null },
+      cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
     };
   });
@@ -227,7 +227,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies,
     nextEnemyUid: enemies.length + 1,
-    scene: { cursor: { taken: 0, lastPick: null }, intent: null },
+    scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: {
       steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, survived: 0, filled: false })),
       optional: null,

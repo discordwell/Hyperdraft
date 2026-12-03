@@ -51,7 +51,7 @@ export function studyAction(sim: Sim, action: Action): void {
   if (action.t !== "upgrade") throw new Error(`not a study action: ${action.t}`);
   const card = cardOf(state.run, action.card);
   if (card.upgraded || cardDef(game.content, card.card).type === "junk") throw new Error(`card ${action.card} cannot be upgraded`);
-  card.upgraded = true;
+  state.run.deck[card.uid] = { ...card, upgraded: true };
   sim.log.emit({ e: "cardUpgraded", card: card.uid });
   screen.left -= 1;
   if (screen.left === 0 || upgradable(game, state.run).length === 0) endDay(sim);

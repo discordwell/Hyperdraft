@@ -107,8 +107,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
     case "turnIs":
       return `if it is turn ${cond.turn}`;
     case "flag": {
-      const meaning = tc.game.content.flags[cond.flag]?.meaning ?? `${cond.flag} is set`;
-      return `${cond.set ? "if" : "unless"} ${meaning}`;
+      const meaning = tc.game.content.flags[cond.flag]?.meaning;
+      return `${cond.set ? "if" : "unless"} ${meaning === undefined ? `${cond.flag} is set` : asClause(meaning)}`;
     }
     case "statusesOnEnemies": {
       const names = cond.statuses.map(statusName);
@@ -121,6 +121,12 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
     case "targetDefeated":
       return "if this defeats the target";
   }
+}
+
+/** A flag's meaning is a sentence ("The butler burned the papers."); inside a condition it is a clause: no final period, and a leading article or "Nobody" in lower case. */
+function asClause(sentence: string): string {
+  const bare = sentence.endsWith(".") ? sentence.slice(0, -1) : sentence;
+  return ["The ", "A ", "An ", "Nobody ", "Somebody "].some((w) => bare.startsWith(w)) ? bare[0]!.toLowerCase() + bare.slice(1) : bare;
 }
 
 type Group = { readonly kind: "op"; readonly op: Op } | { readonly kind: "statuses"; readonly ops: readonly ApplyStatusOp[] };

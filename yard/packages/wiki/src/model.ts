@@ -3,7 +3,7 @@
 // text comes from the engine's text functions; rule text from data/rules.json.
 
 import type { ActNo, CardDef, CaseTier, EnemyDef, EnemyId, Example, Game, RelicDef, TextCtx } from "@yard/core";
-import { actionText, cardText, enemyMaxHp, initialRun, inSymbolOrder, relicText, seed, upgradeText, withVoice } from "@yard/core";
+import { actionText, cardText, enemiesOfCase, enemyMaxHp, initialRun, inSymbolOrder, relicText, seed, upgradeText, withVoice } from "@yard/core";
 import type { Behaviour } from "./behaviour.ts";
 import { describeEnemy } from "./behaviour.ts";
 import type { ExampleView } from "./examples.ts";
@@ -11,7 +11,6 @@ import { viewExample } from "./examples.ts";
 import type { RuleBook } from "./rules.ts";
 import type { Term } from "./terms.ts";
 import { buildTerms, findTerms, slugOf } from "./terms.ts";
-import { enemiesOfCase } from "./simulate.ts";
 
 export type CardFacts = {
   readonly def: CardDef;
@@ -105,7 +104,7 @@ function enemyFacts(game: Game, terms: readonly Term[], tiers: ReadonlySet<CaseT
   const met: CaseTier[] = tiers.size === 0 ? ["normal"] : (["normal", "elite", "boss"] as const).filter((t) => tiers.has(t));
   const byHp = new Map<number, CaseTier[]>();
   for (const t of met) {
-    const hp = enemyMaxHp(game, hard, t, def);
+    const hp = enemyMaxHp(game, hard, def);
     byHp.set(hp, [...(byHp.get(hp) ?? []), t]);
   }
   const sentences = behaviour.sentences.map((s) => s.map((p) => (typeof p === "string" ? p : p.intent)).join(""));

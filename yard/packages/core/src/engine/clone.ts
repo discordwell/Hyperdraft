@@ -7,7 +7,6 @@
 // never mutated, so they are shared.
 
 import type {
-  CardInstance,
   EncounterState,
   EnemyState,
   FenceStock,
@@ -16,18 +15,12 @@ import type {
   RunState,
   Screen,
 } from "../state.ts";
-import type { CardUid } from "../ids.ts";
-
-function cloneDeck(deck: Record<CardUid, CardInstance>): Record<CardUid, CardInstance> {
-  const out: Record<CardUid, CardInstance> = {};
-  for (const card of Object.values(deck)) out[card.uid] = { ...card };
-  return out;
-}
 
 function cloneRun(r: RunState): RunState {
   return {
     ...r,
-    deck: cloneDeck(r.deck),
+    // CardInstance is immutable, so the cards are shared and only the record is copied.
+    deck: { ...r.deck },
     relics: [...r.relics],
     flags: [...r.flags],
     leads: r.leads.map((l): OpenLead => ({ ...l })),

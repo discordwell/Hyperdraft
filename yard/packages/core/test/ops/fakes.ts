@@ -154,7 +154,7 @@ export const encounterFakes = {
       maxHp: 5,
       block: 0,
       statuses: { grit: 0, exposed: 0, shaken: 0, bleeding: 0 },
-      cursor: { taken: 0, lastPick: null },
+      cursor: { taken: 0, lastPick: null, prevPick: null },
       intent: null,
     });
     return uid;

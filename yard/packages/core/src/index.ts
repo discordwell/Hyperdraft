@@ -10,6 +10,7 @@ export * from "./statuses.ts";
 export * from "./math.ts";
 export * from "./ops.ts";
 export * from "./content.ts";
+export * from "./query.ts";
 export * from "./state.ts";
 export * from "./actions.ts";
 export * from "./events.ts";
@@ -34,6 +35,7 @@ export * from "./engine/zones.ts";
 export * from "./engine/scry.ts";
 export * from "./engine/pairs.ts";
 export * from "./engine/choose.ts";
+export * from "./engine/public-sample.ts";
 
 export { coreOps } from "./ops/index.ts";
 export * from "./text/grammar.ts";

@@ -105,6 +105,21 @@ export function step(game: Game, state: GameState, action: Action, opts?: StepOp
 }
 
 /** The encounter screen's actions: the answers to a pending choice, else plays then spends. */
+/** The plays a player-phase encounter allows (rules 15, 71), in hand order then target order: encounterActions without the spends, for a search that expands plays only. */
+export function playActionsOf(es: EncSim): Action[] {
+  const out: Action[] = [];
+  for (const { uid } of es.enc.piles.hand) {
+    if (!canPlayCard(es, uid)) continue;
+    const face = faceOf(es.game, es.run, uid);
+    if (face !== null && needsTarget(face)) {
+      for (const e of es.enc.enemies) out.push({ t: "play", card: uid, target: e.uid });
+    } else {
+      out.push({ t: "play", card: uid, target: null });
+    }
+  }
+  return out;
+}
+
 function encounterActions(es: EncSim): LegalAction[] {
   const { enc } = es;
   if (enc.outcome !== null) return [];
@@ -112,16 +127,7 @@ function encounterActions(es: EncSim): LegalAction[] {
     if (enc.pending.choice.choice === "scryPlace") return scryOptions(enc).map((at) => legal({ t: "scryPlace", at }));
     return handChoiceOptions(enc).map(legal);
   }
-  const out: LegalAction[] = [];
-  for (const { uid } of enc.piles.hand) {
-    if (!canPlayCard(es, uid)) continue;
-    const face = faceOf(es.game, es.run, uid);
-    if (face !== null && needsTarget(face)) {
-      for (const e of enc.enemies) out.push(legal({ t: "play", card: uid, target: e.uid }));
-    } else {
-      out.push(legal({ t: "play", card: uid, target: null }));
-    }
-  }
+  const out: LegalAction[] = playActionsOf(es).map(legal);
   const optional = es.game.rules.caseTrack.hasOpenOptional(es);
   for (const spend of spendSets(es)) {
     out.push(legal({ t: "endTurn", spend, optionalFirst: false }));

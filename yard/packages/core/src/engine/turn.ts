@@ -75,6 +75,13 @@ export function startPlayerTurn(es: EncSim): void {
  * next turn starts.
  */
 export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
+  endTurnThroughEnemyTurn(es, spend, optionalFirst);
+  if (es.enc.outcome !== null) return;
+  startPlayerTurn(es);
+}
+
+/** endTurn short of the next turn: rule 21 and the enemy turn, stopping before the next draw, so a search can value the end of a turn. */
+export function endTurnThroughEnemyTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
   const { enc, log } = es;
   log.open("endTurn", `End of turn ${enc.turn}`);
   es.game.rules.caseTrack.endTurnSpend(es, spend, optionalFirst);
@@ -91,8 +98,6 @@ export function endTurn(es: EncSim, spend: readonly CardUid[], optionalFirst: bo
   log.close();
   if (enc.outcome !== null) return;
   runEnemyTurn(es);
-  if (enc.outcome !== null) return;
-  startPlayerTurn(es);
 }
 
 /** V34e: how much energy rule 17 keeps; the largest cap in force, 0 without energyCarry. */

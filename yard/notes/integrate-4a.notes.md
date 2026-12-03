@@ -15,3 +15,12 @@
   - Tests: gameWith skips items identical to content's; author tests filter part 1 samples (helpers SAMPLE_CARDS/SAMPLE_RELICS); lint 6 exemptions for mark_copied, joe_named (Act 3 readers cited).
   - Sim bugs the new content exposed (T2 != brute force): nodeKey missed discard and unseen order (a shuffle after an empty draw), and spendOptions gave a no-symbol card the empty spend's signature (lost Loaded Dice's 1-card Floor). Fixed both; hidden.test twin could reshuffle a 2-card pile into its own order (rotate then).
   - pnpm sim 300 60: 0 problems.
+- Step 2 (core requests). Authors left nothing out for lack of vocabulary, so no new vocabulary. Done:
+  - Rule 137: enemyMaxHp reads the enemy's role (elite/boss), not the case tier. Test: a minion keeps 14.
+  - conditionText renders a flag meaning as a clause (no period, leading article lower case). Test in text.test.ts.
+  - core query.ts: opsIn (if, delay, rewriteStep's onFill) and enemiesOfCase/caseEffects; wiki uses them; triggers.ts' private opsIn deleted. Test content-noir/test/query.test.ts.
+  - Example check kinds: enemyHp, enemyBlock, pile (draw/window/discard/exhausted), canPlay, spendLimit, meter, optional. OBSERVED_CHECKS lists the expect-only ones. failsCheck is one exhaustive switch. Wiki sentences for each. Tests: true checks pass, false ones report what was found.
+  - core endTurnThroughEnemyTurn (endTurn short of the next turn) and playActionsOf; sim's copies deleted.
+  - core engine/public-sample.ts publicSample owns the hidden-field list; sim determinize = publicSample(seed(mix(key))). PatternCursor.prevPick lets the hidden-intent re-roll keep "never twice in a row" exact. rngKeys.sampleUnseen.
+  - Perf: CardInstance immutable (study upgrade replaces it), so cloneRun copies the deck record only; passives visited without building lists, sources built on match. T2 40 dev runs, one thread: 1.166 -> 1.000 s/run, same 32/40 won.
+  - Declined for now: a run-level example format (wiki request 3). It is a new format with board/reward/Fence/Study checks; listed as open.

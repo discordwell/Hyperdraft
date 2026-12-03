@@ -19,6 +19,7 @@ import { foldEventsUntilLast, projectView } from "../view.ts";
 import type { Observation } from "../observe.ts";
 import { observe } from "../observe.ts";
 import type { CardLabel, Check, EnemyLabel, Example, ExampleAction, ExampleSetup, StepCheck } from "./types.ts";
+import { OBSERVED_CHECKS } from "./types.ts";
 
 export type ExampleFailure = {
   /** Index into the script. */
@@ -154,18 +155,46 @@ function failsCheck(check: Check, view: View, state: GameState, labels: Labels, 
       return differs(`turn ${ended.turns}`, `turn ${check.is}`);
   }
   if (enc === null) return "no encounter";
-  if (check.check === "intent" || check.check === "incoming") {
-    if (obs === null) return `${check.check} checks need the state, so they go in an expect`;
-    const screen = obs.screen;
-    if (screen.view !== "encounter") return "no encounter";
-    if (check.check === "incoming") return differs(`incoming ${screen.incoming.total}`, `incoming ${check.is}`);
-    const shown =
-      check.actor === "scene" ? screen.scene.intent : screen.enemies.find((e) => e.uid === enemyLabel(labels, check.actor))?.intent;
-    return differs(`intent ${shown?.text ?? "none"}`, `intent ${check.is}`);
-  }
+  if (OBSERVED_CHECKS.has(check.check) && obs === null) return `${check.check} checks need the state, so they go in an expect`;
+  const screen = obs?.screen;
+  if (OBSERVED_CHECKS.has(check.check) && screen?.view !== "encounter") return "no encounter";
+  const seen = screen?.view === "encounter" ? screen : null;
+  const enemyIn = (label: EnemyLabel) => enc.enemies.find((e) => e.uid === enemyLabel(labels, label));
   switch (check.check) {
+    case "incoming":
+      return differs(`incoming ${seen!.incoming.total}`, `incoming ${check.is}`);
+    case "intent": {
+      const shown = check.actor === "scene" ? seen!.scene.intent : seen!.enemies.find((e) => e.uid === enemyLabel(labels, check.actor))?.intent;
+      return differs(`intent ${shown?.text ?? "none"}`, `intent ${check.is}`);
+    }
+    case "canPlay": {
+      const uid = cardLabel(labels, check.card);
+      const playable = obs!.legal.some((l) => l.action.t === "play" && l.action.card === uid);
+      return differs(`canPlay ${check.card} ${playable}`, `canPlay ${check.card} ${check.is}`);
+    }
+    case "spendLimit":
+      return differs(`spendLimit ${seen!.spendLimit}`, `spendLimit ${check.is}`);
+    case "optional": {
+      const o = seen!.optional;
+      if (o === null) return "no optional step";
+      return differs(`optional ${o.filled ? "done" : `${o.placed}/${o.size ?? "-"}`}`, `optional ${showStep(check.is)}`);
+    }
+    case "enemyHp": {
+      const e = enemyIn(check.enemy);
+      return e === undefined ? `${check.enemy} is not on the board` : differs(`${check.enemy} hp ${e.hp}`, `${check.enemy} hp ${check.is}`);
+    }
+    case "enemyBlock": {
+      const e = enemyIn(check.enemy);
+      return e === undefined ? `${check.enemy} is not on the board` : differs(`${check.enemy} block ${e.block}`, `${check.enemy} block ${check.is}`);
+    }
+    case "pile": {
+      const uids = check.pile === "draw" ? [...enc.window, ...enc.unseen] : enc[check.pile];
+      return differs(`${check.pile} [${cardNames(uids)}]`, `${check.pile} [${cardNames(check.is.map((l) => cardLabel(labels, l)))}]`);
+    }
+    case "meter":
+      return enc.meter === null ? "no rival" : differs(`meter ${enc.meter}`, `meter ${check.is}`);
     case "status": {
-      const statuses = check.unit === "player" ? enc.statuses : enc.enemies.find((e) => e.uid === enemyLabel(labels, check.unit))?.statuses;
+      const statuses = check.unit === "player" ? enc.statuses : enemyIn(check.unit)?.statuses;
       if (statuses === undefined) return `${check.unit} is not on the board`;
       return differs(`${check.status} ${statuses[check.status]}`, `${check.status} ${check.is}`);
     }
@@ -233,8 +262,8 @@ export function runExample(game: Game, example: Example): ExampleReport {
         events.push(...result.events);
       } else if ("expect" in s) {
         const view = projectView(state);
-        // Only intent and incoming checks need what the player sees.
-        const obs = s.expect.some((c) => c.check === "intent" || c.check === "incoming") ? observe(game, state) : null;
+        // Only some checks need what the player sees.
+        const obs = s.expect.some((c) => OBSERVED_CHECKS.has(c.check)) ? observe(game, state) : null;
         for (const check of s.expect) {
           const actual = failsCheck(check, view, state, labels, obs);
           if (actual !== null) failures.push({ at, check, actual });

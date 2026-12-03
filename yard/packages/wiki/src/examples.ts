@@ -91,6 +91,22 @@ export function checkSentence(game: Game, ex: Example, check: Check): string {
       return `${check.actor === "scene" ? "The Scene" : check.actor} shows “${check.is}”.`;
     case "incoming":
       return `Incoming is ${check.is}.`;
+    case "enemyHp":
+      return `${check.enemy} has ${check.is} HP.`;
+    case "enemyBlock":
+      return `${check.enemy} has ${check.is === 0 ? "no" : check.is} Block.`;
+    case "pile": {
+      const pileName = { draw: "Your draw pile, top first", window: "Your window, front first", discard: "Your discard pile", exhausted: "Your exhausted cards" }[check.pile];
+      return check.is.length === 0 ? `${pileName.split(",")[0]} is empty.` : `${pileName}: ${names(check.is).join(", ")}.`;
+    }
+    case "canPlay":
+      return `${cardName(game, ex, check.card)} ${check.is ? "can" : "cannot"} be played.`;
+    case "spendLimit":
+      return `You may spend ${check.is} ${check.is === 1 ? "card" : "cards"} this turn.`;
+    case "meter":
+      return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
+    case "optional":
+      return `The optional step is ${check.is === "done" ? "filled" : `at ${check.is[0]} of ${check.is[1]}`}.`;
   }
 }
 

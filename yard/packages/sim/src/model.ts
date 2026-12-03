@@ -1,8 +1,8 @@
 // The forward model a search bot plays in (bible part 3 section 4: "Bots see
 // only what a player sees"). A bot never gets the true GameState. It gets a
-// PublicModel, which hands out determinized samples: a copy with the run seed
-// replaced, forced rolls cleared and the unseen draw pile re-shuffled from its
-// sorted uids, every roll keyed by a fingerprint of public information. A
+// PublicModel, which hands out determinized samples (core's publicSample,
+// which owns the list of hidden fields), every one keyed by a fingerprint of
+// public information. A
 // sample is therefore a function of what the player can see, and
 // test/hidden.test.ts checks that changing the seed or the unseen order never
 // changes a decision.
@@ -11,30 +11,8 @@
 // functions instead of `step`, which re-derives every legal action to check
 // the one given (the search only applies actions it enumerated itself).
 
-import type { Action, CardUid, EncSim, Game, GameState, Seed } from "@yard/core";
-import {
-  canPlayCard,
-  chooseCard,
-  cloneState,
-  createLog,
-  decayStatuses,
-  discardHandAtEndOfTurn,
-  doneChoosing,
-  effectiveAction,
-  encSim,
-  enemyDef,
-  energyCarryCap,
-  faceOf,
-  hasStatic,
-  needsTarget,
-  nextAction,
-  placeScried,
-  playCard,
-  runEnemyTurn,
-  seed,
-  shuffled,
-} from "@yard/core";
-import type { RngKey } from "@yard/core";
+import type { Action, EncSim, Game, GameState } from "@yard/core";
+import { chooseCard, cloneState, createLog, doneChoosing, encSim, placeScried, playCard, publicSample, seed } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // Keys
@@ -92,34 +70,9 @@ export function publicKey(state: GameState): number {
 // ---------------------------------------------------------------------------
 // Determinization
 
-/**
- * A sample of the hidden parts, built from the public parts only: the seed
- * becomes `key`, forced rolls go, and the unseen pile is a keyed shuffle of
- * its uids in ascending order (so the true order cannot leak through). Under
- * hideIntents (V34f) each enemy's shown intent is hidden too, so it is rolled
- * again from its pattern under the sample's seed; "never twice in a row" then
- * forgets the pick before it, which the state no longer holds.
- */
+/** A sample of the hidden parts keyed by `key`: core's publicSample, which owns the list of what is hidden. */
 export function determinize(game: Game, state: GameState, key: number): GameState {
-  const s = cloneState(state);
-  const sampleSeed: Seed = seed(mix(key, 0x5eed));
-  s.run = { ...s.run, seed: sampleSeed, forced: {} };
-  if (s.screen.screen === "encounter") {
-    const enc = s.screen.enc;
-    const sorted = [...enc.piles.unseen].sort((a, b) => a - b);
-    enc.piles.unseen = shuffled(sampleSeed, "bot/unseen" as RngKey, sorted);
-    const es = simIn(game, s);
-    if (hasStatic(es, "hideIntents")) {
-      for (const e of enc.enemies) {
-        if (e.intent === null || e.intent.hesitate || e.cursor.taken === 0) continue;
-        e.cursor.taken -= 1;
-        e.cursor.lastPick = null;
-        const actor = { actor: "enemy", uid: e.uid } as const;
-        e.intent = { action: effectiveAction(es, actor, nextAction(es, actor, enemyDef(game.content, e.enemy).pattern, e.cursor, enc.turn)), hesitate: false };
-      }
-    }
-  }
-  return s;
+  return publicSample(game, state, seed(mix(key, 0x5eed)));
 }
 
 /**
@@ -154,21 +107,6 @@ export function simIn(game: Game, state: GameState): EncSim {
   return encSim({ game, state, log: quiet });
 }
 
-/** The encounter actions this state allows that are plays (rule 15, 71), in legalActions' order. */
-export function playActions(es: EncSim): Action[] {
-  const out: Action[] = [];
-  for (const { uid } of es.enc.piles.hand) {
-    if (!canPlayCard(es, uid)) continue;
-    const face = faceOf(es.game, es.run, uid);
-    if (face !== null && needsTarget(face)) {
-      for (const e of es.enc.enemies) out.push({ t: "play", card: uid, target: e.uid });
-    } else {
-      out.push({ t: "play", card: uid, target: null });
-    }
-  }
-  return out;
-}
-
 /** Applies a play, a scry answer or a hand choice in place. */
 export function applyInPlace(es: EncSim, a: Action): void {
   switch (a.t) {
@@ -187,21 +125,6 @@ export function applyInPlace(es: EncSim, a: Action): void {
     default:
       throw new Error(`applyInPlace: ${a.t} is not a play or a choice`);
   }
-}
-
-/**
- * Rule 21 steps 2 to 8 and rule 17, then the enemy turn (rules 51-53), in
- * place: what `endTurn` does short of starting the next turn, so the leaf is
- * valued before the next hand is drawn.
- */
-export function endTurnInPlace(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
-  const enc = es.enc;
-  es.game.rules.caseTrack.endTurnSpend(es, spend, optionalFirst);
-  if (enc.outcome !== null) return;
-  discardHandAtEndOfTurn(es);
-  decayStatuses(es, "player");
-  enc.player.energy = Math.min(enc.player.energy, energyCarryCap(es));
-  runEnemyTurn(es);
 }
 
 /** Things that tell a search a play met hidden information: a card left the unseen pile, the pile was reshuffled, or an enemy arrived (its intent is a roll). */

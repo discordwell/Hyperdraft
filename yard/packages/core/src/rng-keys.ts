@@ -53,4 +53,6 @@ export const rngKeys = {
   cast: (enc: EncounterKey, slot: number) => key(`cast/${enc}/${slot}`),
   /** Rule 146 for an arrival that names a cast (SummonOp.cast), by the arrival's enemy uid. */
   arrivalCast: (enc: EncounterKey, uid: number) => key(`cast/${enc}/arrival/${uid}`),
+  /** A public sample's order of the unseen draw pile (engine/public-sample.ts), never a roll of the game itself. */
+  sampleUnseen: () => key("sample/unseen"),
 } as const;

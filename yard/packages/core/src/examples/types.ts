@@ -45,6 +45,9 @@ export type ExampleAction =
 /** A step's expected progress: "done", or [placed, size] as the bible writes "1/2". */
 export type StepCheck = "done" | readonly [number, number];
 
+/** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional"]);
+
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
   | { readonly check: "hp"; readonly is: number }
@@ -67,7 +70,25 @@ export type Check =
   /** The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"). `expect` only. */
   | { readonly check: "intent"; readonly actor: "scene" | EnemyLabel; readonly is: string }
   /** The sum of the shown intents' damage to you (observe's incoming total). `expect` only. */
-  | { readonly check: "incoming"; readonly is: number };
+  | { readonly check: "incoming"; readonly is: number }
+  /** An enemy's HP (rules 64-70). */
+  | { readonly check: "enemyHp"; readonly enemy: EnemyLabel; readonly is: number }
+  /** An enemy's Block (rule 13). */
+  | { readonly check: "enemyBlock"; readonly enemy: EnemyLabel; readonly is: number }
+  /**
+   * A pile's cards in order. The window and the draw pile list the top card
+   * first; the draw pile is the window, then the unseen cards in their stated
+   * order (rules 85-90). The discard and exhausted piles list the oldest first.
+   */
+  | { readonly check: "pile"; readonly pile: "draw" | "window" | "discard" | "exhausted"; readonly is: readonly CardLabel[] }
+  /** Whether a card in hand can be played now (rules 9, 15, 71, 81). `expect` only. */
+  | { readonly check: "canPlay"; readonly card: CardLabel; readonly is: boolean }
+  /** How many cards you may spend this turn (rules 23, 24, 84). `expect` only. */
+  | { readonly check: "spendLimit"; readonly is: number }
+  /** The rival's meter: boxes filled (rules 60-61). */
+  | { readonly check: "meter"; readonly is: number }
+  /** The optional step: "done", or [placed, size] (rules 41-43). `expect` only. */
+  | { readonly check: "optional"; readonly is: StepCheck };
 
 /**
  * `expect` checks the state after the previous action. `afterEnemyTurn` checks

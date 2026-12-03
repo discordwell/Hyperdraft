@@ -30,6 +30,7 @@ export function nextAction(es: EncSim, actor: IntentActor, pattern: PatternDef, 
     return id;
   }
   const picked = rollPick(es.run, rngKeys.intent(es.enc.key, actor, turn), then.options, cursor.lastPick);
+  cursor.prevPick = cursor.lastPick;
   cursor.lastPick = picked;
   return picked;
 }

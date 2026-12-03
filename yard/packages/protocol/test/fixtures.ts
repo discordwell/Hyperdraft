@@ -62,11 +62,11 @@ export function encounterState(): GameState {
       maxHp: 5,
       block: 0,
       statuses: noStatuses(),
-      cursor: { taken: 1, lastPick: null },
+      cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
     })),
     nextEnemyUid: 3,
-    scene: { cursor: { taken: 1, lastPick: null }, intent: null },
+    scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null },
     progress: {
       steps: [
         { key: stepKey("calm_her"), def: symbolStep("Calm her", 1), placed: 1, survived: 0, filled: true },

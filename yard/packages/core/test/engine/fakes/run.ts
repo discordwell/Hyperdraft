@@ -2,7 +2,7 @@
 // as played (no difficulty changes), enemy HP (the printed HP), and closing a
 // case (recorded; the screen moves to the board).
 
-import type { CaseDef, CaseTier, EnemyDef } from "../../../src/content.ts";
+import type { CaseDef, EnemyDef } from "../../../src/content.ts";
 import type { CaseId } from "../../../src/ids.ts";
 import type { EncSim, Game } from "../../../src/rules.ts";
 import type { RunState } from "../../../src/state.ts";
@@ -15,7 +15,7 @@ export const difficulty = {
     if (def === undefined) throw new Error(`no case ${id}`);
     return def;
   },
-  enemyMaxHp(_game: Game, _run: RunState, _tier: CaseTier, enemy: EnemyDef): number {
+  enemyMaxHp(_game: Game, _run: RunState, enemy: EnemyDef): number {
     return enemy.hp;
   },
 };

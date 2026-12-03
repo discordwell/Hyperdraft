@@ -3,7 +3,7 @@
 // `EVAL_WEIGHTS`, in HP units: 1 is worth one point of the player's HP.
 //
 // A leaf is valued after the whole end of the turn and the enemy turn have run
-// on the sample (model.ts endTurnInPlace), so Block against the incoming hits,
+// on the sample (core's endTurnThroughEnemyTurn), so Block against the incoming hits,
 // Junk and Drunk added by intents, arrivals and Rewrites are already in the
 // state as HP, cards and steps. What remains to value is the position the next
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the

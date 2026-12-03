@@ -87,8 +87,9 @@ describe("Hard (rules 131-137)", () => {
       pattern: { actions: [{ id: wait, name: "wait", effect: [] }], opener: [], then: { kind: "cycle", order: [wait] }, swaps: [] },
       triggers: [],
     });
-    const hp = (d: "regular" | "hard", tier: "normal" | "elite" | "boss", base: number) => enemyMaxHp(game, runAt(d), tier, enemy(base));
-    expect([hp("hard", "elite", 56), hp("hard", "boss", 100), hp("hard", "normal", 56), hp("regular", "elite", 56)]).toEqual([62, 110, 56, 56]);
+    const hp = (d: "regular" | "hard", role: "elite" | "boss" | "minion", base: number) => enemyMaxHp(game, runAt(d), { ...enemy(base), role });
+    // Rule 137 names the enemies, so a minion in an elite's case keeps its HP (the wiki engineer's finding).
+    expect([hp("hard", "elite", 56), hp("hard", "boss", 100), hp("hard", "minion", 14), hp("regular", "elite", 56)]).toEqual([62, 110, 14, 56]);
   });
 });
 

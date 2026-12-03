@@ -249,7 +249,7 @@ function enemyState(uid: number, id: EnemyId, ownStep: string | null = null): En
     maxHp: 10,
     block: 0,
     statuses: noStatuses(),
-    cursor: { taken: 0, lastPick: null },
+    cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
   };
 }
@@ -364,7 +364,7 @@ function setup(spec: Spec) {
     },
     enemies,
     nextEnemyUid: enemies.length + 1,
-    scene: { cursor: { taken: 0, lastPick: null }, intent: null },
+    scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: initCase(game, caseDef, run),
     swaps: [],
     turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },

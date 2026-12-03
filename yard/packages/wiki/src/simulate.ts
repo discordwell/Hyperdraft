@@ -9,7 +9,7 @@
 // own, so every enemy on the wiki is simulated.
 
 import type { ActionId, CaseDef, CaseId, Content, EnemyId, FlagId, Game, GameState } from "@yard/core";
-import { caseId, legalActions, step, stepKey } from "@yard/core";
+import { caseId, enemiesOfCase, legalActions, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Behaviour, Claim } from "./behaviour.ts";
 
@@ -38,28 +38,6 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
     onClose: [],
     followUps: [],
   };
-}
-
-/** Every enemy type a case can bring: its slots, and summons in its Scene, steps and rival, and in those enemies' patterns. */
-export function enemiesOfCase(content: Content, def: CaseDef): Set<EnemyId> {
-  const found = new Set<EnemyId>();
-  const scan = (x: unknown): void => {
-    if (Array.isArray(x)) for (const v of x) scan(v);
-    else if (typeof x === "object" && x !== null) {
-      const o = x as Record<string, unknown>;
-      if (o["op"] === "summon" && typeof o["enemy"] === "string") addEnemy(o["enemy"] as EnemyId);
-      for (const v of Object.values(o)) scan(v);
-    }
-  };
-  const addEnemy = (id: EnemyId): void => {
-    if (found.has(id)) return;
-    found.add(id);
-    const e = content.enemies[id];
-    if (e !== undefined) scan([e.pattern, e.triggers]);
-  };
-  for (const slot of def.enemies) addEnemy(slot.enemy);
-  scan([def.scene, def.steps, def.optional, def.rival, def.onClose]);
-  return found;
 }
 
 /** The game the simulator plays: the content plus arenas, with room for long fights. */

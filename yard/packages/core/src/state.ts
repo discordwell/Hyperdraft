@@ -23,11 +23,12 @@ export const SCHEMA = 1;
  */
 export type CardLifetime = "run" | "act" | "encounter";
 
+/** Immutable, so clones share instances: an upgrade puts a new instance in the deck. */
 export type CardInstance = {
   readonly uid: CardUid;
   readonly card: CardId;
   /** Rule 11: once. */
-  upgraded: boolean;
+  readonly upgraded: boolean;
   readonly lifetime: CardLifetime;
 };
 
@@ -146,6 +147,8 @@ export type PatternCursor = {
   taken: number;
   /** The previous random pick, for "never twice in a row". */
   lastPick: ActionId | null;
+  /** The pick before `lastPick`, so the shown intent can be rolled again as it was (publicSample under hideIntents). */
+  prevPick: ActionId | null;
 };
 
 /** Rule 46: what an actor will do on the next enemy turn. Numbers are computed when shown (rule 47), never stored. */

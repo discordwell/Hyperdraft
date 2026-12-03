@@ -2,7 +2,7 @@
 // 133-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseStepDef, CaseTier, EnemyDef, LeadDef, StepGoals, SymbolsGoal } from "../content.ts";
+import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
@@ -52,9 +52,9 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   return { ...def, heatTurn: Math.max(1, def.heatTurn - heatEarlier), steps: [first!, ...rest] };
 }
 
-/** Rule 137: elites and bosses +10% HP on Hard, rounded up. */
-export function enemyMaxHp(game: Game, run: RunState, tier: CaseTier, enemy: EnemyDef): number {
-  if (run.difficulty === "hard" && tier !== "normal") return mulBpsCeil(enemy.hp, game.content.economy.hard.eliteBossHp);
+/** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */
+export function enemyMaxHp(game: Game, run: RunState, enemy: EnemyDef): number {
+  if (run.difficulty === "hard" && (enemy.role === "elite" || enemy.role === "boss")) return mulBpsCeil(enemy.hp, game.content.economy.hard.eliteBossHp);
   return enemy.hp;
 }
 

@@ -2,7 +2,7 @@
 // Unit: engine (U1).
 
 import type { CardUid, EnemyUid } from "../ids.ts";
-import type { Effect, Op, Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
+import type { Passives, StaticMod, StaticModKind, Trigger } from "../ops.ts";
 import type { StatusId } from "../statuses.ts";
 import type { CardSymbol, Sym } from "../symbols.ts";
 import { SYMBOLS, inSymbolOrder } from "../symbols.ts";
@@ -10,6 +10,7 @@ import type { EncSim } from "../rules.ts";
 import type { EffectCtx, EffectSource, Subject } from "../state.ts";
 import { cardOf, defOf, enemyDef, relicDef } from "./lookup.ts";
 import { evalCondition, pushEffect } from "./interpreter.ts";
+import { opsIn } from "../query.ts";
 
 export type HookEvent =
   | { readonly on: "encounterStart" }
@@ -102,12 +103,14 @@ function habitPassives(es: EncSim, uid: CardUid): Passives {
   return cardOf(es.run, uid).upgraded ? def.upgraded.passives : def.base.passives;
 }
 
-/** Passives in rule 13 order: relics in the order got, then Habits in the order played. */
-function passivesInOrder(es: EncSim): { readonly passives: Passives; readonly source: EffectSource }[] {
-  return [
-    ...es.run.relics.map((relic) => ({ passives: relicDef(es.game.content, relic).passives, source: { src: "relic", relic } as const })),
-    ...es.enc.piles.habits.map((card) => ({ passives: habitPassives(es, card), source: { src: "habit", card } as const })),
-  ];
+/**
+ * Visits passives in rule 13 order: relics in the order got, then Habits in
+ * the order played. The source is built only when asked for, because these
+ * lookups run on every step of a search (the bot engineer's profile: 14%).
+ */
+function forEachPassive(es: EncSim, visit: (passives: Passives, source: () => EffectSource) => void): void {
+  for (const relic of es.run.relics) visit(relicDef(es.game.content, relic).passives, () => ({ src: "relic", relic }));
+  for (const card of es.enc.piles.habits) visit(habitPassives(es, card), () => ({ src: "habit", card }));
 }
 
 type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>;
@@ -115,11 +118,11 @@ type StaticOf<K extends StaticModKind> = Extract<StaticMod, { readonly mod: K }>
 /** Static modifiers of one kind now in force with their sources, relics in the order got and then Habits in the order played (V31's order). */
 export function staticsWithSource<K extends StaticModKind>(es: EncSim, kind: K): { readonly mod: StaticOf<K>; readonly source: EffectSource }[] {
   const out: { mod: StaticOf<K>; source: EffectSource }[] = [];
-  for (const { passives, source } of passivesInOrder(es)) {
+  forEachPassive(es, (passives, source) => {
     for (const s of passives.statics) {
-      if (s.mod === kind) out.push({ mod: s as StaticOf<K>, source });
+      if (s.mod === kind) out.push({ mod: s as StaticOf<K>, source: source() });
     }
-  }
+  });
   return out;
 }
 
@@ -130,7 +133,11 @@ export function staticsOf<K extends StaticModKind>(es: EncSim, kind: K): StaticO
 
 /** Whether a static modifier of this kind is in force. */
 export function hasStatic(es: EncSim, kind: StaticModKind): boolean {
-  return staticsWithSource(es, kind).length > 0;
+  let found = false;
+  forEachPassive(es, (passives) => {
+    if (!found && passives.statics.some((s) => s.mod === kind)) found = true;
+  });
+  return found;
 }
 
 /**
@@ -161,7 +168,9 @@ export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "draw
 
 /** Symbols that count as wild now (Little Black Book). */
 export function wildSymbols(es: EncSim): Sym[] {
-  const wild = new Set(staticsOf(es, "symbolIsWild").map((s) => s.symbol));
+  const mods = staticsOf(es, "symbolIsWild");
+  if (mods.length === 0) return [];
+  const wild = new Set(mods.map((s) => s.symbol));
   return SYMBOLS.filter((s) => wild.has(s));
 }
 
@@ -176,9 +185,11 @@ export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */
 export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonly source: EffectSource }[] {
   const out: { trigger: Trigger; source: EffectSource }[] = [];
-  for (const { passives, source } of passivesInOrder(es)) {
-    for (const trigger of passives.triggers) out.push({ trigger, source });
-  }
+  forEachPassive(es, (passives, source) => {
+    if (passives.triggers.length === 0) return;
+    const src = source();
+    for (const trigger of passives.triggers) out.push({ trigger, source: src });
+  });
   for (const e of es.enc.enemies) {
     const source: EffectSource = { src: "enemy", enemy: e.uid };
     for (const trigger of enemyDef(es.game.content, e.enemy).triggers) out.push({ trigger, source });
@@ -190,15 +201,6 @@ export function activeTriggers(es: EncSim): { readonly trigger: Trigger; readonl
 // V28's lint: a trigger whose own effect fires the hook it listens on, with
 // no filter that stops it, never ends (Bad Temper unfiltered: its gainGrit is
 // a status applied to the player, which fires it again).
-
-/** Every operation in an effect, `if` branches and delayed effects included. */
-function opsIn(effect: Effect): Op[] {
-  return effect.flatMap((op): Op[] => {
-    if (op.op === "if") return [op, ...opsIn(op.then), ...opsIn(op.else)];
-    if (op.op === "delay") return [op, ...opsIn(op.effect)];
-    return [op];
-  });
-}
 
 /**
  * Whether a relic's or Habit's trigger can fire itself: a `statusApplied`

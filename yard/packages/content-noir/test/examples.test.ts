@@ -2,7 +2,7 @@
 // and what a player sees of the wine cellar matches part 1 section 7.2.
 
 import { describe, expect, it } from "vitest";
-import type { Action, EncounterView, ExampleAction, GameState, Observation } from "@yard/core";
+import type { Action, Check, EncounterView, ExampleAction, GameState, Observation } from "@yard/core";
 import { buildExampleState, cardUid, enemyUid, observe, runExample, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { wineCellarExample } from "../src/examples/wine-cellar.ts";
@@ -17,6 +17,31 @@ describe("executable examples", () => {
     const report = runExample(noir, wineCellarExample);
     expect(report.failures).toEqual([]);
     expect(report.ok).toBe(true);
+  });
+});
+
+describe("check kinds beyond the cellar's", () => {
+  // Turn 1 of the cellar, before any action: the deck's first shuffle sets the draw pile.
+  const at = (checks: Check[]) => runExample(noir, { ...wineCellarExample, id: "kinds", script: [{ expect: checks }] }).failures.map((f) => f.actual);
+  it("enemy HP and Block, piles, playability, the spend limit: true ones pass", () => {
+    expect(at([
+      { check: "enemyHp", enemy: "R1", is: 5 },
+      { check: "enemyBlock", enemy: "R2", is: 0 },
+      { check: "pile", pile: "draw", is: ["DuckB", "CaseFile", "JabB", "Gumshoe", "SweetTalk"] },
+      { check: "pile", pile: "discard", is: [] },
+      { check: "canPlay", card: "JabA", is: true },
+      { check: "spendLimit", is: 2 },
+    ])).toEqual([]);
+  });
+  it("and false ones fail, saying what was found", () => {
+    expect(at([
+      { check: "enemyHp", enemy: "R1", is: 4 },
+      { check: "pile", pile: "draw", is: ["CaseFile"] },
+      { check: "canPlay", card: "Shot", is: false },
+      { check: "spendLimit", is: 3 },
+      { check: "meter", is: 0 },
+      { check: "optional", is: "done" },
+    ])).toEqual(["R1 hp 5", "draw [DuckB, CaseFile, JabB, Gumshoe, SweetTalk]", "canPlay Shot true", "spendLimit 2", "no rival", "no optional step"]);
   });
 });
 

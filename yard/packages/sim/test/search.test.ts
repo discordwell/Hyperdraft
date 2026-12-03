@@ -12,7 +12,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardId, Game, GameState } from "@yard/core";
-import { cloneState, legalActions, step } from "@yard/core";
+import { cloneState, legalActions, playActionsOf, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { vocabGame } from "../../content-noir/test/verify/vocab-content.ts";
 import type { SearchCounter } from "../src/index.ts";
@@ -24,7 +24,6 @@ import {
   encounterState,
   evaluate,
   leafValue,
-  playActions,
   rand,
   randomEncounterSetup,
   randomPolicy,
@@ -70,7 +69,7 @@ function randomTurn(game: Game, i: number, withTagged: boolean): GameState | nul
 function brute(game: Game, state: GameState, counter: SearchCounter, budget: number): number | null {
   if (counter.steps > budget) return null;
   let best = leafValue(game, state, EVAL_WEIGHTS, counter, true).value;
-  for (const play of playActions(simIn(game, state))) {
+  for (const play of playActionsOf(simIn(game, state))) {
     const child = cloneState(state);
     const ces = simIn(game, child);
     applyInPlace(ces, play);

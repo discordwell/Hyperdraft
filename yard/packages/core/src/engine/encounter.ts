@@ -63,7 +63,7 @@ function flagSwaps(sim: Sim, caseId: CaseId): ActiveSwap[] {
 
 /** A new enemy at full HP with no intent yet. */
 function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
-  const hp = enemyMaxHp(es.game, es.run, es.enc.tier, enemyDef(es.game.content, enemy));
+  const hp = enemyMaxHp(es.game, es.run, enemyDef(es.game.content, enemy));
   const uid = enemyUid(es.enc.nextEnemyUid);
   es.enc.nextEnemyUid += 1;
   const state: EnemyState = {
@@ -75,7 +75,7 @@ function newEnemy(es: EncSim, enemy: EnemyId, arrival: Arrival): EnemyState {
     maxHp: hp,
     block: 0,
     statuses: noStatuses(),
-    cursor: { taken: 0, lastPick: null },
+    cursor: { taken: 0, lastPick: null, prevPick: null },
     intent: null,
   };
   es.enc.enemies.push(state);
@@ -109,7 +109,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies: [],
     nextEnemyUid: 1,
-    scene: { cursor: { taken: 0, lastPick: null }, intent: null },
+    scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: game.rules.caseTrack.init(game, def, run),
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),

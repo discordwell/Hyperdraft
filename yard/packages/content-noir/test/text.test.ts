@@ -2,7 +2,7 @@
 // upgraded. Units: operations and text (U2) renders; noir content (U6) encodes.
 
 import { describe, expect, it } from "vitest";
-import { cardDef, cardId, cardText, relicDef, relicId, relicText, upgradeText } from "@yard/core";
+import { cardDef, cardId, cardText, conditionText, flagId, relicDef, relicId, relicText, upgradeText } from "@yard/core";
 import { noir } from "../src/index.ts";
 
 const tc = { game: noir, combat: null };
@@ -69,5 +69,12 @@ describe("card text matches bible part 1 section 6", () => {
 describe("relic text matches bible part 1 section 6.3", () => {
   it.each(RELICS)("%s", (id, text) => {
     expect(relicText(tc, relicDef(noir.content, relicId(id)))).toBe(text);
+  });
+});
+
+describe("a flag's meaning reads as a clause inside a condition", () => {
+  it("no final period, and a leading article in lower case (the wiki engineer's finding)", () => {
+    expect(conditionText(tc, { cond: "flag", flag: flagId("cufflink"), set: true })).toBe("if Augie pocketed the cufflink in the Ashworth study");
+    expect(conditionText(tc, { cond: "flag", flag: flagId("letter_burned"), set: false })).toBe("unless the Ashworth butler burned the Alderman's papers");
   });
 });

@@ -405,7 +405,7 @@ export function enemyState(uid: number, spec: EnemySpec): EnemyState {
     uid: enemyUid(uid), enemy: spec.enemy, cast: null, ownStep: null,
     hp: spec.hp ?? def.hp, maxHp: def.hp, block: spec.block ?? 0,
     statuses: { ...noStatuses(), ...spec.statuses },
-    cursor: { taken: spec.taken ?? 1, lastPick: null },
+    cursor: { taken: spec.taken ?? 1, lastPick: null, prevPick: null },
     intent: spec.intent === null ? null : { action: spec.intent ?? def.pattern.actions[0].id, hesitate: false },
   };
 }
@@ -421,7 +421,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
     player: { energy: spec.energy ?? 3, block: spec.block ?? 0, drunk: spec.drunk ?? 0, statuses: { ...noStatuses(), ...spec.statuses }, firstDrinkUsed: false },
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },
     enemies: enemyList, nextEnemyUid: enemyList.length + 1,
-    scene: { cursor: { taken: 1, lastPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
+    scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     progress: caseTrack.init(game, def, runState(spec)),
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
   };

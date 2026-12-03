@@ -6,7 +6,7 @@
 // of each depth by their leaf value. Every node is also a plan ("end the turn
 // here"), valued by its leaf: the best spend of what is left in hand, then
 // the end of the turn and the enemy turn run for real on the sample
-// (model.ts endTurnInPlace), then `evaluate`. Spending never branches the
+// (core's endTurnThroughEnemyTurn), then `evaluate`. Spending never branches the
 // tree: spend sets with the same symbols per card are one option, and only
 // cards whose spending does more than place symbols are told apart.
 //
@@ -20,10 +20,10 @@
 // window-value term (eval.ts windowValue) is highest, one card at a time.
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, effectiveSymbols, faceOf, handChoiceOptions, scryOptions, spendSets, staticsOf } from "@yard/core";
+import { activeTriggers, cloneState, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, playActionsOf, scryOptions, spendSets, staticsOf } from "@yard/core";
 import type { EvalWeights } from "./eval.ts";
 import { EVAL_WEIGHTS, evaluate, handCardValue, windowValue } from "./eval.ts";
-import { applyInPlace, chanceMark, determinize, endTurnInPlace, metChance, mix, nodeKey, playActions, simIn, simOf } from "./model.ts";
+import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf } from "./model.ts";
 
 export type T2Params = {
   /** Nodes kept per depth. */
@@ -163,7 +163,7 @@ export function leafValue(game: Game, state: GameState, w: EvalWeights, counter:
   let best: Leaf | null = null;
   for (const option of spendOptions(es, all)) {
     const leaf = simOf(game, state);
-    endTurnInPlace(leaf, option.spend, option.optionalFirst);
+    endTurnThroughEnemyTurn(leaf, option.spend, option.optionalFirst);
     counter.steps++;
     const v = evaluate(leaf, w);
     if (best === null || v > best.value + 1e-9) best = { value: v, spend: option };
@@ -251,7 +251,7 @@ export function searchTurn(game: Game, root: GameState, params: T2Params, counte
       }
       expanded++;
       const es = simIn(game, node.state);
-      for (const play of playActions(es)) {
+      for (const play of playActionsOf(es)) {
         const child = cloneState(node.state);
         const ces = simIn(game, child);
         const mark = chanceMark(ces);
