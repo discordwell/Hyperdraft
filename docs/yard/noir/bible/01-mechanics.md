@@ -183,12 +183,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 115. **(order)** Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
-118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case.
+118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
 119. Following a lead plays its case, and following one route of a split lead (rule 147) closes the other route.
 120. Each act's midpoint lead is day 4's new lead, never goes cold, and must be followed on day 11 if it is still open then.
 121. Each act offers 2 elite leads, the first arriving on a rolled day of 2, 3 or 5 (on day 2, as one of the three leads) and the second on a rolled day from 6 to 9.
 122. Each case is played at most once in a run, except street cases.
-158. Leads still open when the act ends go cold, and one that would sour vanishes instead.
+158. A lead that would sour on the boss's day or when the act ends vanishes instead, since no day is left to follow it, and the lead shows that it vanishes. Leads still open when the act ends go cold.
 
 ### 2.12 Rewards, the Fence and upgrades
 

@@ -1260,7 +1260,7 @@
     {
       "n": 118,
       "section": "2.11",
-      "text": "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case.",
+      "text": "A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.",
       "order": false,
       "terms": [
         "vanishes",
@@ -1610,7 +1610,7 @@
     {
       "n": 158,
       "section": "2.11",
-      "text": "Leads still open when the act ends go cold, and one that would sour vanishes instead.",
+      "text": "A lead that would sour on the boss's day or when the act ends vanishes instead, since no day is left to follow it, and the lead shows that it vanishes. Leads still open when the act ends go cold.",
       "order": false,
       "terms": [],
       "cites": []

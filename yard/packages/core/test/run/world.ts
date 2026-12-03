@@ -105,11 +105,14 @@ export type CaseOpts = {
   readonly steps?: readonly StepGoals[];
   readonly onClose?: Effect;
   readonly followUps?: readonly string[];
+  /** Flags the case reads: its first step starts with 1 for each (rule 141). */
+  readonly reads?: readonly string[];
 };
 
 export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
   const goals = o.steps ?? [[sym(2, "boot")]];
-  const steps = goals.map((g, i): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals: g, onFill: [], startProgress: [] }));
+  const startProgress = (o.reads ?? []).map((f) => ({ flag: flagId(f), amount: 1 }));
+  const steps = goals.map((g, i): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals: g, onFill: [], startProgress: i === 0 ? startProgress : [] }));
   return {
     id: caseId(id),
     name: id,

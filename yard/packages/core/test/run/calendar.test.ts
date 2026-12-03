@@ -189,7 +189,7 @@ describe("going cold and arrivals (rules 115-118)", () => {
 
   it("rule 118: a cold lead vanishes, sours into a 2-day harder version, or sets its consequence flag", () => {
     const game = world({
-      cases: ["v", "s", "c"].map((id) => mkCase(id)),
+      cases: [...["v", "s", "c"].map((id) => mkCase(id)), mkCase("mid", { reads: ["fire_unanswered"] })],
       leads: [mkLead("v"), mkLead("s", { cold: { cold: "sour" } }), mkLead("c", { cold: { cold: "consequence", flag: F("fire_unanswered"), says: "the midpoint gains a Goon" } })],
     });
     const s = sim(game);
@@ -203,6 +203,42 @@ describe("going cold and arrivals (rules 115-118)", () => {
     s.state.run.day = 8;
     leadsGoCold(s);
     expect(board(s)).toEqual(["mid:11"]);
+  });
+
+  it("rules 118 and 122: once a consequence is set, its case cannot be played, and every other lead to that case leaves the board", () => {
+    const game = world({
+      cases: [mkCase("fire"), mkCase("mid", { reads: ["fire_unanswered"] })],
+      leads: [mkLead("smoke", { case: "fire", cold: { cold: "consequence", flag: F("fire_unanswered"), says: "the midpoint gains a Goon" } }), mkLead("bell", { case: "fire" })],
+    });
+    const s = sim(game);
+    onDay(s, 6, [open("smoke", 5), open("bell", 7), open("mid", 11)]);
+    leadsGoCold(s);
+    expect(board(s)).toEqual(["mid:11"]);
+    const gone = s.log.events.filter((e) => e.e === "leadGone").map((e) => (e.e === "leadGone" ? `${e.lead}:${e.why}` : ""));
+    expect(gone).toEqual(["smoke:consequence", "bell:closedRoute"]);
+  });
+
+  it("rule 118: a consequence whose flag no case still to come reads changes nothing, so it shows and does 'vanishes'", () => {
+    const consequence = { cold: "consequence", flag: F("fire_unanswered"), says: "the midpoint gains a Goon" } as const;
+    const game = world({ cases: [mkCase("c"), mkCase("mid", { reads: ["fire_unanswered"] })], leads: [mkLead("c", { cold: consequence })] });
+    const s = sim(game);
+    onDay(s, 6, [open("c", 5)]);
+    expect(leadInfo(game, s.state.run, open("c", 5)).cold).toBe("the midpoint gains a Goon");
+    s.state.run.closed.push(C("mid"));
+    expect(leadInfo(game, s.state.run, open("c", 5)).cold).toBe("vanishes");
+    leadsGoCold(s);
+    expect(s.state.run.flags).toEqual([]);
+    expect(s.log.events.filter((e) => e.e === "leadGone").map((e) => (e.e === "leadGone" ? e.why : ""))).toEqual(["vanish"]);
+  });
+
+  it("rules 118 and 158: a lead that would sour on the boss's day vanishes instead, and the board says so", () => {
+    const game = world({ cases: [mkCase("s")], leads: [mkLead("s", { cold: { cold: "sour" } })] });
+    const s = sim(game);
+    onDay(s, 12, [open("s", 11)]);
+    expect(leadInfo(game, s.state.run, open("s", 10)).cold).toBe("sours");
+    expect(leadInfo(game, s.state.run, open("s", 11)).cold).toBe("vanishes");
+    leadsGoCold(s);
+    expect(board(s)).toEqual([]);
   });
 
   it("rule 149: new leads come from the act's pool not yet offered, then from street leads", () => {
@@ -406,7 +442,7 @@ describe("cold opens, bosses and acts (rules 107, 109, 145, 150)", () => {
 
   it("rules 109 and 145: after the boss the next act starts with 4 off-duty actions, act-long Junk gone and old leads gone cold", () => {
     const game = world({
-      cases: [mkCase("boss1", { tier: "boss" }), mkCase("cold2", { act: 2 }), mkCase("c")],
+      cases: [mkCase("boss1", { tier: "boss" }), mkCase("cold2", { act: 2, reads: ["missed"] }), mkCase("c")],
       leads: [mkLead("c", { cold: { cold: "consequence", flag: F("missed"), says: "later" } })],
       acts: [mkAct({ boss: "boss1" }), mkAct({ act: 2, coldOpens: ["cold2"] })],
     });

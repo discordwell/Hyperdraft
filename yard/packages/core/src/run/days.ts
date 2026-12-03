@@ -62,15 +62,15 @@ export function startDay(sim: Sim): void {
 /**
  * Ends the day's one action (rule 106): the next day, or after day 12 the next
  * act. Rule 109: unused off-duty actions are lost. Rule 145: act-long cards
- * leave once the boss case has closed. Leads still open go cold, with no days
- * left to sour.
+ * leave once the boss case has closed. Leads still open go cold (rule 158),
+ * with no days left to sour.
  */
 export function endDay(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   run.day += 1;
   if (run.day > game.content.economy.daysPerAct) {
-    for (const open of [...run.leads]) goCold(sim, open, false);
+    for (const open of [...run.leads]) goCold(sim, open);
     const acts = game.content.acts;
     const next = acts[acts.findIndex((a) => a.act === run.act) + 1];
     if (next === undefined) throw new Error(`act ${run.act} is the last act; its boss ends the run`);

@@ -426,7 +426,7 @@ describe("statics V29-V34", () => {
     expect(won.run.hp).toBe(50);
   });
 
-  it("V32: Study, off-duty actions and lead lifespans read the relics; a lifespan relic extends the leads already open", () => {
+  it("V32: Study, off-duty actions and lead lifespans read the relics; a lifespan relic extends the leads already open, soured ones too", () => {
     const state = newRun(G, { seed: seed(3), difficulty: "regular" });
     state.run.leads = [
       { lead: A1_6, lastDay: 5, soured: false },
@@ -435,7 +435,7 @@ describe("statics V29-V34", () => {
     ];
     const sim = { game: G, state, log: createLog(false) };
     for (const r of ["x_poster", "x_study", "x_late"]) giveRelic(sim, relicId(r));
-    expect(state.run.leads.map((l) => l.lastDay)).toEqual([6, 5, 11]);
+    expect(state.run.leads.map((l) => l.lastDay)).toEqual([6, 6, 11]);
     expect([economyValueOf(state, "studyUpgrades"), economyValueOf(state, "offDutyPerAct")]).toEqual([3, 3]);
   });
 

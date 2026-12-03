@@ -580,8 +580,8 @@ Tier 0 check).
   `wilds` count.
 - **V32.** "Read live" for lead lifespans is kept by moving the last day of
   every open lead when a lifespan relic is gained (`run/leads.ts`
-  shiftOpenLeads); soured leads, the midpoint and Hard's forced elite keep
-  their deadlines. Off-duty actions are read when an act starts, after the
+  shiftOpenLeads), soured leads included, whose 2 days take the relic's day
+  too; the midpoint and Hard's forced elite keep their deadlines. Off-duty actions are read when an act starts, after the
   boss relic is chosen; Study when it opens.
 - **V34c.** "Drunk 3 or more" is the tuning's free level plus 1. Rule 84's
   slot `spendPenalty` returns -1 there, raising the limit.

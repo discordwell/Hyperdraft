@@ -1,6 +1,6 @@
 // Leads (rules 112-122, 147-149). Unit: run layer (U5).
 
-import type { LeadId, CaseId } from "../ids.ts";
+import type { CaseId, FlagId, LeadId } from "../ids.ts";
 import type { ActDef, CaseDef, CaseTier, LeadDef } from "../content.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
@@ -10,7 +10,8 @@ import { rngKeys } from "../rng-keys.ts";
 import { rollBelow, rollIndex } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { daysOpen, leadLifespan } from "./difficulty.ts";
+import { caseEffects, enemiesOfCase, opsIn } from "../query.ts";
+import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 
 /** Rule 120: the midpoint is day 4's new lead. */
@@ -114,9 +115,54 @@ function routeCases(lead: LeadDef): CaseId[] {
   return lead.target.kind === "case" ? [lead.target.case] : lead.target.routes.map((r) => r.case);
 }
 
-/** Rule 122: a non-street case already closed cannot be played again. */
+/**
+ * Rules 118 and 122: a non-street case cannot be played once it has closed,
+ * nor once a lead to it has gone cold with its consequence (that flag set):
+ * the chance the lead offered is gone.
+ */
 export function caseIsPlayable(game: Game, run: RunState, c: CaseId): boolean {
-  return caseDef(game.content, c).street || !run.closed.includes(c);
+  if (caseDef(game.content, c).street) return true;
+  if (run.closed.includes(c)) return false;
+  return !Object.values(game.content.leads).some((l) => l.cold.cold === "consequence" && hasFlag(run, l.cold.flag) && routeCases(l).includes(c));
+}
+
+/** Every flag a case reads (rules 105, 139, 141): Scene and enemy swaps, enemies there only with a flag, start progress, and `if` conditions. */
+function caseReads(game: Game, def: CaseDef): Set<FlagId> {
+  const content = game.content;
+  const out = new Set<FlagId>();
+  const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
+  for (const p of [def.scene.pattern, ...enemies.map((e) => e.pattern)]) for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.add(s.when.flag);
+  for (const slot of def.enemies) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
+  for (const s of def.steps) for (const sp of s.startProgress) out.add(sp.flag);
+  const conditions = [
+    ...[...caseEffects(def), ...enemies.flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)])].flatMap((e) =>
+      opsIn(e).flatMap((op) => (op.op === "if" ? [op.cond] : [])),
+    ),
+    ...enemies.flatMap((e) => e.triggers.flatMap((t) => (t.when === null ? [] : [t.when]))),
+  ];
+  for (const c of conditions) if (c.cond === "flag") out.add(c.flag);
+  return out;
+}
+
+/**
+ * Rule 118: whether a case still to come this run reads the flag, so a
+ * consequence setting it changes something: a playable case of this act while
+ * a board day is left, this act's boss before day 12 is over, or anything in a
+ * later act. A boss reads its variants' flags and its cases' flags.
+ */
+export function flagStillRead(game: Game, run: RunState, flag: FlagId): boolean {
+  const content = game.content;
+  const lastDay = content.economy.daysPerAct;
+  for (const act of content.acts) {
+    const bossAhead = act.act > run.act || (act.act === run.act && run.day <= lastDay);
+    if (!bossAhead) continue;
+    const bossCases = [...act.boss.variants.map((v) => v.case), act.boss.fallback];
+    if (act.boss.variants.some((v) => v.when.some((c) => c.cond === "flag" && c.flag === flag))) return true;
+    if (bossCases.some((c) => caseReads(game, caseDef(content, c)).has(flag))) return true;
+  }
+  return Object.values(content.cases).some(
+    (c) => c.tier !== "boss" && (c.act > run.act || (c.act === run.act && run.day < lastDay && caseIsPlayable(game, run, c.id))) && caseReads(game, c).has(flag),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -140,48 +186,69 @@ function offer(sim: Sim, lead: LeadDef, lastDay: number): void {
   addLead(sim, { lead: lead.id, lastDay, soured: false });
 }
 
+/** What a lead going cold now does (rules 118, 158), and so what the board shows it will do. */
+type ColdAction = "vanish" | "sour" | "consequence";
+
 /**
- * Rule 118: the lead leaves the board and does what it showed. A soured lead
- * has no harder version left, so it vanishes; so does a souring lead when the
- * act is over (`canSour` false).
+ * Rules 118 and 158: a soured lead has no harder version left, and one that
+ * would sour on the boss's day or after has no day left to be followed, so
+ * each vanishes; a consequence whose flag nothing still to come reads
+ * vanishes too.
  */
-export function goCold(sim: Sim, open: OpenLead, canSour: boolean): void {
+function coldAction(game: Game, run: RunState, open: OpenLead, coldDay: number): ColdAction {
+  const cold = leadDef(game.content, open.lead).cold;
+  if (cold.cold === "sour") return !open.soured && coldDay < game.content.economy.daysPerAct ? "sour" : "vanish";
+  if (cold.cold === "consequence") return flagStillRead(game, run, cold.flag) ? "consequence" : "vanish";
+  return "vanish";
+}
+
+/** Rule 118: the lead leaves the board and does what it showed. */
+export function goCold(sim: Sim, open: OpenLead): void {
   const { game, state } = sim;
   const run = state.run;
   const at = run.leads.indexOf(open);
   if (at === -1) throw new Error(`lead ${open.lead} is not open`);
+  const def = leadDef(game.content, open.lead);
+  const why = coldAction(game, run, open, run.day);
   run.leads.splice(at, 1);
-  const cold = leadDef(game.content, open.lead).cold;
-  const sours = cold.cold === "sour" && !open.soured && canSour;
-  const why = cold.cold === "consequence" ? "consequence" : sours ? "sour" : "vanish";
-  sim.log.emit({ e: "leadGone", lead: open.lead, title: leadDef(game.content, open.lead).title, why });
-  if (cold.cold === "consequence") setFlag(sim, cold.flag);
-  if (sours) addLead(sim, { lead: open.lead, lastDay: run.day + daysOpen(game, run, SOURED_DAYS) - 1, soured: true });
+  sim.log.emit({ e: "leadGone", lead: open.lead, title: def.title, why });
+  if (why === "consequence" && def.cold.cold === "consequence") setFlag(sim, def.cold.flag);
+  if (why === "sour") addLead(sim, { lead: open.lead, lastDay: run.day + leadDays(game, run, SOURED_DAYS) - 1, soured: true });
+}
+
+/** The days an open lead is open for: its lifespan, or a soured lead's 2 (rule 118), after relics (V32) and Hard (rule 131). */
+function openDays(game: Game, run: RunState, open: OpenLead): number {
+  return open.soured ? leadDays(game, run, SOURED_DAYS) : leadLifespan(game, run, leadDef(game.content, open.lead));
 }
 
 /**
  * V32: a lead's lifespan is read live, so a relic that changes it (Wanted
- * Poster) changes the leads already open. `change` gives the relic; each open
- * lead whose last day came from its lifespan (not the midpoint's or a forced
- * elite's deadline, nor a soured lead's 2 days) moves by the difference.
+ * Poster) changes the leads already open, soured ones included. `change` gives
+ * the relic; each open lead whose last day came from its lifespan (not the
+ * midpoint's or a forced elite's deadline) moves by the difference.
  */
 export function shiftOpenLeads(sim: Sim, change: () => void): void {
   const { game, state } = sim;
   const run = state.run;
-  const before = run.leads.map((open) => leadLifespan(game, run, leadDef(game.content, open.lead)));
+  const before = run.leads.map((open) => openDays(game, run, open));
   change();
   run.leads.forEach((open, i) => {
-    if (open.soured || neverCold(game, run, open.lead)) return;
-    open.lastDay += leadLifespan(game, run, leadDef(game.content, open.lead)) - before[i]!;
+    if (neverCold(game, run, open.lead)) return;
+    open.lastDay += openDays(game, run, open) - before[i]!;
   });
 }
 
-/** Rule 115's first half and 118: leads whose last day has passed leave and vanish, sour (a new soured lead open 2 days) or set their consequence flag. */
+/**
+ * Rule 115's first half and 118: leads whose last day has passed leave and
+ * vanish, sour (a new soured lead open 2 days) or set their consequence flag;
+ * a lead whose case a consequence has taken then leaves too (rule 122).
+ */
 export function leadsGoCold(sim: Sim): void {
   const { game, state } = sim;
   const run = state.run;
   const expired = run.leads.filter((l) => l.lastDay < run.day && !neverCold(game, run, l.lead));
-  for (const open of expired) goCold(sim, open, true);
+  for (const open of expired) goCold(sim, open);
+  dropClosedLeads(sim);
 }
 
 /**
@@ -353,13 +420,15 @@ export function leadInfo(game: Game, run: RunState, open: OpenLead): LeadInfo {
   const def = leadDef(game.content, open.lead);
   const cases = routeCases(def).map((c) => caseDef(game.content, c));
   const rewards = [...new Set(cases.map((c) => rewardText(game, c.tier, open.soured)))];
+  // It goes cold the day after its last day (rule 115).
+  const action = coldAction(game, run, open, open.lastDay + 1);
   const cold = neverCold(game, run, def.id)
     ? "never goes cold"
-    : open.soured || def.cold.cold === "vanish"
-      ? "vanishes"
-      : def.cold.cold === "sour"
-        ? "sours"
-        : def.cold.says;
+    : action === "sour"
+      ? "sours"
+      : action === "consequence" && def.cold.cold === "consequence"
+        ? def.cold.says
+        : "vanishes";
   return {
     hints: cases.map(hintSymbol),
     // The last day of the act is the boss's (rule 106), so no lead can be followed after the day before it.

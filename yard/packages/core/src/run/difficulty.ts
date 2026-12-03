@@ -60,10 +60,15 @@ export function enemyMaxHp(game: Game, run: RunState, enemy: EnemyDef): number {
 
 /** Rule 131, after the owned relics' leadLifespan changes (V32), which come before Hard's -1. */
 export function leadLifespan(game: Game, run: RunState, lead: LeadDef): number {
-  return daysOpen(game, run, adjusted(game, run, "leadLifespan", lead.lifespan));
+  return leadDays(game, run, lead.lifespan);
 }
 
-/** Rule 131 on any number of days, such as a soured lead's 2 (rule 118). */
+/** Any lifespan as a lead is open, such as a soured lead's 2 (rule 118): the relics' changes (V32), then Hard's -1 (rule 131). */
+export function leadDays(game: Game, run: RunState, days: number): number {
+  return daysOpen(game, run, adjusted(game, run, "leadLifespan", days));
+}
+
+/** Rule 131 on any number of days. */
 export function daysOpen(game: Game, run: RunState, days: number): number {
   return run.difficulty === "hard" ? Math.max(1, days - game.content.economy.hard.leadLifespan) : days;
 }
