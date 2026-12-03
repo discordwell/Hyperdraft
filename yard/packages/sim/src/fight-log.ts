@@ -17,9 +17,10 @@
 //   counted against the HP the hit took (Block takes the rest first), and the
 //   intent keeps what is left, so the sources sum to the damage taken.
 // - Turns with no progress (nothing placed, no step filled, no enemy defeated,
-//   no turn survived), counted as harness.ts counts them, and turns that
-//   started with a step that takes no symbols current (a Defeat or Survive
-//   step, where spends are lost: rules 28, 33).
+//   no turn survived), counted as harness.ts counts them; turns that started
+//   with a Defeat step current (a step with a Defeat way and no symbol way);
+//   and turns that started with any step that takes no symbols current (a
+//   Defeat or Survive step, where spends are lost: rules 28, 33).
 // - The bill (rules 165-172): turns that started with a bill, Blurred cards
 //   and Reeling as each turn started (read off the state, which the events do
 //   not carry), Attack cards that missed, and the enemy HP those misses cost:
@@ -70,8 +71,10 @@ export type FightRow = {
   readonly healed: number;
   /** Turns with no progress, as harness.ts counts them. */
   readonly zeroTurns: number;
-  /** Turns that started with a step that takes no symbols current (Defeat or Survive). */
+  /** Turns that started with a Defeat step current: one with a Defeat way and no symbol way. */
   readonly defeatTurns: number;
+  /** Turns that started with a step that takes no symbols current (Defeat or Survive), where spends are lost. */
+  readonly noSymbolTurns: number;
   readonly bill: BillCounts;
 };
 
@@ -107,6 +110,7 @@ type Fight = {
   turn: number;
   zero: number;
   defeatTurns: number;
+  noSymbolTurns: number;
   progress: boolean;
   /** The turn whose start the bill marks were read for. */
   marked: number;
@@ -374,7 +378,7 @@ export class FightLog {
     const steps = keys.map((key) => ({ key, def: def!.steps.find((s) => s.key === key)! as StepDef, filled: false }));
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, heatTurn, steps, filled: {}, dmg: {}, healed: 0,
-      turn: 0, zero: 0, defeatTurns: 0, progress: false, marked: 0,
+      turn: 0, zero: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
       units: new Map(), order: [], sceneIntent: null, exposed: 0, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
     };
@@ -404,6 +408,7 @@ export class FightLog {
     if (enc.turn >= 1) {
       if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
       this.classifyTurn();
+      this.markBill(state);
     }
   }
 
@@ -421,7 +426,7 @@ export class FightLog {
   private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number): FightRow {
     return {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns, heatTurn: f.heatTurn,
-      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, defeatTurns: f.defeatTurns,
+      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
     };
   }
@@ -430,12 +435,14 @@ export class FightLog {
     f.order = f.order.filter((u) => u !== uid);
   }
 
-  /** As a turn's start has run: whether the step then current takes no symbols. */
+  /** As a turn's start has run: whether the step then current takes no symbols, and whether it is a Defeat step. */
   private classifyTurn(): void {
     const f = this.fight;
     if (f === null || f.turn < 1) return;
     const cur = f.steps.find((s) => !s.filled);
-    if (cur !== undefined && !cur.def.goals.some((g) => g.goal === "symbols")) f.defeatTurns++;
+    if (cur === undefined || cur.def.goals.some((g) => g.goal === "symbols")) return;
+    f.noSymbolTurns++;
+    if (cur.def.goals.some((g) => g.goal === "defeat")) f.defeatTurns++;
   }
 
   /** The enemy an `enemyAct` block belongs to: the next one, in board order as the enemy turn began, with that name (enemy-turn.ts opens one block per enemy left to right). */

@@ -144,17 +144,22 @@ describe("the fight log's sources, against the screen and the engine", () => {
   // Heat never comes in these fights.
   const noHeat = applyOverrides(noir, { tuning: [{ path: ["heatTurnOffset"], value: 40 }], content: [] });
 
-  it("books each enemy's hits to the intent the screen showed, all of it to what Incoming showed, and counts the turns on a step that takes no symbols", () => {
+  it("books each enemy's hits to the intent the screen showed, all of it to what Incoming showed, and counts the turns on a Defeat step and on a step that takes no symbols", () => {
     let checked = 0;
     for (const c of Object.values(noHeat.content.cases)) {
       const x = idleStart(noHeat, c, 999);
       const shown: Record<string, number> = {};
       let incoming = 0;
       let noSymbolTurns = 0;
+      let defeatTurns = 0;
       for (let t = 0; t < 8 && x.state.screen.screen === "encounter"; t++) {
         const v = observe(noHeat, x.state).screen;
         if (v.view !== "encounter") break;
-        if (v.steps.find((s) => s.current)?.size === null) noSymbolTurns++;
+        const cur = v.steps.find((s) => s.current);
+        if (cur?.size === null) {
+          noSymbolTurns++;
+          if (c.steps.find((s) => s.key === cur.key)!.goals.some((g) => g.goal === "defeat")) defeatTurns++;
+        }
         incoming += v.incoming.total;
         for (const e of v.enemies) {
           if (e.intent?.attack == null) continue;
@@ -167,7 +172,8 @@ describe("the fight log's sources, against the screen and the engine", () => {
       const enemyHits = Object.fromEntries(Object.entries(row.dmg).filter(([k]) => !["Stalling", "Bleeding"].includes(k) && !k.startsWith("Scene: ")));
       expect(enemyHits, c.id).toEqual(Object.fromEntries(Object.entries(shown).filter(([, v]) => v > 0)));
       expect(dmgOf(row) - (row.dmg["Bleeding"] ?? 0), c.id).toBe(incoming);
-      expect(row.defeatTurns, c.id).toBe(noSymbolTurns);
+      expect(row.noSymbolTurns, c.id).toBe(noSymbolTurns);
+      expect(row.defeatTurns, c.id).toBe(defeatTurns);
       checked += Object.keys(shown).length;
     }
     expect(checked).toBeGreaterThan(20);
@@ -216,7 +222,7 @@ describe("the fight log's sources, against the screen and the engine", () => {
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns, heatTurn: 7,
-    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, defeatTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
+    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
   });
   const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights });
 
