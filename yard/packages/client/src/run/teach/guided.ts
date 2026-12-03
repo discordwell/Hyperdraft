@@ -64,7 +64,7 @@ const BEAT_LOOK: Readonly<Record<number, string>> = {
   3: "Rough Up costs 2. Watch the energy disc reach 0.",
   4: "A card you do not play can be spent: press its band to put it in the clip. The dotted rings show where its symbols will go.",
   5: "Incoming says what the rats will do to you. When you end the turn, the spend goes on the case, the rats bite, and one more arrives from the right.",
-  6: "Case File shuffles your discard pile into your draw pile. A drawn card that shares a symbol with the card to its left makes both Paired.",
+  6: "Case File draws 2 cards. Your draw pile is empty, so your discard pile is shuffled into a new one first. A drawn card that shares a symbol with the card to its left makes both Paired.",
   7: "A Drink gives energy and raises Drunk.",
   8: "Duck gives Block, which takes a hit first. Shaken makes an enemy's hit smaller; watch its intent change.",
   9: "One spend can fill two steps: what one step cannot take moves on to the next.",

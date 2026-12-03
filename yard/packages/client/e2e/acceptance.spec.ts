@@ -27,9 +27,7 @@ const WIDE: Size = { width: 1440, height: 900 };
 const NARROW: Size = { width: 1024, height: 768 };
 
 /** Lines that fail today, each with why; SPEC §13's requests and the reports name them. */
-const KNOWN_GAPS: Readonly<Record<string, string>> = {
-  "S21 Shot of Rye and Snoop pulse with an arrow to the clip, and a caption from the example's checks shows": "the guided cellar shows only 'Next: <action>'; captions from the checks wait on K9 and were not built",
-};
+const KNOWN_GAPS: Readonly<Record<string, string>> = {};
 
 type Line = { readonly shot: string; readonly line: string; readonly ok: boolean | "look"; readonly detail: string };
 const lines: Line[] = [];
@@ -479,7 +477,21 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     let errors = await open(page, WIDE, null);
     await page.locator("[data-control=guided]").click();
     await waitIdle(page);
-    check("S21 1440", "Shot of Rye and Snoop pulse with an arrow to the clip, and a caption from the example's checks shows", false, "no pulse, arrow or check caption is built");
+    // Beats 2 and 3 through the controls the panel points at: select the pulsing card, AIM, then the pulsing plate.
+    for (let beat = 0; beat < 2; beat++) {
+      await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });
+      if ((await page.locator('button[data-guide="aim"]').count()) > 0) await page.locator('button[data-guide="aim"]').click();
+      await page.locator('[data-guide="target"] button').click();
+      await waitIdle(page);
+    }
+    const spends = await page.locator('[data-guide="spend"]').evaluateAll((els) => els.map((e) => e.querySelector("[data-card-name]")?.textContent ?? ""));
+    const caption = await text(page, "[data-guide-caption]");
+    check(
+      "S21 1440",
+      "Shot of Rye and Snoop pulse with an arrow to the clip, and a caption from the example's checks shows",
+      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && caption.includes("You have 0 energy."),
+      `${spends.join(", ")} | ${caption.slice(0, 120)}`,
+    );
     await shoot(page, "S21-guided");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 

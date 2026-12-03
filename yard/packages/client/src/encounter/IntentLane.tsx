@@ -27,8 +27,9 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
         const view = enc.enemies.find((x) => x.uid === e.uid) ?? null;
         const intent = snap.intents.has(key) ? snap.intents.get(key)! : (view?.intent ?? null);
         const small = r.w < 130;
-        // Three lines must fit the lane's height: 14 px at 1440's 60 px lane, 13 px at 1024's 54 px one.
-        const base = { padding: "3px 5px", fontSize: small ? "var(--fs-xs)" : r.h < 58 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1.2, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", height: "auto", maxHeight: r.h } as const;
+        // Three lines must fit inside the lane's height less the frame (3 px borders and padding): 14 px at 1440's 60 px
+        // lane, 12 px at 1024's 54 px one, at 1.12 leading.
+        const base = { padding: "3px 5px", fontSize: small || r.h < 58 ? "var(--fs-xs)" : "var(--fs-md)", lineHeight: 1.12, overflow: "hidden", display: "flex", gap: 4, alignItems: "flex-start", zIndex: "var(--z-live)", height: "auto", maxHeight: r.h } as const;
         if (enc.intentsHidden)
           return (
             <div key={e.uid} data-bubble={e.uid} className="paper display" aria-label="Intent hidden" style={at(r, { ...base, justifyContent: "center", border: "var(--stroke) solid var(--ink)", fontSize: "var(--fs-xl)" })}>

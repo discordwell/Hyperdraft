@@ -159,10 +159,11 @@ export class Store {
   private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
   private armTimer: ReturnType<typeof setTimeout> | null = null;
   private note: ShownNote | null = null;
-  private known: ReadonlyMap<number, KnownEnemy> = new Map();
+  private noteTurn: string | null = null;
   /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
   private enemies = new Map<number, KnownEnemy>();
-  private noteTurn: string | null = null;
+  /** `enemies` as the snapshot hands it out, copied when it changes. */
+  private known: ReadonlyMap<number, KnownEnemy> = new Map();
   private selected: CardUid | null = null;
   private aiming: CardUid | null = null;
   private aimAt: number | null = null;

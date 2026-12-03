@@ -21,7 +21,6 @@ export { TEACH_CSS } from "./style.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
-
 /**
  * One margin note: the sentences, the rules they quote, and the example and wiki links (SPEC §11.2). A
  * "strip" note runs the links on after the text, for a run screen's spare row.
