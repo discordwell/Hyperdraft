@@ -14,10 +14,10 @@ import { noir } from "@yard/content-noir";
 const yard = fileURLToPath(new URL("../../..", import.meta.url));
 
 describe("the fire census", () => {
-  // R17: bin/coverage.ts records sampled encounters (randomEncounterSetup:
+  // R17: bin/coverage.ts recorded sampled encounters (randomEncounterSetup:
   // any case, relics from the whole list) into the same Coverage as the runs,
-  // and neverFired reads that one table.
-  it.fails("R17: a boss relic, which no run holds in a fight while Act 1 is the last act, is listed as never fired", () => {
+  // and neverFired read that one table. The report now reads the runs alone.
+  it("R17: a boss relic, which no run holds in a fight while Act 1 is the last act, is listed as never fired", () => {
     // The premise: a boss relic is chosen only after the last act's boss case closes, which ends the run (rules 101, 102).
     expect(noir.content.acts.length).toBe(1);
     const out = join(mkdtempSync(join(tmpdir(), "census-")), "cov.json");

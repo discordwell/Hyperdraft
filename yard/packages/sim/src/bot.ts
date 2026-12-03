@@ -304,8 +304,8 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   return { state: next, events: result.events, forecastChecked };
 }
 
-/** tier0Step, counting mechanics into `c` and what fired into `cov`. */
-function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean, cov: Coverage | null): GameState {
+/** tier0Step, counting mechanics into `c` and what fired into `cov`; returns the next state and the step's events. */
+function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean, cov: Coverage | null): { readonly state: GameState; readonly events: readonly EventBlock[] } {
   const result = tier0Step(game, state, chosen, deep);
   const next = result.state;
   if (cov !== null) recordStep(cov, state, chosen.action, next, result.events);
@@ -323,7 +323,7 @@ function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Count
     }
   }
   for (const e of flat(result.events)) if (e.e === "cardGained" && game.content.cards[e.def]?.type === "junk") c.junkAdded++;
-  return next;
+  return { state: next, events: result.events };
 }
 
 // ---------------------------------------------------------------------------
@@ -397,7 +397,7 @@ export function playEncounter(game: Game, start: GameState, r: Rand, opts: { cap
   if (state.screen.screen !== "encounter") return { outcome: state.run.lastEncounter?.result ?? "loss", counters: c, final: state };
   for (let i = 0; i < opts.cap; i++) {
     const legal = legalActions(game, state);
-    state = checkedStep(game, state, policy(r, legal, state, game), c, opts.deep, cov);
+    state = checkedStep(game, state, policy(r, legal, state, game), c, opts.deep, cov).state;
     if (state.screen.screen !== "encounter") {
       const ended = state.run.lastEncounter;
       if (ended === null) throw new InvariantError("an encounter ended with no result");
@@ -419,7 +419,7 @@ export type RunResult = {
   readonly cases: readonly CaseId[];
 };
 
-/** Plays a whole run from newRun to the `over` screen with the random policy. */
+/** Plays a whole run from newRun to the `over` screen with the random policy. Encounters are counted by their `encounterStarted` events, so a case and the boss started in one step count as two. */
 export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: Rand, opts: { cap: number; deep: boolean; policy: Policy; cov?: Coverage }): RunResult {
   const c = newCounters();
   const cov = opts.cov ?? null;
@@ -435,12 +435,13 @@ export function playRun(game: Game, runSeed: number, difficulty: Difficulty, r: 
     if (state.screen.screen === "over") {
       return { result: state.screen.result, counters: c, encounters, act: state.run.act, day: state.run.day, cases };
     }
-    const wasIn = state.screen.screen === "encounter";
     const legal = legalActions(game, state);
-    state = checkedStep(game, state, opts.policy(r, legal, state, game), c, opts.deep, cov);
-    if (!wasIn && state.screen.screen === "encounter") {
+    const next = checkedStep(game, state, opts.policy(r, legal, state, game), c, opts.deep, cov);
+    state = next.state;
+    for (const e of flat(next.events)) {
+      if (e.e !== "encounterStarted") continue;
       encounters++;
-      cases.push(state.screen.enc.caseId);
+      cases.push(e.case);
     }
   }
   return { result: "capped", counters: c, encounters, act: state.run.act, day: state.run.day, cases };

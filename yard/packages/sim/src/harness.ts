@@ -51,23 +51,38 @@ type EncounterTrack = {
   readonly played: string[];
 };
 
-/** Plays one run to its end and adds it to `stats`. */
+/**
+ * Plays one run to its end and adds it to `stats`. Encounters are booked by
+ * their `encounterStarted` and `encounterEnded` events, never by the screen:
+ * one step can end a case and start the next (a soured day-11 case pays no
+ * card, so its close runs the day's end and starts the boss, rules 118, 96
+ * and 106), and an encounter can end as it starts.
+ */
 export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: Stats, o: RunOptions = RUN_DEFAULTS): RunRow {
   const t0 = now();
   let botMicros = 0;
   let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: o.difficulty });
   bot.reset();
   const hpCurve: number[] = [state.run.hp];
+  const fightHp: number[] = [];
   let encounters = 0;
   let enc: EncounterTrack | null = null;
   let bossHp: number | null = null;
-  const startEncounter = (s: GameState) => {
-    if (s.screen.screen !== "encounter") return;
-    if (s.screen.enc.tier === "boss" && bossHp === null) bossHp = s.run.hp;
+  // The relic table (metrics.ts RelicStat): relics held as some encounter
+  // started; relics offered since the last start; relics offered with an
+  // encounter still to come.
+  const held = new Set<string>();
+  const offeredSince = new Set<string>();
+  const offeredAhead = new Set<string>();
+  const open = (caseId: CaseId, hp: number, relics: Iterable<string>): EncounterTrack => {
+    if (game.content.cases[caseId]?.tier === "boss" && bossHp === null) bossHp = hp;
     encounters++;
-    enc = { caseId: s.screen.enc.caseId, hpStart: s.run.hp, turns: 0, zero: 0, progressThisTurn: false, heat: 0, played: [] };
+    for (const r of relics) held.add(r);
+    for (const r of offeredSince) offeredAhead.add(r);
+    offeredSince.clear();
+    return { caseId, hpStart: hp, turns: 0, zero: 0, progressThisTurn: false, heat: 0, played: [] };
   };
-  startEncounter(state);
+  if (state.screen.screen === "encounter") enc = open(state.screen.enc.caseId, state.run.hp, state.run.relics);
   recordStart(stats.coverage, state);
   const cardOf = (s: GameState, uid: CardUid): string => s.run.deck[uid]?.card ?? "?";
   let result: RunRow["result"] = "capped";
@@ -116,22 +131,30 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       if (obs.screen.choice.choice === "card") {
         for (const o2 of obs.screen.choice.options) cardStat(stats, o2.card).offered++;
       } else {
-        for (const r of obs.screen.choice.options) relicStat(stats, r.relic).offered++;
+        for (const r of obs.screen.choice.options) {
+          relicStat(stats, r.relic).offered++;
+          offeredSince.add(r.relic);
+        }
       }
     }
     if (obs.screen.view === "fence" && before.screen.screen === "fence") {
-      // Offered once per visit: the visit's first decision has nothing sold or removed yet.
+      // Stocked once per visit: the visit's first decision has nothing sold or removed yet.
       const fresh = obs.screen.cards.every((c) => !c.sold) && obs.screen.relics.every((r) => !r.sold) && !obs.screen.removalUsed;
-      if (fresh) for (const r of obs.screen.relics) relicStat(stats, r.relic).offered++;
+      if (fresh) {
+        for (const r of obs.screen.relics) {
+          relicStat(stats, r.relic).stocked++;
+          offeredSince.add(r.relic);
+        }
+      }
     }
     if (action.t === "takeCard") cardStat(stats, action.card).picked++;
     if (action.t === "buyCard") cardStat(stats, action.card).bought++;
-    if (action.t === "takeRelic") relicStat(stats, action.relic).picked++;
+    if (action.t === "takeRelic") relicStat(stats, action.relic).taken++;
     if (action.t === "buyRelic") relicStat(stats, action.relic).bought++;
     if (action.t === "play" && before.screen.screen === "encounter") {
       const id = cardOf(before, action.card);
       cardStat(stats, id).played++;
-      (enc as EncounterTrack | null)?.played.push(id);
+      enc?.played.push(id);
     }
     if (action.t === "endTurn" && before.screen.screen === "encounter") {
       for (const h of before.screen.enc.piles.hand) cardStat(stats, cardOf(before, h.uid)).held++;
@@ -158,9 +181,34 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
       }
     }
     for (const e of events) if (e.e === "cardGained" && game.content.cards[e.def]?.type === "junk") k.junkAdded++;
-    const cur = enc as EncounterTrack | null;
+
+    // The step's events in order: the player's HP and relics as they stand at
+    // each event, and each encounter's own events since it started.
+    let hp = before.run.hp;
+    const relics = new Set<string>(before.run.relics);
+    let segment: GameEvent[] = [];
+    /** An encounter ended in this step, and its point on the HP curve waits for its case's close (the heals). */
+    let curvePending = false;
     for (const e of events) {
+      segment.push(e);
       switch (e.e) {
+        case "hp":
+          if (e.unit.unit === "player") hp = e.after;
+          break;
+        case "relic":
+          relics.add(e.relic);
+          break;
+        case "encounterStarted":
+          if (curvePending) hpCurve.push(hp);
+          curvePending = false;
+          enc = open(e.case, hp, relics);
+          segment = [];
+          break;
+        case "encounterEnded":
+          if (enc !== null) fightHp.push(bookEncounter(stats, enc, e.result, hp, closingWay(before, enc.caseId, segment)));
+          enc = null;
+          curvePending = true;
+          break;
         case "cardMoved":
           if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) {
             const id = cardOf(state, e.card);
@@ -170,22 +218,22 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
         case "placed":
         case "survived":
         case "defeated":
-          if (cur !== null) cur.progressThisTurn = true;
+          if (enc !== null) enc.progressThisTurn = true;
           break;
         case "stepFilled":
-          if (cur !== null && !e.optional) cur.progressThisTurn = true;
+          if (enc !== null && !e.optional) enc.progressThisTurn = true;
           break;
         case "turnStarted":
-          if (cur !== null) {
+          if (enc !== null) {
             if (e.turn > 1) {
-              cur.turns++;
-              if (!cur.progressThisTurn) cur.zero++;
+              enc.turns++;
+              if (!enc.progressThisTurn) enc.zero++;
             }
-            cur.progressThisTurn = false;
+            enc.progressThisTurn = false;
           }
           break;
         case "heat":
-          if (cur !== null) cur.heat++;
+          if (enc !== null) enc.heat++;
           break;
         case "leadArrived":
           leadStat(stats, e.lead).offered++;
@@ -198,43 +246,39 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
           break;
       }
     }
-
-    // An encounter that ended in this step.
-    if (cur !== null && before.screen.screen === "encounter" && state.screen.screen !== "encounter") {
-      const ended = state.run.lastEncounter;
-      const es = encounterStat(stats, cur.caseId);
-      es.played++;
-      const lost = Math.max(0, cur.hpStart - (ended?.result === "loss" ? 0 : hpAfterFight(events, before.run.hp)));
-      es.hpLost += lost;
-      es.hpLostAll.push(lost);
-      if (lost === 0) es.noDamage++;
-      // The turn the encounter ended on counts as played.
-      cur.turns++;
-      if (!cur.progressThisTurn && ended?.result !== "victory") cur.zero++;
-      es.turns += cur.turns;
-      es.zeroProgressTurns += cur.zero;
-      es.heatTurnsAll.push(cur.heat);
-      if (ended?.result === "loss") {
-        es.deaths++;
-        for (const id of cur.played) cardStat(stats, id).inLosses++;
-      } else {
-        const way = closingWay(before, events);
-        if (way === "symbols") es.closedBySymbols++;
-        else if (way === "kills") es.closedByKills++;
-        else if (way === "survive") es.closedBySurvive++;
-        else es.closedOther++;
-      }
-      hpCurve.push(state.run.hp);
-      enc = null;
-    }
-    if (state.screen.screen === "encounter" && (before.screen.screen !== "encounter" || cur === null)) startEncounter(state);
+    if (curvePending) hpCurve.push(state.run.hp);
   }
 
   if (state.screen.screen === "over") result = state.screen.result;
   const seconds = (now() - t0) / 1e6;
-  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, bossHp, botSeconds: botMicros / 1e6, seconds };
-  addRun(stats, row, state);
+  const row: RunRow = { seed: runSeed, result, act: state.run.act, day: state.run.day, encounters, hpCurve, fightHp, bossHp, botSeconds: botMicros / 1e6, seconds };
+  addRun(stats, row, held, offeredAhead);
   return row;
+}
+
+/** Books one encounter that ended with `result` at `hp` (before any heal); returns the HP it ended on, 0 for a loss. */
+function bookEncounter(stats: Stats, t: EncounterTrack, result: "victory" | "loss", hp: number, way: ClosingWay): number {
+  const es = encounterStat(stats, t.caseId);
+  es.played++;
+  const end = result === "loss" ? 0 : hp;
+  const lost = Math.max(0, t.hpStart - end);
+  es.hpLost += lost;
+  es.hpLostAll.push(lost);
+  if (lost === 0) es.noDamage++;
+  // The turn the encounter ended on counts as played.
+  t.turns++;
+  if (!t.progressThisTurn && result !== "victory") t.zero++;
+  es.turns += t.turns;
+  es.zeroProgressTurns += t.zero;
+  es.heatTurnsAll.push(t.heat);
+  if (result === "loss") {
+    es.deaths++;
+    for (const id of t.played) cardStat(stats, id).inLosses++;
+  } else if (way === "symbols") es.closedBySymbols++;
+  else if (way === "kills") es.closedByKills++;
+  else if (way === "survive") es.closedBySurvive++;
+  else es.closedOther++;
+  return end;
 }
 
 /** HP the moment the fight ended, before the case's heal (rule 96): the last `hp` event before `encounterEnded`. */
@@ -247,9 +291,16 @@ export function hpAfterFight(events: readonly GameEvent[], hpBefore: number): nu
   return hp;
 }
 
-/** How the last step filled: by symbols placed on it, by kills, or by a turn survived. */
-function closingWay(before: GameState, events: readonly GameEvent[]): "symbols" | "kills" | "survive" | "other" {
-  if (before.screen.screen !== "encounter") return "other";
+type ClosingWay = "symbols" | "kills" | "survive" | "other";
+
+/**
+ * How the encounter `caseId` closed, from its own events in the step that
+ * closed it: its last step filled by symbols placed on it, by a turn survived,
+ * or by kills. `before` gives the case's steps when the step began inside it;
+ * an encounter that started and ended within one step reads "other".
+ */
+function closingWay(before: GameState, caseId: CaseId, events: readonly GameEvent[]): ClosingWay {
+  if (before.screen.screen !== "encounter" || before.screen.enc.caseId !== caseId) return "other";
   const steps = before.screen.enc.progress.steps;
   const last = steps[steps.length - 1];
   if (last === undefined) return "other";
@@ -259,8 +310,9 @@ function closingWay(before: GameState, events: readonly GameEvent[]): "symbols" 
   return lastStepWay(last.def);
 }
 
-function addRun(stats: Stats, row: RunRow, final: GameState): void {
+function addRun(stats: Stats, row: RunRow, held: ReadonlySet<string>, offeredAhead: ReadonlySet<string>): void {
   stats.runs++;
+  const won = row.result === "won" ? 1 : 0;
   if (row.result === "won") stats.won++;
   else if (row.result === "lost") stats.lost++;
   else stats.capped++;
@@ -274,10 +326,20 @@ function addRun(stats: Stats, row: RunRow, final: GameState): void {
     stats.hpCurveSum[i] = (stats.hpCurveSum[i] ?? 0) + hp;
     stats.hpCurveN[i] = (stats.hpCurveN[i] ?? 0) + 1;
   });
-  for (const r of final.run.relics) {
+  row.fightHp.forEach((hp, i) => {
+    stats.fightHpSum[i] = (stats.fightHpSum[i] ?? 0) + hp;
+    stats.fightHpN[i] = (stats.fightHpN[i] ?? 0) + 1;
+  });
+  for (const r of held) {
     const rs = relicStat(stats, r);
-    rs.runs++;
-    if (row.result === "won") rs.won++;
+    rs.held++;
+    rs.wonHeld += won;
+  }
+  for (const r of offeredAhead) {
+    if (held.has(r)) continue;
+    const rs = relicStat(stats, r);
+    rs.passed++;
+    rs.wonPassed += won;
   }
   stats.seconds += row.seconds;
   stats.botSeconds += row.botSeconds;

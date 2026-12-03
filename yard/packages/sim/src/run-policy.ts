@@ -10,6 +10,7 @@
 import type { CardFaceView, CardId, Game, LegalAction, Observation, RelicId, Sym } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 import { faceWorth } from "./eval.ts";
+import { mixString } from "./model.ts";
 
 export type RunWeights = {
   /** Base score of following any lead. */
@@ -260,8 +261,19 @@ export function scoreRunActions(game: Game, obs: Observation, w: RunWeights = RU
   }
 }
 
-/** The run policy's choice: the best-scored action, ties to the first listed. */
+const isRelic = (s: Scored) => s.legal.action.t === "takeRelic" || s.legal.action.t === "buyRelic";
+
+/**
+ * The run policy's choice: the best-scored action first, ties to the first
+ * listed. relicScore scores every known relic alike, so a tie between two
+ * relics goes by a hash of each among the relics on offer: the pick follows
+ * what the offer holds, not the order it was rolled in, and no relic is
+ * favoured by its name (review R27).
+ */
 export function runChoice(game: Game, obs: Observation, w: RunWeights = RUN_WEIGHTS, v: RunVariant = NO_VARIANT): Scored[] {
   const scored = scoreRunActions(game, obs, w, v);
-  return [...scored].sort((a, b) => b.score - a.score);
+  const offer = scored.filter(isRelic).map((s) => s.legal.key).sort().join(" ");
+  // Among equal scores: relics before anything else (so the order is total), relics by the hash, the rest as listed.
+  const tie = (s: Scored) => (isRelic(s) ? mixString(`${offer}|${s.legal.key}`) : 2 ** 32);
+  return [...scored].sort((a, b) => b.score - a.score || (isRelic(a) || isRelic(b) ? tie(a) - tie(b) : 0));
 }
