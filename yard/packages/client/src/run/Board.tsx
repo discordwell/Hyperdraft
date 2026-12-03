@@ -17,6 +17,7 @@ import { Calendar, LETTERS } from "./Calendar.tsx";
 import { LeadCard } from "./LeadCard.tsx";
 import { DeckStrip, useAnim } from "./parts.tsx";
 import { Rest } from "./Rest.tsx";
+import { RunNote } from "./teach/Teach.tsx";
 
 const pos = (r: Rect) => ({ position: "absolute" as const, left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -27,7 +28,7 @@ export function Board(props: { readonly frame: Frame }) {
   const [following, setFollowing] = useState<string | null>(null);
   const [scrolled, setScrolled] = useState(0);
   const leadsRef = useRef<HTMLDivElement>(null);
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board: BoardView = obs.screen;
   const l = boardLayout(props.frame, board.leads.length);
@@ -103,6 +104,8 @@ export function Board(props: { readonly frame: Frame }) {
         </div>
       )}
       <DeckStrip deck={obs.run.deck} style={pos(l.deckStrip)} />
+      {/* A margin note (SPEC §11.2) rides the deck strip's empty right side, between the leads and the off-duty tiles it is about. */}
+      <RunNote style={{ position: "absolute", right: props.frame.size.w - l.deckStrip.x - l.deckStrip.w, top: l.deckStrip.y + l.deckStrip.h / 2, transform: "translateY(-50%)", width: l.deckStrip.w - (narrow ? 330 : 400), zIndex: 2 }} />
       <div data-region="off-duty" style={pos(l.offDuty)}>
         <OffDuty narrow={narrow} />
       </div>

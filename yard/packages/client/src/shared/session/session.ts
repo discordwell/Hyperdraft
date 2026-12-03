@@ -142,6 +142,12 @@ export class Session {
     return this.observation.legal.some((l) => l.key === key);
   }
 
+  /** Guided: how many of the script's actions the player has taken, "off" once they left it, or null with no script. */
+  guidePosition(): number | "off" | null {
+    if (this.guide === null) return null;
+    return this.offScript ? "off" : this.guideAt;
+  }
+
   /** Guided: the key the script suggests next, or null off the script or after it. */
   suggested(): string | null {
     if (this.guide === null || this.offScript) return null;

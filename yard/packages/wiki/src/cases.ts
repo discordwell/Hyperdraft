@@ -6,17 +6,19 @@
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, FlagId, Game, LeadDef, PatternDef, RunState, Sym } from "@yard/core";
-import { actionText, capitalize, clauses, conditionText, effectiveCase, hintSymbol, initialRun, rewardText, seed, withVoice } from "@yard/core";
+import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, RunState, StepKey, Sym } from "@yard/core";
+import { actionText, capitalize, clauses, conditionText, effectiveCase, hintSymbol, initialRun, observe, rewardText, seed, withVoice } from "@yard/core";
+import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
-import { aboutPercent, describePattern, longRunShares } from "./behaviour.ts";
+import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
 import { slugOf } from "./terms.ts";
 
 export type StepFacts = {
+  readonly key: StepKey;
   readonly name: string;
   /** "2 of lens or book", "Defeat all enemies, or 5 of boot or lips". */
   readonly text: string;
-  /** Rule 138: what happens the moment it fills, or null. */
+  /** Rule 138: what happens the moment it fills, as the screen prints it ("When it fills, every Debtor flees."), or null. */
   readonly onFill: string | null;
   /** Rule 141: "starts with 1 if the cufflink was pocketed". */
   readonly startsWith: readonly string[];
@@ -90,14 +92,15 @@ export function describeScene(game: Game, pattern: PatternDef): Behaviour {
       }
     }
   } else {
-    const shares = longRunShares(then.options);
-    const picks: Part[] = [];
-    then.options.forEach((o, i) => {
-      if (i > 0) picks.push(i === then.options.length - 1 ? " or " : ", ");
-      const a = act(o.action);
-      picks.push(isNothing(a) ? "nothing" : sceneIntent(game, a), ` (about ${aboutPercent(shares[i]!)}%)`);
-    });
-    sentences.push([`${from}, at random: `, ...picks, "."]);
+    // The odds and the turns they cover are describePattern's, so its claims check these sentences (R37).
+    const odds = pickOdds(then.options);
+    const picks = (shares: readonly number[]): Part[] =>
+      then.options.flatMap((o, i) => {
+        const a = act(o.action);
+        return [...(i === 0 ? [] : [i === then.options.length - 1 ? " or " : ", "]), isNothing(a) ? "nothing" : sceneIntent(game, a), ` (about ${aboutPercent(shares[i]!)}%)`];
+      });
+    if (odds.first === null) sentences.push([`${from}, at random: `, ...picks(odds.later), "."]);
+    else sentences.push([`Turn ${k + 1}, at random: `, ...picks(odds.first), "."], [`From turn ${k + 2} on, at random: `, ...picks(odds.later), "."]);
     const never = then.options.filter((o) => o.notTwice).map((o) => act(o.action).name);
     if (never.length > 0) sentences.push([`It never does ${never.join(" or ")} twice in a row.`]);
   }
@@ -192,16 +195,33 @@ function reachedBy(game: Game, c: CaseDef): string[] {
   return out;
 }
 
+/**
+ * The screen as the case opens: `observe` on its first turn, with every flag
+ * set so every enemy it can start with is on the board. Case pages take each
+ * step's on-fill sentence from it (R33), so the page and the screen word it
+ * with one function, rule 139's swaps included.
+ */
+export function openingView(game: Game, c: CaseDef): EncounterView {
+  const deck = game.content.starterDeck.map((card) => ({ card, upgraded: false }));
+  const flags = Object.keys(game.content.flags) as FlagId[];
+  const state = encounterState(game, { caseId: c.id, difficulty: "regular", soured: false, deck, relics: [], flags, hp: game.content.economy.maxHp }, 1);
+  const view = observe(game, state).screen;
+  if (view.view !== "encounter") throw new Error(`${c.id} does not open on an encounter`);
+  return view;
+}
+
 export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
     const reg = effectiveCase(game, runFor(game, c.act, "regular"), c.id, false);
     const hard = effectiveCase(game, runFor(game, c.act, "hard"), c.id, false);
     const soured = effectiveCase(game, runFor(game, c.act, "regular"), c.id, true);
-    const steps = c.steps.map((s) => ({
+    const opening = openingView(game, c);
+    const steps = c.steps.map((s, i) => ({
+      key: s.key,
       name: s.name,
       text: game.rules.caseTrack.describeStep(game, s),
-      onFill: s.onFill.length === 0 ? null : capitalize(clauses(you(game), s.onFill, { orders: true })),
+      onFill: opening.steps[i]!.onFill,
       startsWith: s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`),
     }));
     const enemies = c.enemies.map((slot) => {

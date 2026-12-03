@@ -17,7 +17,9 @@ export function IntroCard(props: { readonly intro: Intro }) {
   const beat = snap.journal.at(-1)?.t === "walkBeat";
   const boss = enc?.enemies.find((e) => content.enemies[e.enemy]?.role === "boss") ?? null;
   return (
-    <div data-region="intro" style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+    // A new run's card stands over its first turn (§3.3). A followed lead's card comes before the case is dealt, so it
+    // covers the screen in ink until `encounterStarted` cuts to the new case (§3.4), with nothing of the last case behind it.
+    <div data-region="intro" data-cover={i.firstOfRun ? undefined : "true"} style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none", background: i.firstOfRun ? undefined : "var(--ink)" }}>
       <div className="col" style={{ width: "100%", alignItems: "center", gap: 10, padding: "36px 24px 40px", background: "var(--ink)", borderTop: "var(--stroke) solid var(--paper)", borderBottom: "var(--stroke) solid var(--paper)", textAlign: "center" }}>
         <div className="kicker" style={{ fontSize: "var(--fs-md)", letterSpacing: "0.3em" }}>
           {i.firstOfRun ? `${skin.title.place.toUpperCase()} · DAY ${i.day}` : beat ? `ON THE BEAT · DAY ${i.day}` : `DAY ${i.day}`}

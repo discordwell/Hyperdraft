@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { noir } from "@yard/content-noir";
 import { buildCatalog, catalogSource } from "../../src/shared/assets/catalog.ts";
-import { motifSvg } from "../../src/shared/assets/draw/motif.ts";
+import { emblemObject, frameOf } from "../../src/shared/assets/draw/emblem.ts";
+import { motifPath, motifSvg } from "../../src/shared/assets/draw/motif.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 
 describe("the asset catalog", () => {
@@ -33,5 +34,26 @@ describe("the asset catalog", () => {
       seen.set(h, def.id);
     }
     expect(seen.size).toBe(Object.keys(noir.content.cards).length);
+  });
+
+  // A hash differs for any change, so it could not catch what the verifier saw by eye (2026-12-03, VERIFY-client
+  // defect 11): every relic the same medallion with a tiny mark, and most attacks the same fist. These compare what
+  // is drawn: a relic's frame and object, a card's object.
+  it("draws each relic as a frame and an object no other relic of its frame shares", () => {
+    const byLook = new Map<string, string>();
+    for (const def of Object.values(noir.content.relics)) {
+      const look = `${frameOf(def)}|${emblemObject(def)}`;
+      expect(byLook.get(look), `${def.id} looks like ${byLook.get(look)}`).toBeUndefined();
+      byLook.set(look, def.id);
+    }
+  });
+
+  it("draws attacks as many different things, not one fist", () => {
+    const attacks = Object.values(noir.content.cards).filter((d) => d.type === "attack");
+    const uses = new Map<string, string[]>();
+    for (const d of attacks) uses.set(motifPath(d), [...(uses.get(motifPath(d)) ?? []), d.id]);
+    const most = Math.max(...[...uses.values()].map((x) => x.length));
+    expect(most, JSON.stringify([...uses.values()].filter((x) => x.length === most))).toBeLessThanOrEqual(4);
+    expect(uses.size).toBeGreaterThanOrEqual(Math.ceil(attacks.length * 0.6));
   });
 });

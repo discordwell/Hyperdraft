@@ -414,28 +414,40 @@ export class AudioEngine {
         log("snap");
         continue;
       }
-      const ctx = this.ctx;
-      if (ctx === null || this.index === null) {
-        log("locked");
-        continue;
-      }
-      const n = this.index.sfx[s.id] ?? 0;
-      if (n === 0) {
-        log("missing");
-        continue;
-      }
-      const k = this.serial.get(s.id) ?? 0;
-      this.serial.set(s.id, k + 1);
-      const url = sfxUrl(s.id, k % n);
-      const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + ((s.delay ?? 0) * speedFactor) / 1000;
-      const ready = this.decoded.get(url);
-      if (ready !== undefined) log(this.start(s, ready, at), url);
-      else
-        void this.load(url).then((l) => {
-          // A buffer that arrives within 80 ms still plays; later, it would land on the wrong moment.
-          log(ctx.currentTime > at + 0.08 ? "late" : this.start(s, l, Math.max(at, ctx.currentTime)), url);
-        });
+      this.play(s, log, lateMs, speedFactor);
     }
+  }
+
+  /**
+   * A sound of the interface, not of an event: staging a card in the clip (SPEC §6.3's paper clip), returning it.
+   * It plays now; `what` names it in the log.
+   */
+  playUi(id: SoundId, what: string): void {
+    this.play({ id }, (outcome, file = null) => this.record({ replay: -1, seq: -1, event: what, sound: id, outcome, file }), 0, 1);
+  }
+
+  private play(s: Sound, log: (outcome: Outcome, file?: string | null) => void, lateMs: number, speedFactor: number): void {
+    const ctx = this.ctx;
+    if (ctx === null || this.index === null) {
+      log("locked");
+      return;
+    }
+    const n = this.index.sfx[s.id] ?? 0;
+    if (n === 0) {
+      log("missing");
+      return;
+    }
+    const k = this.serial.get(s.id) ?? 0;
+    this.serial.set(s.id, k + 1);
+    const url = sfxUrl(s.id, k % n);
+    const at = ctx.currentTime + LEAD - Math.min(LEAD, Math.max(0, lateMs) / 1000) + ((s.delay ?? 0) * speedFactor) / 1000;
+    const ready = this.decoded.get(url);
+    if (ready !== undefined) log(this.start(s, ready, at), url);
+    else
+      void this.load(url).then((l) => {
+        // A buffer that arrives within 80 ms still plays; later, it would land on the wrong moment.
+        log(ctx.currentTime > at + 0.08 ? "late" : this.start(s, l, Math.max(at, ctx.currentTime)), url);
+      });
   }
 
   private start(s: Sound, l: Loaded, at: number): Outcome {

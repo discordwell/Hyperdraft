@@ -9,9 +9,10 @@ import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
 import { Chips } from "../shared/ui/Chip.tsx";
 import { skin } from "../shared/theme/skin-a.ts";
-import { Card } from "./card/Card.tsx";
-import type { Keyword } from "./card/keywords.ts";
-import { keyword, keywordList, wikiSlug } from "./card/keywords.ts";
+import { Card } from "../shared/ui/card/Card.tsx";
+import type { Keyword } from "../shared/ui/card/keywords.ts";
+import { keyword, keywordList, wikiSlug } from "../shared/ui/card/keywords.ts";
+import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
@@ -34,12 +35,21 @@ function Definitions(props: { readonly list: readonly Keyword[] }) {
   );
 }
 
+/**
+ * The panel stands on the stage's left, over Augie, so it hides neither the case band, the Scene plaque nor the
+ * enemy being read. Regression (2026-12-03, VERIFY-client defect 9): it covered the Scene plaque.
+ */
+function placeOf(m: EncounterModel) {
+  const s = m.layout.stage;
+  return { left: s.x + 16, top: s.y + 8, right: "auto", maxHeight: s.h - 16 } as const;
+}
+
 function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel }) {
   const f = props.face;
   const c = props.m.layout.card;
   const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${f.text}`);
   return (
-    <Inspect title={`${f.name}${f.upgraded ? "+" : ""}`.toUpperCase()} wiki={wiki(`cards/${wikiSlug(f.card)}.html`)}>
+    <Inspect title={`${f.name}${f.upgraded ? "+" : ""}`.toUpperCase()} wiki={wiki(`cards/${wikiSlug(f.card)}.html`)} place={placeOf(props.m)}>
       <div style={{ display: "flex", justifyContent: "center" }}>
         <Card face={f} act={props.m.act} w={Math.round(c.w * 1.6)} h={Math.round(c.h * 1.6)} />
       </div>
@@ -62,7 +72,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
       return k === null ? [] : [k];
     });
     return (
-      <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)}>
+      <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)} place={placeOf(m)}>
         {e.cast !== null && <div>{e.name}</div>}
         <div className="display" style={{ fontSize: "var(--fs-xl)" }}>
           {e.hp}/{e.maxHp}
@@ -94,9 +104,13 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   if (s === undefined) return null;
   const words = [keyword("On-fill"), m.enc.optional?.key === s.key ? keyword("Optional step") : null].filter((k): k is Keyword => k !== null);
   return (
-    <Inspect title={s.name.toUpperCase()} wiki={wiki("mechanics/the-case.html")}>
+    <Inspect title={s.name.toUpperCase()} wiki={wiki("mechanics/the-case.html")} place={placeOf(m)}>
       <div>{s.text}</div>
-      {s.onFill !== null && <div style={{ marginTop: 6 }}>{s.onFill}</div>}
+      {s.onFill !== null && (
+        <div style={{ marginTop: 6 }}>
+          <Emphasis text={s.onFill} />
+        </div>
+      )}
       <Definitions list={s.onFill === null && m.enc.optional?.key !== s.key ? [] : words} />
     </Inspect>
   );

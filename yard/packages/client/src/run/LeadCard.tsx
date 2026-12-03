@@ -35,8 +35,19 @@ function Pencil() {
   );
 }
 
-/** The lead text's sizes, largest first: the whole text always shows (SPEC §7.1), so a long text on a narrow card steps down to 11 px. */
-const FIT_SIZES = ["var(--fs-md)", "var(--fs-sm)", "var(--fs-xs)", "var(--fs-2xs)"] as const;
+/**
+ * The lead text's sizes and leading, largest first: the whole text always shows (SPEC §7.1), so a long text on a
+ * narrow card steps down to 11 px, then closes its leading. Regression (2026-12-03, VERIFY-client defect 14): on a
+ * six-lead board at 1440 (221 px cards) seven texts overflowed even at 11 px.
+ */
+const FIT_SIZES = [
+  ["var(--fs-md)", ""],
+  ["var(--fs-sm)", ""],
+  ["var(--fs-xs)", ""],
+  ["var(--fs-2xs)", ""],
+  ["var(--fs-2xs)", "1.3"],
+  ["var(--fs-2xs)", "1.18"],
+] as const;
 
 /** Sets the element's font to the largest of FIT_SIZES at which its text fits its box, whenever `key` changes. */
 function useFitText(ref: RefObject<HTMLElement | null>, key: string): void {
@@ -44,7 +55,8 @@ function useFitText(ref: RefObject<HTMLElement | null>, key: string): void {
     const el = ref.current;
     if (el === null) return;
     for (let i = 0; i < FIT_SIZES.length; i++) {
-      el.style.fontSize = FIT_SIZES[i]!;
+      el.style.fontSize = FIT_SIZES[i]![0];
+      el.style.lineHeight = FIT_SIZES[i]![1];
       if (el.scrollHeight <= el.clientHeight + 1) {
         el.dataset["fit"] = String(i);
         return;
@@ -74,7 +86,7 @@ export function LeadCard(props: LeadCardProps) {
       </div>
       <div className="lead-body on-paper" data-soured={l.soured ? "true" : undefined}>
         <div className="lead-head">
-          <h3 className="lead-title">
+          <h3 className="lead-title" data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
             {l.title}
           </h3>

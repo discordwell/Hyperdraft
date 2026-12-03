@@ -466,6 +466,36 @@ Each pairing is two cards whose texts never mention each other; they combine thr
 - **Gin Mill + Breath Mints:** a dry turn 1 takes Drunk from 3 to 2, so turn 2 is clear, but turn 1 still pays the full bill of 2, so Gin Mill keeps its drawback.
 - **Gin Mill + Bootlegger's Truck:** turn 1 is Reeling half the time, so the Truck often fires on turn 1.
 
+**Tier 1 readings, 2026-12-03** (`yard/notes/balance-bots.notes.md`). Picked/offered by the volume bot's fitted run scorer, then by the lookahead bot P4, then the lookahead's value of taking the card over skipping it (HP as the boss probe ends, mean ± standard error):
+
+| Card | Scorer | Lookahead | Take − skip |
+|---|---|---|---|
+| Inside Job | 0/49 | 7/22 | −3.0 ± 2.5 |
+| Paper Trail | 0/43 | 5/18 | +0.2 ± 3.4 |
+| Stakeout | 0/107 | 10/55 | −1.3 ± 1.8 |
+| Deduce | 0/108 | 9/61 | −0.2 ± 1.7 |
+| Ahead of the Story | 0/56 | 1/33 | −2.2 ± 3.1 |
+| Follow the Trail | 0/50 | 3/32 | −1.3 ± 2.1 |
+| Peephole | 1/113 | 5/64 | −5.1 ± 1.8 |
+| Con Artist | 1/60 | 0/28 | −2.9 ± 2.3 |
+| Double Dealing | 3/52 | 1/31 | −0.1 ± 0.1 |
+| Lucky Break | 0/51 | 4/23 | −0.1 ± 1.7 |
+| Crime Scene | 61/61 | 22/25 | +2.2 ± 2.3 |
+| Rumor Mill | 46/46 | 4/20 | −3.6 ± 2.7 |
+| Cold Feet | 62/63 | 2/25 | −7.6 ± 3.1 |
+| Throw Him Out | 46/50 | 15/30 | +10.2 ± 2.7 |
+| Double Cross | 34/38 | 9/24 | +5.2 ± 2.2 |
+| Haymaker | 100/108 | 9/51 | +6.3 ± 1.4 |
+| Every Angle | 49/54 | 12/27 | +12.5 ± 3.4 |
+| Telegraphed | 30/35 | 5/17 | +2.2 ± 2.9 |
+| Second Opinion | 1/39 | 2/17 | −3.0 ± 1.8 |
+| Beat Him to It | 37/43 | 4/22 | −1.7 ± 3.6 |
+
+- No card forced in or forced out changes the Act 1 win rate on paired seeds: not at T2's 96% (200 and 300 pairs, every 95% interval spans 0, the widest shift 1.5 points), and not under a weak player that wins 72%. A bot that spends its off-duty days wins Act 1 96% on Regular and 94% on Hard, so a single card cannot move it.
+- So none meets "the lookahead never wants it and forcing it in lowers the win rate" yet. The closest: **Peephole** (the lookahead's most negative never-picked card; forced in under the weak player, HP at the boss −0.9 [−1.8, 0.1]), then **Con Artist**, **Ahead of the Story** and **Double Dealing** (the lookahead takes each at most 1 time in 28). Among the scorer's auto-picks, the lookahead rejects **Cold Feet**, as "Most likely dead" above expects, and **Rumor Mill**.
+- **Lucky Break** is no auto-pick (above's 0.85 line): 0 of 51 for the scorer, 4 of 23 for the lookahead.
+- **From the fork matrix** (`yard/notes/forks.md`, 200 paired dev runs a configuration). **Bourbon** is no auto-pick: forced in, it gains 0.0 points of Act 1 wins under T2 and 0.5 [−0.5, 1.5] under the weaker policy, under each Drunk penalty tried. Of the seven "Paired:" cards, T2 plays **Pick the Lock** in 93 to 100% of the times it becomes Paired, **Ace in the Hole** 83%, **Double Cross** 68%, **Squeeze** 57 to 60% and **Inside Man** 41 to 47%; **Marked Bill** is spent 64 to 68% of the time, which is its Spent: text at work; **Sleeve Card** is spent in 71 to 80% of its Paired instances, so its "Paired: gain 8 Block instead" is the one Paired text the bots seldom use.
+
 ## 14. Counts
 
 Counted by a script over this file's tables, which reads each row's rarity, type, symbols and tags.

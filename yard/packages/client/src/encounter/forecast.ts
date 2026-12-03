@@ -84,7 +84,8 @@ export function endTurnLine(f: Forecast, enc: EncounterView): string {
   const s = f.summary;
   const fills = `fills ${s.fills} step${s.fills === 1 ? "" : "s"}`;
   if (s.closes) return fills;
-  const hp = f.hp === null ? `-${enc.incoming.afterBlock} HP · SHOWN THREATS ONLY` : f.hp === 0 ? "no HP lost" : `-${f.hp} HP`;
+  // One wording for no loss, known or shown (VERIFY-client defect 14 read "-0 HP · SHOWN THREATS ONLY" beside "no HP lost").
+  const hp = f.hp === null ? `${enc.incoming.afterBlock === 0 ? "no HP lost" : `-${enc.incoming.afterBlock} HP`} · SHOWN THREATS ONLY` : f.hp === 0 ? "no HP lost" : `-${f.hp} HP`;
   return `${fills} · ${hp}`;
 }
 

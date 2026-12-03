@@ -30,7 +30,8 @@ export async function perform(page: Page, key: string, action: Action): Promise<
     case "play": {
       if (!(await visible(page, sel(key)))) {
         const selected = await page.locator(`[data-card-uid="${action.card}"][data-selected="true"]`).count();
-        if (selected === 0) await page.locator(`[data-select="${action.card}"]`).click();
+        // In an overlapping hand only a card's left strip shows; a person points there, not at its covered middle.
+        if (selected === 0) await page.locator(`[data-select="${action.card}"]`).click({ position: { x: 12, y: 60 } });
       }
       if (!(await visible(page, sel(key)))) await page.locator(`[data-aim="${action.card}"]`).click();
       await pressKey(page, key);
@@ -42,7 +43,8 @@ export async function perform(page: Page, key: string, action: Action): Promise<
         await page.locator(`[data-spend="${uid}"]`).first().click();
       }
       if (action.optionalFirst) await page.locator("[data-control=optional-first]").click();
-      if (await visible(page, "[data-control=end-turn-arm]")) await page.locator("[data-control=end-turn-arm]").click();
+      // A guarded END TURN (SPEC §6.8) carries the key on its arm button: the first press arms, the second sends.
+      if (await visible(page, `${sel(key)}[data-arms]`)) await pressKey(page, key);
       await pressKey(page, key);
       return;
     }

@@ -1,14 +1,22 @@
 // Enemy sentences say what the pattern does, and the simulator holds them to it.
 
 import { describe, expect, it } from "vitest";
-import type { ActionId, EnemyId, PatternDef } from "@yard/core";
-import { actionId } from "@yard/core";
-import { BIG_SAL, GOON, MUGGER, noir } from "@yard/content-noir";
-import { aboutPercent, describeEnemy, describePattern, longRunShares, plainSentence } from "../src/behaviour.ts";
-import type { Track } from "../src/simulate.ts";
-import { checkClaim } from "../src/simulate.ts";
+import type { ActionId, EnemyId, FlagId, PatternDef } from "@yard/core";
+import { actionId, enemiesOfCase, stepKey } from "@yard/core";
+import { BIG_SAL, CUFFLINK, GOON, MUGGER, RAGMAN, READ_THE_DEBTS, noir } from "@yard/content-noir";
+import type { Behaviour, Claim } from "../src/behaviour.ts";
+import { aboutPercent, describeEnemy, describePattern, longRunShares, pickOdds, plainSentence } from "../src/behaviour.ts";
+import type { Sighting, Track } from "../src/simulate.ts";
+import { checkClaim, simulateFights } from "../src/simulate.ts";
 
 const text = (id: EnemyId) => describeEnemy(noir, noir.content.enemies[id]!).sentences.map(plainSentence).join(" ");
+const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set() });
+/** The claims of a Behaviour checked the way checks.ts claimResults checks them, with its swaps mapped back. */
+const results = (b: Behaviour, tracks: readonly Track[]) => {
+  const swaps = new Map<ActionId, ActionId[]>();
+  for (const [to, from] of b.swapsBack) swaps.set(from, [...(swaps.get(from) ?? []), to]);
+  return b.claims.map((c) => checkClaim(c, tracks, swaps));
+};
 
 describe("enemy sentences", () => {
   it("state fixed behaviour exactly", () => {
@@ -18,8 +26,12 @@ describe("enemy sentences", () => {
     );
   });
 
-  it("state random behaviour as rough odds with its never-twice rule (section 6.4's Goon)", () => {
-    expect(text(GOON)).toBe("Each turn it picks at random: Punch 5 (about 65%) or Grab: 2 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.");
+  // Regression (review R37): the page said "each turn ... about 65% Punch", the long-run share, while a Goon's first pick,
+  // the one every Goon shows and the only one 29% of them live to show, is an even chance.
+  it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
+    expect(text(GOON)).toBe(
+      "On its first turn it picks at random: Punch 5 (about 50%) or Grab: 2 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch 5 (about 65%) or Grab: 2 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.",
+    );
   });
 
   it("long-run shares honour never twice in a row", () => {
@@ -30,6 +42,36 @@ describe("enemy sentences", () => {
     expect(punch).toBeCloseTo(2 / 3, 6);
     expect(grab).toBeCloseTo(1 / 3, 6);
     expect([aboutPercent(2 / 3), aboutPercent(0.01), aboutPercent(0.996)]).toEqual([65, 1, 100]);
+  });
+
+  it("give a first pick apart only when its odds read differently from the later ones", () => {
+    const a = actionId("a");
+    const b = actionId("b");
+    expect(pickOdds([{ action: a, weight: 1, notTwice: false }, { action: b, weight: 1, notTwice: true }]).first).toEqual([0.5, 0.5]);
+    // Without "never twice in a row" every pick has the same odds: one sentence (the Wine Cellar's rats).
+    expect(pickOdds([{ action: a, weight: 1, notTwice: false }, { action: b, weight: 3, notTwice: false }]).first).toBeNull();
+    // After an opener the pick is "on its next turn", and each part is claimed over its own actions.
+    const opened = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: b, name: "B", effect: [] }], opener: [b], then: { kind: "pick", options: [{ action: a, weight: 1, notTwice: true }, { action: b, weight: 1, notTwice: false }] }, swaps: [] });
+    expect(opened.sentences.map(plainSentence)).toEqual(["Always opens with B. On its next turn it picks at random: A (about 50%) or B (about 50%).", "After that, each turn it picks at random: A (about 35%) or B (about 65%).", "It never uses A twice in a row."]);
+    expect(opened.claims.filter((c) => c.kind === "odds").map((c) => [c.action, c.percent, c.from, c.through])).toEqual([[a, 50, 1, 1], [b, 50, 1, 1], [a, 35, 2, null], [b, 65, 2, null]]);
+  });
+});
+
+describe("a first pick against the engine (review R37)", () => {
+  const goonCases = Object.values(noir.content.cases).filter((c) => enemiesOfCase(noir.content, c).has(GOON)).map((c) => c.id);
+  const tracks = simulateFights(noir, 100, goonCases).enemies.get(GOON)!;
+  const goon = describeEnemy(noir, noir.content.enemies[GOON]!);
+
+  it("holds as the page states it", () => {
+    expect(results(goon, tracks).map((r) => [r.claim.kind, r.ok, r.detail])).toEqual(goon.claims.map((c) => [c.kind, true, expect.any(String)]));
+  });
+
+  it("fails if the page gave the long-run share for the first pick, as it once did", () => {
+    const first = goon.claims.find((c): c is Extract<Claim, { kind: "odds" }> => c.kind === "odds" && c.through === 0 && c.action === actionId("punch"))!;
+    const wrong = checkClaim({ ...first, percent: 65 }, tracks);
+    expect(wrong.ok, wrong.detail).toBe(false);
+    expect(wrong.measured!).toBeGreaterThan(40);
+    expect(wrong.measured!).toBeLessThan(60);
   });
 });
 
@@ -45,7 +87,6 @@ describe("claims against simulated tracks", () => {
     then: { kind: "cycle", order: [b, a] },
     swaps: [],
   };
-  const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])) });
 
   it("an always claim fails on one counterexample", () => {
     const [opens, cycle] = describePattern(noir, pattern).claims;
@@ -79,5 +120,82 @@ describe("claims against simulated tracks", () => {
     for (const claim of [opens!, cycle!]) expect(checkClaim(claim, [track(a, q, q, q), track(q, q, q)], swaps).ok, claim.kind).toBe(true);
     expect(checkClaim(opens!, [track(q, a, q)], swaps).ok).toBe(false);
     expect(checkClaim(cycle!, [track(a, q, a)], swaps).ok).toBe(false);
+  });
+
+  // Regression (review R35): no claim stood behind a swap sentence, and every claim counted the new action as the old,
+  // so a swap that came early, late or never passed the build.
+  describe("a swap sentence", () => {
+    const c = actionId("c");
+    const d = actionId("d");
+    const s = stepKey("s");
+    const onStep: Claim = { kind: "swap", swap: { when: { swap: "stepFilled", step: s }, from: c, to: d } };
+    const look = (at: number, action: ActionId, filled: boolean, base: ActionId = c): Sighting => ({ at, action, base, filled: new Set(filled ? [s] : []) });
+    const fight = (shown: Sighting[], flags: readonly FlagId[] = []): Track => ({ actions: new Map(), shown, flags: new Set(flags) });
+
+    it("holds when the swap comes the moment the step fills, wherever the pattern gives the old action", () => {
+      expect(checkClaim(onStep, [fight([look(0, c, false), look(1, a, false, a), look(1, a, true, a), look(2, d, true)])]).ok).toBe(true);
+      // A shown intent changes at once (rule 139): the same position shows the old action, then the new.
+      expect(checkClaim(onStep, [fight([look(0, c, false), look(0, d, true)])]).ok).toBe(true);
+    });
+
+    it("fails when the new action shows before the step fills", () => {
+      expect(checkClaim(onStep, [fight([look(0, d, false), look(2, d, true)])]).ok).toBe(false);
+    });
+
+    it("fails when the old action still shows after the step fills, a swap that comes late or never", () => {
+      expect(checkClaim(onStep, [fight([look(0, c, false), look(0, c, true), look(2, d, true)])]).ok).toBe(false);
+      expect(checkClaim(onStep, [fight([look(0, c, false), look(2, c, true)])]).ok).toBe(false);
+    });
+
+    it("is not checked until it has been seen both in force and not", () => {
+      expect(checkClaim(onStep, [fight([look(0, c, false)])]).ok).toBe(false);
+      expect(checkClaim(onStep, [fight([look(0, d, true)])]).ok).toBe(false);
+    });
+
+    it("on a flag holds for the whole fight when the flag was set as it began", () => {
+      const flag = "f" as FlagId;
+      const onFlag: Claim = { kind: "swap", swap: { when: { swap: "flag", flag }, from: c, to: d } };
+      expect(checkClaim(onFlag, [fight([look(0, d, false)], [flag]), fight([look(0, c, true)])]).ok).toBe(true);
+      expect(checkClaim(onFlag, [fight([look(0, c, false)], [flag]), fight([look(0, c, true)])]).ok).toBe(false);
+    });
+  });
+});
+
+describe("swap sentences against the engine (review R35)", () => {
+  const ragman = noir.content.enemies[RAGMAN]!;
+  const bossCases = Object.values(noir.content.cases).filter((c) => c.enemies.some((e) => e.enemy === RAGMAN)).map((c) => c.id);
+  const tracks = simulateFights(noir, 60, bossCases).enemies.get(RAGMAN)!;
+  /** The Ragman described from `swaps` in place of his own, checked against fights with his real pattern. */
+  const described = (swaps: PatternDef["swaps"]) => {
+    const b = describePattern(noir, { ...ragman.pattern, swaps });
+    return { sentences: b.sentences.map(plainSentence), swaps: results(b, tracks).filter((r) => r.claim.kind === "swap") };
+  };
+  const countItTwice = ragman.pattern.swaps.find((s) => s.when.swap === "stepFilled")!;
+  const cufflink = ragman.pattern.swaps.find((s) => s.when.swap === "flag")!;
+
+  it("hold as the Ragman's page states them", () => {
+    const real = described(ragman.pattern.swaps);
+    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: gains 12 Block and 1 Grit replaces Call in a Debt: 1 Debtor arrives, up to 2 Debtors.");
+    expect(real.swaps.map((r) => [r.ok, r.detail])).toEqual([
+      [true, expect.any(String)],
+      [true, expect.any(String)],
+    ]);
+  });
+
+  it("fail on a sentence that names the wrong step", () => {
+    const wrong = described([{ ...countItTwice, when: { swap: "stepFilled", step: stepKey("the_wire_cage") } }, cufflink]);
+    expect(wrong.sentences.some((s) => s.startsWith("Once the step “The wire cage” fills, Count It Twice"))).toBe(true);
+    expect(wrong.swaps.map((r) => r.ok)).toEqual([false, true]);
+  });
+
+  it("fail on a sentence that gives the wrong condition", () => {
+    const wrong = described([{ ...countItTwice, when: { swap: "flag", flag: CUFFLINK } }, cufflink]);
+    expect(wrong.sentences.some((s) => s.includes("when the fight starts, Count It Twice"))).toBe(true);
+    expect(wrong.swaps.map((r) => r.ok)).toEqual([false, true]);
+  });
+
+  it("fail on a sentence about a swap the Ragman never makes", () => {
+    const wrong = described([countItTwice, { ...cufflink, when: { swap: "stepFilled", step: READ_THE_DEBTS } }]);
+    expect(wrong.swaps.map((r) => r.ok)).toEqual([true, false]);
   });
 });

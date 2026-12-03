@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from "react";
 import { useStore } from "../../shared/app/context.tsx";
 import { Glyph, Symbols } from "../../shared/ui/Glyph.tsx";
-import { Card } from "../card/Card.tsx";
+import { Card } from "../../shared/ui/card/Card.tsx";
 import type { Item } from "./fx.ts";
 import { ease, fxOf, poseAt } from "./fx.ts";
 

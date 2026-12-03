@@ -17,6 +17,7 @@ import { closeCase } from "../run/rewards.ts";
 import { formDrawPile, removeFromHand } from "./zones.ts";
 import { runEffect, drive } from "./interpreter.ts";
 import { fireHook } from "./triggers.ts";
+import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, stepViews } from "../view.ts";
@@ -294,6 +295,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   // Pushed in reverse, so the miss's triggers run first, then the drink's.
   if (drink) fireHook(es, { on: "drinkPlayed", card: uid });
   if (ctx.misses === true) fireHook(es, { on: "cardMissed", card: uid, target: ctx.target });
+  markMargin(es, uid);
 }
 
 /** Whether an effect holds an operation of this kind anywhere, `if` branches included. */

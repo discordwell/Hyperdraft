@@ -11,9 +11,10 @@ import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
-import { CardFace } from "../shared/ui/CardFace.tsx";
+import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
 import { DeckStrip, RunScreen } from "./parts.tsx";
+import { RunNote } from "./teach/Teach.tsx";
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
@@ -27,14 +28,13 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         <span>CLOSED ON TURN</span>
         <span>{r.turn}</span>
       </div>
-      {r.heal > 0 && (
-        <div className="line">
-          <span>HEALED {r.heal}</span>
-          <span>
-            HP {r.hpAfter}/{r.maxHp}
-          </span>
-        </div>
-      )}
+      {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under Four Dollars). */}
+      <div className="line">
+        <span>HEALED {r.heal}</span>
+        <span>
+          HP {r.hpAfter}/{r.maxHp}
+        </span>
+      </div>
       {r.gold > 0 && (
         <div className="line">
           <span>GOLD</span>
@@ -57,7 +57,7 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
 export function Reward() {
   const snap = useSnap();
   const [ghost, setGhost] = useState<readonly CardSymbol[] | null>(null);
-  const obs = snap.obs;
+  const obs = snap.shown;
   if (obs === null || obs.screen.view !== "reward") return null;
   const choice = obs.screen.choice;
   const r = snap.receipt;
@@ -69,6 +69,7 @@ export function Reward() {
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
           <h2 style={{ fontSize: "var(--fs-xl)" }}>{choice.choice === "card" ? "TAKE ONE CARD FOR THE DECK, OR SKIP." : "BOSS RELIC. TAKE ONE."}</h2>
+          <RunNote style={{ maxWidth: 560 }} />
           <div data-region="options" className="row" style={{ gap: 28, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap" }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
@@ -78,7 +79,7 @@ export function Reward() {
                   return (
                     <div key={i} className="offer" data-offer={o.card} onPointerEnter={() => setGhost(o.symbols)} onPointerLeave={() => setGhost(null)} onFocus={() => setGhost(o.symbols)} onBlur={() => setGhost(null)}>
                       <div className="offer-face">
-                        <CardFace face={o} act={act} size="fill" />
+                        <ScaledCard face={o} act={act} />
                       </div>
                       <ActionButton actionKey={key} className="btn-big">
                         TAKE

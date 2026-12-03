@@ -8,8 +8,12 @@ import { readFileSync } from "node:fs";
 export type Story = {
   /** The city and the year, as §3 opens. */
   readonly world: string;
-  /** Augie's look (§2 "Look."). */
-  readonly augieLook: string;
+  /**
+   * Augie's look (§2 "Look.") as one act shows it. The story gives his tie the
+   * act's spot colour as a list of three; a picture shows one, so the tie
+   * sentence names that act's colour alone.
+   */
+  augieLook(act: number): string;
   /** Augie's eight poses (§2 "Poses (8)."), pose name to what he does. */
   readonly augiePoses: Readonly<Record<string, string>>;
   /** An enemy's look by its content name (§10), the first clause after its bold name. */
@@ -65,6 +69,10 @@ export function readStory(path: string): Story {
 
   const look = /\*\*Look\.\*\*\s*([^\n]+)/.exec(s2);
   if (look === null) throw new Error("02-story.md §2 has no Look paragraph");
+  const augie = plain(look[1]!);
+  const tie = /A loosened tie in the act's spot colou?r: ([^.]+)\./.exec(augie);
+  if (tie === null) throw new Error("02-story.md §2 Look no longer gives the tie's colour act by act");
+  const ties = tie[1]!.split(/,\s*/).map((t) => t.replace(/^then\s+/, ""));
   const posesLine = /\*\*Poses \(\d+\)\.\*\*\s*([^\n]+)/.exec(s2);
   if (posesLine === null) throw new Error("02-story.md §2 has no Poses paragraph");
   const augiePoses: Record<string, string> = {};
@@ -98,7 +106,11 @@ export function readStory(path: string): Story {
 
   return {
     world,
-    augieLook: plain(look[1]!),
+    augieLook(act) {
+      const colour = ties[act - 1];
+      if (colour === undefined) throw new Error(`02-story.md §2 gives Augie's tie no colour for Act ${act}`);
+      return augie.replace(tie[0], `A loosened ${colour} tie.`);
+    },
     augiePoses,
     enemyLook(name) {
       const hit = enemyBolds.find((b) => fold(b.name) === fold(name));
@@ -110,9 +122,13 @@ export function readStory(path: string): Story {
       if (hit === undefined) throw new Error(`02-story.md §7 does not describe ${name}`);
       const text = hit.rest.replace(/^,\s*/, "");
       const end = text.indexOf(' "');
-      // Drops what the line says about the game's screens ("and the Rest screen") and a quote's lead-in ("On the radio:").
+      // Drops what the line says about the game's screens ("and the Rest screen"), a quote's lead-in
+      // ("On the radio:"), and what a later act changes ("in Act 2 a coat-check girl's black dress",
+      // "Posters and newsreels until Act 3"): a portrait is one picture, of the person as first met.
       return plain(end < 0 ? text : text.slice(0, end))
         .replace(/, and (?:the \w+ screen|the Fence's [^.]*|in the run [^.]*)\./g, ".")
+        .replace(/;\s*in Act \d[^;.]*/g, "")
+        .replace(/\s*[^.]*\buntil Act \d\./g, "")
         .replace(/\s*[^.]*:$/, "");
     },
     personProp(name) {

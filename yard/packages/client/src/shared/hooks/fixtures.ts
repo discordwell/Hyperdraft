@@ -3,12 +3,16 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Example, Game } from "@yard/core";
-import { actionKey, buildExampleState } from "@yard/core";
+import type { Action, Example, Game, GameState, RunExample } from "@yard/core";
+import { actionKey, buildExampleState, observe, runRunExample, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
+// Request K9 (SPEC §13) asks the wiki to export its examples; until then the client reads them by path, as
+// encounter/card/keywords.ts reads the wiki's rules.
+import { wikiExamples } from "../../../../wiki/src/examples/index.ts";
+import { clientExamples } from "./scenarios.ts";
 
 export type FixtureSpec =
   | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
@@ -28,13 +32,55 @@ export function cellarSession(game: Game, spec: { readonly shuffles: number; rea
   return s;
 }
 
-/** An executable example after `at` of its actions. Only content's examples are reachable until request K9 exports the wiki's. */
+/** An executable example as a starting state and the actions its script takes, in order. */
+export type ExamplePlay = { readonly id: string; readonly state: GameState; readonly actions: readonly Action[] };
+
+const ALL: readonly (Example | RunExample)[] = [...examples, ...wikiExamples, ...clientExamples];
+
+/** Every example id the fixtures can load. */
+export const exampleIds: readonly string[] = ALL.map((e) => e.id);
+
+/** A state without its forced rolls, to compare two states that differ only in the rolls an example states. */
+const plain = (s: GameState): string => JSON.stringify({ ...s, run: { ...s.run, forced: {} } });
+
+/**
+ * The example's start and its actions. An encounter example's actions come from its labels. A run
+ * example names offers by place, so each action is the legal one that takes its trace's state to the
+ * next; the run example's own runner (core's `runRunExample`) has already checked every step.
+ */
+export function examplePlay(game: Game, id: string): ExamplePlay {
+  const ex = ALL.find((e) => e.id === id);
+  if (ex === undefined) throw new Error(`no example ${id}`);
+  if (!("kind" in ex)) {
+    const actions = ex.script.flatMap((st) => ("act" in st ? [exampleAction(ex.setup, st.act)] : []));
+    return { id, state: buildExampleState(game, ex.setup), actions };
+  }
+  const report = runRunExample(game, ex);
+  if (!report.ok || report.start === null) throw new Error(`example ${id} does not run: ${JSON.stringify(report.failures[0] ?? null)}`);
+  const first = report.trace[0]?.before ?? report.start.state;
+  const actions: Action[] = [];
+  for (const t of report.trace) {
+    const want = plain(t.after);
+    const legal = observe(game, t.before).legal.find((l) => {
+      // A forced shuffle throws when another action leaves a different pile to shuffle.
+      try {
+        const r = step(game, t.before, l.action);
+        return r.ok && plain(r.state) === want;
+      } catch {
+        return false;
+      }
+    });
+    if (legal === undefined) throw new Error(`example ${id}: no legal action makes step ${t.at}`);
+    actions.push(legal.action);
+  }
+  return { id, state: first, actions };
+}
+
+/** An executable example after `at` of its actions, content's or the wiki's. */
 export function exampleSession(game: Game, id: string, at: "start" | "end" | number): Session {
-  const ex: Example | undefined = examples.find((e) => e.id === id);
-  if (ex === undefined) throw new Error(`example ${id} is not reachable from the client yet (request K9)`);
-  const s = new Session(game, buildExampleState(game, ex.setup), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
-  const actions = ex.script.flatMap((st) => ("act" in st ? [st.act] : []));
-  const n = at === "start" ? 0 : at === "end" ? actions.length : at;
-  for (const a of actions.slice(0, n)) act(s, actionKey(exampleAction(ex.setup, a)));
+  const play = examplePlay(game, id);
+  const s = new Session(game, play.state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+  const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
+  for (const a of play.actions.slice(0, n)) act(s, actionKey(a));
   return s;
 }

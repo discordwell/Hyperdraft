@@ -91,3 +91,16 @@ Owner of this file: the balance-bots run. Appended as work goes; continue from h
 ## Agreement, held out and on policy (2026-12-03)
 
 - labels-c: the final scorer playing dev[3000..3040), S=12, every option, rollout beam 3/12: 658 choices in 191 s on 6 workers. All: strict 43.0%, within 2 paired SE 90.9%, lookahead split-half 37.7%, value lost 1.65 HP (old scorer on its own states: 5.05). Board: 52.6% / 93.4% / 39.2%, lost 1.27. Card: 30.0% / 87.5% / 35.7%, lost 2.17. Strict agreement is at the labels' own repeatability, so the 80% target is met in the only sense the labels can support (a pick the lookahead cannot tell from its best).
+
+## Card arms, second pass and difficulty (2026-12-03)
+
+- dev[200..500), T2, 11 cards, win and HP as the boss starts: base 290/300 (96.7%); turn classes on 9,246 turns forced 24.5%, clear 29.2%, close 39.5%, trap 6.9%. Every arm's win change and boss-HP change has a CI around 0: forced in, Con Artist 0.0, Double Dealing +0.3, Ahead of the Story 0.0, Peephole +0.3 (boss HP -0.2 [-0.4, 0.0]), Follow the Trail 0.0, Deduce +1.0 [-0.1, 2.1], Inside Job +0.7, Stakeout +0.3; forced out, Cold Feet +0.3, Rumor Mill +0.7, Haymaker -0.7 [-2.0, 0.6]. HP at the boss saturates as well: the fitted scorer rests before the boss, so the base reaches it at about 69 of 70.
+- T2 on Hard, dev[0..120): 113/120 (94%), HP at the boss 58.1. The bible's targets are an expert at 75%+ on Regular and about 25% on Hard; a bot that spends its off-duty days is far above both. Content numbers are the balance run's, so this is a report, not a change.
+- So by the task's rule (lookahead never wants it and forcing it in lowers the win rate) no card can be called a problem yet: the win rate cannot move. The candidates, by lookahead alone: Con Artist (P4 0/28; take - skip -2.9 +- 2.3), Ahead of the Story (1/33; -2.2 +- 3.1), Double Dealing (1/31; -0.1), Peephole (5/64; -5.1 +- 1.8), and among the always-picked, Cold Feet (2/25; -7.6 +- 3.1) and Rumor Mill (4/20; -3.6 +- 2.7). A third pass runs these under the epsilon-30 dial (66% wins).
+- Third pass, T2 fallible 30 on dev[500..800): base 217/300 (72.3%); turn classes forced 18.4%, clear 32.0%, close 43.1%, trap 6.5%. Forced in: Peephole 0.0 [-2.9, 2.9] (10/10), HP at the boss -0.9 [-1.8, 0.1]; Con Artist +0.3; Ahead of the Story -0.3 [-1.0, 0.3]; Double Dealing 0.0. Forced out: Cold Feet -0.7 [-2.5, 1.2] (3/5). Still no card moves the win rate. Written into bible part 4 section 13.
+
+## Not done
+
+- The cheap scorer's card terms: card labels are noisy (split-half 36-48%) and the fit found no better card weights; the scorer still never takes the ten "never picked" cards and always takes Cold Feet and Rumor Mill, which the lookahead does not want. A per-card value table distilled from many more labels is the next lever.
+- Fork 10's alternative is built (--exact-scry 1) but not the default: play-neutral.
+- A forced-arm measure that can see a card at this difficulty: per-fight HP lost in elite and boss fights, or arms on content made harder (the balance run's numbers).

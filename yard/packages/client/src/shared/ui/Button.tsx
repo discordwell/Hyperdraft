@@ -16,6 +16,7 @@ export function ActionButton(props: {
   readonly className?: string | undefined;
   readonly style?: CSSProperties | undefined;
   readonly onPressed?: () => void | undefined;
+  readonly onFocus?: (() => void) | undefined;
 }) {
   const store = useStore();
   const snap = useSnap();
@@ -34,6 +35,7 @@ export function ActionButton(props: {
       aria-label={name}
       disabled={!legal}
       title={!legal ? props.reason : undefined}
+      onFocus={props.onFocus}
       onClick={() => {
         if (key === null) return;
         props.onPressed?.();

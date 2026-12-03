@@ -4,32 +4,6 @@
 // event comes from the effects layer on the replay's clock.
 
 export const ENCOUNTER_CSS = `
-.enc-card { user-select: none; -webkit-user-select: none; }
-.enc-cost {
-  display: inline-flex; align-items: center; justify-content: center; flex: none;
-  border-radius: 50%; background: var(--ink); color: var(--paper); line-height: 1;
-  border: var(--stroke-hair) solid var(--ink);
-}
-.enc-cost[data-playable="false"] { background: var(--paper); color: var(--ink); border: var(--stroke-hair) dashed var(--ink); }
-.enc-band {
-  position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 6px; background: var(--ink); color: var(--paper); border: none;
-  min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
-}
-div.enc-band { cursor: default; }
-.enc-band-say { visibility: hidden; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); }
-.enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }
-.enc-band:hover { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
-.enc-paired {
-  position: absolute; right: 6px; padding: 0 5px; background: var(--ink); color: var(--paper);
-  font-size: var(--fs-2xs); line-height: 15px; height: 15px;
-}
-.kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
-.enc-tip {
-  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
-  width: 280px; padding: 8px 10px; z-index: var(--z-inspect); pointer-events: none; text-align: left;
-  border: var(--stroke) solid var(--ink); box-shadow: var(--shadow-hard); text-transform: none;
-}
 .enc-hand-card { touch-action: none; }
 /* The pointed card stands whole over its neighbours and the plates, so its keyword tips show. */
 .enc-hand-card:hover { z-index: var(--z-inspect) !important; }
@@ -70,6 +44,16 @@ div.enc-band { cursor: default; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }
 .enc-badge[data-preview="true"] { border-style: dotted; outline: none; }
 [data-region=inspect] a { color: inherit; }
+/* The guided cellar's suggestion (SPEC §11.1): the next card, its target, the bands to spend and END TURN pulse.
+   The one animation here is a hint, not a game event; reduced motion holds it still. */
+@keyframes enc-guide { 0%, 100% { outline-offset: 2px; } 50% { outline-offset: 8px; } }
+.enc-hand-card[data-guide="play"] > .enc-lift > .enc-card,
+.enc-hand-card[data-guide="spend"] .enc-band,
+[data-guide="target"], [data-guide="end"] > button, button[data-guide="aim"], button[data-suggested="true"] {
+  outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-guide 1.1s ease-in-out infinite;
+}
+.enc-hand-card[data-guide="spend"] .enc-band-say { visibility: visible; }
+.enc-reduced [data-guide], .enc-reduced [data-guide] *, .enc-reduced button[data-suggested="true"] { animation: none !important; }
 .enc-receipt { font-size: var(--fs-xs); line-height: 1.3; }
 .enc-receipt b { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); }
 `;

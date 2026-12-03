@@ -10,13 +10,17 @@
 // symbols; a few premium cards do both.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
-import { useStore } from "../../shared/app/context.tsx";
-import { Art } from "../../shared/ui/Art.tsx";
-import { Glyph, Symbols } from "../../shared/ui/Glyph.tsx";
+import { useStore } from "../../app/context.tsx";
+import { skin } from "../../theme/skin-a.ts";
+import { Art } from "../Art.tsx";
+import { Glyph, Symbols } from "../Glyph.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
+import { installCardCss } from "./style.ts";
+
+installCardCss();
 
 export type CardProps = {
   readonly face: CardFaceView;
@@ -98,13 +102,72 @@ export function CardBack(props: { readonly w: number; readonly h: number }) {
   );
 }
 
+/** Fonts load after the first paint; a face measured before then is measured again once they are in. */
+let fontsIn = typeof document === "undefined" || document.fonts === undefined || document.fonts.status === "loaded";
+const fontWaiters = new Set<() => void>();
+if (!fontsIn) {
+  void document.fonts.ready.then(() => {
+    fontsIn = true;
+    for (const fn of fontWaiters) fn();
+  });
+}
+function useFontsIn(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      fontWaiters.add(fn);
+      return () => fontWaiters.delete(fn);
+    },
+    () => fontsIn,
+    () => true,
+  );
+}
+
+/** The name's sizes, largest first; past the last it wraps onto a second line, which the cost disc's height holds. */
+const NAME_SIZES = { wide: [18, 16, 15, 14, 13, 12, 11], narrow: [16, 15, 14, 13, 12, 11] } as const;
+/** The text's sizes: 13 or 12 px, then 11 px (SPEC §5.6). */
+const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
+/** Past 11 px, the art strip gives the text its height, down to this share of its own. */
+const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
+
+type Fit = { readonly name: number; readonly wrap: boolean; readonly text: number; readonly art: number };
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
   const [tip, setTip] = useState<Keyword | null>(null);
-  if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
   const { w, h } = props;
   const narrow = w < 136;
+  // SPEC §5.6: text never clipped. Each face starts at the spec's sizes and steps down until it fits: the name to
+  // 11 px and then two lines, the text to 11 px and then into the art strip's height. The "+" of an upgraded
+  // name stands outside the part that can shrink, so an upgraded card never reads as plain.
+  // Regression (2026-12-03, VERIFY-client defect 3): at 120 by 180 nine texts were cut mid-sentence and about 70
+  // names were cut with no ellipsis; at 152 by 212 seventeen upgraded names lost their "+".
+  const start: Fit = { name: 0, wrap: false, text: f.text.length > 90 ? (narrow ? 1 : 2) : 0, art: 0 };
+  const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
+  const fonts = useFontsIn();
+  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${w}|${h}|${fonts}`;
+  const now = fit.key === fitKey ? fit.fit : start;
+  const nameRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const name = nameRef.current;
+    const text = textRef.current;
+    if (name === null || text === null) return;
+    const names = narrow ? NAME_SIZES.narrow : NAME_SIZES.wide;
+    const texts = narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide;
+    let next: Fit = now;
+    const nameCut = name.scrollWidth > name.clientWidth + 1 || name.scrollHeight > name.clientHeight + 1;
+    if (nameCut) {
+      if (now.name < names.length - 1) next = { ...next, name: now.name + 1 };
+      else if (!now.wrap) next = { ...next, wrap: true };
+    }
+    if (text.scrollHeight > text.clientHeight + 1) {
+      if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
+      else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
+    }
+    if (next !== now || fit.key !== fitKey) setFit({ key: fitKey, fit: next });
+  }, [fitKey, now]);
+  if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
   const rarity = store.game.content.cards[f.card]?.rarity ?? "special";
   const junk = f.type === "junk";
   const stroke = 3;
@@ -112,9 +175,9 @@ export function Card(props: CardProps) {
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
   const band = junk ? 0 : narrow ? 26 : 30;
   const disc = narrow ? 22 : 26;
-  const nameSize = f.name.length > 19 ? (narrow ? 12 : 13) : f.name.length > 15 ? (narrow ? 13 : 15) : narrow ? 16 : 18;
-  const textSize = f.text.length > 90 ? "var(--fs-2xs)" : narrow ? "var(--fs-xs)" : "var(--fs-sm)";
-  const artH = Math.round((w - 2 * pad) / 3);
+  const nameSize = (narrow ? NAME_SIZES.narrow : NAME_SIZES.wide)[now.name]!;
+  const textSize = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide)[now.text]!;
+  const artH = Math.round(((w - 2 * pad) / 3) * ART_STEPS[now.art]!);
   const knocked = props.playable === false;
   return (
     <div
@@ -145,9 +208,15 @@ export function Card(props: CardProps) {
               {f.cost}
             </span>
           )}
-          <span className="display" style={{ flex: 1, minWidth: 0, fontSize: nameSize, lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" }}>
-            {f.name}
-            {f.upgraded && <span data-plus="true">+</span>}
+          <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
+            <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: now.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: "anywhere" }}>
+              {f.name}
+            </span>
+            {f.upgraded && (
+              <span data-plus="true" style={{ flex: "none" }}>
+                +
+              </span>
+            )}
           </span>
           {rarity === "rare" || rarity === "uncommon" ? (
             <svg width={10} height={10} viewBox="0 0 10 10" aria-label={rarity} style={{ flex: "none" }}>
@@ -173,7 +242,7 @@ export function Card(props: CardProps) {
         <div style={{ height: artH, flex: "none", overflow: "hidden", border: "var(--stroke-hair) solid var(--ink)" }}>
           <Art assetKey={`card/${f.card}`} act={props.act} />
         </div>
-        <div className="enc-text" style={{ fontSize: textSize, lineHeight: 1.22, overflow: "hidden", flex: 1, minHeight: 0 }}>
+        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0 }}>
           <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
         </div>
       </div>
@@ -204,6 +273,22 @@ export function Card(props: CardProps) {
           </button>
         ))}
       {tip !== null && <KeywordTip k={tip} />}
+    </div>
+  );
+}
+
+/**
+ * A card on a run screen (a reward, the Fence): the face the hand draws, at the
+ * hand's size scaled by the container's `--face-k`, so the card offered is the
+ * card the player will hold, keyword tips included.
+ */
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number }) {
+  const { w, h } = skin.card.wide;
+  return (
+    <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
+      <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
+        <Card face={props.face} act={props.act} w={w} h={h} tips />
+      </div>
     </div>
   );
 }

@@ -56,7 +56,7 @@ fail the typecheck there.
 Commands, from `yard/`: `pnpm install`, `pnpm typecheck`, `pnpm test`,
 `pnpm lint` (the determinism lint alone), `pnpm play`, `pnpm sim`,
 `pnpm bench`, `pnpm sim:runs`, `pnpm sim:ab`, `pnpm sim:coverage`,
-`pnpm wiki:build`, `pnpm wiki:check`. README.md says what each does.
+`pnpm sim:forks`, `pnpm wiki:build`, `pnpm wiki:check`. README.md says what each does.
 
 ## 2. Data shapes
 
@@ -616,7 +616,7 @@ Tier 0 check).
   shiftOpenLeads), soured leads included, whose 2 days take the relic's day
   too; the midpoint and Hard's forced elite keep their deadlines. Off-duty actions are read when an act starts, after the
   boss relic is chosen; Study when it opens.
-- **V34c, V34d.** Rewritten for the bill on 2026-12-03 (section 5.6): a
+- **V34c, V34d.** Rewritten for the bill on 2026-12-03 (section 5.8): a
   spent Blurred card shows 1 wild from rule 21 step 1, and a Blurred card is
   played at its cost plus the smallest `extraCost` in force.
 - **V34f.** The observation's `intentsHidden` is true and enemy intents are
@@ -746,7 +746,54 @@ are now measured rather than guessed. Details and every run are in
   they import the sources then, so a tuning run that lasts while the tree
   changes must run from a copy.
 
-### 5.5 Readings taken for the phase 4a review (2026-12-03)
+### 5.6 The fork matrix (2026-12-03)
+
+Bible part 1 section 9's forks 1, 2, 3, 4, 6, 7 and 8 are measured by one
+script, `pnpm sim:forks` (`sim/bin/forks.ts`), so the measurement can be
+rerun after any content change. The results and recommendations are in
+`notes/forks.md`; the tables it writes are in `sim/out/forks/`.
+
+- **Arms are overrides.** Every alternative is a tuning or content override
+  on the default game (`sim/src/fork-matrix.ts` ARMS). Content arms are walks
+  of the content, so they cover every card or case they name: Fork 6's
+  "extra spends one weaker" lowers every positive `spendLimit` delta and
+  `spendLimitAlways` static by 1, and Fork 7's arms scale every elite and
+  boss enemy's HP and shrink every elite and boss case's largest symbol step.
+- **Knobs for the drafts' rules.** Where an alternative needs rules code it
+  is an optional `Tuning` field, off when absent, which noir's tuning states
+  at its default so an override can name it: `margin` (draft C's variety
+  reward), `substitution` (draft A's 3-for-1), `floor.energy` (draft C's
+  "pay 2 energy") and `pairs`. The engine's side is
+  `core/src/engine/forks.ts` and a line at each rule the knob changes; each
+  alternative is under 40 lines. Fork 3's arms need no knob of their own:
+  they vary the bill's tuning (rules 165-174, section 5.8).
+  Two are approximations, stated where they live: C's margin marks played
+  cards only, because spending happens as the turn ends here, and C's paid
+  filing becomes a Floor that needs 2 unspent energy, because spends here
+  are placed together rather than one card at a time. Draft A's
+  substitution shows as a `floor` event, the rule it replaces.
+- **Measurement.** The harness takes an `onStep` observer; the fork meter
+  (`sim/src/fork-meter.ts`) keeps one row of counts per run, so arms played
+  on the same seeds pair run by run. Rates are ratios of sums over runs with
+  delta-method intervals, differences are paired by seed, and medians carry
+  bootstrap intervals over runs. A test checks the meter's turns,
+  zero-progress turns, Hunch and Floor counts against the harness's own.
+- **Policies and decks.** Every arm runs under T2 and under T2 fallible at
+  epsilon 10, the middle of the skill dial; forks 2, 3 and 4, whose
+  thresholds are per archetype, also run under the five archetype-forced
+  decks, and Fork 8 under the key deck. An arm that meets more thresholds
+  than the default, or wins more with its interval above 0, is played again
+  with the default on the confirm pool. The frozen pool is never used.
+- **Cached runs.** Each configuration's rows are kept under
+  `sim/out/forks/raw/`, stamped with a hash of the core, mechanics, content
+  and sim sources and the configuration's own overrides, so a rerun plays
+  only what changed. The tables' code is outside the hash, and
+  `--cached --write` rebuilds the tables from whatever rows are cached,
+  naming their stamps. The meter never changes play, so a meter-only change
+  leaves every row it already had identical (checked when Fork 8's
+  per-instance count was added).
+
+### 5.7 Readings taken for the phase 4a review (2026-12-03)
 
 - **Rules 47, 154: "if you end your turn now".** The forecast ends the turn
   on a copy with no spend and runs the enemy turn there (`forecastTurn`), so
@@ -780,7 +827,7 @@ are now measured rather than guessed. Details and every run are in
   0" (rule 81), and a Fill on the optional step shows only what the step has
   room for, 0 when none is open (V15).
 
-### 5.6 Readings taken for the bill (2026-12-03)
+### 5.8 Readings taken for the bill (2026-12-03)
 
 The owner's drinking direction, as the maintainer ruled it: play now, pay
 later. Run notes: `notes/drunk-build.notes.md`.

@@ -1,0 +1,33 @@
+// Regression (2026-12-03, VERIFY-client defect 6): the case band's side column
+// printed raw flag ids ("IF FILLED: sets *cufflink*", "WHEN FULL: ... and set
+// *letter_burned*") and the LOG printed "Flag set: *letter_found*: ...". A
+// player now reads what each flag means, as the CASEBOOK says it.
+
+import { describe, expect, it } from "vitest";
+import { noir } from "@yard/content-noir";
+import { flagParts, plainLine } from "../../src/shared/ui/flags.ts";
+import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { assets, render } from "../encounter/helpers.ts";
+import { testStore } from "./store-runs.ts";
+
+const meanings = { cufflink: "Augie pocketed the cufflink in the Ashworth study.", letter_burned: "The Ashworth butler burned the Alderman's papers." };
+
+describe("flags in words", () => {
+  it("say what a set flag means", () => {
+    expect(flagParts("sets *cufflink*", meanings)).toEqual([{ text: "writes in the casebook: " }, { meaning: "Augie pocketed the cufflink in the Ashworth study" }]);
+    expect(plainLine("Rewrite step 3 to 3 of book, and set *letter_burned*", meanings)).toBe("Rewrite step 3 to 3 of book, and write in the casebook: The Ashworth butler burned the Alderman's papers");
+    expect(plainLine("Flag set: *letter_found*: Augie has the letter.", meanings)).toBe("In the casebook: Augie has the letter.");
+  });
+
+  it("leave no flag id or asterisk on the case band", async () => {
+    await assets();
+    const { store, clock } = testStore();
+    store.load(exampleSession(noir, "optional-rival-rewrite", "start"));
+    clock.advance(400);
+    const markup = render(store);
+    const side = markup.slice(markup.indexOf('data-region="side"'));
+    expect(side).not.toMatch(/\*\w+\*/);
+    for (const id of Object.keys(noir.content.flags)) expect(markup).not.toContain(`>${id}<`);
+    expect(markup).toContain("in the casebook:");
+  });
+});

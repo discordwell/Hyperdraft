@@ -60,6 +60,17 @@ export function floorWilds(es: EncSim, spent: number): number {
   return spent >= minSpent ? wilds : 0;
 }
 
+/** Fork 4's draft C Floor (tuning.floor.energy): true if the Floor needs no energy, or you have enough left, which it takes. */
+function payFloorEnergy(es: EncSim): boolean {
+  const cost = es.game.content.tuning.floor?.energy ?? 0;
+  const player = es.enc.player;
+  if (cost <= 0) return true;
+  if (player.energy < cost) return false;
+  player.energy -= cost;
+  es.log.emit({ e: "energy", delta: -cost, after: player.energy });
+  return true;
+}
+
 type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly blurred: boolean };
 
 /**
@@ -119,7 +130,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
 
   // Step 5. "Nothing at all went onto a step this turn" includes a Fill played earlier this turn.
   const floor = floorWilds(es, cards.length);
-  if (enc.outcome === null && floor > 0 && !enc.turnState.placed) {
+  if (enc.outcome === null && floor > 0 && !enc.turnState.placed && payFloorEnergy(es)) {
     log.emit({ e: "floor", wilds: floor });
     placePool(es, { symbols: [], wilds: floor }, false);
     fireAtOnce(es, { on: "floor" });
@@ -209,6 +220,15 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     if (!cur.filled) break;
   }
   if (placed > 0) es.enc.turnState.placed = true;
+  // Fork 4's draft A substitution (tuning.substitution): every n symbols the case could not use become 1 wild
+  // on the current symbol step. It shows as a Floor, the rule it replaces.
+  const n = es.game.content.tuning.substitution ?? 0;
+  const cur = currentStep(es.enc.progress);
+  const subs = n > 0 && es.enc.outcome === null && cur !== null && cur.def.goals.some((g) => g.goal === "symbols") ? Math.floor(rest.symbols.length / n) : 0;
+  if (subs > 0) {
+    es.log.emit({ e: "floor", wilds: subs });
+    return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
+  }
   const lost = rest.symbols.length + rest.wilds;
   if (es.enc.outcome === null && lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
   return placed;

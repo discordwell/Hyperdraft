@@ -274,7 +274,7 @@ export class EncounterFx {
         if (from === null || to === null) return;
         const id = this.id("play");
         this.resolving.set(req.uid, id);
-        this.items.push({ kind: "card", id, uid: req.uid, face: this.faceOf(req.uid), keys: [{ t: t0, r: from }, { t: t0 + dur, r: { ...to, w: from.w, h: from.h, x: to.x + (to.w - from.w) / 2, y: to.y + (to.h - from.h) / 2 } }], until: Number.POSITIVE_INFINITY, mini: false });
+        this.items.push({ kind: "card", id, uid: req.uid, face: this.faceOf(req.uid), keys: [{ t: t0, r: from }, { t: t0 + dur, r: to }], until: Number.POSITIVE_INFINITY, mini: false });
         return;
       }
       case "leave": {

@@ -36,6 +36,7 @@ export * from "./engine/zones.ts";
 export * from "./engine/scry.ts";
 export * from "./engine/pairs.ts";
 export * from "./engine/bill.ts";
+export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
 export * from "./engine/public-sample.ts";
 

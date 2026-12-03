@@ -70,11 +70,9 @@ describe("controls", () => {
             if (!enabledKeys(render(store)).has(l.key)) store.aim(a.card);
           } else if (a.t === "endTurn") store.setStaging(a.spend, a.optionalFirst);
           else if (a.t === "removeCard") store.setRemoval({ pick: a.card as CardUid });
-          const markup = render(store);
-          const n = enabledKeys(markup).get(l.key) ?? 0;
-          // An end of turn that kills arms in two presses (SPEC §6.8): the first press is the arm button.
-          const armed = a.t === "endTurn" && n === 0 && markup.includes('data-control="end-turn-arm"');
-          if (n !== 1 && !armed) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);
+          // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
+          const n = enabledKeys(render(store)).get(l.key) ?? 0;
+          if (n !== 1) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);
         }
         resetUi(store);
       });

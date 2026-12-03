@@ -21,6 +21,12 @@ export function runKey(e: KeyboardEvent, store: Store, snap: Snapshot): boolean 
       store.dismissRoom9();
       return true;
     case "board": {
+      // SPEC §6.14: WALK THE BEAT is Enter. Regression (2026-12-03, VERIFY-client defect 14): Enter did nothing.
+      const walk = keyOf(obs, "walkBeat");
+      if (k === "Enter" && walk !== null && obs?.legal.length === 1) {
+        store.press(walk);
+        return true;
+      }
       if (digit !== null) return focusNth("[data-lead-id] button[data-action-key]", digit);
       const what = k === "r" || k === "R" ? "rest" : k === "s" || k === "S" ? "study" : k === "f" || k === "F" ? "fence" : null;
       if (what !== null) {

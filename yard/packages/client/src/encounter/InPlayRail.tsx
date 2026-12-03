@@ -4,7 +4,7 @@
 
 import type { CardUid } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
-import { RulesText } from "./card/Card.tsx";
+import { RulesText } from "../shared/ui/card/Card.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 

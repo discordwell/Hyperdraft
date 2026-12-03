@@ -7,8 +7,12 @@ import { skin } from "../shared/theme/skin-a.ts";
 
 export type Inks = { readonly ink: string; readonly paper: string; readonly spot: string };
 
+/** The act Room 9 draws in: it has no spot colour (SPEC §7.8, §15 S18), so the one small thing that carries the spot prints in paper. */
+export const NO_SPOT_ACT = 0;
+
 export function inksFor(act: number): Inks {
-  const spot = skin.color.acts[act === 2 ? 2 : act === 3 ? 3 : 1].spot;
+  const acts = skin.color.acts;
+  const spot = (act === NO_SPOT_ACT ? acts.none : acts[act === 2 ? 2 : act === 3 ? 3 : 1]).spot;
   return { ink: skin.color.ink, paper: skin.color.paper, spot };
 }
 

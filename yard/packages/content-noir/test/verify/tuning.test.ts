@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cardUid, legalActions, observe, withTuning } from "@yard/core";
-import { act, caseOf, edit, enc, flatEvents, gameWith, POST, setHand, start, sym, symbolsGoal } from "./helpers.ts";
+import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const game = gameWith({
@@ -13,7 +13,7 @@ const game = gameWith({
     caseOf("t_post", { enemies: [POST], heatTurn: 5, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
     caseOf("t_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
   ],
-  cards: [sym("t_boot", "boot"), sym("t_lens", "lens"), sym("t_lips", "lips"), sym("t_key", "key"), sym("t_book", "book"), sym("t_bootlens", "boot", "lens"), sym("t_lipskey", "lips", "key")],
+  cards: [skill("t_scry2", ["lens"], [{ op: "scry", n: 2 }]), sym("t_boot", "boot"), sym("t_lens", "lens"), sym("t_lips", "lips"), sym("t_key", "key"), sym("t_book", "book"), sym("t_bootlens", "boot", "lens"), sym("t_lipskey", "lips", "key")],
 });
 
 const deck = (...first: string[]) => [...first, ...Array.from({ length: 10 }, () => "t_book")];
@@ -35,6 +35,9 @@ describe("tuning (section 9's forks)", () => {
       reelPerPoint: 2500,
       blurSpendable: false,
       heatTurnOffset: 0,
+      margin: null,
+      substitution: null,
+      pairs: true,
     });
     // The retired mirror the client still reads (2026-12-03) must agree with the tuning's cap.
     expect(game.content.economy.drunkCap).toBe(game.content.tuning.drunkCap);
@@ -99,6 +102,38 @@ describe("tuning (section 9's forks)", () => {
     const g = withTuning(game, { blurSpendable: true });
     expect(spendsCard1(g)).toBe(true);
     expect(endEvents(g, blurred(g), [1, 2]).find((e) => e.e === "spent")?.["symbols"]).toEqual(["lens", "lips"]);
+  });
+
+  it("margin (Fork 2, draft C): the first play that makes 3 different symbols this turn scries 1 and draws 1", () => {
+    const g = withTuning(game, { margin: { kinds: 3, scry: 1, draw: 1 } });
+    const s = (x: typeof game) => play(x, play(x, setHand(begin(x, "t_post", ["t_boot", "t_lens", "t_lips", "t_bootlens"]), [1, 2, 3, 4]), 1), 2);
+    expect(enc(play(game, s(game), 3)).pending).toBeNull();
+    const third = play(g, s(g), 3);
+    expect(enc(third).pending?.choice.choice).toBe("scryPlace");
+    const after = scryAt(g, third, 0);
+    expect(enc(after).piles.hand.length).toBe(2);
+    expect(enc(play(g, after, 4)).pending).toBeNull();
+  });
+
+  it("substitution (Fork 4, draft A): 3 symbols the case cannot use stand in for 1 wild", () => {
+    const hand = (x: typeof game) => setHand(begin(x, "t_lips", ["t_bootlens", "t_boot"]), [1, 2]);
+    const off = withTuning(game, { floor: null });
+    expect(caseShape(end(off, hand(off), [1, 2]))).toEqual(["0/1", "0/40"]);
+    const g = withTuning(game, { floor: null, substitution: 3 });
+    expect(caseShape(end(g, hand(g), [1, 2]))).toEqual(["done", "0/40"]);
+  });
+
+  it("floor.energy (Fork 4, draft C): the Floor takes 2 energy left as the turn ends, and needs it", () => {
+    const g = withTuning(game, { floor: { minSpent: 1, wilds: 1, energy: 2 } });
+    const s = setHand(begin(g, "t_lips", ["t_boot"]), [1]);
+    expect(wildsOf(endEvents(g, s, [1]), "floor")).toBe(1);
+    expect(wildsOf(endEvents(g, edit(s, (c) => void (enc(c).player.energy = 1)), [1]), "floor")).toBe(0);
+  });
+
+  it("pairs false (Fork 8): no drawn card is ever Paired", () => {
+    const paired = (x: typeof game) => enc(begin(x, "t_post", ["t_boot", "t_boot", "t_bootlens"])).piles.hand.filter((h) => h.paired).length;
+    expect(paired(game)).toBeGreaterThan(0);
+    expect(paired(withTuning(game, { pairs: false }))).toBe(0);
   });
 
   it("heatTurnOffset (Fork 6): every Heat turn moves, never before turn 1", () => {

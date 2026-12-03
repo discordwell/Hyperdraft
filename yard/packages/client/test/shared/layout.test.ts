@@ -70,3 +70,20 @@ describe("the encounter layout", () => {
     expect(big.ok && big.frame.scale).toBe(2);
   });
 });
+
+// Regression (2026-12-03): at 1024 SPEC §5.3's 108 px side column cut the optional step's reward and the rival's
+// result mid-glyph. With 3 steps or fewer (every case with a side column) it takes the room the steps leave.
+describe("the side column", () => {
+  it("widens at 1024 when the steps leave room, and keeps its width at 1440", () => {
+    const at = (w: number, h: number, steps: number) => {
+      const f = frameFor({ w, h });
+      if (!f.ok) throw new Error("frame");
+      return encounterLayout(f.frame, { enemies: 2, steps, hand: 5, side: true, nextTurn: 0, stalling: false, spendSlots: 2 });
+    };
+    const narrow = at(1024, 768, 3);
+    expect(narrow.side!.w).toBeGreaterThanOrEqual(220);
+    expect(narrow.steps.at(-1)!.x + narrow.steps.at(-1)!.w).toBeLessThanOrEqual(narrow.side!.x);
+    expect(at(1024, 768, 5).side!.w).toBe(108);
+    expect(at(1440, 900, 3).side!.w).toBe(176);
+  });
+});

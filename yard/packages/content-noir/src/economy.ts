@@ -54,4 +54,8 @@ export const tuning: Tuning = {
   reelPerPoint: 2500,
   blurSpendable: false,
   heatTurnOffset: 0,
+  // Fork alternatives, stated at their defaults so `pnpm sim:forks` can override them.
+  margin: null,
+  substitution: null,
+  pairs: true,
 };

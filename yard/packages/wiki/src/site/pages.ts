@@ -210,8 +210,10 @@ function claimLine(pattern: PatternDef, results: readonly ClaimResult[] | undefi
   if (results === undefined || results.length === 0) return "";
   const held = results.filter((r) => r.ok).length;
   const name = (id: string) => pattern.actions.find((x) => x.id === id)?.name ?? id;
-  const odds = results.flatMap((r) => (r.claim.kind === "odds" ? [`${esc(name(r.claim.action))} ${r.measured?.toFixed(0)}%`] : []));
-  const oddsText = odds.length === 0 ? "" : ` Simulated shares: ${odds.join(", ")}.`;
+  // A first pick stated apart (R37) is measured apart.
+  const shares = (first: boolean) => results.flatMap((r) => (r.claim.kind === "odds" && (r.claim.through === r.claim.from) === first ? [`${esc(name(r.claim.action))} ${r.measured?.toFixed(0)}%`] : []));
+  const [first, later] = [shares(true), shares(false)];
+  const oddsText = later.length === 0 ? "" : first.length === 0 ? ` Simulated shares: ${later.join(", ")}.` : ` Simulated shares: first pick ${first.join(", ")}; after that ${later.join(", ")}.`;
   return `<p class="verified ${held === results.length ? "ok" : "bad"}"><span class="stamp">${held === results.length ? "Checked" : "Failing"}</span> ${held} of ${results.length} statements above held over ${seeds} seeds of simulated fights.${oddsText}</p>`;
 }
 
@@ -353,10 +355,11 @@ function flagLinks(model: Model, from: string, text: string): string {
 function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults | null, seeds: number): string {
   const d = c.def;
   const eco = model.game.content.economy;
+  // `data-step` and `on-fill` let checks.ts checkOnFill read each step's on-fill sentence back from the page.
   const steps = c.steps
     .map(
-      (s, i) =>
-        `<li><strong>${esc(s.name)}</strong>: ${esc(s.text)}${s.onFill === null ? "" : `<br><span class="muted small">When it fills:</span> ${flagLinks(model, from, s.onFill)}`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${esc(s.startsWith.join("; it "))}.</span>`}${i === 0 ? "" : ""}</li>`,
+      (s) =>
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${esc(s.text)}${s.onFill === null ? "" : `<br><span class="on-fill">${flagLinks(model, from, s.onFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${esc(s.startsWith.join("; it "))}.</span>`}</li>`,
     )
     .join("");
   const enemies =

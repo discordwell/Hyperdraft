@@ -128,20 +128,27 @@ const lerp = (a: number, b: number, f: number): number => a + (b - a) * f;
 
 const STEP_GAP = 10;
 const STEP_MAX = 240;
+/** The narrowest a step card gets before the side column stops widening, and the side column's widest. */
+const STEP_MIN = { n: 180, w: 240 } as const;
+const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
-const NEXT_TURN_LINE = 22;
+export const NEXT_TURN_LINE = 22;
 
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);
   const y = (n: number, w: number) => lerp(n, w, f.fy);
   const caseBand = between(N.caseBand, W.caseBand, f);
   const titleBlock = between(N.titleBlock, W.titleBlock, f);
-  const side = c.side ? between(N.side, W.side, f) : null;
-
   // Steps share the band from the title block to the side column (SPEC §5.2's table).
   const from = x(N.stepsFrom, W.stepsFrom);
-  const to = c.side ? x(N.stepsToSide, W.stepsToSide) : x(N.stepsTo, W.stepsTo);
   const n = Math.max(1, c.steps);
+  // The side column widens into what the steps leave above their least width: at 1024 SPEC §5.3's 108 px cut the
+  // optional step's and the rival's lines mid-glyph, and every case with a side column has 3 steps or fewer.
+  const sideBase = between(N.side, W.side, f);
+  const spare = x(N.stepsTo, W.stepsTo) - from - n * x(STEP_MIN.n, STEP_MIN.w) - STEP_GAP * (n - 1) - (sideBase.x - x(N.stepsToSide, W.stepsToSide));
+  const sideW = Math.max(sideBase.w, Math.min(x(SIDE_MAX.n, SIDE_MAX.w), spare));
+  const side = c.side ? { ...sideBase, x: sideBase.x + sideBase.w - sideW, w: sideW } : null;
+  const to = side !== null ? side.x - (sideBase.x - x(N.stepsToSide, W.stepsToSide)) : x(N.stepsTo, W.stepsTo);
   const stepW = Math.min(STEP_MAX, (to - from - STEP_GAP * (n - 1)) / n);
   const steps = Array.from({ length: c.steps }, (_, i) => rect(from + i * (stepW + STEP_GAP), titleBlock.y, stepW, titleBlock.h));
 

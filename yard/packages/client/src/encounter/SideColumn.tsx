@@ -5,22 +5,31 @@
 import type { SpendSummary } from "../shared/preview/preview.ts";
 import { useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { plainLine } from "../shared/ui/flags.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { Rings, SymbolText } from "./StepCard.tsx";
 
+/** Two whole lines at most, then an ellipsis: a line the column cannot hold is left out whole, never cut mid-glyph; pointing opens all of it. */
+const CLAMP = { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } as const;
+
 export function SideColumn(props: { readonly m: EncounterModel; readonly preview: SpendSummary | null }) {
   const store = useStore();
   const snap = useSnap();
+  // The column is small at 1024: pointing at it, or focusing it, opens the whole of both texts under it.
+  // Every hook runs before the return below: one encounter may have no column and the next one a column.
+  const [open, setOpen] = useState(false);
   const { enc, layout } = props.m;
+  const meanings = props.m.obs.run.flagMeanings;
   if (layout.side === null) return null;
   const opt = enc.optional;
   const meter = enc.meter;
   const offered = store.optionalFirstOffered();
   const filledBoxes = props.m.pv.meter ?? meter?.filled ?? 0;
-  // The column is small at 1024: pointing at it, or focusing it, opens the whole of both texts under it.
-  const [open, setOpen] = useState(false);
+  const toggle = offered || snap.staging.optionalFirst;
+  // At 1024 the column is 108 px tall: with the toggle showing, the rival's result keeps one whole line.
+  const short = layout.side.h < 120;
   const full = (
     <>
       {opt !== null && (
@@ -38,25 +47,27 @@ export function SideColumn(props: { readonly m: EncounterModel; readonly preview
   return (
     <div data-region="side" tabIndex={0} aria-label="The optional step and the rival" onPointerEnter={() => setOpen(true)} onPointerLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} style={at(layout.side, { display: "flex", flexDirection: "column", gap: 4 })}>
       {opt !== null && (
-        <div data-step-key={opt.key} data-optional="true" className="ink" role="group" aria-label={`Optional step ${opt.name}: ${opt.text}. If filled: ${opt.reward}`} style={{ flex: offered || snap.staging.optionalFirst ? "1.5 1 0" : "1 1 0", minHeight: 0, border: "var(--stroke-hair) dashed var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15, display: "flex", flexDirection: "column", gap: 1 }}>
+        <div data-step-key={opt.key} data-optional="true" className="ink" role="group" aria-label={`Optional step ${opt.name}: ${opt.text}. If filled: ${plainLine(opt.reward, meanings)}`} style={{ flex: "0 0 auto", border: "var(--stroke-hair) dashed var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15, display: "flex", flexDirection: "column", gap: 1 }}>
           <div className="display" style={{ fontSize: "var(--fs-sm)" }}>
             OPTIONAL · {opt.name}
           </div>
-          <div>
-            <SymbolText text={opt.text} size={13} /> <Rings size={opt.size} placed={opt.placed} ghost={props.preview?.placed.get(opt.key) ?? 0} px={11} />
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "nowrap" }}>
+            <span style={{ flex: "none" }}>
+              <SymbolText text={opt.text} size={13} /> <Rings size={opt.size} placed={opt.placed} ghost={props.preview?.placed.get(opt.key) ?? 0} px={11} />
+            </span>
+            {toggle && (
+              <button type="button" data-control="optional-first" data-selected={snap.staging.optionalFirst ? "true" : undefined} aria-pressed={snap.staging.optionalFirst} onClick={() => store.toggleOptionalFirst()} style={{ fontSize: "var(--fs-xs)", minHeight: 18, height: 18, padding: "0 6px", marginLeft: "auto", flex: "none" }}>
+                {snap.staging.optionalFirst ? "✓ " : ""}TAKE SYMBOLS FIRST (O)
+              </button>
+            )}
           </div>
-          <div>
+          <div style={CLAMP}>
             IF FILLED: <Emphasis text={opt.reward} />
           </div>
-          {(offered || snap.staging.optionalFirst) && (
-            <button type="button" data-control="optional-first" data-selected={snap.staging.optionalFirst ? "true" : undefined} aria-pressed={snap.staging.optionalFirst} onClick={() => store.toggleOptionalFirst()} style={{ fontSize: "var(--fs-xs)", minHeight: 22, height: 22, padding: "0 6px", alignSelf: "flex-start", flex: "none" }}>
-              {snap.staging.optionalFirst ? "✓ " : ""}TAKE SYMBOLS FIRST (O)
-            </button>
-          )}
         </div>
       )}
       {meter !== null && (
-        <div data-region="rival" className="ink" role="group" aria-label={`${meter.name}: ${filledBoxes} of ${meter.size}. When full: ${meter.result}`} style={{ flex: "1 1 0", minHeight: 0, border: "var(--stroke-hair) solid var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15 }}>
+        <div data-region="rival" className="ink" role="group" aria-label={`${meter.name}: ${filledBoxes} of ${meter.size}. When full: ${plainLine(meter.result, meanings)}`} style={{ flex: "0 0 auto", border: "var(--stroke-hair) solid var(--paper)", padding: 4, overflow: "hidden", fontSize: "var(--fs-2xs)", lineHeight: 1.15 }}>
           <div className="display" style={{ fontSize: "var(--fs-sm)", display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
             RIVAL · {meter.name}
           <span style={{ display: "inline-flex", gap: 2 }}>
@@ -65,7 +76,7 @@ export function SideColumn(props: { readonly m: EncounterModel; readonly preview
             ))}
           </span>
           </div>
-          <div>
+          <div style={{ ...CLAMP, WebkitLineClamp: toggle && short ? 1 : 2 }}>
             WHEN FULL: <Emphasis text={meter.result} />
           </div>
         </div>

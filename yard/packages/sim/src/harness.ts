@@ -2,9 +2,9 @@
 // the true state; the bot sees `observe` and a PublicModel only. Every
 // measurement is read from the actions taken and the events `step` returns.
 
-import type { Action, CardUid, CaseId, Difficulty, Game, GameEvent, GameState, StepDef } from "@yard/core";
+import type { Action, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, StepDef } from "@yard/core";
 import { newRun, observe, seed, step } from "@yard/core";
-import type { Bot } from "./bots.ts";
+import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
 import { recordStart, recordStep } from "./coverage.ts";
 import type { RunRow, Stats } from "./metrics.ts";
@@ -17,6 +17,17 @@ export type RunOptions = {
   readonly cap: number;
   /** Check bot.ts's Tier 0 invariants on every step (deep: the event fold and JSON round trip too). */
   readonly tier0: "off" | "on" | "deep";
+  /** Sees every step after it is taken (fork-meter.ts measures the forks this way). */
+  readonly onStep?: (seen: StepSeen) => void;
+};
+
+/** One step as the harness took it: the state before and after, the action, its events, and the decision behind it. */
+export type StepSeen = {
+  readonly before: GameState;
+  readonly action: Action;
+  readonly after: GameState;
+  readonly events: readonly EventBlock[];
+  readonly decision: Decision;
 };
 
 export const RUN_DEFAULTS: RunOptions = { difficulty: "regular", cap: 20_000, tier0: "off" };
@@ -130,6 +141,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     const res = o.tier0 === "off" ? step(game, state, action, { events: true }) : { ok: true as const, ...tier0Step(game, state, legal, o.tier0 === "deep") };
     if (!res.ok) throw new Error(`legal action ${decision.key} was rejected`);
     state = res.state;
+    o.onStep?.({ before, action, after: state, events: res.events, decision });
     recordStep(stats.coverage, before, action, state, res.events);
     countEvents(stats.counters, res.events);
     const events: GameEvent[] = flat(res.events);

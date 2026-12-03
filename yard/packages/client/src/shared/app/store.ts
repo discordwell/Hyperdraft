@@ -23,6 +23,18 @@ export type DrawerKind = "deck" | "relics" | "casebook" | "log" | "draw" | "disc
 
 export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFirst: boolean };
 
+/** END TURN's guards (SPEC §6.8): an end of turn that kills, and the first encounter's empty end of turn. */
+export type EndGuard = "kills" | "ask";
+
+/** An enemy the session has shown: its plate's words and its max HP, kept while it dies off the newest observation. */
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number };
+
+/** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
+export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string; readonly uid?: number } };
+
+/** SPEC §6.8: an armed END TURN goes back after 3 seconds. */
+export const ARM_MS = 3000;
+
 export type InspectTarget =
   | { readonly kind: "card"; readonly uid: CardUid }
   | { readonly kind: "enemy"; readonly uid: number }
@@ -36,6 +48,13 @@ export type Snapshot = {
   readonly screen: ScreenKind;
   /** The newest observation; decisions read it as soon as step returns (§3.2 rule 3). */
   readonly obs: Observation | null;
+  /**
+   * The observation of the screen presented now: the newest, or during a replay the one the step started on, whose
+   * screen stays up until a cut (§3.4). A run screen draws from it, so it never goes blank while a step that leaves
+   * it replays. Regression (2026-12-03, VERIFY-client defect 10): the board, the reward and the end of a run drew
+   * nothing for the length of the cue that left them, because the newest observation was already the next screen.
+   */
+  readonly shown: Observation | null;
   /** The presented View: every number that animates. */
   readonly view: View | null;
   /** The encounter whose names, steps and intents the encounter screen draws (the newest that is one). */
@@ -44,6 +63,8 @@ export type Snapshot = {
   readonly stillEncounter: NonNullable<View["encounter"]> | null;
   /** Each actor's intent as presented, by "e<uid>" or "scene"; flips as `intent` cues land. */
   readonly intents: ReadonlyMap<string, IntentView | null>;
+  /** Every enemy this session has shown, by uid (a dying one is gone from the newest observation). */
+  readonly knownEnemies: ReadonlyMap<number, KnownEnemy>;
   readonly busy: boolean;
   readonly replayKind: "own" | "other" | null;
   /** The 300 ms after a replay the player did not start, when commit buttons ignore presses (§6.10). */
@@ -51,9 +72,13 @@ export type Snapshot = {
   readonly intro: Intro | null;
   readonly resting: boolean;
   readonly staging: Staging;
+  /** END TURN's guard after its first press, for this staging and this observation only. */
+  readonly endArmed: EndGuard | null;
   readonly selected: CardUid | null;
   /** The card being aimed (§6.2). */
   readonly aiming: CardUid | null;
+  /** While aiming, the enemy pointed at or moved to with Left and Right; null means the first target. */
+  readonly aimAt: number | null;
   readonly drawer: DrawerKind | null;
   /** The Fence's REMOVE A CARD dialog and the card picked in it (SPEC §7.4). */
   readonly removal: { readonly pick: CardUid | null } | null;
@@ -64,8 +89,13 @@ export type Snapshot = {
   readonly announce: readonly string[];
   readonly mode: Session["mode"] | null;
   readonly suggested: string | null;
+  /** Guided: the script's actions taken so far, "off" once the player left it (SPEC §11.1). */
+  readonly guideAt: number | "off" | null;
   readonly undoDepth: number;
   readonly settings: Settings;
+  /** The margin note showing, or null; and the turn the last one was shown in (one new note per turn). */
+  readonly note: ShownNote | null;
+  readonly noteTurn: string | null;
   readonly save: SaveLoad;
   readonly saveError: string | null;
   readonly profile: ClientProfile;
@@ -76,6 +106,8 @@ export type Snapshot = {
   readonly receipt: CaseReceipt | null;
   /** The run's seed, once the run is over (§7.8). */
   readonly seed: number | null;
+  /** Counts the sessions this store has begun: a new run, a continue, a fixture. The stage starts afresh with each. */
+  readonly session: number;
 };
 
 const NO_STAGING: Staging = { spend: [], optionalFirst: false };
@@ -114,6 +146,8 @@ export class Store {
   private appScreen: "title" | "newRun" | "game" = "title";
   private presentedScreen: ScreenKind = "title";
   private before: Observation | null = null;
+  /** The observation the presented screen draws from (§3.4): the step's first until a cut, then the newest. */
+  private shownObs: Observation | null = null;
   private lastEncounterObs: EncounterView | null = null;
   private still: NonNullable<View["encounter"]> | null = null;
   private intents = new Map<string, IntentView | null>();
@@ -122,8 +156,17 @@ export class Store {
   private room9 = false;
   private staging: Staging = NO_STAGING;
   private stagedTurn = -1;
+  private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
+  private armTimer: ReturnType<typeof setTimeout> | null = null;
+  private note: ShownNote | null = null;
+  private noteTurn: string | null = null;
+  /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
+  private enemies = new Map<number, KnownEnemy>();
+  /** `enemies` as the snapshot hands it out, copied when it changes. */
+  private known: ReadonlyMap<number, KnownEnemy> = new Map();
   private selected: CardUid | null = null;
   private aiming: CardUid | null = null;
+  private aimAt: number | null = null;
   private drawer: DrawerKind | null = null;
   private removal: { readonly pick: CardUid | null } | null = null;
   private inspectTarget: InspectTarget | null = null;
@@ -135,6 +178,7 @@ export class Store {
   private inertTimer: ReturnType<typeof setTimeout> | null = null;
   private settings: Settings;
   private saveLoad: SaveLoad;
+  private sessions = 0;
   readonly errors: string[] = [];
 
   constructor(deps: StoreDeps) {
@@ -173,21 +217,26 @@ export class Store {
     const obs = this.session?.obs() ?? null;
     const encounter = obs !== null && obs.screen.view === "encounter" ? obs.screen : this.lastEncounterObs;
     const presented = this.session === null ? null : this.timeline.view();
+    const shown = this.shownObs ?? obs;
     return {
       screen: this.appScreen === "game" ? (this.room9 && !this.timeline.busy() ? "room9" : this.presentedScreen) : this.appScreen,
       obs,
+      shown,
       view: presented,
       encounter,
       stillEncounter: presented?.encounter ?? this.still,
       intents: new Map(this.intents),
+      knownEnemies: this.known,
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
       inert: this.isInert(),
       intro: this.intro,
       resting: this.resting,
       staging: this.staging,
+      endArmed: this.endArmedNow(),
       selected: this.selected,
       aiming: this.aiming,
+      aimAt: this.aiming === null ? null : this.aimAt,
       drawer: this.drawer,
       removal: this.removal,
       inspect: this.inspectTarget,
@@ -195,8 +244,11 @@ export class Store {
       announce: this.announce,
       mode: this.session?.mode ?? null,
       suggested: this.session?.suggested() ?? null,
+      guideAt: this.session?.guidePosition() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       settings: this.settings,
+      note: this.note,
+      noteTurn: this.noteTurn,
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
       profile: this.session?.profile ?? profileOf(this.saveLoad),
@@ -205,6 +257,7 @@ export class Store {
       journal: this.session?.journal ?? [],
       receipt: this.session?.receipt ?? null,
       seed: this.session?.seedIfOver() ?? null,
+      session: this.sessions,
     };
   }
 
@@ -213,6 +266,24 @@ export class Store {
 
   currentSession(): Session | null {
     return this.session;
+  }
+
+  /** An enemy as the log names it ("Sewer Rat 2"), one that has left the board included. */
+  enemyName(uid: number): string {
+    const e = this.enemies.get(uid);
+    return e === undefined ? `Enemy ${uid}` : `${e.title} ${uid}`;
+  }
+
+  private learnEnemies(...obs: readonly Observation[]): void {
+    let fresh = false;
+    for (const o of obs)
+      if (o.screen.view === "encounter")
+        for (const e of o.screen.enemies)
+          if (!this.enemies.has(e.uid) || this.enemies.get(e.uid)!.maxHp !== e.maxHp) {
+            this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp });
+            fresh = true;
+          }
+    if (fresh) this.known = new Map(this.enemies);
   }
 
   nameOf(key: string): string {
@@ -237,10 +308,15 @@ export class Store {
 
   private begin(session: Session, beats: boolean): void {
     this.session = session;
+    this.sessions++;
     this.appScreen = "game";
     this.room9 = false;
     this.clearUi();
+    this.enemies.clear();
+    this.known = new Map();
+    this.learnEnemies(session.obs());
     this.before = session.obs();
+    this.shownObs = session.obs();
     this.lastEncounterObs = session.obs().screen.view === "encounter" ? (session.obs().screen as EncounterView) : null;
     this.intents = intentsOf(session.obs());
     this.presentedScreen = screenOf(session.obs().screen);
@@ -285,6 +361,7 @@ export class Store {
     this.appScreen = "title";
     if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.game);
     this.session = null;
+    this.shownObs = null;
     this.clearUi();
     this.emit();
   }
@@ -331,7 +408,9 @@ export class Store {
   }
 
   private afterCommit(r: Committed): void {
+    this.learnEnemies(r.before, r.after);
     this.before = r.before;
+    this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;
     if (r.after.screen.view === "encounter") this.lastEncounterObs = r.after.screen;
     this.status = r.leftScript ? "You are off the notes now. The rats keep coming." : null;
@@ -360,14 +439,19 @@ export class Store {
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
       this.intro = { caseName: obs.screen.case.name, heatTurn: obs.screen.heatTurn, day: obs.run.day, firstOfRun: false };
       this.presentedScreen = "intro";
+      // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
+      // followed lead played over the previous encounter's end (its turn, energy and last hand) under the new band.
+      this.still = null;
     } else if (c.t === "event") {
       const e = c.event;
       if (e.e === "encounterStarted") {
         this.intro = null;
         this.presentedScreen = "encounter";
         this.still = null;
+        this.shownObs = obs;
       } else if (e.e === "day" && obs !== null && obs.screen.view === "board") {
         this.presentedScreen = "board";
+        this.shownObs = obs;
       } else if (e.e === "intent" && obs !== null && obs.screen.view === "encounter") {
         const key = e.actor === null ? "scene" : `e${e.actor}`;
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
@@ -384,6 +468,7 @@ export class Store {
     if (s === null) return;
     const obs = s.obs();
     this.before = obs;
+    this.shownObs = obs;
     this.intents = intentsOf(obs);
     this.intro = null;
     this.resting = false;
@@ -451,6 +536,29 @@ export class Store {
     this.emit();
   }
 
+  private endArmedNow(): EndGuard | null {
+    const a = this.endArm;
+    if (a === null || a.staging !== this.staging || a.revision !== (this.session?.revision ?? -1)) return null;
+    return this.deps.clock.now() < a.until ? a.kind : null;
+  }
+
+  /** The first press of a guarded END TURN (SPEC §6.8); any change to the staging or the game disarms it. */
+  armEndTurn(kind: EndGuard): void {
+    this.endArm = { kind, revision: this.session?.revision ?? -1, staging: this.staging, until: kind === "kills" ? this.deps.clock.now() + ARM_MS : Number.POSITIVE_INFINITY };
+    if (this.armTimer !== null) clearTimeout(this.armTimer);
+    this.armTimer = kind === "kills" ? setTimeout(() => {
+      this.armTimer = null;
+      this.emit();
+    }, ARM_MS + 10) : null;
+    this.emit();
+  }
+
+  /** BACK on the first encounter's prompt, or Esc. */
+  disarmEndTurn(): void {
+    this.endArm = null;
+    this.emit();
+  }
+
   toggleOptionalFirst(): void {
     if (!this.optionalFirstOffered() && !this.staging.optionalFirst) return;
     this.staging = { ...this.staging, optionalFirst: !this.staging.optionalFirst };
@@ -500,12 +608,21 @@ export class Store {
   aim(uid: CardUid): void {
     this.selected = uid;
     this.aiming = uid;
+    this.aimAt = null;
+    this.emit();
+  }
+
+  /** Points the aim at an enemy (pointer, focus, or Left and Right); its preview draws on it (§6.2). */
+  setAimAt(uid: number | null): void {
+    if (this.aimAt === uid) return;
+    this.aimAt = uid;
     this.emit();
   }
 
   /** Esc: close a panel first, then cancel aiming or selection (§6.12). Never skips a choice. */
   cancel(): void {
-    if (this.inspectTarget !== null) this.inspectTarget = null;
+    if (this.endArmedNow() !== null) this.endArm = null;
+    else if (this.inspectTarget !== null) this.inspectTarget = null;
     else if (this.drawer !== null) this.drawer = null;
     else if (this.aiming !== null) this.aiming = null;
     else if (this.selected !== null) this.selected = null;
@@ -516,6 +633,7 @@ export class Store {
   undo(): boolean {
     const s = this.session;
     if (s === null || !s.undo()) return false;
+    this.shownObs = s.obs();
     this.timeline.reset(s.view());
     this.intents = intentsOf(s.obs());
     this.presentedScreen = screenOf(s.obs().screen);
@@ -554,6 +672,24 @@ export class Store {
     this.emit();
   }
 
+  /** Shows a margin note and marks it seen for good (SPEC §11.2). */
+  showNote(note: ShownNote): void {
+    this.note = note;
+    this.noteTurn = note.turn;
+    this.setSettings({ notesSeen: this.settings.notesSeen.includes(note.id) ? this.settings.notesSeen : [...this.settings.notesSeen, note.id] });
+  }
+
+  /** Marks notes seen without showing them: the guided cellar teaches spending itself. */
+  markNotesSeen(ids: readonly string[]): void {
+    const fresh = ids.filter((id) => !this.settings.notesSeen.includes(id));
+    if (fresh.length > 0) this.setSettings({ notesSeen: [...this.settings.notesSeen, ...fresh] });
+  }
+
+  closeNote(): void {
+    this.note = null;
+    this.emit();
+  }
+
   resetSettings(): void {
     this.setSettings(DEFAULT_SETTINGS);
   }
@@ -575,5 +711,8 @@ export class Store {
     this.resting = false;
     this.still = null;
     this.lastEvents = [];
+    this.note = null;
+    this.noteTurn = null;
+    this.endArm = null;
   }
 }

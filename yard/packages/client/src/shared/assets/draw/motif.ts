@@ -6,6 +6,7 @@
 import type { CardDef, CardSymbol, Op } from "@yard/core";
 import { skin } from "../../theme/skin-a.ts";
 import { symbolGlyphs } from "../../theme/glyphs.ts";
+import { OBJECTS, objectOf } from "./objects.ts";
 import { hashId, pick } from "./seed.ts";
 
 export type Subject = "fist" | "brim" | "folder" | "matchLens" | "glass" | "profiles" | "note" | "match" | "coin" | "dossier" | "junk";
@@ -62,13 +63,18 @@ const SUBJECTS: { readonly [S in Subject]: string } = {
   junk: "M-16 -16l32 32 M16 -16l-32 32",
 };
 
+/** What a card's motif draws: the object its name is for, else its first operation's subject. */
+export function motifPath(def: CardDef): string {
+  const obj = def.type === "junk" ? null : objectOf(def.name);
+  return obj !== null ? OBJECTS[obj] : SUBJECTS[subjectOf(def)];
+}
+
 /** The motif as an SVG string on a 3 : 1 art strip (120 by 40). */
 export function motifSvg(def: CardDef, symbols: readonly CardSymbol[], act: number): string {
   const h = hashId(def.id);
   const ink = skin.color.ink;
   const paper = skin.color.paper;
   const spot = skin.color.acts[act === 2 ? 2 : act === 3 ? 3 : 1].spot;
-  const subject = subjectOf(def);
   const angle = pick(h, 1, -24, 24);
   const scale = pick(h, 2, 0.9, 1.5);
   const x = pick(h, 3, 36, 84);
@@ -80,7 +86,7 @@ export function motifSvg(def: CardDef, symbols: readonly CardSymbol[], act: numb
     `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40" preserveAspectRatio="xMidYMid slice">`,
     `<rect width="120" height="40" fill="${ink}"/>`,
     `<path d="M${stripe} 0 l 18 0 l -24 40 l -18 0 z" fill="${paper}" opacity="1"/>`,
-    `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})"><path d="${SUBJECTS[subject]}" fill="none" stroke="${paper}" stroke-width="3" stroke-linejoin="round"/></g>`,
+    `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})"><path d="${motifPath(def)}" fill="none" stroke="${paper}" stroke-width="3" stroke-linejoin="round"/></g>`,
     mark,
     `</svg>`,
   ].join("");

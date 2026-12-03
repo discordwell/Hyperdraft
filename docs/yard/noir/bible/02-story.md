@@ -20,7 +20,7 @@ Base: story draft A ("Four Dollars"), chosen by all three judges. Section 15 lis
 
 **Augustine "Augie" Sloane**, 41. A detective sergeant until 1928, when he testified against his own precinct captain in a graft trial. The captain walked and Augie was finished. He works from one room above a Cable Street shoe repair.
 
-**Look.** Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch against the dark coat. Broken nose, gray stubble. A brown fedora with a crushed crown. A charcoal overcoat a size too big, worn open, with one mismatched brass police button. A loosened tie in the act's spot color: dried-blood red, then bottle green, then lamp gold.
+**Look.** Tall and badly stooped, with arms long enough to read at sprite size. Big raw hands, the left knuckles taped: a white patch at the end of a long sleeve. Broken nose, gray stubble. A dark brown fedora with a crushed crown. A dusty tan overcoat a size too big, worn open, with one mismatched brass police button. A loosened tie in the act's spot color: dried-blood red, then bottle green, then lamp gold.
 
 **Poses (8).** Idle (cupping a match); boot (a short ugly right); lens (crouched, a struck match held low to the floor); lips (leaning in to talk); key (a hatpin in a lock); book (thumbing a rubber-banded notebook); drink (dented flask tipped back); hurt (doubled over). The drunk sway is a code tween.
 

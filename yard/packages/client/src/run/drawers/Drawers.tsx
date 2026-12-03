@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView } from "@yard/core";
 import type { DrawerKind } from "../../shared/app/store.ts";
+import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
 import { Drawer } from "../../shared/ui/Drawer.tsx";
 import { CardFace } from "../../shared/ui/CardFace.tsx";
@@ -34,7 +35,7 @@ function Faces(props: { readonly cards: readonly CardView[]; readonly act: numbe
     <div className="row" style={{ gap: 8 }}>
       {props.cards.map((c) => (
         <div key={c.uid} data-card-uid={c.uid}>
-          <CardFace face={c} act={props.act} size="compact" />
+          <CardFace face={c} act={props.act} />
         </div>
       ))}
     </div>
@@ -124,8 +125,9 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
 /** The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. */
 function Log() {
   const snap = useSnap();
+  const meanings = snap.obs?.run.flagMeanings ?? {};
   const end = useRef<HTMLDivElement>(null);
-  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: l }))]).slice(-200);
+  const lines = snap.journal.flatMap((j, i) => [{ k: `${i}`, head: true, text: `DAY ${j.day} · ${j.name}` }, ...j.lines.map((l, n) => ({ k: `${i}.${n}`, head: false, text: plainLine(l, meanings) }))]).slice(-200);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
   }, [lines.length]);

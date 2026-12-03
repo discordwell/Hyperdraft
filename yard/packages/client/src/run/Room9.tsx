@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import type { ClientProfile } from "../shared/session/profile.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { resolveAsset } from "../shared/assets/resolve.ts";
+import { NO_SPOT_ACT } from "../assets/ink.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { runAccount } from "./account.ts";
 import { Bulb } from "./parts.tsx";
@@ -71,7 +72,7 @@ export function Room9() {
   }, [scene, store]);
   const fatal = [...runAccount(snap.journal, { startHp: 0, lost: true })].reverse().find((l) => l.kind === "case");
   const line = scene?.line ?? readBack(fatal?.kind === "case" ? fatal.name : null, fatal?.kind === "case" ? fatal.turn : null);
-  const panel = resolveAsset("panel/room9", 1);
+  const panel = resolveAsset("panel/room9", NO_SPOT_ACT);
   const drawn = panel === null || panel.status === "drawn";
   return (
     <div data-region="room9" className="run-screen" style={{ display: "block", cursor: "pointer" }} onClick={() => store.dismissRoom9()}>
@@ -83,11 +84,11 @@ export function Room9() {
               <Bulb width={300} height={400} cone="paper" />
             </div>
             <div style={{ position: "absolute", left: 425, top: 250, width: 110, height: 142, overflow: "hidden" }}>
-              <Art assetKey="bust/strand" act={1} />
+              <Art assetKey="bust/strand" act={NO_SPOT_ACT} />
             </div>
           </>
         ) : (
-          <Art assetKey="panel/room9" act={1} />
+          <Art assetKey="panel/room9" act={NO_SPOT_ACT} />
         )}
         <div className="kicker" style={{ position: "absolute", left: 16, top: 12, background: "var(--ink)", padding: "2px 6px" }}>
           ROOM 9, FOURTH PRECINCT

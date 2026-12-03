@@ -17,6 +17,7 @@
     "sim:ab": "node packages/sim/bin/sim-ab.ts",
     "sim:coverage": "node packages/sim/bin/coverage.ts",
     "sim:loops": "node packages/sim/bin/loops.ts",
+    "sim:forks": "node packages/sim/bin/forks.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
     "wiki:manual": "node packages/wiki/bin/manual.ts",
@@ -29,6 +30,7 @@
     "client:art": "pnpm --filter @yard/client art",
     "client:sfx": "pnpm --filter @yard/client sfx",
     "art:catalog": "node tools/art/catalog.ts",
+    "art:finals": "node tools/art/finals.ts",
     "client:music": "pnpm --filter @yard/client music",
     "client:audio-report": "pnpm --filter @yard/client audio-report"
   },

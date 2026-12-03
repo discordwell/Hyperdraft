@@ -13,7 +13,7 @@ export const LETTERS = "ABCDEFGH";
 
 export function Calendar(props: { readonly board: BoardView; readonly offDutyPerAct: number; readonly narrow: boolean; readonly turned: boolean }) {
   const snap = useSnap();
-  const run = snap.obs!.run;
+  const run = (snap.shown ?? snap.obs)!.run;
   const done = daysDone(snap.journal, run.act);
   const left = props.board.offDutyLeft;
   return (

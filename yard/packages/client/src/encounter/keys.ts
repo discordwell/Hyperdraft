@@ -10,6 +10,7 @@ import type { CardUid } from "@yard/core";
 import type { Snapshot, Store } from "../shared/app/store.ts";
 import { keyOf, legalOf } from "../shared/app/legal.ts";
 import { caretOf } from "./caret.ts";
+import { pressEndTurn } from "./endturn.ts";
 import { playControl } from "./targeting.ts";
 
 /** Handles a key on the encounter screen; true when it was used. */
@@ -38,9 +39,25 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
   const hand = enc.hand;
   const digit = k === "0" ? 10 : /^[1-9]$/.test(k) ? Number(k) : null;
   if (snap.aiming !== null) {
-    const targets = legalOf(obs, "play").filter((l) => l.action.card === snap.aiming && l.action.target !== null);
+    // Targets as the plates number them, left to right (SPEC §6.2). Left and Right move the aim, Enter plays on it.
+    // Regression (2026-12-03, VERIFY-client defect 9): only number keys worked while aiming.
+    const order = (snap.view?.encounter?.enemies ?? enc.enemies).map((e) => e.uid);
+    const targets = legalOf(obs, "play")
+      .filter((l) => l.action.card === snap.aiming && l.action.target !== null)
+      .sort((a, b) => order.indexOf(a.action.target!) - order.indexOf(b.action.target!));
     if (digit !== null && digit <= targets.length) {
       store.press(targets[digit - 1]!.key);
+      return true;
+    }
+    if (targets.length === 0) return false;
+    const at = Math.max(0, targets.findIndex((l) => l.action.target === snap.aimAt));
+    if (k === "ArrowLeft" || k === "ArrowRight") {
+      const next = (at + (k === "ArrowRight" ? 1 : -1) + targets.length) % targets.length;
+      store.setAimAt(targets[next]!.action.target);
+      return true;
+    }
+    if (k === "Enter" || k === "p" || k === "P") {
+      store.press(targets[at]!.key);
       return true;
     }
     return false;
@@ -96,13 +113,9 @@ export function encounterKey(e: KeyboardEvent, store: Store, snap: Snapshot, _sc
     return true;
   }
   if (k === "e" || k === "E") {
-    const key = store.endTurnKey();
-    if (key !== null && enc.pending === null) {
-      const p = store.currentSession()?.previewSpend(snap.staging.spend, snap.staging.optionalFirst) ?? null;
-      // A spend that kills needs the END TURN button's two presses (SPEC §6.8), never one key.
-      if (p?.kills === true) store.setStatus("This end of turn kills you. Press END TURN twice to do it.");
-      else store.press(key);
-    }
+    // The button's own path: a killing end of turn arms on the first E and goes on the second; the first
+    // encounter's empty end of turn asks first, and a second E is END ANYWAY (SPEC §6.8).
+    if (enc.pending === null) pressEndTurn(store, snap);
     return true;
   }
   return false;

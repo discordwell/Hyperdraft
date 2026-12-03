@@ -1,0 +1,136 @@
+// The rows of SPEC §8.5's event table, as ids, and the row each event a replay
+// delivers falls in, so the e2e runs can say which of the spec's cues they saw
+// play and which never did (`__yard.cues()`).
+
+import type { BlockKind, GameEvent, GameEventKind } from "@yard/core";
+
+/** Every row of §8.5: an event kind, or a kind and the case its row names. */
+export const CUE_ROWS = [
+  "cardMoved:draw",
+  "cardMoved:play",
+  "cardMoved:resolve-discard",
+  "cardMoved:exhaust",
+  "cardMoved:pin",
+  "cardMoved:spend-gather",
+  "cardMoved:end-gather",
+  "cardMoved:topdeck",
+  "cardMoved:reveal",
+  "cardMoved:place",
+  "cardMoved:create",
+  "cardMoved:gone",
+  "cardMoved:other",
+  "shuffled",
+  "paired",
+  "handFull",
+  "cardGained",
+  "cardRemoved",
+  "cardUpgraded",
+  "hit",
+  "hp:damage",
+  "hp:bleeding",
+  "hp:stalling",
+  "hp:heal",
+  "block",
+  "status",
+  "energy",
+  "drunk",
+  "spendLimit",
+  "arrived",
+  "defeated:killed",
+  "defeated:fled",
+  "triggered",
+  "intent",
+  "spent",
+  "hunch",
+  "floor",
+  "placed",
+  "symbolsLost",
+  "survived",
+  "stepFilled",
+  "rewritten",
+  "meter",
+  "meterFull",
+  "encounterStarted",
+  "turnStarted",
+  "heat",
+  "encounterEnded:victory",
+  "encounterEnded:loss",
+  "gold",
+  "flag",
+  "relic",
+  "day",
+  "leadArrived",
+  "leadGone:followed",
+  "leadGone:vanish",
+  "leadGone:sour",
+  "leadGone:consequence",
+  "leadGone:closedRoute",
+  "leadGone:pushedOut",
+  "runEnded:won",
+  "runEnded:lost",
+] as const;
+
+export type CueRow = (typeof CUE_ROWS)[number];
+
+function cardMovedRow(e: Extract<GameEvent, { e: "cardMoved" }>, within: readonly BlockKind[]): CueRow {
+  const { from, to } = e;
+  if (to === "hand" && (from === "unseen" || from === "window")) return "cardMoved:draw";
+  if (from === "hand" && to === "resolving") return "cardMoved:play";
+  if (from === "resolving" && to === "discard") return "cardMoved:resolve-discard";
+  if (to === "exhausted") return "cardMoved:exhaust";
+  if (from === "resolving" && to === "habits") return "cardMoved:pin";
+  if (from === "hand" && to === "discard") return within.includes("spend") ? "cardMoved:spend-gather" : "cardMoved:end-gather";
+  if (from === "hand" && (to === "window" || to === "unseen")) return "cardMoved:topdeck";
+  if (from === "unseen" && to === "revealed") return "cardMoved:reveal";
+  if (from === "revealed" && (to === "window" || to === "discard")) return "cardMoved:place";
+  if (from === "deck") return "cardMoved:create";
+  if (to === "gone") return "cardMoved:gone";
+  return "cardMoved:other";
+}
+
+const ROW_OF: { readonly [K in GameEventKind]: (e: Extract<GameEvent, { e: K }>, within: readonly BlockKind[]) => CueRow } = {
+  cardMoved: cardMovedRow,
+  shuffled: () => "shuffled",
+  paired: () => "paired",
+  handFull: () => "handFull",
+  cardGained: () => "cardGained",
+  cardRemoved: () => "cardRemoved",
+  cardUpgraded: () => "cardUpgraded",
+  hit: () => "hit",
+  hp: (e) => `hp:${e.cause}`,
+  block: () => "block",
+  status: () => "status",
+  energy: () => "energy",
+  drunk: () => "drunk",
+  spendLimit: () => "spendLimit",
+  arrived: () => "arrived",
+  defeated: (e) => `defeated:${e.how}`,
+  triggered: () => "triggered",
+  intent: () => "intent",
+  spent: () => "spent",
+  hunch: () => "hunch",
+  floor: () => "floor",
+  placed: () => "placed",
+  symbolsLost: () => "symbolsLost",
+  survived: () => "survived",
+  stepFilled: () => "stepFilled",
+  rewritten: () => "rewritten",
+  meter: () => "meter",
+  meterFull: () => "meterFull",
+  encounterStarted: () => "encounterStarted",
+  turnStarted: () => "turnStarted",
+  heat: () => "heat",
+  encounterEnded: (e) => `encounterEnded:${e.result}`,
+  gold: () => "gold",
+  flag: () => "flag",
+  relic: () => "relic",
+  day: () => "day",
+  leadArrived: () => "leadArrived",
+  leadGone: (e) => `leadGone:${e.why}` as CueRow,
+  runEnded: (e) => `runEnded:${e.result}`,
+};
+
+/** The §8.5 row an event's cue falls in. */
+export function cueRow(e: GameEvent, within: readonly BlockKind[]): CueRow {
+  return (ROW_OF[e.e] as (e: GameEvent, within: readonly BlockKind[]) => CueRow)(e, within);
+}

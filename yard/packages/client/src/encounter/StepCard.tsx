@@ -9,8 +9,9 @@ import type { CardSymbol, StepView } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
-import { useStore } from "../shared/app/context.tsx";
+import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
+import { plainLine } from "../shared/ui/flags.ts";
 import { Emphasis } from "./emphasis.tsx";
 import { fxOf } from "./fx/fx.ts";
 
@@ -68,6 +69,7 @@ export function StepCard(props: {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
+  const meanings = useSnap().obs?.run.flagMeanings ?? {};
   const s = props.step;
   const lit = props.lit && !props.filled;
   const landing = fx.incoming(s.key);
@@ -81,10 +83,17 @@ export function StepCard(props: {
       data-filled={props.filled ? "true" : undefined}
       className={`enc-step ${tone}`}
       role="group"
-      aria-label={`Step ${props.index + 1}, ${s.name}: ${s.text}. ${props.filled ? "Done." : lit ? "Current." : "Waiting."}${s.onFill === null ? "" : ` ${s.onFill}`}`}
+      aria-label={`Step ${props.index + 1}, ${s.name}: ${s.text}. ${props.filled ? "Done." : lit ? "Current." : "Waiting."}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`}
       style={{ ...props.style, padding: props.narrow ? "4px 6px" : "6px 8px", display: "flex", flexDirection: "column", gap: props.narrow ? 2 : 4, overflow: "hidden", position: "absolute" }}
       onContextMenu={(e) => {
         e.preventDefault();
+        store.inspect({ kind: "step", key: s.key });
+      }}
+      // A stop on Tab's way between the run bar and the stage (SPEC §6.12, §6.13); Enter opens its panel.
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter") return;
+        e.stopPropagation();
         store.inspect({ kind: "step", key: s.key });
       }}
     >

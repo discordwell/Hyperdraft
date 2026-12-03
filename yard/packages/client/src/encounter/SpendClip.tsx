@@ -14,6 +14,8 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import { Glyph, Symbols } from "../shared/ui/Glyph.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
+import { endTurnGuard, pressEndTurn } from "./endturn.ts";
+import { guideMarks } from "./guide.ts";
 import type { Forecast } from "./forecast.ts";
 import { endTurnExtras, endTurnLine } from "./forecast.ts";
 import type { EncounterModel } from "./model.ts";
@@ -24,11 +26,20 @@ import type { PlayAfter } from "./targeting.ts";
 const KINDS: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book"];
 
 /** The clip's slots: one row of up to three across the clip, under the header. */
+/** The clip's header line ("SPEND AT END OF TURN" and the spend count) takes this much of its top. */
+const CLIP_HEADER = 26;
+
 export function clipSlots(clip: Rect, slotH: number, n: number): Rect[] {
   const cols = Math.max(1, Math.min(3, n));
   const pad = 8;
   const w = (clip.w - pad * (cols + 1)) / cols;
-  return Array.from({ length: n }, (_, i) => ({ x: clip.x + pad + (i % cols) * (w + pad), y: clip.y + 26 + Math.floor(i / cols) * (slotH + pad), w, h: slotH }));
+  return Array.from({ length: n }, (_, i) => ({ x: clip.x + pad + (i % cols) * (w + pad), y: clip.y + CLIP_HEADER + Math.floor(i / cols) * (slotH + pad), w, h: slotH }));
+}
+
+/** Where the rows under the slots (Drunk, Hunch, Floor, the forecast's badges) start: under the last slot, or under the header when a spend limit of 0 leaves no slot. */
+export function rowsTop(clip: Rect, slots: readonly Rect[]): number {
+  const last = slots[slots.length - 1];
+  return last === undefined ? clip.y + CLIP_HEADER : last.y + last.h + 6;
 }
 
 function Glasses(props: { readonly n: number; readonly cap: number; readonly after: number | null }) {
@@ -99,17 +110,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
-  const [armed, setArmed] = useState(false);
   const [open, setOpen] = useState(false);
   const { m, forecast: f, after } = props;
   const { enc, pv, layout } = m;
   const pending = m.live && enc.pending !== null;
-  useEffect(() => {
-    if (!armed) return;
-    const t = setTimeout(() => setArmed(false), 3000);
-    return () => clearTimeout(t);
-  }, [armed]);
-  useEffect(() => setArmed(false), [snap.revision, snap.staging]);
+  // The forecast is for the turn being planned: a press that ends the turn closes it, and it opens again
+  // only when the pointer comes back to END TURN, so the next turn's board is not hidden under it.
+  useEffect(() => setOpen(false), [snap.revision]);
   const staged = snap.staging.spend;
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
@@ -120,13 +127,16 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   const key = pending ? null : store.endTurnKey();
   const drunkCap = store.game.content.economy.drunkCap;
   const s = f?.summary ?? null;
-  const kills = s?.kills === true;
+  // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
+  const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
+  const armed = guard === "kills" && snap.endArmed === "kills";
+  const asking = guard === "ask" && snap.endArmed === "ask";
   const closes = s?.closes === true;
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
-  const top = (slots[slots.length - 1]?.y ?? layout.clip.y) + (slots[0]?.h ?? 0) + 6;
+  const top = rowsTop(layout.clip, slots);
   return (
     <>
       <div data-region="clip" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })}>
@@ -199,7 +209,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         {enc.nextPlayHasBoth && <div className="enc-line">NEXT CARD PLAYED HAS BOTH</div>}
         <div className="enc-line" style={{ justifyContent: "space-between" }}>
           <Glasses n={pv.drunk} cap={drunkCap} after={after?.drunk ?? null} />
-          {(kinds.size >= 2 || (s !== null && s.hunchWilds > 0)) && (
+          {(kinds.size >= 3 || (s !== null && s.hunchWilds > 0)) && (
             <span className="enc-line" data-hunch={kinds.size} aria-label={`Hunch: ${kinds.size} kinds shown: ${[...kinds].join(" ")}`}>
               HUNCH
               {KINDS.map((k) =>
@@ -257,6 +267,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
       </div>
       <div
         data-region="end-turn"
+        data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
         style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
         onPointerEnter={() => setOpen(true)}
         onPointerLeave={() => setOpen(false)}
@@ -270,10 +281,29 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
           }
         }}
       >
-        {kills && !armed && key !== null ? (
-          <button type="button" data-control="end-turn-arm" data-danger="true" onClick={() => setArmed(true)} style={{ flex: 1, fontSize: "var(--fs-xl)" }}>
+        {guard !== null && !armed && !asking && key !== null ? (
+          <button
+            type="button"
+            data-control="end-turn-arm"
+            data-arms={guard}
+            data-action-key={key}
+            data-action-name={store.nameOf(key)}
+            aria-label={store.nameOf(key)}
+            data-danger={guard === "kills" ? "true" : undefined}
+            onClick={() => pressEndTurn(store, snap)}
+            style={{ flex: 1, fontSize: "var(--fs-xl)" }}
+          >
             {label}
           </button>
+        ) : asking ? (
+          <div className="row" style={{ flex: 1, gap: 6, flexWrap: "nowrap" }}>
+            <UiButton onClick={() => store.disarmEndTurn()} data={{ control: "end-turn-back" }}>
+              BACK
+            </UiButton>
+            <ActionButton actionKey={key} style={{ flex: 1, fontSize: "var(--fs-lg)", borderWidth: "var(--stroke)" }}>
+              END ANYWAY
+            </ActionButton>
+          </div>
         ) : (
           <ActionButton actionKey={key} danger={armed} reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
             {label}
@@ -283,6 +313,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
       <div data-region="end-turn-line" className="small" style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top: layout.endTurn.y + layout.endTurn.h + 2, textAlign: "right", lineHeight: 1.2, zIndex: 2, whiteSpace: "nowrap", overflow: "hidden" }}>
         {pending ? (
           "Finish the choice first."
+        ) : asking ? (
+          <span data-end-turn-ask="true">End without spending? Your hand is discarded.</span>
         ) : f === null ? null : (
           <span data-end-turn-line="true">{endTurnLine(f, enc)}</span>
         )}

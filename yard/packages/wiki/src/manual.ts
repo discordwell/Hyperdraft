@@ -17,7 +17,9 @@
 // that use it. For the bill's rules (2026-12-03): terms one rule defines
 // share one glossary entry; the Order of play section drops its *(Order)*
 // marks; the start drops "Each turn", which the brief gives, and says less
-// about the wiki; two section openings say less.
+// about the wiki; two section openings say less. For the merge with the
+// longer rule 155 (2026-12-03): a glossary term that names a section (Hunch,
+// Floor, Scry, Window, Stalling) points to it instead of quoting its rule.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -73,6 +75,7 @@ function topicOf(r: Rule): Topic {
 }
 
 const plain = (s: string) => s.replace(/\*\*/g, "");
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function symbolsText(syms: readonly string[]): string {
@@ -237,9 +240,13 @@ export function buildManual(model: Model): Manual {
         kind: "terms",
         // Terms one rule defines together ("Rest", "Study", "Fence") share one entry, so the rule is quoted once (2026-12-03, to stay under 12,000 words).
         items: glossaryGroups(model.terms, book.rules).map(({ names, bold, def }) => {
+          if (def === undefined) return [names.join(", "), ""] as const;
+          // A term that names the section quoting its rule points there (2026-12-03, to stay under 12,000 words).
+          const home = sections.find((s) => names.some((n) => new RegExp(`\\b${escapeRe(n)}\\b`, "i").test(s.title)) && s.blocks.some((b) => b.kind === "rules" && b.rules.includes(def)));
+          if (home !== undefined) return [names.join(", "), `Rule ${def.n}, under ${home.title}.`] as const;
           // "**Both:** when you play..." reads "Both: when you play..." under the term, so the term is not said twice.
-          const text = def === undefined ? "" : plain(def.text).replace(new RegExp(`^${bold.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}: `), "");
-          return [names.join(", "), def === undefined ? "" : `${cap(text)} (rule ${def.n})`] as const;
+          const text = plain(def.text).replace(new RegExp(`^${escapeRe(bold)}: `), "");
+          return [names.join(", "), `${cap(text)} (rule ${def.n})`] as const;
         }),
       },
     ],

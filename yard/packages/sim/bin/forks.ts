@@ -1,67 +1,206 @@
-// Forks 9 and 10 (bible part 1 section 9) on T2's own turns (src/forks.ts).
+// The fork matrix: bible part 1 section 9's forks 1, 2, 3, 4, 6, 7 and 8 on
+// the game as it stands (src/fork-matrix.ts, src/fork-meter.ts). Every arm
+// plays the same dev seeds under T2 and the middle of the skill dial, and
+// under the five archetype-forced decks where the fork is per archetype. Arms
+// that look better than the default on dev are played again with the default
+// on the confirm pool. The frozen pool is never used. Forks 9 and 10 are
+// bin/forks-search.ts.
 //
-//   node packages/sim/bin/forks.ts [--runs 100] [--seeds dev] [--workers 6] [--spend-every 3] [--out PATH]
+//   pnpm sim:forks [--runs 200] [--confirm-runs N] [--forks 1,2,3,4,6,7,8] [--workers 6] [--task-size 20] [--no-confirm] [--fresh] [--cached]
 //
-// Fork 9 passes at a 100% match of best values between scoring one spend per
-// signature and scoring every spend. Fork 10 passes when greedy scry insertion
-// loses under 2% of the value an exact search over placements finds.
+// --cached builds the tables from the cached configurations alone, from
+// whatever source they were played with, playing nothing and writing nothing,
+// so a long run's finished forks can be read while it goes on. With
+// --cached --write it writes the tables, naming every source stamp used.
+//
+// Writes packages/sim/out/forks/dev-<runs>.md, confirm-<runs>.md and
+// summary-<runs>.json (with -f<forks> when only some forks run). Each
+// configuration's runs are kept under out/forks/raw/ keyed by a hash of the
+// engine, mechanics, content and sim sources, so a rerun after a crash plays
+// only what is missing, and a rerun after any source change plays everything.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { NOIR, chunk, parseFlags, runJobs, seedsOf } from "../src/index.ts";
-import type { ScryCase, SpendCase } from "../src/index.ts";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { contentHash } from "@yard/core";
+import type { ForkConfig, ForkDef, ForkRow, ForkTable, PoolName, Task } from "../src/index.ts";
+import { FORKS, NOIR, betterArms, chunk, configsOf, criteriaTable, forkTableOf, loadGame, overridesOf, runJobs, seedsOf, specOf } from "../src/index.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const OUT = join(here, "../out/forks");
+const PACKAGES = join(here, "../..");
 
 const argv = process.argv.slice(2);
-let spendEvery = 3;
-const rest: string[] = [];
+let runs = 200;
+let confirmRuns: number | null = null;
+let forkNs: number[] = FORKS.map((f) => f.n);
+let workers = 6;
+let taskSize = 20;
+let confirm = true;
+let fresh = false;
+let cachedOnly = false;
+let writeCached = false;
 for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === "--spend-every") spendEvery = Math.max(1, Number(argv[++i]));
-  else rest.push(argv[i]!);
+  const flag = argv[i]!;
+  const next = (): string => {
+    const v = argv[++i];
+    if (v === undefined) throw new Error(`${flag} needs a value`);
+    return v;
+  };
+  const whole = (v: string): number => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n <= 0) throw new Error(`${flag} needs a whole number, got ${v}`);
+    return n;
+  };
+  if (flag === "--runs") runs = whole(next());
+  else if (flag === "--confirm-runs") confirmRuns = whole(next());
+  else if (flag === "--forks") forkNs = next().split(",").map(Number);
+  else if (flag === "--workers") workers = Math.min(6, whole(next()));
+  else if (flag === "--task-size") taskSize = whole(next());
+  else if (flag === "--no-confirm") confirm = false;
+  else if (flag === "--fresh") fresh = true;
+  else if (flag === "--cached") cachedOnly = true;
+  else if (flag === "--write") writeCached = true;
+  else throw new Error(`unknown flag ${flag}`);
 }
-const flags = parseFlags(rest);
-const seeds = seedsOf(flags.pool, flags.runs, flags.from);
-const jobs = chunk(seeds, 5).map((s) => ({ game: NOIR, spec: { ...flags.spec, bot: "t2" as const }, seeds: s, difficulty: flags.difficulty, spendEvery }));
+const forks: ForkDef[] = forkNs.map((n) => {
+  const f = FORKS.find((x) => x.n === n);
+  if (f === undefined) throw new Error(`no fork ${n}; the matrix holds ${FORKS.map((x) => x.n).join(", ")}`);
+  return f;
+});
+
+/** A hash of every source a result depends on, so a cached configuration is reused only by the same code and content. */
+function sourceHash(): string {
+  const h = createHash("sha1");
+  for (const pkg of ["core", "mechanics", "content-noir", "sim"]) {
+    const root = join(PACKAGES, pkg, "src");
+    // The tables (fork-matrix.ts) read the rows and never change them.
+    const files = (readdirSync(root, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts") && !(pkg === "sim" && f === "fork-matrix.ts")).sort();
+    for (const f of files) h.update(`${pkg}/${f}\n`).update(readFileSync(join(root, f)));
+  }
+  return h.digest("hex").slice(0, 12);
+}
+
+const base = await loadGame(NOIR);
+const stamp = `${sourceHash()}-${contentHash(base.content).slice(0, 12)}`;
+
+/** The source stamps of the results the last `play` returned. */
+const stamps = new Set<string>();
+
+type Cached = { readonly stamp: string; readonly key: string; readonly task: string; readonly seeds: readonly number[]; readonly rows: ForkRow[] };
+
+/** What a configuration plays, so a cached result is reused only for the same arm, spec and overrides. */
+const taskOf = (c: ForkConfig): string => JSON.stringify({ spec: specOf(c), overrides: overridesOf(c.arm, base.content) });
+
+function cachePath(pool: PoolName, n: number, key: string): string {
+  return join(OUT, "raw", `${pool}-${n}`, `${key.replaceAll("|", "__").replaceAll("+", "_")}.json`);
+}
+
+/** Plays every configuration that has no cached result for these seeds and this source, and returns all of them. */
+async function play(configs: readonly ForkConfig[], pool: PoolName, n: number): Promise<Map<string, ForkRow[]>> {
+  const seeds = seedsOf(pool, n);
+  const out = new Map<string, ForkRow[]>();
+  stamps.clear();
+  const todo: ForkConfig[] = [];
+  for (const c of configs) {
+    const file = cachePath(pool, n, c.key);
+    if (!fresh && existsSync(file)) {
+      const cached = JSON.parse(readFileSync(file, "utf8")) as Cached;
+      if ((cachedOnly || cached.stamp === stamp) && cached.key === c.key && cached.task === taskOf(c) && cached.seeds.length === seeds.length && cached.seeds.every((s, i) => s === seeds[i])) {
+        out.set(c.key, cached.rows);
+        stamps.add(cached.stamp);
+        continue;
+      }
+    }
+    todo.push(c);
+  }
+  const chunks = chunk(seeds, taskSize);
+  const tasks: Task[] = todo.flatMap((c) => chunks.map((s) => ({ game: NOIR, spec: specOf(c), seeds: s, difficulty: "regular" as const, overrides: overridesOf(c.arm, base.content) })));
+  process.stderr.write(`${pool}: ${configs.length} configurations, ${configs.length - todo.length} cached, ${todo.length} to play (${tasks.length} tasks of ${taskSize} runs) on ${workers} workers\n`);
+  if (tasks.length === 0 || cachedOnly) return out;
+  const parts = new Map<string, (ForkRow[] | undefined)[]>();
+  const t0 = performance.now();
+  let done = 0;
+  await runJobs("forkArms", tasks, workers, (index, r) => {
+    const c = todo[Math.floor(index / chunks.length)]!;
+    const got = parts.get(c.key) ?? new Array<ForkRow[] | undefined>(chunks.length).fill(undefined);
+    got[index % chunks.length] = r.rows;
+    parts.set(c.key, got);
+    if (got.every((x) => x !== undefined)) {
+      const rows = got.flatMap((x) => x!);
+      out.set(c.key, rows);
+      stamps.add(stamp);
+      const file = cachePath(pool, n, c.key);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, JSON.stringify({ stamp, key: c.key, task: taskOf(c), seeds, rows } satisfies Cached));
+    }
+    done++;
+    const s = (performance.now() - t0) / 1000;
+    process.stderr.write(`\r${pool}: ${done}/${tasks.length} tasks, ${s.toFixed(0)} s, about ${((s / done) * (tasks.length - done) / 60).toFixed(0)} min left   `);
+  });
+  process.stderr.write("\n");
+  return out;
+}
+
+type Report = { readonly fork: number; readonly title: string; readonly table: ForkTable; readonly better: string[] };
+
+function report(results: Map<string, ForkRow[]>, pool: PoolName, n: number, which: readonly ForkDef[]): { markdown: string; reports: Report[] } {
+  const res = (c: ForkConfig) => results.get(c.key);
+  const reports = which.map((f) => {
+    const table = forkTableOf(f, res);
+    return { fork: f.n, title: f.title, table, better: betterArms(table, f) };
+  });
+  const md = [
+    `# Fork matrix on ${pool}[0..${n}) (source ${[...stamps].join(", ") || stamp})`,
+    "",
+    `Generated by \`pnpm sim:forks\`. Every interval is 95%. Policies: T2, and T2 fallible at epsilon 10 (the middle of the skill dial). Act 1, Regular.`,
+    "",
+    ...reports.flatMap((r) => {
+      const f = which.find((x) => x.n === r.fork)!;
+      return [r.table.markdown, "", "**Thresholds**", "", criteriaTable(r.table, f), "", `Arms that look better than the default: ${r.better.length === 0 ? "none" : r.better.join(", ")}.`, ""];
+    }),
+  ].join("\n");
+  return { markdown: md, reports };
+}
+
+function totals(results: Map<string, ForkRow[]>): Record<string, { runs: number; won: number; c: Record<string, number> }> {
+  const out: Record<string, { runs: number; won: number; c: Record<string, number> }> = {};
+  for (const [key, rows] of results) {
+    const c: Record<string, number> = {};
+    for (const r of rows) for (const [k, v] of Object.entries(r.c)) c[k] = (c[k] ?? 0) + v;
+    out[key] = { runs: rows.length, won: rows.filter((r) => r.result === "won").length, c };
+  }
+  return out;
+}
+
 const t0 = performance.now();
-const results = (await runJobs("forks", jobs, Math.min(6, flags.workers))).filter((r) => r !== undefined);
-const spends: SpendCase[] = results.flatMap((r) => r.spends);
-const scries: ScryCase[] = results.flatMap((r) => r.scries);
-const pc = (n: number, d: number) => (d === 0 ? "-" : `${((100 * n) / d).toFixed(1)}%`);
+mkdirSync(OUT, { recursive: true });
+const dev = await play(configsOf(forks), "dev", runs);
+const devReport = report(dev, "dev", runs, forks);
+const suffix = forks.length === FORKS.length ? "" : `-f${forks.map((f) => f.n).join("")}`;
+const write = (name: string, text: string) => {
+  if (!cachedOnly || writeCached) writeFileSync(join(OUT, name), text);
+};
+write(`dev-${runs}${suffix}.md`, devReport.markdown);
+console.log(devReport.markdown);
 
-console.log(`Fork 9, spending at the leaf: ${spends.length} turn starts from ${seeds.length} runs`);
-const tags = ["all", "grease palm", "both", "pocket", "optional", "spent text"];
-for (const tag of tags) {
-  const of = tag === "all" ? spends : spends.filter((s) => s.tags.includes(tag));
-  const value = of.filter((s) => Math.abs(s.grouped - s.full) < 1e-9).length;
-  const plan = of.filter((s) => s.samePlan).length;
-  const steps = of.reduce((a, s) => a + s.stepsGrouped, 0);
-  const stepsFull = of.reduce((a, s) => a + s.stepsFull, 0);
-  console.log(`  ${tag.padEnd(12)} ${String(of.length).padStart(5)} turns: best value matches ${pc(value, of.length)}, same plan ${pc(plan, of.length)}; step calls grouped ${(steps / Math.max(1, of.length)).toFixed(0)} vs full ${(stepsFull / Math.max(1, of.length)).toFixed(0)}`);
+const summary: Record<string, unknown> = {
+  stamp,
+  dev: { runs, forks: devReport.reports.map((r) => ({ fork: r.fork, criteria: r.table.criteria, winDiff: r.table.winDiff, better: r.better })), totals: totals(dev) },
+};
+const toConfirm = devReport.reports.filter((r) => r.better.length > 0);
+if (confirm && toConfirm.length > 0) {
+  const n = confirmRuns ?? runs;
+  const which = toConfirm.map((r) => {
+    const f = forks.find((x) => x.n === r.fork)!;
+    return { ...f, arms: f.arms.filter((a, i) => i === 0 || r.better.includes(a.arm.id)) };
+  });
+  const conf = await play(configsOf(which), "confirm", n);
+  const confReport = report(conf, "confirm", n, which);
+  write(`confirm-${n}${suffix}.md`, confReport.markdown);
+  console.log(confReport.markdown);
+  summary["confirm"] = { runs: n, forks: confReport.reports.map((r) => ({ fork: r.fork, criteria: r.table.criteria, winDiff: r.table.winDiff, better: r.better })), totals: totals(conf) };
 }
-const worse = spends.filter((s) => s.grouped < s.full - 1e-9);
-if (worse.length > 0) console.log(`  grouped below full on ${worse.length} turns, worst by ${Math.max(...worse.map((s) => s.full - s.grouped)).toFixed(3)}`);
-
-console.log(`Fork 10, scry placement: ${scries.length} scries`);
-const ev = scries.filter((s) => s.greedyExpected !== null && s.exactExpected !== null);
-const lossE = ev.map((s) => (s.exactExpected! - s.greedyExpected!) / Math.max(1e-9, Math.abs(s.exactExpected!)));
-console.log(
-  `  expected window objective, expectimax over the unseen pile (${ev.length} of ${scries.length} scries within the search limit): greedy loses ${(100 * lossE.reduce((a, b) => a + b, 0) / Math.max(1, lossE.length)).toFixed(2)}% on average; ` +
-    `any loss on ${pc(lossE.filter((x) => x > 1e-9).length, lossE.length)}; worst ${(100 * Math.max(0, ...lossE)).toFixed(1)}%  [threshold: under 2%]`,
-);
-console.log("  hindsight bounds (the exact search knows the sample's whole reveal order):");
-const lossW = scries.map((s) => (s.exactWindow - s.greedyWindow) / Math.max(1e-9, Math.abs(s.exactWindow)));
-const meanW = lossW.reduce((a, b) => a + b, 0) / Math.max(1, lossW.length);
-console.log(`  window objective: greedy loses ${(100 * meanW).toFixed(2)}% on average; any loss on ${pc(lossW.filter((x) => x > 1e-9).length, lossW.length)}; worst ${(100 * Math.max(0, ...lossW)).toFixed(1)}%`);
-const turns = scries.filter((s) => s.greedyTurn !== null && s.exactTurn !== null);
-const lossT = turns.map((s) => s.exactTurn! - s.greedyTurn!);
-const meanT = lossT.reduce((a, b) => a + b, 0) / Math.max(1, lossT.length);
-const scale = turns.map((s) => Math.abs(s.exactTurn!)).reduce((a, b) => a + b, 0) / Math.max(1, turns.length);
-console.log(
-  `  turn value (${turns.length} scries searched): greedy loses ${meanT.toFixed(3)} HP-equivalents on average (${(100 * meanT / Math.max(1e-9, scale)).toFixed(2)}% of the mean |value| ${scale.toFixed(1)}); any loss on ${pc(lossT.filter((x) => x > 1e-9).length, lossT.length)}; worst ${Math.max(0, ...lossT).toFixed(2)}`,
-);
-const byN = new Map<number, number[]>();
-scries.forEach((s, i) => byN.set(s.n, [...(byN.get(s.n) ?? []), lossW[i]!]));
-for (const [n, xs] of [...byN.entries()].sort((a, b) => a[0] - b[0])) console.log(`    scry ${n}: ${xs.length} scries, window objective lost ${(100 * xs.reduce((a, b) => a + b, 0) / xs.length).toFixed(2)}%`);
-console.log(`wall ${((performance.now() - t0) / 1000).toFixed(0)} s`);
-const out = resolve(flags.out ?? "packages/sim/out/forks.json");
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, JSON.stringify({ spends, scries }));
+write(`summary-${runs}${suffix}.json`, JSON.stringify(summary, null, 1));
+console.log(`wall ${((performance.now() - t0) / 60000).toFixed(1)} min; tables in ${OUT}`);

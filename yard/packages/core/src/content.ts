@@ -344,8 +344,12 @@ export type Tuning = {
   readonly draw: number;
   /** Rule 26 (Fork 2): `threshold` different symbols give `wilds`; all five give `allFive`. A threshold above 5 turns Hunch off. */
   readonly hunch: { readonly threshold: number; readonly wilds: number; readonly allFive: number };
-  /** Rule 29 (Fork 4): `minSpent` or more spent cards and nothing placed give `wilds`; null means no Floor. */
-  readonly floor: { readonly minSpent: number; readonly wilds: number } | null;
+  /**
+   * Rule 29 (Fork 4): `minSpent` or more spent cards and nothing placed give `wilds`; null means no Floor.
+   * `energy` (Fork 4's alternative, draft C's "pay 2 energy"): the Floor happens only if you have that
+   * much energy left as the turn ends, and takes it.
+   */
+  readonly floor: { readonly minSpent: number; readonly wilds: number; readonly energy?: number } | null;
   // The bill (rules 165-172, Fork 3), the owner's "play now, pay later" (2026-12-03): starting values, measured by the bots.
   /** Rule 165: the free line, 2. Each point of Drunk above it, read as your turn starts, is a point of bill. */
   readonly drunkFree: number;
@@ -359,6 +363,20 @@ export type Tuning = {
   readonly blurSpendable: boolean;
   /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */
   readonly heatTurnOffset: number;
+  // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
+  // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
+  /**
+   * Fork 2's alternative, draft C's margin: the first time the cards you play in a turn show `kinds`
+   * different symbols, scry `scry` and then draw `draw`. Null is off.
+   */
+  readonly margin?: { readonly kinds: number; readonly scry: number; readonly draw: number } | null;
+  /**
+   * Fork 4's alternative, draft A's substitution: after the turn's symbols are placed, every `n`
+   * symbols the case could not use stand in for 1 wild on the current symbol step. Null is off.
+   */
+  readonly substitution?: number | null;
+  /** Fork 8: false turns pairs off (rule 91 never pairs a drawn card, and nothing makes a card Paired). */
+  readonly pairs?: boolean;
 };
 
 // ---------------------------------------------------------------------------

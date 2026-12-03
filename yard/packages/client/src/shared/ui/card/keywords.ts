@@ -8,10 +8,10 @@
 // says what they mean, which the wiki prints on its rule pages: the card types
 // (rule 4), Habit (rule 5) and "Spent:" (rule 10).
 
-import type { Term } from "../../../../wiki/src/terms.ts";
-import { buildTerms, findTerms, slugOf } from "../../../../wiki/src/terms.ts";
-import type { RuleBook } from "../../../../wiki/src/rules.ts";
-import book from "../../../../wiki/data/rules.json" with { type: "json" };
+import type { Term } from "../../../../../wiki/src/terms.ts";
+import { buildTerms, findTerms, slugOf } from "../../../../../wiki/src/terms.ts";
+import type { RuleBook } from "../../../../../wiki/src/rules.ts";
+import book from "../../../../../wiki/data/rules.json" with { type: "json" };
 
 const RULES = book as RuleBook;
 
@@ -35,7 +35,8 @@ function ruleText(n: number): { readonly n: number; readonly text: string } {
   return { n, text: r === undefined ? "" : plain(r.text) };
 }
 
-function sectionPage(n: number): string {
+/** A numbered rule's place in the wiki, relative to the wiki's index: its section's page, at the rule. */
+export function rulePage(n: number): string {
   const r = RULES.rules.find((x) => x.n === n);
   const s = RULES.sections.find((x) => x.id === r?.section);
   return `mechanics/${slugOf(s?.title ?? "")}.html#rule-${n}`;
@@ -62,7 +63,7 @@ const EXTRA: readonly { readonly name: string; readonly rule: number; readonly r
   { name: "Skill", rule: 4, re: /(?<![\w-])Skills?(?![\w-])/g },
 ];
 
-const extraKeyword = new Map<string, Keyword>(EXTRA.map((x) => [x.name, { name: x.name, rules: [ruleText(x.rule)], page: sectionPage(x.rule) }]));
+const extraKeyword = new Map<string, Keyword>(EXTRA.map((x) => [x.name, { name: x.name, rules: [ruleText(x.rule)], page: rulePage(x.rule) }]));
 
 /** The defined words in `text`, leftmost first, never overlapping. */
 export function keywordsIn(text: string): KeywordHit[] {

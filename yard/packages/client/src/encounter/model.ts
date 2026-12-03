@@ -34,9 +34,11 @@ export type EncounterModel = {
   readonly hand: readonly HandSlot[];
   readonly playsOf: (uid: number) => readonly PlayOption[];
   readonly enemyName: (uid: number) => string;
+  /** An enemy's max HP, a dying one's included. */
+  readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
   readonly live: boolean;
-  /** Where a played card hangs while it resolves: between Augie and the enemy row, at hand size. */
+  /** Where a played card hangs while it resolves: high between Augie's reach and the intents, at three quarters of hand size. */
   readonly playPoint: Rect;
 };
 
@@ -62,8 +64,21 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     list.push({ key: l.key, target: l.action.target });
     plays.set(l.action.card, list);
   }
+  // A plate's title is the cast or the enemy's name, numbered as the log numbers it (the uid) while another enemy on
+  // the board shares it. An enemy dying in a replay is gone from the newest observation; the store remembers it.
+  // Regressions (2026-12-03, VERIFY-client defects 13 and 14): a dying plate read "?" and its current HP over
+  // itself, and two Ragpickers' plates both read RAGPICKER while the log said Ragpicker 1 and Ragpicker 2.
+  const known = (uid: number) => enc.enemies.find((e) => e.uid === uid) ?? snap.knownEnemies.get(uid) ?? null;
+  const titleOf = (uid: number): string => {
+    const k = known(uid);
+    return k === null ? `Enemy ${uid}` : "title" in k ? k.title : (k.cast ?? k.name);
+  };
+  const onBoard = [...new Set([...pv.enemies.map((e) => e.uid), ...enc.enemies.map((e) => e.uid)])];
   const names = new Map<number, string>();
-  for (const e of enc.enemies) names.set(e.uid, e.cast ?? e.name);
+  for (const uid of onBoard) {
+    const t = titleOf(uid);
+    names.set(uid, onBoard.some((o) => o !== uid && titleOf(o) === t) ? `${t} ${uid}` : t);
+  }
   const layout = encounterLayout(frame, {
     enemies: pv.enemies.length,
     steps: pv.steps.length,
@@ -73,9 +88,13 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     stalling: enc.stalling !== null,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
   });
-  const card = layout.card;
-  const cx = (layout.augie.feet.x + layout.intentLane.x) / 2;
-  const cy = layout.stage.y + layout.stage.h * 0.42;
+  // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
+  // gap between Augie's reach and the first intent bubble, so it never covers the pose it causes or an intent.
+  const pw = layout.card.w * PLAY_SCALE;
+  const ph = layout.card.h * PLAY_SCALE;
+  const reach = layout.augie.feet.x + layout.augie.height * 0.55;
+  const right = (layout.bubbles[0]?.x ?? layout.intentLane.x) - 8 - pw;
+  const px = Math.max(layout.stage.x + 8, Math.min(right, (reach + right) / 2));
   return {
     obs,
     enc,
@@ -86,10 +105,14 @@ export function encounterModel(snap: Snapshot, frame: Frame, away: ReadonlySet<n
     hand,
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
+    maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
-    playPoint: { x: cx - card.w / 2, y: cy - card.h / 2, w: card.w, h: card.h },
+    playPoint: { x: px, y: layout.stage.y + 12, w: pw, h: ph },
   };
 }
+
+/** The played card's size at the play point, against a hand card's. */
+const PLAY_SCALE = 0.75;
 
 const drawn = new WeakMap<object, EncounterModel>();
 
