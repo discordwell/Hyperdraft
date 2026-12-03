@@ -56,3 +56,13 @@ Paths owned: yard/packages/client/src/stage (+ test/stage). Dev server: port 435
 - Mistake to note: the README commit (ba97ec81) also carried the art run's uncommitted README lines
   (the `src/assets/` row, the drawn-in-code sentence, the `art:catalog` paragraph), because a
   `git commit -- <file>` takes the whole file. Their text is unchanged; it is committed under my message.
+
+## Handoff
+- For the encounter builder: `stage/scene.ts` now exports `sceneOf(layout, presented, enc, act,
+  content, reduced)`; EncounterScreen can build its scene with it. `poseOfPlay` is optional and
+  unused (the stage reads the card and `needsTarget` itself, so an aimed non-Attack shows lips).
+- For e2e: `window.__yardStage.probe()` reads poses/places; an S12 check can assert the Ragpicker's
+  `attack` pose and Augie's `flash` 40 ms after the hit cue.
+- Not done: the no-WebGL stage does not animate (spec asks only for still images there); the
+  Scene picture path is untested on screen (no art); no low-end GPU was measured.
+- Final: typecheck clean, client tests 22 files / 96 passed; last commit 7aa5565d.
