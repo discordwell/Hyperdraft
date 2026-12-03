@@ -157,7 +157,7 @@ describe("the detective (owner 2026-12-03; maintainer's ruling 1: a golden tan, 
   it("wears the golden tan overcoat and Act 1's tie alone in his sheet, poses and bust, with his one-sided details placed", () => {
     for (const j of all.filter((x) => x.key === "sheet/augie" || x.key.startsWith("char/augie/") || x.key === "bust/augie")) {
       expect(j.prompt, j.key).toContain("A dusty tan overcoat a size too big");
-      expect(j.prompt, j.key).toContain("The overcoat is a warm golden tan, plainly a colour and plainly not yellow");
+      expect(j.prompt, j.key).toContain("The overcoat is a warm golden tan, dusty and soft like a well-worn trench coat, the pale tawny colour of a lion's hide: plainly a colour, but gentler than the strong colours around it, and plainly not yellow");
       expect(j.prompt, j.key).toContain("A loosened dried-blood red tie.");
       expect(j.prompt, j.key).not.toContain("bottle green tie");
       expect(j.prompt, j.key).toContain("The knuckles of his left hand are wound in white cloth tape; his right hand is bare.");
@@ -465,6 +465,36 @@ describe("legs and shoes against every band a character can stand on (packet B, 
       }
     }
     expect(low).toEqual([]);
+  });
+
+  it("dresses the enemies a case puts on screen together in different colour families", () => {
+    // The pulp sheets (2026-12-03): the Pickpocket's jade coat, the Mugger's teal jacket and the Yard Bull's sea-green slicker read as one
+    // blue-green family on Fulton Street and at the paddy wagon. A Debtor is a copy of another sprite, and the Ragman's coat is every colour.
+    const main = new Map(table("Legs and shoes").map((r) => [r[0]!, r[5]!]));
+    const known = new Set(Object.keys(content.enemies));
+    const named = (x: unknown): string[] => (x === undefined ? [] : [...JSON.stringify(x).matchAll(/"enemy":"([a-z_]+)"/g)].map((m) => m[1]!).filter((id) => known.has(id)));
+    const clashes: string[] = [];
+    for (const c of Object.values(content.cases)) {
+      const seen = new Set<string>();
+      const queue = named(c);
+      while (queue.length > 0) {
+        const id = queue.pop()!;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        queue.push(...named(content.enemies[id as keyof typeof content.enemies]));
+      }
+      const by = new Map<string, string>();
+      for (const id of [...seen].filter((e) => e !== "debtor" && e !== "ragman")) {
+        const family = main.get(nameOf(id));
+        if (family === undefined) throw new Error(`packet B gives ${nameOf(id)} no Main colour`);
+        const other = by.get(family);
+        if (other !== undefined) clashes.push(`${c.id}: ${other} and ${nameOf(id)} are both ${family}`);
+        by.set(family, nameOf(id));
+      }
+    }
+    expect(clashes).toEqual([]);
+    expect(main.get("Augie Sloane")).not.toBe(main.get("Big Sal"));
+    for (const [name, family] of main) if (name !== "Augie Sloane") expect(family, name).not.toBe(main.get("Augie Sloane"));
   });
 
   it("measures as the probe did: its tightest pair and a near-black band that fails", () => {
