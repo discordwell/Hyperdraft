@@ -28,3 +28,5 @@
   - Wiki: `pnpm --filter @yard/wiki rules` -> 164 rules; wiki/test/rules.test.ts 158 -> 164 (outside my paths); `pnpm wiki:check` all ok.
   - coldOpenFor skips the roll when an act has one variant (calendar tests count rolls).
 - Final checks: typecheck clean; tests 2202/2203, the one failure is determinism lint on core/src/examples/run-level.ts (another run's untracked file, divisions). `pnpm sim 2000 200`: problems 0.
+- `pnpm sim:coverage --workers 6`: 3000 enc + 300 runs per policy, 500 T2 (417 won, 0 capped), 144 s; stalemates 0 (was 3); problems 0; never fired = Chorister's two actions only (Act 3 sample, as before).
+- Committed 12b2f190 (39 files; package.json staged as HEAD + my sim:loops line only). Then dfd535fd: protocol/src/text.ts Stalling reason reads `why` ("the fight has gone on too long" for rule 159) + a protocol test line (outside my paths; that file had been committed by the players run by then).
