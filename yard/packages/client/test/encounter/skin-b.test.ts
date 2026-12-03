@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { cellarSession, exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { CaseBand } from "../../src/encounter/CaseBand.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -65,7 +65,13 @@ describe("skin B's encounter", () => {
     expect(text(armed)).toContain("THIS KILLS YOU. PRESS AGAIN");
 
     // A choice pending (Snoop's scry in the cellar) leaves END TURN with nothing legal to send: the flat slate cloth.
-    const c = cellar().store;
+    // Turn 1 of the cellar, whose hand the bible's stated first shuffle deals: turn 3's comes from a reshuffle
+    // rule 129 keys (2026-12-03), which no longer deals Snoop there.
+    const t1 = testStore();
+    t1.store.setSettings({ speed: "instant" });
+    t1.store.load(cellarSession(noir, { shuffles: 1, emptyTurns: 0 }));
+    t1.clock.advance(400);
+    const c = t1.store;
     const snoop = enc(c).hand.find((h) => h.name === "Snoop")!;
     const play = c.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === snoop.uid)!;
     expect(c.press(play.key)).toBeNull();
