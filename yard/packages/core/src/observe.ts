@@ -18,6 +18,7 @@ import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, leadDef, relicDef
 import { legalActions } from "./engine/step.ts";
 import { computeHit, isAttack } from "./engine/damage.ts";
 import { HESITATE, actionDef, patternOf } from "./engine/intents.ts";
+import { forecast, forecastAct, livesToAct, stallingAhead } from "./engine/forecast.ts";
 import { evalAmount, evalCondition } from "./engine/interpreter.ts";
 import { effectiveSymbols } from "./engine/triggers.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -47,10 +48,10 @@ export type HandCardView = CardView & { readonly paired: boolean; readonly playa
 export type IntentView = {
   readonly action: ActionId;
   readonly name: string;
-  /** "Bite 2"; numbers include current statuses (rule 47). */
+  /** "Bite 2"; the hit as it will land, before Block (rule 47). */
   readonly text: string;
   readonly hesitate: boolean;
-  /** For an attack: damage per hit after statuses, before Block, and hits. */
+  /** For an attack: damage per hit as it will land (rule 47), before Block, and hits. */
   readonly attack: { readonly perHit: number; readonly hits: number } | null;
 };
 
@@ -104,7 +105,13 @@ export type EncounterView = {
   /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
   readonly meter: { readonly name: string; readonly result: string; readonly filled: number; readonly size: number } | null;
   readonly pending: { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number } | null;
-  /** Computed consequence: total incoming from shown intents next enemy turn, and what gets past current Block. */
+  /** Rule 153, shown like an intent: the HP Stalling will take at the end of the coming enemy turn ("Stalling: you lose 2 HP"), or null. */
+  readonly stalling: { readonly loss: number; readonly text: string } | null;
+  /**
+   * Rule 154: what the coming enemy turn will do to you if you end your turn
+   * now: the shown hits of the enemies that live to act and of the Scene, plus
+   * Stalling; `afterBlock` lets current Block absorb the hits, never Stalling.
+   */
   readonly incoming: { readonly total: number; readonly afterBlock: number };
 };
 
@@ -216,7 +223,7 @@ function combatCardView(es: EncSim, uid: CardUid, paired: boolean): CardView {
 }
 
 // ---------------------------------------------------------------------------
-// Intents (rule 47: numbers include the current statuses of the actor and of you)
+// Intents (rule 47: the hit as it will land, read from engine/forecast.ts's copy)
 
 type IntentNumbers = { attack: { perHit: number; hits: number } | null; toPlayer: number };
 
@@ -262,15 +269,20 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const playable = new Set<number>();
   for (const l of legal) if (l.action.t === "play") playable.add(l.action.card);
 
-  let incoming = 0;
+  // Rule 47: each intent is shown against the forecast as it stands when that
+  // enemy acts, left to right, so a Grab's Exposed shows in the next Punch.
+  const fes = forecast(es);
+  let hits = 0;
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
-    const intent = intentView(es, { actor: "enemy", uid: e.uid }, e.intent, { src: "enemy", enemy: e.uid }, e.statuses);
-    incoming += intent.toPlayer;
+    const intent = intentView(fes, { actor: "enemy", uid: e.uid }, e.intent, { src: "enemy", enemy: e.uid }, fes.enc.enemies.find((f) => f.uid === e.uid)!.statuses);
+    if (livesToAct(fes, e.uid)) hits += intent.toPlayer;
+    forecastAct(fes, e.uid);
     return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent: intent.view };
   });
-  const scene = intentView(es, { actor: "scene" }, enc.scene.intent, { src: "scene" }, null);
-  incoming += scene.toPlayer;
+  const scene = intentView(fes, { actor: "scene" }, enc.scene.intent, { src: "scene" }, null);
+  hits += scene.toPlayer;
+  const stall = stallingAhead(es);
 
   const kase = caseDef(game.content, enc.caseId);
   const current = enc.progress.steps.findIndex((s) => !s.filled);
@@ -330,8 +342,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
     pending: pending === null ? null : { choice: "scryPlace", card: cview(pending.choice.card), remaining: pending.choice.remaining },
-    // Shown numbers only (rule 47); Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess.
-    incoming: { total: incoming, afterBlock: incoming > enc.player.block ? incoming - enc.player.block : 0 },
+    stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP` },
+    // Block absorbs every hit of the enemy turn in turn, so what gets past it is the excess; Stalling is HP lost, past Block.
+    incoming: { total: hits + stall, afterBlock: (hits > enc.player.block ? hits - enc.player.block : 0) + stall },
   };
 }
 

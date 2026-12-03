@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardType } from "@yard/core";
 import { SYMBOLS, caseId, hintSymbol, observe } from "@yard/core";
-import { caseOf, end, gameWith, noir, start, symbolsGoal } from "./helpers.ts";
+import { caseOf, end, gameWith, noir, start, sym, symbolsGoal } from "./helpers.ts";
 
 const cards = Object.values(noir.content.cards);
 
@@ -21,8 +21,9 @@ describe("rule 1: boot, lens, lips, key and book, always listed in that order", 
       { key: "b", goals: [symbolsGoal(2, "book", "key", "boot")] as never },
     ],
   });
-  const g = gameWith({ cases: [listed] });
-  const deck = ["case_file", "every_angle", "cross_reference", "double_cross", "inside_man", "duck", "duck", "duck", "duck", "duck"];
+  // A card authored out of order, so the listing is the rule's and not the data's.
+  const g = gameWith({ cases: [listed], cards: [sym("v_backwards", "book", "boot")] });
+  const deck = ["v_backwards", "every_angle", "cross_reference", "double_cross", "inside_man", "duck", "duck", "duck", "duck", "duck"];
 
   it("a step lists the symbols it accepts in rule order: '2 of lens or lips', '2 of boot, key or book'", () => {
     const o = observe(g, start(g, { case: "v_listed", deck }));
@@ -30,11 +31,11 @@ describe("rule 1: boot, lens, lips, key and book, always listed in that order", 
     expect(o.screen.steps.map((s) => s.text)).toEqual(["2 of lens or lips", "2 of boot, key or book"]);
   });
 
-  it("a card lists its symbols in rule order, though section 6 prints some out of it (Case File [book, lens])", () => {
+  it("a card lists its symbols in rule order, whatever order its data holds", () => {
     const o = observe(g, start(g, { case: "v_listed", deck }));
     if (o.screen.view !== "encounter") throw new Error("no encounter");
     expect(o.screen.hand.map((c) => [c.name, c.symbols])).toEqual([
-      ["Case File", ["lens", "book"]],
+      ["v_backwards", ["boot", "book"]],
       ["Every Angle", ["lens", "lips"]],
       ["Cross-Reference", ["lens", "key", "book"]],
       ["Double Cross", ["boot", "key"]],
@@ -42,8 +43,19 @@ describe("rule 1: boot, lens, lips, key and book, always listed in that order", 
     ]);
     // The run's deck list outside an encounter too.
     const won = end(g, start(g, { case: "v_listed", deck }), []);
-    const deckView = observe(g, won).run.deck.find((c) => c.name === "Case File");
-    expect(deckView?.symbols).toEqual(["lens", "book"]);
+    const deckView = observe(g, won).run.deck.find((c) => c.name === "v_backwards");
+    expect(deckView?.symbols).toEqual(["boot", "book"]);
+  });
+
+  it("the noir content holds every card's symbols and every step's accepted symbols in rule order, as section 6 prints them", () => {
+    const inOrder = (xs: readonly string[]) => xs.every((x, i) => i === 0 || SYMBOLS.indexOf(xs[i - 1] as never) <= SYMBOLS.indexOf(x as never) || x === "wild");
+    const bad: string[] = [];
+    for (const c of cards) if (c.type !== "junk" && !inOrder(c.symbols)) bad.push(`${c.id}: ${c.symbols.join(", ")}`);
+    for (const k of Object.values(noir.content.cases)) {
+      const goals = [...k.steps.flatMap((st) => st.goals), ...(k.optional === null ? [] : [k.optional.goal])];
+      for (const goal of goals) if (goal.goal === "symbols" && !inOrder(goal.accepts)) bad.push(`${k.id}: ${goal.accepts.join(", ")}`);
+    }
+    expect(bad).toEqual([]);
   });
 
   it("rule 113's last tie-break is the first in symbol order: a step of 'lips or lens' hints lens", () => {

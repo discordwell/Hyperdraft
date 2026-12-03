@@ -72,6 +72,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "hp":
         if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to Bleeding.`);
         if (e.cause === "heal") lines.push(`You heal ${e.delta}, to ${e.after}.`);
+        if (e.cause === "stalling") lines.push(`Stalling: you lose ${-e.delta}.`);
         break;
       case "status":
         if (e.delta !== 0) lines.push(`${by}${n.unit(e.unit)} ${e.status} ${e.after}.`);

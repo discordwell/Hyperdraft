@@ -306,7 +306,8 @@ lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 | 39-40, 69 | `engine/encounter.ts` settle; `mechanics/case/steps.ts` settle, checkVictory |
 | 41-43 | `mechanics/case/place.ts`, `steps.ts` fillStep |
 | 44-45, 142 | `mechanics/case/progress.ts` rewriteStep; `case/ops/rewriteStep.ts` |
-| 46-48, 53, 56-57 | `engine/intents.ts`; `ops/changeIntent.ts` |
+| 46-48, 53, 56-57, 155 | `engine/intents.ts`; `ops/changeIntent.ts`; `text/render.ts` (155) |
+| 47, 153, 154 | `engine/forecast.ts` forecast, stallingAhead; `engine/enemy-turn.ts` (153); `observe.ts` |
 | 49-52, 54-55 | `engine/enemy-turn.ts`; `engine/encounter.ts` addEnemy; `ops/summon.ts` |
 | 58-59 | `engine/encounter.ts` defeatEnemy; `ops/flee.ts` |
 | 60-62 | `mechanics/case/rival.ts`; `case/ops/advance.ts` |
@@ -339,31 +340,33 @@ lines ("Sewer Rat: you take 2"), which the text game prints before each screen.
 A rule's executable examples carry its number in `teaches`. The wiki's coverage
 check (lint 10) reads those lists.
 
-## 5. Choices the bible leaves open
+## 5. Choices the bible left open
 
-Each is decided here so the units agree. Change one only here first.
+Each was decided here so the units agreed. On 2026-12-02 the bible took each
+one as a numbered rule (cited after each item), so the bible now governs and
+this list records where each reading came from.
 
 1. **Bar Brawl's order.** "Deal 4 damage to all enemies twice": hits are the
-   outer loop, targets left to right inside each hit.
+   outer loop, targets left to right inside each hit (rule 67).
 2. **Matchbook** fires for the drawn card that became Paired, not for its left
-   neighbour.
+   neighbour (rule 157).
 3. **Little Black Book** makes book a wild everywhere symbols are read:
    placement, Hunch (where it stops counting as a kind, as section 6.3 says)
-   and pairs.
+   and pairs (rules 2, 151).
 4. **An arrival during the player's turn** (an on-fill summon) shows its
    intent at once, for the current turn, so it can act; an arrival during the
-   enemy turn waits for rule 53.
+   enemy turn waits for rule 53 (rule 54).
 5. **The Scene's arrival rolls** are its intent rolls,
-   `intent/<encounter>/scene/<turn>`.
+   `intent/<encounter>/scene/<turn>` (rule 129).
 6. **Defeat goals name an enemy type or a fixed cast.** "Defeat Big Sal" is
    true when no enemy of that type is on the board; "Defeat Haller" when no
    enemy shown as Fritz Haller is. A content test checks that a cast-named
-   goal names exactly one fixed cast among its case's enemies.
+   goal names exactly one fixed cast among its case's enemies (rule 35).
 7. **A Defeat way counts as boot once for its step** in rule 113, even when
-   the step's symbol way also names boot.
+   the step's symbol way also names boot (rule 113).
 8. **Only card effects pause.** Scry is not allowed in triggers, intents or
    on-fill effects (`OPS_ALLOWED_IN`), so turn starts, enemy turns and end of
-   turn never stop for a choice.
+   turn never stop for a choice (lint 11).
 9. **Rule 21's spend is one action** carrying the set and the optional-first
    choice.
 10. **Provisional Act 1.** Only section 6's content exists, so
@@ -374,10 +377,11 @@ Each is decided here so the units agree. Change one only here first.
 
 ### 5.1 Readings taken at integration
 
-Where the numbered rules leave a case open, the engine takes these readings.
-Each is also listed as a bible problem for the design to settle.
+Where the numbered rules left a case open, the engine took these readings. Each
+is now a numbered rule. Where the maintainer ruled differently on 2026-12-02,
+the engine and its tests changed to match (marked **Ruled**).
 
-- **Rule 79, Con Artist.** A player's "whenever you apply a status to an
+- **Rules 79 and 156, Con Artist.** A player's "whenever you apply a status to an
   enemy" trigger fires only for statuses from the player's cards, Habits and
   relics; a trigger on statuses applied to the player fires whoever applied
   them; an enemy's trigger fires for any applier. Heat's Grit (rule 51) is a
@@ -385,15 +389,16 @@ Each is also listed as a bible problem for the design to settle.
   application.
 - **Rule 139.** A flag swap is in force only if its flag was set when the
   encounter started; a step swap applies the moment the step fills.
-- **Rule 13 against encounter-start Block.** Block gained at the start of an
-  encounter is removed as turn 1 starts.
+- **Ruled, rule 13 against encounter-start Block.** Block gained before your
+  first turn is kept through turn 1 (rules 13, 72). It was removed as turn 1
+  started.
 - **Rule 17.** Unused energy is set to 0 at the end of the turn, with an event.
-- **Rule 146.** When several listed closed cases qualify, the name is a keyed
+- **Rules 142 and 146.** When several listed closed cases qualify, the name is a keyed
   roll among them; a summoned enemy gets no cast name and takes the ownStep of
   the case's first slot of its type.
 - **Rules 67, 68 and arrivals.** A multi-target, multi-hit operation fixes its
   targets when it starts.
-- **Theory.** Wilds, and books under Little Black Book, count as no symbol.
+- **Theory (rule 2).** Wilds, and books under Little Black Book, count as no symbol.
 - **Rules 39 and 138, 140.** The last step's own on-fill effect still runs (it
   happens "the moment the step fills"); then the encounter ends, so no "when
   any step fills" reaction runs after the last step.
@@ -404,18 +409,19 @@ Each is also listed as a bible problem for the design to settle.
   placed.
 - **Rule 141.** On a Survive step, starting progress is survived turns.
 - **Rule 1 in every list.** Symbols print in rule 1's order ("2 of boot or
-  key"), not section 6.5's order. A card's symbols and a turn's spent symbols
-  do too (Case File shows [lens, book]), though section 6's tables print some
-  cards out of order; the content keeps the tables' order as data.
-- **Section 6.4's Goon.** "About half the time" with "never twice in a row"
-  is weights 1 Punch to 4 Grab: 5/9 punches in the long run. Equal weights
-  gave 2/3 (VERIFY.md D1).
-- **Intent text.** An enemy's arrival keeps its action name ("Call the Boys:
+  key"), and so do a card's symbols and a turn's spent symbols. Section 6 now
+  prints them in that order too, and the content holds them so (a test in
+  `verify/symbols.test.ts`).
+- **Ruled, section 6.4's Goon.** Every stated odds must match its pattern
+  within 5 points over 400 seeds (`content-noir/test/odds.test.ts`). 1:4
+  weights punched 5/9, 5.6 points off "about half", so the sentence now says
+  what equal weights do: even odds, never two grabs, about 2 turns in 3.
+- **Intent text (rule 155).** An enemy's arrival keeps its action name ("Call the Boys:
   1 Goon arrives"); a Scene's reads as the arrival alone ("1 Sewer Rat
   arrives", section 7.2). An action that does nothing shows no intent ("does
   nothing"), except Hesitate (rule 57). A turn-scaled amount reads by turns
   ("2 damage to you on turn 1, and 2 more each turn after").
-- **Rules 43 and 61, printed.** The screen shows the optional step's reward
+- **Rules 43 and 61, printed (presentation; the rules already say "printed").** The screen shows the optional step's reward
   about the step ("sets *cufflink*") and the rival's result as orders
   ("Rewrite step 3 to 3 of book, and set *letter_burned*"). A flag prints as
   its id in italics, as the bible writes flags, and orders join with a comma
@@ -424,16 +430,18 @@ Each is also listed as a bible problem for the design to settle.
   without shuffling.
 - **Rules 8 and 93.** A Pocket card keeps its place and stays Paired.
 - **Rule 144.** An added card is not drawn, so it is never Paired by rule 91.
-- **Master Plan.** Each drawn card's triggers finish before the next draw.
+- **Master Plan (rule 152).** Each drawn card's triggers finish before the next draw.
 - **Rule 84 with Iron Liver.** The penalty is Drunk minus the largest
   threshold in force, never below 0. **Rule 81 with Hip Flask:** a free first
   Drink is playable at Drunk 4.
 - **Rule 90.** A scry that asks for 0 or fewer cards does nothing.
-- **Rules 116 and 117.** Follow-ups and the midpoint are never evicted; a new
-  lead always arrives, past 4 if nothing can be evicted. A follow-up's last
-  day is the day it joined plus its lifespan.
+- **Ruled, rules 116 and 117.** The board never holds more than 4 leads that
+  are not follow-ups; follow-ups do not count. A lead pushed out at the cap
+  vanishes and never sours or sets a flag. It used to go cold, so a souring
+  lead came back and left 5 on the board (VERIFY.md section 5). A follow-up's
+  last day is the day it joined plus its lifespan. Tier 0 checks the cap.
 - **Rule 118.** A soured lead that goes cold vanishes; its 2 days also take
-  Hard's -1. Leads still open when the act ends go cold.
+  Hard's -1. Leads still open when the act ends go cold (rule 158).
 - **Rules 121 and 132.** The first elite can be one of day 2's leads; Hard's
   third elite arrives on a rolled day from 3 to 10 other than day 4.
 - **Rule 124.** Pity moves points from common to rare and the rare chance is
@@ -448,9 +456,15 @@ Each is also listed as a bible problem for the design to settle.
 - **Rules 136 and 148.** "Largest symbol step" includes a two-way step's
   symbol way, and Hard and souring add up.
 - **Rule 113.** A case with no symbol step and no Defeat step hints boot.
-- **Rule 47.** A shown intent's numbers use the statuses current when it is
-  shown, even a stack that expires before the enemy acts; `incoming` sums the
-  shown numbers.
+- **Ruled, rule 47.** A shown intent is the hit as it will land if you end
+  the turn now: your Exposed and Shaken after they drop, the enemy's Grit after
+  Heat, and the statuses the intents before it apply (`engine/forecast.ts`).
+  `incoming` (rule 154) sums the hits of the enemies that live to act, plus
+  Stalling. Tier 0 checks it against what the enemy turn did on every end of
+  turn that changes nothing about the enemies.
+- **Ruled, rule 153, Stalling.** From the Heat turn on, an enemy turn in which
+  no enemy was ever on the board ends with HP lost equal to the Heat turns so
+  far, shown on the screen like an intent.
 - **The calendar's fixed numbers** (midpoint day 4, soured leads open 2 days,
   2 elites on Regular, the elite day windows) stay named constants in
   `run/leads.ts`: they are rules, not tuning.

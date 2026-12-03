@@ -324,8 +324,10 @@ describe("rule 95: shuffle, clear, start-of-encounter effects in the order got, 
     expect(enc(s).enemies.map((e) => e.intent === null)).toEqual([false, false]);
     expect(observe(g, s).screen).toMatchObject({ enemies: [{ name: "Post" }, { name: "Dummy" }] });
   });
-  it("Block from a start-of-encounter effect is gone as turn 1 starts (rule 13)", () => {
-    expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["v_start_block"] })).player.block).toBe(0);
+  it("Block from a start-of-encounter effect is kept through turn 1 and removed as turn 2 starts (rule 13)", () => {
+    const s = start(g, { case: "o_post", deck: DUCKS, relics: ["v_start_block"] });
+    expect(enc(s).player.block).toBe(7);
+    expect(enc(end(g, s, [])).player.block).toBe(0);
   });
 });
 

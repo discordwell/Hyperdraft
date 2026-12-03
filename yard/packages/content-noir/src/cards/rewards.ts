@@ -75,7 +75,7 @@ export const rewardCards: readonly CardDef[] = [
     },
   },
   {
-    id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lips", "lens"],
+    id: cardId("every_angle"), name: "Every Angle", rarity: "uncommon", archetype: "grifter", type: "attack", symbols: ["lens", "lips"],
     base: face(1, [damage({ base: 4, per: 4, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
     upgraded: face(1, [damage({ base: 5, per: 5, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })]),
   },
@@ -85,22 +85,22 @@ export const rewardCards: readonly CardDef[] = [
     upgraded: face(0, [ifPaired([draw(3)], [draw(2)])]),
   },
   {
-    id: cardId("inside_man"), name: "Inside Man", rarity: "common", archetype: "fixer", type: "skill", symbols: ["key", "lens"],
+    id: cardId("inside_man"), name: "Inside Man", rarity: "common", archetype: "fixer", type: "skill", symbols: ["lens", "key"],
     base: face(1, [block(6), ifPaired([gainEnergy(1)])]),
     upgraded: face(1, [block(9), ifPaired([gainEnergy(1)])]),
   },
   {
-    id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["key", "lips"],
+    id: cardId("grease_palm"), name: "Grease Palm", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
     base: face(1, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(1)]),
     upgraded: face(0, [{ op: "spendLimit", delta: 1, lasts: "turn" }, draw(1)]),
   },
   {
-    id: cardId("double_cross"), name: "Double Cross", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["key", "boot"],
+    id: cardId("double_cross"), name: "Double Cross", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "key"],
     base: face(1, [damage(7), ifPaired([damage(7)])]),
     upgraded: face(1, [damage(9), ifPaired([damage(9)])]),
   },
   {
-    id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["key", "lips"],
+    id: cardId("ace_in_the_hole"), name: "Ace in the Hole", rarity: "uncommon", archetype: "fixer", type: "skill", symbols: ["lips", "key"],
     base: face(0, [ifPaired([draw(2)])], ["pocket"]),
     upgraded: face(0, [ifPaired([draw(3)])], ["pocket"]),
   },
@@ -110,7 +110,7 @@ export const rewardCards: readonly CardDef[] = [
     upgraded: { ...face(1, []), passives: { triggers: [{ on: "cardDrawn", when: null, effect: [{ op: "setPaired" }] }], statics: [] } },
   },
   {
-    id: cardId("cross_reference"), name: "Cross-Reference", rarity: "common", archetype: "scholar", type: "skill", symbols: ["book", "lens", "key"],
+    id: cardId("cross_reference"), name: "Cross-Reference", rarity: "common", archetype: "scholar", type: "skill", symbols: ["lens", "key", "book"],
     base: face(1, [draw(2)]),
     upgraded: face(1, [draw(3)]),
   },
@@ -120,7 +120,7 @@ export const rewardCards: readonly CardDef[] = [
     upgraded: face(1, [fill(2)], ["exhaust"]),
   },
   {
-    id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["book", "boot"],
+    id: cardId("theory"), name: "Theory", rarity: "uncommon", archetype: "bridge", type: "attack", symbols: ["boot", "book"],
     base: face(1, [damage({ base: 0, per: 3, of: { count: "differentSymbolsInOtherCards" } })]),
     upgraded: face(1, [damage({ base: 0, per: 4, of: { count: "differentSymbolsInOtherCards" } })]),
   },

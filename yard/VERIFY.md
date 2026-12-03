@@ -260,3 +260,18 @@ Rules section 7 found unprotected:
 - **95:** showing intents before the case settles is observable after all: a
   step that starts full from a flag (rule 141) and brings an enemy as it
   fills. `verify/order.test.ts` "intents are shown after the case settles".
+
+## 10. Owner rulings (2026-12-02)
+
+The bible now states each reading of section 5 as a numbered rule. Two
+findings were ruled differently from the engine's reading, and the engine
+changed:
+
+- **Rules 116 and 118 against the cap of 4.** The board never holds more than
+  4 leads that are not follow-ups; a lead pushed out at the cap vanishes, so a
+  souring lead can no longer come back as a fifth. `core/test/run/calendar.test.ts`
+  checks it, and `pnpm sim` checks the cap on every step.
+- **D1, the Goon.** Stated odds must match within 5 points over 400 seeds, and
+  the 1:4 weights punched 5/9, 5.6 points off "about half". Section 6.4 now
+  says what equal weights do (even odds, never two grabs, so about 2 punches
+  in 3), and `content-noir/test/odds.test.ts` holds every stated odds to it.

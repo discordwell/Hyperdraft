@@ -5,7 +5,7 @@
 // dead content.
 
 import type { CardId, CardUid, CaseId, Difficulty, FlagId, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId } from "@yard/core";
-import { SCHEMA, caseDef, contentHash, createLog, foldEvents, initialRun, legalActions, newRun, projectView, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, capped, caseDef, contentHash, createLog, foldEvents, initialRun, legalActions, newRun, observe, projectView, seed, startEncounter, step } from "@yard/core";
 
 // ---------------------------------------------------------------------------
 // A seeded generator for the bot's own choices (the engine's rolls are keyed
@@ -104,13 +104,17 @@ export type Counters = {
   arrivals: number;
   junkAdded: number;
   flagsSet: number;
+  /** Rule 153: enemy turns that ended in Stalling. */
+  stalling: number;
+  /** Rules 47 and 154: ends of turn whose shown Incoming was checked against the hits that landed. */
+  forecastChecked: number;
 };
 
 export function newCounters(): Counters {
   return {
     actions: 0, turns: 0, stepsFilled: 0, optionalFilled: 0, hunch: 0, pairs: 0, drunk3: 0, scried: 0, maxWindow: 0,
     floor: 0, rewrite: 0, meterFull: 0, pocketKept: 0, bothSpent: 0, symbolsLost: 0, enemiesKilled: 0, enemiesFled: 0,
-    arrivals: 0, junkAdded: 0, flagsSet: 0,
+    arrivals: 0, junkAdded: 0, flagsSet: 0, stalling: 0, forecastChecked: 0,
   };
 }
 
@@ -166,6 +170,9 @@ function countEvents(c: Counters, entries: readonly LogEntry[]): void {
       case "flag":
         c.flagsSet++;
         break;
+      case "hp":
+        if (entry.cause === "stalling") c.stalling++;
+        break;
       default:
         break;
     }
@@ -205,8 +212,48 @@ function census(state: GameState): string | null {
   return a === b ? null : `card census: deck [${a}] zones [${b}]`;
 }
 
-/** One step with every Tier 0 check: legal, accepted, events fold to the new view, no card lost, HP in bounds, JSON round trip. */
+/** Events in the first block of this kind, flattened; null if there is none. */
+function blockEvents(entries: readonly LogEntry[], kind: string): GameEvent[] | null {
+  for (const entry of entries) {
+    if (!("block" in entry)) continue;
+    if (entry.block === kind) return flat(entry.children);
+    const inner = blockEvents(entry.children, kind);
+    if (inner !== null) return inner;
+  }
+  return null;
+}
+
+/** Events that change what the coming enemy turn does, so a shown forecast no longer applies (rule 47: "if you end your turn now"). */
+const CHANGES_THE_ENEMY_TURN: ReadonlySet<GameEvent["e"]> = new Set(["stepFilled", "meterFull", "arrived", "defeated", "intent", "rewritten"]);
+
+/**
+ * Rules 47 and 154: what the screen showed as Incoming is what the enemy turn
+ * did to you, hits before Block plus Stalling, whenever ending the turn changed
+ * nothing about the enemies and the encounter went on.
+ */
+function forecastHeld(shown: number, events: readonly LogEntry[], next: GameState): boolean | null {
+  const end = blockEvents(events, "endTurn");
+  const enemy = blockEvents(events, "enemyTurn");
+  if (end === null || enemy === null || next.screen.screen !== "encounter") return null;
+  if (end.some((e) => CHANGES_THE_ENEMY_TURN.has(e.e))) return null;
+  if (enemy.some((e) => e.e === "stepFilled" || e.e === "meterFull")) return null;
+  let landed = 0;
+  for (const e of enemy) {
+    if (e.e === "hit" && e.target.unit === "player") landed += e.amount;
+    if (e.e === "hp" && e.cause === "stalling") landed -= e.delta;
+  }
+  return landed === shown;
+}
+
+/** Rule 116: the board never holds more than the cap of leads that are not follow-ups. */
+function overCap(game: Game, state: GameState): string | null {
+  const n = capped(game, state.run).length;
+  return n > game.content.economy.leadCap ? `${n} leads that are not follow-ups on the board` : null;
+}
+
+/** One step with every Tier 0 check: legal, accepted, events fold to the new view, no card lost, HP in bounds, JSON round trip, the lead cap, and Incoming against what landed. */
 function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Counters, deep: boolean): GameState {
+  const shown = chosen.action.t === "endTurn" && state.screen.screen === "encounter" ? observe(game, state).screen : null;
   const result = step(game, state, chosen.action);
   if (!result.ok) throw new InvariantError(`legal action ${chosen.key} was rejected`);
   const next = result.state;
@@ -224,6 +271,13 @@ function checkedStep(game: Game, state: GameState, chosen: LegalAction, c: Count
   }
   for (const e of flat(result.events)) if (e.e === "cardGained" && game.content.cards[e.def]?.type === "junk") c.junkAdded++;
   if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
+  const over = overCap(game, next);
+  if (over !== null) throw new InvariantError(over);
+  if (shown !== null && shown.view === "encounter") {
+    const held = forecastHeld(shown.incoming.total, result.events, next);
+    if (held === false) throw new InvariantError(`Incoming showed ${shown.incoming.total}, but the enemy turn did otherwise after ${chosen.key}`);
+    if (held === true) c.forecastChecked++;
+  }
   const lost = census(next);
   if (lost !== null) throw new InvariantError(lost);
   if (deep) {

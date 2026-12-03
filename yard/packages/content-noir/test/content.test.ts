@@ -457,7 +457,7 @@ describe("section 6.1 to 6.3 tables", () => {
     ["snoop", "skill", 1, ["lens"], "starter", "starter"],
     ["sweet_talk", "skill", 1, ["lips"], "starter", "starter"],
     ["shot_of_rye", "skill", 0, ["lips"], "starter", "starter"],
-    ["case_file", "skill", 1, ["book", "lens"], "starter", "starter"],
+    ["case_file", "skill", 1, ["lens", "book"], "starter", "starter"],
     ["gumshoe", "attack", 1, ["lens", "key"], "starter", "starter"],
     ["flurry", "attack", 1, ["boot", "key"], "common", "bruiser"],
     ["haymaker", "attack", 2, ["boot"], "common", "bruiser"],
@@ -471,16 +471,16 @@ describe("section 6.1 to 6.3 tables", () => {
     ["mark", "skill", 1, ["lips", "key"], "uncommon", "grifter"],
     ["rumor_mill", "skill", 2, ["lips", "book"], "uncommon", "bridge"],
     ["con_artist", "habit", 2, ["lips"], "rare", "grifter"],
-    ["every_angle", "attack", 1, ["lips", "lens"], "uncommon", "grifter"],
+    ["every_angle", "attack", 1, ["lens", "lips"], "uncommon", "grifter"],
     ["pick_the_lock", "skill", 0, ["key"], "common", "fixer"],
-    ["inside_man", "skill", 1, ["key", "lens"], "common", "fixer"],
-    ["grease_palm", "skill", 1, ["key", "lips"], "uncommon", "fixer"],
-    ["double_cross", "attack", 1, ["key", "boot"], "uncommon", "bridge"],
-    ["ace_in_the_hole", "skill", 0, ["key", "lips"], "uncommon", "fixer"],
+    ["inside_man", "skill", 1, ["lens", "key"], "common", "fixer"],
+    ["grease_palm", "skill", 1, ["lips", "key"], "uncommon", "fixer"],
+    ["double_cross", "attack", 1, ["boot", "key"], "uncommon", "bridge"],
+    ["ace_in_the_hole", "skill", 0, ["lips", "key"], "uncommon", "fixer"],
     ["master_plan", "habit", 2, ["key", "key"], "rare", "fixer"],
-    ["cross_reference", "skill", 1, ["book", "lens", "key"], "common", "scholar"],
+    ["cross_reference", "skill", 1, ["lens", "key", "book"], "common", "scholar"],
     ["deduce", "skill", 1, ["book"], "common", "scholar"],
-    ["theory", "attack", 1, ["book", "boot"], "uncommon", "bridge"],
+    ["theory", "attack", 1, ["boot", "book"], "uncommon", "bridge"],
     ["eureka", "habit", 1, ["book", "book"], "rare", "scholar"],
     ["bourbon", "skill", 0, ["lips"], "common", "drink"],
     ["bathtub_gin", "skill", 0, ["wild"], "uncommon", "drink"],
@@ -557,11 +557,11 @@ describe("section 6.4: seven enemies", () => {
     expect(actionOf("pickpocket", "Duck Away").effect).toEqual([{ op: "gainBlock", amount: 6, target: { sel: "self" } }]);
   });
 
-  it("rule 48: the Goon punches for 5 about half the time, otherwise grabs (2 and 2 Exposed on you), never twice in a row", () => {
+  it("rule 48: the Goon punches for 5 or grabs (2 and 2 Exposed on you) at even odds, never grabbing twice in a row", () => {
     const p = enemyOf("goon").pattern;
     expect(p.opener).toEqual([]);
-    expect(p.then).toEqual({ kind: "pick", options: [{ action: "punch", weight: 1, notTwice: false }, { action: "grab", weight: 4, notTwice: true }] });
-    // Weights 1:4 with no second grab punch 5/9 of turns in the long run (VERIFY.md D1); equal weights punched 2/3.
+    expect(p.then).toEqual({ kind: "pick", options: [{ action: "punch", weight: 1, notTwice: false }, { action: "grab", weight: 1, notTwice: true }] });
+    // Even odds with no second grab punch 2/3 of turns in the long run, as section 6.4 says (odds.test.ts).
     expect(actionOf("goon", "Punch").effect).toEqual([{ op: "attack", amount: 5, times: 1 }]);
     // Rule 68: the hit comes before the Exposed, so the grab does not boost itself.
     expect(actionOf("goon", "Grab").effect).toEqual([{ op: "attack", amount: 2, times: 1 }, { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]);
@@ -602,7 +602,7 @@ describe("section 6.5: four encounters", () => {
   it("Smoke Over Tar Street: no enemies, the fire, Heat 5, three steps", () => {
     const c = caseOf("smoke_over_tar_street");
     expect([c.tier, c.heatTurn, c.enemies]).toEqual(["normal", 5, []]);
-    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 2 of key or boot", "Out the window: 2 of boot or key"]);
+    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 2 of boot or key", "Out the window: 2 of boot or key"]);
     // The fire is the Scene's damage, never an attack (rule 64): base 0, plus 2 per turn number.
     expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([[{ op: "damage", amount: { base: 0, per: 2, of: { count: "turn" } }, times: 1, target: { sel: "player" } }]]);
   });
@@ -611,7 +611,7 @@ describe("section 6.5: four encounters", () => {
     const c = caseOf("big_sals_back_office");
     expect([c.tier, c.heatTurn, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", 7, null, ["big_sal", "goon"], 70]);
     expect(hpOnBoard(c.id) + enemyOf("goon").hp).toBe(84);
-    expect(steps(c.id)).toEqual(["Past the door: 3 of key or lips", "Defeat Big Sal", "The ledger: 3 of lens or book"]);
+    expect(steps(c.id)).toEqual(["Past the door: 3 of lips or key", "Defeat Big Sal", "The ledger: 3 of lens or book"]);
   });
 
   it("the Ashworth Study: the Butler's meter of 4, a Goon, Heat 5, the cufflink, three steps", () => {
@@ -708,7 +708,7 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
   it("rule 146: the docks route has 3 Goons, the first shown as Fritz Haller and named by its Defeat step (rule 35), and closing it sets letter_found", () => {
     const c = caseOf("closing_time_at_the_anchor");
     expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }], ["goon", null], ["goon", null]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Fritz Haller", "Who wants the letter: 2 of lips or boot"]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Fritz Haller", "Who wants the letter: 2 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 

@@ -127,6 +127,13 @@ describe("the text screen", () => {
     expect(lines).toContain("Incoming: 3, 3 after Block");
   });
 
+  it("rule 153: shows Stalling like an intent when it will happen", () => {
+    const obs = encounterObservation();
+    const stalled = { ...obs, screen: { ...obs.screen, stalling: { loss: 2, text: "Stalling: you lose 2 HP" } } } as typeof obs;
+    expect(renderObservation(stalled).split("\n")).toContain("Stalling: you lose 2 HP at the end of the enemy turn (no enemy on the board)");
+    expect(lines.some((l) => l.startsWith("Stalling"))).toBe(false);
+  });
+
   it("shows the hand left to right with Paired marks", () => {
     const at = lines.indexOf("Hand:");
     expect(lines.slice(at + 1, at + 4)).toEqual([

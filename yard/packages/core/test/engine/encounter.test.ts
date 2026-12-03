@@ -51,8 +51,7 @@ describe("starting an encounter", () => {
       "intent:scene:rats",
       "[turnStart]",
       "turnStarted",
-      // Rule 13 removes Block at the start of your turn, even Block from the encounter's start.
-      "block:player:-4",
+      // Rule 13 keeps Block gained before your first turn: no Block is removed on turn 1.
       "energy:3",
       "move:1:unseen>hand",
       "move:2:unseen>hand",

@@ -11,7 +11,7 @@ import { discardHandAtEndOfTurn, drawCards } from "./zones.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 
 /**
- * Rule 13, in order: Block removed; Bleeding; Drunk drops (rules.drink.turnStart);
+ * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk drops (rules.drink.turnStart);
  * energy set to economy.energy plus energyPerTurn statics; draw economy.draw
  * plus drawPerTurn statics (zones.drawCards); then turnStart triggers, relics in
  * the order got and then Habits in the order played. Resets `turnState`.
@@ -27,7 +27,8 @@ export function startPlayerTurn(es: EncSim): void {
   enc.turnState = { spendDelta: 0, bothPlayed: [], placed: false };
   log.emit({ e: "turnStarted", turn: enc.turn });
 
-  if (player.block > 0) {
+  // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1.
+  if (player.block > 0 && enc.turn > 1) {
     const removed = player.block;
     player.block = 0;
     log.emit({ e: "block", unit: { unit: "player" }, delta: -removed, after: 0 });

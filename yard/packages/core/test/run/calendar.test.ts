@@ -94,7 +94,7 @@ describe("a scripted act (rules 106-109, 114-118, 120, 121)", () => {
       // p1 went cold before the midpoint arrived, so nothing was evicted.
       4: { arrivals: 1, board: ["p2:5", "p3:7", "p4:4", "mid:11"] },
       5: { arrivals: 1, board: ["p2:5", "p3:7", "mid:11", "e1:8"] },
-      // p2 soured for 2 days; then e2 arrived on a full board and evicted p3 (last day 7, older than soured p2).
+      // p2 soured for 2 days; then e2 arrived on a full board and pushed out p3 (last day 7, older than soured p2), which vanished.
       6: { arrivals: 1, board: ["mid:11", "e1:8", "p2!:7", "e2:9"] },
       7: { arrivals: 1, board: ["mid:11", "e1:8", "e2:9", "p5:10"] },
       8: { arrivals: 1, board: ["mid:11", "e2:9", "p5:10", "p6:13"] },
@@ -102,7 +102,8 @@ describe("a scripted act (rules 106-109, 114-118, 120, 121)", () => {
       10: { arrivals: 1, board: ["mid:11", "p6:13", "p7:10", "p8:13"] },
       11: { arrivals: 0, board: ["mid:11", "p6:13", "p8:13"] },
     });
-    expect(s.state.run.flags).toEqual([F("p3_cold")]);
+    // p3 was pushed out at the cap, so it vanished without setting its consequence flag (rule 116).
+    expect(s.state.run.flags).toEqual([]);
     expect(started.map((x) => `${x.caseId}${x.soured ? "!" : ""}`)).toEqual(["cold", "p4", "p2!", "e1", "p5", "p7", "mid", "boss"]);
     expect(s.state.run.offered).not.toContain(L("e3"));
     expect(s.state.run.offDutyLeft).toBe(0);
@@ -140,7 +141,29 @@ describe("going cold and arrivals (rules 115-118)", () => {
     expect(board(s)).toEqual(["mid:1", "p2:7", "p3:8", "p4:8"]);
   });
 
-  it("rule 116: a new lead still arrives when no open lead can be evicted", () => {
+  it("rule 116: a lead pushed out at the cap vanishes: it never sours and sets no consequence flag", () => {
+    const s = sim(poolWorld([4, 4, 4, 4, 4, 4], (i) => (i === 0 ? { cold: "sour" } : i === 1 ? { cold: "consequence", flag: F("p2_cold"), says: "the trail burns" } : { cold: "vanish" })));
+    s.state.run.offered = ["p1", "p2", "p3", "p4"].map(L);
+    onDay(s, 5, [open("p1", 6), open("p2", 7), open("p3", 8), open("p4", 8)]);
+    newLeadArrives(s);
+    expect(board(s)).toEqual(["p2:7", "p3:8", "p4:8", "p5:8"]);
+    s.state.run.day = 6;
+    newLeadArrives(s);
+    expect(board(s)).toEqual(["p3:8", "p4:8", "p5:8", "p6:9"]);
+    expect(s.state.run.flags).toEqual([]);
+    const gone = s.log.events.filter((e) => e.e === "leadGone").map((e) => (e.e === "leadGone" ? `${e.lead}:${e.why}` : ""));
+    expect(gone).toEqual(["p1:vanish", "p2:vanish"]);
+  });
+
+  it("rule 116: follow-ups do not count toward the cap, so 3 leads and a follow-up take a fourth without pushing one out", () => {
+    const game = world({ cases: ["f1", "p1", "p2", "p3", "p4"].map((id) => mkCase(id)), leads: [mkLead("f1", { kind: "followUp" }), ...["p1", "p2", "p3", "p4"].map((id) => mkLead(id))], pool: ["p4"] });
+    const s = sim(game);
+    onDay(s, 5, [open("p1", 6), open("p2", 7), open("f1", 6), open("p3", 8)]);
+    newLeadArrives(s);
+    expect(board(s)).toEqual(["p1:6", "p2:7", "f1:6", "p3:8", "p4:8"]);
+  });
+
+  it("rule 116: a board of the midpoint and 3 follow-ups pushes nothing out", () => {
     const game = world({ cases: ["f1", "f2", "f3", "p1"].map((id) => mkCase(id)), leads: [...["f1", "f2", "f3"].map((id) => mkLead(id, { kind: "followUp" })), mkLead("p1")], pool: ["p1"] });
     const s = sim(game);
     onDay(s, 5, [open("mid", 11), open("f1", 6), open("f2", 6), open("f3", 6)]);

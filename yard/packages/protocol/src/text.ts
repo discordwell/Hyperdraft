@@ -66,6 +66,7 @@ function encounter(v: EncounterView): string[] {
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent)}`);
   }
   lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent)}`);
+  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (no enemy on the board)`);
   lines.push(`Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");

@@ -184,25 +184,31 @@ function drawLead(game: Game, run: RunState, roll: (bound: number) => number): L
   return leadDef(game.content, street[roll(street.length)]!);
 }
 
+/** Rules 116 and 117: follow-ups do not count toward the cap of 4. */
+export function capped(game: Game, run: RunState): OpenLead[] {
+  return run.leads.filter((open) => leadDef(game.content, open.lead).kind !== "followUp");
+}
+
 /**
- * Rule 116: the open lead with the earliest last day, the older one on a tie.
- * Never the midpoint, nor Hard's first elite (rule 132, it never goes cold),
- * nor a follow-up (rule 117, open for its full lifespan).
+ * Rule 116: of the leads the cap counts, the one with the earliest last day,
+ * the older one on a tie, never the midpoint nor Hard's first elite (rule 132,
+ * it never goes cold). At most two leads are exempt, so a full board always
+ * has one to push out.
  */
-function evictee(game: Game, run: RunState): OpenLead | null {
+function evictee(game: Game, run: RunState): OpenLead {
   let out: OpenLead | null = null;
-  for (const open of run.leads) {
+  for (const open of capped(game, run)) {
     if (neverCold(game, run, open.lead)) continue;
-    if (leadDef(game.content, open.lead).kind === "followUp") continue;
     if (out === null || open.lastDay < out.lastDay) out = open;
   }
+  if (out === null) throw new Error("unreachable: a full board with no lead to push out");
   return out;
 }
 
 /**
  * Rule 115's second half: the day's new lead (rules 114, 116, 120, 121, 132,
- * 149), rolled with rngKeys.lead(act, day). Evicts the open lead with the
- * earliest last day when 4 or more are open, never the midpoint.
+ * 149), rolled with rngKeys.lead(act, day). On a board of 4 leads that are not
+ * follow-ups, one is pushed out first, and it vanishes (rule 116).
  */
 export function newLeadArrives(sim: Sim): void {
   const { game, state } = sim;
@@ -219,9 +225,10 @@ export function newLeadArrives(sim: Sim): void {
         : drawLead(game, run, (bound) => rollIndex(run, rngKeys.lead(run.act, day), bound));
   }
   if (lead === null) return;
-  if (run.leads.length >= game.content.economy.leadCap) {
+  if (capped(game, run).length >= game.content.economy.leadCap) {
     const out = evictee(game, run);
-    if (out !== null) goCold(sim, out, true);
+    run.leads.splice(run.leads.indexOf(out), 1);
+    sim.log.emit({ e: "leadGone", lead: out.lead, why: "vanish" });
   }
   offer(sim, lead, lastDayOf(game, run, lead, day));
 }

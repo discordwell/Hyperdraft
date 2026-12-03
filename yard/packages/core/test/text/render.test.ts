@@ -186,7 +186,7 @@ describe("intent text forms", () => {
   });
 });
 
-describe("rule 47: numbers shown in combat include current statuses", () => {
+describe("numbers shown in combat come from the state the text is given (observe gives it rule 47's forecast)", () => {
   it("an enemy's attack intent counts its Grit and Shaken and your Exposed (the cellar's Bite 2 at 1 Shaken shows 1)", () => {
     const es = makeEs({ enemies: [{ statuses: { shaken: 1 } }, { statuses: { grit: 1 } }] });
     const bite = { id: actionId("bite"), name: "Bite", effect: [{ op: "attack", amount: 2, times: 1 }] } as const;

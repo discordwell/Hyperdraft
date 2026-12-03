@@ -55,7 +55,7 @@ function statusesOfUnit(es: EncSim, unit: UnitRef): Statuses {
 }
 
 /** Takes up to `n` HP from a unit, never below 0, and emits `hp`. Returns the HP lost. */
-function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding"): number {
+function takeHp(es: EncSim, unit: UnitRef, n: number, cause: "damage" | "bleeding" | "stalling"): number {
   if (n <= 0) return 0;
   const e = enemyOrNull(es, unit);
   const before = e === null ? es.run.hp : e.hp;
@@ -91,10 +91,10 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
   return lost;
 }
 
-/** HP loss that Block does not stop (rule 77's Bleeding). Settles afterwards. */
-export function loseHp(es: EncSim, unit: UnitRef, n: number): void {
+/** HP loss that Block does not stop (rule 77's Bleeding, rule 151's Stalling). Settles afterwards. */
+export function loseHp(es: EncSim, unit: UnitRef, n: number, cause: "bleeding" | "stalling" = "bleeding"): void {
   if (es.enc.outcome !== null || isGone(es, unit)) return;
-  takeHp(es, unit, n, "bleeding");
+  takeHp(es, unit, n, cause);
   settle(es);
 }
 

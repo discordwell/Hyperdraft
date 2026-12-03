@@ -398,34 +398,20 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.hp)).toEqual([70, 66, 66, 62, 62]);
     expect(enc(s).enemies[0]!.maxHp).toBe(14);
   });
-  it("Goon: 14 HP; punches about half the time, a grab is 2 damage and 2 Exposed on you, and it never grabs twice in a row", () => {
-    let grabs = 0;
-    let total = 0;
-    for (let seedN = 0; seedN < 400; seedN++) {
+  it("Goon: 14 HP; punches or grabs at even odds, never grabbing twice in a row (odds.test.ts holds the shares); a grab is 2 damage and 2 Exposed on you", () => {
+    for (let seedN = 0; seedN < 40; seedN++) {
       const c = caseOf("v_goon", { enemies: ["goon" as never], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
       const ge = gameWith({ cases: [c] });
       let s = start(ge, { case: "v_goon", deck: DUCKS });
       s = edit(s, (x) => { (x.run as { seed: number }).seed = seedN * 7919 + 13; });
-      // Re-roll the shown intent under the new seed by playing on from turn 2.
       let prev = "";
       for (let t = 0; t < 8; t++) {
-        const e = enc(s).enemies[0]!;
-        const id = e.intent!.action as string;
-        if (t > 0) {
-          total++;
-          if (id === "grab") grabs++;
-          expect(prev === "grab" && id === "grab").toBe(false);
-        }
+        const id = enc(s).enemies[0]!.intent!.action as string;
+        expect(prev === "grab" && id === "grab").toBe(false);
         prev = id;
         s = end(ge, s, []);
       }
     }
-    // Section 6.4 "punches for 5 about half the time" (part 3 section 3: stated
-    // odds match simulated frequencies). The verifier's first bounds, a grab
-    // share in (0.30, 0.50), passed the defect itself (2/3 punches, VERIFY.md
-    // D1); "about half" is a punch share within 0.45 to 0.60.
-    expect(1 - grabs / total).toBeGreaterThan(0.45);
-    expect(1 - grabs / total).toBeLessThan(0.6);
     const { log } = fight(["goon"], 3, [{ actor: 1, turn: 1, action: "grab" }, { actor: 1, turn: 2, action: "punch" }]);
     // Grab: 2 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 5 x 1.5 = 7.
     expect(log.map((l) => l.hp)).toEqual([70, 68, 61]);

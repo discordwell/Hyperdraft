@@ -30,7 +30,7 @@ export const fultonStreet: CaseDef = {
   steps: [
     step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
     step("corner_them", "Corner them", [defeat("all"), symbols(3, "boot", "key")]),
-    step("what_dot_took", "What Dot took", [symbols(2, "book", "lips")]),
+    step("what_dot_took", "What Dot took", [symbols(2, "lips", "book")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -49,7 +49,7 @@ export const jungle: CaseDef = {
   steps: [
     step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] }),
     step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")]),
-    step("out_before_dark", "Out before dark", [defeat("all"), symbols(3, "key", "lips")]),
+    step("out_before_dark", "Out before dark", [defeat("all"), symbols(3, "lips", "key")]),
   ],
   optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
   rival: null, onClose: [], followUps: [],
@@ -103,7 +103,7 @@ export const ragmanLoft: CaseDef = {
   scene: { name: "The Loft", pattern: null },
   heatTurn: 10,
   steps: [
-    step("the_wire_cage", "The wire cage", [symbols(3, "key", "boot")]),
+    step("the_wire_cage", "The wire cage", [symbols(3, "boot", "key")]),
     step(READ_THE_DEBTS, "Read the debts", [symbols(3, "lips", "book")], { onFill: [fleeAll(DEBTOR)] }),
     step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)]),
     step("dots_page", "Dot's page", [symbols(3, "lens", "book")]),

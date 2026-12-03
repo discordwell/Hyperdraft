@@ -192,6 +192,7 @@ export function encounterObservation(): Observation {
       optional: null,
       meter: null,
       pending: null,
+      stalling: null,
       incoming: { total: 3, afterBlock: 3 },
     },
     legal: LEGAL,

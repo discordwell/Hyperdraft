@@ -9,9 +9,8 @@
 // is printed ("1 Sewer Rat arrives, up to 6 Sewer Rats").
 
 import type { OpModule } from "../rules.ts";
-import type { SummonOp } from "../ops.ts";
-import type { EncSim } from "../rules.ts";
 import { addEnemy } from "../engine/encounter.ts";
+import { arriving } from "../engine/forecast.ts";
 import { caseDef } from "../engine/lookup.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
 
@@ -32,11 +31,4 @@ export const summon: OpModule<"summon"> = {
     return `${who} ${verb}${cap}`;
   },
 };
-
-/** Rule 55: how many of this summon would arrive now. */
-function arriving(es: EncSim, op: SummonOp): number {
-  if (op.upTo === null) return op.count;
-  const onBoard = es.enc.enemies.filter((e) => e.enemy === op.enemy).length;
-  return Math.max(0, Math.min(op.count, op.upTo - onBoard));
-}
 

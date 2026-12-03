@@ -52,12 +52,12 @@ export const sampleEnemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // "Never grabs twice in a row" forces a Punch after every Grab, so equal
-    // weights punch 2 turns in 3. "About half the time" is the long-run share:
-    // with Punch:Grab at 1:4 it grabs 4/5 of the turns it may, and punches
-    // 1 / (1 + 4/5) = 5/9, about 56% (VERIFY.md D1).
+    // Section 6.4: "at even odds, but it never grabs twice in a row, so it
+    // punches about 2 turns in 3". A Grab forces a Punch, and after a Punch it
+    // is a coin flip, so the long-run share is 1 / (1 + 1/2) = 2/3 punches.
+    // content-noir/test/odds.test.ts holds every stated odds to 5 points.
     id: GOON, name: "Goon", acts: [1, 2], role: "minion", hp: 14,
-    pattern: pick([], [{ action: punch, weight: 1, notTwice: false }, { action: grab, weight: 4, notTwice: true }]),
+    pattern: pick([], [{ action: punch, weight: 1, notTwice: false }, { action: grab, weight: 1, notTwice: true }]),
     triggers: [],
   },
   {

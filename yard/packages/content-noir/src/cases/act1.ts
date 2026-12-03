@@ -32,7 +32,7 @@ export const tarStreet: CaseDef = {
   heatTurn: 5,
   steps: [
     step("find_her", "Find her", [symbols(2, "lens", "lips")]),
-    step("the_jammed_door", "The jammed door", [symbols(2, "key", "boot")]),
+    step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),
     step("out_the_window", "Out the window", [symbols(2, "boot", "key")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
@@ -44,7 +44,7 @@ export const bigSalOffice: CaseDef = {
   scene: { name: "The Back Office", pattern: null },
   heatTurn: 7,
   steps: [
-    step("past_the_door", "Past the door", [symbols(3, "key", "lips")]),
+    step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
     step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]),
     step("the_ledger", "The ledger", [symbols(3, "lens", "book")]),
   ],
@@ -89,7 +89,7 @@ export const anchor: CaseDef = {
   steps: [
     step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
     step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
-    step("who_wants_the_letter", "Who wants the letter", [symbols(2, "lips", "boot")]),
+    step("who_wants_the_letter", "Who wants the letter", [symbols(2, "boot", "lips")]),
   ],
   optional: null, rival: null,
   onClose: [setFlag(LETTER_FOUND)],
