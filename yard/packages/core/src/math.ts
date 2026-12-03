@@ -1,0 +1,32 @@
+// The only file in core allowed to divide or round. Game math is integer
+// math: percentages are basis points (10000 = 100%), rounded down once.
+// test/determinism.test.ts fails on `/`, Math.floor and float literals anywhere
+// else in core/src.
+
+/** Basis points: 10000 is 100%. */
+export type Bps = number;
+
+/** Integer division rounded toward negative infinity. Exact for safe integers. */
+export function idiv(a: number, b: number): number {
+  if (b === 0) throw new Error("idiv by zero");
+  return Math.floor(a / b);
+}
+
+/** Integer division rounded up. */
+export function idivCeil(a: number, b: number): number {
+  return -idiv(-a, b);
+}
+
+/** `x` times a percentage in basis points, rounded down. */
+export function mulBps(x: number, bps: Bps): number {
+  return idiv(x * bps, 10000);
+}
+
+/** `x` times a percentage in basis points, rounded up (rule 137's "rounded up"). */
+export function mulBpsCeil(x: number, bps: Bps): number {
+  return idivCeil(x * bps, 10000);
+}
+
+export function clamp(x: number, lo: number, hi: number): number {
+  return Math.min(hi, Math.max(lo, x));
+}

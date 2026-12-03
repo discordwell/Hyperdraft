@@ -1,0 +1,98 @@
+// The event log: `step`'s second output (bible part 3 section 2). Events are
+// notifications that record values at the time; they are not the mechanism.
+// The client animates by replaying them, and Tier 0 checks that folding them
+// over the old view gives the new view (view.ts). Blocks nest, as Hearthstone's
+// do, so a Con Artist hit sits inside the status that triggered it.
+
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
+import type { ActNo, ColdOutcome, StepDef } from "./content.ts";
+import type { CardSymbol } from "./symbols.ts";
+import type { StatusId } from "./statuses.ts";
+import type { CardLifetime } from "./state.ts";
+
+export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
+
+/** Where a card is. `revealed` is a card a scry is placing; `deck` is outside an encounter. */
+export type Zone = "window" | "unseen" | "hand" | "discard" | "exhausted" | "habits" | "resolving" | "revealed" | "deck" | "gone";
+
+export type GameEvent =
+  // Cards
+  /** `index` is the position in the destination zone after the move. */
+  | { readonly e: "cardMoved"; readonly card: CardUid; readonly from: Zone; readonly to: Zone; readonly index: number }
+  /** Rule 19: the discard pile became the draw pile in this order, top first. */
+  | { readonly e: "shuffled"; readonly order: readonly CardUid[] }
+  /** Rule 91. */
+  | { readonly e: "paired"; readonly cards: readonly CardUid[] }
+  /** Rule 18: a draw stopped because the hand is full. */
+  | { readonly e: "handFull" }
+  | { readonly e: "cardGained"; readonly card: CardUid; readonly def: CardId; readonly upgraded: boolean; readonly lifetime: CardLifetime; readonly to: Zone }
+  | { readonly e: "cardRemoved"; readonly card: CardUid }
+  | { readonly e: "cardUpgraded"; readonly card: CardUid }
+  // Units
+  /** One hit after rule 65's pipeline. `hp` and `block` events follow it. */
+  | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number }
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
+  | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
+  | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
+  | { readonly e: "energy"; readonly delta: number; readonly after: number }
+  | { readonly e: "drunk"; readonly delta: number; readonly after: number }
+  | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null }
+  | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
+  /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
+  | { readonly e: "intent"; readonly actor: EnemyUid | null; readonly action: ActionId; readonly hesitate: boolean }
+  // The case (rules 21-45, 60-62)
+  | { readonly e: "spent"; readonly cards: readonly CardUid[]; readonly symbols: readonly CardSymbol[] }
+  | { readonly e: "hunch"; readonly wilds: number }
+  | { readonly e: "floor"; readonly wilds: number }
+  /** Symbols or wilds going onto a step. `optional` marks the optional step. */
+  | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
+  /** Rule 28. */
+  | { readonly e: "symbolsLost"; readonly n: number }
+  | { readonly e: "survived"; readonly step: StepKey; readonly after: number }
+  | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
+  | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
+  | { readonly e: "meter"; readonly delta: number; readonly after: number }
+  | { readonly e: "meterFull" }
+  // Turn structure
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly heatTurn: number }
+  | { readonly e: "turnStarted"; readonly turn: number }
+  | { readonly e: "heat"; readonly turn: number }
+  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly turn: number }
+  // The run
+  | { readonly e: "gold"; readonly delta: number; readonly after: number }
+  | { readonly e: "flag"; readonly flag: FlagId }
+  | { readonly e: "relic"; readonly relic: RelicId }
+  | { readonly e: "day"; readonly act: ActNo; readonly day: number }
+  | { readonly e: "leadArrived"; readonly lead: LeadId; readonly lastDay: number; readonly soured: boolean }
+  | { readonly e: "leadGone"; readonly lead: LeadId; readonly why: "followed" | "closedRoute" | ColdOutcome["cold"] }
+  | { readonly e: "runEnded"; readonly result: "won" | "lost" };
+
+export type GameEventKind = GameEvent["e"];
+
+export type BlockKind =
+  | "play"
+  | "trigger"
+  | "turnStart"
+  | "endTurn"
+  | "spend"
+  | "enemyTurn"
+  | "enemyAct"
+  | "sceneAct"
+  | "deaths"
+  | "caseStep"
+  | "encounterStart"
+  | "encounterEnd"
+  | "day"
+  | "reward"
+  | "fence"
+  | "study";
+
+export type EventBlock = {
+  readonly block: BlockKind;
+  /** A short label for logs, such as a card name. */
+  readonly label: string;
+  readonly children: readonly (GameEvent | EventBlock)[];
+};
+
+export type LogEntry = GameEvent | EventBlock;

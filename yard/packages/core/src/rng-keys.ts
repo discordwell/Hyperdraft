@@ -1,0 +1,52 @@
+// Rule 129: every random roll comes from its own stream, named for what it
+// decides. A roll is a hash of the run seed and one of these names (rng.ts),
+// so a choice never changes how an unrelated roll falls. These builders are the
+// only way to make a key, which keeps the names a closed list (lint 7).
+
+import type { Brand, CaseId, EnemyUid } from "./ids.ts";
+import type { ActNo } from "./content.ts";
+
+export type RngKey = Brand<string, "RngKey">;
+
+/**
+ * Names an encounter for its rolls. A case is played at most once a run
+ * (rule 122), so its id is enough; a street case adds the act and day.
+ */
+export type EncounterKey = Brand<string, "EncounterKey">;
+
+export function encounterKey(caseId: CaseId, street: { act: ActNo; day: number } | null): EncounterKey {
+  return (street === null ? caseId : `${caseId}@a${street.act}d${street.day}`) as EncounterKey;
+}
+
+/** Which pattern an intent roll is for. */
+export type IntentActor = { readonly actor: "scene" } | { readonly actor: "enemy"; readonly uid: EnemyUid };
+
+function key(s: string): RngKey {
+  return s as RngKey;
+}
+
+export const rngKeys = {
+  /** The n-th shuffle of the encounter, 1 for the shuffle that forms the first draw pile (rule 95). */
+  shuffle: (enc: EncounterKey, n: number) => key(`shuffle/${enc}/${n}`),
+  /** A pattern's random pick for the intent it will do on `turn` (rule 48). The Scene's arrival rolls are these. */
+  intent: (enc: EncounterKey, who: IntentActor, turn: number) =>
+    key(`intent/${enc}/${who.actor === "scene" ? "scene" : `e${who.uid}`}/${turn}`),
+  /** The card reward after closing a case (rules 123-125). */
+  offer: (enc: EncounterKey) => key(`offer/${enc}`),
+  /** The boss relic choice (rule 101). */
+  bossRelics: (act: ActNo) => key(`bossRelics/a${act}`),
+  /** An elite's relic (rule 100). */
+  relic: (enc: EncounterKey) => key(`relic/${enc}`),
+  /** The Fence's stock on a visit (rule 126). */
+  fence: (act: ActNo, visit: number) => key(`fence/a${act}/${visit}`),
+  /** A day's new lead (rules 114, 149). */
+  lead: (act: ActNo, day: number) => key(`lead/a${act}/${day}`),
+  /** Rule 121: which days the act's elite leads arrive. */
+  eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
+  /** Day 2's opening leads (rule 114). */
+  openingLeads: (act: ActNo) => key(`openingLeads/a${act}`),
+  /** Rule 111: the street case walked on a day with nothing else to do. */
+  street: (act: ActNo, day: number) => key(`street/a${act}/${day}`),
+  /** Rule 146: a cast name chosen from closed cases. */
+  cast: (enc: EncounterKey, slot: number) => key(`cast/${enc}/${slot}`),
+} as const;

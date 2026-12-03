@@ -1,0 +1,113 @@
+// Rules 26-28, 31, 33, 42: Hunch and placement. Unit: case track (U3).
+
+import { describe, expect, it } from "vitest";
+import { stepKey } from "@yard/core";
+import type { CaseProgress, Goal, StepGoals, Sym, SymbolsGoal } from "@yard/core";
+import { hunchWilds, planPlacement } from "../src/case/index.ts";
+
+const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
+
+function progress(steps: { key: string; goals: StepGoals; placed?: number; filled?: boolean }[], optional: SymbolsGoal | null = null): CaseProgress {
+  return {
+    steps: steps.map((s) => ({
+      key: stepKey(s.key),
+      def: { name: s.key, goals: s.goals, onFill: [], startProgress: [] },
+      placed: s.placed ?? 0,
+      survived: 0,
+      filled: s.filled ?? false,
+    })),
+    optional: optional === null ? null : { def: { key: stepKey("opt"), name: "opt", goal: optional, reward: [] }, placed: 0, filled: false },
+    meter: null,
+  };
+}
+
+const cellar = (calm: boolean, bottle: number, door: number) =>
+  progress([
+    { key: "calm", goals: [sym(1, "lips")], placed: calm ? 1 : 0, filled: calm },
+    { key: "bottle", goals: [sym(2, "lens", "book")], placed: bottle, filled: bottle === 2 },
+    { key: "door", goals: [sym(2, "key")], placed: door, filled: door === 2 },
+    { key: "out", goals: [sym(1, "boot", "lips")] },
+  ]);
+
+const k = stepKey;
+
+describe("planPlacement (rule 27)", () => {
+  it("cellar turn 1, line C: lips fills step 1 and the lens moves on (rule 33)", () => {
+    expect(planPlacement(cellar(false, 0, 0), { symbols: ["lips", "lens"], wilds: 0 }, false, [])).toEqual({
+      optional: 0,
+      steps: [{ key: k("calm"), n: 1 }, { key: k("bottle"), n: 1 }],
+      lost: 0,
+    });
+  });
+
+  it("cellar turn 1, line A: a lens cannot go on the lips step (rule 31) and is lost (rule 28)", () => {
+    expect(planPlacement(cellar(false, 0, 0), { symbols: ["lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], lost: 1 });
+  });
+
+  it("cellar turn 2: Gumshoe and Duck B fill steps 2 and 3", () => {
+    expect(planPlacement(cellar(true, 1, 0), { symbols: ["lens", "key", "key"], wilds: 0 }, false, [])).toEqual({
+      optional: 0,
+      steps: [{ key: k("bottle"), n: 1 }, { key: k("door"), n: 2 }],
+      lost: 0,
+    });
+  });
+
+  it("chooses the placement that finishes the most steps, whatever the card order", () => {
+    const p = progress([
+      { key: "a", goals: [sym(1, "lens", "lips")] },
+      { key: "b", goals: [sym(1, "lips")] },
+    ]);
+    const expected = { optional: 0, steps: [{ key: k("a"), n: 1 }, { key: k("b"), n: 1 }], lost: 0 };
+    expect(planPlacement(p, { symbols: ["lips", "lens"], wilds: 0 }, false, [])).toEqual(expected);
+    expect(planPlacement(p, { symbols: ["lens", "lips"], wilds: 0 }, false, [])).toEqual(expected);
+  });
+
+  it("saves a wild for the step only a wild can fill", () => {
+    const p = progress([
+      { key: "a", goals: [sym(1, "boot")] },
+      { key: "b", goals: [sym(1, "book")] },
+    ]);
+    expect(planPlacement(p, { symbols: ["boot"], wilds: 1 }, false, [])).toEqual({
+      optional: 0,
+      steps: [{ key: k("a"), n: 1 }, { key: k("b"), n: 1 }],
+      lost: 0,
+    });
+  });
+
+  it("stops at a Defeat step that is not yet true (rule 33) and passes one that is", () => {
+    const defeat: Goal = { goal: "defeat", enemy: "all" };
+    const p = progress([
+      { key: "a", goals: [sym(1, "key")] },
+      { key: "fight", goals: [defeat] },
+      { key: "c", goals: [sym(1, "key")] },
+    ]);
+    expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("a"), n: 1 }], lost: 1 });
+    expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [k("fight")])).toEqual({
+      optional: 0,
+      steps: [{ key: k("a"), n: 1 }, { key: k("c"), n: 1 }],
+      lost: 0,
+    });
+  });
+
+  it("the optional step takes what it can first when chosen (rule 42)", () => {
+    const p = progress([{ key: "desk", goals: [sym(2, "key")] }], sym(1, "key"));
+    expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, true, [])).toEqual({ optional: 1, steps: [{ key: k("desk"), n: 1 }], lost: 0 });
+    expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("desk"), n: 2 }], lost: 0 });
+  });
+});
+
+describe("hunchWilds (rule 26)", () => {
+  it.each([
+    [[["lips"], ["lens"]], 0],
+    [[["boot"], ["lens", "key"], ["lips"]], 1],
+    [[["boot", "lens"], ["lips", "key"], ["book"]], 2],
+    [[["wild"], ["boot"], ["lens"], ["lips"]], 0],
+  ] as const)("%j gives %i", (spent, wilds) => {
+    expect(hunchWilds(spent, 1, 2, 0)).toBe(wilds);
+  });
+
+  it("Eureka adds to a Hunch that fires, and only then", () => {
+    expect(hunchWilds([["boot"], ["lens", "key"], ["lips"]], 1, 2, 1)).toBe(2);
+    expect(hunchWilds([["boot"], ["lens"]], 1, 2, 1)).toBe(0);
+  });
+});

@@ -1,0 +1,47 @@
+// The core operations' table. The case and drink operations live in the mechanics package;
+// mechanics/src/index.ts joins the three tables into an OpRegistry.
+
+import type { CoreOps } from "../rules.ts";
+import { damage } from "./damage.ts";
+import { block } from "./block.ts";
+import { draw } from "./draw.ts";
+import { scry } from "./scry.ts";
+import { gainEnergy } from "./gainEnergy.ts";
+import { applyStatus } from "./applyStatus.ts";
+import { changeIntent } from "./changeIntent.ts";
+import { setPaired } from "./setPaired.ts";
+import { gainGrit } from "./gainGrit.ts";
+import { attack } from "./attack.ts";
+import { gainBlock } from "./gainBlock.ts";
+import { summon } from "./summon.ts";
+import { flee } from "./flee.ts";
+import { addJunk } from "./addJunk.ts";
+import { addCard } from "./addCard.ts";
+import { setFlag } from "./setFlag.ts";
+import { reward } from "./reward.ts";
+import { heal } from "./heal.ts";
+import { swapAction } from "./swapAction.ts";
+import { ifOp } from "./if.ts";
+
+export const coreOps: CoreOps = {
+  damage,
+  block,
+  draw,
+  scry,
+  gainEnergy,
+  applyStatus,
+  changeIntent,
+  setPaired,
+  gainGrit,
+  attack,
+  gainBlock,
+  summon,
+  flee,
+  addJunk,
+  addCard,
+  setFlag,
+  reward,
+  heal,
+  swapAction,
+  if: ifOp,
+};

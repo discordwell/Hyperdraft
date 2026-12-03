@@ -1,0 +1,15 @@
+{
+  "name": "@yard/protocol",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@yard/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@yard/content-noir": "workspace:*",
+    "@yard/mechanics": "workspace:*"
+  }
+}

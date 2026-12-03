@@ -1,0 +1,54 @@
+// What a player can do. Actions name things by stable id (card uid, enemy uid,
+// content id), never by hand position, so a recorded action stays valid when
+// the hand is re-ordered and a fast-check command can be an index into
+// legalActions without going stale.
+
+import type { Brand, CardId, CardUid, EnemyUid, LeadId, RelicId } from "./ids.ts";
+
+export type Action =
+  // Encounter (rules 15, 21, 86)
+  /** `target` is required exactly when the card targets an enemy (rule 71). */
+  | { readonly t: "play"; readonly card: CardUid; readonly target: EnemyUid | null }
+  /**
+   * Rule 21: the cards to spend (a set; ascending uid order is canonical, and
+   * rule 27 makes order irrelevant) and, when an optional step is open,
+   * whether it takes symbols first (rule 42).
+   */
+  | { readonly t: "endTurn"; readonly spend: readonly CardUid[]; readonly optionalFirst: boolean }
+  /** Rule 86: put the revealed card at this index of the window (0 = front), or discard it. */
+  | { readonly t: "scryPlace"; readonly at: number | "discard" }
+  // Board (rules 108-111, 119)
+  /** `route` is 0 or 1 for a split lead (rule 147), null otherwise. */
+  | { readonly t: "follow"; readonly lead: LeadId; readonly route: 0 | 1 | null }
+  | { readonly t: "offDuty"; readonly what: "rest" | "study" | "fence" }
+  /** Rule 111: only when no lead is open and no off-duty action is left. */
+  | { readonly t: "walkBeat" }
+  // Rewards (rules 96, 101)
+  | { readonly t: "takeCard"; readonly card: CardId }
+  | { readonly t: "skipCard" }
+  | { readonly t: "takeRelic"; readonly relic: RelicId }
+  // The Fence (rules 126-127)
+  | { readonly t: "buyCard"; readonly card: CardId }
+  | { readonly t: "buyRelic"; readonly relic: RelicId }
+  | { readonly t: "removeCard"; readonly card: CardUid }
+  | { readonly t: "leaveFence" }
+  // Study (rule 110)
+  | { readonly t: "upgrade"; readonly card: CardUid }
+  | { readonly t: "finishStudy" };
+
+export type ActionType = Action["t"];
+
+/**
+ * A canonical string for an action, equal for equal actions, such as
+ * `play:12:e3` or `endTurn:4,9:opt`. `step` accepts an action exactly when its
+ * key is among the legal actions' keys.
+ */
+export type ActionKey = Brand<string, "ActionKey">;
+
+export type LegalAction = { readonly key: ActionKey; readonly action: Action };
+
+export type RejectReason =
+  /** The action is not legal in this state; `legal` lists what is. */
+  | { readonly reason: "illegal"; readonly key: ActionKey }
+  /** The run is over. */
+  | { readonly reason: "over" };

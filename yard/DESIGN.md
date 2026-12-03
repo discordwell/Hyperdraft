@@ -1,0 +1,475 @@
+# YARD core: design
+
+The deterministic TypeScript core of HYPERDRAFT YARD, proven first on the noir
+detective game. The rules are fixed in `docs/yard/noir/bible/01-mechanics.md`
+(cited here as "rule N" and "section N") and the build in
+`docs/yard/noir/bible/03-build-and-evals.md`. This file says what the data
+looks like, why, where each rule lives in code, and how the remaining work is
+split. The bar is the owner's: every mechanic works exactly as its rule says.
+
+## 1. Packages
+
+```
+yard/
+  packages/core          @yard/core          state, actions, engine, interpreter, text, run layer, observe, examples. No dependencies.
+  packages/mechanics     @yard/mechanics     the case track (case/) and drinking (drink/), plugged into core's slots.
+  packages/content-noir  @yard/content-noir  the noir game as data, the executable examples, and `noir: Game`.
+  packages/protocol      @yard/protocol      observation as text, action names, command parsing; bin/play.ts is the text game.
+  packages/sim           @yard/sim           empty shell; holds the Tier 0 property tests.
+```
+
+Dependencies point one way: `core` <- `mechanics` <- `content-noir`; `protocol`
+and `sim` depend on `core`, and use `content-noir` only in `bin/` and tests.
+
+**One mechanics package, two folders.** The bible lists `mechanics/case` and
+`mechanics/drink` as packages. Drink is rules 80 to 84 and 143, about a
+hundred lines, and its main effect (rule 84) is a term in the case track's
+spend limit. As its own package it would hold a manifest, a tsconfig and an
+import of the case package, with no isolation gained. The seam the bible wants,
+"a new mechanic costs one module and no engine change", is kept at the folder
+level: each folder exports one engine slot and one operation table.
+
+**Game = content + rules.** `core` cannot import `mechanics`, yet `step` must
+run the case track. So the engine takes a `Game` (`core/src/rules.ts`):
+`{ content: Content; rules: Rules }`. `content` is pure data. `rules` holds the
+operation registry and two named slots, `caseTrack` and `drink`.
+`mechanics/src/index.ts` assembles `rules`, and `content-noir` exports
+`noir = { content, rules }`. The bible's `step(content, state, action)` is
+`step(game, state, action)`. The slots are named for this game's mechanics,
+not a generic hook list; generalizing waits for the second game.
+
+**Toolchain.** TypeScript 7.0.2, Vitest 5.1.2, fast-check 4.11.0, pnpm 10,
+Node 25. Imports use `.ts` specifiers and every package exports `src/index.ts`,
+so Node runs the code with no build step (`pnpm play`). Strict settings
+include `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` and
+`erasableSyntaxOnly` (no enums or namespaces). `core` compiles with
+`lib: es2023` and `types: []`, so `process`, `window`, timers and `console`
+fail the typecheck there.
+
+Commands, from `yard/`: `pnpm install`, `pnpm typecheck`, `pnpm test`,
+`pnpm lint` (the determinism lint alone), `pnpm play`.
+
+## 2. Data shapes
+
+### 2.1 Identifiers (`core/src/ids.ts`)
+
+Every id is a branded type: `CardId`, `RelicId`, `EnemyId`, `CaseId`,
+`LeadId`, `FlagId`, `StepKey`, `ActionId` (content strings) and `CardUid`,
+`EnemyUid` (engine integers), plus `Seed`. Passing an enemy id where a card id
+belongs is a type error, and so is indexing a card table with an enemy id
+(tested on TS 7). Constructors such as `cardId("jab")` check the format once.
+
+- `CardUid` is unique for the run. Actions name cards by uid, never by hand
+  position, so a recorded action stays valid and a fast-check command (an
+  index into `legalActions`) never goes stale.
+- `EnemyUid` is unique within an encounter and counts arrivals from 1, so the
+  bible's R1 to R6 are uids 1 to 6.
+- A step has a `StepKey`, not an index. A Rewrite keeps the key (rule 44), and
+  content refers to steps by name, not by position.
+
+### 2.2 Content (`core/src/content.ts`)
+
+Content is data a package builds once. Tables are `Record<Id, Def>`, built with
+`indexById`, which fails on a repeated id.
+
+- **Cards.** `CardDef` is a union on `type`. Attack and Skill cards have a
+  `base` and an `upgraded` `CardFace` (rule 11 prints both in full), each with
+  its own cost, keywords and effect. A Habit's faces add `passives` (rule 5).
+  Junk has no faces and no symbols (rule 9), only `leaves: "encounter" | "act"
+  | "never"`, so a Junk card that can be played or spent cannot be written.
+  Symbols are a tuple of 0 to 3 (rule 3). Keywords are Exhaust, Both and
+  Pocket. Drink is an operation, because its place in the text matters
+  ("Gain 1 energy. Draw 1 card. Drink."), and `n: 1 | 2` makes lint 3 the type.
+- **Relics** carry `passives: { triggers, statics }`.
+- **Enemies and Scenes** share one `PatternDef` (section 8): the actions, an
+  `opener` run once in order, then a `cycle` or a weighted `pick` with
+  `notTwice`, plus `swaps` by filled step or set flag (rule 139). "On turn 2
+  the lights go out, otherwise nothing" is an opener of two actions and a cycle
+  of one, so no turn-number branch is needed. A Scene with `pattern: null`
+  does nothing. An intent is an `ActionDef` whose text is rendered from its
+  effect.
+- **Cases.** A step's `goals` is one goal, or two ways of which at most one
+  takes symbols (rule 37). The type lists the legal pairs, so a step's symbol
+  progress is always one number (`StepState.placed`). A step also has an
+  `onFill` effect (rule 138) and flag-gated `startProgress` (rule 141). The
+  optional step is symbols only. A rival has a meter size, the actors whose
+  `advance` counts, and a result effect. Enemy slots carry a cast name (rule
+  146) and the step "its case's step" means for that enemy (rule 142).
+  `onClose` runs when the case closes; the Ashworth Study's "sets letter_found
+  unless the letter burned" is `if(flag letter_burned unset, setFlag)`.
+- **Leads** have a hint text, lifespan, cold outcome (`vanish`, `sour`,
+  `consequence` with its flag), a target (one case, or a split lead's two
+  routes) and the flags they read. No hint symbol is stored: rule 113 computes
+  it (lint 5).
+- **Acts** name cold opens, the boss (flag-chosen variants with a fallback),
+  the midpoint, elites, the lead pool and street leads. The run is won by the
+  last act's boss (rule 102), so content with one act is a whole game.
+- **Economy** holds every number of section 3.1. Percentages are basis points
+  (10000 = 100%). Balance changes are data changes.
+
+### 2.3 Operations (`core/src/ops.ts`)
+
+An effect is `readonly Op[]`, run one at a time (rule 68). `Op` is a closed
+union of 27 kinds: the 13 card ops, 11 enemy and Scene ops and 4 case and run
+ops of section 8 (`damage` and `applyStatus` are shared), plus `if`.
+
+- **Amounts** are a constant or `{ base, per, of: Count }` with the eight
+  counts of section 8. Every Angle is `{ base: 4, per: 4, of:
+  differentStatusesOn(chosen) }`. Integers only.
+- **Selectors** (`Sel`) are data: `chosen`, `allEnemies`, `player`, `self`,
+  `leftOfSelf`, `subject` (the unit a trigger's event touched) and `named`.
+  Each operation's field narrows which selectors it accepts
+  (`SelOf<"chosen" | ...>`), so a Bluff aimed at all enemies does not typecheck.
+- **Conditions** are the five of section 8. `flag` has `set: boolean` for
+  "unless".
+- **`if`** expresses "Paired:" text. "Draw 1 card. Paired: draw 2 cards
+  instead." is `if(paired, then [draw 2], else [draw 1])`; "Paired: gain 1
+  energy." has an empty `else`. The renderer prints these forms.
+- **Triggers** are a union on `on` with an optional condition and an effect.
+  `stepFilled` is not a trigger: it is `StepDef.onFill`.
+- **Static modifiers** are the eight of section 8, read at a named point and
+  never run.
+- `OPS_ALLOWED_IN` lists which operations each content slot (card, passive,
+  intent, case effect) may use. Content tests enforce it. The type does not,
+  because `if` holds any effect.
+
+**Deviation: the `cardDrawn` hook.** Section 8 lists 7 hooks. Master Plan
+("Each card you draw is Paired") needs a trigger on every drawn card, and
+`cardDrawnPaired` fires only for cards already Paired, so `cardDrawn` is the
+eighth. `setPaired` acts on the trigger's subject.
+
+### 2.4 State (`core/src/state.ts`)
+
+`GameState = { schema, contentHash, run, screen }`. It is plain JSON: no
+functions, Maps, classes or `undefined` values, so a save is
+`JSON.stringify` at any moment, mid-effect included. `step` clones it once and
+mutates the clone, so fields are mutable; a returned state is never mutated
+again.
+
+- **`RunState`** holds the seed and forced rolls, difficulty, the Act 1 cold
+  open variant (rule 150, an input, not a roll), act and day, HP, gold, the
+  deck (`Record<CardUid, CardInstance>`, which iterates in uid order), relics
+  and flags in the order got, open leads, offered leads, closed cases,
+  off-duty actions left, removals bought, rare pity, Fence visits, and the
+  last encounter's result. A card's `lifetime` (`run`, `act`, `encounter`)
+  says when it leaves on its own (rules 144, 145, Junk).
+- **`Screen`** is a union: `encounter`, `board`, `reward` (a queue of choices
+  plus the follow-ups that join after them, rule 96), `fence`, `study`, `over`.
+  An encounter exists only on the encounter screen, so a pending choice
+  outside an encounter cannot be written.
+- **Piles.** The draw pile is `window` then `unseen`, top first. The window
+  (rule 85) is a prefix of the draw pile by construction, with no "seen
+  count" to keep in sync. Drawing takes the window's front (rule 88); a card
+  put on top joins it (rule 89); a shuffle empties it. The hand is a row of
+  `{ uid, paired }` (rules 14, 93). `resolving` holds the card being played
+  (rule 16), which is why Case File's draw shuffles a discard pile without
+  Case File in it. Every deck card is in exactly one zone; Tier 0 checks it.
+- **Intents.** An actor stores its `PatternCursor` (actions chosen so far, last
+  random pick) and its `ShownIntent` (the action after swaps, and whether a
+  card changed it to Hesitate). The pick is rolled when shown (rule 48). A
+  Bluff sets `hesitate` and leaves the cursor alone (rule 56). Numbers are
+  never stored; they are computed when shown (rule 47).
+- **Case progress.** Each `StepState` holds its key, its current `def` (a
+  Rewrite replaces it), symbols placed, turns survived and `filled`. The
+  current step is derived (rule 31). The optional step and the rival meter
+  sit beside it.
+- **Paused effects.** The interpreter runs from an explicit frame stack:
+  `Frame = { effect, next, ctx, done }`. A scry pauses by moving the stack
+  into `enc.pending = { choice, stack }`; the `scryPlace` action restores and
+  drives it. `ctx` is data: the source (which also decides whether damage is
+  an attack, rule 64), the chosen target, the trigger subject, and whether the
+  played card was Paired as it left the hand (rule 94). `done` is data too:
+  `{ done: "cardPlayed", card }` moves a played card on after its text
+  finishes, even if that text paused.
+- `turnState` (spend delta, Both cards played) resets every turn, which is
+  rule 24.
+
+### 2.5 Actions (`core/src/actions.ts`)
+
+`Action` is a union on `t`. `endTurn` carries the spend set and, when an
+optional step is open, whether it goes first (rules 21, 42); one action, not a
+sequence of marks, because rule 27 makes the order irrelevant. `scryPlace`
+answers a pending scry. Rewards, the Fence and Study name cards and relics by
+id. `actionKey` makes a canonical string per action (spend sets sorted), and
+`step` accepts an action only if its key is among `legalActions`' keys.
+
+### 2.6 Events and the view (`core/src/events.ts`, `core/src/view.ts`)
+
+`step` returns `EventBlock[]`: nested blocks (`play`, `trigger`, `turnStart`,
+`enemyTurn`, `caseStep` and others) of events that record values at the time
+(`hp` with `delta` and `after`, `cardMoved` with zones and index, `placed`
+with the step's progress after). `View` is the projection a client draws, and
+Tier 0 checks `foldEvents(projectView(old), events) == projectView(new)`.
+Every change visible in `View` therefore needs an event. With
+`{ events: false }` the log is a no-op and the state must be identical.
+
+### 2.7 Randomness (`core/src/rng.ts`, `core/src/rng-keys.ts`)
+
+A roll is `hash32(seed, key, n)`: a pure function of the run seed, a key and a
+counter, with no stream state to save. Keys come only from `rngKeys`
+(shuffle by encounter and count, intent by encounter, actor and turn, offer,
+Fence, lead, and the others rule 129 names), so lint 7 holds by construction.
+The Scene's arrival rolls are its intent rolls. An encounter's key is its case
+id, plus act and day for a street case (rule 122).
+
+`run.forced` maps a key to a stated result (a shuffle order, a pick, an
+index). The engine checks it before hashing. That is how the bible's playtest
+states its shuffles and arrivals, and it keeps an example plain state.
+
+### 2.8 The registry (`core/src/rules.ts`)
+
+`OpRegistry` is a mapped type over every operation kind, each an `OpModule`
+with `execute(op, ctx, es)` and `text(op, tc)`. Leaving an operation out of
+`rules` is a type error. `CoreOps`, `CaseOps` and `DrinkOps` split the kinds by
+package. Text functions return a lower-case clause; `text/render.ts` composes
+card, relic and intent text from them, so text cannot disagree with
+behaviour. With `tc.combat` set, numbers come from the same functions the
+executor uses (rule 47).
+
+`EncSim` is the working context inside `step`: the game, the cloned state,
+the log, the encounter, the run and the frame stack.
+
+### 2.9 Executable examples (`core/src/examples/types.ts`)
+
+An `Example` is a setup (case, difficulty, HP, gold, a labelled deck, relics,
+flags, the encounter's shuffles in order, stated pattern picks, and enemy
+labels mapped to arrival order), a script of actions and checks, and the rule
+numbers it teaches. `expect` checks the state after the previous action.
+`afterEnemyTurn` checks the moment between an enemy turn and the next player
+turn, read from the view fold, because the bible's replay states Block and
+Drunk at that moment and `endTurn` runs on into the next turn. The wine cellar
+example is `content-noir/src/examples/wine-cellar.ts`.
+
+### 2.10 Observation (`core/src/observe.ts`)
+
+What a bot or model player sees, never `GameState`: run info, the screen as
+display data (cards with rendered text, intents with computed damage, the case
+track, the window, incoming damage after Block) and the legal actions.
+
+## 3. Determinism
+
+- Integer math. `core/src/math.ts` is the only file that divides or rounds
+  (`idiv`, `mulBps`). Rule 65's 1.5 and 0.75 are basis-point factors
+  multiplied together and rounded down once.
+- `core/test/determinism.test.ts` fails on `Math.random`, `Date` and other
+  clocks, `/` outside `math.ts`, float literals, Math rounding outside
+  `math.ts`, a `sort()` without a comparator, `globalThis`, and any import
+  that is not relative. It strips comments and strings first and tests itself
+  on known-bad lines. It also checks that `core` has no dependencies.
+- No unordered iteration: tables iterate in insertion or integer-key order,
+  and every list in state has a defined order.
+
+## 4. Rule numbers to code
+
+| Rules | Where |
+|---|---|
+| 1-3 | `core/src/symbols.ts` |
+| 4-9 | `content.ts` CardDef, Keyword; `engine/encounter.ts` canPlayCard, finishCardPlay; `engine/turn.ts` spendSets; `engine/zones.ts` discardHandAtEndOfTurn (8) |
+| 10 | `mechanics/case/spend.ts` endTurnSpend |
+| 11 | `content.ts` faces; `run/off-duty.ts` studyAction |
+| 12-17 | `engine/turn.ts` startPlayerTurn, endTurn; `engine/encounter.ts` playCard, finishCardPlay |
+| 18-20 | `engine/zones.ts` drawCards, shuffleDiscardIntoDraw |
+| 21 | `engine/turn.ts` endTurn, with `caseTrack.endTurnSpend` for its middle |
+| 22-29 | `mechanics/case/spend.ts`, `mechanics/case/place.ts` |
+| 30-37 | `mechanics/case/progress.ts`, `steps.ts`, `place.ts` |
+| 38 | `mechanics/case/ops/fill.ts`, spend.fillWilds |
+| 39-40, 69 | `engine/encounter.ts` settle; `mechanics/case/steps.ts` settle, checkVictory |
+| 41-43 | `mechanics/case/place.ts`, `steps.ts` fillStep |
+| 44-45, 142 | `mechanics/case/progress.ts` rewriteStep; `case/ops/rewriteStep.ts` |
+| 46-48, 53, 56-57 | `engine/intents.ts`; `ops/changeIntent.ts` |
+| 49-52, 54-55 | `engine/enemy-turn.ts`; `engine/encounter.ts` addEnemy; `ops/summon.ts` |
+| 58-59 | `engine/encounter.ts` defeatEnemy; `ops/flee.ts` |
+| 60-62 | `mechanics/case/rival.ts`; `case/ops/advance.ts` |
+| 63 | `ops/addJunk.ts` |
+| 64-67, 72 | `engine/damage.ts` |
+| 68, 70-71 | `engine/interpreter.ts`; `engine/encounter.ts` needsTarget |
+| 73-79 | `engine/statuses.ts`; `engine/triggers.ts` fireHook (79) |
+| 80-84, 143 | `mechanics/drink/drunk.ts`, `drink/ops/*` |
+| 85-90 | `engine/scry.ts`; `engine/zones.ts` (88-89) |
+| 91-94 | `engine/pairs.ts`; interpreter evalCondition (94) |
+| 95, 97 | `engine/encounter.ts` startEncounter, finishEncounter |
+| 96, 100-102 | `run/rewards.ts` closeCase, rewardAction |
+| 98 | `engine/damage.ts` healPlayer |
+| 99 | `engine/encounter.ts` finishEncounter |
+| 103-105 | `run/flags.ts`; `run/leads.ts` leadInfo; `content.ts` BossDef |
+| 106-111, 145 | `run/days.ts` |
+| 112-122, 147, 149 | `run/leads.ts` |
+| 123-125 | `run/rewards.ts` rollCardOffer |
+| 126-127 | `run/fence.ts` |
+| 128, 135, 150 | `run/new-run.ts` |
+| 129 | `rng.ts`, `rng-keys.ts` |
+| 130-134, 136-137, 148 | `run/difficulty.ts`; `run/days.ts` (132) |
+| 138, 140 | `mechanics/case/steps.ts` fillStep |
+| 139 | `engine/intents.ts` effectiveAction, refreshSwappedIntents; `ops/swapAction.ts` |
+| 141 | `mechanics/case/progress.ts` initCase |
+| 144 | `ops/addCard.ts`; `engine/zones.ts` toHandOrDiscard |
+| 146 | `engine/encounter.ts` startEncounter (rngKeys.cast) |
+| Section 8 | `core/src/ops.ts`; one module per operation in `core/src/ops/`, `mechanics/src/case/ops/`, `mechanics/src/drink/ops/` |
+
+A rule's executable examples carry its number in `teaches`. The wiki's coverage
+check (lint 10) reads those lists.
+
+## 5. Choices the bible leaves open
+
+Each is decided here so the units agree. Change one only here first.
+
+1. **Bar Brawl's order.** "Deal 4 damage to all enemies twice": hits are the
+   outer loop, targets left to right inside each hit.
+2. **Matchbook** fires for the drawn card that became Paired, not for its left
+   neighbour.
+3. **Little Black Book** makes book a wild everywhere symbols are read:
+   placement, Hunch (where it stops counting as a kind, as section 6.3 says)
+   and pairs.
+4. **An arrival during the player's turn** (an on-fill summon) shows its
+   intent at once, for the current turn, so it can act; an arrival during the
+   enemy turn waits for rule 53.
+5. **The Scene's arrival rolls** are its intent rolls,
+   `intent/<encounter>/scene/<turn>`.
+6. **Defeat goals name an enemy type.** "Defeat Big Sal" is true when no enemy
+   of that type is on the board.
+7. **A Defeat way counts as boot once for its step** in rule 113, even when
+   the step's symbol way also names boot.
+8. **Only card effects pause.** Scry is not allowed in triggers, intents or
+   on-fill effects (`OPS_ALLOWED_IN`), so turn starts, enemy turns and end of
+   turn never stop for a choice.
+9. **Rule 21's spend is one action** carrying the set and the optional-first
+   choice.
+10. **Provisional Act 1.** Only section 6's content exists, so
+    `content-noir/src/acts.ts` is a provisional act that makes a whole run
+    playable in text. Its ids are placeholders until the content unit authors
+    them.
+11. **The wine cellar's follow-up** (split lead A1-2) is left for the content
+    unit; the cellar's `followUps` is empty until it exists.
+
+## 6. Units
+
+Seven units can run at once. Each owns the files listed and nothing else, and
+depends on the others only through the types and signatures already written.
+Every function body to write throws `notImplemented` today.
+
+The integrator owns the shared contract and must approve any change to it:
+`core/src/{index,ids,symbols,statuses,math,ops,content,state,actions,events,rules,rng-keys,todo}.ts`,
+`core/src/engine/lookup.ts`, `core/src/ops/index.ts`,
+`core/src/examples/types.ts`, `mechanics/src/{index,case/index,drink/index,case/ops/index,drink/ops/index}.ts`,
+`core/test/determinism.test.ts`, `content-noir/test/text.test.ts` (the bible's
+printed text) and `sim/test/tier0.test.ts`. A unit that
+needs a new field or signature asks the integrator instead of editing these.
+
+All paths below are relative to `yard/packages/`.
+
+### U1. Engine: turn, damage, statuses, intents, triggers, randomness
+
+Owns `core/src/rng.ts`, `core/src/engine/{step,clone,log,encounter,turn,enemy-turn,damage,statuses,intents,triggers}.ts`,
+`core/test/{damage,rng}.test.ts` and new tests under `core/test/engine/`.
+
+Rules 4-9 (playability), 12-17, 21 (order), 46-59, 64-79, 95, 97, 99, 129,
+139 (swap derivation), 146. Fill every function in those files. `step` clones
+once, rejects actions whose key is not legal, routes by screen (encounter
+actions here, `scryPlace` to `scry.placeScried`, board, reward, fence and study
+to the run layer's `boardAction`, `rewardAction`, `fenceAction`,
+`studyAction`), and calls `finishEncounter` once `enc.outcome` is set.
+`legalActions` builds the screen's actions (encounter here, others from the run
+layer's `*Actions`). `computeHit` multiplies the Exposed and Shaken factors in
+basis points and rounds down once. Emit an event for every change `View`
+shows, and wrap each player turn start in a `turnStart` block (the example
+runner folds up to it). Must pass `core/test/damage.test.ts`,
+`core/test/rng.test.ts` and the determinism lint; add tests for rules 13, 21,
+51-53, 56, 69, 72, 76, 77, 79 with inline content.
+
+### U2. Operations, the interpreter and text
+
+Owns `core/src/engine/interpreter.ts`, every file in `core/src/ops/` except
+`index.ts`, `core/src/text/{grammar,render}.ts`, and new tests under
+`core/test/ops/` and `core/test/text/`.
+
+Section 8's core operations, rules 64 (via `damage.isAttack`), 68, 70, 71
+(selectors) and 94. Fill `runEffect`, `pushEffect`, `drive`, `pause`,
+`evalAmount`, `evalCondition`, `selectEnemies`, `selectUnits`, `actorOf`, both
+functions of each of the 20 core operation modules, and the renderers. A
+multi-target operation pushes one frame per target so rule 79's triggers run
+between targets. The renderer's forms are documented at the top of
+`text/render.ts`. Must pass `content-noir/test/text.test.ts` (33 cards and 10
+relics against section 6) and its own operation tests with inline effects.
+
+### U3. The case track
+
+Owns `mechanics/src/case/{progress,place,spend,steps,rival,text}.ts`,
+`mechanics/src/case/ops/{fill,spendLimit,rewriteStep,advance}.ts`,
+`mechanics/test/place.test.ts` and new `mechanics/test/case-*.test.ts`.
+
+Rules 2 (wilds), 7 (Both symbols), 10, 21-45, 60-62, 138, 140-142. Fill every
+function in those files. `planPlacement` is pure and implements rule 27 by
+search (a spend has at most about 10 symbols). `endTurnSpend` applies the
+plan one step at a time and re-plans after any on-fill effect, since rule 138
+lets it Rewrite or summon before the remaining symbols move on. The Floor
+counts Both cards toward "2 or more" (rule 29). Must pass
+`mechanics/test/place.test.ts`; add tests for the Floor, Hunch with Both
+cards, Grease Palm and Drunk on the spend limit, optional steps, Rewrites
+(44, 45, 142), Survive (36, 53), the rival meter (60-62) and on-fill order
+(138, 140).
+
+### U4. Zones, scry, pairs and drink
+
+Owns `core/src/engine/{zones,scry,pairs}.ts`,
+`mechanics/src/drink/{drunk.ts,ops/drink.ts,ops/setDrunk.ts,ops/addDrunk.ts}`,
+and new tests `core/test/{zones,scry,pairs}.test.ts`, `mechanics/test/drink.test.ts`.
+
+Rules 8, 14, 18-20, 25, 63, 80-94, 143, 144. Fill every function in those
+files. Shuffles go through `rng.rollShuffle` with `rngKeys.shuffle(enc.key,
+enc.shuffles + 1)`. `drawCards` checks pairs before the `cardDrawn` hook.
+Scry follows rule 87 (a later scry places among the earlier window) and rule
+90 (no shuffle). Hip Flask's first Drink adds no Drunk but rule 81 still
+applies. Add tests for every rule listed, including a full hand (18), both
+piles empty (20), Pocket (8), stacked scry (87) and Master Plan with Matchbook.
+
+### U5. The run layer
+
+Owns `core/src/run/*.ts` and `core/test/hint.test.ts` plus new tests under
+`core/test/run/`.
+
+Rules 96, 98, 100-137, 145, 147-150. Fill every function in those files:
+`initialRun`, `newRun`, the calendar, leads (going cold, arrivals with eviction,
+the midpoint, elites, follow-ups, split leads), `hintSymbol`, `closeCase` and
+the reward queue with rare pity and upgraded offers, the Fence, Rest, Study,
+flags, and every Hard change. Every roll uses an `rngKeys` key. Must pass
+`core/test/hint.test.ts`; add tests for rules 114-118 and 120-121 (a scripted
+12-day act on a small inline content), 123-125 offer odds and pity, 126-127
+prices, and 131-137.
+
+### U6. Noir content
+
+Owns `content-noir/src/**` and `content-noir/test/content.test.ts`.
+
+Section 6: the starter deck, the 25 reward cards and the 10 relics are already
+written; check them against the tables. Write the Mugger, Pickpocket, Goon,
+Big Sal, the Butler and the Chorister (6.4); Ninth Street Shakedown, Smoke
+Over Tar Street, Big Sal's Back Office and the Ashworth Study (6.5) with their
+leads and flags; the split lead A1-2 (Her Employer's Letter) with the docks
+route from `docs/yard/noir/bible/02-story.md`, and set it as the cellar's
+follow-up; and a provisional Act 1 skeleton (a cold open, a midpoint, a
+street lead and a boss, each marked provisional) so a whole run plays. Extend
+`content.test.ts` with lints 2, 4, 6 and 9, operations per slot, and
+section 6.5's stated incoming damage for turns 1 to 3. Must pass
+`content.test.ts`, and `text.test.ts` once U2 lands. Do not change the checks in
+`src/examples/wine-cellar.ts`.
+
+### U7. Protocol, view and examples
+
+Owns `core/src/observe.ts`, `core/src/view.ts`, `core/src/examples/run.ts`,
+`protocol/src/**`, `protocol/bin/play.ts`, `content-noir/test/examples.test.ts`
+and new tests under `protocol/test/`.
+
+Rules 47 (intent numbers via `computeHit`) and 85. Fill `observe` (with
+computed incoming damage after Block), `projectView`, `foldEvents`,
+`buildExampleState`, `runExample` (both check kinds; `afterEnemyTurn` folds
+the last action's events up to its last `turnStart` block), the text
+renderer, action names, command parsing and the text game. Must pass
+`content-noir/test/examples.test.ts` once U1-U6 land. Add protocol tests for
+naming, parsing and rendering a fixed state.
+
+### Integration
+
+The integrator merges the seven, runs `pnpm typecheck` and `pnpm test`, and
+owns the two end-to-end gates: the wine cellar example and
+`sim/test/tier0.test.ts` (replay, save and load, card conservation, a legal
+action in every live state, the event fold, HP bounds, events off).

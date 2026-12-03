@@ -1,0 +1,71 @@
+// Rendered text equals the text bible part 1 section 6 prints, base and
+// upgraded. Units: operations and text (U2) renders; noir content (U6) encodes.
+
+import { describe, expect, it } from "vitest";
+import { cardDef, cardId, cardText, relicDef, relicId, relicText, upgradeText } from "@yard/core";
+import { noir } from "../src/index.ts";
+
+const tc = { game: noir, combat: null };
+
+const CARDS: readonly [string, string, string][] = [
+  ["jab", "Deal 6 damage.", "Deal 9 damage."],
+  ["duck", "Gain 5 Block.", "Gain 8 Block."],
+  ["rough_up", "Deal 9 damage. Apply 1 Exposed.", "Deal 11 damage. Apply 2 Exposed."],
+  ["snoop", "Scry 3. Draw 1 card.", "Scry 4. Draw 1 card."],
+  ["sweet_talk", "Apply 2 Shaken.", "Apply 3 Shaken."],
+  ["shot_of_rye", "Gain 1 energy. Drink.", "Gain 1 energy. Draw 1 card. Drink."],
+  ["case_file", "Draw 2 cards.", "Costs 0. Draw 2 cards."],
+  ["gumshoe", "Deal 4 damage. Gain 4 Block.", "Deal 6 damage. Gain 6 Block."],
+  ["flurry", "Deal 3 damage 3 times.", "Deal 4 damage 3 times."],
+  ["haymaker", "Deal 15 damage.", "Deal 20 damage."],
+  ["knuckle_up", "Gain 2 Grit. Exhaust.", "Gain 3 Grit. Exhaust."],
+  ["bar_brawl", "Deal 4 damage to all enemies twice.", "Deal 6 damage to all enemies twice."],
+  ["dutch_courage", "Gain Grit equal to your Drunk. Exhaust.", "Gain Grit equal to your Drunk. Gain 1 energy. Exhaust."],
+  ["canvass", "Scry 4.", "Scry 6."],
+  ["paper_trail", "Deal 3 damage for each card in your window.", "Deal 4 damage for each card in your window."],
+  ["smoking_gun", "Both. Deal 8 damage.", "Both. Deal 12 damage."],
+  ["bluff", "Change an enemy's intent to Hesitate. Exhaust.", "Costs 0. Change an enemy's intent to Hesitate. Exhaust."],
+  ["mark", "Apply 4 Bleeding.", "Apply 6 Bleeding."],
+  ["rumor_mill", "Apply 2 Shaken and 2 Exposed to all enemies.", "Costs 1. Apply 2 Shaken and 2 Exposed to all enemies."],
+  ["con_artist", "Whenever you apply a status to an enemy, deal 3 damage to it.", "Costs 1. Whenever you apply a status to an enemy, deal 3 damage to it."],
+  ["every_angle", "Deal 4 damage, plus 4 for each different status on the target.", "Deal 5 damage, plus 5 for each different status on the target."],
+  ["pick_the_lock", "Draw 1 card. Paired: draw 2 cards instead.", "Draw 2 cards. Paired: draw 3 cards instead."],
+  ["inside_man", "Gain 6 Block. Paired: gain 1 energy.", "Gain 9 Block. Paired: gain 1 energy."],
+  ["grease_palm", "Your spend limit is 1 higher this turn. Draw 1 card.", "Costs 0. Your spend limit is 1 higher this turn. Draw 1 card."],
+  ["double_cross", "Deal 7 damage. Paired: deal 7 damage again.", "Deal 9 damage. Paired: deal 9 damage again."],
+  ["ace_in_the_hole", "Pocket. Paired: draw 2 cards.", "Pocket. Paired: draw 3 cards."],
+  ["master_plan", "Each card you draw is Paired.", "Costs 1. Each card you draw is Paired."],
+  ["cross_reference", "Draw 2 cards.", "Draw 3 cards."],
+  ["deduce", "Fill 1. Exhaust.", "Fill 2. Exhaust."],
+  ["theory", "Deal 3 damage for each different symbol among the other cards in your hand.", "Deal 4 damage for each different symbol among the other cards in your hand."],
+  ["eureka", "Each Hunch gives you 1 more wild.", "Costs 0. Each Hunch gives you 1 more wild."],
+  ["bourbon", "Gain 2 energy. Drink.", "Gain 2 energy. Draw 1 card. Drink."],
+  ["bathtub_gin", "Gain 3 energy. Drink 2. Exhaust.", "Gain 3 energy. Drink 2."],
+];
+
+const RELICS: readonly [string, string][] = [
+  ["brass_knuckles", "Start each encounter with 1 Grit."],
+  ["pocket_loupe", "Whenever you scry, scry 1 more."],
+  ["rap_sheet", "At the start of your turn, if Exposed, Shaken and Bleeding are each on at least one enemy, gain 1 energy."],
+  ["matchbook", "Whenever a card you draw becomes Paired, gain 2 Block."],
+  ["little_black_book", "Your book symbols are wild."],
+  ["press_card", "At the start of each encounter, Fill 1."],
+  ["hip_flask", "The first Drink card you play in each encounter adds no Drunk."],
+  ["iron_liver", "Drunk lowers your spend limit by your Drunk minus 3, not minus 2."],
+  ["gin_mill", "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 3."],
+  ["desk_sergeants_ledger", "Your spend limit is 1 higher. Draw 1 fewer card each turn."],
+];
+
+describe("card text matches bible part 1 section 6", () => {
+  it.each(CARDS)("%s", (id, base, upgraded) => {
+    const def = cardDef(noir.content, cardId(id));
+    expect(cardText(tc, def, false)).toBe(base);
+    expect(upgradeText(tc, def)).toBe(upgraded);
+  });
+});
+
+describe("relic text matches bible part 1 section 6.3", () => {
+  it.each(RELICS)("%s", (id, text) => {
+    expect(relicText(tc, relicDef(noir.content, relicId(id)))).toBe(text);
+  });
+});

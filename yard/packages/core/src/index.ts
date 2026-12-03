@@ -1,0 +1,53 @@
+// @yard/core: the deterministic engine. No dependencies, no DOM, no Node.
+//
+// The public contract is step, legalActions and observe over (Game, GameState).
+// Everything else is exported for the mechanics package, content packages,
+// protocol and tests.
+
+export * from "./ids.ts";
+export * from "./symbols.ts";
+export * from "./statuses.ts";
+export * from "./math.ts";
+export * from "./ops.ts";
+export * from "./content.ts";
+export * from "./state.ts";
+export * from "./actions.ts";
+export * from "./events.ts";
+export * from "./rules.ts";
+export * from "./rng-keys.ts";
+export * from "./rng.ts";
+export * from "./todo.ts";
+
+export * from "./engine/step.ts";
+export * from "./engine/clone.ts";
+export * from "./engine/log.ts";
+export * from "./engine/lookup.ts";
+export * from "./engine/encounter.ts";
+export * from "./engine/turn.ts";
+export * from "./engine/enemy-turn.ts";
+export * from "./engine/damage.ts";
+export * from "./engine/statuses.ts";
+export * from "./engine/intents.ts";
+export * from "./engine/triggers.ts";
+export * from "./engine/interpreter.ts";
+export * from "./engine/zones.ts";
+export * from "./engine/scry.ts";
+export * from "./engine/pairs.ts";
+
+export { coreOps } from "./ops/index.ts";
+export * from "./text/grammar.ts";
+export * from "./text/render.ts";
+
+export * from "./run/new-run.ts";
+export * from "./run/days.ts";
+export * from "./run/leads.ts";
+export * from "./run/difficulty.ts";
+export * from "./run/rewards.ts";
+export * from "./run/fence.ts";
+export * from "./run/off-duty.ts";
+export * from "./run/flags.ts";
+
+export * from "./observe.ts";
+export * from "./view.ts";
+export * from "./examples/types.ts";
+export * from "./examples/run.ts";

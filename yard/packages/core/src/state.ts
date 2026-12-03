@@ -1,0 +1,337 @@
+// Game state: plain data that survives JSON.stringify / JSON.parse unchanged,
+// so it can be saved at any moment, mid-effect included. No functions, no
+// Maps, no undefined values, no class instances. Content is referenced by id.
+//
+// `step` clones the state once and mutates the clone (tech-core rec 6), so the
+// fields below are mutable; a returned state is never mutated again.
+
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
+import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./content.ts";
+import type { ActorRef, Effect, RewardGrant } from "./ops.ts";
+import type { Statuses } from "./statuses.ts";
+import type { EncounterKey, RngKey } from "./rng-keys.ts";
+
+export const SCHEMA = 1;
+
+// ---------------------------------------------------------------------------
+// Cards
+
+/**
+ * When a card leaves the deck on its own: `run` never (unless removed at the
+ * Fence), `encounter` at the end of the encounter (temporary cards, rule 144;
+ * Bruise), `act` when the act's boss case closes (rule 145).
+ */
+export type CardLifetime = "run" | "act" | "encounter";
+
+export type CardInstance = {
+  readonly uid: CardUid;
+  readonly card: CardId;
+  /** Rule 11: once. */
+  upgraded: boolean;
+  readonly lifetime: CardLifetime;
+};
+
+// ---------------------------------------------------------------------------
+// Randomness
+
+/**
+ * A roll stated in advance, as the bible's playtest states its shuffles and
+ * arrivals. The engine checks `run.forced[key]` before hashing, so an
+ * executable example is plain state and replays like any other.
+ */
+export type ForcedRoll =
+  /** A shuffle's result, top of the new draw pile first. Must be a permutation of the shuffled cards. */
+  | { readonly forced: "order"; readonly uids: readonly CardUid[] }
+  /** A pattern's random pick. */
+  | { readonly forced: "pick"; readonly action: ActionId }
+  /** Any other roll: the index it lands on. */
+  | { readonly forced: "index"; readonly index: number };
+
+// ---------------------------------------------------------------------------
+// The run (rules 98-137)
+
+export type OpenLead = {
+  readonly lead: LeadId;
+  /** The last day it can be followed (rule 112), after Hard's -1. */
+  lastDay: number;
+  /** Rule 118 / 148: the harder version, which pays gold and no card. */
+  readonly soured: boolean;
+};
+
+export type EncounterResult = {
+  readonly case: CaseId;
+  readonly result: "victory" | "loss";
+  /** The turn number the encounter ended on. */
+  readonly turns: number;
+};
+
+export type RunState = {
+  readonly seed: Seed;
+  readonly forced: Partial<Record<RngKey, ForcedRoll>>;
+  readonly difficulty: Difficulty;
+  /** Rule 150: Act 1's cold-open variant, chosen outside the seed. */
+  readonly coldOpen: CaseId;
+  act: ActNo;
+  /** 1 to 12 (rule 106). */
+  day: number;
+  hp: number;
+  maxHp: number;
+  gold: number;
+  /** Every card the player owns, keyed by uid (iterates in uid order). */
+  deck: Record<CardUid, CardInstance>;
+  nextCardUid: number;
+  /** In the order they were got (rule 13, rule 95). */
+  relics: RelicId[];
+  /** Rule 103, in the order they were set. */
+  flags: FlagId[];
+  /** Open leads on the board, in arrival order. */
+  leads: OpenLead[];
+  /** Rule 149: leads already offered this run. */
+  offered: LeadId[];
+  /** Rules 122, 146: cases closed this run, in order. */
+  closed: CaseId[];
+  /** Rule 109. */
+  offDutyLeft: number;
+  /** Rule 127: removals bought this run. */
+  removals: number;
+  /** Rule 124, in basis points. */
+  rarePity: number;
+  /** Fence visits this act, for its roll key. */
+  fenceVisits: number;
+  /** The last encounter's outcome, kept after its screen is gone. */
+  lastEncounter: EncounterResult | null;
+};
+
+// ---------------------------------------------------------------------------
+// The encounter (rules 12-95)
+
+/** Rule 14: the hand is a row; rule 93: Paired lasts until the card leaves the hand. */
+export type HandCard = { readonly uid: CardUid; paired: boolean };
+
+/**
+ * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
+ * window (rule 85) is always a prefix of the draw pile by construction. Every
+ * deck card is in exactly one zone, or is `pending.choice.card` while a scry
+ * places it.
+ */
+export type Piles = {
+  /** Rule 85: cards on top of the draw pile you have seen, in order. Drawn from the front (rule 88). */
+  window: CardUid[];
+  /** The rest of the draw pile, top first. */
+  unseen: CardUid[];
+  hand: HandCard[];
+  /** Oldest first. */
+  discard: CardUid[];
+  /** Rule 6, until the encounter ends. */
+  exhausted: CardUid[];
+  /** Rule 5: Habits in play, in the order played. */
+  habits: CardUid[];
+  /** Rule 16: the card being played, out of the hand and not yet in the discard pile. */
+  resolving: CardUid | null;
+};
+
+export type PlayerCombat = {
+  energy: number;
+  block: number;
+  /** 0 to the cap (rules 80-84). Not a status (rule 78). */
+  drunk: number;
+  statuses: Statuses;
+  /** Hip Flask: whether the first Drink card this encounter has been played. */
+  firstDrinkUsed: boolean;
+};
+
+/** Where a pattern is. Rule 56: a changed intent does not move it. */
+export type PatternCursor = {
+  /** Actions the pattern has chosen so far, opener included. */
+  taken: number;
+  /** The previous random pick, for "never twice in a row". */
+  lastPick: ActionId | null;
+};
+
+/** Rule 46: what an actor will do on the next enemy turn. Numbers are computed when shown (rule 47), never stored. */
+export type ShownIntent = {
+  /** The pattern's action after swaps (rule 139). */
+  action: ActionId;
+  /** Rule 56: a card changed it to Hesitate for this one turn. */
+  hesitate: boolean;
+};
+
+export type EnemyState = {
+  readonly uid: EnemyUid;
+  readonly enemy: EnemyId;
+  /** Rule 146: a character's name over the enemy, or null. */
+  readonly cast: string | null;
+  /** Rule 142. */
+  readonly ownStep: StepKey | null;
+  hp: number;
+  readonly maxHp: number;
+  block: number;
+  statuses: Statuses;
+  cursor: PatternCursor;
+  /** Null only for an enemy that arrived during the enemy turn, until rule 53 shows it. */
+  intent: ShownIntent | null;
+};
+
+export type SceneState = {
+  cursor: PatternCursor;
+  /** Null when the Scene's pattern is null (it does nothing). */
+  intent: ShownIntent | null;
+};
+
+/** One step of the case as it now stands. A Rewrite (rule 44) replaces `def` and keeps `key`. */
+export type StepState = {
+  readonly key: StepKey;
+  def: StepDef;
+  /** Symbols placed on its symbol goal (rule 34). */
+  placed: number;
+  /** Enemy turns survived while current (rule 36). */
+  survived: number;
+  filled: boolean;
+};
+
+export type OptionalState = {
+  readonly def: OptionalStepDef;
+  placed: number;
+  filled: boolean;
+};
+
+export type MeterState = {
+  readonly size: number;
+  filled: number;
+  /** Rule 61: the result happens once. */
+  done: boolean;
+};
+
+/** Rule 30: the current step is the leftmost unfilled one, so it is derived, not stored. */
+export type CaseProgress = {
+  steps: StepState[];
+  optional: OptionalState | null;
+  meter: MeterState | null;
+};
+
+/** Rule 139, from a `swapAction` operation. Pattern-declared swaps are derived from state instead. */
+export type ActiveSwap = { readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+
+/** Reset at the start of every player turn. */
+export type TurnState = {
+  /** Rule 24: spend limit changes for this turn. */
+  spendDelta: number;
+  /** Rule 7: Both cards played this turn, whose symbols are spent at the end of the turn. */
+  bothPlayed: CardUid[];
+};
+
+// Resolution as data (bible part 3 section 2: "A choice that pauses an effect ... is stored as data").
+
+/** What started an effect. Rule 64: `attack` marks damage that is an attack. */
+export type EffectSource =
+  | { readonly src: "card"; readonly card: CardUid; readonly attack: boolean }
+  | { readonly src: "habit"; readonly card: CardUid }
+  | { readonly src: "relic"; readonly relic: RelicId }
+  | { readonly src: "enemy"; readonly enemy: EnemyUid }
+  | { readonly src: "scene" }
+  | { readonly src: "step"; readonly step: StepKey }
+  | { readonly src: "optional"; readonly step: StepKey }
+  | { readonly src: "rival" }
+  | { readonly src: "case" };
+
+/** The thing a trigger's event touched. */
+export type Subject =
+  | { readonly subj: "player" }
+  | { readonly subj: "enemy"; readonly uid: EnemyUid }
+  | { readonly subj: "card"; readonly uid: CardUid };
+
+export type EffectCtx = {
+  readonly source: EffectSource;
+  /** The enemy chosen when the card was played (rule 71), or null. */
+  readonly target: EnemyUid | null;
+  readonly subject: Subject | null;
+  /** Rule 94: whether the played card was Paired as it left the hand. */
+  readonly paired: boolean;
+};
+
+/** One effect part-way through. `next` is the index of the next operation. */
+export type Frame = {
+  readonly effect: Effect;
+  next: number;
+  readonly ctx: EffectCtx;
+  /** What the engine does when this frame finishes (rule 16: a played card moves on). */
+  readonly done: { readonly done: "cardPlayed"; readonly card: CardUid } | null;
+};
+
+/** Rule 86: a revealed card waiting to be put in the window or the discard pile. */
+export type Choice = { readonly choice: "scryPlace"; readonly card: CardUid; readonly remaining: number };
+
+/** A paused resolution: the open choice and the frames to resume, top of the stack last. */
+export type Pending = { readonly choice: Choice; readonly stack: Frame[] };
+
+export type EncounterState = {
+  readonly key: EncounterKey;
+  readonly caseId: CaseId;
+  readonly tier: CaseTier;
+  /** After difficulty (rule 134) and souring (rule 148). */
+  readonly heatTurn: number;
+  /** Rule 12. */
+  turn: number;
+  phase: "player" | "enemy";
+  /** Set the moment the encounter ends (rules 39, 69); `step` then leaves the encounter screen. */
+  outcome: "victory" | "loss" | null;
+  player: PlayerCombat;
+  piles: Piles;
+  /** Rule 46: the row, left to right. */
+  enemies: EnemyState[];
+  nextEnemyUid: number;
+  scene: SceneState;
+  progress: CaseProgress;
+  swaps: ActiveSwap[];
+  turnState: TurnState;
+  /** Spend limit changes that last the encounter (`spendLimit` with lasts: "encounter"). */
+  encounterSpendDelta: number;
+  /** Shuffles so far, for the shuffle roll key. */
+  shuffles: number;
+  /** Granted by `reward` operations, paid out when the case closes. */
+  bonusRewards: RewardGrant[];
+  pending: Pending | null;
+};
+
+// ---------------------------------------------------------------------------
+// Screens
+
+export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
+
+/** Rule 96 / 101: the choices still to make after closing a case, in order. */
+export type RewardChoice =
+  | { readonly choice: "card"; readonly options: readonly CardOffer[] }
+  | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
+
+export type FenceStock = {
+  cards: { readonly offer: CardOffer; readonly price: number; sold: boolean }[];
+  relics: { readonly relic: RelicId; readonly price: number; sold: boolean }[];
+  readonly removalPrice: number;
+  removalUsed: boolean;
+};
+
+export type Screen =
+  | { readonly screen: "encounter"; enc: EncounterState }
+  /** Days 2-11: follow a lead, go off duty, or walk the beat. */
+  | { readonly screen: "board" }
+  | {
+      readonly screen: "reward";
+      queue: RewardChoice[];
+      /** Rule 96: they join the board once the choices are made. */
+      readonly followUps: readonly LeadId[];
+      /** Closing a boss case ends the act, or the run after the last act. */
+      readonly bossClosed: boolean;
+    }
+  | { readonly screen: "fence"; stock: FenceStock }
+  | { readonly screen: "study"; left: number }
+  | { readonly screen: "over"; readonly result: "won" | "lost" };
+
+export type ScreenKind = Screen["screen"];
+
+export type GameState = {
+  readonly schema: typeof SCHEMA;
+  /** Content hash; a replay must match it (bible part 3, Determinism). */
+  readonly contentHash: string;
+  run: RunState;
+  screen: Screen;
+};

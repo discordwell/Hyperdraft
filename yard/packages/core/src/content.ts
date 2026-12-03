@@ -1,0 +1,349 @@
+// The content schema: everything a game is made of, as data. A content package
+// (content-noir) builds one `Content` value; the engine never mutates it and
+// state refers to it by id. Rule numbers are bible part 1.
+
+import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
+import type { ActorRef, Condition, Effect, Passives, Trigger } from "./ops.ts";
+import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
+import type { Bps } from "./math.ts";
+
+export type ActNo = 1 | 2 | 3;
+export type Difficulty = "regular" | "hard";
+
+// ---------------------------------------------------------------------------
+// Cards (rules 1-11)
+
+/** Rules 6-8. Drink is an operation (DrinkOp), not a keyword, because its place in the text matters. */
+export type Keyword = "exhaust" | "both" | "pocket";
+
+export type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
+export type Archetype = "bruiser" | "legwork" | "grifter" | "fixer" | "scholar" | "bridge" | "neutral" | "drink" | "starter";
+
+/** What a playable card does at one upgrade level. Rule 11: both levels are printed in full. */
+export type CardFace = {
+  readonly cost: number;
+  readonly keywords: readonly Keyword[];
+  /** Done when played (rule 68). */
+  readonly effect: Effect;
+};
+
+/** A Habit also has what it does while in play (rule 5). */
+export type HabitFace = CardFace & { readonly passives: Passives };
+
+type CardCommon = {
+  readonly id: CardId;
+  readonly name: string;
+  readonly rarity: Rarity;
+  readonly archetype: Archetype;
+  readonly symbols: Symbols;
+};
+
+export type ActionCardDef = CardCommon & {
+  readonly type: "attack" | "skill";
+  readonly base: CardFace;
+  readonly upgraded: CardFace;
+};
+
+export type HabitCardDef = CardCommon & {
+  readonly type: "habit";
+  readonly base: HabitFace;
+  readonly upgraded: HabitFace;
+};
+
+/**
+ * Rule 9: Junk cannot be played or spent, shows no symbols, and says when it
+ * leaves your deck. It has no upgrade, so it has no faces.
+ * `encounter` = Bruise; `act` = Chalked Palm (rule 145); `never` = Hangover (rule 135, never removable).
+ */
+export type JunkCardDef = {
+  readonly type: "junk";
+  readonly id: CardId;
+  readonly name: string;
+  readonly rarity: "special";
+  readonly leaves: "encounter" | "act" | "never";
+};
+
+export type CardDef = ActionCardDef | HabitCardDef | JunkCardDef;
+export type PlayableCardDef = ActionCardDef | HabitCardDef;
+export type CardType = CardDef["type"];
+
+// ---------------------------------------------------------------------------
+// Relics
+
+export type RelicRarity = "common" | "uncommon" | "rare" | "boss" | "fence";
+
+export type RelicDef = {
+  readonly id: RelicId;
+  readonly name: string;
+  readonly rarity: RelicRarity;
+  readonly passives: Passives;
+};
+
+// ---------------------------------------------------------------------------
+// Enemies and Scenes (rules 46-63, 139)
+
+/** One action of a pattern. Its text and its shown intent are rendered from `effect`. */
+export type ActionDef = {
+  readonly id: ActionId;
+  readonly name: string;
+  readonly effect: Effect;
+};
+
+export type PickOption = {
+  readonly action: ActionId;
+  /** Integer weight; odds are weight over the sum of weights. */
+  readonly weight: number;
+  /** "Never twice in a row": excluded when it was the previous pick. */
+  readonly notTwice: boolean;
+};
+
+/** Rule 139: a pattern swaps one action for another. */
+export type PatternSwap = {
+  readonly when: { readonly swap: "stepFilled"; readonly step: StepKey } | { readonly swap: "flag"; readonly flag: FlagId };
+  readonly from: ActionId;
+  readonly to: ActionId;
+};
+
+/**
+ * Rule 48: a fixed pattern. The opener runs once in order, then `then` repeats.
+ * A random pick is rolled when the intent is shown, never when it acts.
+ * "On turn 2 the lights go out; otherwise nothing" is opener [nothing, lightsOut], cycle [nothing].
+ */
+export type PatternDef = {
+  readonly actions: NonEmpty<ActionDef>;
+  readonly opener: readonly ActionId[];
+  readonly then:
+    | { readonly kind: "cycle"; readonly order: NonEmpty<ActionId> }
+    | { readonly kind: "pick"; readonly options: NonEmpty<PickOption> };
+  readonly swaps: readonly PatternSwap[];
+};
+
+export type EnemyDef = {
+  readonly id: EnemyId;
+  readonly name: string;
+  readonly acts: readonly ActNo[];
+  readonly role: string;
+  readonly hp: number;
+  readonly pattern: PatternDef;
+  /** Rule 140 reactions ("when any step fills"). */
+  readonly triggers: readonly Trigger[];
+};
+
+/** Rule 49. A Scene cannot be targeted. `null` pattern: the Scene does nothing. */
+export type SceneDef = {
+  readonly name: string;
+  readonly pattern: PatternDef | null;
+};
+
+// ---------------------------------------------------------------------------
+// Cases (rules 30-45, 60-62, 138-142)
+
+export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
+/** Rule 35: `all` or every enemy of one type. */
+export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: EnemyId | "all" };
+/** Rule 36. */
+export type SurviveGoal = { readonly goal: "survive"; readonly turns: number };
+export type Goal = SymbolsGoal | DefeatGoal | SurviveGoal;
+
+/**
+ * Rule 37: one goal, or two ways of which either fills the step. At most one
+ * way takes symbols, so a step's symbol progress is one number.
+ */
+export type StepGoals =
+  | readonly [Goal]
+  | readonly [SymbolsGoal, DefeatGoal | SurviveGoal]
+  | readonly [DefeatGoal | SurviveGoal, SymbolsGoal]
+  | readonly [DefeatGoal, SurviveGoal]
+  | readonly [SurviveGoal, DefeatGoal];
+
+export type StepDef = {
+  readonly name: string;
+  readonly goals: StepGoals;
+  /** Rule 138: happens the moment the step fills, before remaining symbols move on. */
+  readonly onFill: Effect;
+  /** Rule 141: progress at the start of the encounter for each set flag, capped at the step's size. */
+  readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
+};
+
+export type CaseStepDef = StepDef & { readonly key: StepKey };
+
+/** Rules 41-43. Symbols only; its reward happens at once when it fills. */
+export type OptionalStepDef = {
+  readonly key: StepKey;
+  readonly name: string;
+  readonly goal: SymbolsGoal;
+  readonly reward: Effect;
+};
+
+/** Rules 60-62. */
+export type RivalDef = {
+  readonly name: string;
+  readonly meter: number;
+  readonly advancedBy: NonEmpty<ActorRef>;
+  /** Happens once when the meter fills (rule 61). */
+  readonly result: Effect;
+};
+
+/** Rule 146: a name and portrait over an enemy, never a change to what it does. */
+export type CastRef =
+  | { readonly cast: "fixed"; readonly name: string }
+  | { readonly cast: "fromClosed"; readonly choices: readonly { readonly case: CaseId; readonly name: string }[]; readonly fallback: string };
+
+export type EnemySlot = {
+  readonly enemy: EnemyId;
+  readonly cast: CastRef | null;
+  /** Rule 142: the step "its case's step" means for this enemy. */
+  readonly ownStep: StepKey | null;
+};
+
+export type CaseTier = "normal" | "elite" | "boss";
+
+export type CaseDef = {
+  readonly id: CaseId;
+  readonly name: string;
+  readonly act: ActNo;
+  /** Rule 100 sets the gold and relic from the tier; rule 123 the card odds. */
+  readonly tier: CaseTier;
+  /** Rule 122: street cases may be played more than once. */
+  readonly street: boolean;
+  readonly enemies: readonly EnemySlot[];
+  readonly scene: SceneDef;
+  /** Rule 50, on Regular. Hard subtracts 1 (rule 134). */
+  readonly heatTurn: number;
+  readonly steps: NonEmpty<CaseStepDef>;
+  readonly optional: OptionalStepDef | null;
+  readonly rival: RivalDef | null;
+  /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
+  readonly onClose: Effect;
+  /** Rule 96: joins the board after the rewards. */
+  readonly followUps: readonly LeadId[];
+};
+
+// ---------------------------------------------------------------------------
+// Leads and acts (rules 106-122, 147-150)
+
+export type ColdOutcome =
+  | { readonly cold: "vanish" }
+  /** Rule 148: the case with Heat 1 turn earlier and its largest symbol step +1, open 2 days, gold but no card. */
+  | { readonly cold: "sour" }
+  | { readonly cold: "consequence"; readonly flag: FlagId; readonly says: string };
+
+export type LeadRoute = { readonly name: string; readonly case: CaseId };
+
+/** Rule 147: one case, or a split lead with two routes; following one closes the other. */
+export type LeadTarget =
+  | { readonly kind: "case"; readonly case: CaseId }
+  | { readonly kind: "split"; readonly routes: readonly [LeadRoute, LeadRoute] };
+
+export type LeadKind = "pool" | "midpoint" | "elite" | "followUp" | "street";
+
+export type LeadDef = {
+  readonly id: LeadId;
+  readonly act: ActNo;
+  readonly kind: LeadKind;
+  readonly title: string;
+  /** Rule 112's hint text. The hint symbol is computed (rule 113, lint 5), never authored. */
+  readonly text: string;
+  /** Days open on Regular (2, 4 or 6). Hard subtracts 1, never below 1 (rule 131). */
+  readonly lifespan: number;
+  readonly cold: ColdOutcome;
+  readonly target: LeadTarget;
+  /** Rule 105: flags whose effect the lead shows before it is chosen. */
+  readonly reads: readonly FlagId[];
+};
+
+/** Rule 107: the boss case is chosen by flags (Act 1's three variants). First match wins. */
+export type BossDef = {
+  readonly variants: readonly { readonly when: readonly Condition[]; readonly case: CaseId }[];
+  readonly fallback: CaseId;
+};
+
+export type ActDef = {
+  readonly act: ActNo;
+  readonly name: string;
+  /** Rules 107, 150: the profile picks one; a seeded replay names it. */
+  readonly coldOpens: NonEmpty<CaseId>;
+  readonly boss: BossDef;
+  /** Rule 120: day 4's new lead. */
+  readonly midpoint: LeadId;
+  /** Rules 121, 132: the first two on Regular, all three on Hard. */
+  readonly elites: NonEmpty<LeadId>;
+  /** Rule 149: leads that are not follow-ups, midpoint or elite. */
+  readonly pool: readonly LeadId[];
+  /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
+  readonly street: NonEmpty<LeadId>;
+};
+
+export type FlagDef = { readonly id: FlagId; readonly meaning: string };
+
+// ---------------------------------------------------------------------------
+// Numbers (bible part 1 section 3.1). Percentages are basis points.
+
+export type ByRarity<T> = { readonly common: T; readonly uncommon: T; readonly rare: T };
+
+export type Economy = {
+  readonly maxHp: number; // 70 (rule 98)
+  readonly startGold: number; // 99 (rule 128)
+  readonly energy: number; // 3 (rule 13)
+  readonly draw: number; // 5
+  readonly handCap: number; // 10 (rule 18)
+  readonly spendLimit: number; // 2 (rule 23)
+  readonly drunkFree: number; // 2 (rule 84)
+  readonly drunkCap: number; // 4 (rule 81)
+  readonly hunchWilds: { readonly four: number; readonly five: number }; // 1, 2 (rule 26)
+  readonly floor: { readonly minSpent: number; readonly wilds: number }; // 2, 1 (rule 29)
+  readonly heatGrit: number; // 1 (rule 51)
+  readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
+  readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
+  readonly restHeal: Bps; // 3000 of max HP (rule 110)
+  readonly gold: { readonly normal: number; readonly elite: number; readonly boss: number }; // 15, 30, 100 (rule 100)
+  readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
+  readonly relicPrice: ByRarity<number>; // 150, 250, 300
+  readonly removal: { readonly base: number; readonly step: number }; // 75, 25
+  readonly fence: { readonly cards: number; readonly relics: number; readonly halfPrice: number }; // 6, 3, 1 (rule 126)
+  readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
+  readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
+  readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
+  readonly offerSize: number; // 3
+  readonly daysPerAct: number; // 12 (rule 106)
+  readonly offDutyPerAct: number; // 4 (rule 109)
+  readonly leadsOnDay2: number; // 3 (rule 114)
+  readonly leadCap: number; // 4 (rule 116)
+  readonly studyUpgrades: number; // 2 (rule 110)
+  readonly hard: {
+    readonly leadLifespan: number; // -1 (rule 131)
+    readonly heatTurn: number; // -1 (rule 134)
+    readonly eliteBossHp: Bps; // 11000 (rule 137)
+    readonly elites: number; // 3 (rule 132)
+    readonly firstEliteBy: number; // day 10 (rule 132)
+    readonly largestStepExtra: number; // +1 in acts 2 and 3 (rule 136)
+  };
+};
+
+// ---------------------------------------------------------------------------
+
+export type Content = {
+  readonly name: string;
+  readonly economy: Economy;
+  readonly cards: Readonly<Record<CardId, CardDef>>;
+  readonly relics: Readonly<Record<RelicId, RelicDef>>;
+  readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
+  readonly cases: Readonly<Record<CaseId, CaseDef>>;
+  readonly leads: Readonly<Record<LeadId, LeadDef>>;
+  readonly flags: Readonly<Record<FlagId, FlagDef>>;
+  /** In order; the run is won by closing the last act's boss case (rule 102). */
+  readonly acts: NonEmpty<ActDef>;
+  readonly starterDeck: readonly CardId[];
+  /** Rule 135's Hangover. */
+  readonly hardJunk: CardId;
+};
+
+/** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */
+export function indexById<K extends string, T extends { readonly id: K }>(items: readonly T[]): Readonly<Record<K, T>> {
+  const out: Partial<Record<K, T>> = {};
+  for (const item of items) {
+    if (out[item.id] !== undefined) throw new Error(`duplicate id: ${item.id}`);
+    out[item.id] = item;
+  }
+  return out as Readonly<Record<K, T>>;
+}

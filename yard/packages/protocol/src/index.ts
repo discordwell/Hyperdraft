@@ -1,0 +1,5 @@
+// @yard/protocol: what a player sees, as JSON (core observe) and text, and a
+// line-based driver. Game-agnostic: it depends on core only.
+
+export * from "./text.ts";
+export * from "./names.ts";

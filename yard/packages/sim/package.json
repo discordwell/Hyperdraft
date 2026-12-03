@@ -1,0 +1,15 @@
+{
+  "name": "@yard/sim",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@yard/core": "workspace:*",
+    "@yard/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@yard/content-noir": "workspace:*"
+  }
+}
