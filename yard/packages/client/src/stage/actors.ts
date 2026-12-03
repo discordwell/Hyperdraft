@@ -243,7 +243,8 @@ export class ActorView {
       // At rest a figure's pool reaches past its shadow; the lamp widens it.
       const pw = shadowW * (1 + 1.25 * s.pool);
       this.pool.position.set(s.x, r.feetY);
-      this.pool.scale.set(pw / UNIT, Math.max(4, pw * 0.16) / UNIT);
+      // Deep enough that the half behind the feet shows above the plates that cover the floor in front.
+      this.pool.scale.set(pw / UNIT, Math.max(6, pw * 0.22) / UNIT);
     }
   }
 
