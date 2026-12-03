@@ -175,15 +175,16 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const hand = between(N.hand, W.hand, f);
   const card = { w: x(N.card.w, W.card.w), h: y(N.card.h, W.card.h) };
   const cardY = bottom(hand) - 4 - card.h;
-  // Up to 5 sit side by side; from 6 on they overlap evenly to fill the row (SPEC §5.5).
+  // Up to 5 sit side by side; from 6 on they overlap evenly to fill the row (SPEC §5.5). At 1024 five cards
+  // and four gaps (648 px) are wider than the row (616 px), so they overlap there too, never leaving the row.
   const handCards: Rect[] = [];
   if (c.hand > 0) {
-    if (c.hand <= 5) {
+    if (c.hand <= 5 && c.hand * card.w + (c.hand - 1) * HAND_GAP <= hand.w) {
       const total = c.hand * card.w + (c.hand - 1) * HAND_GAP;
       const start = hand.x + (hand.w - total) / 2;
       for (let i = 0; i < c.hand; i++) handCards.push(rect(start + i * (card.w + HAND_GAP), cardY, card.w, card.h));
     } else {
-      const step = (hand.w - card.w) / (c.hand - 1);
+      const step = c.hand === 1 ? 0 : (hand.w - card.w) / (c.hand - 1);
       for (let i = 0; i < c.hand; i++) handCards.push(rect(hand.x + i * step, cardY, card.w, card.h));
     }
   }

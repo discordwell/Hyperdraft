@@ -91,6 +91,10 @@ test("a lost run shows Room 9, then the summary", async ({ page }) => {
   const result = await hooks(page, (y) => y.observation().screen);
   if (result.view === "over" && result.result === "lost") {
     await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
+    // S18. Regression (2026-12-03): the panel re-chose its scene after marking it seen and fell back to a log line.
+    await page.waitForTimeout(400);
+    await expect(page.getByText("From the Top")).toBeVisible();
+    await expect(page.getByText("Again, from the four dollars.", { exact: false })).toBeVisible();
     await shot(page, "room9");
     await page.locator("[data-control=room9-next]").click();
   }

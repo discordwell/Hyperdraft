@@ -24,11 +24,6 @@ export function HandCard(props: { readonly m: EncounterModel; readonly uid: Card
   const control = playControl(m.playsOf(uid));
   const playable = "playable" in face ? face.playable : control.kind !== "none";
   const lift = selected ? 16 : 0;
-  const spendBand = props.spendable && !choosing ? (
-    <UiButton onClick={() => store.stage(uid)} label={`Spend ${face.name}`} data={{ spend: String(uid) }}>
-      SPEND
-    </UiButton>
-  ) : undefined;
   return (
     <div data-card-uid={uid} data-staged="false" data-selected={selected ? "true" : undefined} style={at({ ...r, y: r.y - lift }, { zIndex: selected ? "var(--z-preview)" : 1 })}>
       {selected && !choosing && (
@@ -70,9 +65,9 @@ export function HandCard(props: { readonly m: EncounterModel; readonly uid: Card
           e.preventDefault();
           store.inspect({ kind: "card", uid });
         }}
-        style={{ cursor: "pointer", outline: selected ? "var(--stroke) solid var(--spot)" : undefined }}
+        style={{ cursor: "pointer", width: "100%", height: "100%", outline: selected ? "var(--stroke) solid var(--spot)" : undefined }}
       >
-        <CardFace face={face} act={m.act} paired={props.paired} playable={playable} spendControl={spendBand} />
+        <CardFace face={face} act={m.act} size="fill" uid={uid} paired={props.paired} playable={playable} onSpend={props.spendable && !choosing ? () => store.stage(uid) : undefined} />
       </div>
     </div>
   );

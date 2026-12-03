@@ -8,7 +8,6 @@ import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Volumes } from "../shared/session/save.ts";
 import { skin } from "../shared/theme/skin-a.ts";
 import { soundFor } from "./cues.ts";
-import { SFX_RENDERED } from "./manifest.gen.ts";
 
 type Bus = keyof Volumes;
 
@@ -22,6 +21,8 @@ export class AudioEngine {
   private serial = 0;
   private readonly recent = new Map<string, number>();
   private volumes: Volumes;
+  /** Rendered cues and their variant counts, from audio/sfx/index.json (scripts/render-sfx.ts). */
+  private rendered: Readonly<Record<string, number>> = {};
 
   constructor(volumes: Volumes) {
     this.volumes = volumes;
@@ -45,6 +46,10 @@ export class AudioEngine {
     }
     this.ctx = ctx;
     this.setVolumes(this.volumes);
+    void fetch("audio/sfx/index.json")
+      .then((r) => (r.ok ? r.json() : {}))
+      .then((j: Record<string, number>) => (this.rendered = j))
+      .catch(() => {});
   }
 
   setVolumes(v: Volumes): void {
@@ -66,7 +71,7 @@ export class AudioEngine {
     if (d.snap || d.cue.t !== "event" || this.ctx === null) return;
     const cue = soundFor(d.cue.event, d.cue.within);
     if (cue === null) return;
-    const variants = SFX_RENDERED[cue.id] ?? 0;
+    const variants = this.rendered[cue.id] ?? 0;
     if (variants === 0) return;
     // The same cue twice within 40 ms plays once (SPEC §8.1).
     const now = this.ctx.currentTime * 1000;

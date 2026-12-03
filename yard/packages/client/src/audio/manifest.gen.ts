@@ -14,6 +14,3 @@ export type AudioFile = {
 };
 
 export const AUDIO_MANIFEST: readonly AudioFile[] = [];
-
-/** Rendered effect cues and their variant counts, written by scripts/render-sfx.ts. */
-export const SFX_RENDERED: Readonly<Record<string, number>> = {};

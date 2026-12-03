@@ -3,15 +3,17 @@
 //
 // owner 2026-12-02, BRIEF §5: a card is played or spent; a few do both.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useStore } from "../app/context.tsx";
 import { Art } from "./Art.tsx";
 import { Symbols } from "./Glyph.tsx";
 
-export type FaceSize = "hand" | "reading" | "compact";
+/** "fill" takes its box from the layout (the hand); the others size themselves from the card tokens. */
+export type FaceSize = "fill" | "hand" | "reading" | "compact";
 
 const SIZE: { readonly [S in FaceSize]: { readonly w: string; readonly h: string } } = {
+  fill: { w: "100%", h: "100%" },
   hand: { w: "var(--card-w)", h: "var(--card-h)" },
   reading: { w: "calc(var(--card-w) * 1.4)", h: "calc(var(--card-h) * 1.4)" },
   compact: { w: "calc(var(--card-w) * 0.8)", h: "auto" },
@@ -26,8 +28,8 @@ export function CardFace(props: {
   /** False knocks the cost disc out; the spend band stays live (SPEC §4.2 `playable`). */
   readonly playable?: boolean;
   readonly temporary?: boolean;
-  /** Controls in the spend band: SPEND for a hand card. */
-  readonly spendControl?: ReactNode;
+  /** Makes the spend band a one-press SPEND (SPEC §1 #2): it stages the card. */
+  readonly onSpend?: (() => void) | undefined;
   readonly style?: CSSProperties;
 }) {
   const f = props.face;
@@ -78,12 +80,27 @@ export function CardFace(props: {
           </span>
         )}
       </div>
-      {!junk && (
-        <div className="spend-band ink" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "2px 4px", minHeight: 28 }}>
-          <Symbols symbols={f.symbols} size={18} />
-          {props.spendControl}
-        </div>
-      )}
+      {!junk &&
+        (props.onSpend === undefined ? (
+          <div className="spend-band ink" style={{ display: "flex", alignItems: "center", padding: "2px 4px", height: 30, flex: "none" }}>
+            <Symbols symbols={f.symbols} size={18} />
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="spend-band"
+            data-spend={props.uid}
+            aria-label={`Spend ${f.name}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onSpend?.();
+            }}
+            style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 4px", height: 30, minHeight: 0, flex: "none", border: "none", fontSize: "var(--fs-xs)" }}
+          >
+            <Symbols symbols={f.symbols} size={18} />
+            SPEND
+          </button>
+        ))}
     </div>
   );
 }

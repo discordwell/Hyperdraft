@@ -17,6 +17,8 @@ export function RunBar(props: { readonly hideHp?: boolean; readonly style?: CSSP
   const run = obs.run;
   const view = snap.view;
   const actName = store.game.content.acts.find((a) => a.act === run.act)?.name ?? "";
+  // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it.
+  const bar = { minHeight: 0, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
   return (
     <div data-region="run-bar" className="ink display" style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...props.style }}>
       <span>
@@ -35,7 +37,7 @@ export function RunBar(props: { readonly hideHp?: boolean; readonly style?: CSSP
         </span>
       )}
       <span data-gold={view?.gold ?? run.gold}>GOLD {view?.gold ?? run.gold}</span>
-      <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ display: "flex", gap: 2, minWidth: 44, padding: "0 4px", border: "none" }}>
+      <button type="button" className="relic-shelf" onClick={() => store.openDrawer("relics")} aria-label={`Relics: ${run.relics.length}`} style={{ ...bar, display: "flex", alignItems: "center", gap: 2, minWidth: 44, border: "none" }}>
         {run.relics.map((r) => (
           <span key={r.relic} data-relic-id={r.relic} title={r.name} style={{ width: 24, height: 24 }}>
             <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
@@ -43,16 +45,16 @@ export function RunBar(props: { readonly hideHp?: boolean; readonly style?: CSSP
         ))}
       </button>
       <span style={{ flex: 1 }} />
-      <button type="button" onClick={() => store.openDrawer("deck")}>
+      <button type="button" style={bar} onClick={() => store.openDrawer("deck")}>
         DECK {view?.deck.length ?? run.deck.length}
       </button>
-      <button type="button" onClick={() => store.openDrawer("casebook")}>
+      <button type="button" style={bar} onClick={() => store.openDrawer("casebook")}>
         CASEBOOK {run.flags.length}
       </button>
-      <button type="button" onClick={() => store.openDrawer("log")}>
+      <button type="button" style={bar} onClick={() => store.openDrawer("log")}>
         LOG
       </button>
-      <button type="button" onClick={() => store.openDrawer("settings")} aria-label="Menu">
+      <button type="button" style={bar} onClick={() => store.openDrawer("settings")} aria-label="Menu">
         ≡
       </button>
       {snap.saveError !== null && <span className="small">Not saving: this browser blocked storage.</span>}

@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/sync-art.ts && vite",
-    "build": "node scripts/sync-art.ts && vite build",
+    "dev": "node scripts/sync-art.ts && node scripts/render-sfx.ts && vite",
+    "build": "node scripts/sync-art.ts && node scripts/render-sfx.ts && vite build",
     "preview": "vite preview",
     "e2e": "playwright test",
     "art": "node scripts/sync-art.ts",

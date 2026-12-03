@@ -5,7 +5,7 @@
 //
 // owner 2026-12-02, BRIEF §5: death restarts the whole run.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { ClientProfile } from "../shared/session/profile.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Art } from "../shared/ui/Art.tsx";
@@ -34,12 +34,12 @@ export function room9Scene(p: ClientProfile): Room9Scene | null {
 export function Room9() {
   const store = useStore();
   const snap = useSnap();
-  const scene = room9Scene(snap.profile);
+  // Chosen once, as the panel opens: marking it seen must not swap it for the next scene on a re-render.
+  const [scene] = useState(() => room9Scene(snap.profile));
   useEffect(() => {
     document.documentElement.dataset["act"] = "none";
     if (scene !== null) store.markRoom9(scene.id);
-    // Marked once, when the panel first shows.
-  }, []);
+  }, [scene, store]);
   const last = snap.journal.at(-1)?.lines.at(-1) ?? "That isn't how it went.";
   return (
     <div data-region="room9" className="col ink" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: 16, border: "var(--stroke-heavy) solid var(--paper)" }} onClick={() => store.dismissRoom9()}>

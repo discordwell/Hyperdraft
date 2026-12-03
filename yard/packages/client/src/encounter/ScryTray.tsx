@@ -3,7 +3,6 @@
 // gap before, between and after its cards, and a DISCARD bin at the end. Each
 // gap sends scryPlace at its index.
 
-import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
 import { CardFace } from "../shared/ui/CardFace.tsx";
@@ -11,7 +10,6 @@ import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
 export function ScryTray(props: { readonly m: EncounterModel }) {
-  const snap = useSnap();
   const { enc, layout, obs } = props.m;
   const p = enc.pending;
   if (p === null || p.choice !== "scryPlace" || !props.m.live) return null;
@@ -19,7 +17,6 @@ export function ScryTray(props: { readonly m: EncounterModel }) {
   const right = layout.hand.x + layout.hand.w;
   const win = enc.window;
   const gapName = (i: number) => (i === 0 ? "First in window" : `After ${win[i - 1]?.name ?? ""}`);
-  void snap;
   return (
     <div data-region="scry-tray" className="ink" style={at({ x: left.x, y: left.y, w: right - left.x, h: left.h }, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", padding: 8, display: "flex", gap: 8, overflowX: "auto" })}>
       <div className="col" style={{ flex: "none" }}>

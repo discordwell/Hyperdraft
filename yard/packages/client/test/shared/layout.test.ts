@@ -35,7 +35,7 @@ describe("the encounter layout", () => {
       for (const enemies of [1, 3, 6])
         for (const steps of [3, 5])
           for (const side of [false, true])
-            for (const hand of [5, 10])
+            for (const hand of [1, 4, 5, 6, 10])
               for (const stalling of [false, true]) {
                 const l = encounterLayout(f.frame, { enemies, steps, hand, side, nextTurn: 0, stalling, spendSlots: 2 });
                 const at = `${w}x${h} e${enemies} s${steps} ${side ? "side" : ""} h${hand} ${stalling ? "stalling" : ""}`;
@@ -52,6 +52,7 @@ describe("the encounter layout", () => {
                   ...noOverlaps({ left: l.leftColumn, hand: l.hand, clip: l.clip }),
                 ])
                   problems.push(`${at}: ${p}`);
+                for (const r of l.handCards) if (r.x < l.hand.x - 0.5 || r.x + r.w > l.hand.x + l.hand.w + 0.5) problems.push(`${at}: a card leaves the hand row`);
                 if (hand === 10) {
                   const shown = l.handCards[1]!.x - l.handCards[0]!.x;
                   if (shown < 55) problems.push(`${at}: a card shows ${shown} px`);

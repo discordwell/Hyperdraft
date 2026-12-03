@@ -63,12 +63,12 @@ export function skinCss(skin: Skin): string {
 :root[data-act="3"] { ${spotVars(skin, 3)} }
 :root[data-act="none"] { ${spotVars(skin, "none")} }
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; }
+html, body { margin: 0; height: 100%; overflow: clip; }
 body {
   background: var(--ink); color: var(--paper);
   font-family: var(--font-body); font-size: var(--fs-md); line-height: var(--lh-body);
 }
-#root { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+#root { position: relative; width: 100vw; height: 100vh; overflow: clip; }
 h1, h2, h3, .display { font-family: var(--font-display); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; margin: 0; }
 .type { font-family: var(--font-type); }
 button {
