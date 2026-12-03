@@ -12,7 +12,7 @@
 // manifest's `raining` (tools/art/finals.ts), read per background.
 
 import { Container, Graphics, Texture, TilingSprite } from "pixi.js";
-import { pixiColor, skin, withAlpha } from "../shared/theme/skin-a.ts";
+import { pixiColor, skin, withAlpha } from "../shared/theme/skin.ts";
 
 /** Tile size in pixels. A streak that leaves one edge enters at the other, so the tiles wrap. */
 export const RAIN_TILE = 512;

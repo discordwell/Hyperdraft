@@ -8,7 +8,7 @@
 import type { Content } from "@yard/core";
 import type { Settings, Volumes } from "../shared/session/save.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import type { BedId, Beds } from "./beds.ts";
 import type { Sound, SoundId } from "./cues.ts";
 import { busOf, soundsFor } from "./cues.ts";

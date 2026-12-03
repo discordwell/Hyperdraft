@@ -4,6 +4,7 @@
 // and how many Heat turns have passed (rule 51).
 
 import type { SpendSummary } from "../shared/preview/preview.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useStore } from "../shared/app/context.tsx";
 import { fxOf } from "./fx/fx.ts";
@@ -70,6 +71,37 @@ function Fuse(props: { readonly turn: number; readonly heatTurn: number; readonl
   );
 }
 
+/**
+ * Skin B's row (B3's case track): one slate band behind the steps, and a line through the gaps between them, yellow
+ * into a step that is done or current and slate into one still waiting. The band carries no title words: the row of
+ * steps stands alone (owner 2026-12-03: "It doesn't need to say 'The CASE' in capital letters").
+ */
+function StepRow(props: { readonly m: EncounterModel }) {
+  const { enc, pv, layout } = props.m;
+  const rects = layout.steps.slice(0, enc.steps.length);
+  if (rects.length === 0) return null;
+  const pad = 8;
+  const x0 = Math.min(...rects.map((r) => r.x)) - pad;
+  const y0 = Math.min(...rects.map((r) => r.y)) - pad;
+  const x1 = Math.max(...rects.map((r) => r.x + r.w)) + pad;
+  const y1 = Math.max(...rects.map((r) => r.y + r.h)) + pad;
+  const reached = (i: number): boolean => {
+    const s = enc.steps[i]!;
+    const p = pv.steps.find((x) => x.key === s.key);
+    const lit = pv.steps.length > 0 ? pv.steps.find((x) => !x.filled)?.key === s.key : s.current;
+    return (p?.filled ?? s.filled) || lit;
+  };
+  return (
+    <>
+      <div className="enc-step-band" data-step-band="true" style={{ left: x0, top: y0, width: x1 - x0, height: y1 - y0 }} />
+      {rects.slice(1).map((r, i) => {
+        const prev = rects[i]!;
+        return <div key={i} className="enc-step-link" data-done={reached(i + 1) ? "true" : undefined} style={{ left: prev.x + prev.w - 2, width: r.x - prev.x - prev.w + 4, top: prev.y + prev.h / 2 - 2.5 }} />;
+      })}
+    </>
+  );
+}
+
 export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendSummary | null }) {
   const store = useStore();
   const fx = fxOf(store);
@@ -97,6 +129,7 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
           <Fuse turn={pv.turn} heatTurn={enc.heatTurn} narrow={narrow} width={layout.titleBlock.w} />
         </div>
       </div>
+      {skin.parts.steps === "row" && <StepRow m={props.m} />}
       {enc.steps.map((s, i) => {
         const p = pv.steps.find((x) => x.key === s.key);
         // Lit from the presented View, so during a spend the lamp moves as each step is stamped, not ahead of it.

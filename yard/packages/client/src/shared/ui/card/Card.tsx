@@ -1,10 +1,13 @@
 // A card drawn in code (SPEC §5.6): two halves, one per use, the play on top
-// and the spend band at the bottom. The frame says the type by its shape, not
-// a colour: an Attack cuts its top-right corner, a Skill has one rule under
-// its type line, a Habit two, and Junk tears its bottom edge, crosses out its
-// cost and has no spend band. The text is the observation's, untouched; each
-// word the wiki defines prints in small caps and, pointed at, shows the rule
-// that defines it.
+// and the spend band at the bottom. In skin A the frame says the type by its
+// shape, not a colour: an Attack cuts its top-right corner, a Skill has one
+// rule under its type line, a Habit two. In skin B (the skin's `cardFrame`
+// "bar") the card is B3's: cream paper in a slate frame with round corners, a
+// name bar coloured by type under the cost disc, a picture window that shows
+// the middle of the painted strip, and the type on a tag at the window's foot.
+// In both, Junk tears its bottom edge, crosses out its cost and has no spend
+// band. The text is the observation's, untouched; each word the wiki defines
+// prints in small caps and, pointed at, shows the rule that defines it.
 //
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
 // symbols; a few premium cards do both.
@@ -13,7 +16,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardFaceView } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
-import { skin } from "../../theme/skin-a.ts";
+import { skin } from "../../theme/skin.ts";
 import { Art } from "../Art.tsx";
 import { Glyph, Symbols } from "../Glyph.tsx";
 import type { Keyword } from "./keywords.ts";
@@ -39,6 +42,27 @@ export type CardProps = {
   readonly faceDown?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
 };
+
+/** Skin B's name bar and type tag colours, by card type. */
+export const BAR: { readonly [T in CardFaceView["type"]]: { readonly background: string; readonly color: string } } = {
+  attack: { background: "var(--bar-attack)", color: "var(--on-bar-attack)" },
+  skill: { background: "var(--bar-skill)", color: "var(--on-bar-skill)" },
+  habit: { background: "var(--bar-habit)", color: "var(--on-bar-habit)" },
+  junk: { background: "var(--bar-junk)", color: "var(--on-bar-junk)" },
+};
+
+/** Skin B's frame: a rounded box (radius r) for every type, its bottom torn for Junk. */
+export function barFramePath(type: CardFaceView["type"], w: number, h: number, s: number, r: number): string {
+  const i = s / 2;
+  const top = `M${i + r} ${i}H${w - i - r}A${r} ${r} 0 0 1 ${w - i} ${i + r}`;
+  if (type === "junk") {
+    const teeth = 9;
+    let d = `${top}V${h - 8}`;
+    for (let k = teeth; k >= 0; k--) d += `L${(w - 2 * i) * (k / teeth) + i} ${h - (k % 2 === 0 ? 8 : 2)}`;
+    return `${d}V${i + r}A${r} ${r} 0 0 1 ${i + r} ${i}Z`;
+  }
+  return `${top}V${h - i - r}A${r} ${r} 0 0 1 ${w - i - r} ${h - i}H${i + r}A${r} ${r} 0 0 1 ${i} ${h - i - r}V${i + r}A${r} ${r} 0 0 1 ${i + r} ${i}Z`;
+}
 
 /** The frame's outline for a type, inside a w by h box, inset by half the stroke. */
 export function framePath(type: CardFaceView["type"], w: number, h: number, s: number): string {
@@ -94,10 +118,21 @@ export function RulesText(props: { readonly text: string; readonly onTip?: ((k: 
 }
 
 export function CardBack(props: { readonly w: number; readonly h: number }) {
+  const bar = skin.parts.cardFrame === "bar";
+  const d = Math.round(props.w / 5);
   return (
-    <div className="ink" style={{ position: "relative", width: props.w, height: props.h, border: "var(--stroke) solid var(--paper)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
-      <div style={{ position: "absolute", inset: 5, border: "var(--stroke-hair) solid var(--paper)" }} />
-      <Glyph glyph={{ set: "ui", name: "lamp" }} size={Math.round(props.w / 3)} />
+    <div style={{ position: "relative", width: props.w, height: props.h, background: "var(--back)", color: "var(--on-back)", border: "var(--stroke) solid var(--paper)", borderRadius: "var(--radius-card)", display: "flex", alignItems: "center", justifyContent: "center" }} aria-hidden="true">
+      {bar ? (
+        // B3's card back (compose.py card_back): a diamond on the deep red.
+        <svg width={d} height={d * 1.4} viewBox="0 0 10 14">
+          <path d="M5 0L10 7L5 14L0 7Z" style={{ fill: "currentColor" }} />
+        </svg>
+      ) : (
+        <>
+          <div style={{ position: "absolute", inset: 5, border: "var(--stroke-hair) solid var(--paper)" }} />
+          <Glyph glyph={{ set: "ui", name: "lamp" }} size={Math.round(props.w / 3)} />
+        </>
+      )}
     </div>
   );
 }
@@ -170,6 +205,8 @@ export function Card(props: CardProps) {
   if (props.faceDown === true) return <CardBack w={props.w} h={props.h} />;
   const rarity = store.game.content.cards[f.card]?.rarity ?? "special";
   const junk = f.type === "junk";
+  // Skin B's frame (B3's card): the type is a coloured name bar, not a shape.
+  const bar = skin.parts.cardFrame === "bar";
   const stroke = 3;
   const pad = narrow ? 5 : 7;
   // The spend band sits inside the paper card, 5 px in, so on the ink table both halves read as one card.
@@ -177,8 +214,16 @@ export function Card(props: CardProps) {
   const disc = narrow ? 22 : 26;
   const nameSize = (narrow ? NAME_SIZES.narrow : NAME_SIZES.wide)[now.name]!;
   const textSize = (narrow ? TEXT_SIZES.narrow : TEXT_SIZES.wide)[now.text]!;
-  const artH = Math.round(((w - 2 * pad) / 3) * ART_STEPS[now.art]!);
+  // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
+  const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
   const knocked = props.playable === false;
+  const radius = Math.min(skin.cardRadius, w / 12);
+  const typeTag = (
+    <>
+      <span>{f.type}</span>
+      {props.temporary === true && <span data-temporary="true">{bar ? " · TEMPORARY" : "TEMPORARY"}</span>}
+    </>
+  );
   return (
     <div
       className="enc-card"
@@ -186,17 +231,21 @@ export function Card(props: CardProps) {
       data-card-type={f.type}
       data-upgraded={f.upgraded ? "true" : undefined}
       data-paired={props.paired === true ? "true" : undefined}
-      style={{ position: "relative", width: w, height: h, color: "var(--ink)", ...props.style }}
+      style={{ position: "relative", width: w, height: h, color: "var(--on-card)", ...props.style }}
     >
       <svg width={w} height={h} style={{ position: "absolute", inset: 0, overflow: "visible" }} aria-hidden="true">
-        <path d={framePath(f.type, w, h, stroke)} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: stroke }} />
-        {f.upgraded && <path d={framePath(f.type, w - 10, h - 10, 1.5)} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--ink)", strokeWidth: 1.5 }} />}
+        <path d={bar ? barFramePath(f.type, w, h, stroke, radius) : framePath(f.type, w, h, stroke)} style={{ fill: "var(--card)", stroke: "var(--card-frame)", strokeWidth: stroke }} />
+        {f.upgraded && <path d={bar ? barFramePath(f.type, w - 10, h - 10, 1.5, Math.max(1, radius - 4)) : framePath(f.type, w - 10, h - 10, 1.5)} transform="translate(5 5)" style={{ fill: "none", stroke: "var(--card-frame)", strokeWidth: 1.5 }} />}
       </svg>
       <div style={{ position: "absolute", left: pad, right: pad, top: pad, bottom: band + (junk ? pad : 8), display: "flex", flexDirection: "column", gap: narrow ? 2 : 3, overflow: "hidden" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none" }}>
+        <div
+          className={bar ? "enc-bar" : undefined}
+          data-bar={bar ? f.type : undefined}
+          style={{ display: "flex", alignItems: "center", gap: 5, minHeight: disc, flex: "none", ...(bar ? { ...BAR[f.type], paddingRight: 4, borderRadius: Math.max(2, radius - 4) } : {}) }}
+        >
           {f.cost === null ? (
             <svg width={disc} height={disc} viewBox="0 0 24 24" aria-label="no cost" style={{ flex: "none" }}>
-              <path d="M5 5L19 19M19 5L5 19" style={{ stroke: "var(--ink)", strokeWidth: 3, strokeLinecap: "square" }} />
+              <path d="M5 5L19 19M19 5L5 19" style={{ stroke: "currentColor", strokeWidth: 3, strokeLinecap: "square" }} />
             </svg>
           ) : (
             <span
@@ -220,29 +269,38 @@ export function Card(props: CardProps) {
           </span>
           {rarity === "rare" || rarity === "uncommon" ? (
             <svg width={10} height={10} viewBox="0 0 10 10" aria-label={rarity} style={{ flex: "none" }}>
-              <path d="M5 0.8L9.2 5L5 9.2L0.8 5Z" style={{ fill: rarity === "rare" ? "var(--ink)" : "none", stroke: "var(--ink)", strokeWidth: 1.5 }} />
+              <path d="M5 0.8L9.2 5L5 9.2L0.8 5Z" style={{ fill: rarity === "rare" ? "currentColor" : "none", stroke: "currentColor", strokeWidth: 1.5 }} />
             </svg>
           ) : null}
         </div>
-        <div
-          className="display"
-          style={{
-            flex: "none",
-            fontSize: "var(--fs-2xs)",
-            lineHeight: 1.1,
-            paddingBottom: 2,
-            borderBottom: f.type === "habit" ? "var(--stroke) double var(--ink)" : f.type === "skill" ? "var(--stroke-hair) solid var(--ink)" : "none",
-            display: "flex",
-            justifyContent: "space-between",
-          }}
-        >
-          <span>{f.type}</span>
-          {props.temporary === true && <span data-temporary="true">TEMPORARY</span>}
+        {!bar && (
+          <div
+            className="display"
+            style={{
+              flex: "none",
+              fontSize: "var(--fs-2xs)",
+              lineHeight: 1.1,
+              paddingBottom: 2,
+              borderBottom: f.type === "habit" ? "var(--stroke) double var(--card-frame)" : f.type === "skill" ? "var(--stroke-hair) solid var(--card-frame)" : "none",
+              display: "flex",
+              justifyContent: "space-between",
+            }}
+          >
+            {typeTag}
+          </div>
+        )}
+        <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? 6 : 0 }}>
+          <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
+            <Art assetKey={`card/${f.card}`} act={props.act} />
+          </div>
+          {bar && (
+            // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
+            <span className="display enc-type-tag" style={BAR[f.type]}>
+              {typeTag}
+            </span>
+          )}
         </div>
-        <div style={{ height: artH, flex: "none", overflow: "hidden", border: "var(--stroke-hair) solid var(--ink)" }}>
-          <Art assetKey={`card/${f.card}`} act={props.act} />
-        </div>
-        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0 }}>
+        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined }}>
           <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
         </div>
       </div>

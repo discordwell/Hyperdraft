@@ -5,7 +5,7 @@
 
 import type { BlockKind, Content, GameEvent, GameEventKind } from "@yard/core";
 import type { EventOf } from "../shared/timeline/cue.ts";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 
 export type SoundId =
   | "card.draw" | "card.play" | "card.discard" | "card.gather" | "card.exhaust" | "card.pin" | "card.pair" | "card.tap" | "card.flick"

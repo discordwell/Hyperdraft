@@ -10,7 +10,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Snapshot, Store } from "../../shared/app/store.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
 import { rulePage } from "../../shared/ui/card/keywords.ts";
-import { skin } from "../../shared/theme/skin-a.ts";
+import { skin } from "../../shared/theme/skin.ts";
 import type { EncounterModel } from "../../encounter/model.ts";
 import { guideMarks } from "../../encounter/guide.ts";
 import { guideText, nextInWords } from "./guided.ts";

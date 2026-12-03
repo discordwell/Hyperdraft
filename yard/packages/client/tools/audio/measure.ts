@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SoundId } from "../../src/audio/cues.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
 import { decodeWav, measure } from "./loudness.ts";
 import type { Measure } from "./loudness.ts";

@@ -10,7 +10,7 @@ import { Texture } from "pixi.js";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
-import { pixiColor, skin } from "../shared/theme/skin-a.ts";
+import { pixiColor, skin } from "../shared/theme/skin.ts";
 import { PLATE_FEET } from "../assets/plates.ts";
 import { raster } from "./actors.ts";
 import type { ShadeStops } from "./shade.ts";

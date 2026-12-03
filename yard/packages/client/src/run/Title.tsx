@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import { wineCellarExample } from "@yard/content-noir";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { Rain, useAnim } from "./parts.tsx";
 import { guidedSession } from "./teach/guided.ts";

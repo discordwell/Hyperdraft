@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { OfflineAudioContext } from "node-web-audio-api";
 import type { SoundId } from "../../src/audio/cues.ts";
 import { busOf } from "../../src/audio/cues.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { encodeWav, measure, RATE } from "./loudness.ts";
 import { PATCHES } from "./patches.ts";
 import type { Patch } from "./patches.ts";

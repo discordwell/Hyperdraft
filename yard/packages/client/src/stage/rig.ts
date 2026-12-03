@@ -3,7 +3,7 @@
 // drunk sway run on the client's clock; every other move runs on stage time.
 // Pure, so a test can read any frame.
 
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 import type { Rig } from "./director.ts";
 
 /** Breathing: a vertical scale of 1.2% over 3.2 s. */

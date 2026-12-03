@@ -11,7 +11,7 @@ import { catalogRow } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
-import { pixiColor, skin } from "../shared/theme/skin-a.ts";
+import { pixiColor, skin } from "../shared/theme/skin.ts";
 import { ActorView } from "./actors.ts";
 import type { DirectorEnv, Who } from "./director.ts";
 import { StageDriver } from "./driver.ts";

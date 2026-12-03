@@ -3,7 +3,7 @@
 
 import { AUDIO_MANIFEST } from "../audio/manifest.gen.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 
 export function Credits() {
   return (

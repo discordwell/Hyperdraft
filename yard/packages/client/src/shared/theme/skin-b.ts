@@ -1,0 +1,102 @@
+// Skin B, the pulp cover cleared out: every value skin B draws with, in this
+// one file, so the palette can be reset here without touching a component. The
+// type and the binding are in skin.ts.
+//
+// owner 2026-12-03, on style B: "I love the vibrancy of B I just wish it weren't so busy"; shown the cleared
+// screens: "that's fine". Then: "maybe a bit less orange--for whatever reason all of your designs are primarily
+// orange/black. Go for authentic pupl novel cover". The colours below are B3's corrected palette
+// (art-runs/yard-noir/style/B3/scripts/compose.py NEW: pulp red and lemon yellow as the covers' mastheads use them,
+// warm paper, soft black, charcoal and greyed slate for the cool side). A probe is still matching them to real
+// 1930s covers; when it lands, its values replace these and nothing else changes.
+//
+// Flat panels and plates: no hatching, no scribble texture, no paper grain (the busy part of B as first shown). The
+// two painted exceptions the owner kept, END TURN's pennant and the energy starburst, take their colours from here.
+
+import type { Skin } from "./skin.ts";
+import { skinA } from "./skin-a.ts";
+
+// B3's palette (compose.py NEW), by its own names.
+const RED = "#D2312B";
+const YELLOW = "#F2D03C";
+const CREAM = "#F3ECDA";
+const PAPER = "#F6F1E3";
+const CHARCOAL = "#26272B";
+const INK = "#1D1A19";
+const SLATE = "#3E5268";
+const SLATE_DARK = "#253140";
+const DEEP_RED = "#7E2420";
+const GREY = "#8A8D90";
+// Two the interface needs that B3 does not name: a third card type's bar, and Act 3's spot (not in the client's Act 1).
+const GREEN = "#3D6B45";
+const LIME = "#8FC43A";
+/** B3's case band rule: cream at 150 of 255 (compose.py case_track). */
+const LINE = `${CREAM}96`;
+
+export const skinB: Skin = {
+  ...skinA,
+  id: "B",
+  art: "B",
+  // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": B's pennant and starburst as first shown.
+  parts: { endTurn: "pennant", energy: "burst", cardFrame: "bar", steps: "row" },
+  color: {
+    ink: SLATE_DARK,
+    paper: CREAM,
+    onPaper: INK,
+    ground: CHARCOAL,
+    line: LINE,
+    shadow: `${CHARCOAL}B3`,
+    hot: { fill: RED, text: CREAM },
+    key: "#0000FF",
+    acts: {
+      1: { spot: YELLOW, onSpot: SLATE_DARK, spotOnInk: YELLOW },
+      // Act 2 is not in the client yet; cream on pulp red is 4.2, so its spot is the deep red.
+      2: { spot: DEEP_RED, onSpot: CREAM, spotOnInk: CREAM },
+      3: { spot: LIME, onSpot: INK, spotOnInk: LIME },
+      none: { spot: CREAM, onSpot: INK, spotOnInk: CREAM },
+    },
+    // B3's health bar (compose.py bar): a slate trough in a cream rule, red fill, cream numerals.
+    plate: { fill: SLATE_DARK, text: CREAM, frame: LINE, hp: RED, trough: CHARCOAL },
+    button: { fill: SLATE_DARK, text: CREAM, frame: LINE },
+    // B3's card (compose.py card): slate frame, cream face, red title band, cost disc yellow in a slate ring, a type
+    // tag red for an Attack and slate for a Skill.
+    card: {
+      fill: CREAM,
+      text: INK,
+      frame: SLATE_DARK,
+      cost: { fill: YELLOW, text: SLATE_DARK, ring: SLATE_DARK },
+      band: { fill: SLATE_DARK, text: CREAM },
+      // B3's card back (compose.py card_back): deep red, a yellow diamond.
+      back: { fill: DEEP_RED, text: YELLOW },
+      bar: { attack: { fill: RED, text: CREAM }, skill: { fill: SLATE, text: CREAM }, habit: { fill: GREEN, text: CREAM }, junk: { fill: GREY, text: INK } },
+    },
+    // B3's case track (compose.py case_track): solved yellow, current cream in a red ring with a yellow halo, locked
+    // slate; a yellow line joins the solved, a slate one the rest, on a slate band.
+    step: {
+      done: { fill: YELLOW, text: SLATE_DARK },
+      now: { fill: CREAM, text: INK, ring: RED, halo: YELLOW },
+      wait: { fill: SLATE, text: CREAM },
+      band: SLATE_DARK,
+      link: SLATE,
+      linkDone: YELLOW,
+    },
+    // B's 3/3 as first shown (B/scripts/paint.py burst, B3 energy()): a yellow star in a red ring on a dark offset,
+    // red numerals outlined in paper with a dark offset.
+    burst: { fill: YELLOW, ring: RED, shadow: CHARCOAL, numeral: RED, outline: PAPER, numeralShadow: CHARCOAL, light: PAPER, shade: CHARCOAL },
+    // B's END TURN as first shown (paint.py ribbon, B3 piles()): a red pennant, yellow letters on a dark offset. Armed
+    // to kill, it turns yellow with deep red letters; disabled, slate.
+    pennant: { fill: RED, text: YELLOW, shadow: CHARCOAL, light: PAPER, shade: CHARCOAL, hot: YELLOW, onHot: DEEP_RED, off: SLATE, onOff: CREAM },
+  },
+  stage: {
+    // B3's rain (compose.py RAIN_RGB): the new light's warm white.
+    rain: "#ECE8DC",
+    shade: CHARCOAL,
+    shadeAlpha: 0.6,
+    shadow: INK,
+    shadowAlpha: 0.55,
+    pool: PAPER,
+    poolAlpha: 0.14,
+    panel: `${SLATE_DARK}E6`,
+  },
+  radius: 6,
+  cardRadius: 9,
+};

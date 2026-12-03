@@ -27,7 +27,7 @@ import { fileURLToPath } from "node:url";
 import { noir } from "@yard/content-noir";
 import type { ArtStatus } from "../src/shared/assets/catalog.ts";
 import { buildCatalog, catalogSource, parseManifest } from "../src/shared/assets/catalog.ts";
-import { skin } from "../src/shared/theme/skin-a.ts";
+import { skin } from "../src/shared/theme/skin.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const client = resolve(here, "..");

@@ -6,13 +6,18 @@ export const CARD_CSS = `
 .enc-card { user-select: none; -webkit-user-select: none; }
 .enc-cost {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  border-radius: 50%; background: var(--ink); color: var(--paper); line-height: 1;
-  border: var(--stroke-hair) solid var(--ink);
+  border-radius: 50%; background: var(--cost); color: var(--on-cost); line-height: 1;
+  border: var(--stroke-hair) solid var(--cost-ring);
 }
-.enc-cost[data-playable="false"] { background: var(--paper); color: var(--ink); border: var(--stroke-hair) dashed var(--ink); }
+[data-skin="B"] .enc-cost { border-width: 2px; box-shadow: 0 0 0 1.5px var(--card); }
+.enc-cost[data-playable="false"] { background: var(--card); color: var(--on-card); border: var(--stroke-hair) dashed var(--cost-ring); }
+.enc-type-tag {
+  position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); white-space: nowrap;
+  font-size: var(--fs-2xs); line-height: 13px; height: 13px; padding: 0 6px;
+}
 .enc-band {
   position: absolute; left: 5px; right: 5px; bottom: 5px; display: flex; align-items: center; justify-content: space-between;
-  padding: 0 6px; background: var(--ink); color: var(--paper); border: none;
+  padding: 0 6px; background: var(--band); color: var(--on-band); border: none; border-radius: 0 0 calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);
   min-height: 0; min-width: 0; font-size: var(--fs-xs); cursor: pointer;
 }
 div.enc-band { cursor: default; }
@@ -20,14 +25,14 @@ div.enc-band { cursor: default; }
 .enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }
 .enc-band:hover { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .enc-paired {
-  position: absolute; right: 6px; padding: 0 5px; background: var(--ink); color: var(--paper);
+  position: absolute; right: 6px; padding: 0 5px; background: var(--band); color: var(--on-band);
   font-size: var(--fs-2xs); line-height: 15px; height: 15px;
 }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 .enc-tip {
   position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);
   width: 280px; padding: 8px 10px; z-index: var(--z-inspect); pointer-events: none; text-align: left;
-  border: var(--stroke) solid var(--ink); box-shadow: var(--shadow-hard); text-transform: none;
+  border: var(--stroke) solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow-hard); text-transform: none;
 }
 `;
 

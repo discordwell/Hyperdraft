@@ -20,7 +20,7 @@ import type { BedId } from "../../src/audio/beds.ts";
 import { BED_IDS } from "../../src/audio/beds.ts";
 import type { AudioFile } from "../../src/audio/files.ts";
 import { AUDIO_MANIFEST } from "../../src/audio/manifest.gen.ts";
-import { skin } from "../../src/shared/theme/skin-a.ts";
+import { skin } from "../../src/shared/theme/skin.ts";
 import { ebur128, seconds as probeSeconds } from "./measure.ts";
 import { CACHE_DIR, CREDITS_FILE, MANIFEST_FILE, MUSIC_DIR, writeIndex } from "./paths.ts";
 

@@ -16,6 +16,7 @@ import { CAST, PEOPLE } from "../../src/assets/cast.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
 import { CASE_SETTINGS, DISTRICTS } from "../../src/assets/settings.ts";
+import { skin as theSkin } from "../../src/shared/theme/skin.ts";
 import type { ArtPaths } from "../../../../tools/art/jobs.ts";
 import { buildArtCatalog } from "../../../../tools/art/jobs.ts";
 import { SKINS, readPacket } from "../../../../tools/art/packets.ts";
@@ -109,9 +110,9 @@ describe("the drawn stand-ins", () => {
     const svgs = [...DISTRICTS.map((d) => districtPlateSvg(d, 1)), ...Object.keys(CASE_SETTINGS).map((c) => casePlateSvg(c, 1))];
     for (const s of svgs) {
       seen.add(hashId(s));
-      // Packet A: ink, paper and the act's spot, nothing else.
+      // The skin's ink, paper and the act's spot, nothing else.
       const colours = new Set(s.match(/#[0-9A-Fa-f]{6}\b/g));
-      expect([...colours].sort()).toEqual(["#0F0D0C", "#E8931C", "#EFE4CB"]);
+      expect([...colours].sort()).toEqual([theSkin.color.ink, theSkin.color.paper, theSkin.color.acts[1].spot].sort());
     }
     expect(seen.size).toBe(svgs.length);
   });

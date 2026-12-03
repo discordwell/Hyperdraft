@@ -75,13 +75,16 @@ export function StepCard(props: {
   const landing = fx.incoming(s.key);
   const placed = Math.max(0, props.placed - landing);
   const stamp = fx.stampOf(s.key);
-  const tone = lit || props.filled ? "paper" : "ink";
+  // Done, current or waiting: skin A prints the first two on paper and the last on ink; skin B fills them yellow, cream in
+  // a red ring, and slate, as B3's case track colours its discs.
+  const tone = props.filled ? "done" : lit ? "now" : "wait";
   return (
     <div
       data-step-key={s.key}
       data-current={lit ? "true" : undefined}
       data-filled={props.filled ? "true" : undefined}
-      className={`enc-step ${tone}`}
+      className="enc-step"
+      data-tone={tone}
       role="group"
       aria-label={`Step ${props.index + 1}, ${s.name}: ${s.text}. ${props.filled ? "Done." : lit ? "Current." : "Waiting."}${s.onFill === null ? "" : ` ${plainLine(s.onFill, meanings)}`}`}
       style={{ ...props.style, padding: props.narrow ? "4px 6px" : "6px 8px", display: "flex", flexDirection: "column", gap: props.narrow ? 2 : 4, overflow: "hidden", position: "absolute" }}

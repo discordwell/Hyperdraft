@@ -3,7 +3,7 @@
 // inks per image"). How light falls off is the skin's `lightFalloff` token:
 // skin A has no gradients, so its light falls in hard bands of the same inks.
 
-import { skin } from "../shared/theme/skin-a.ts";
+import { skin } from "../shared/theme/skin.ts";
 
 export type Inks = { readonly ink: string; readonly paper: string; readonly spot: string };
 

@@ -8,7 +8,7 @@ import type { StatusId } from "@yard/core";
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { svgUrl } from "../shared/assets/draw/seed.ts";
 import { statusGlyphs, uiGlyphs } from "../shared/theme/glyphs.ts";
-import { pixiColor, skin } from "../shared/theme/skin-a.ts";
+import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Fx, Rig, Who } from "./director.ts";
 import { beat } from "./director.ts";
 import { ease } from "./motion.ts";

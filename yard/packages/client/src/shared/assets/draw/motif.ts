@@ -4,7 +4,7 @@
 // and the faces never look samey. A test renders every card and compares.
 
 import type { CardDef, CardSymbol, Op } from "@yard/core";
-import { skin } from "../../theme/skin-a.ts";
+import { skin } from "../../theme/skin.ts";
 import { symbolGlyphs } from "../../theme/glyphs.ts";
 import { OBJECTS, objectOf } from "./objects.ts";
 import { hashId, pick } from "./seed.ts";
