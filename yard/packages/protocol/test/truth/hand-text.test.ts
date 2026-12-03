@@ -68,4 +68,14 @@ describe("hand card numbers", () => {
     expect(textOf(s, 1)).toBe("Apply 1 Exposed. Deal 4 damage twice.");
     expect(playOut(s, 1, 2).events.filter((e) => e.e === "hit").map((e) => e.e === "hit" && e.amount)).toEqual([4, 4]);
   });
+
+  it("under Hip Flask the first Drink card reads Drink 0, after a scry too, and adds no Drunk; the next reads Drink again", () => {
+    const s = start(noir, { case: "ninth_street_shakedown", deck: ["shot_of_rye", "coffee_royale", "shot_of_rye", "duck", "jab", "snoop", "jab", "duck"], relics: ["hip_flask"] });
+    expect(textOf(s, 1)).toBe("Gain 1 energy. Drink 0.");
+    expect(textOf(s, 2)).toMatch(/Scry \d+\. Drink 0\.$/);
+    const played = playOut(s, 1, null).state;
+    expect(enc(played).player.drunk).toBe(0);
+    expect(textOf(played, 3)).toBe("Gain 1 energy. Drink.");
+    expect(textOf(begin(["shot_of_rye", "jab", "duck", "snoop", "jab"]), 1)).toBe("Gain 1 energy. Drink.");
+  });
 });
