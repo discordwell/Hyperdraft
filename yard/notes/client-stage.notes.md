@@ -39,3 +39,8 @@ Paths owned: yard/packages/client/src/stage (+ test/stage). Dev server: port 435
 - FPS (measured, harness, headless Chromium on Metal, M4 Max): 60.0 fps idle and through the six-rat
   enemy turn, p95 frame 16.7 ms; the stage's per-frame layout p95 0.2 ms, 0.9 ms at 6x CPU throttle
   (still 60 fps). Not a low-end GPU.
+- Also seen: encounter start from the board (seed 4): three rats walk in one after another out of the
+  dark while the others slide; the spend (Shot of Rye, Case File) cycles lips then lens; 1024x768
+  six-rat turn with the guard cracking; reduced motion (harness ?reduced=1): poses and the lamp cut,
+  nothing moves. The no-WebGL fallback now draws role heights and the pools (it stays still).
+- `pnpm typecheck` clean; client tests 21 files / 90 passed.

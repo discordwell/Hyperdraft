@@ -47,6 +47,9 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
   };
 }
 
+/** Under the test hooks, `window.__yardStage.probe()` reads what the stage shows (stage/app.ts StageProbe). */
+const hooks = globalThis as { __yardStage?: { readonly probe: () => unknown } };
+
 /** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
 function hooked(): boolean {
   return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
@@ -75,7 +78,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
-      if (hooked()) (globalThis as { __yardStage?: unknown }).__yardStage = { probe: () => a.probe() };
+      if (hooked()) hooks.__yardStage = { probe: () => a.probe() };
       a.update(scene.current);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
     });
@@ -84,6 +87,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       unsubscribe();
       app.current?.destroy();
       app.current = null;
+      if (hooked()) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through resize below.
   }, [failed]);
