@@ -10,7 +10,7 @@ export const KINDS: readonly CaseTier[] = ["normal", "elite", "boss"];
 
 export type Spread = { readonly mean: number; readonly median: number; readonly p90: number };
 
-/** A mean with its 95% interval over `n`. */
+/** A mean with its 95% interval over `n` (no interval from one value). */
 export type Mean = { readonly mean: number; readonly lo: number; readonly hi: number; readonly n: number };
 
 export type StepStat = {
@@ -72,7 +72,8 @@ export function meanOf(xs: readonly number[]): Mean {
   const n = xs.length;
   if (n === 0) return { mean: Number.NaN, lo: Number.NaN, hi: Number.NaN, n };
   const mean = xs.reduce((a, b) => a + b, 0) / n;
-  const variance = n < 2 ? 0 : xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1);
+  if (n < 2) return { mean, lo: Number.NaN, hi: Number.NaN, n };
+  const variance = xs.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1);
   const half = 1.96 * Math.sqrt(variance / n);
   return { mean, lo: mean - half, hi: mean + half, n };
 }
@@ -298,7 +299,11 @@ export function pairFights(a: readonly FightRunRow[], b: readonly FightRunRow[],
 
 const f1 = (x: number) => (Number.isFinite(x) ? x.toFixed(1) : "-");
 const pc = (x: number) => (Number.isFinite(x) ? `${(100 * x).toFixed(0)}%` : "-");
-const ci = (m: Mean, scale = 1, digits = 1) => (m.n === 0 ? "-" : `${(m.mean * scale >= 0 ? "+" : "")}${(m.mean * scale).toFixed(digits)} [${(m.lo * scale).toFixed(digits)}, ${(m.hi * scale).toFixed(digits)}]`);
+const ci = (m: Mean, scale = 1, digits = 1) => {
+  if (m.n === 0) return "-";
+  const mean = `${m.mean * scale >= 0 ? "+" : ""}${(m.mean * scale).toFixed(digits)}`;
+  return m.n < 2 ? `${mean} (one pair)` : `${mean} [${(m.lo * scale).toFixed(digits)}, ${(m.hi * scale).toFixed(digits)}]`;
+};
 
 function table(head: readonly string[], rows: readonly (readonly string[])[]): string[] {
   const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => (r[i] ?? "").length)));
