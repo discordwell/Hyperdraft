@@ -236,7 +236,9 @@ export const anchor: CaseDef = {
     // In the room: Augie backs Haller into the end of the bar, by talk or by fist, or puts him down.
     step("corner_haller", "Corner Haller", [defeat({ cast: HALLER }), symbols(3, "boot", "lips")], { at: 0.46, pose: "boot", names: { cast: HALLER } }),
     // In the room: Haller, or the friends back at closing time, are made to say who wants the Alderman's letter.
-    step("who_wants_the_letter", "Who wants the letter", [symbols(3, "boot", "lips")], { at: 0.4, pose: "lips" }),
+    // 4, not encounter v2's 3: with 3, Haller put down on turn 1 and his friends asked in the same spend closed the case in
+    // one turn in 21% of the expert's fights, before his friends had acted (measured, game2-b2 notes).
+    step("who_wants_the_letter", "Who wants the letter", [symbols(4, "boot", "lips")], { at: 0.4, pose: "lips" }),
   ),
   optional: null, rival: null,
   onClose: [setFlag(LETTER_FOUND)],
@@ -259,7 +261,8 @@ const GATE_BULL = "the gate bull";
  * bull or over it, the maintainer's ruling 5 ("The Water Tower asks for kills"):
  * Defeat the gate bull, or 3 of boot or key. The bulls turn out of the yard
  * office as the last wave on turn 4 or 5: a Yard Bull and the yard boss (a
- * Mugger), whose club and swing line up for 12 on their second turn. Encounter
+ * Mugger), whose club and swing line up for 12 on their second turn. The mark
+ * asks 4, so putting the gate bull down on turn 1 does not also read it. Encounter
  * v2 named a Goon beside the bull, 13 after a Grab, over lint 8's 12 for a wave
  * alone. The way through by fighting is all four.
  */
@@ -276,7 +279,9 @@ export const waterTower: CaseDef = {
   // way out once he has it.
   beats: [
     // In the room: Augie strikes a match at the tower leg and reads the chalk while the gate bull comes at him.
-    together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(3, "lens", "book")], { at: 0.3, pose: "lens" })),
+    // 4, not encounter v2's 3: with 3, the gate bull put down on turn 1 and the mark read in the same turn closed the case
+    // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
+    together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(4, "lens", "book")], { at: 0.3, pose: "lens" })),
     // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force" })], place: { ...yards, mirror: true, ways: [] } },
   ],
@@ -295,9 +300,9 @@ const warehouse: Place = { plate: "bg/case/the_gray_homburg", mirror: true, ways
  * Beat 1 is outside, at the warehouse door in the pier wall, rats coming out
  * from under the pier; when the padlock gives, the picture changes to the
  * warehouse and the rats are inside with him. The Scene's rats come one a turn,
- * up to 4, the case's own pressure, a swarm that grows. The Packard's driver (a
- * Goon) comes back for the crates as the last wave on turn 4 or 5, in by the
- * door. The crates ask 3 (story 2): the case was 6 symbols that closed in one
+ * up to 4, the case's own pressure, a swarm that grows. The Packard's driver, a
+ * big man (a Mugger), comes back for the crates as the last wave on turn 4 or 5,
+ * in by the door. The crates ask 3 (story 2): the case was 6 symbols that closed in one
  * turn 18% of the time (core2-check). The bill of lading asks book alone, not
  * book or lips: nobody in the warehouse can be talked to, and the lead's hint
  * stays book (rule 113). The way through by fighting is every rat standing and
@@ -307,7 +312,9 @@ export const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
   place: pierWall, opening: null, people: [],
   enemies: [slot(E.sewerRat), slot(E.sewerRat)],
-  waves: [wave([{ enemy: GOON, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: WAREHOUSE_DOOR })],
+  // A Mugger, not encounter v2's Goon: with two rats and a 14-HP Goon to beat, the expert passed it by fighting on turn 1,
+  // before the Scene's rats had come (measured, game2-b2 notes).
+  waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: WAREHOUSE_DOOR })],
   scene: { name: "Under the Pier", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the door before the room behind it, and the bill of

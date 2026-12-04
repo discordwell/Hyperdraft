@@ -235,7 +235,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
   it("its steps, optional step and hint: the brakeman is the opening voice, and the fence is through the gate bull or over it (rulings item 5)", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
     expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
-      "The mark, by matchlight: 3 of lens or book",
+      "The mark, by matchlight: 4 of lens or book",
       "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
@@ -246,10 +246,10 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     const s0 = start(game, { case: C.WATER_TOWER, deck: deckOf(plain("book"), plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key")) });
     const withIt = end(game, s0, [1, 2], true);
     expect(withIt.run.flags).toContain(MARK_COPIED);
-    expect(caseShape(withIt)).toEqual(["1/3", "0/3"]);
+    expect(caseShape(withIt)).toEqual(["1/4", "0/3"]);
     const without = end(game, s0, [1, 2], false);
     expect(without.run.flags).not.toContain(MARK_COPIED);
-    expect(caseShape(without)).toEqual(["2/3", "0/3"]);
+    expect(caseShape(without)).toEqual(["2/4", "0/3"]);
   });
   it("closing it puts the chain's next link, The Gray Homburg, on the board", () => {
     const s = closeAndSkip(C.WATER_TOWER, "boot");

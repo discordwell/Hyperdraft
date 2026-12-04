@@ -151,13 +151,43 @@ function pileName(to: string): string | null {
   }
 }
 
-/** Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it, outermost first. */
-function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[]): Flat[] {
+/**
+ * Events in order, each with who is acting (an enemy's or the Scene's block label, else "") and the blocks around it,
+ * outermost first. An enemy's block is labelled with its type, so `acting` names it as the screen does: the cast name
+ * of an enemy shown under one ("Fritz Haller: you take 5.", not "Goon: ...").
+ */
+function flatten(entries: readonly LogEntry[], actor: string, within: readonly BlockKind[], out: Flat[], acting: (label: string) => string): Flat[] {
   for (const e of entries) {
-    if ("block" in e) flatten(e.children, e.block === "enemyAct" || e.block === "sceneAct" ? e.label : actor, [...within, e.block], out);
+    if ("block" in e) flatten(e.children, e.block === "enemyAct" ? acting(e.label) : e.block === "sceneAct" ? e.label : actor, [...within, e.block], out, acting);
     else out.push({ e, actor, within });
   }
   return out;
+}
+
+/**
+ * The enemy each `enemyAct` block belongs to, as the screen names it. The engine opens one block per enemy of the row,
+ * left to right, labelled with its type (core enemy-turn.ts); the row is the earlier screen's, then whoever came in
+ * before the enemy turn at its right end (rule 54). Each block takes the next enemy of the row with its type.
+ */
+function actingNames(before: Observation, after: Observation): (label: string) => string {
+  const row: { readonly type: string; readonly shown: string }[] = [];
+  const seen = new Set<number>();
+  for (const obs of [before, after]) {
+    if (obs.screen.view !== "encounter") continue;
+    for (const e of obs.screen.enemies) {
+      if (seen.has(e.uid)) continue;
+      seen.add(e.uid);
+      row.push({ type: e.name, shown: e.cast ?? e.name });
+    }
+  }
+  let at = 0;
+  return (label) => {
+    while (at < row.length) {
+      const next = row[at++]!;
+      if (next.type === label) return next.shown;
+    }
+    return label;
+  };
 }
 
 /** "Jab", "Jab and Duck", "Jab, Duck and Snoop". */
@@ -207,7 +237,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   let pool: PoolFrom = "spent";
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
-  for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [])) {
+  for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after))) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     if (marksDue && !within.includes("turnStart")) sayMarks();
     const by = actor === "" ? "" : `${actor}: `;

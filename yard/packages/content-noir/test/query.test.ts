@@ -17,8 +17,8 @@ describe("enemiesOfCase", () => {
     expect(brings(CABLE_STREET_SCHOOL)).toEqual(["pickpocket", "professor", "sewer_rat"]);
   });
   it("follows the Scene's arrivals, the boss's Debtors and his pickers", () => {
-    // The Gray Homburg's rats come up from under the pier (its Scene), and the Packard's driver is a Goon.
-    expect(brings(GRAY_HOMBURG)).toEqual(["goon", "sewer_rat"]);
+    // The Gray Homburg's rats come up from under the pier (its Scene), and the Packard's driver is a Mugger.
+    expect(brings(GRAY_HOMBURG)).toEqual(["mugger", "sewer_rat"]);
     expect(brings(THE_LEDGER_CAGE)).toEqual(["debtor", "ragman", "ragpicker"]);
   });
 });

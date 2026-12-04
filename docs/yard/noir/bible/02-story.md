@@ -140,18 +140,18 @@ The owner's encounter, as mechanics §7 plays it: the door locks behind Augie, a
 **A1-2. Her Employer's Letter.** Split follow-up: one route closes the other. Open 2. Cold: consequence, sets *letter_burned*.
 > Bridget owes Fritz Haller eleven dollars, and Haller has stopped asking for money. He wants a letter out of Alderman Ashworth's study. Haller drinks at the Anchor on Pier Nine with two friends until they close the place around him. The Alderman dines at the Athenaeum on Thursdays, and his butler has orders to burn his papers tonight. Today is Thursday.
 
-- *Closing Time at the Anchor* (hint boot). A Goon shown as Fritz Haller, drinking alone: "Bridget sent you? She owes me eleven." At closing time (turn 4 or 5) his two friends, stevedores, come back. (1) *Corner Haller*: 3 of boot or lips, or Defeat Haller. (2) *Who wants the letter*: 3 of boot or lips. Sets *letter_found* however it closes: Haller had already lifted it.
+- *Closing Time at the Anchor* (hint boot). A Goon shown as Fritz Haller, drinking alone: "Bridget sent you? She owes me eleven." At closing time (turn 4 or 5) his two friends, stevedores, come back. (1) *Corner Haller*: 3 of boot or lips, or Defeat Haller. (2) *Who wants the letter*: 4 of boot or lips. Sets *letter_found* however it closes: Haller had already lifted it.
 - *The Ashworth Study* (hint key). Mechanics §6.5 as written: the housekeeper's warning, the Butler's race and the lamps he turns down, the cufflink (*cufflink*). Closing it sets *letter_found* unless the letter burned.
 
 **A1-3. Chalk on the Water Tower.** Chain 1 of 3, open 4, vanishes with the chain, hint lens.
 > Old Tuesday says somebody's been chalking marks on the water tower at the Kessler yards. Not hobo marks: he knows all those. Two men who bedded down under the tower this month were gone by morning, and they left their boots. The night brakeman saw something and keeps buying rounds to forget it. The railroad bulls have started sleeping in the yard office.
 
-The brakeman, a voice: "Didn't see nothing. A gentleman. Buy me another." The gate bull (a Yard Bull) and a Ragpicker picking over the boots; the bulls turn out of the yard office on turn 4 or 5, a Yard Bull and the yard boss. (1) *The mark, by matchlight*: 3 of lens or book. (2) *Over the fence*: 3 of boot or key, or Defeat the gate bull. Optional: *Copy it into the notebook*: 1 of book; sets *mark_copied*.
+The brakeman, a voice: "Didn't see nothing. A gentleman. Buy me another." The gate bull (a Yard Bull) and a Ragpicker picking over the boots; the bulls turn out of the yard office on turn 4 or 5, a Yard Bull and the yard boss. (1) *The mark, by matchlight*: 4 of lens or book. (2) *Over the fence*: 3 of boot or key, or Defeat the gate bull. Optional: *Copy it into the notebook*: 1 of book; sets *mark_copied*.
 
 **A1-4. The Gray Homburg.** Chain 2, open 4, vanishes, hint book.
 > The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door.
 
-2 Sewer Rats; Scene, 1 arrives each turn, up to 4. The Packard's driver comes back for the crates on turn 4 or 5. (1) *The new padlock*: 2 of key, at the door in the pier wall. Inside the warehouse: (2) *The crates*: 3 of lens or book (silver plate, hand mirrors, a candlestick with the parish filed off). (3) *The bill of lading*: 2 of book ("C.I.L., by hand").
+2 Sewer Rats; Scene, 1 arrives each turn, up to 4. The Packard's driver, a big man (a Mugger), comes back for the crates on turn 4 or 5. (1) *The new padlock*: 2 of key, at the door in the pier wall. Inside the warehouse: (2) *The crates*: 3 of lens or book (silver plate, hand mirrors, a candlestick with the parish filed off). (3) *The bill of lading*: 2 of book ("C.I.L., by hand").
 
 **A1-5. A Clean Pair of Hands.** Chain 3, open 4, vanishes, hint lens. Closing sets *joe_named*.
 > Doc Hennessy has a floater out of the Narrows with no name, no shoes, chalk ground into both palms and the cleanest fingernails Doc ever saw on a working man. Doc wants a name before the city buries him under a number, and can't be seen letting you in. The Ragman's people have been by twice, asking after the dead man's coat.

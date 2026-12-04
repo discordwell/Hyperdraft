@@ -820,7 +820,7 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     // Tuned for lint 8: Haller drinks alone, and his two friends come back at closing time, the last wave on turn 4 or 5.
     expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }]]);
     expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["mugger", "mugger"], [4, 5]]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 3 of boot or lips"]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 4 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 

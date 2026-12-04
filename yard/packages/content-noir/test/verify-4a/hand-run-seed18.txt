@@ -46,7 +46,11 @@ follow Chalk on the Water Tower
 play Rough Up+ #5 -> Ragpicker 2
 play Jab+ #1 -> Ragpicker 2
 spend Duck #4 + Index Cards #15, optional step first
-spend Snoop #6 + Sucker Punch #11
+play Sucker Punch #11 -> the gate bull 1
+play Jab+ #2 -> the gate bull 1
+play Duck #3
+spend Snoop #6 + Marked Bill #13
+spend Case File #9
 take Bluff
 follow Twelve Dollars and a Watch
 play Jab+ #1 -> Pickpocket 1

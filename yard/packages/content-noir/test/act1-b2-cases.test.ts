@@ -149,7 +149,7 @@ describe("Closing Time at the Anchor (encounter v2 6.6)", () => {
     const s = bar(ducks(10));
     expect(screen(s).stage.line).toMatchObject({ who: { by: "enemy", enemy: "goon", cast: "Fritz Haller" }, name: "Fritz Haller", says: "Bridget sent you? She owes me eleven." });
     expect(onBoard(s)).toEqual(["Fritz Haller"]);
-    expect(beats(s)).toEqual([["open", ["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips"]], ["locked", ["Who wants the letter: 3 of boot or lips"]]]);
+    expect(beats(s)).toEqual([["open", ["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips"]], ["locked", ["Who wants the letter: 4 of boot or lips"]]]);
     expect(augie(s)).toMatchObject({ at: 0.46, pose: "boot" });
   });
 
@@ -239,7 +239,8 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
   });
 
   it("the fence is through the gate bull or over it: the bull put down before its beat opens fills it as the beat opens (rules 35, 37), on the reverse shot", () => {
-    let s = yards(["jab", "snoop", "case_file", ...ducks(12)]);
+    // Cross-Reference [lens, key, book] and Case File [lens, book]: the mark's 4 of lens or book in one spend.
+    let s = yards(["jab", "cross_reference", "case_file", ...ducks(12)]);
     const low = edit(s, (c) => { enc(c).enemies[0]!.hp = 1; });
     s = play(noir, low, 1, enc(low).enemies[0]!.uid);
     expect(onBoard(s)).toEqual(["ragpicker"]);
@@ -252,7 +253,7 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
     let s = yards(ducks(20));
     for (let t = 1; t < 3; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Yard Bull and 1 Mugger come in", at: { x: 0.8, lift: 0.4 } });
-    const read = end(noir, yards(["snoop", "case_file", ...ducks(13)]), [1, 2]);
+    const read = end(noir, yards(["cross_reference", "case_file", ...ducks(13)]), [1, 2]);
     expect(open(read)).toEqual(["Over the fence"]);
     expect(screen(read).stage.place).toMatchObject({ mirror: true });
     expect(augie(read)).toMatchObject({ at: 0.3, pose: "force" });
@@ -277,7 +278,7 @@ describe("The Gray Homburg (encounter v2 6.6)", () => {
     expect(beats(s).map((b) => b[1])).toEqual([["The new padlock: 2 of key"], ["The crates: 3 of lens or book"], ["The bill of lading: 2 of book"]]);
     s = end(noir, s, [1, 2]);
     for (let t = 2; t < 3; t++) s = end(noir, s, []);
-    expect(screen(s).scene.tell).toMatchObject({ text: "1 Goon comes in", at: 0.87 });
+    expect(screen(s).scene.tell).toMatchObject({ text: "1 Mugger comes in", at: 0.87 });
     s = end(noir, s, []);
     expect(onBoard(s)).toContain("the Packard's driver");
   });
