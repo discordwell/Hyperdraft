@@ -1579,7 +1579,7 @@
     {
       "n": 149,
       "section": "2.15",
-      "text": "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left.",
+      "text": "Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left or when the lead drawn names a case already on the board.",
       "order": false,
       "terms": [],
       "cites": []

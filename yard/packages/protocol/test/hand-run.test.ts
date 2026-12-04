@@ -64,9 +64,6 @@ describe("the seed 18 run, replayed", () => {
     expect(all).not.toMatch(/\(\d+ x \d+\)/);
     expect(all).not.toMatch(/intends [^\n]*\dx0\b/);
   });
-  it("A Wedding Band leaves the board when Sorkin's case closes through another lead (rule 122), and the narration says why", () => {
-    expect(narration).toContain("“A Wedding Band” is gone: its case is already closed.");
-  });
   it("no lead is open past day 11, the day before the boss", () => {
     expect(screens.join("\n")).not.toContain("Open until day 12");
   });

@@ -9,6 +9,7 @@ import { act, after, card, endTurn, expect, inCase, play } from "./dsl.ts";
 const L = {
   wine: leadId("a1_1_wine_cellar"),
   cook: leadId("a1_1b_the_cook_wont_go_down"),
+  coal: leadId("street_coal_cellar_act1"),
   letter: leadId("a1_2_employers_letter"),
   chalk: leadId("a1_3_chalk_on_the_water_tower"),
   homburg: leadId("a1_4_gray_homburg"),
@@ -120,14 +121,17 @@ export const morning: RunExample = {
   ],
 };
 
-/** Day 2 brings three leads, an elite among them when its rolled day is 2. */
+/**
+ * Day 2 brings three leads, an elite among them when its rolled day is 2. The third draw is the wine cellar's other
+ * text, whose case is already on the board, so a street lead comes in its place (rule 149; act1-rulings item 18).
+ */
 export const dayTwo: RunExample = {
   kind: "run",
   id: "day-two",
   title: "The first board",
-  teaches: [114, 121],
+  teaches: [114, 121, 149],
   setup: { difficulty: "regular", seed: 2, start: { at: "morning", day: 2 } },
-  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.cook, L.wine] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
+  script: [expect({ check: "day", is: 2 }, { check: "board", leads: [L.sal, L.cook, L.coal] }, { check: "lead", lead: L.sal, lastDay: 5, redPencil: true, cold: "sours" }, { check: "offDuty", is: 4 })],
 };
 
 /** A full board pushes out the lead with the earliest last day, which vanishes; follow-ups do not count. */

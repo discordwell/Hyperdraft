@@ -1,8 +1,7 @@
 // Records the run protocol/test/hand-run.test.ts replays: a whole Regular run
 // on a seed, as the action names a player types (protocol's actionNames), one
 // a line. A T2 plays it, steered so the run meets every situation the test
-// reads: it follows Sorkin's lead while A Wedding Band is open (rule 122's
-// narration), the two Regular elites when open (a relic drawn at random, rule
+// reads: the Regular elite it can win when open (a relic drawn at random, rule
 // 100; the Peacoat's Two Swings), studies once from day 5, plays one Both card
 // or Inside Job, takes Inside Job or Smoking Gun when a card reward offers
 // one, and takes Late Hours when a boss relic choice offers it. Each seed
@@ -20,8 +19,6 @@ import { actionNames, narrate, renderObservation } from "@yard/protocol";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
 
 const [fromS = "1", countS = "1", outArg] = process.argv.slice(2);
-const SORKIN = "a1_8_sorkin_writes_everything_down";
-const WEDDING = "a1_8b_a_wedding_band";
 // Big Sal's lead is left out (encounter v2 B1, 2026-12-04): today's T2 will not fill Talk terms, whose on-fill calls Sal,
 // and stalls in his office until it dies, so a run steered there is never won. Put it back once the bots learn the model.
 const ELITES = ["a1_10_twelve_dollars_and_a_watch"];
@@ -46,18 +43,12 @@ function steer(obs: Observation, state: GameState, s: Steer): LegalAction | unde
   }
   if (v.view === "board") {
     const follow = (lead: string) => legal.find((l) => l.action.t === "follow" && l.action.lead === lead);
-    const wedding = v.leads.find((l) => l.lead === WEDDING);
-    if (wedding !== undefined && v.leads.some((l) => l.lead === SORKIN)) return follow(SORKIN);
     for (const e of ELITES) if (follow(e) !== undefined) return follow(e);
     const study = legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
     if (!s.studied && obs.run.day >= 5 && study !== undefined) {
       s.studied = true;
       return study;
     }
-    // Wait for Sorkin's lead while A Wedding Band is open, until its last day.
-    const waiting = wedding !== undefined && wedding.lastDay > obs.run.day;
-    const others = legal.filter((l) => !(waiting && l.action.t === "follow" && l.action.lead === WEDDING));
-    if (others.length < legal.length && others.length > 0) return others[0];
     return undefined;
   }
   return (
@@ -104,7 +95,6 @@ for (let n = Number(fromS); n < Number(fromS) + Number(countS); n++) {
     namedCold: narration.some((l) => /^“.+” goes cold/.test(l)),
     discardShuffle: narration.some((l) => l.startsWith("The discard pile is shuffled")),
     twoSwings: all.includes("intends Two Swings 7x2\n"),
-    weddingBand: narration.includes("“A Wedding Band” is gone: its case is already closed."),
     study: screens.find((x) => x.includes("Study: 2 upgrades left"))?.includes("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.") === true,
     bothLine: all.includes("Spent at the end of the turn (Both): "),
     noSymbolStep: all.includes("No open step takes symbols: symbols spent now are lost"),

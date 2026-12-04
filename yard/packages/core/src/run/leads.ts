@@ -266,9 +266,13 @@ export function leadsGoCold(sim: Sim): void {
 /**
  * Rule 149: a lead from the act's pool not yet offered (and whose case can
  * still be played, rule 122), else a street lead not already on the board.
- * `draw` is the keyed draw (rng.ts drawFrom, rule 129), so a lead offered or
- * closed earlier changes the day's lead only when it is the one drawn. Null
- * when nothing is left.
+ * A pool lead whose case is already on the board, under another of its texts,
+ * is not drawn: the day's lead is a street lead in its place (act1-rulings
+ * item 18: two texts of one case shared the board on a fifth of days, and the
+ * act's ten pool texts for five cases left the street cases almost never
+ * offered). `draw` is the keyed draw (rng.ts drawFrom, rule 129): each lead
+ * goes by its own roll, so a lead offered or closed earlier changes the day's
+ * lead only when it is the one drawn. Null when nothing is left.
  */
 function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) => LeadDef | undefined): LeadDef | null {
   const act = actDef(game, run);
@@ -276,7 +280,9 @@ function drawLead(game: Game, run: RunState, draw: (pool: readonly LeadDef[]) =>
     .filter((id) => !run.offered.includes(id))
     .map((id) => leadDef(game.content, id))
     .filter((l) => routeCases(l).some((c) => caseIsPlayable(game, run, c)));
-  if (pool.length > 0) return draw(pool) ?? null;
+  const onBoard = new Set(run.leads.flatMap((open) => routeCases(leadDef(game.content, open.lead))));
+  const drawn = draw(pool) ?? null;
+  if (drawn !== null && !routeCases(drawn).some((c) => onBoard.has(c))) return drawn;
   const street = act.street.filter((id) => !run.leads.some((l) => l.lead === id)).map((id) => leadDef(game.content, id));
   return draw(street) ?? null;
 }

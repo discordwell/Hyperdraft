@@ -105,3 +105,30 @@ Reading (inferred from the table and traced turns):
 - **The expert, dev[0..200), after rulings 9 to 15 (measured; `notes/game2-rules.after-rulings-fights.txt`): lethal left standing at 42% of ordinary turn ends, 14% of elite and 5% of boss.** One enemy standing at 84% / 74% / 97%. So the measure is well past the ruling's 15% for ordinary cases: in about half the turns it ends with one enemy up, the expert could have killed it and spent those cards on the case instead, since a kill that clears the room brings the next wave at once (rule 180). For the maintainer: ruling 9 asks to look again past 15%.
 - The search costs little: time a run 1.39 s mean on its thread (1.55 before; load 20-40).
 - Rulings 11 to 13 against ruling 10's run, paired by seed (measured): act damage -0.12 [-0.37, 0.14]; elite HP -0.12 [-0.32, 0.07]; nothing else moves. Rulings 11 and 13 barely touch the expert's Act 1 (it never sits at a spend limit of 1, never removes its last Attack, and its relics rarely include the four capped ones); ruling 12 moves Big Sal's case, where the expert's Talk terms rarely meets a dead Sal.
+
+## The lead board (act1-rulings item 18)
+
+Why the cases were almost never met (inferred from the code, then measured):
+- **The street cases.** Rule 149 offers a street lead only when the act's pool has no lead left to draw. The pool holds ten texts for five cases (each case has two), and a run draws eight (three on day 2 less an elite, days 3 to 10 less the midpoint and the second elite), so the pool almost never ran dry: street leads came in about one run in five, each one in 1 to 3% of runs, and the expert started each in 0.5 to 2.5% (Rats in the Coal Cellar and A Truck Off Pier Nine never). Walking the beat (rule 111) needs an empty board and no off-duty day, which never happens.
+- **Two texts of one case on the board.** The same twins: on 20% of board days (greedy, 200 runs; 71% of runs had such a day) and 19.5% (expert, 60 runs).
+- **The School on Cable Street** is the Hard elite (rule 132): never on Regular, and on Hard the expert meets it in 82.5% of runs (measured). Reachable as designed.
+- **The Roofs** needs *ragman_warned*, which only Sorkin's runner filling his meter sets. Since encounter v2 made the runner a person you can stop, the expert stops him or out-reads him every time (Sorkin's Vault 85.5%, the Ledger Cage 14%, the Roofs 0.5%); mid and the newcomer meet the Roofs in 1.5% of runs. It is the price of losing the race, which strong players do not lose. Named for the maintainer, not changed: the fix would be content (a second way to warn the Ragman, or a race that can be lost), and making it likelier moves the Ledger Cage's share instead.
+- **Closing Time at the Anchor** is one route of the split follow-up "Her Employer's Letter"; the expert always takes the house route (0%), the newcomer the docks in 17% of runs.
+
+The fix, at the cause (rule 149, `core/src/run/leads.ts drawLead`): a pool lead drawn whose case is already on the board is not offered, and the day's lead is a street lead in its place (the street draw already existed for an empty pool; each lead goes by its own keyed roll, rule 129). One rule answers both halves: no board shows a case twice, and the twins' repeats become the act's street days. Rule 149 reworded; the wiki's `day-two` example now shows it (seed 2's third lead was the wine cellar's other text; it is the Coal Cellar's street lead), and teaches rule 149. The hand run's rule 122 check ("A Wedding Band is gone: its case is already closed") can no longer happen in a run, since two texts of one case never share the board; it went from the recorder and the hand-run test, and rule 122's narration stays covered by the constructed boards in `board-truth.test.ts`, `calendar.test.ts` and `verify-4a/run.test.ts`. Test: `sim/test/lead-board.test.ts`, over 40 greedy runs, no board holds two leads to one case and most runs are offered a street lead; both fail on the old draw (measured).
+
+Before and after (measured, expert dev[0..200) unless named; share of runs):
+
+| | before | after |
+|---|---|---|
+| board days with one case twice (greedy, 200 runs) | 20.0% (71% of runs) | 0% |
+| runs offered a street lead (greedy / expert 60 runs) | 16.5% / 23% | 82% / 80% |
+| each street lead on the board | 1-3% | 10-20.5% |
+| started: Two Drunks / the Ragman's Cart / the Paddy Wagon / Dips / Coffee / Shell Game / Coal Cellar / Truck | 1 / 2 / 0.5 / 2.5 / 0.5 / 1.5 / 0 / 0 | 19 / 9.5 / 7.5 / 6 / 5.5 / 5 / 1.5 / 0.5 |
+| started, the newcomer (after only) | | 16 / 4.5 / 13.5 / 5 / 11 / 12 / 11.5 / 11.5 |
+| started: wine cellar / Ninth Street / Sorkin / Water Tower / Tar Street | 60 / 87.5 / 86 / 61 / 8.5 | 50.5 / 79 / 81.5 / 57.5 / 5.5 |
+| the Ledger Cage / Sorkin's Vault / the Roofs | 14 / 85.5 / 0.5 | 18.5 / 81.5 / 0 |
+| the School on Cable Street (Hard) | 82.5 | 82 |
+| Hard: each street lead on the board | 0-1% started | 4.5-9.5% on the board, 1-2.5% started |
+
+The expert offered A Truck Off Pier Nine (13.5% of runs) takes it in 0.5%: a case with no enemies and cold water, a choice. The pool cases are each met a few points less, as a day that would have repeated one is now a street day.

@@ -267,7 +267,7 @@ describe("pairing two arms", () => {
     waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
   });
-  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {} });
+  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {}, leadsSeen: [] });
 
   it("pairs each case's fights by seed and gives B minus A", () => {
     const a = [run(1, [fight("sal", 10, 7)]), run(2, [fight("sal", 20, 9), fight("peacoat", 5, 5)]), run(3, [fight("peacoat", 8, 6)])];
@@ -291,6 +291,19 @@ describe("pairing two arms", () => {
 
 // The maintainer's ruling 9 (2026-12-04): "Keep the measure 'lethal left standing at the end of a turn' in the fight
 // tool and look again if it passes 15%."
+// The lead board (act1-rulings item 18): which leads a run met.
+describe("the leads a run saw", () => {
+  it("lists every lead that was on the board, each once, as the states show them", () => {
+    const seen = new Set<string>();
+    const rows = logRuns(noir, seedsOf("dev", 1), { bot: "greedy" }, (st) => {
+      for (const l of st.after.run.leads) seen.add(l.lead);
+    }).rows;
+    expect(new Set(rows[0]!.leadsSeen)).toEqual(seen);
+    expect(rows[0]!.leadsSeen.length).toBe(seen.size);
+    expect(seen.size).toBeGreaterThan(3);
+  });
+});
+
 describe("lethal left standing (ruling 9)", () => {
   // Her Room opens on one Ragpicker, 14 HP.
   const room = (deck: string[], energy = 3) => edit(start(noir, { case: "somebodys_been_in_her_room", deck: [...deck, ...Array<string>(10).fill("duck")] }), (c) => void (enc(c).player.energy = energy));

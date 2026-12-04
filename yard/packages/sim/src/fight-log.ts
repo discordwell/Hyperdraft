@@ -136,6 +136,8 @@ export type FightRunRow = {
   readonly seconds: number;
   /** For each Habit drawn in the run: times drawn and times played (the run's stats), for Habit play rates. */
   readonly habits: Readonly<Record<string, { readonly drawn: number; readonly played: number }>>;
+  /** Every lead that was on the board at some point in the run, in the order each first showed (act1-rulings item 18: which cases a run meets). */
+  readonly leadsSeen: readonly string[];
 };
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
@@ -204,6 +206,7 @@ export class FightLog {
   private bossEndHp: number | null = null;
   private offDuty = { rest: 0, study: 0, fence: 0 };
   private follows = 0;
+  private leadsSeen: string[] = [];
   private picks: CardPick[] = [];
   private fence: FenceVisit[] = [];
   /** The Fence visit under way, or null off the Fence screen. */
@@ -228,6 +231,7 @@ export class FightLog {
     this.bossEndHp = null;
     this.offDuty = { rest: 0, study: 0, fence: 0 };
     this.follows = 0;
+    this.leadsSeen = [];
     this.picks = [];
     this.fence = [];
     this.visit = null;
@@ -244,7 +248,7 @@ export class FightLog {
     }
     return {
       seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows,
-      fights: this.fights, picks: this.picks, fence: this.fence, seconds: row.seconds, habits,
+      fights: this.fights, picks: this.picks, fence: this.fence, seconds: row.seconds, habits, leadsSeen: [...this.leadsSeen],
     };
   }
 
@@ -266,6 +270,7 @@ export class FightLog {
     if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) this.fight.lethalLeft++;
     this.walk(s.events, { source: null, actor: null, acting: false });
     this.markBill(s.after);
+    for (const l of s.after.run.leads) if (!this.leadsSeen.includes(l.lead)) this.leadsSeen.push(l.lead);
   };
 
   private walk(entries: readonly LogEntry[], ctx0: Ctx): void {
