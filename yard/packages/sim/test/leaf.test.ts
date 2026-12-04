@@ -2,8 +2,9 @@
 // where it leaves the fight one enemy turn later, so it never played most Habits (nothing a Habit does after
 // this turn was in the value), it left a step whose fill brings enemies unfilled until Stalling killed it (the
 // arrivals read as a loss the moment they came), and it kept a near-dead Ragman alive for ten turns for the
-// statuses stacked on him. Each test shows T2 one position and checks what it does there, through observe and
-// step as a run plays it.
+// statuses stacked on him; and it valued a draw on 3 samples, so it took draws for more than they delivered. Each
+// test but the last shows T2 one position and checks what it does there, through observe and step as a run plays
+// it; the last reads its draws over 100 random turns.
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";

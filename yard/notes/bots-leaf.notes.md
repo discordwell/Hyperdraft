@@ -183,3 +183,228 @@ v2     newcomer jb  won  93/100  the_jungle_under_the_viadu fights  93 deaths  0
 - Draws (chanceShrink): 0 -> 1: act damage -0.35 [-1.08, +0.38], last-fight HP +0.32 [-0.11, +0.74], boss-start HP +0.21 [-0.07, +0.50]; 0 -> 2: -0.50 [-1.36, +0.36], +0.13 [-0.35, +0.62], +0.32 [+0.06, +0.58]. Both lean the right way, neither is clear on dev; T2 has about 23 HP of act damage to save in Act 1.
 - Load hit 280 at 19:15 (not mine); runs slowed, results unaffected (deterministic).
 - Confirm pool next (chain-conf): Exposed 0.5 alone; shrink 1 on top; and mid with both.
+
+## 19:35 confirm pool and the refits taken (v3 code with flags, sim:ab, confirm[0..400), measured)
+
+- T2, Exposed 2 -> 0.5: act damage -1.22 [-1.93, -0.50], last-fight HP +0.54 [+0.17, +0.90], boss-start HP +0.25 [+0.03, +0.48]. Holds.
+- T2, chanceShrink 0 -> 1 with Exposed 0.5: act damage -0.74 [-1.46, -0.02], last-fight HP +0.31 [-0.04, +0.66]. Holds in direction, just past zero on act damage.
+- mid (fallible 10), both: act damage +1.30 [-0.83, +3.43], last-fight HP -0.99 [-2.88, +0.90], wins 372 -> 369. Inside zero, leaning the other way: the dial picks uniformly among plans within 10 of the best, so lowering draws and Exposed changes which plans it can pick, not only how well it plays. Read in the whole picture.
+- Taken as defaults (committed 91f2160f): EVAL_WEIGHTS.enemyStatus.exposed 0.5; T2_DEFAULTS.chanceShrink 1. Shaken, the bill and the Rosa's Tab relief unchanged.
+- Draw test (leaf.test.ts): 100 random noir turns; where T2's best plan draws, its value minus the same plan's 24-sample value averages 2.9 at shrink 1 and 6.6 at shrink 0 (fails on v3 as expected, "expected 6.635 to be less than 4.5"). 19-24 s.
+- Final version for the whole picture: vf = 91f2160f. chain-all: dev[0..500) and confirm[0..200) at three skills, the stalling arms, Habit play rates, six Habits forced in on dev[0..700), and the side-by-side timing.
+- vf_dev500_expert crashed at start (exit 132, SIGILL, no output) while the full test suite ran beside it; queued to rerun alone after chain-all.
+
+## 19:50 final version vf = 91f2160f: stalling arms (measured, dev[0..100))
+```
+vf     expert   ja  won 100/100  the_jungle_under_the_viadu fights 100 deaths  0 HP   0.9 Stalling  0.00 enemies+Heat  1.12 turns 3.0
+vf     expert   jb  won 100/100  the_jungle_under_the_viadu fights 100 deaths  0 HP  -0.0 Stalling  0.00 enemies+Heat  0.15 turns 3.0
+vf     expert   wav won 100/100  chalk_on_the_water_tower   fights  62 deaths  0 HP   0.3 Stalling  0.00 enemies+Heat  0.32 turns 2.0
+vf     expert   wav won 100/100  somebodys_been_in_her_room fights  36 deaths  0 HP   1.8 Stalling  0.00 enemies+Heat  1.83 turns 3.0
+vf     expert   wav won 100/100  closing_time_at_the_anchor fights  22 deaths  0 HP   1.3 Stalling  0.00 enemies+Heat  1.32 turns 2.0
+vf     mid      ja  won  97/100  the_jungle_under_the_viadu fights  98 deaths  0 HP   1.1 Stalling  0.00 enemies+Heat  1.46 turns 4.0
+vf     mid      jb  won  96/100  the_jungle_under_the_viadu fights  98 deaths  0 HP   0.5 Stalling  0.00 enemies+Heat  0.78 turns 3.0
+vf     mid      wav won 100/100  chalk_on_the_water_tower   fights  65 deaths  0 HP   0.5 Stalling  0.00 enemies+Heat  0.80 turns 3
+vf     mid      wav won 100/100  somebodys_been_in_her_room fights  36 deaths  0 HP   3.1 Stalling  0.00 enemies+Heat  3.11 turns 3.0
+vf     mid      wav won 100/100  closing_time_at_the_anchor fights  29 deaths  0 HP   3.3 Stalling  0.00 enemies+Heat  3.34 turns 3
+vf     newcomer ja  won  94/100  the_jungle_under_the_viadu fights  95 deaths  0 HP   1.7 Stalling  0.00 enemies+Heat  1.85 turns 3
+vf     newcomer jb  won  95/100  the_jungle_under_the_viadu fights  95 deaths  0 HP   0.4 Stalling  0.00 enemies+Heat  0.56 turns 3
+vf     newcomer wav won  94/100  chalk_on_the_water_tower   fights  79 deaths  0 HP   2.2 Stalling  0.00 enemies+Heat  2.25 turns 3
+vf     newcomer wav won  94/100  somebodys_been_in_her_room fights  36 deaths  0 HP   2.6 Stalling  0.00 enemies+Heat  2.56 turns 3.0
+vf     newcomer wav won  94/100  closing_time_at_the_anchor fights  17 deaths  0 HP   1.8 Stalling  0.00 enemies+Heat  1.82 turns 3
+```
+- Stalling 0.00 HP a fight in every arm at every skill (base: ja 27.0 / 24.4 / 19.4, jb 26.3 / 24.0 / 19.4, the Anchor under wav 5.6 / 12.5 / 3.0 at expert / mid / newcomer).
+
+## 19:55 Habit play rates, base against vf (measured, every Habit preferred, dev[0..300), played/drawn)
+```
+habit                             b/expert                 b/mid             vf/expert                vf/mid
+con_artist                  3/   76   3.9%       14/   76  18.4%       14/   62  22.6%       15/   50  30.0%
+the_long_con                1/   47   2.1%        6/   53  11.3%        9/   33  27.3%        7/   26  26.9%
+long_way_round             11/  265   4.2%       55/  217  25.3%       27/  240  11.2%       61/  213  28.6%
+ahead_of_the_story          0/   80   0.0%       16/   72  22.2%        6/   79   7.6%       13/   89  14.6%
+case_board                  2/   65   3.1%        9/   59  15.3%        2/   59   3.4%        8/   61  13.1%
+old_partner                 3/   24  12.5%        4/   28  14.3%        3/   14  21.4%        6/   20  30.0%
+night_shift                 2/  109   1.8%       18/   88  20.5%       18/   74  24.3%       22/   75  29.3%
+mean_drunk                 45/  296  15.2%      100/  286  35.0%      100/  199  50.3%      117/  232  50.4%
+bad_temper                  5/   41  12.2%       13/   45  28.9%        3/   42   7.1%       14/   50  28.0%
+back_alley_rules           16/   70  22.9%       28/   55  50.9%       21/   49  42.9%       23/   40  57.5%
+filing_system              17/  239   7.1%       62/  188  33.0%       56/  166  33.7%       83/  159  52.2%
+train_of_thought           31/  363   8.5%      126/  313  40.3%       60/  322  18.6%      134/  303  44.2%
+eureka                      4/   55   7.3%       20/   57  35.1%        5/   56   8.9%       17/   46  37.0%
+mind_palace                 9/   83  10.8%       17/   90  18.9%       19/   68  27.9%       17/   60  28.3%
+rainy_day_fund             26/  342   7.6%      112/  297  37.7%       72/  251  28.7%      108/  223  48.4%
+master_plan                 1/   71   1.4%       16/   70  22.9%        3/   69   4.3%        9/   60  15.0%
+double_dealing             19/   47  40.4%       14/   38  36.8%       17/   41  41.5%       18/   27  66.7%
+the_fix_is_in               8/   90   8.9%       12/   70  17.1%       21/   53  39.6%       20/   58  34.5%
+('b', 'expert') won 298 300 s/run 0.898
+('b', 'mid') won 285 300 s/run 1.024
+('vf', 'expert') won 300 300 s/run 1.197
+('vf', 'mid') won 282 300 s/run 1.23
+```
+
+## 20:10 the whole picture, base c1f32253 (plays as 954bee49) against vf 91f2160f, paired by seed (measured; sim:fights rows paired with scratch leaf/pair.ts, which calls fight-table's pairFights). T2 dev from the dev[0..700) run's first 500 seeds.
+
+### dev500 expert
+```
+pairs 500; every difference is B - A with its 95% interval
+won: A 493, B 500; B - A +1.4 [0.4, 2.4] points
+act 1 damage: A 25.9, B 22.1; B - A -3.9 [-5.0, -2.7]
+HP as the boss starts: A 69.1, B 69.5; B - A +0.4 [0.1, 0.6] over 500 pairs that both reached it
+HP as the boss fight ends (0 if it killed): A 62.9, B 64.9; B - A +2.1 [1.2, 2.9]
+normal   2655/2651         0/0      0.5 -> 0.4    2.0 -> 2.0  -0.3 [-0.5, -0.2]  -0.01 [-0.02, 0.00]
+elite      845/849         0/0     10.0 -> 8.9    6.0 -> 6.0  -1.8 [-2.6, -1.0]  +0.01 [-0.00, 0.02]
+boss       500/500         7/0      6.2 -> 4.5    7.0 -> 8.0  -1.7 [-2.5, -1.0]   +0.00 [0.00, 0.00]
+twelve_dollars_and_a_watch        498/500         0/0    11.2 -> 10.0    6.0 -> 6.0     498  -1.1 [-1.8, -0.5]    +0.1 [0.0, 0.2]        +0.0 [0.0, 0.0]
+big_sals_back_office              347/349         0/0      8.4 -> 7.4    6.0 -> 7.0     346  -1.0 [-1.6, -0.4]    +0.5 [0.3, 0.6]        +0.0 [0.0, 0.0]
+sorkins_vault                     108/108         4/0      8.3 -> 4.7    7.0 -> 8.0     103  -3.1 [-5.2, -1.0]   -0.4 [-0.9, 0.2]       -2.9 [-6.2, 0.4]
+the_roofs                             9/8         0/0      3.3 -> 6.1    7.0 -> 8.0       5    +2.0 [0.6, 3.4]   +1.0 [-0.8, 2.8]        +0.0 [0.0, 0.0]
+the_ledger_cage                   383/384         3/0      5.7 -> 4.4    7.0 -> 7.0     381  -1.3 [-2.0, -0.5]   +0.0 [-0.2, 0.2]       -0.8 [-1.7, 0.1]
+```
+
+### dev500 mid
+```
+pairs 500; every difference is B - A with its 95% interval
+won: A 466, B 466; B - A +0.0 [-2.7, 2.7] points
+act 1 damage: A 54.8, B 55.5; B - A +0.7 [-1.1, 2.5]
+HP as the boss starts: A 58.8, B 58.8; B - A -0.1 [-1.4, 1.2] over 456 pairs that both reached it
+HP as the boss fight ends (0 if it killed): A 47.2, B 47.2; B - A -0.2 [-1.8, 1.4]
+normal   2617/2615         0/0      1.1 -> 1.1    2.0 -> 2.0  -0.1 [-0.5, 0.4]  -0.00 [-0.09, 0.09]
+elite      772/777       26/27    24.4 -> 24.8    8.0 -> 8.0  +0.8 [-0.8, 2.4]  +0.01 [-0.02, 0.04]
+boss       474/473         8/7    11.6 -> 11.6   9.5 -> 10.0  -0.1 [-1.0, 0.9]  -0.00 [-0.03, 0.02]
+twelve_dollars_and_a_watch        442/452       10/15    25.9 -> 26.8    7.0 -> 7.0     414  +0.3 [-1.4, 2.0]  +0.2 [-0.0, 0.4]       +1.2 [-1.1, 3.5]
+big_sals_back_office              330/325       16/12    22.5 -> 22.0    8.0 -> 8.0     321  -0.3 [-1.9, 1.2]  +0.3 [-0.1, 0.7]       -1.2 [-3.4, 0.9]
+the_roofs                           13/19         0/0    11.5 -> 13.0  10.0 -> 11.0       8  +1.4 [-5.7, 8.5]  +0.6 [-1.4, 2.7]        +0.0 [0.0, 0.0]
+sorkins_vault                      100/99         2/2    12.8 -> 12.7  10.0 -> 10.0      77  +0.9 [-1.7, 3.6]  +0.3 [-0.4, 1.0]       +1.3 [-3.1, 5.7]
+the_ledger_cage                   361/355         6/5    11.3 -> 11.2   9.0 -> 10.0     331  -0.2 [-1.2, 0.9]   +0.5 [0.3, 0.8]       +0.0 [-1.9, 1.9]
+```
+
+### dev500 newcomer
+```
+pairs 500; every difference is B - A with its 95% interval
+won: A 448, B 462; B - A +2.8 [-0.2, 5.8] points
+act 1 damage: A 59.3, B 57.9; B - A -1.3 [-3.4, 0.7]
+HP as the boss starts: A 62.9, B 62.8; B - A -0.3 [-1.2, 0.6] over 432 pairs that both reached it
+HP as the boss fight ends (0 if it killed): A 53.5, B 54.8; B - A +1.3 [0.1, 2.5]
+normal   2685/2711         0/0      1.0 -> 0.9    2.0 -> 2.0  -0.4 [-0.8, -0.0]  +0.05 [-0.07, 0.18]
+elite      834/845       45/38    27.1 -> 26.9    9.0 -> 9.0   +0.3 [-1.7, 2.2]  +0.02 [-0.02, 0.07]
+boss       455/462         7/0      9.5 -> 8.0    8.0 -> 8.0  -1.2 [-2.0, -0.4]  +0.01 [-0.01, 0.04]
+big_sals_back_office              499/499       37/31    30.3 -> 30.0  10.0 -> 11.0     499   -0.3 [-1.6, 1.0]   +0.3 [0.0, 0.5]       -1.2 [-3.7, 1.3]
+twelve_dollars_and_a_watch        335/346         8/7    22.3 -> 22.4    6.0 -> 7.0     269   +0.3 [-1.4, 1.9]   +0.3 [0.1, 0.5]       -0.4 [-2.3, 1.6]
+sorkins_vault                       57/62         3/0     12.4 -> 7.9    9.0 -> 9.0      38   -2.7 [-6.1, 0.7]  -0.2 [-1.0, 0.7]       -2.6 [-7.8, 2.5]
+the_ledger_cage                   395/399         4/0      9.1 -> 8.1    8.0 -> 8.0     360  -1.2 [-2.0, -0.4]  +0.1 [-0.1, 0.3]       -0.8 [-1.8, 0.1]
+the_roofs                             3/1         0/0      6.3 -> 5.0  10.0 -> 12.0       1    +4.0 (one pair)   +2.0 (one pair)        +0.0 (one pair)
+```
+
+### conf200 expert
+```
+pairs 200; every difference is B - A with its 95% interval
+won: A 190, B 200; B - A +5.0 [2.0, 8.0] points
+act 1 damage: A 27.8, B 21.9; B - A -5.9 [-8.3, -3.4]
+HP as the boss starts: A 69.2, B 69.6; B - A +0.5 [0.1, 0.8] over 200 pairs that both reached it
+HP as the boss fight ends (0 if it killed): A 61.4, B 65.3; B - A +3.9 [1.8, 5.9]
+normal   1062/1060         0/0      0.5 -> 0.4    2.0 -> 2.0  -0.4 [-0.7, -0.1]  -0.01 [-0.02, 0.00]
+elite      338/340         0/0     10.3 -> 9.0    6.0 -> 6.0  -2.0 [-3.2, -0.9]  +0.01 [-0.00, 0.02]
+boss       200/200        10/0      7.8 -> 4.4    8.0 -> 7.0  -3.4 [-5.4, -1.4]   +0.00 [0.00, 0.00]
+twelve_dollars_and_a_watch        199/200         0/0     11.5 -> 9.9    6.0 -> 6.0     199  -1.6 [-2.5, -0.7]   -0.0 [-0.2, 0.1]        +0.0 [0.0, 0.0]
+big_sals_back_office              139/140         0/0      8.5 -> 7.8    7.0 -> 7.0     139   -0.7 [-1.8, 0.3]    +0.3 [0.0, 0.6]        +0.0 [0.0, 0.0]
+sorkins_vault                       47/46         2/0      8.1 -> 5.2    7.0 -> 7.5      45   -2.9 [-7.1, 1.2]   -0.3 [-1.2, 0.6]      -4.4 [-10.5, 1.6]
+the_ledger_cage                   151/151         8/0      7.7 -> 4.1    8.0 -> 7.0     150  -3.2 [-5.4, -1.1]  -0.7 [-1.2, -0.3]      -4.7 [-8.1, -1.3]
+the_roofs                             2/3         0/0      5.0 -> 5.0    8.0 -> 9.0       2    +0.0 [0.0, 0.0]    +0.0 [0.0, 0.0]        +0.0 [0.0, 0.0]
+```
+
+### conf200 mid
+```
+pairs 200; every difference is B - A with its 95% interval
+won: A 185, B 185; B - A +0.0 [-3.9, 3.9] points
+act 1 damage: A 56.6, B 56.3; B - A -0.3 [-3.8, 3.1]
+HP as the boss starts: A 58.7, B 59.7; B - A +1.1 [-1.2, 3.4] over 182 pairs that both reached it
+HP as the boss fight ends (0 if it killed): A 47.1, B 48.4; B - A +1.0 [-1.6, 3.6]
+normal   1038/1035         0/0      1.1 -> 1.1    2.0 -> 2.0  -0.1 [-0.9, 0.6]  -0.01 [-0.15, 0.12]
+elite      316/316       11/12    25.2 -> 25.2    8.0 -> 8.0  +0.1 [-3.2, 3.3]  +0.00 [-0.06, 0.06]
+boss       189/188         4/3    11.6 -> 11.4  10.0 -> 10.0  -0.3 [-1.9, 1.3]  -0.01 [-0.04, 0.03]
+twelve_dollars_and_a_watch        180/182         5/7    26.2 -> 26.7    7.0 -> 8.0     168  +0.4 [-2.6, 3.3]  +0.1 [-0.2, 0.5]       +1.2 [-2.5, 4.9]
+big_sals_back_office              136/134         6/5    23.9 -> 23.3    9.0 -> 9.0     132  -0.5 [-2.9, 1.9]  +0.3 [-0.3, 0.9]       -0.8 [-3.3, 1.8]
+the_roofs                             8/7         0/0    14.0 -> 16.4  11.5 -> 11.0       4  +9.0 [3.2, 14.8]  +1.3 [-0.2, 2.7]        +0.0 [0.0, 0.0]
+sorkins_vault                       43/42         1/0    13.7 -> 11.9   9.0 -> 10.5      32  -3.0 [-6.6, 0.5]  +0.5 [-0.6, 1.6]        +0.0 [0.0, 0.0]
+the_ledger_cage                   138/139         3/3    10.8 -> 10.9  10.0 -> 10.0     126  +0.5 [-1.1, 2.1]  +0.4 [-0.0, 0.8]       +0.8 [-1.9, 3.5]
+```
+
+### conf200 newcomer
+```
+pairs 200; every difference is B - A with its 95% interval
+won: A 179, B 182; B - A +1.5 [-3.4, 6.4] points
+act 1 damage: A 58.6, B 56.1; B - A -2.5 [-5.6, 0.7]
+HP as the boss starts: A 63.2, B 63.0; B - A -0.3 [-1.6, 1.1] over 171 pairs that both reached it
+HP as the boss fight ends (0 if it killed): A 54.4, B 55.6; B - A +1.1 [-0.8, 3.0]
+normal   1074/1077         0/0      1.0 -> 1.0    3.0 -> 3.0   +0.1 [-0.5, 0.6]  +0.01 [-0.19, 0.22]
+elite      337/340       18/17    27.0 -> 26.0    9.0 -> 9.0   -1.4 [-4.3, 1.6]  +0.01 [-0.05, 0.08]
+boss       182/183         3/1      8.8 -> 7.4    8.0 -> 8.0  -1.2 [-2.3, -0.1]  +0.01 [-0.04, 0.05]
+big_sals_back_office              199/199       14/14    29.5 -> 29.0  11.0 -> 11.0     199   -0.4 [-2.6, 1.8]  +0.1 [-0.3, 0.5]       +0.0 [-4.2, 4.2]
+twelve_dollars_and_a_watch        138/141         4/3    23.5 -> 21.7    6.0 -> 6.0     118   -2.3 [-4.9, 0.3]  -0.1 [-0.4, 0.3]       -1.7 [-5.0, 1.6]
+sorkins_vault                       17/17         0/0     7.8 -> 10.1    7.0 -> 9.0      11   +1.3 [-2.0, 4.5]  +0.4 [-0.6, 1.4]        +0.0 [0.0, 0.0]
+the_ledger_cage                   163/166         2/1      8.9 -> 7.1    8.0 -> 8.0     152  -1.3 [-2.4, -0.2]  -0.1 [-0.5, 0.2]       +0.0 [-1.8, 1.8]
+the_roofs                             2/0         1/0        7.5 -> -     11.0 -> -       0                  -                 -                      -
+```
+
+## 20:20 the six most played Habits forced in (--prefer), vf, T2, dev[0..700), seeds where the arm differs from unforced T2 (measured)
+
+```
+forced in mean_drunk               differ  76/700  act dmg B-A  +3.2 [+1.4, +5.1]  deaths 0->0  Reeling share 0.43%->0.98%
+forced in train_of_thought         differ  93/700  act dmg B-A  +1.5 [-0.0, +3.1]  deaths 0->0  Reeling share 0.55%->0.51%
+forced in rainy_day_fund           differ  95/700  act dmg B-A  +1.6 [+0.1, +3.0]  deaths 0->0  Reeling share 0.55%->0.33%
+forced in filing_system            differ  47/700  act dmg B-A  -1.9 [-4.4, +0.6]  deaths 0->0  Reeling share 0.36%->0.21%
+forced in back_alley_rules         differ  28/700  act dmg B-A  +1.0 [-1.2, +3.2]  deaths 0->0  Reeling share 0.80%->0.56%
+forced in double_dealing           differ  32/700  act dmg B-A  +2.1 [-0.4, +4.5]  deaths 0->0  Reeling share 0.60%->0.50%
+```
+
+- A --prefer arm differs only where the Habit is offered before the boss (4-14% of seeds), so three Habits stay under 100 differing seeds even at 700, and each arm pays the slot (the card the scorer would have taken). Extended to dev[700..1000) (chain-harm2), and a cleaner arm added: `--card id` puts the Habit in every run's starting deck (committed a65ffca7), compared on all 300 seeds with --habit-samples 0 (the Habit has no value in play, as before the fix) and with no card. That reads what playing it now does, apart from the slot.
+
+## 20:22 time per run (measured: base and vf side by side, 2 worker threads each, dev[0..300), load 7-9; sim:runs' per-run seconds, paired by seed)
+
+- T2: 0.853 -> 1.025 s a run, +0.172 [+0.127, +0.217] (+20%); p90 1.51 -> 1.67; runs over 2.5 s 6 -> 12 of 300; the slowest 4.53 -> 7.76 (the same seed, dev index 126).
+- mid: 0.935 -> 1.062, +0.127 [+0.085, +0.169]; p90 1.59 -> 1.84; over 2.5 s 4 -> 10 of 300.
+- Inferred cost sources: the Habit probe (3 samples x two G1 turns each time a Habit is in hand at a search's root) and the pace read at every leaf (a pass over the deck). The mean is well under 2.5 s; the tail doubled.
+
+## 20:25 what the arrivals cost, vf (measured, dev[0..100): HP lost in the case under the arm minus the same case with no override, paired by seed)
+```
+vf expert   ja  won 100->100/100  the_jungle_under_the_viaduct paired 100  HP -0.1 ->  0.9  arrivals cost +1.1 [+0.6, +1.5]  Stalling 0.00 a fight  deaths 0
+vf expert   jb  won 100->100/100  the_jungle_under_the_viaduct paired 100  HP -0.1 -> -0.0  arrivals cost +0.1 [-0.1, +0.3]  Stalling 0.00 a fight  deaths 0
+vf expert   wav won 100->100/100  chalk_on_the_water_tower     paired  62  HP  0.0 ->  0.3  arrivals cost +0.3 [+0.0, +0.6]  Stalling 0.00 a fight  deaths 0
+vf expert   wav won 100->100/100  somebodys_been_in_her_room   paired  36  HP  0.7 ->  1.8  arrivals cost +1.1 [+0.3, +1.9]  Stalling 0.00 a fight  deaths 0
+vf expert   wav won 100->100/100  closing_time_at_the_anchor   paired  22  HP  0.1 ->  1.3  arrivals cost +1.2 [+0.1, +2.3]  Stalling 0.00 a fight  deaths 0
+vf mid      ja  won 95->97/100  the_jungle_under_the_viaduct paired  98  HP -0.2 ->  1.1  arrivals cost +1.3 [+0.6, +1.9]  Stalling 0.00 a fight  deaths 0
+vf mid      jb  won 95->96/100  the_jungle_under_the_viaduct paired  98  HP -0.2 ->  0.5  arrivals cost +0.7 [+0.2, +1.1]  Stalling 0.00 a fight  deaths 0
+vf mid      wav won 95->100/100  chalk_on_the_water_tower     paired  64  HP -0.1 ->  0.5  arrivals cost +0.7 [+0.1, +1.2]  Stalling 0.00 a fight  deaths 0
+vf mid      wav won 95->100/100  somebodys_been_in_her_room   paired  36  HP  2.2 ->  3.1  arrivals cost +0.9 [-0.0, +1.8]  Stalling 0.00 a fight  deaths 0
+vf mid      wav won 95->100/100  closing_time_at_the_anchor   paired  29  HP  0.3 ->  3.3  arrivals cost +3.0 [+1.6, +4.5]  Stalling 0.00 a fight  deaths 0
+vf newcomer ja  won 95->94/100  the_jungle_under_the_viaduct paired  95  HP -0.1 ->  1.7  arrivals cost +1.7 [+1.1, +2.3]  Stalling 0.00 a fight  deaths 0
+vf newcomer jb  won 95->95/100  the_jungle_under_the_viaduct paired  95  HP -0.1 ->  0.4  arrivals cost +0.4 [+0.0, +0.8]  Stalling 0.00 a fight  deaths 0
+vf newcomer wav won 95->94/100  chalk_on_the_water_tower     paired  78  HP  1.0 ->  2.2  arrivals cost +1.2 [+0.5, +1.9]  Stalling 0.00 a fight  deaths 0
+vf newcomer wav won 95->94/100  somebodys_been_in_her_room   paired  36  HP  0.7 ->  2.6  arrivals cost +1.9 [+0.9, +2.8]  Stalling 0.00 a fight  deaths 0
+vf newcomer wav won 95->94/100  closing_time_at_the_anchor   paired  17  HP  0.2 ->  1.8  arrivals cost +1.6 [+0.2, +3.1]  Stalling 0.00 a fight  deaths 0
+```
+- The rerun of vf dev[0..500) at expert gave the same 500 rows as the dev[0..700) run's first 500 (deterministic).
+- Reading (measured): once the bots fill the steps, the refuter's waves cost a normal case 0.1-3.0 HP a fight (the Anchor's two Goons at mid the most), still under the bible's 2-5.6 band for most cells, and they kill no one at any skill.
+
+## 20:45 the six Habits in every starting deck (--card), vf, T2, dev[0..300), every seed paired (measured)
+```
+mean_drunk: valued vs no value     differ 300/300  act dmg B-A  -1.5 [-2.7, -0.2]  wins B-A  +0.3 [-0.3, +1.0] pts  deaths 1->0  Reeling share 0.66%->0.81%
+mean_drunk: in deck, valued vs no card differ 300/300  act dmg B-A  +7.7 [+6.1, +9.3]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.81%
+mean_drunk: in deck, no value vs no card differ 300/300  act dmg B-A  +9.1 [+7.2, +11.0]  wins B-A  -0.3 [-1.0, +0.3] pts  deaths 0->1  Reeling share 0.67%->0.66%
+train_of_thought: valued vs no value differ 300/300  act dmg B-A  -0.3 [-1.0, +0.3]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.32%->0.46%
+train_of_thought: in deck, valued vs no card differ 300/300  act dmg B-A  +1.6 [+0.0, +3.1]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.46%
+train_of_thought: in deck, no value vs no card differ 300/300  act dmg B-A  +1.9 [+0.3, +3.5]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.32%
+rainy_day_fund: valued vs no value differ 300/300  act dmg B-A  -0.5 [-1.5, +0.5]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.34%->0.46%
+rainy_day_fund: in deck, valued vs no card differ 300/300  act dmg B-A  +0.2 [-1.3, +1.6]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.46%
+rainy_day_fund: in deck, no value vs no card differ 300/300  act dmg B-A  +0.6 [-0.9, +2.2]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.34%
+filing_system: valued vs no value  differ 300/300  act dmg B-A  -5.7 [-6.7, -4.6]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.59%->0.46%
+filing_system: in deck, valued vs no card differ 300/300  act dmg B-A  -6.5 [-7.9, -5.1]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.46%
+filing_system: in deck, no value vs no card differ 300/300  act dmg B-A  -0.8 [-2.4, +0.8]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.59%
+back_alley_rules: valued vs no value differ 300/300  act dmg B-A  -1.3 [-2.2, -0.4]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.56%->0.59%
+back_alley_rules: in deck, valued vs no card differ 300/300  act dmg B-A  -1.6 [-3.2, -0.1]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.59%
+back_alley_rules: in deck, no value vs no card differ 300/300  act dmg B-A  -0.3 [-1.9, +1.2]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.56%
+double_dealing: valued vs no value differ 300/300  act dmg B-A  +1.3 [+0.4, +2.2]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.53%->0.57%
+double_dealing: in deck, valued vs no card differ 300/300  act dmg B-A  +3.0 [+1.4, +4.5]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.57%
+double_dealing: in deck, no value vs no card differ 300/300  act dmg B-A  +1.7 [+0.2, +3.2]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.67%->0.53%
+```
+- "valued vs no value" is the fix itself: the same deck, the Habit worth its probe in play against worth nothing (--habit-samples 0, as before). Playing them as valued now lowers act damage for Filing System (-5.7 [-6.7, -4.6]), Mean Drunk (-1.5 [-2.7, -0.2]) and Back Alley Rules (-1.3 [-2.2, -0.4]); Train of Thought and Rainy Day Fund sit inside zero; Double Dealing costs +1.3 [+0.4, +2.2]. Inferred for Double Dealing: its worth is case progress (a Fill a paired spend), and the leaf's progress weights (about 8 a symbol on a 3-symbol step) were fitted as a one-turn proxy; summed over the turns symbols count for, they over-price a Fill. Not fixed here.
+- "in deck, no value vs no card" says what holding the card costs when T2 never plays it: Mean Drunk +9.1 [+7.2, +11.0] is large and not the fight search's doing (the arm gives it no value); not investigated (inferred: outside packages/sim's fight code, perhaps the run policy's picks around a lips card).
