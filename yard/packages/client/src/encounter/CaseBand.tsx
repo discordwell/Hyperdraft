@@ -59,7 +59,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   });
   const tip = useTip(band.tip, { reduced });
   const toggle = store.optionalFirstOffered() || snap.staging.optionalFirst;
-  const inspect = (key: string) => store.inspect({ kind: "step", key: key as Tile["key"] });
+  const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
   const tile = (t: Tile) => <TileView key={t.key} t={t} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} onInspect={() => inspect(t.key)} />;
   return (
     <div

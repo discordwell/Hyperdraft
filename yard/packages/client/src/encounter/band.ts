@@ -117,7 +117,9 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, together: re
   else if (twoWay) lines.push(`${s.text}: whichever comes first.`);
   else if (defeat !== undefined && defeat.goal === "defeat") {
     const who = defeatWho(enc, defeat.enemy, defeat.cast);
-    lines.push(who === null ? "Fills once its enemy is down, before or after this opens." : words("ko", { name: who }).line);
+    // Rule 35: one already down fills it the moment its beat opens.
+    if (defeat.done) lines.push(`${s.text}: already down, so it fills as this opens.`);
+    else lines.push(who === null ? "Fills once its enemy is down, before or after this opens." : words("ko", { name: who }).line);
   } else lines.push(sentence(s.text));
   if (state !== "done" && together.length > 0) lines.push(`Open together with ${and(together.map((t) => `“${t}”`))}, in any order.`);
   if (state === "locked" && opensAfter.length > 0) lines.push(`Opens when ${and(opensAfter)} ${opensAfter.length === 1 ? "is" : "are"} done.`);

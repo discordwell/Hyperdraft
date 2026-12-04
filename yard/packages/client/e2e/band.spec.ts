@@ -224,3 +224,23 @@ test("the band stays in the skin's palette, not orange and black", async ({ page
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}palette-band.json`, `${JSON.stringify(rows, null, 1)}\n`);
 });
+
+// Rule 181 (the owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting"):
+// the wiki's passed-by-fighting example before its last blow, the fist lit with a hat for each of the last wave, then
+// the blow at normal speed and PASSED stamped over the band.
+test("a case passed by fighting: the fist lit before the last blow, PASSED stamped over the band", async ({ page }) => {
+  const errors = await open(page, { example: "passed-by-fighting", at: 2 }, SIZES[0]);
+  await expect(page.locator("[data-band] [data-fist='3']")).toBeVisible();
+  await snap(page, "passed-before", SIZES[0]);
+  const o = await hooks(page, (y) => y.observation());
+  const brawl = enc(o).hand.find((h) => h.name === "Bar Brawl")!;
+  const key = o.legal.find((l) => l.action.t === "play" && l.action.card === brawl.uid)!.key;
+  await hooks(page, (y) => y.setSpeed("normal"));
+  await hooks(page, (y) => y.clock.release());
+  await page.evaluate((k) => void (window as unknown as { __yard: Yard }).__yard.act(k), key);
+  const stamp = page.locator("[data-fx=stamp]", { hasText: "PASSED" });
+  await stamp.waitFor({ timeout: 15_000 });
+  await snap(page, "passed", SIZES[0]);
+  await hooks(page, (y) => y.settle());
+  expect(errors).toEqual([]);
+});
