@@ -38,7 +38,7 @@ Base: story draft A ("Four Dollars"), chosen by all three judges. Section 15 lis
 
 ## 4. How the data reads
 
-Steps use the mechanics bible's notation. Each lead gives kind, days open, cold outcome (rule 118), hint symbol (rule 113), text, enemies, Scene and case. Unless stated, the Scene does nothing and Heat is the act default (§3.3). "On fill" is `stepFilled` (rule 138); "leaves" and "walks out" mean flee (rule 58); "rival" is a meter (rules 60 to 62); "shown as" is a cast name (rule 146); flags are in *italics*. Elites arrive *early* (by day 5), *late* (days 6 to 9) or on *Hard* only. Hit points come from tuning, and intent numbers, openers and enemy lists are drafts that content tuning adjusts until every case passes lint 8 (mechanics §5). The requests in section 16 are answered by mechanics rules 138 to 150 and §8.
+Steps use the mechanics bible's notation. Each lead gives kind, days open, cold outcome (rule 118), hint symbol (rule 113), text, enemies, Scene and case. Unless stated, the Scene does nothing and the last wave comes as the act's bands have it by tier (§3.3). "On fill" is `stepFilled` (rule 138); "leaves" and "walks out" mean flee (rule 58); "rival" is a meter (rules 60 to 62); "shown as" is a cast name (rule 146); flags are in *italics*. Elites arrive *early* (by day 5), *late* (days 6 to 9) or on *Hard* only. Hit points come from tuning, and intent numbers, openers and enemy lists are drafts that content tuning adjusts until every case passes lint 8 (mechanics §5). The requests in section 16 are answered by mechanics rules 138 to 150 and §8.
 
 ## 5. The three cases
 

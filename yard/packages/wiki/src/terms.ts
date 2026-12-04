@@ -43,6 +43,10 @@ const EXTRA_FORMS: Readonly<Record<string, readonly string[]>> = {
   Bill: ["bill", "bills"],
   Blurred: ["Blur", "Blurs"],
   misses: ["miss", "missed"],
+  // Encounter v2's words as the rules say them (2026-12-04); "walk the beat" (rule 111) is the street, not a beat.
+  Waves: ["waves?"],
+  Beats: ["(?<!walk(?:ing)? the )beats?"],
+  Bystanders: ["bystanders?"],
 };
 
 function displayName(bold: string): string {

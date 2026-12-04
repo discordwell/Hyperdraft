@@ -6,7 +6,7 @@ import type { Manual } from "./manual.ts";
 import type { Model } from "./model.ts";
 import { checkBehaviour, checkCoverage, checkExamples, checkLinks, checkOnFill, checkRulesCurrent, checkTextCollisions, claimResults, coverage, raiseBaseline, readBaseline } from "./checks.ts";
 import { loadSource } from "./game.ts";
-import { buildManual, laterActNames, manualMarkdown, rulesLeftOut, wordCount } from "./manual.ts";
+import { buildManual, laterActNames, manualMarkdown, rulesInForce, rulesLeftOut, wordCount } from "./manual.ts";
 import { buildModel } from "./model.ts";
 import { loadNoExample, loadRules } from "./rules.ts";
 import { SEEDS, simulateFights } from "./simulate.ts";
@@ -65,7 +65,7 @@ export function buildWiki(opts: BuildOptions = {}): BuildResult {
   return { files, checks, ok: checks.every((c) => c.ok), coverage: cov, pages };
 }
 
-/** The manual quotes every rule, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */
+/** The manual quotes every rule in force, stays under 12,000 words (owner, 2026-12-03), and names nothing met only after Act 1. */
 function checkManual(model: Model, manual: Manual, md: string): CheckResult {
   const words = wordCount(md);
   const left = rulesLeftOut(manual, model);
@@ -75,7 +75,7 @@ function checkManual(model: Model, manual: Manual, md: string): CheckResult {
     ...left.map((n) => `rule ${n} is in no section of the manual`),
     ...later.map((n) => `the manual names ${n}, which is met only after Act 1`),
   ];
-  return { id: "manual", title: "The manual holds every rule and nothing past Act 1", ok: details.length === 0, summary: `${words} words in ${manual.sections.length} sections; every one of the ${model.book.rules.length} rules quoted`, details };
+  return { id: "manual", title: "The manual holds every rule in force and nothing past Act 1", ok: details.length === 0, summary: `${words} words in ${manual.sections.length} sections; every one of the ${rulesInForce(model).length} rules in force quoted (${model.book.rules.length - rulesInForce(model).length} retired left out)`, details };
 }
 
 /** Owner, 2026-12-03: "Aim for under 12,000 words". */

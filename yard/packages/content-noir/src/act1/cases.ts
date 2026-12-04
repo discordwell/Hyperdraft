@@ -126,7 +126,8 @@ export const bigSalOffice: CaseDef = {
     {
       steps: [
         step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book" }),
-        step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.4, pose: "boot" }),
+        // 0.38: clear of the five the office can hold by Augie's width (lint 20).
+        step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
       ],
       place: { ...salsOffice, mirror: true },
       line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },

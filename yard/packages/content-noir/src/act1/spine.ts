@@ -63,7 +63,8 @@ export const somebodysBeenInHerRoom: CaseDef = {
   // depend on each other and happen in one room. Then the stairs, which is the leaving; the landlady goes down ahead.
   beats: [
     together(
-      step("who_sent_you", "Who sent you", [symbols(1, "boot", "lips")], { at: 0.4, pose: "lips" }),
+      // 0.38: facing the picker, and clear of the four the room can hold by Augie's width (lint 20).
+      step("who_sent_you", "Who sent you", [symbols(1, "boot", "lips")], { at: 0.38, pose: "lips" }),
       step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens" }),
     ),
     { steps: [step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, pose: "force" })], people: [] },

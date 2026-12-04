@@ -19,7 +19,11 @@
 // marks; the start drops "Each turn", which the brief gives, and says less
 // about the wiki; two section openings say less. For the merge with the
 // longer rule 155 (2026-12-03): a glossary term that names a section (Hunch,
-// Floor, Scry, Window) points to it instead of quoting its rule.
+// Floor, Scry, Window) points to it instead of quoting its rule. For encounter
+// v2 (2026-12-04): its rules read as one chapter whose title names Waves,
+// Passing by fighting and Bystanders, and the case track's names Beats, so
+// those four glossary entries point there too; retired rules, kept only for
+// their numbers, are not printed.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -41,7 +45,7 @@ export type ManualSection = { readonly id: string; readonly title: string; reado
 
 export type Manual = { readonly title: string; readonly lede: string; readonly sections: readonly ManualSection[] };
 
-type Topic = "cards" | "turn" | "case" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "encounters" | "days" | "rewards" | "difficulty" | "random";
+type Topic = "cards" | "turn" | "case" | "waves" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "encounters" | "days" | "rewards" | "difficulty" | "random";
 
 /** Where each bible section's rules go by default. */
 const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
@@ -62,9 +66,17 @@ const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
   "2.15": "case",
 };
 
-/** Rules read better beside another section's: Hunch and the Floor apart from spending, story support where it acts. */
+/**
+ * Encounter v2's rules (2026-12-04), read together as the encounter's chapter: the opening line, the waves, the tell,
+ * the cleared room, passing by fighting, an elite's last wave again, and the bystanders. The owner: "Maybe around turn
+ * 5, more or harder enemies show up. If you beat them you don't get anything extra but you can pass just by fighting."
+ */
+const WAVE_RULES: readonly number[] = [175, 176, 177, 178, 179, 180, 181, 182, 184];
+
+/** Rules read better beside another section's: Hunch and the Floor apart from spending, the waves together, story support where it acts. */
 function topicOf(r: Rule): Topic {
   if (r.n === 26 || r.n === 29) return "hunch";
+  if (WAVE_RULES.includes(r.n)) return "waves";
   if (r.section === "2.15") {
     if (/\bprofile\b|\bseed\b/.test(r.text)) return "random";
     if ([143, 144, 146].includes(r.n)) return "enemies";
@@ -112,7 +124,8 @@ export function buildManual(model: Model): Manual {
   const eco = model.game.content.economy;
   const tuning = model.game.content.tuning;
   const byTopic = new Map<Topic, Rule[]>();
-  for (const r of book.rules) byTopic.set(topicOf(r), [...(byTopic.get(topicOf(r)) ?? []), r]);
+  // A retired rule keeps its number only so later numbers do not move; it tells a player nothing (2026-12-04).
+  for (const r of rulesInForce(model)) byTopic.set(topicOf(r), [...(byTopic.get(topicOf(r)) ?? []), r]);
   const rules = (t: Topic): ManualBlock => ({ kind: "rules", rules: byTopic.get(t) ?? [] });
   const starter = model.game.content.starterDeck.map((id) => model.game.content.cards[id]?.name ?? id);
   const counts = new Map<string, number>();
@@ -152,7 +165,9 @@ export function buildManual(model: Model): Manual {
     },
     { id: "cards-and-symbols", title: "Cards and symbols", blocks: [rules("cards")] },
     { id: "turn", title: "How a turn goes", blocks: [rules("turn")] },
-    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: steps you fill to close it." }, rules("case")] },
+    // Titles that name a term send its glossary entry here instead of quoting its rule again (2026-12-04, to stay under 12,000 words).
+    { id: "case", title: "The case track and its beats", blocks: [{ kind: "p", text: "Every encounter is a case: steps you fill to close it." }, rules("case")] },
+    { id: "waves", title: "Waves, passing by fighting and bystanders", blocks: [{ kind: "p", text: "When enemies come in, and the other way a case ends." }, rules("waves")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
     { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
     { id: "drinking", title: "Drinking", blocks: [rules("drink")] },
@@ -178,7 +193,7 @@ export function buildManual(model: Model): Manual {
     {
       id: "order-of-play",
       title: "Order of play",
-      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: book.rules.filter((r) => r.order), unmarked: true }],
+      blocks: [{ kind: "p", text: "The timing rules again, in one place: what happens first." }, { kind: "rules", rules: rulesInForce(model).filter((r) => r.order), unmarked: true }],
     },
   ];
 
@@ -270,14 +285,19 @@ function glossaryGroups(terms: Model["terms"], rules: readonly Rule[]): { names:
   return out;
 }
 
-/** Rules the manual places in no topic section; empty when every rule is in the manual. */
+/** The rules a player plays by: every numbered rule but the retired ones (no-example.json's "retired"). */
+export function rulesInForce(model: Model): Rule[] {
+  return model.book.rules.filter((r) => model.noExample.get(r.n)?.kind !== "retired");
+}
+
+/** Rules in force the manual places in no topic section; empty when every one is in the manual. */
 export function rulesLeftOut(manual: Manual, model: Model): number[] {
   const placed = new Set<number>();
   for (const s of manual.sections) {
     if (s.id === "order-of-play") continue;
     for (const b of s.blocks) if (b.kind === "rules") for (const r of b.rules) placed.add(r.n);
   }
-  return model.book.rules.map((r) => r.n).filter((n) => !placed.has(n));
+  return rulesInForce(model).map((r) => r.n).filter((n) => !placed.has(n));
 }
 
 /** Act 2 and Act 3 names the manual must not print: their cases and enemies met nowhere else. */

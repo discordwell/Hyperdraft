@@ -547,7 +547,6 @@ the engine and its tests changed to match (marked **Ruled**).
   it takes as many as it can, leaving the case the most it can use.
 - **Rule 25.** Spent cards reach the discard pile before their symbols are
   placed.
-- **Rule 141.** On a Survive step, starting progress is survived turns.
 - **Rule 1 in every list.** Symbols print in rule 1's order ("2 of boot or
   key"), and so do a card's symbols and a turn's spent symbols. Section 6 now
   prints them in that order too, and the content holds them so (a test in
@@ -626,6 +625,18 @@ the engine and its tests changed to match (marked **Ruled**).
   (`w<i>r<k>s<slot>` when it comes again), so its rolls do not move with when
   it came. The tell (rule 179) is read from the forecast's copy of the enemy
   turn (`TurnForecast.comes`), so rule 55's caps count as they will.
+- **Encounter v2's A5 (2026-12-04): the lints.** Lints 15 to 20 are
+  functions that list the faults they find in any content
+  (`content-noir/test/encounter-lints.ts`); a pattern's lints (16, 17) search
+  every run of actions it can show, with any swap coming into force at any
+  point. `lints.test.ts` fails a case staged by hand (`STAGED_BY_HAND`) and
+  holds the rest to `STILL_NEEDED`, the list of what each still needs, so a
+  content batch strikes its lines as it stages a case. Lint 20's spots read
+  the largest row a case can hold (`incoming.ts largestRow`) against the
+  client's layout of today, cited, since the redraw rules where four to six
+  stand. Lint 1's Tier 0 bots (one that only spends, one that only attacks)
+  are in `sim/test/stalemate.test.ts`. The manual prints the rules in force:
+  a retired rule keeps its number in the bible and the wiki only.
 - **The calendar's fixed numbers** (midpoint day 4, soured leads open 2 days,
   2 elites on Regular, the elite day windows) stay named constants in
   `run/leads.ts`: they are rules, not tuning.

@@ -87,3 +87,12 @@ Browser tests changed or waiting for the new screen (not run here):
 | `e2e/skins.spec.ts` encounter-big-sal, encounter-big-sal-between; `e2e/verify-b.spec.ts` "Big Sal and his Goons", "Big Sal between two Goons" | `client-marked-goon` had Sal on the board from turn 1, uids Sal 1, Goon 2, the door Goon 3; "between" ordered [2, 1, 3] | The fixture (`src/shared/hooks/scenarios.ts`) now spends two Ducks to fill Talk terms so Sal stands beside the two Goons: uids Goon 1, Goon 2, Sal 3; "between" orders [1, 3, 2] | The same shots, on the reverse shot of the office (the talk's beat is done, so the picture is mirrored). |
 | `e2e/skins.spec.ts` boss-relic | The wiki's `the-boss` at 8 actions was the boss relic choice | `the-boss` is now three turns through the four beats; the relic choice is after 11 actions | Nothing new. |
 | `e2e/acceptance.spec.ts` (the-boss at its boss relic) | Reached by `exampleAt` | Unchanged (it finds the screen by what it shows) | Nothing new. |
+
+## A5, the words (2026-12-04)
+
+No browser test changed or waits on A5: the client draws no spot yet (Augie stands at 0.17), the rules text it shows is unchanged except rule 49's examples and rule 179's wording, and no client code read either.
+
+What the new screen must settle (lint 20's clause on spots, audit item 20; `content-noir/test/lints.test.ts` `WAITING_FOR_THE_REDRAW`):
+- **Where four to six enemies stand.** The lint reads today's layout (`client/src/shared/layout/encounter.ts`: one to three at 0.62, 0.77 and 0.92, four or more from 0.48; Augie's idle 0.041 left and 0.056 right of his feet) against each case's largest row (the most enemies on the board over 8 turns, killing nothing, with and without every step filled early). Today: the wine cellar 6, Big Sal's office 5, Her Room 4, Cable Street 7, most others 3 or 4.
+- **The wine cellar's door.** *The locked door* and *Get her out* are worked at the door, painted at 0.53 and a third of the way up the stairs, while the drain fills the floor with up to six rats from 0.48. The redraw must either stand six clear of a spot up the stairs or rule that a lifted spot stands off the fight line; either way the lint's `leftmostOfRow` (or its reading of lifted spots) changes with it and the two lines leave `WAITING_FOR_THE_REDRAW`.
+- **Two spots moved** so they clear the row by Augie's width: *Who sent you* (Her Room) and *Defeat Big Sal*, 0.40 to 0.38.

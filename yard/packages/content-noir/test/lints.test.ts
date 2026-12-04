@@ -1,18 +1,33 @@
 // Part 1 section 5's authoring lints over every case, card and relic the game
-// holds, lint 12 (loops) included. Lints 1 (a one-symbol deck closes each case) and 2, 4, 6 and 9 run in
-// act1-leads.test.ts, act1-enemies-spine.test.ts and content.test.ts, and lint
-// 13 (upgrades) in upgrades.test.ts; lint 10 is the wiki's (packages/wiki,
-// `pnpm wiki:check`).
+// holds: lints 3, 8, 11, 12 and 14 to 20 here (encounter v2's 15 to 20 read by
+// encounter-lints.ts). Lint 1 (a one-symbol deck closes each case) and 2, 4, 6
+// and 9 run in act1-leads.test.ts, act1-enemies-spine.test.ts and
+// content.test.ts, lint 1's Tier 0 bots in sim/test/stalemate.test.ts, and
+// lint 13 (upgrades) in upgrades.test.ts; lint 10 is the wiki's
+// (packages/wiki, `pnpm wiki:check`).
+//
+// Encounter v2's lints ask for things only a case staged by hand can have (an
+// opening line, a bystander, a last wave that is harder). Five cases are staged
+// so far (batch B1, 2026-12-04); the other 22 run in A4's mechanical
+// conversion. A lint fails a staged case, and for the others it reports: what
+// each still needs is written below, and a batch that stages a case strikes
+// its lines.
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
+import type { CardDef, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
 import { noir } from "../src/index.ts";
-import { summon } from "../src/dsl.ts";
-import { YARD_BULL } from "../src/act1/enemies.ts";
+import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
+import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
+import { BIG_SAL } from "../src/act1/elites.ts";
+import { BRIDGET } from "../src/people.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
-import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable } from "./incoming.ts";
+import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
+import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
+import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
+import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
+import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, quietFirstTurns, spotsInTheRow, stepShapeFaults } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -54,24 +69,28 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
   });
 });
 
+/** The cases staged by hand (batch B1, 2026-12-04). Every other case runs in A4's mechanical conversion until its batch stages it. */
+const STAGED_BY_HAND: ReadonlySet<CaseId> = new Set([WINE_CELLAR, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET, BIG_SAL_OFFICE, THE_LEDGER_CAGE]);
+
+/** Lint 8's ceiling for a wave on its own and for a wave brought early (encounter v2 3.4): half above the band's top. */
+const ceiling = (c: CaseDef) => BAND[c.tier].high * 1.5;
+
 /**
  * Lint 8 read with fast fills (incoming.ts `incomingFast`, 2026-12-03, for the
- * Act 1 retuning): the case versions over the top of their band when every
- * step fills at the earliest turn a player could fill it, each with its worst
- * incoming. Empty today. A case that joins or leaves this list fails the
- * reading until the list says so, so a step that brings enemies too early
- * shows here even though lint 8 cannot see it.
+ * Act 1 retuning): incoming over the first 3 turns when every step fills at
+ * the earliest turn a player could fill it, which brings every wave a step
+ * calls, as early as it can come. Encounter v2's lint 8 lets that sit at most
+ * half above the band's top. The case versions over it are listed, each with
+ * its worst incoming; a case that joins or leaves the list fails the reading
+ * until the list says so. No case staged by hand may be on it.
  */
 const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {
   // Encounter v2's A2 (2026-12-04): Not a bull sends the Buzzards off on turn 1, which clears the room, so the yard bulls,
   // the last wave, come in at once (rule 180) and club together on turn 2. Encounter v2 6.6 wants it ("every line meets
-  // the bulls"); their numbers, and lint 8's reading of a wave pulled early, are the retuning's and A5's.
+  // the bulls"); the Jungle runs in the mechanical conversion until batch B2 stages it, and the bulls' numbers are the
+  // retuning's.
   the_jungle_under_the_viaduct: 16,
   "the_jungle_under_the_viaduct with fire_unanswered": 31,
-  // Encounter v2 6.4 (B1, 2026-12-04): Talk terms filled on turn 1 calls Sal from behind his desk, and he shows his
-  // Shakedown beside the Goons at once (rule 54): a Goon's grab then makes 2 + 7 + 12. The model's lint 8 lets a wave
-  // brought early sit at most half above the band's top (14 x 1.5 = 21); A5 writes that reading.
-  big_sals_back_office: 21,
 };
 
 describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {
@@ -89,13 +108,49 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     expect(row!.fast).toBeGreaterThan(BAND.normal.high);
   });
 
-  it("finds over its band only the cases it names", () => {
+  it("finds more than half above its band only the cases it names, none of them staged by hand", () => {
     const rows = incomingTable(noir, caseVersions(content).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
     // YARD_LINT_REPORT=path writes the table as JSON, one row per case version.
     const report = process.env["YARD_LINT_REPORT"];
     if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
-    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top).map((r) => [r.version, r.fast]))).toEqual(OVER_WITH_FAST_FILLS);
+    // Encounter v2 6.4 (B1): Talk terms filled on turn 1 calls Sal beside the Goons (2 + 7 + 12 after a grab), at the ceiling.
+    expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(21);
+    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual(OVER_WITH_FAST_FILLS);
+    expect(Object.keys(OVER_WITH_FAST_FILLS).filter((v) => STAGED_BY_HAND.has(v.split(" ")[0] as CaseId))).toEqual([]);
   }, 300_000);
+});
+
+/**
+ * Lint 8's other reading (encounter v2 3.4: "each later wave on its own sits at
+ * most half above the band's top"): each later wave alone in its case's room,
+ * its Scene quiet and no step to fill, read as lint 8 reads a case.
+ */
+function waveAlone(c: CaseDef, i: number): CaseDef {
+  const w = c.waves[i]!;
+  const first = c.beats[0].steps[0];
+  return { ...c, enemies: w.enemies, waves: [], scene: { name: c.scene.name, pattern: null }, optional: null, rival: null, beats: [{ steps: [{ ...first, goals: [symbols(99, "boot")], onFill: [] }] }] };
+}
+
+function wavesOverTheCeiling(game: typeof noir, seeds: readonly number[]): string[] {
+  const out: string[] = [];
+  for (const [c, flags] of caseVersions(game.content)) {
+    c.waves.forEach((_, i) => {
+      const alone = waveAlone(c, i);
+      const g = { ...game, content: { ...game.content, cases: { ...game.content.cases, [c.id]: alone } } };
+      const most = Math.max(0, ...seeds.flatMap((sd) => incomingStill(g, alone, sd, flags)));
+      if (most > ceiling(c)) out.push(`lint 8: ${c.id} wave ${i + 2}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""} shows ${most} on its own, over ${ceiling(c)}`);
+    });
+  }
+  return out;
+}
+
+describe("lint 8, each later wave on its own: at most half above the band's top", () => {
+  it("catches a wave that hits too hard on its own", () => {
+    const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
+    const heavy: CaseDef = { ...anchor, waves: [{ enemies: [{ enemy: YARD_BULL, cast: null, ownStep: null }, { enemy: YARD_BULL, cast: null, ownStep: null }], turn: [4, 5] }] };
+    const game = { ...noir, content: { ...content, cases: { [heavy.id]: heavy } } };
+    expect(wavesOverTheCeiling(game, SEEDS.slice(0, 5))).toEqual(["lint 8: closing_time_at_the_anchor wave 2 shows 16 on its own, over 12"]);
+  });
 });
 
 /**
@@ -261,6 +316,186 @@ describe("lint 20, staging: the picture holds who it names, a line is short, eve
       "wine_cellar: bridget stands off the picture",
       "wine_cellar wave 1 comes in by chute, which no picture of its case has",
     ]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Encounter v2's lints 15 to 20 (encounter-lints.ts), and what the cases in the mechanical conversion still need
+
+/** Every fault lints 8 (a wave on its own), 15, 16, 17, 19 and 20 (who a step names) find in the noir content. */
+function encounterFaults(): string[] {
+  return [
+    ...wavesOverTheCeiling(noir, SEEDS.slice(0, 40)),
+    ...cases.flatMap(stepShapeFaults).map((f) => `lint 15: ${f}`),
+    ...harmlessEnemies(content).map((f) => `lint 16: ${f}`),
+    ...quietFirstTurns(content).map((f) => `lint 16: ${f}`),
+    ...eliteNotGrowing(content).map((f) => `lint 17: ${f}`),
+    ...emptyRoomsThatDoNotBurn(content).map((f) => `lint 19: ${f}`),
+    ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
+  ];
+}
+
+/**
+ * What the cases in A4's mechanical conversion still need before encounter v2's lints pass them, as the lints find it
+ * (2026-12-04), with the batch of audit 5.2 that stages each. Enemies are listed by their own id, since a pattern
+ * belongs to every case it fights in.
+ */
+const STILL_NEEDED: readonly string[] = [
+  // Night Court (B2): the desk sergeant's step becomes the opening line, a voice with no figure, and June Lacey sits
+  // behind the rail as a bystander (encounter v2 6.6).
+  "lint 20: night_court the_desk_sergeant: names The desk sergeant, who is not in the picture",
+  "lint 20: night_court junes_story: names June Lacey, who is not in the picture",
+  // The Jungle (B2): a Jungle Buzzard opens with Swig; the bulls on their own club for 16 (31 with fire_unanswered's Goon).
+  "lint 8: the_jungle_under_the_viaduct wave 2 shows 16 on its own, over 12",
+  "lint 8: the_jungle_under_the_viaduct wave 2 with fire_unanswered shows 31 on its own, over 12",
+  "lint 16: the_jungle_under_the_viaduct: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
+  // The Anchor (B2): Defeat Haller goes (passing is "beat it out of him"), and his two friends at closing time punch for 14.
+  "lint 8: closing_time_at_the_anchor wave 2 shows 14 on its own, over 12",
+  "lint 15: closing_time_at_the_anchor defeat_haller: an ordinary step with no symbol way",
+  // The Ashworth Study (B2): Past the housekeeper becomes the opening line, a voice.
+  "lint 20: ashworth_study past_the_housekeeper: names The housekeeper, who is not in the picture",
+  // Chalk on the Water Tower (B2): the brakeman becomes the opening voice; a Yard Bull opens with Lantern Up.
+  "lint 16: chalk_on_the_water_tower: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
+  "lint 20: chalk_on_the_water_tower the_brakeman: names The brakeman, who is not in the picture",
+  // Two Drunks Swinging (B4): two Muggers who both open with Size Up.
+  "lint 16: two_drunks_swinging_act1: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
+  // The Professor (B3): Hold Forth gains 1 Grit (encounter v2 2.8).
+  "lint 17: professor: can show four actions in a row without gaining Grit",
+  // The Ragman (B3, which stages Sorkin's Vault and the Roofs, or the retuning): his first pattern, before Read the
+  // debts, never gains Grit, so it fails the lint in the Ledger Cage's first beat too; core2-b1.notes.md item 4 asks
+  // the retuning to make that pattern hit on its own.
+  "lint 17: ragman: can show four actions in a row without gaining Grit",
+  // The Paddy Wagon (B4): lint 20 knows a person by the people table, and the drifter of "The drifter's story" is not in
+  // it yet; B4 adds him (the Jungle Buzzard's idle at bystander scale) and stands him by the boxcar.
+];
+
+describe("encounter v2's lints 15 to 20: every case staged by hand passes, and the others fail only where they still need staging", () => {
+  const faults = encounterFaults();
+
+  it("finds in the cases staged by hand nothing at all", () => {
+    expect(faults.filter((f) => [...STAGED_BY_HAND].some((id) => f.includes(` ${id} `) || f.includes(` ${id}:`)))).toEqual([]);
+  });
+
+  it("finds in the others exactly what they still need, listed above", () => {
+    expect([...faults].sort()).toEqual([...STILL_NEEDED].sort());
+  });
+
+  it("lint 18: a meter is filled only by enemies, in every case", () => {
+    expect(metersNotByEnemies(content)).toEqual([]);
+  });
+});
+
+describe("encounter v2's lints catch what they are for", () => {
+  const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
+  const sal = content.cases[BIG_SAL_OFFICE]!;
+  const fire = content.cases[TAR_STREET]!;
+  const cellar = content.cases[WINE_CELLAR]!;
+
+  it("lint 15: an ordinary Defeat-only step, a Defeat way on an enemy who comes twice, and an elite's Defeat step first or alone", () => {
+    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }] };
+    const first: CaseDef = { ...sal, id: caseId("t_first"), beats: [together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]), step("read", "Read", [symbols(2, "book")]))] };
+    const alone: CaseDef = { ...sal, id: caseId("t_alone"), beats: [sal.beats[0], together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]))] };
+    expect([anchor, twice, first, alone].flatMap(stepShapeFaults)).toEqual([
+      "closing_time_at_the_anchor defeat_haller: an ordinary step with no symbol way",
+      "t_twice pick: its Defeat way names an enemy that comes 2 times in its case",
+      "t_first down: a Defeat step in the first beat",
+      "t_alone down: a Defeat step in a beat with no symbol step",
+    ]);
+  });
+
+  const enemy = (id: string, pattern: EnemyDef["pattern"], role = "minion"): EnemyDef => ({ id: enemyId(id), name: id, acts: [1], role, hp: 10, pattern, triggers: [] });
+  const swig = action("swig", "Swig", [apply("grit", 1, self)]);
+  const hit = action("hit", "Hit", [attack(5)], "fist");
+  const brace = action("brace", "Brace", [gainBlock(5)]);
+  const leave = action("leave", "Leave", [{ op: "flee", target: self }]);
+  const withEnemies = (...es: EnemyDef[]): Content => ({ ...content, enemies: Object.fromEntries(es.map((e) => [e.id, e])), cases: {} });
+
+  it("lint 16: two harmless actions in a row, unless the enemy leaves by its fourth, and a first wave that does nothing on enemy turn 1", () => {
+    const idle = enemy("t_idle", cycle([], [swig, brace, hit]));
+    const fine = enemy("t_fine", cycle([swig], [hit, brace]));
+    const goes = enemy("t_goes", cycle([hit, swig, brace], [leave]));
+    expect(harmlessEnemies(withEnemies(idle, fine, goes))).toEqual(["t_idle: can show two harmless actions in a row"]);
+    const quiet: Content = { ...withEnemies(fine), cases: { [anchor.id]: { ...anchor, enemies: [{ enemy: fine.id, cast: null, ownStep: null }] } } };
+    expect(quietFirstTurns(quiet)).toEqual(["closing_time_at_the_anchor: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1"]);
+  });
+
+  it("lint 17: an elite four actions without Grit, after a swap too; Big Sal's Count the Money every third is enough", () => {
+    const flat = enemy("t_flat", cycle([], [hit, brace, hit, brace, swig]), "elite");
+    const swapped = enemy("t_swapped", cycle([], [hit, swig], [{ when: { swap: "stepFilled", step: "talk_terms" as never }, from: swig, to: brace }]), "boss");
+    expect(eliteNotGrowing(withEnemies(flat, swapped, content.enemies[BIG_SAL]!))).toEqual([
+      "t_flat: can show four actions in a row without gaining Grit",
+      "t_swapped: can show four actions in a row without gaining Grit",
+    ]);
+  });
+
+  it("lint 18: a Scene that fills a meter", () => {
+    const filling: CaseDef = { ...anchor, scene: { name: "The Bar", pattern: cycle([], [action("tick", "Tick", [advance(1)])]) } };
+    expect(metersNotByEnemies({ ...content, cases: { [filling.id]: filling } })).toEqual(["closing_time_at_the_anchor: the Scene's Tick fills a meter"]);
+  });
+
+  it("lint 19: a case with no enemies that has a wave, or whose Scene can rest a turn", () => {
+    const resting: CaseDef = { ...fire, scene: { name: "The Fire", pattern: cycle([], [action("smoke", "Smoke", [damage(4, { target: player })], "flame"), action("lull", "Lull", [])]) }, waves: [{ enemies: [{ enemy: MUGGER, cast: null, ownStep: null }], turn: [4, 5] }] };
+    expect(emptyRoomsThatDoNotBurn({ ...content, cases: { [resting.id]: resting } })).toEqual([
+      "smoke_over_tar_street: no enemies but 1 later waves",
+      "smoke_over_tar_street: its Scene can pass an enemy turn without dealing you damage",
+    ]);
+  });
+
+  it("lint 20: a step that names a person the picture leaves out", () => {
+    const gone: CaseDef = { ...cellar, people: [], beats: [together(step("ask_bridget", "Ask Bridget", [symbols(1, "lips")])), ...cellar.beats.slice(1)] as unknown as CaseDef["beats"] };
+    expect(namedButNotDrawn(content, gone)).toEqual(["wine_cellar ask_bridget: names Bridget, who is not in the picture"]);
+    expect(namedButNotDrawn(content, { ...gone, people: [{ who: BRIDGET, at: 0.07 }] })).toEqual([]);
+  });
+});
+
+/**
+ * Lint 20's clause on spots (audit item 20): Augie's spots lie left of the leftmost enemy of the case's largest row by at
+ * least his width. Where the row stands is the screen's: today's client stands one to three enemies at 0.62, 0.77 and
+ * 0.92 and four or more from 0.48 (client/src/shared/layout/encounter.ts STAGE and CROWD), and Augie's idle reaches
+ * 0.041 left and 0.056 right of his feet (AUGIE_REACH). The redraw (audit 5.3, C3) decides where four to six stand.
+ */
+const leftmostOfRow = (n: number) => (n <= 3 ? 0.62 : 0.48);
+const AUGIE_WIDTH = 0.041 + 0.056;
+
+/**
+ * The spots inside the largest row today, for the redraw (notes/core2-client-asks.md): the wine cellar's door is painted
+ * at 0.53, a third of the way up the stairs, and the drain fills the floor with six rats, so either the six stand clear
+ * of a spot up the stairs or a lifted spot stands off the fight line. The redraw's ruling strikes these.
+ */
+const WAITING_FOR_THE_REDRAW: readonly string[] = [
+  "wine_cellar the_locked_door: Augie works it at 0.53, inside a row of 6 (clear left of 0.383)",
+  "wine_cellar get_her_out: Augie works it at 0.53, inside a row of 6 (clear left of 0.383)",
+];
+
+describe("lint 20, Augie's spots: left of the case's largest row of enemies by his width", () => {
+  const rows = new Map<CaseId, number>();
+  const rowOf = (c: CaseDef): number => {
+    if (!rows.has(c.id)) rows.set(c.id, Math.max(...SEEDS.slice(0, 30).map((sd) => largestRow(noir, c, sd, []))));
+    return rows.get(c.id)!;
+  };
+
+  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's five, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 5, 4, 0]);
+  }, 60_000);
+
+  it("finds inside it only the spots waiting for the redraw", () => {
+    expect(cases.flatMap((c) => spotsInTheRow(c, rowOf(c), leftmostOfRow, AUGIE_WIDTH))).toEqual(WAITING_FOR_THE_REDRAW);
+  }, 120_000);
+
+  it("catches a spot on the floor among the enemies", () => {
+    const among: CaseDef = { ...content.cases[THE_LEDGER_CAGE]!, beats: [together(step("read", "Read", [symbols(3, "book")], { at: 0.55, pose: "book" }))] };
+    expect(spotsInTheRow(among, 3, leftmostOfRow, AUGIE_WIDTH)).toEqual(["the_ledger_cage read: Augie works it at 0.55, inside a row of 3 (clear left of 0.523)"]);
+  });
+});
+
+// Encounter v2 3.4's standing constraint: lingering earns nothing, which is why no rule has to end a stall.
+describe("the standing constraint: no card or relic heals you or grows you by the turn inside an encounter", () => {
+  it("no relic or Habit does it at the start of each turn", () => {
+    const grows = (e: Effect) => opsIn(e).some((op) => op.op === "heal" || op.op === "gainGrit" || (op.op === "applyStatus" && op.status === "grit" && op.target.sel === "player"));
+    const habits = Object.values(content.cards).flatMap((c) => (c.type === "habit" ? [c.base, c.upgraded].map((f) => [c.name, f.passives.triggers] as const) : []));
+    const relics = Object.values(content.relics).map((r) => [r.name, r.passives.triggers] as const);
+    const bad = [...habits, ...relics].flatMap(([name, ts]) => ts.filter((t) => t.on === "turnStart" && grows(t.effect)).map(() => name));
+    expect(bad).toEqual([]);
   });
 });
 

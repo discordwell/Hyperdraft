@@ -696,7 +696,7 @@
     {
       "n": 49,
       "section": "2.5",
-      "text": "Every encounter has a Scene, which shows an intent each turn, such as \"1 or 2 Sewer Rats arrive\" or \"Fire: 3 damage to you\", and which cards cannot target.",
+      "text": "Every encounter has a Scene, which shows an intent each turn, such as \"1 Sewer Rat arrives\" or \"Fire: 4 damage to you\", and which cards cannot target.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1850,7 +1850,7 @@
     {
       "n": 179,
       "section": "2.5",
-      "text": "The tell: during the turn before a wave comes in on its turn, the Scene's intent shows who comes and how many.",
+      "text": "The tell: during the turn before a wave comes in on its turn, the screen shows who comes and how many, and where from.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1884,17 +1884,21 @@
     {
       "n": 183,
       "section": "2.4",
-      "text": "A case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.",
+      "text": "**Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.",
       "order": false,
-      "terms": [],
+      "terms": [
+        "Beats"
+      ],
       "cites": []
     },
     {
       "n": 184,
       "section": "2.5",
-      "text": "A person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.",
+      "text": "**Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.",
       "order": false,
-      "terms": [],
+      "terms": [
+        "Bystanders"
+      ],
       "cites": []
     }
   ]
