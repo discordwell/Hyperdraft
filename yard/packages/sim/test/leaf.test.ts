@@ -84,6 +84,30 @@ describe("filling a step is progress even when its fill brings enemies", () => {
   });
 });
 
+describe("filling a step is progress even when the fill sets a Scene calling enemies", () => {
+  // The refuter's "jb" arm: Dot's bedroll brings a Yard Bull and turns the Scene's Quiet into "another bull, up to 2".
+  // Pricing only the fill's own summons, T2 still waited past Heat on 40 of 100 seeds and paid Stalling.
+  const jb = applyOverrides(noir, {
+    tuning: [],
+    content: [
+      parseOverride('cases.the_jungle_under_the_viaduct.steps.1.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"swapAction","actor":{"actor":"scene"},"from":"quiet","to":"bull_late"}]'),
+      parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+      parseOverride(
+        'cases.the_jungle_under_the_viaduct.scene.pattern.actions=[{"id":"second_buzzard","name":"Another_Buzzard","effect":[{"op":"summon","enemy":"jungle_buzzard","count":1,"upTo":null}]},{"id":"quiet","name":"Quiet","effect":[]},{"id":"yard_bulls","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null}]},{"id":"yard_bulls_and_a_goon","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]},{"id":"bull_late","name":"Another_bull","effect":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":2}]}]',
+      ),
+    ],
+  });
+
+  it("T2 fills Dot's bedroll once the Buzzards are gone, though the fill sets the Scene calling bulls", () => {
+    let s = start(jb, { case: "the_jungle_under_the_viaduct", deck: ["jab", "jab", "sweet_talk", "shot_of_rye", "duck", "snoop", "case_file", "duck", "jab", "gumshoe", "rough_up", "jab", "duck", "sweet_talk", "jab"] });
+    s = play(jb, s, 1, 1);
+    s = play(jb, s, 2, 1);
+    s = end(jb, s, [3, 4]);
+    const { after } = t2Turn(jb, s);
+    expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);
+  });
+});
+
 describe("an enemy's statuses count only for the turns it has left", () => {
   // Sorkin's Vault on turn 12 (dev seed index 14 under T2, before this fix): the debts read, the Ragman at 6 HP with
   // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21.

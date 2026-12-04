@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, billOf, blurPlayExtra, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, staticTotal } from "@yard/core";
+import { activeTriggers, billOf, blurPlayExtra, caseDef, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -374,6 +374,30 @@ function arrivals(es: EncSim, op: SummonOp): number {
 }
 
 /**
+ * The liability (enemyHp and enemyAlive) of the enemies a step's on-fill effect brings: its summons, and once
+ * each the summons of an action it swaps in (rule 139) for an actor on the board, as a Scene that starts
+ * calling bulls.
+ */
+function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights): number {
+  const { content } = es.game;
+  const liability = (effect: Effect): number => {
+    let v = 0;
+    for (const op of effect) if (op.op === "summon") v += arrivals(es, op) * (w.enemyHp * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    return v;
+  };
+  let v = liability(onFill);
+  for (const op of onFill) {
+    if (op.op !== "swapAction") continue;
+    const actor = op.actor;
+    const pattern =
+      actor.actor === "scene" ? caseDef(content, es.enc.caseId).scene.pattern : es.enc.enemies.some((e) => e.enemy === actor.enemy) ? enemyDef(content, actor.enemy).pattern : null;
+    const to = pattern?.actions.find((a) => a.id === op.to);
+    if (to !== undefined) v += liability(to.effect);
+  }
+  return v;
+}
+
+/**
  * What a search knows at its root and values the same at every leaf (bots-leaf, 2026-12-03): for each Habit in
  * hand there, what it is worth in play (its value per turn times the turns the case has left after this one).
  */
@@ -474,12 +498,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
-  for (const s of enc.progress.steps) {
-    if (s.filled) continue;
-    for (const op of s.def.onFill) {
-      if (op.op === "summon") v -= arrivals(es, op) * (w.enemyHp * enemyDef(es.game.content, op.enemy).hp + w.enemyAlive);
-    }
-  }
+  for (const s of enc.progress.steps) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
