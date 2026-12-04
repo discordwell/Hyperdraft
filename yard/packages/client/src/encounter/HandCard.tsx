@@ -1,8 +1,8 @@
-// A card in the hand (SPEC §6.1, §6.3). Press the upper part to select it and
-// PLAY (PLAY ON one target, or AIM) and SPEND stand above it; press its spend
-// band to stage it in one press; or drag it up to the stage to play it, or
-// right to the clip or the case to spend it. A staged card leaves an empty,
-// labelled slot. During a hand choice each card shows CHOOSE instead. A drawn
+// A card in the hand (SPEC §6.1, §6.3). Press it to select it, and PLAY
+// (PLAY ON one target, or AIM) and SPEND stand on the half the press did not
+// land on; press its spend band to stage it in one press; or drag it up to
+// the stage to play it, or right to the clip or the case to spend it. A
+// staged card leaves an empty dashed place. During a hand choice each card shows CHOOSE instead. A drawn
 // card slides in from the pile as its draw cue plays.
 //
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
@@ -168,7 +168,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         data-select={uid}
         style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
         onPointerDown={(e) => {
-          pressY.current = (e.clientY - e.currentTarget.getBoundingClientRect().top) / Math.max(1e-9, e.currentTarget.getBoundingClientRect().height / r.h);
+          const box = e.currentTarget.getBoundingClientRect();
+          pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
           if (choosing) return;
           longPress.current = setTimeout(() => store.inspect({ kind: "card", uid: uid as CardUid }), 400);
           const clear = () => {
