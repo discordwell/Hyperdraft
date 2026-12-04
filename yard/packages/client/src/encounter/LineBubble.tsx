@@ -41,9 +41,9 @@ const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a
 export type BubblePlace = { readonly x: number; readonly y: number; readonly tail: "down" | "right" | "none"; readonly tailX: number; readonly tailY: number };
 
 /**
- * Over the speaker's head, under the case band, centred on the head unless that covers a chip; then slid along so it
- * does not, its tail still over the head; else beside the head on Augie's side. A voice with no figure speaks from the
- * left edge.
+ * Over the speaker's head, under the case band, centred on the head unless that covers a chip or a face; then slid
+ * along or lifted so it does not, its tail still over the head; else beside the head on Augie's side, level with the
+ * face; else wherever it covers least. A voice with no figure speaks from the left edge.
  */
 export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number, sceneChips: boolean): BubblePlace {
   const l = m.layout;
@@ -51,7 +51,7 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const head = speakerHead(m, line);
   const floor = l.band.y + l.band.h + 6 * u;
   if (head === null) return { x: 12 * u, y: floor, tail: "none", tailX: 0, tailY: 0 };
-  // What it keeps clear of: every enemy's chips, the Scene's when it shows any, and every face but the speaker's.
+  // What it keeps clear of: every enemy's chips, the Scene's when it shows any, and every face.
   const face = (x: number, top: number, fh: number): Rect => ({ x: x - 0.16 * fh, y: top, w: 0.32 * fh, h: 0.2 * fh });
   const speaker = line.who.by === "person" ? line.who.person : line.who.by === "enemy" ? line.who.enemy : "augie";
   const keep: Rect[] = [
