@@ -121,7 +121,7 @@ function tileTip(enc: EncounterView, s: StepView, state: TileState, together: re
   } else lines.push(sentence(s.text));
   if (state !== "done" && together.length > 0) lines.push(`Open together with ${and(together.map((t) => `“${t}”`))}, in any order.`);
   if (state === "locked" && opensAfter.length > 0) lines.push(`Opens when ${and(opensAfter)} ${opensAfter.length === 1 ? "is" : "are"} done.`);
-  if (state !== "done" && s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
+  if (s.onFill !== null) lines.push(sentence(plainLine(s.onFill, meanings)));
   return { title: twoWay ? `${s.name} · either way` : s.name, line: lines.join(" "), math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null };
 }
 

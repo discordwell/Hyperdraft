@@ -22,6 +22,8 @@ test.describe.configure({ mode: "serial" });
 const OUT = new URL("../shots/acceptance/", import.meta.url).pathname;
 const S1 = { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } } as const;
 const CELLAR = { cellar: { shuffles: 1, emptyTurns: 2 } } as const;
+/** The cellar's first turn, whose hand the bible's stated first shuffle deals with Snoop in it (S5's scry). */
+const CELLAR_TURN_1 = { cellar: { shuffles: 1, emptyTurns: 0 } } as const;
 type Size = { readonly width: number; readonly height: number };
 const WIDE: Size = { width: 1440, height: 900 };
 const NARROW: Size = { width: 1024, height: 768 };
@@ -155,25 +157,28 @@ for (const size of [WIDE, NARROW]) {
       const id = `S1 ${size.width}`;
       const bar = await text(page, "[data-region=run-bar]");
       check(id, "The run bar reads ACT 1, THE PRUITT GIRL (1440 only), day 1 lit, GOLD and DECK equal to the observation's", bar.includes("ACT 1") && bar.includes("THE PRUITT GIRL") && bar.includes(`GOLD ${o.run.gold}`) && bar.includes(`DECK ${o.run.deck.length}`) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, bar);
-      const band = await text(page, "[data-region=title]");
-      // The turn track and its fuse went with Heat (encounter v2, 2026-12-04): the title is the case's name alone (notes/core2-client-asks.md).
-      check(id, "The case band's title reads SOMEBODY'S BEEN IN HER ROOM", /SOMEBODY'S BEEN IN HER ROOM/i.test(band), band.slice(0, 120));
-      const steps = await page.locator("[data-step-key]").allInnerTexts();
-      const rings = await page.locator("[data-step-key]").evaluateAll((els) => els.map((s) => s.querySelectorAll("[data-ring]").length));
-      check(id, "Three step cards in order, with 1, 2 and 3 empty rings", steps.length === 3 && /THE LANDLADY/i.test(steps[0]!) && /LOOSE FLOORBOARD/i.test(steps[1]!) && /DOWN THE STAIRS/i.test(steps[2]!) && JSON.stringify(rings) === "[1,2,3]", JSON.stringify(rings));
+      // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
+      // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
+      const band = page.locator("[data-band]");
+      const bandWords = await text(page, "[data-band]");
+      check(id, "The case band names SOMEBODY'S BEEN IN HER ROOM only in its tooltip and accessible name, and shows no turn and no Heat", (await band.getAttribute("aria-label")) === e.case.name && (await band.getAttribute("data-tip")) === e.case.name && (await page.locator("[data-turn]").count()) === 0 && !/\bturn\b|\bheat\b/i.test(bandWords), bandWords);
+      const tiles = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((t) => ({ lit: (t as HTMLElement).dataset["current"] === "true", words: (t as HTMLElement).innerText.replace(/\s+/g, " ").trim(), pips: t.querySelector<HTMLElement>("[data-pips]")?.dataset["pips"] ?? "" })));
+      check(id, "Three tiles one after another, chevrons between: THE LANDLADY lit and named with 1 empty pip, then two slate tiles with no name and 2 and 3", tiles.length === 3 && tiles[0]!.lit && /THE LANDLADY/i.test(tiles[0]!.words) && !tiles[1]!.lit && !tiles[2]!.lit && tiles[1]!.words === "" && tiles[2]!.words === "" && JSON.stringify(tiles.map((t) => t.pips)) === '["0/1","0/2","0/3"]' && (await page.locator("[data-band] [data-join=chevron]").count()) === 2, JSON.stringify(tiles));
       check(id, "Augie at the left facing right, one Ragpicker right of centre facing left", "look");
       // Audit 5.3 C1 (the owner, 2026-12-04: "way too many words"): an intent is a chip, a plate has no name.
       const hook = await page.locator('[data-intent-of] [data-chip-sym=hook][data-chip-n="5"]').count();
       const plate = await text(page, "[data-enemy-uid]");
       check(id, 'The Ragpicker\'s chip is the hook and 5, with no words; its plate reads 14/14 and no name', hook === 1 && (await text(page, "[data-intent-of]")).trim() === "5" && plate.includes("14/14") && !/[A-Z]/i.test(plate), `${hook} hook chip | ${plate}`);
-      const scene = await text(page, "[data-region=scene]");
-      // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2, notes/core2-client-asks.md).
-      check(id, 'The Scene plaque reads "DOT\'S ROOM" and the tell "1 Ragpicker comes in"', /DOT'S ROOM/i.test(scene) && scene.includes("1 Ragpicker comes in"), scene);
+      // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2): the door chip
+      // with his face and 1, its words the tooltip (ui-v2 D12; audit 5.3 C2 deleted the Scene plaque).
+      const tell = page.locator('[data-scene-chips] [data-chip-sym=arrive][data-chip-n="1"]');
+      check(id, "The Scene's tell is the door chip with the Ragpicker's face and 1, with no words; its tooltip reads 1 Ragpicker comes in", (await tell.count()) === 1 && (await tell.locator("[data-face=ragpicker]").count()) === 1 && (await tell.getAttribute("data-tip")) === "1 Ragpicker comes in" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
       const pp = await text(page, "[data-region=player-plate]");
       check(id, "Augie's plate reads 70/70 and the heart tag −5, with no words", pp.includes("70/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const left = await text(page, "[data-region=left-column]");
       check(id, 'The left column shows energy 3, an empty window, "DRAW 5 UNSEEN" and "DISCARD 0", and no EXHAUSTED line', left.includes("3") && left.includes("DRAW 5 UNSEEN") && left.includes("DISCARD 0") && !left.includes("EXHAUSTED"), left);
-      check(id, "The hand holds Jab, Shot of Rye, Case File, Duck, Jab in that order, with costs 1, 0, 1, 1, 1", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Case File", 1], ["Duck", 1], ["Jab", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))));
+      // Seed 1's cold open as core2 deals it (notes/screen-c1.notes.md, checked in Node).
+      check(id, "The hand holds Jab, Shot of Rye, Jab, Duck, Case File in that order, with costs 1, 0, 1, 1, 1", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Jab", 1], ["Duck", 1], ["Case File", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))));
       const clip = await text(page, "[data-region=clip]");
       // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks.
       check(id, 'The clip shows "SPEND AT END OF TURN", two empty slots and END TURN; no Drunk chip yet', clip.includes("SPEND AT END OF TURN") && (await page.locator("[data-region=drunk]").count()) === 0 && (await text(page, "[data-region=end-turn]")).includes("END TURN"), clip);
@@ -196,8 +201,8 @@ test("S2 encounter-staged", async ({ page }) =>
     const inClip = (await page.locator("[data-staged=true]").allInnerTexts()).join(" | ");
     check(id, "The clip's slots show SHOT OF RYE and CASE FILE", /SHOT OF RYE/i.test(inClip) && /CASE FILE/i.test(inClip), inClip);
     check(id, "The hand shows Jab, Duck, Jab", (await page.locator("[data-hand-uid]").count()) === 3, "staged cards keep an empty slot in the hand (a recorded departure)");
-    const dotted = await page.locator("[data-step-key]").evaluateAll((els) => els.map((s) => s.querySelectorAll("[data-ring=ghost]").length));
-    check(id, "The Landlady and The Loose Floorboard show every ring dotted and a dotted DONE; Down the Stairs nothing", JSON.stringify(dotted) === "[1,2,0]", JSON.stringify(dotted));
+    const ghosts = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((s) => [s.querySelectorAll("[data-pip=ghost]").length, (s as HTMLElement).dataset["ghostDone"] === "true"]));
+    check(id, "The Landlady and The Loose Floorboard show every pip a ghost and are marked filled by the spend; Down the Stairs nothing", JSON.stringify(ghosts) === "[[1,true],[2,true],[0,false]]", JSON.stringify(ghosts));
     const hunch = await text(page, "[data-hunch]");
     check(id, "The HUNCH line names lens, lips and book, with no +1 WILD; no FLOOR line, no LOST", !clip.includes("+1 WILD") && !clip.includes("FLOOR") && !clip.includes("LOST"), hunch);
     const line = await text(page, "[data-region=end-turn-line]");
@@ -231,23 +236,26 @@ for (const size of [NARROW, WIDE]) {
       const id = `S4 ${size.width}`;
       const plates = await page.locator("[data-enemy-uid]").allInnerTexts();
       const rows = await page.locator("[data-intent-of]").evaluateAll((els) => els.map((b) => ({ bite: b.querySelectorAll('[data-chip-sym=bite][data-chip-n="2"]').length, r: b.getBoundingClientRect().toJSON() as DOMRect })));
-      const sceneBox = await page.locator("[data-region=scene]").boundingBox();
+      const sceneBox = await page.locator("[data-scene-chips]").boundingBox();
       const tops = new Set(rows.map((b) => Math.round(b.r.top)));
-      // The plaque stands left of the row on the whole-picture stage (the maintainer's ruling, 2026-12-03), so a row of
-      // chips touches it only by overlapping it on both axes.
+      // The Scene's chips stand left of the row on the whole-picture stage, so a row of chips touches them only by
+      // overlapping them on both axes.
       const touch = rows.some((a, i) => rows.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && rows.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
-      check(id, "Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene plaque", plates.length === 6 && plates.every((p) => p.includes("5/5") && !/[A-Z]/i.test(p)) && rows.length === 6 && rows.every((b) => b.bite === 1) && tops.size === 1 && !touch, `${plates.length} plates, ${rows.length} rows, tops ${[...tops].join(",")}`);
-      const scene = await text(page, "[data-region=scene]");
-      // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so; the redraw draws its glyph dashed with 0.
-      check(id, 'The Scene plaque reads "THE CELLAR" and the drain\'s Rats doing nothing', /THE CELLAR/i.test(scene) && /Rats/.test(scene) && e.scene.intent?.nothing === "noEffect", scene);
+      check(id, "Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene's chips", plates.length === 6 && plates.every((p) => p.includes("5/5") && !/[A-Z]/i.test(p)) && rows.length === 6 && rows.every((b) => b.bite === 1) && tops.size === 1 && !touch, `${plates.length} plates, ${rows.length} rows, tops ${[...tops].join(",")}`);
+      // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so, its door dashed with 0 (ui-v2 r-crowded).
+      const drain = page.locator('[data-scene-chips] [data-chip=none][data-chip-sym=arrive][data-chip-n="0"]');
+      check(id, "The drain's arrival is its door chip dashed with 0 and a rat's face, with no words", (await drain.count()) === 1 && (await drain.locator("[data-face=sewer_rat]").count()) === 1 && e.scene.intent?.nothing === "noEffect" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
       const pp = await text(page, "[data-region=player-plate]");
       check(id, "Augie's plate reads 56/70 and the heart tag −12, with no words", pp.includes("56/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="12"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");
-      check(id, 'Four step cards, "1 CALM HER" lit', (await page.locator("[data-step-key]").count()) === 4 && /CALM HER/i.test(lit), lit);
+      const named = await page.locator("[data-band] .enc-tile-name").allInnerTexts();
+      check(id, "Four tiles one after another, CALM HER lit and the only name on the band", (await page.locator("[data-band] [data-step-key]").count()) === 4 && (await page.locator("[data-band] [data-join=chevron]").count()) === 3 && /CALM HER/i.test(lit) && named.length === 1, `${lit} | ${named.join(", ")}`);
       await shoot(page, "S4-encounter-crowded");
       if (size === WIDE) {
-        // S5: Snoop scries.
-        const snoop = e.hand.find((h) => h.name === "Snoop")!;
+        // S5: Snoop scries. Core2's keyed reshuffle no longer deals Snoop on the crowded turn, so the scry is the cellar's
+        // first turn, whose hand the bible's stated first shuffle deals.
+        await open(page, size, CELLAR_TURN_1);
+        const snoop = enc(await obs(page)).hand.find((h) => h.name === "Snoop")!;
         const key = (await obs(page)).legal.find((l) => l.action.t === "play" && l.action.card === snoop.uid)!.key;
         await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), key);
         await waitIdle(page);
@@ -321,8 +329,11 @@ for (const size of [WIDE, NARROW]) {
       const o = await obs(page);
       const e = enc(o);
       const id = `S10 ${size.width}`;
-      const side = await page.locator("[data-region=side]").innerText();
-      check(id, 'The side column shows the optional card (name, text, rings, "IF FILLED:" and the reward) above the rival strip (name, boxes, "WHEN FULL:" and the result)', e.optional !== null && e.meter !== null && side.toUpperCase().includes(e.optional.name.toUpperCase()) && side.includes("IF FILLED:") && side.toUpperCase().includes(e.meter.name.toUpperCase()) && side.includes("WHEN FULL:"), side.replace(/\s+/g, " "));
+      // Audit 5.3 C2: the side column went into the band's end; the optional step is a dashed tile with its pips and the
+      // rival's meter its boxes, their words their tooltips.
+      const opt = page.locator("[data-band] [data-optional=true]");
+      const meter = page.locator("[data-band] [data-region=rival]");
+      check(id, "The band ends in the optional step's dashed tile (its pips, its name and reward in its tooltip) and the rival's meter (its boxes, its name in its tooltip)", e.optional !== null && e.meter !== null && (await opt.getAttribute("data-tip")) === `${e.optional.name} · optional` && (await opt.locator(`[data-pips="${e.optional.placed}/${e.optional.size}"]`).count()) === 1 && (await meter.getAttribute("data-meter")) === `${e.meter.filled}/${e.meter.size}` && (await meter.getAttribute("data-tip"))!.startsWith(e.meter.name), `${await opt.getAttribute("data-tip")} | ${await meter.getAttribute("data-tip")}`);
       const first = o.legal.find((l) => l.action.t === "endTurn" && l.action.optionalFirst && l.action.spend.length === 1);
       if (first !== undefined && first.action.t === "endTurn") await page.evaluate((u) => (window as unknown as { __yard: { stage(x: readonly number[]): void } }).__yard.stage(u), first.action.spend);
       await page.waitForTimeout(100);

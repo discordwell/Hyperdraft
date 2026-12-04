@@ -21,7 +21,15 @@ Written by the screen's builders (audit 5.3) for the run that owns `packages/cor
 
 **Asked.** `spendLanding` (or a sibling) to return, for the staged spend, each actor's intent parts as they would land after it (or null for an actor that will be gone), so the chips can follow the plan as the tag does. Until then the client draws the observation's intents.
 
-## 3. Not asks, noted
+## 3. The optional step's reward as data (2026-12-04, screen C2)
+
+**Draws.** The optional step is a dashed tile with its symbols and pips, and after it the reward as a glyph and a number (ui-v2 D9, mock `r-rain`: the coin and "+10").
+
+**Today.** `OptionalStepView.reward` is a sentence ("gain 10 gold", "sets *cufflink*"), and its `onFillParts` is empty: the reward is not a part. The screen would have to parse the sentence to pick the coin or the clue and read the 10, so the tile draws no reward and its tooltip carries the sentence (in a player's words, the flag's meaning in place of its id).
+
+**Asked.** `OptionalStepView.rewardParts: PartView[]` (a `reward` part with its `RewardGrant`, a `flag` part), the reward as it would be paid if the step filled now, so the tile can draw the coin and "+10" or the clue.
+
+## 4. Not asks, noted
 
 - The reference fixtures (`packages/client/src/shared/hooks/reference.ts`) lay encounter v2 section 6's staging over four Act 1 cases still in A4's mechanical conversion: the room (6.2), the cellar (6.1), Twelve Dollars (6.6) and the Ledger Cage (6.5). When the content batches stage those cases, each patch there goes and the fixture reads the case as it is; `test/shared/reference.test.ts` says which moment moved.
 - Drinking's third design (`drunk {count, next: {miss, dead}, refuses}`, ui-v2 7.6) is not in the observation yet; the symbol table carries its words (`drunk`, `miss`, `dead`, `refused`) for when it is.

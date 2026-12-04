@@ -57,6 +57,8 @@ export const skinA: Skin = {
       tray: PAPER,
       join: PAPER,
       joinDone: SPOT,
+      // Ink and paper: the burst takes the tile's own text colour, ink on a paper tile and paper on an ink one.
+      mark: "currentColor",
     },
     // Skin A draws neither B's starburst nor its pennant; these keep the type whole.
     burst: { fill: AMBER, ring: PAPER, shadow: INK, numeral: INK, outline: PAPER, numeralShadow: INK, light: PAPER, shade: INK },

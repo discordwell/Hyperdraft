@@ -107,7 +107,8 @@ export type Skin = {
     };
     /**
      * The case band (ui-v2 D9): a tile done, open (cream in its ring with the halo) or waiting; the panel the tiles
-     * stand on, a tray's rim, and the chevron and "+" that join them (`joinDone`: a chevron after a beat that is done).
+     * stand on, a tray's rim, and the chevron and "+" that join them (`joinDone`: a chevron after a beat that is done);
+     * `mark` is a Defeat's burst and the two-way step's heavy "or" (ui-v2-additions section 2).
      */
     readonly step: {
       readonly done: Fill;
@@ -117,6 +118,7 @@ export type Skin = {
       readonly tray: string;
       readonly join: string;
       readonly joinDone: string;
+      readonly mark: string;
     };
     /** B's energy starburst: the star, its ring, its offset shadow, the numerals, their outline and offset. */
     readonly burst: { readonly fill: string; readonly ring: string; readonly shadow: string; readonly numeral: string; readonly outline: string; readonly numeralShadow: string; readonly light: string; readonly shade: string };

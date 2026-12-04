@@ -66,6 +66,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--step-tray": c.step.tray,
     "--step-join": c.step.join,
     "--step-join-done": c.step.joinDone,
+    "--step-mark": c.step.mark,
     "--burst": c.burst.fill,
     "--burst-ring": c.burst.ring,
     "--burst-shadow": c.burst.shadow,

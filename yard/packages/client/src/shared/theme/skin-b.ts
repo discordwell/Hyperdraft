@@ -81,6 +81,7 @@ export const skinB: Skin = {
       tray: LINE,
       join: CREAM,
       joinDone: YELLOW,
+      mark: RED,
     },
     // B's 3/3 as first shown (B/scripts/paint.py burst, B3 energy()): a yellow star in a red ring on a dark offset,
     // red numerals outlined in paper with a dark offset.

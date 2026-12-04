@@ -88,12 +88,13 @@ for (const size of SIZES) {
 
   // Defect 3: the plaque cut "The runner: 1 Pickpocket arrives and / Advance 1" through the rival's advance.
   // Defect 4: at 1280 the PAIRED tab stood on Rough Up's "...SED.".
-  test(`the Scene plaque says all it says, and no Paired card's words run under its tab, at ${at}`, async ({ page }) => {
+  test(`the runner's Advance is his own chip and the meter's box it fills is dashed, and no Paired card's words run under its tab, at ${at}`, async ({ page }) => {
     const errors = await open(page, size, { example: "client-sorkin-runner", at: "start" });
     // Since core2's A1 the runner is an enemy, not the Scene (notes/core2-client-asks.md): his Advance 1 is his own
-    // chip, yellow (it changes the case, ui-v2 D1), and the plaque holds the place and the tell.
+    // chip, yellow (it changes the case, ui-v2 D1). The plaque went with audit 5.3 C2: the rival's meter at the band's
+    // end shows the box his Advance fills dashed (ui-v2-additions section 3).
     await expect(page.locator('[data-intent-of] [data-chip-sym=advance][data-chip-n="+1"]')).toHaveCount(1);
-    expect(await clipped(page, "[data-region=scene]")).toEqual([]);
+    await expect(page.locator('[data-band] [data-region=rival][data-meter="0/3"][data-meter-next="1"]')).toBeVisible();
     await load(page, { example: "client-marked-goon", at: "end" });
     const paired = page.locator(".enc-card[data-paired=true]");
     expect(await paired.count()).toBeGreaterThan(0);
@@ -111,20 +112,19 @@ for (const size of SIZES) {
     expect(errors).toEqual([]);
   });
 
-  // A filled step's on-fill line ran 6 px past its card at 1440 (and two lines past it at 1280).
-  test(`a filled step's on-fill line ends inside its card, at ${at}`, async ({ page }) => {
+  // A filled step's on-fill line ran 6 px past its card at 1440 (and two lines past it at 1280). Since audit 5.3 C2 the
+  // step is a tile stamped with the tick and its on-fill sentence is its tooltip, whole, so no line can be cut.
+  test(`a filled step is stamped and its on-fill sentence is its tooltip, whole, at ${at}`, async ({ page }) => {
     const errors = await open(page, size, { example: "client-viaduct-filled", at: "end" });
-    await expect(page.locator("[data-step-key=not_a_bull]")).toHaveAttribute("data-filled", "true");
-    const line = page.locator("[data-step-key=not_a_bull] [data-on-fill]");
-    const fits = await line.evaluate((el) => {
-      const words = el.firstElementChild!.getBoundingClientRect();
-      const box = el.getBoundingClientRect();
-      const card = el.closest("[data-step-key]")!.getBoundingClientRect();
-      return { words: words.bottom, box: box.bottom, card: card.bottom, cut: el.scrollHeight > el.clientHeight + 1 };
-    });
-    expect(fits.cut, "the line is cut through its letters").toBe(false);
-    expect(fits.words).toBeLessThanOrEqual(fits.box + 0.5);
-    expect(fits.box).toBeLessThanOrEqual(fits.card + 0.5);
+    const tile = page.locator("[data-step-key=not_a_bull]");
+    await expect(tile).toHaveAttribute("data-filled", "true");
+    await expect(tile).toHaveAttribute("data-tone", "done");
+    expect(await page.locator("[data-on-fill]").count()).toBe(0);
+    await tile.hover();
+    const tip = page.locator("[role=tooltip]");
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText("When it fills, every Jungle Buzzard flees");
+    expect(await clipped(page, "[role=tooltip]")).toEqual([]);
     expect(errors).toEqual([]);
   });
 }
@@ -202,7 +202,7 @@ for (const size of [SIZES[0]!, SIZES[2]!]) {
     expect(panel.x, "right of Augie").toBeGreaterThanOrEqual(augie.x + reach);
     expect(panel.x + panel.width, "left of the first enemy").toBeLessThanOrEqual(first.x - reach);
     const scene = (await page.locator("[data-region=scene]").boundingBox())!;
-    expect(panel.y, "under the Scene plaque").toBeGreaterThanOrEqual(scene.y + scene.height);
+    expect(panel.y, "under the Scene's chips").toBeGreaterThanOrEqual(scene.y + scene.height);
     expect(errors).toEqual([]);
   });
 }

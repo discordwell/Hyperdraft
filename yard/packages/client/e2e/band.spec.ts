@@ -7,13 +7,15 @@
 // pips are where its symbols land when the turn ends, the fist stands only
 // once the last wave is in, and no word on the band but the open steps' names.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Observation } from "@yard/core";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
+import type { Measure } from "./palette.ts";
+import { GREY_PICTURES, measure } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -139,4 +141,86 @@ test("a staged spend's ghost pips are where its symbols land when the turn ends,
     checked += ghosts;
   }
   expect(checked).toBeGreaterThan(0);
+});
+
+const tip = (page: Page) => page.locator("[role=tooltip]");
+
+test("a tile's words open on hover, on keyboard focus and on a long-press; the band's own on its edge", async ({ page }) => {
+  const errors = await open(page, { reference: "v2-first-turn" }, SIZES[0]);
+  const e = enc(await hooks(page, (y) => y.observation()));
+  const [who, floor] = e.beats[0]!.steps;
+  // Hover: the step's name, what it asks and who it is open with.
+  await page.locator(`[data-step-key="${who!.key}"]`).hover();
+  await expect(tip(page)).toHaveAttribute("data-tip-open", who!.name);
+  await expect(tip(page)).toContainText(`${who!.text}.`);
+  await expect(tip(page)).toContainText(`Open together with “${floor!.name}”, in any order.`);
+  await page.mouse.move(700, 450);
+  await expect(tip(page)).toHaveCount(0);
+  // Keyboard: Tab from the band's panel reaches its first tile; focus opens the tooltip at once.
+  await page.locator("[data-band]").focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(tip(page)).toHaveAttribute("data-tip-open", e.case.name);
+  await page.keyboard.press("Tab");
+  await expect(tip(page)).toHaveAttribute("data-tip-open", who!.name);
+  // Long-press with a finger on the locked tile: pinned until the next tap anywhere.
+  const locked = page.locator(`[data-step-key="${e.beats[1]!.steps[0]!.key}"]`);
+  const box = (await locked.boundingBox())!;
+  await page.locator("body").evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await locked.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true, clientX: box.x + 4, clientY: box.y + 4 });
+  await page.waitForTimeout(450);
+  await locked.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
+  await expect(tip(page)).toHaveAttribute("data-pinned", "true");
+  await expect(tip(page)).toContainText(`Opens when ${who!.name} and ${floor!.name} are done.`);
+  await page.locator("[data-region=player-plate]").dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true });
+  await expect(tip(page)).toHaveCount(0);
+  // A click opens the step's panel, as a plate's does.
+  await page.locator(`[data-step-key="${floor!.key}"]`).click();
+  await expect(page.locator("[data-region=inspect]")).toContainText(floor!.name.toUpperCase());
+  expect(errors).toEqual([]);
+});
+
+/** Opens one tile's tooltip by keyboard focus and photographs it at every size. */
+async function shootTip(page: Page, spec: unknown, name: string, sel: string): Promise<void> {
+  for (const size of SIZES) {
+    const errors = await open(page, spec, size);
+    await page.locator(sel).first().focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(tip(page)).toHaveCount(1);
+    await page.waitForTimeout(150);
+    await snap(page, name, size);
+    expect(errors).toEqual([]);
+  }
+}
+
+test("photographs the tooltips of a step with an on-fill, the two-way step and the rival's meter", async ({ page }) => {
+  await shootTip(page, { reference: "v2-boss" }, "tip-on-fill", "[data-band] [data-step-key][data-current=true]");
+  await shootTip(page, { example: "client-two-way", at: "end" }, "tip-two-way", "[data-band] [data-step-key][data-current=true]");
+  await shootTip(page, { example: "client-sorkin-runner", at: "start" }, "tip-meter", "[data-band] [data-region=rival]");
+  await shootTip(page, { reference: "v2-tell-after" }, "tip-fist", "[data-band] [data-fist]");
+});
+
+// The band's colours (the owner, 2026-12-03: "all of your designs are primarily orange/black. Go for authentic pupl
+// novel cover"): the panel with its tiles and tabs, the pictures and faces on flat grey, by ui-v2 section 10's buckets
+// (e2e/palette.ts); written to shots/v2/palette-band.json.
+test("the band stays in the skin's palette, not orange and black", async ({ page }) => {
+  const rows: { name: string; m: Measure }[] = [];
+  const states: readonly { readonly name: string; readonly spec: unknown }[] = [...REFERENCES.map((r) => ({ name: r.id, spec: { reference: r.id } })), ...EXTRA];
+  for (const st of states) {
+    const errors = await open(page, st.spec, SIZES[0]);
+    await page.addStyleTag({ content: GREY_PICTURES });
+    await page.waitForTimeout(150);
+    // The panel and its tabs, which hang under it.
+    const boxes = await page.locator("[data-band], [data-band] .enc-tab").evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON() as DOMRect));
+    const x = Math.min(...boxes.map((b) => b.left));
+    const y = Math.min(...boxes.map((b) => b.top));
+    const m = await measure(page, { x, y, width: Math.max(...boxes.map((b) => b.right)) - x, height: Math.max(...boxes.map((b) => b.bottom)) - y });
+    rows.push({ name: st.name, m });
+    expect(m.byHue["orange"]!, `${st.name}: orange among the saturated`).toBeLessThan(3);
+    expect(m.nearBlack, `${st.name}: near-black`).toBeLessThan(12);
+    expect(errors).toEqual([]);
+  }
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(`${OUT}palette-band.json`, `${JSON.stringify(rows, null, 1)}\n`);
 });

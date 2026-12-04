@@ -47,9 +47,10 @@ async function example(page: Page, look: Look, id: string, at: "start" | "end" |
   await page.evaluate(([e, a, o]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example: e, at: a, ...(o === null ? {} : { order: o }) }), [id, at, order ?? null] as const);
 }
 
-async function cellar(page: Page, look: Look): Promise<void> {
+async function cellar(page: Page, look: Look, emptyTurns = 2): Promise<void> {
   await open(page, look);
-  await hooks(page, (y) => y.load({ cellar: { shuffles: 1, emptyTurns: 2 } }));
+  // The hooks helper sends its function as source, so the turn goes in as an argument.
+  await page.evaluate((n) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ cellar: { shuffles: 1, emptyTurns: n } }), emptyTurns);
 }
 
 /** Plays the hand card named `name` through the hooks (a setup step, not a press). */
@@ -157,7 +158,8 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
   {
     name: "encounter-scry",
     go: async (p, l) => {
-      await cellar(p, l);
+      // The cellar's first turn: core2's keyed reshuffle no longer deals Snoop on the crowded third (notes/screen-c0.notes.md).
+      await cellar(p, l, 0);
       await play(p, "Snoop");
     },
   },

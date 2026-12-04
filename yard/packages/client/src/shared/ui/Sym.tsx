@@ -150,7 +150,7 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
             {kind === "ghost" && (
               <>
                 <circle cx="12" cy="12" r="9" style={{ fill: "none", stroke: "var(--pip-ring)", strokeWidth: 2.6, strokeDasharray: "3.4 3" }} />
-                <circle cx="12" cy="12" r="5" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.4 }} />
+                <circle cx="12" cy="12" r="6.2" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.4 }} />
               </>
             )}
             {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}

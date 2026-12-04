@@ -69,8 +69,10 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
       role="group"
       aria-label={band.name}
       {...tip}
-      // Its own tooltip (the case's name and its beats in words) opens only on the panel's own edge, not over a tile.
+      // Its own tooltip (the case's name and its beats in words) opens only on the panel's own edge, not over a tile: a
+      // pointer entering or a finger pressing a tile is the tile's.
       onPointerEnter={(e) => e.target === e.currentTarget && tip.onPointerEnter(e)}
+      onPointerDown={(e) => e.target === e.currentTarget && tip.onPointerDown(e)}
       style={{ ...({ "--u": `${u}px` } as CSSProperties), position: "absolute", left: box.x, top: box.y, transform: fit < 1 ? `scale(${fit})` : undefined, transformOrigin: "0 0", zIndex: "var(--z-live)" }}
     >
       {band.beats.map((b, bi) => (
