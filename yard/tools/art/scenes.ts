@@ -107,7 +107,7 @@ const LOFT_COATS = "Rows of old coats hang limp and empty from lines strung high
 
 const { prussian, peacock, teal, bottle, seaGreen, indigo, plum, wine, oxblood, bruisedPlum } = BANDS;
 
-/** Plate scenes by catalog key (bg/district/<id>, bg/case/<id>). */
+/** Plate scenes by catalog key (bg/district/<id>, bg/case/<id>, bg/act/<n>). */
 export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
   "bg/district/flats": {
     place: "the Flats, the tenement district of a 1931 port city on a lake, at night, where the rail yards run under an iron viaduct",
@@ -465,6 +465,126 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     // The maintainer (2026-12-03, touch-up; not an owner instruction): the band "a deep bottle green. The Ragpicker (blue coat) and the Yard Bull (black coat) stand here and were hard to see on navy."
     band: bottle,
     floor: `${planks(bottle)} The floor across the bottom 18% is the band's deep bottle green, dark, never cream or pale; only the sky is cream.`,
+  },
+  // Top-up (2026-12-03): the five cases the client stages on the Flats plate, which encounter v2 stages in places of their own (design-v2/encounter-v2.md §6, §7;
+  // audit.md §5.5 gives the water tower's), and the three act plates. None is navy, red or orange (packet B's spread; the task: red and orange share must not rise).
+  "bg/case/chalk_on_the_water_tower": {
+    place: "the Kessler rail yards in the Flats at night, by a railway water tower",
+    light: lampPost("the water tower's tank and the roof of the yard office", "A yard lamp"),
+    // Audit §5.5: "a fresh chalk hobo mark at eye height on one leg". Eye height is inside the band, where nothing pale stands, so the mark sits on the leg just above the heads.
+    focal: `Between 24% and 44% of the width, between where the characters stand, the round wooden tank of a railway water tower stands high on its timber trestle above the band, its iron hoops and its spout lit on their left; it is the focal point. On its nearest leg, just above the band, a small fresh chalk mark, a plain circle crossed by one stroke, shows pale on the dark wood. ${darkBelow("The legs inside the band", peacock, true)}`,
+    others: [
+      "At the back on the right, beyond the fence, a small wooden yard office with a pitched roof stands with its roof and one small window above the band, the window dark; its walls below stay in shadow.",
+      "A tall chain-link fence on iron posts runs across the right third with a wide gate in it, unlit, its mesh suggested by a few broad strokes; only its top, with one strand of barbed wire, stands just above the band against the sky, dark.",
+      "The dark roofs of the far freight sheds run low along the back of the band at the left, unlit.",
+    ],
+    ground: "The ground colour is a strong lavender violet: the night sky over the yards is a clear, saturated lavender violet.",
+    band: peacock,
+    floor: "The yard's cinder ground runs straight across the floor in the band's peacock blue, one plain dark plane. Inside the band the ground, the fence and the tower's legs are all one clear peacock blue, a blue leaning to green like a peacock's neck feathers, never navy, indigo or slate.",
+  },
+  // Old Tuesday's oil-drum fire is part of his figure (person.tuesday, at the left edge), so the plate lights no fire.
+  "bg/case/the_jungle_under_the_viaduct": {
+    place: "the hobo jungle under the arches of an iron railway viaduct in the Flats, at dusk",
+    light: "A caged electric lamp hangs from a girder at the upper left, the one light source, throwing a clear warm-white light across the riveted underside of the viaduct and the top of its stone pier.",
+    focal: `In the middle, between where the characters stand, a great stone pier of the viaduct rises from the floor to the iron deck, its top and the springing of the two arches on either side of it lit on their left above the band; it is the focal point. ${darkBelow("The pier inside the band", plum)}`,
+    others: [
+      "The riveted iron deck of the viaduct runs across the whole top of the picture, its underside dark, its girders suggested by a few broad strokes.",
+      "Under the arch on the right, low and dark inside the band, two lean-tos of scrap boards and tar paper stand against the far side, unlit.",
+      "A row of rolled bedrolls lies low along the back of the band at the left, below the characters' knees, unlit, and no fire burns anywhere in the picture.",
+      "Through the arches the dark backs of the Flats' tenements stand far off and small against the sky, above the band.",
+    ],
+    ground: paperCream("the dusk sky seen through the arches is a flat, clear cream, the last light of the day"),
+    band: plum,
+    floor: "The jungle's trodden cinder ground runs straight across the floor in the band's plum, one plain dark plane.",
+  },
+  "bg/case/coffee_in_the_jungle_act1": {
+    place: "the hobo jungle beside an iron railway viaduct in the Flats, early on a clear morning",
+    light: "The low morning sun at the upper left, beyond the end of the viaduct, is the one light source, throwing a clear, pale warm light across the viaduct's iron side and the signal post.",
+    focal: "Above the band in the middle, a railway signal post on the viaduct's edge holds out its two semaphore arms against the sky, lit on their left; it is the focal point.",
+    others: [
+      "The riveted iron side of the viaduct crosses the top of the picture from the upper left, high above the band, its girders suggested by a few broad strokes.",
+      `A stone pier of the viaduct rises at the far left edge, its top lit above the band. ${darkBelow("Its face inside the band", teal)}`,
+      "Lean-tos of scrap boards stand low and dark in the band at the right, a few bundles hung from nails on their posts, unlit, and no fire burns anywhere in the picture.",
+    ],
+    ground: "The ground colour is a strong cerulean blue: the clear morning sky over the rail yards is a clear, saturated cerulean, lighter than anything in the band.",
+    band: teal,
+    floor: "The jungle's trodden cinder ground runs straight across the floor in the band's teal, one plain dark plane.",
+  },
+  // The Peacoat waits on the viaduct steps (encounter v2 §6: "laughs on the viaduct steps as a waiting figure"); payday is the railway's pay window.
+  "bg/case/twelve_dollars_and_a_watch": {
+    place: "the street under the Kessler Viaduct in the Flats on a payday night, where iron stairs climb to the tracks",
+    light: lampPost("the viaduct's girders and the iron stairs"),
+    // Top-up look (2026-12-03, try 1): the stairs' lower railings came down lit behind the first enemy, the pay office's "brick pier wall at the left" came back lit from the top
+    // of the picture to 60% behind the detective, and "lime green" painted a neon yellow-green. The left is now open street in shadow, and the green a spring green.
+    focal: `On the right, a steep iron stairway climbs from the street to the viaduct, its upper flight and its railed landing high above the band, lit on their left; it is the focal point. ${darkBelow("Its lower flight and its railings below the band's top edge", peacock, true)}`,
+    others: [
+      // Try 2: the deck and its girders filled the whole top, so the green showed only as a corner and grey iron carried the picture; the deck is now a narrow strip.
+      "The viaduct's riveted iron deck crosses high, a narrow strip along the very top of the picture; between it and the band the wide night sky fills the upper picture behind the stairs, in the ground colour.",
+      "At the left, under the viaduct, the street runs back into deep peacock-blue shadow, open and plain, with no wall, window or door lit inside the band.",
+      "Shuttered shopfronts under the far arches line the back of the band, plain and dark.",
+    ],
+    ground: "The ground colour is a strong light spring green: the night sky beyond the viaduct is a clear spring green, fresh like new leaves, never neon, acid, olive or yellow-brown.",
+    band: peacock,
+    floor: `${cobbles(peacock)} Inside the band the pier wall, the lower stairs, the shopfronts and the street are all one clear peacock blue, a blue leaning to green, never navy, indigo or slate.`,
+  },
+  "bg/case/ninth_street_shakedown": {
+    place: "Ninth Street in the Flats on a Friday evening, by a newsstand",
+    light: lampPost("the newsstand's roof and the tenement fronts above it"),
+    // Top-up look (2026-12-03, try 1): the magazines came down to the counter, a row of bright colour blocks in the middle of the band; the tenements came back red
+    // brick under a cerise sky (red and orange may not rise in the new pictures), and the band leaned to teal (hue 173 against the morgue's sea green 160).
+    focal: `In the middle, between 30% and 52% of the width, between where the characters stand, a tall wooden newsstand kiosk, taller than a man, rises above the band: its peaked tin roof and the magazines hung high under it, all above the band, are lit on their left, the magazine covers painted as flat blocks of strong colour with nothing on them; it is the focal point. ${darkBelow("The kiosk below the magazines, with its counter and its shutters,", seaGreen)}`,
+    others: [
+      "Pale grey stone tenement fronts rise behind it above the band, rows of dark windows in them.",
+      "A tall wooden telegraph pole with two crossbars stands at the far right edge, its top above the band and its foot dark in the band.",
+      "A shop's shut door and dark window stand low in the band at the left, unlit.",
+    ],
+    ground: "The ground colour is a strong sweet-pea pink: the evening sky over the street is a clear pink leaning to lilac, never red or coral.",
+    band: seaGreen,
+    floor: "The pavement is dark, in the band's sea green, one plain, flat plane. Inside the band the walls, the kiosk and the pavement are all one clear sea green, a green leaning a little to blue, never teal or slate.",
+  },
+  // The act plates: the client's fallback for a case of that act with no plate of its own (resolve.ts plateKeyOf), and skin A's title; the drawn stand-in is the act's
+  // main district (settings.ts ACT_DISTRICT), so each is that act's general place, unlike its district's plate: a Flats back street, a Lantern Row alley, a Crown Hill gate.
+  "bg/act/1": {
+    place: "a narrow back street between tenements in the Flats, a 1931 port city's poorest district, at night",
+    light: "A lamp on an iron bracket high on the tenement wall at the upper left is the one light source, throwing a clear cream light across the upper brick.",
+    focal: "Far beyond the roofs in the middle, above the band, the round iron frame of a great gasholder stands against the sky, lit on its left; it is the focal point.",
+    others: [
+      "Tall tenement backs close in on both sides above the band, their windows dark.",
+      "Chimney stacks stand along the roofline on the right, above the band.",
+      "Inside the band the walls are plain dark brick, unlit, with nothing standing against them.",
+    ],
+    ground: "The ground colour is a strong emerald green: the night sky over the roofs is a clear, saturated emerald.",
+    band: plum,
+    floor: cobbles(plum),
+  },
+  "bg/act/2": {
+    place: "an alley behind the speakeasies of Lantern Row in 1931, at night",
+    light: "A caged bulb high on the wall at the upper left is the one light source, throwing a clear warm-white light across the upper brick.",
+    focal: "High on the warehouse wall in the middle, a timber hoist beam juts out over the alley above the band, a rope and an iron hook hanging from it with a slung barrel high above the band, lit on its left; it is the focal point.",
+    others: [
+      // Top-up look (2026-12-03, try 1): the floor came back the sky's bright violet, not the band's teal, and the brick a lit red.
+      "The sooty grey brick backs of the speakeasies close in on both sides above the band, their windows shuttered and dark.",
+      "Wooden barrels stand stacked low and dark against the back wall in the middle of the band, below the characters' waists.",
+      "The far end of the alley opens on the sky above the band.",
+    ],
+    ground: "The ground colour is a strong electric violet: the night sky over the alley is a clear, saturated violet.",
+    band: teal,
+    floor: "The alley floor across the bottom 18% is dark asphalt in the band's deep teal, one plain, flat plane, with no puddles, never violet, purple or pale; only the sky is violet.",
+  },
+  "bg/act/3": {
+    place: "the iron gates of a mansion on Crown Hill, where the rich live, in a 1931 port city, at dusk",
+    light: "The one light source is a gas lamp just out of frame at the lower left, below the characters' feet: its pale, cold light rakes upward from the lower left across the gates' ironwork and the mansion's front above the band.",
+    // Top-up look (2026-12-03, try 1): the gateposts came back pale lilac stone from the top of the band to the floor, one right behind the detective (behind-heads p95 187),
+    // and the ironwork gilt. The gates now stand between the characters and the posts are lit only above the band.
+    focal: `Tall wrought-iron gates of plain dark iron, never gilt, stand shut between 28% and 54% of the width, between where the characters stand, their spiked tops and a round iron crest above the band catching the light; it is the focal point. ${darkBelow("The gates inside the band", bruisedPlum, true)}`,
+    others: [
+      "Beyond the gates, above the band, a dark mansion rises with a steep roof and tall chimneys, one high round window dark.",
+      `Square stone gateposts topped with stone urns stand at either side of the gates, only their urns and capstones above the band catching the light. ${darkBelow("The gateposts inside the band", bruisedPlum, true)}`,
+      "Two tall clipped yew trees stand against the sky on the right, above the band.",
+    ],
+    ground: "The ground colour is a strong absinthe seafoam: the dusk sky is a clear, saturated seafoam green, and the stone of the gateposts and the mansion is a pallid lilac.",
+    band: bruisedPlum,
+    floor: "A gravel drive runs straight across the floor in the band's bruised plum, one plain dark plane.",
   },
   "bg/case/dips_on_the_trolley_act1": {
     place: "a trolley stop on a Flats street at night",
