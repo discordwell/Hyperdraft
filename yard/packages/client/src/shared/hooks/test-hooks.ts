@@ -112,7 +112,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     load: async (spec, opts = {}) => {
       if ("newRun" in spec) store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
       else if ("cellar" in spec) store.load(cellarSession(store.game, spec.cellar));
-      else store.load(exampleSession(store.game, spec.example, spec.at));
+      else store.load(exampleSession(store.game, spec.example, spec.at, spec.order));
       await untilIdle();
     },
     driveTo: async (view, maxSteps = 2000) => {

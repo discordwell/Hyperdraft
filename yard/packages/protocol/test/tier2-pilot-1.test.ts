@@ -222,7 +222,7 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
   it("at Drunk 4 the spend limit stays 2, the screen gives the next turn's bill, and Drunk drops", () => {
     const v = screen(noir, s);
     expect([v.spendLimit, v.drunkStays]).toEqual([2, null]);
-    expect(lines(s)).toContain("You: Energy 3, Block 0, Drunk 4 (free to 2, cap 4), Spend limit 2");
+    expect(lines(s)).toContain("You: Energy 3/3, Block 0, Drunk 4 (free to 2, cap 4), Spend limit 2");
     expect(lines(s)).toContain("Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 (rules 165-172).");
     const next = end(noir, s);
     expect([screen(noir, next).drunk, screen(noir, next).spendLimit]).toEqual([3, 2]);

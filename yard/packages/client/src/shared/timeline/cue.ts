@@ -3,11 +3,11 @@
 // EventBlock[], into a flat list of timed cues, depth first, in log order.
 //
 // Each area writes its reaction to every kind in a mapped table
-// (`EventCueTable`, `BlockCueTable`, `BeatCueTable`), so a new event or block
-// kind in core/src/events.ts fails to compile until every area has written
-// its cue (SPEC §8.5, §16).
+// (`EventCueTable`, `BlockCueTable`, `BeatCueTable`, `MarkCueTable`), so a new
+// event or block kind in core/src/events.ts, or a new mark, fails to compile
+// until every area has written its cue (SPEC §8.5, §16).
 
-import type { BlockKind, EnemyUid, GameEvent, GameEventKind, View } from "@yard/core";
+import type { BlockKind, CardUid, EnemyUid, GameEvent, GameEventKind, View } from "@yard/core";
 
 /** A beat the client adds around the core's events: the intro card of a new run (§3.3), an act card (§7.2), Rest (§7.6). */
 export type BeatKind = "intro" | "actCard" | "rest";
@@ -35,7 +35,21 @@ export type BlockCue = {
 
 export type BeatCue = { readonly t: "beat"; readonly beat: BeatKind; readonly edge: "start" | "end" };
 
-export type Cue = EventCue | BlockCue | BeatCue;
+/**
+ * A moment of the bill (rules 166-170) that core's events do not name, which the session reads from a step's events
+ * and the observations either side of it (session/marks.ts): a card of the turn's draw came up Blurred (after its
+ * `cardMoved` into the hand), the turn started Reeling (at its `turnStart` block's end), a played Attack card missed
+ * (after its `cardMoved` to `resolving`).
+ */
+export type Mark =
+  | { readonly mark: "blurred"; readonly card: CardUid }
+  | { readonly mark: "reeling" }
+  | { readonly mark: "missed"; readonly card: CardUid; readonly target: EnemyUid | null };
+export type MarkKind = Mark["mark"];
+export type MarkOf<K extends MarkKind> = Extract<Mark, { readonly mark: K }>;
+export type MarkCue = { readonly t: "mark"; readonly mark: Mark; readonly within: readonly BlockKind[] };
+
+export type Cue = EventCue | BlockCue | BeatCue | MarkCue;
 
 /** A cue placed on the replay's clock, in ms at the current speed, with the presented View once it has landed. */
 export type TimedCue = { readonly cue: Cue; readonly at: number; readonly dur: number; readonly seq: number; readonly view: View };
@@ -49,6 +63,7 @@ export type EventOf<K extends GameEventKind> = Extract<GameEvent, { readonly e: 
 export type EventCueTable<R> = { readonly [K in GameEventKind]: ((e: EventOf<K>, d: Delivered) => R) | null };
 export type BlockCueTable<R> = { readonly [B in BlockKind]: ((c: BlockCue, d: Delivered) => R) | null };
 export type BeatCueTable<R> = { readonly [B in BeatKind]: ((c: BeatCue, d: Delivered) => R) | null };
+export type MarkCueTable<R> = { readonly [K in MarkKind]: ((m: MarkOf<K>, d: Delivered) => R) | null };
 
 /** Calls the table's entry for an event cue. One cast, here, instead of in every area. */
 export function runEventCue<R>(table: EventCueTable<R>, d: Delivered): R | null {
@@ -61,6 +76,12 @@ export function runBlockCue<R>(table: BlockCueTable<R>, d: Delivered): R | null 
   if (d.cue.t !== "block") return null;
   const fn = table[d.cue.block];
   return fn === null ? null : fn(d.cue, d);
+}
+
+export function runMarkCue<R>(table: MarkCueTable<R>, d: Delivered): R | null {
+  if (d.cue.t !== "mark") return null;
+  const fn = table[d.cue.mark.mark] as ((m: Mark, d: Delivered) => R) | null;
+  return fn === null ? null : fn(d.cue.mark, d);
 }
 
 export function runBeatCue<R>(table: BeatCueTable<R>, d: Delivered): R | null {

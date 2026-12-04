@@ -15,9 +15,9 @@ describe("the hand", () => {
   it("keeps every card's place when another is staged", () => {
     const { store } = s1();
     const frame = frameAt(1440, 900);
-    const before = encounterModel(store.getSnapshot(), frame)!;
+    const before = encounterModel(store.getSnapshot(), frame, store.game.content)!;
     store.stage(uidOf(store, "Shot of Rye"));
-    const after = encounterModel(store.getSnapshot(), frame)!;
+    const after = encounterModel(store.getSnapshot(), frame, store.game.content)!;
     expect(after.hand.map((h) => h.uid)).toEqual(enc(store).hand.map((h) => h.uid));
     expect(after.hand.map((h) => h.staged)).toEqual([false, true, false, false, false]);
     expect(after.layout.handCards).toEqual(before.layout.handCards);

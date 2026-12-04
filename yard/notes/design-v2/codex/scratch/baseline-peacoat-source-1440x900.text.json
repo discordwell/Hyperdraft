@@ -1,0 +1,1598 @@
+[
+ {
+  "text": "ACT",
+  "words": 1,
+  "box": [
+   12,
+   9,
+   18,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   30,
+   9,
+   4,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "THE PRUITT GIRL",
+  "words": 3,
+  "box": [
+   36,
+   9,
+   67,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DAY",
+  "words": 1,
+  "box": [
+   116,
+   9,
+   16,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "GOLD",
+  "words": 1,
+  "box": [
+   336,
+   9,
+   23,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "99",
+  "words": 1,
+  "box": [
+   359,
+   9,
+   10,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DECK",
+  "words": 1,
+  "box": [
+   1206,
+   9,
+   24,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1230,
+   9,
+   5,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "CASEBOOK",
+  "words": 1,
+  "box": [
+   1265,
+   9,
+   42,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "LOG",
+  "words": 1,
+  "box": [
+   1342,
+   9,
+   15,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "≡",
+  "words": 0,
+  "box": [
+   1403,
+   9,
+   7,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "Twelve Dollars and a Watch",
+  "words": 5,
+  "box": [
+   16,
+   41,
+   167,
+   53
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "TURN 2",
+  "words": 2,
+  "box": [
+   16,
+   126,
+   54,
+   29
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "·",
+  "words": 0,
+  "box": [
+   70,
+   137,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "HEAT ON",
+  "words": 2,
+  "box": [
+   74,
+   137,
+   33,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "7",
+  "words": 1,
+  "box": [
+   108,
+   137,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   25,
+   156,
+   3,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   53,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   81,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   109,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   137,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "6",
+  "words": 1,
+  "box": [
+   165,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "H",
+  "words": 1,
+  "box": [
+   204,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   251,
+   51,
+   5,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The payday crowd",
+  "words": 3,
+  "box": [
+   259,
+   51,
+   104,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Survive 1 enemy turn",
+  "words": 4,
+  "box": [
+   251,
+   74,
+   132,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SURVIVED",
+  "words": 1,
+  "box": [
+   271,
+   101,
+   36,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   307,
+   101,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "DONE",
+  "words": 1,
+  "box": [
+   431,
+   96,
+   29,
+   23
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   501,
+   51,
+   7,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Through the payday crowd",
+  "words": 4,
+  "box": [
+   511,
+   51,
+   156,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3 of",
+  "words": 2,
+  "box": [
+   501,
+   74,
+   25,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   543,
+   74,
+   20,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   751,
+   51,
+   7,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Defeat the Peacoat",
+  "words": 3,
+  "box": [
+   761,
+   51,
+   111,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Defeat the Peacoat",
+  "words": 3,
+  "box": [
+   751,
+   74,
+   113,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   1001,
+   51,
+   7,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Who paid him",
+  "words": 3,
+  "box": [
+   1011,
+   51,
+   75,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3 of",
+  "words": 2,
+  "box": [
+   1001,
+   74,
+   25,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   1043,
+   74,
+   20,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Under the Viaduct",
+  "words": 3,
+  "box": [
+   344,
+   196,
+   106,
+   21
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Duck Away: gains 6 Block",
+  "words": 5,
+  "box": [
+   710,
+   223,
+   168,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Duck Away: gains 6 Block",
+  "words": 5,
+  "box": [
+   926,
+   223,
+   168,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Two Swings 7x2",
+  "words": 3,
+  "box": [
+   1161,
+   223,
+   105,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "AUGIE",
+  "words": 1,
+  "box": [
+   43,
+   608,
+   31,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "HP",
+  "words": 1,
+  "box": [
+   82,
+   608,
+   17,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "63",
+  "words": 1,
+  "box": [
+   99,
+   608,
+   13,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   112,
+   608,
+   7,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "70",
+  "words": 1,
+  "box": [
+   119,
+   608,
+   13,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "INCOMING 14 · 14 PAST BLOCK",
+  "words": 5,
+  "box": [
+   43,
+   633,
+   153,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "Pickpocket 1",
+  "words": 2,
+  "box": [
+   795,
+   598,
+   56,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   973,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   978,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "14",
+  "words": 1,
+  "box": [
+   983,
+   599,
+   8,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "EXPOSED 1",
+  "words": 2,
+  "box": [
+   816,
+   626,
+   36,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "BLEEDING 1",
+  "words": 2,
+  "box": [
+   881,
+   626,
+   39,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Pickpocket 2",
+  "words": 2,
+  "box": [
+   1011,
+   598,
+   58,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "14",
+  "words": 1,
+  "box": [
+   1185,
+   599,
+   8,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   1194,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "14",
+  "words": 1,
+  "box": [
+   1199,
+   599,
+   8,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The Peacoat",
+  "words": 2,
+  "box": [
+   1227,
+   598,
+   54,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "52",
+  "words": 1,
+  "box": [
+   1398,
+   599,
+   10,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   1408,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "52",
+  "words": 1,
+  "box": [
+   1413,
+   599,
+   10,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   40,
+   674,
+   16,
+   56
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   37,
+   671,
+   16,
+   56
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   63,
+   703,
+   21,
+   35
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   60,
+   700,
+   21,
+   35
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "ENERGY",
+  "words": 1,
+  "box": [
+   114,
+   699,
+   29,
+   16
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "WINDOW",
+  "words": 1,
+  "box": [
+   16,
+   753,
+   32,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "nothing seen",
+  "words": 2,
+  "box": [
+   16,
+   767,
+   74,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "DRAW",
+  "words": 1,
+  "box": [
+   53,
+   838,
+   26,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   79,
+   838,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "UNSEEN",
+  "words": 1,
+  "box": [
+   84,
+   838,
+   34,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "D",
+  "words": 1,
+  "box": [
+   226,
+   839,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "DISCARD",
+  "words": 1,
+  "box": [
+   53,
+   870,
+   38,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   91,
+   870,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "X",
+  "words": 1,
+  "box": [
+   226,
+   871,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   277,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Cheap Shot",
+  "words": 2,
+  "box": [
+   298,
+   685,
+   64,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   324,
+   774,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 5 damage. Apply 2",
+  "words": 5,
+  "box": [
+   270,
+   789,
+   132,
+   33
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Bleeding",
+  "words": 1,
+  "box": [
+   315,
+   805,
+   49,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   363,
+   805,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "PAIRED",
+  "words": 1,
+  "box": [
+   378,
+   837,
+   23,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   261,
+   670,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   441,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   462,
+   685,
+   28,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   491,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Gain 5",
+  "words": 2,
+  "box": [
+   461,
+   789,
+   42,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Block",
+  "words": 1,
+  "box": [
+   503,
+   789,
+   32,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   535,
+   789,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "PAIRED",
+  "words": 1,
+  "box": [
+   542,
+   837,
+   23,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   424,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   605,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Mutual Friend",
+  "words": 2,
+  "box": [
+   626,
+   685,
+   83,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   655,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Apply 1",
+  "words": 2,
+  "box": [
+   610,
+   789,
+   49,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Exposed",
+  "words": 1,
+  "box": [
+   660,
+   789,
+   44,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ", 1",
+  "words": 1,
+  "box": [
+   704,
+   789,
+   14,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Shaken",
+  "words": 1,
+  "box": [
+   598,
+   805,
+   40,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "and 1",
+  "words": 2,
+  "box": [
+   638,
+   805,
+   39,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Bleeding",
+  "words": 1,
+  "box": [
+   677,
+   805,
+   49,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   726,
+   805,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   588,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   769,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Get Under His Skin",
+  "words": 4,
+  "box": [
+   790,
+   686,
+   94,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   819,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Apply 2",
+  "words": 2,
+  "box": [
+   763,
+   789,
+   49,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Exposed",
+  "words": 1,
+  "box": [
+   812,
+   789,
+   44,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "and 1",
+  "words": 2,
+  "box": [
+   856,
+   789,
+   36,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Shaken",
+  "words": 1,
+  "box": [
+   806,
+   805,
+   40,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   846,
+   805,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   752,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   933,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   954,
+   685,
+   18,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   980,
+   774,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   946,
+   789,
+   93,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   916,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND AT END OF TURN",
+  "words": 5,
+  "box": [
+   1096,
+   670,
+   87,
+   16
+  ],
+  "region": "clip",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1355,
+   670,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "OF",
+  "words": 1,
+  "box": [
+   1360,
+   670,
+   14,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   1374,
+   670,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND",
+  "words": 1,
+  "box": [
+   1379,
+   670,
+   27,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "S",
+  "words": 1,
+  "box": [
+   1405,
+   670,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND 1",
+  "words": 2,
+  "box": [
+   1160,
+   715,
+   28,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND 2",
+  "words": 2,
+  "box": [
+   1323,
+   715,
+   29,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "DRUNK",
+  "words": 1,
+  "box": [
+   1096,
+   758,
+   26,
+   16
+  ],
+  "region": "drunk",
+  "rules": false
+ },
+ {
+  "text": "THEN",
+  "words": 1,
+  "box": [
+   1096,
+   783,
+   18,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5 DISCARDED",
+  "words": 2,
+  "box": [
+   1124,
+   783,
+   45,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "UNDO",
+  "words": 1,
+  "box": [
+   1109,
+   832,
+   28,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "END TURN",
+  "words": 2,
+  "box": [
+   1281,
+   825,
+   70,
+   33
+  ],
+  "region": "end-turn",
+  "rules": false
+ },
+ {
+  "text": "fills 0 steps · -14 HP",
+  "words": 5,
+  "box": [
+   1308,
+   871,
+   108,
+   16
+  ],
+  "region": "end-turn-line",
+  "rules": false
+ }
+]

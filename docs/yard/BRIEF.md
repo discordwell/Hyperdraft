@@ -384,6 +384,232 @@ What the drinking answer changes **(decision)**:
 - No relic may erase the bill for nothing, and none may lock the player out
   for the rest of an encounter (pilot 1's Hair of the Dog death).
 
+### 5.2 The owner on ordinary fights, builds and the expert (2026-12-04)
+
+The maintainer had ruled that every ordinary case must cost a newcomer 2 to
+5.6 HP, and had tuned Act 1 to a newcomer's survival. **(owner)** corrected
+both, in five messages, in these words:
+
+> Ordinary cases do not need to cost health. They should always have the
+> potential. If your build is strong for where in the game you are, then you
+> can get by but if you get a good draw you can get by, but with randomness.
+> Ordinary hallway fights should cost health and often can cost a lot of
+> health.
+
+> And yes, the fact that you can rest when exactly you need to is definitely
+> going to help the player out significantly. But if you're getting good
+> enough then figure out why the game is easy. Now to be fair, Act One: it is
+> entirely possible to make a build that is great for Act One and then fucks
+> you over later. That's something. Are you making a proper build or are you
+> just scraping by the skin of your teeth and you're going to get fucked in
+> Act Two and Three?
+
+> And you should always be playing as the expert. You should always be
+> baselining it against the most skilled version of yourself.
+
+> It's also possible that when I gave the example, it's way too easy to just
+> blitz through resolving fights, like if you just resolve it in a couple
+> turns, okay. But look at hallway fights in, say, this fire. If you're not
+> turbo overpowered it can take, I don't know. Look up the general average
+> number of rounds and see if we're way the fuck off.
+
+("this fire" is Slay the Spire, by voice.)
+
+> Also because elites drop better gear (they drop artifacts, the things that
+> you will need to empower your build), then you want to be playing a more
+> risky Act 1 intentionally.
+
+What follows from them (decision, the maintainer's reading):
+
+- **Fight length is checked against Slay the Spire's measured fights**
+  (`research/gap-spire-run-data-act-and-fight-loss.md`, Table 2: an Act 1
+  hallway fight lasts a median 3 turns, mean 3.3 to 3.7, and 4 to 5 in later
+  acts). The wine cellar example in 1.4 fixes the mechanism, not the pace: a
+  case that is cracked in a turn or two before anything happens is too fast.
+- **Elites are the risk a strong player chooses.** Relics are what empower a
+  build, elites are where they come from, so the right Act 1 for a good
+  player is a riskier one on purpose. The safe route must cost the build, and
+  the expert is expected to take elites, sometimes hurt.
+- **The expert is the baseline.** The game is tuned and measured first
+  against the strongest player there is: the best simulated player, and model
+  players who have read the manual and the wiki and play to win. A weaker
+  player's numbers are read after, as a check on the first-timer rate in
+  section 5, and are never the dial. Playtesters play as experts, not as
+  pretend newcomers.
+- **When the expert finds it easy, find out why.** A high win rate or a clean
+  act for the expert is a finding to explain (which cards, which habit, which
+  rule made it easy), not a number to offset somewhere else.
+- **An ordinary case is judged by the spread of what it costs**, not by a
+  median band. A clean fight is a real outcome, a costly one is common, and a
+  very costly one happens. No case is a fixed tax.
+- **The build against the day and the draw decide which.** A deck strong for
+  where the run is gets by; a good hand gets by. So ordinary cases get harder
+  as the run goes on, and a deck that has not grown pays for it.
+- **Rest on the day you need it is a strong tool, and meant to be.** It is
+  part of why a player survives; the fights are sized knowing it is there.
+- **An act is not tuned alone.** A build can be great for Act 1 and fail
+  later, and that is a real choice the game should offer: cards and upgrades
+  that pay now against ones that pay in Acts 2 and 3. So Act 1 is judged by
+  the build a player leaves it with as well as by whether they left it, and
+  its final numbers wait for Acts 2 and 3 to exist.
+
+### 5.3 The owner on greed and on drinking (2026-12-04)
+
+**(owner)**, in these words:
+
+> When I see Baylor Lord play Slay the Spire, he usually doesn't take the
+> Super Greed so there's a balance of greed. You kind of want to be as greedy
+> as you can get away with but often taking a card that will be useful later,
+> if it's not useful now (if you're waiting for a piece on a combo), that's
+> often bad because sometimes that combo just never shows up and it's a dead
+> card.
+
+> So drinks: the idea is that they're cards that don't always give you
+> energy. They often do. This is sort of a balance on free energy because
+> most of the drink mechanic is pay, play now, pay later so drink cards can
+> be more powerful than otherwise would be because of the drawback.
+
+> and alcohol takes a turn to start affecting you. I don't know. You can show
+> this as a drinks consumed thing but my thought is that it's something like
+> a percentage chance for any attack to miss and for symbols to be dead. A
+> card will just not have a symbol and you'll have a debuff. Maybe they
+> alternate, like a 20% chance to miss. At 3 drinks it's just a 20% chance to
+> miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a
+> symbol. At 5 drinks it's a 40/20, etc.
+
+> You refuse to drink any more once you've hit ten.
+
+("Baylor Lord" is the Slay the Spire streamer Baalorlord, by voice.)
+
+**Greed** (decision, the maintainer's reading). The choice between power now
+and power later is a judgment, not a rule: as greedy as you can get away
+with. A card that pays later is a risk, because the other half may never
+come, and the game should sometimes punish it. So 5.2's "a card weak in
+Act 1 and strong later stays in Act 1's rewards" stands, but taking it is
+not always the proper build, and the expert is expected to pass on the
+greediest picks.
+
+**Drinking, third design** (the owner's numbers; the rest is the
+maintainer's reading). It replaces 5.1's Blurred and Reeling.
+
+- The screen counts **drinks consumed** (Drunk). It drops by 1 each turn. A
+  drink does nothing to you on the turn you take it: the count is read as
+  your next turn starts.
+- Up to 2 drinks nothing happens. From 3 the two costs rise in turn, 20
+  points at a time, the miss first:
+
+  | Drinks | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|
+  | Each Attack misses | 20% | 20% | 40% | 40% | 60% | 60% | 80% | 80% |
+  | Each card's symbols are dead | 0 | 20% | 20% | 40% | 40% | 60% | 60% | 80% |
+
+- **A miss:** the Attack does no damage this turn. **Dead symbols:** the card
+  has no symbols this turn, so it cannot be spent. The two costs fall on the
+  two halves of a dual-use card: an Attack that will miss can still be spent,
+  and a card with dead symbols can still be played.
+- While either chance is above zero the detective carries a debuff that says
+  both numbers.
+- **At 10 drinks he refuses another:** a drink card cannot be played.
+- **Drink cards are stronger than other cards of their cost**, by about what
+  the bill costs. Many give energy, not all.
+- The maintainer's reading, kept from 5.1 and open to the owner's
+  correction: each card is rolled as it comes into the hand and the card
+  shows the result before the player acts (this Attack will miss this turn;
+  this card's symbols are dead this turn). The owner's "percentage chance
+  for any attack to miss" could also mean a roll when the card is played.
+  It is rolled on the draw because the game has a preview and an undo,
+  which would show a roll made on the play before it counted, and because
+  the screen promises the hit as it will land.
+
+### 5.4 The owner on timers, staging and words (2026-12-04)
+
+**(owner)**, looking at the running game, in these words ("I'm mostly
+spitballing here. What I'm going to try to do is point out the things that
+I'm seeing that seem off from a game design perspective."):
+
+> Okay I can tell you right now: I don't want a timer. You gain nothing by
+> continuing to fight enemies but the hard enemies, we don't need to make it
+> explicit. Maybe around turn 5, more or harder enemies show up. If you beat
+> them you don't get anything extra but you can pass just by fighting.
+
+> unfortunately the characters will need to change their positions relative
+> to what they're doing. If someone's mentioned in the background, like the
+> maid or the landlady, they should have slight animation, well, while still
+> being clear that they're in the they're not interactable with. Like with
+> the first scenario, where you have it where they initially talk to the
+> landlady, it might make sense to simply start the confrontation afterwards
+> so you don't have to. You go to the landlady and you're in a fight and you
+> have to sweet-talk her. So it does. It's a game. It doesn't have to be
+> like, "realism comes second, balance and design come first," but it should
+> still make sense. often this might mean changing the background.
+
+> I don't think a hard 5-turn clock is the correct approach necessarily.
+> When I said average turns, I was just going from memory because, if you
+> can, in order for there to be a meaningful risk of chip damage, you kind of
+> have to spend a few turns engaged. And there's a good chance that you just
+> don't draw the block you need when you need it or something happens. and we
+> don't. I'm just using Slay the Spire as this is a product that somebody has
+> made that does sort of the generic roguelike deck builder to a very
+> polished sheen. It's a good source of "why did they do the things they
+> did?"
+
+> For each case you have to decide also whether the actions need to be done
+> concurrently or they can be done in parallel.
+
+> Oh yeah there are way too many words. Damage can be indicated by a symbol
+> and then you can show if they're going to inflict a debuff. No, Slay the
+> Spire, they don't tell you exactly what it is. I'm fine with, if it's not a
+> super complicated thing, showing what the debuff will do, and then if you
+> hover over it you get a tooltip.
+
+> It has, say, if they're shooting at you, shooting 2 bullets at you. It'd be
+> like a bullet symbol and then 2x10 or maybe an arrow to indicate piercing
+> damage. Probably bullets, probably just a bullet and fist symbol, maybe a
+> knife. We can have different symbols to represent what they're doing and we
+> can decide whether to make them unified or significant later. And then the
+> symbol that shows the status condition that they're going to inflict.
+> Status conditions are something where you have it under your... I just want
+> to do it Street Fighter style, where you have your status conditions under
+> your character. Mostly they decay by one per turn so it shows how long the
+> status lasts or the amount of it. Then you can hover over and it gives a
+> slight tooltip.
+
+> But again, too many words. I want the combat to be visual. I don't want to
+> read a bunch of language if I don't have to.
+
+What follows from them (decision, the maintainer's reading; the owner called
+these spitballs, so the sentences guide and the details are the
+maintainer's):
+
+- **No timer on the screen and no clock rule.** The turn track and "Heat on
+  5" go, and so does the Stalling penalty that needed them. Pressure comes
+  from the people in the room: around the fifth turn, not on a fixed one,
+  more or harder enemies show up, as each case's own story has it. Nothing
+  counts down.
+- **Lingering earns nothing, and fighting is a way through.** Beating
+  enemies pays no reward of its own. A case has a last, hard wave; a player
+  who beats everyone has passed the case by fighting, with nothing extra for
+  it. (The maintainer's reading of "you can pass just by fighting".)
+- **A fight has to last a few turns to be a fight.** Chip damage needs
+  turns in contact, and the hand that lacks the Block it needs is where the
+  health goes. That is the reason for length, not a turn count. Slay the
+  Spire is the reference for why a choice was made, not a thing to copy.
+- **The scene has to make sense.** The detective and the others stand where
+  the current action puts them and move when it changes. A person a step
+  mentions (the maid, the landlady) is in the picture, moving slightly, and
+  plainly not a target. A step that would not happen in a fight does not
+  happen in one: talk to the landlady, and then the confrontation starts. A
+  case may change its background as it moves on. Balance and design come
+  first and realism second, but it still makes sense.
+- **Each case says how its steps relate:** one after another, or open
+  together in any order.
+- **Combat is read by eye.** An enemy's intent is a symbol and a number (a
+  fist, a knife, a bullet with "2x10"), plus the symbol of any status it
+  will inflict. Statuses sit under each character, fighting-game style, each
+  a symbol with its count, and mostly drop by one a turn so the count is how
+  long or how much. Hovering gives a short tooltip. Sentences on the combat
+  screen are the exception.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section

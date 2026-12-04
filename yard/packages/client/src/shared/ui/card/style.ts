@@ -28,6 +28,16 @@ div.enc-band { cursor: default; }
   position: absolute; right: 6px; padding: 0 5px; background: var(--band); color: var(--on-band);
   font-size: var(--fs-2xs); line-height: 15px; height: 15px;
 }
+/* Rules 166-170 on a hand card: a stamp across the picture window's foot, tilted as a rubber stamp lands. A Blur's is
+   ink over the smeared picture; Reeling's is the hot colour. */
+.enc-card-stamp {
+  position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%) rotate(-5deg); z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 1px; width: 94%; padding: 1px 4px 2px;
+  border: var(--stroke-hair) solid var(--paper); box-shadow: var(--shadow-hard);
+  line-height: 1.05; text-align: center; letter-spacing: var(--track-display); pointer-events: none;
+}
+.enc-card-stamp[data-blurred-stamp] { background: var(--ink); color: var(--paper); }
+.enc-card-stamp[data-misses-stamp] { background: var(--hot); color: var(--on-hot); border-color: var(--ink); }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 .enc-tip {
   position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);

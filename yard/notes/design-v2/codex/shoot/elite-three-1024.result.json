@@ -1,0 +1,14 @@
+{
+ "ok": true,
+ "out": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/notes/design-v2/codex/scratch/elite-three-1024x768.png",
+ "width": 1024,
+ "height": 768,
+ "consoleErrors": [
+  "Failed to load resource: net::ERR_FILE_NOT_FOUND"
+ ],
+ "failedRequests": [
+  "file:///Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/art-runs/yard-noir/final/B/bg.case.the_jungle_under_the_viaduct.webp (net::ERR_FILE_NOT_FOUND)"
+ ],
+ "textFile": "/Users/discordwell/.paradev/worktrees/HYPERDRAFT/big-fluffy-claude-going-64a80661/yard/notes/design-v2/codex/scratch/elite-three-1024x768.text.json",
+ "ms": 566
+}

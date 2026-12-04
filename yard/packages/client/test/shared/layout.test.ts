@@ -8,9 +8,12 @@
 // and plates and overlap by at most a fifth.
 
 import { describe, expect, it } from "vitest";
-import { ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
+import { HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
-import { frameFor, overlaps } from "../../src/shared/layout/screens.ts";
+import { frameFor, overlaps, right } from "../../src/shared/layout/screens.ts";
+
+/** n enemies of the detective's height. */
+const normal = (n: number): number[] => Array.from({ length: n }, () => 1);
 
 function noOverlaps(rs: Record<string, Rect>): string[] {
   const names = Object.keys(rs);
@@ -42,7 +45,7 @@ describe("the encounter layout", () => {
           for (const side of [false, true])
             for (const hand of [1, 4, 5, 6, 10])
               for (const stalling of [false, true]) {
-                const l = encounterLayout(f.frame, { enemies, steps, hand, side, nextTurn: 0, stalling, spendSlots: 2 });
+                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps, hand, side, nextTurn: [], stalling, spendSlots: 2 });
                 const at = `${w}x${h} e${enemies} s${steps} ${side ? "side" : ""} h${hand} ${stalling ? "stalling" : ""}`;
                 const band: Record<string, Rect> = { title: l.titleBlock };
                 l.steps.forEach((r, i) => (band[`step${i}`] = r));
@@ -88,7 +91,7 @@ describe("the side column", () => {
     const at = (w: number, h: number, steps: number) => {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      return encounterLayout(f.frame, { enemies: 2, steps, hand: 5, side: true, nextTurn: 0, stalling: false, spendSlots: 2 });
+      return encounterLayout(f.frame, { heights: normal(2), tallest: 1, steps, hand: 5, side: true, nextTurn: [], stalling: false, spendSlots: 2 });
     };
     const narrow = at(1024, 768, 3);
     expect(narrow.side!.w).toBeGreaterThanOrEqual(220);
@@ -107,7 +110,7 @@ const SIZES = [
 function layoutAt(w: number, h: number, enemies: number) {
   const f = frameFor({ w, h });
   if (!f.ok) throw new Error("frame");
-  return { f: f.frame, l: encounterLayout(f.frame, { enemies, steps: 3, hand: 5, side: false, nextTurn: 0, stalling: false, spendSlots: 2 }) };
+  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps: 3, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 }) };
 }
 
 describe("the whole-picture stage", () => {
@@ -123,6 +126,35 @@ describe("the whole-picture stage", () => {
       expect(l.picture.y + l.picture.h, `${w}x${h}`).toBeGreaterThanOrEqual(cards.y - 1);
       expect(l.picture.y + l.picture.h, `${w}x${h}`).toBeLessThan(cards.y + cards.h);
     }
+  });
+
+  // The maintainer's ruling (2026-12-03), replacing "a background is shown whole": "the picture keeps its full width
+  // and its bottom, and up to 12% of its top may stand behind the run bar and case band". At 1280 by 720 the stack
+  // under the feet asked for 12.04%; the plates give up the third of a pixel.
+  it("cuts at most 12% off the picture's top, and never its sides or its foot, at every size and count", () => {
+    const cuts: string[] = [];
+    for (const [w, h] of [...SIZES, [1280, 800], [1366, 768], [1600, 900], [1920, 1080]] as const) {
+      const f = frameFor({ w, h });
+      if (!f.ok) throw new Error("frame");
+      for (const enemies of [1, 3, 6])
+        for (const tallest of [1, 1.5]) {
+          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, steps: 5, hand: 10, side: true, nextTurn: ["Next turn: draw 1 card", "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 if no enemy adds Drunk"], stalling: true, spendSlots: 3 });
+          const at = `${w}x${h} e${enemies} t${tallest}`;
+          const cut = -l.picture.y / l.picture.h;
+          cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
+          expect(cut, at).toBeLessThanOrEqual(MAX_TOP_CUT + 1e-9);
+          expect(MAX_TOP_CUT).toBe(0.12);
+          // The sides: the picture is the box's width from its left edge. The foot: its bottom edge is on the screen.
+          expect([l.picture.x, l.picture.w], at).toEqual([0, f.frame.size.w]);
+          expect(l.picture.y + l.picture.h, at).toBeLessThanOrEqual(f.frame.size.h);
+          // The plates still stand between the feet and the bottom band.
+          for (const p of l.enemyPlates) {
+            expect(p.y, at).toBeGreaterThan(l.augie.feet.y);
+            expect(p.y + p.h, at).toBeLessThanOrEqual(l.bottom.y);
+          }
+        }
+    }
+    expect(new Set(cuts)).toContain("1280x720 12.00%");
   });
 
   it("stands the figures with heads at about 40% and feet at 82% of the picture, the detective at 0.17 of the width", () => {
@@ -185,6 +217,123 @@ describe("the whole-picture stage", () => {
     for (const [w, h] of SIZES) {
       const { l } = layoutAt(w, h, 3);
       expect(l.handCards[0]!.y - l.bottom.y, `${w}x${h}`).toBe(10);
+    }
+  });
+
+  // The story's sizes (VERIFY-client-b defect 6; the maintainer's ruling, 2026-12-03): a big enemy's head may rise into
+  // the intent lane, so Big Sal (1.2 of the detective) and the Peacoat (1.5) loom. The maintainer asked for at least
+  // 1.15 and 1.3 at 1440 by 900 and 1280 by 720, and as near as the room allows at 1024 by 768.
+  const SAL = 1.2;
+  const PEACOAT = 1.5;
+  const FIGHTS: readonly (readonly [string, readonly number[], number])[] = [
+    ["Big Sal alone", [SAL], SAL],
+    ["Big Sal and his Goons", [SAL, 1, 1], SAL],
+    ["Big Sal between two Goons", [1, SAL, 1], SAL],
+    ["two Pickpockets before the Peacoat comes down", [1, 1], PEACOAT],
+    ["the Peacoat's fight", [1, 1, PEACOAT], PEACOAT],
+    ["a Pickpocket and the Peacoat", [1, PEACOAT], PEACOAT],
+    ["a crowd round the Peacoat", [1, 1, PEACOAT, 1, 1, 0.4], PEACOAT],
+  ];
+  const fight = (w: number, h: number, heights: readonly number[], tallest: number) => {
+    const f = frameFor({ w, h });
+    if (!f.ok) throw new Error("frame");
+    return encounterLayout(f.frame, { heights, tallest, steps: 4, hand: 5, side: false, nextTurn: [], stalling: true, spendSlots: 2 });
+  };
+
+  it("stands Big Sal at 1.2 of the detective and the Peacoat at 1.3 or more, their heads under the case band", () => {
+    const reached: Record<string, number> = {};
+    for (const [w, h] of SIZES)
+      for (const [name, heights, tallest] of FIGHTS) {
+        const l = fight(w, h, heights, tallest);
+        const at = `${w}x${h} ${name}`;
+        heights.forEach((share, i) => {
+          const ratio = l.enemyHeights[i]! / l.augie.height;
+          if (share === SAL) expect(ratio, at).toBeCloseTo(SAL, 6);
+          if (share === PEACOAT) {
+            expect(ratio, at).toBeGreaterThanOrEqual(w === 1024 ? 1.45 : 1.3);
+            reached[`${w}x${h}`] = ratio;
+          }
+          if (share <= 1) expect(ratio, at).toBeCloseTo(share, 6);
+          // Every head under the case band; a head of the detective's height or less under the whole lane.
+          const top = l.augie.feet.y - l.enemyHeights[i]!;
+          expect(top, at).toBeGreaterThanOrEqual(l.intentLane.y - 1e-9);
+          if (share <= 1) expect(top, at).toBeGreaterThanOrEqual(l.ceiling - 1e-9);
+        });
+        // Every figure, Augie included, at most an eighth under the ruling's height.
+        expect(l.augie.height / ((STAGE.feet - STAGE.head) * l.unit), at).toBeGreaterThanOrEqual(0.875 - 1e-9);
+        // The case's tallest sets the scale before he arrives: the Pickpockets stand as small on turn 1 as after.
+        if (tallest === PEACOAT) expect(l.augie.height, at).toBeCloseTo(fight(w, h, [1, 1, PEACOAT], PEACOAT).augie.height, 6);
+      }
+    expect(reached["1440x900"]).toBeCloseTo(1.35, 2);
+    expect(reached["1280x720"]).toBeCloseTo(1.323, 2);
+    expect(reached["1024x768"]).toBeCloseTo(1.5, 2);
+  });
+
+  it("keeps a fight with no big enemy at the ruling's sizes", () => {
+    for (const [w, h] of SIZES) {
+      const plain = fight(w, h, [1, 1, 1], 1);
+      expect(plain.augie.height).toBeCloseTo(layoutAt(w, h, 3).l.augie.height, 6);
+      expect(plain.heads).toEqual([null, null, null]);
+    }
+  });
+
+  it("lays no bubble over a head in the lane or over another bubble, and points each at its own enemy", () => {
+    const problems: string[] = [];
+    for (const [w, h] of SIZES)
+      for (const [name, heights, tallest] of FIGHTS) {
+        const l = fight(w, h, heights, tallest);
+        const at = `${w}x${h} ${name}`;
+        const lane = l.intentLane;
+        l.bubbles.forEach((b, i) => {
+          if (b.w < 60) problems.push(`${at}: bubble ${i + 1} is ${b.w.toFixed(0)} px wide`);
+          if (b.x < right(l.scene) || b.x + b.w > w - 8 + 1e-9) problems.push(`${at}: bubble ${i + 1} leaves the lane`);
+          if (b.y < lane.y - 1e-9 || b.y + b.h > lane.y + lane.h + 1e-9) problems.push(`${at}: bubble ${i + 1} leaves the lane's height`);
+          l.bubbles.forEach((o, j) => {
+            if (j > i && overlaps(b, o)) problems.push(`${at}: bubbles ${i + 1} and ${j + 1} overlap`);
+          });
+          l.heads.forEach((head, j) => {
+            if (head !== null && overlaps(b, head)) problems.push(`${at}: bubble ${i + 1} covers enemy ${j + 1}'s head`);
+          });
+          // The tail: down over its own feet, or from the bubble's side toward its own head. In a crowd of six round
+          // the Peacoat at 1024 (a fight Act 1 never deals) the lane is shared out evenly and only order is kept.
+          const t = l.tails[i]!;
+          if (heights.length > 3 && w === 1024) return;
+          const head = l.heads[i];
+          if (head === null || head === undefined) {
+            if (t.to !== "down" || Math.abs(t.x - l.enemyFeet[i]!.x) > 12.5) problems.push(`${at}: bubble ${i + 1}'s tail misses its enemy`);
+          } else if (!((t.to === "right" && t.x <= head.x) || (t.to === "left" && t.x >= head.x + head.w))) problems.push(`${at}: bubble ${i + 1}'s tail does not point at its head`);
+        });
+        heights.forEach((share, i) => {
+          const head = l.heads[i];
+          if (share > 1 && head === null) problems.push(`${at}: enemy ${i + 1}'s head is not in the lane`);
+          // A big enemy's bubble stands beside its head, on the side it faces when that leaves room.
+          if (head !== null && head !== undefined) {
+            const b = l.bubbles[i]!;
+            if (b.x + b.w > head.x && b.x < head.x + head.w) problems.push(`${at}: enemy ${i + 1}'s bubble is not beside its head`);
+          }
+        });
+        // The head box is what the art's head is measured as (HEAD), scaled by the figure's height.
+        l.heads.forEach((head, i) => {
+          if (head === null) return;
+          const hh = l.enemyHeights[i]!;
+          expect(head.x, at).toBeCloseTo(l.enemyFeet[i]!.x - HEAD.ahead * hh, 6);
+          expect(head.w, at).toBeCloseTo((HEAD.ahead + HEAD.behind) * hh, 6);
+        });
+      }
+    expect(problems).toEqual([]);
+  });
+
+  it("puts Big Sal's bubble on the side he faces when he stands first, and beside his head between two Goons", () => {
+    for (const [w, h] of SIZES) {
+      const first = fight(w, h, [SAL, 1, 1], SAL);
+      expect(first.bubbles[0]!.x + first.bubbles[0]!.w, `${w}x${h}`).toBeLessThanOrEqual(first.heads[0]!.x);
+      expect(first.tails[0]!.to).toBe("right");
+      const between = fight(w, h, [1, SAL, 1], SAL);
+      expect(between.bubbles[1]!.x + between.bubbles[1]!.w, `${w}x${h}`).toBeLessThanOrEqual(between.heads[1]!.x);
+      // The Goon on his left gives way: its bubble slides left, still over its own feet.
+      const goon = between.bubbles[0]!;
+      expect(goon.x).toBeLessThan(between.enemyFeet[0]!.x);
+      expect(goon.x + goon.w).toBeGreaterThan(between.enemyFeet[0]!.x);
     }
   });
 

@@ -4,7 +4,7 @@
 // schedule; `t` is the cue's start and `dur` its window, both in stage ms.
 
 import type { UnitRef } from "@yard/core";
-import type { BlockCueTable, Delivered, EventCueTable } from "../shared/timeline/cue.ts";
+import type { BlockCueTable, Delivered, EventCueTable, MarkCueTable } from "../shared/timeline/cue.ts";
 import type { Director, Who } from "./director.ts";
 
 export type StageCue = (dir: Director, t: number, dur: number) => void;
@@ -91,4 +91,11 @@ export const stageBlockCues: BlockCueTable<StageCue | null> = {
   reward: null,
   fence: null,
   study: null,
+};
+
+/** The bill's moments (rules 166-170) are the interface's to show (encounter/cues.ts); a miss moves no figure: the hit never lands. */
+export const stageMarkCues: MarkCueTable<StageCue | null> = {
+  blurred: null,
+  reeling: null,
+  missed: null,
 };

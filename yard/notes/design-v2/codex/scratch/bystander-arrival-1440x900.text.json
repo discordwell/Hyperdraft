@@ -1,0 +1,566 @@
+[
+ {
+  "text": "Down in the Wine Cellar",
+  "words": 5,
+  "box": [
+   26,
+   8,
+   268,
+   41
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "10",
+  "words": 1,
+  "box": [
+   1232,
+   20,
+   19,
+   18
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "Calm her",
+  "words": 2,
+  "box": [
+   88,
+   73,
+   58,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/1",
+  "words": 1,
+  "box": [
+   88,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Find the bottle",
+  "words": 3,
+  "box": [
+   429,
+   73,
+   98,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   429,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "The locked door",
+  "words": 3,
+  "box": [
+   770,
+   73,
+   103,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   770,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Get her out",
+  "words": 3,
+  "box": [
+   1110,
+   73,
+   73,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/1",
+  "words": 1,
+  "box": [
+   1110,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   773,
+   370,
+   13,
+   25
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Augie",
+  "words": 1,
+  "box": [
+   175,
+   587,
+   29,
+   20
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "70/70",
+  "words": 1,
+  "box": [
+   274,
+   590,
+   41,
+   16
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   936,
+   431,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Rat 1",
+  "words": 2,
+  "box": [
+   880,
+   587,
+   26,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "5/5",
+  "words": 1,
+  "box": [
+   953,
+   590,
+   25,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   1116,
+   431,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Rat 2",
+  "words": 2,
+  "box": [
+   1060,
+   587,
+   28,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "5/5",
+  "words": 1,
+  "box": [
+   1133,
+   590,
+   25,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   1296,
+   431,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Rat 3",
+  "words": 2,
+  "box": [
+   1240,
+   587,
+   28,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "5/5",
+  "words": 1,
+  "box": [
+   1313,
+   590,
+   25,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "3/3",
+  "words": 1,
+  "box": [
+   64,
+   696,
+   60,
+   62
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   75,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   128,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   74,
+   857,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   227,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   250,
+   682,
+   18,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   255,
+   797,
+   95,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   416,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   439,
+   682,
+   28,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 5 Block.",
+  "words": 3,
+  "box": [
+   451,
+   797,
+   82,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   605,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Rough Up",
+  "words": 2,
+  "box": [
+   628,
+   682,
+   51,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 9 damage. Apply 1 Exposed.",
+  "words": 6,
+  "box": [
+   609,
+   797,
+   144,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   794,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Snoop",
+  "words": 1,
+  "box": [
+   817,
+   682,
+   34,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Scry 3. Draw 1 card.",
+  "words": 5,
+  "box": [
+   809,
+   797,
+   122,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   983,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Shot of Rye",
+  "words": 3,
+  "box": [
+   1006,
+   682,
+   65,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 1 energy. Drink.",
+  "words": 4,
+  "box": [
+   994,
+   797,
+   131,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "Spend",
+  "words": 1,
+  "box": [
+   1200,
+   674,
+   40,
+   24
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   1383,
+   677,
+   31,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1227,
+   769,
+   10,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "End Turn",
+  "words": 2,
+  "box": [
+   1260,
+   807,
+   94,
+   40
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "−6",
+  "words": 1,
+  "box": [
+   1286,
+   863,
+   22,
+   20
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1341,
+   864,
+   10,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ }
+]

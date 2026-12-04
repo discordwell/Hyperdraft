@@ -1,12 +1,13 @@
 // Every screen in both skins (theme/skin.ts): the title, NEW RUN, a run's intro card, the guided
 // cellar, the encounter in its states (first turn, a card picked, aiming at a
-// crowd, a scry, rain, an armed END TURN, the boss), the board, Rest, a reward,
+// crowd, a scry, rain, an armed END TURN, the boss, the drinking bill's states,
+// Big Sal's and the Peacoat's fights), the board, Rest, a reward,
 // the boss's relic, the Fence and its removal, Study, Room 9, both summaries,
 // the drawers, settings, credits, an inspect panel, a margin note and the
 // stage without WebGL. Each is photographed into shots/skin-b/ as
 // <skin>-<screen>-<width>x<height>.png, at 1440 by 900 for both skins and at
-// 1024 by 768 for both, and the test fails on a screen it cannot reach or any
-// console error.
+// 1024 by 768 for both (the bill and the big fights in B at 1280 by 720 too),
+// and the test fails on a screen it cannot reach or any console error.
 
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
@@ -40,10 +41,10 @@ async function drive(page: Page, look: Look, seed: number, to: string, difficult
   if (!ok) throw new Error(`driveTo ${to} failed`);
 }
 
-async function example(page: Page, look: Look, id: string, at: "start" | "end" | number): Promise<void> {
+async function example(page: Page, look: Look, id: string, at: "start" | "end" | number, order?: readonly number[]): Promise<void> {
   await open(page, look);
   await hooks(page, (y) => y.setSpeed("instant"));
-  await page.evaluate(([e, a]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example: e, at: a }), [id, at] as const);
+  await page.evaluate(([e, a, o]) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ example: e, at: a, ...(o === null ? {} : { order: o }) }), [id, at, order ?? null] as const);
 }
 
 async function cellar(page: Page, look: Look): Promise<void> {
@@ -62,6 +63,50 @@ async function play(page: Page, name: string): Promise<void> {
     await y.act(l.key);
   }, name);
 }
+
+/** The drinking bill and the big enemies (SPEC §6.5; VERIFY-client-b defect 6), shot at every size. */
+const BILL_AND_BIG: readonly { readonly name: string; readonly go: (page: Page, look: Look) => Promise<void> }[] = [
+  // Drunk 4 at the end of a turn: the next turn's bill on Augie's plate and END TURN's line, the glasses past the free line.
+  { name: "encounter-bill-next", go: (p, l) => example(p, l, "bill-paid", 2) },
+  // A Gin picked at Drunk 2: the preview of its Drunk and the next turn's bill.
+  {
+    name: "encounter-bill-drink",
+    go: async (p, l) => {
+      await example(p, l, "bill-paid", 1);
+      const gin = await hooks(p, (y) => (y.observation().screen as unknown as { hand: { name: string; uid: number }[] }).hand.find((h) => h.name === "Bathtub Gin")!.uid);
+      await p.locator(`[data-select="${gin}"]`).click({ position: { x: 12, y: 60 } });
+    },
+  },
+  // The billed turn: Haymaker Blurred, the Reeling notice, the Attack cards that will miss.
+  { name: "encounter-bill-blurred", go: (p, l) => example(p, l, "bill-paid", 3) },
+  // Needle Beer at the Mugger while Reeling, held as the MISS lands.
+  {
+    name: "encounter-bill-miss",
+    go: async (p, l) => {
+      await example(p, l, "bill-paid", 3);
+      await hooks(p, (y) => y.setSpeed("normal"));
+      await hooks(p, (y) => y.clock.freeze());
+      await p.evaluate(() => {
+        const y = (window as unknown as { __yard: { observation(): { screen: { hand: { name: string; uid: number }[]; enemies: { name: string; uid: number }[] }; legal: { key: string; action: { t: string; card?: number; target?: number | null } }[] }; act(k: string): Promise<unknown> } }).__yard;
+        const o = y.observation();
+        const beer = o.screen.hand.find((h) => h.name === "Needle Beer")!.uid;
+        const mugger = o.screen.enemies.find((e) => e.name === "Mugger")!.uid;
+        void y.act(o.legal.find((x) => x.action.t === "play" && x.action.card === beer && x.action.target === mugger)!.key);
+      });
+      const miss = p.locator("[data-fx=stamp]", { hasText: "MISS" });
+      for (let i = 0; i < 40 && (await miss.count()) === 0; i++) await hooks(p, (y) => y.clock.advance(50));
+      await hooks(p, (y) => y.clock.advance(100));
+      await expect(miss).toBeVisible();
+    },
+  },
+  { name: "encounter-bill-iron-liver", go: (p, l) => example(p, l, "client-bill-iron-liver", "end") },
+  { name: "encounter-bill-rosas-tab", go: (p, l) => example(p, l, "client-bill-rosas-tab", "end") },
+  // Big Sal at 1.2 of Augie, his Goons' intents three lines long; and between two Goons (a fixture's order).
+  { name: "encounter-big-sal", go: (p, l) => example(p, l, "client-marked-goon", "end") },
+  { name: "encounter-big-sal-between", go: (p, l) => example(p, l, "client-marked-goon", "end", [2, 1, 3]) },
+  // The Peacoat come down beside two Pickpockets.
+  { name: "encounter-peacoat", go: (p, l) => example(p, l, "client-peacoat", "end") },
+];
 
 const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look: Look) => Promise<void> }[] = [
   { name: "title", go: (p, l) => open(p, l, "", true) },
@@ -125,6 +170,7 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
     },
   },
   { name: "encounter-boss", go: (p, l) => example(p, l, "the-boss", "start") },
+  ...BILL_AND_BIG,
   {
     name: "inspect",
     go: async (p, l) => {
@@ -256,6 +302,25 @@ for (const size of [
     });
   }
 }
+
+test("the bill and the big enemies in skin B at 1280 by 720", async ({ page }) => {
+  test.setTimeout(300_000);
+  mkdirSync(OUT, { recursive: true });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const errors = watchErrors(page);
+  const failed: string[] = [];
+  for (const s of BILL_AND_BIG) {
+    try {
+      await s.go(page, "B");
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}B-${s.name}-1280x720.png` });
+    } catch (e) {
+      failed.push(`${s.name}: ${String(e).split("\n")[0]}`);
+    }
+  }
+  expect(failed).toEqual([]);
+  expect(errors).toEqual([]);
+});
 
 // The LOOK setting is the way a player compares the skins: picking A saves it and reloads into A, a ?skin= on the page
 // wins over the setting, and picking B again comes back to the default.

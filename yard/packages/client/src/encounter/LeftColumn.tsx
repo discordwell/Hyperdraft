@@ -4,7 +4,7 @@
 
 import { skin } from "../shared/theme/skin.ts";
 import { Glyph } from "../shared/ui/Glyph.tsx";
-import { EnergyBurst } from "./pulp.tsx";
+import { EnergyBurst, energyFigures } from "./pulp.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { Piles } from "./Piles.tsx";
@@ -21,23 +21,26 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   // 1024 and 1280 (VERIFY-client-b: 82 read small beside B's).
   const burst = layout.leftColumn.w < 190 ? 66 : narrow ? 74 : 92;
   const next = props.after !== null && props.after.energy !== pv.energy ? props.after.energy : null;
+  // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
+  const per = enc.energyPerTurn;
+  const label = `Energy ${pv.energy} of ${per}${next === null ? "" : `, ${next} after this card`}`;
+  // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": the energy large, "/3" small at its foot, in
+  // B's starburst (encounter/pulp.tsx) and in A's ringed disc.
+  const f = energyFigures(pv.energy, per);
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", gap: narrow ? 4 : 6 })}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flex: "none" }}>
         {skin.parts.energy === "burst" ? (
-          // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": B's starburst (encounter/pulp.tsx).
-          <span data-energy={pv.energy} data-energy-burst="true" role="img" aria-label={`Energy ${pv.energy}${next === null ? "" : `, ${next} after this card`}`} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: narrow ? "-6px 0 -6px -6px" : "-8px 0 -8px -8px" }}>
-            <EnergyBurst size={burst} value={pv.energy} />
+          <span data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: narrow ? "-6px 0 -6px -6px" : "-8px 0 -8px -8px" }}>
+            <EnergyBurst size={burst} value={pv.energy} per={per} />
           </span>
         ) : (
-          <span
-            data-energy={pv.energy}
-            role="img"
-            aria-label={`Energy ${pv.energy}${next === null ? "" : `, ${next} after this card`}`}
-            className="display"
-            style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: narrow ? 32 : "var(--fs-num)", lineHeight: 1, position: "relative", flex: "none" }}
-          >
-            {pv.energy}
+          <span data-energy={pv.energy} data-energy-per={per} role="img" aria-label={label} className="display" style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", lineHeight: 1, position: "relative", flex: "none" }}>
+            {[f.now, f.per].map((p, i) => (
+              <span key={i} data-burst-part={i === 0 ? "now" : "per"} style={{ position: "absolute", left: `${50 + p.dx * 100}%`, top: `${50 + p.dy * 100}%`, transform: "translate(-50%, -50%)", fontSize: p.fs * disc * 1.05, whiteSpace: "nowrap" }}>
+                {p.text}
+              </span>
+            ))}
             <span style={{ position: "absolute", left: -4, top: -6 }} aria-hidden="true">
               <Glyph glyph={{ set: "ui", name: "energy" }} size={narrow ? 18 : 22} />
             </span>

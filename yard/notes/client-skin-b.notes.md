@@ -87,3 +87,10 @@ Run: 2026-12-03. Paths: yard/packages/client/**. Notes: this file.
 - Probe: figures carry `top`. Tests: layout (lane/ceiling, band 10 px over the cards), verify-b.test (receipt rows,
   pencil), rest-tile.test (fails on the old read), marks.test (B's flash keeps the painting; B's guard a shield),
   e2e/verify-b.spec.ts 15 tests pass on port 4733. Client unit: 35 files, 154 tests pass.
+- The plaque picks its sizes by width again (a 1280 plaque read small with the height rule); the fit handles height.
+- Final at dad3ee86 + notes: pnpm typecheck clean; pnpm test 135 files, 2645 tests pass; full client e2e
+  (YARD_E2E_PORT=4743 pnpm client:e2e): 84 passed in 29.4 min, acceptance 233 pass, 0 fail, 70 to look at.
+- Declined, in the README's departures: #5 (picture whole at 1440/1280: needs a pillarbox or the composed screens'
+  pill-and-header plates, a maintainer's call; the cut is now 75 and 87 px), #6 (big enemies: faces clear of any
+  intent cost them their size; needs B3's shorter band), #9's "3/3" (needs a core field; the burst grew to 92 at
+  1440), and the missing case art (the art run's).

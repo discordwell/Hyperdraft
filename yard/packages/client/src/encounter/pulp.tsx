@@ -150,11 +150,26 @@ export function PennantArt(props: { readonly w: number; readonly h: number; read
 }
 
 /**
- * B's energy starburst (paint.py `burst(78, 16, ring=red, inner=0.78)`, B3's `energy`): a 16-point star on a dark
- * offset, a red ring, a yellow star inside it, the number in red outlined in paper on a dark offset. The number is the
- * observation's energy; it carries no "/max" because the observation has none.
+ * "3/3" as the burst and the disc letter it: the energy large, "/3" small at its foot, as B3's composed screen
+ * (`battle_court.png`) draws it. Each part's centre is a share of the box from its middle, and its size a share of the
+ * box, stepped down for a second digit so "12/4" stays inside the star.
  */
-export function EnergyBurst(props: { readonly size: number; readonly value: number }) {
+export function energyFigures(value: number, per: number): { readonly now: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number }; readonly per: { readonly text: string; readonly dx: number; readonly dy: number; readonly fs: number } } {
+  const now = String(value);
+  const of = `/${per}`;
+  const wide = now.length > 1;
+  return {
+    now: { text: now, dx: wide ? -0.12 : -0.1, dy: -0.05, fs: wide ? 0.4 : 0.5 },
+    per: { text: of, dx: wide ? 0.23 : 0.18, dy: 0.15, fs: of.length > 2 ? 0.24 : 0.31 },
+  };
+}
+
+/**
+ * B's energy starburst (paint.py `burst(78, 16, ring=red, inner=0.78)`, B3's `energy`): a 16-point star on a dark
+ * offset, a red ring, a yellow star inside it, the figures in red outlined in paper on a dark offset: the observation's
+ * energy over its energy per turn (rule 13, `energyPerTurn`).
+ */
+export function EnergyBurst(props: { readonly size: number; readonly value: number; readonly per: number }) {
   const id = `eb${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const s = props.size;
   const c = s / 2;
@@ -165,9 +180,26 @@ export function EnergyBurst(props: { readonly size: number; readonly value: numb
   // paint.py insets the yellow star 8 px inside a radius of 78: a ring a tenth of the radius wide, here a little more so
   // it still reads at a 62 px burst.
   const star = starPoints(c, c, r * 0.86, r * inner - r * 0.12, n, 0.18, 300);
-  const text = String(props.value);
-  const fs = s * (text.length > 1 ? 0.44 : 0.56);
-  const ow = Math.max(2, s * 0.03);
+  // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3": the energy large, "/3" small at its foot.
+  const f = energyFigures(props.value, props.per);
+  const ow = Math.max(1.5, s * 0.026);
+  const figure = (p: typeof f.now, part: "now" | "per") => {
+    const x = c + p.dx * s;
+    const y = c + p.dy * s;
+    const fs = p.fs * s;
+    // The small "/3" takes a thinner outline, so its slash and figure stay open.
+    const w = (part === "per" ? 0.7 : 1) * ow;
+    return (
+      <g key={part} data-burst-part={part} style={{ fontSize: fs }}>
+        <text x={x + 3} y={y + 3} style={{ fill: "var(--burst-numeral-shadow)", stroke: "var(--burst-numeral-shadow)", strokeWidth: w * 2, strokeLinejoin: "round" }}>
+          {p.text}
+        </text>
+        <text x={x} y={y} style={{ fill: "var(--burst-numeral)", stroke: "var(--burst-outline)", strokeWidth: w * 2, strokeLinejoin: "round", paintOrder: "stroke" }}>
+          {p.text}
+        </text>
+      </g>
+    );
+  };
   return (
     <svg className="burst-art" width={s + 6} height={s + 6} viewBox={`0 0 ${s + 6} ${s + 6}`} aria-hidden="true">
       <PaintDefs id={id} seed={300} light="var(--burst-light)" shade="var(--burst-shade)" />
@@ -177,13 +209,9 @@ export function EnergyBurst(props: { readonly size: number; readonly value: numb
       <Painted id={id} part="ring" points={ring} w={s} h={s} fill="var(--burst-ring)" light="var(--burst-light)" shade="var(--burst-shade)" />
       <Painted id={id} part="star" points={star} w={s} h={s} fill="var(--burst)" light="var(--burst-light)" shade="var(--burst-shade)" />
       {/* paint.py pulp_text: the dark offset, the paper outline, then the red figures. */}
-      <g className="display" style={{ fontFamily: "var(--font-display)", fontSize: fs, textAnchor: "middle", dominantBaseline: "central" }}>
-        <text x={c + 3} y={c + 3} style={{ fill: "var(--burst-numeral-shadow)", stroke: "var(--burst-numeral-shadow)", strokeWidth: ow * 2, strokeLinejoin: "round" }}>
-          {text}
-        </text>
-        <text x={c} y={c} style={{ fill: "var(--burst-numeral)", stroke: "var(--burst-outline)", strokeWidth: ow * 2, strokeLinejoin: "round", paintOrder: "stroke" }}>
-          {text}
-        </text>
+      <g className="display" style={{ fontFamily: "var(--font-display)", textAnchor: "middle", dominantBaseline: "central" }}>
+        {figure(f.now, "now")}
+        {figure(f.per, "per")}
       </g>
     </svg>
   );

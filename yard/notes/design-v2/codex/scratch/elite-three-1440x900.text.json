@@ -1,0 +1,542 @@
+[
+ {
+  "text": "Twelve Dollars and a Watch",
+  "words": 5,
+  "box": [
+   26,
+   8,
+   314,
+   41
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "6",
+  "words": 1,
+  "box": [
+   1241,
+   20,
+   10,
+   18
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "The payday crowd",
+  "words": 3,
+  "box": [
+   88,
+   73,
+   115,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Through the payday crowd",
+  "words": 4,
+  "box": [
+   454,
+   73,
+   172,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   454,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Who paid him",
+  "words": 3,
+  "box": [
+   819,
+   73,
+   83,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   819,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "The Peacoat",
+  "words": 2,
+  "box": [
+   1220,
+   73,
+   77,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Augie",
+  "words": 1,
+  "box": [
+   175,
+   587,
+   29,
+   20
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "63/70",
+  "words": 1,
+  "box": [
+   274,
+   590,
+   41,
+   16
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   228,
+   631,
+   9,
+   17
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   270,
+   631,
+   9,
+   17
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "6",
+  "words": 1,
+  "box": [
+   828,
+   291,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Pickpocket 1",
+  "words": 2,
+  "box": [
+   753,
+   587,
+   68,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "5/14",
+  "words": 1,
+  "box": [
+   856,
+   590,
+   33,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   804,
+   631,
+   9,
+   17
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   846,
+   631,
+   9,
+   17
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "6",
+  "words": 1,
+  "box": [
+   1044,
+   282,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Pickpocket 2",
+  "words": 2,
+  "box": [
+   969,
+   587,
+   70,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "14/14",
+  "words": 1,
+  "box": [
+   1063,
+   590,
+   41,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "2×7",
+  "words": 1,
+  "box": [
+   1261,
+   157,
+   40,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "The Peacoat",
+  "words": 2,
+  "box": [
+   1192,
+   587,
+   65,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "42/42",
+  "words": 1,
+  "box": [
+   1301,
+   590,
+   41,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "2/3",
+  "words": 1,
+  "box": [
+   64,
+   696,
+   60,
+   62
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   75,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   128,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   74,
+   857,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   321,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Mutual Friend",
+  "words": 2,
+  "box": [
+   344,
+   682,
+   82,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Apply 1 Exposed, 1 Shaken and 1 Bleeding.",
+  "words": 8,
+  "box": [
+   326,
+   797,
+   143,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   510,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Get Under His Skin",
+  "words": 4,
+  "box": [
+   533,
+   682,
+   105,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Apply 2 Exposed and 1 Shaken.",
+  "words": 6,
+  "box": [
+   517,
+   797,
+   140,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   699,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Cheap Shot",
+  "words": 2,
+  "box": [
+   722,
+   682,
+   64,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 7 damage before target effects. Apply 2 Bleeding.",
+  "words": 9,
+  "box": [
+   708,
+   797,
+   134,
+   50
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   888,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   911,
+   682,
+   18,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 8 damage before target effects.",
+  "words": 6,
+  "box": [
+   897,
+   797,
+   134,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "Spend",
+  "words": 1,
+  "box": [
+   1200,
+   674,
+   40,
+   24
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   1383,
+   677,
+   31,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1227,
+   769,
+   10,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "End Turn",
+  "words": 2,
+  "box": [
+   1260,
+   807,
+   94,
+   40
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "−9",
+  "words": 1,
+  "box": [
+   1286,
+   863,
+   22,
+   20
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   1341,
+   864,
+   10,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ }
+]

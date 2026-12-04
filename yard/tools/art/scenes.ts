@@ -38,7 +38,7 @@ export const BANDS = {
   indigo: { name: "indigo", family: "blue", hex: "#2A2E78" },
   plum: { name: "plum", family: "plum", hex: "#5A2453" },
   wine: { name: "wine red", family: "red", hex: "#6A1E33" },
-  // The owner (2026-12-03): the study's band "a deep oxblood / wine red (a leather-and-mahogany study)". Browner than the wine
+  // The maintainer (2026-12-03, touch-up; not an owner instruction): the study's band "a deep oxblood / wine red (a leather-and-mahogany study)". Browner than the wine
   // cellar's wine; ΔE 24.3 from the detective's oxblood-brown shoes, the tightest pairing.
   oxblood: { name: "oxblood red", family: "red", hex: "#721C22" },
   bruisedPlum: { name: "bruised plum", family: "plum", hex: "#4B2C4E" },
@@ -203,7 +203,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     band: bottle,
     floor: "The floor is worn boards stained a rich green, one plain dark plane.",
   },
-  // The probe's round 4 dawn (ruling 3), its yellow named on the lemon side. The owner (2026-12-03): its band was painted navy where
+  // The probe's round 4 dawn (ruling 3), its yellow named on the lemon side. The maintainer (2026-12-03, touch-up; not an owner instruction): its band was painted navy where
   // packet B says peacock blue; repaint so the street is plainly peacock blue, clearly unlike the Flats' navy, under the yellow dawn.
   "bg/case/fulton_street_at_dawn": {
     place: "Fulton Street in the Flats at dawn, the shop shutters still down",
@@ -293,7 +293,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     focal: "Above the band in the middle of the back wall, a large gilt-framed mirror hangs over the mantel, its glass dark and showing nothing; it is the focal point.",
     others: [
       // Pulp looker (2026-12-03): "a marble fireplace ... low and dark" came back pale slate-grey to 44%, behind the Butler's grey trousers, and the armchair lit to 49% at the detective's slot.
-      // The owner (2026-12-03): the band "a deep oxblood / wine red (a leather-and-mahogany study)", under the teal wall, and the fireplace never a pale mass in it.
+      // The maintainer (2026-12-03, touch-up; not an owner instruction): the band "a deep oxblood / wine red (a leather-and-mahogany study)", under the teal wall, and the fireplace never a pale mass in it.
       "Below the mirror, a low fireplace of dark red marble painted in the band's rich oxblood red, as dark as the wall around it, never grey, white or pale, stands in the band with its mantel shelf below the characters' waists, a fire laid in the grate and not lit.",
       `Tall bookcases line the right wall, their tops above the band, the books shown as a few broad blocks of colour. ${darkBelow("Their lower shelves", oxblood, true)}`,
       "A plain plaster cornice runs along the top of the walls, above the band; inside the band the walls are panelled in dark oxblood leather and mahogany, and the band at the far left, where the detective stands, is plain oxblood-red panelling with nothing in front of it.",
@@ -365,7 +365,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "A hat stand at the far left edge holds a pale fedora, in shadow.",
     ],
     ground: "The ground colour is a strong plum: the wallpaper of the upper walls is a clear, saturated plum.",
-    // The owner (2026-12-03): the band "a deep teal, under the existing plum wall. Big Sal wears a wine-red suit, so no red in the band."
+    // The maintainer (2026-12-03, touch-up; not an owner instruction): the band "a deep teal, under the existing plum wall. Big Sal wears a wine-red suit, so no red in the band."
     band: teal,
     floor: `${boards(teal)} The lower walls inside the band are the same deep teal, with nothing red in the band.`,
   },
@@ -462,7 +462,7 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "The masts of a moored freighter show above the band on the left.",
     ],
     ground: paperCream("the night sky over the pier is a flat, clear cream"),
-    // The owner (2026-12-03): the band "a deep bottle green. The Ragpicker (blue coat) and the Yard Bull (black coat) stand here and were hard to see on navy."
+    // The maintainer (2026-12-03, touch-up; not an owner instruction): the band "a deep bottle green. The Ragpicker (blue coat) and the Yard Bull (black coat) stand here and were hard to see on navy."
     band: bottle,
     floor: `${planks(bottle)} The floor across the bottom 18% is the band's deep bottle green, dark, never cream or pale; only the sky is cream.`,
   },

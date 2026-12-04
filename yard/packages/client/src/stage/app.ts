@@ -49,6 +49,8 @@ export type StageProbe = {
     readonly leaving: boolean;
     /** The top of the figure's idle as drawn now (its head), on the canvas. */
     readonly top: number;
+    /** The idle's head at rest in its slot (the alpha of its top 15%), on the canvas; null until it loads. */
+    readonly head: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   }[];
   readonly fx: readonly string[];
   /** How long each of the last 120 frames took to lay out, in ms of real time. */
@@ -219,7 +221,6 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.load(r.id, r.role, scene.act);
-      v.ceiling = scene.ceiling;
       const f = r.who === "augie" || r.leaveAt !== null ? null : v.rowFigure(r, t);
       if (f !== null) row.push(f);
     }
@@ -251,7 +252,8 @@ export class StageApp {
       figures: [...d.rigs.values()].map((r) => {
         const s = sample(r, t, { now, reduced, drunk });
         const spot = this.views.get(r.who)?.spot(s, r);
-        return { who: r.who, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, top: Math.round(r.feetY - (spot?.height ?? 0)) };
+        const head = this.views.get(r.who)?.head(r, r.slot.final()) ?? null;
+        return { who: r.who, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       frameMs: [...this.frameMs],
