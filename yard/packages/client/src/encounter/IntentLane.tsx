@@ -7,6 +7,7 @@
 // drawn. Bubbles flip as `intent` cues land. Each bubble's tail points at its
 // enemy: down at its head, or, beside a big enemy's head in the lane, at the face.
 
+import { byThenWords, hitOf } from "./intent.ts";
 import type { ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { BubbleTail } from "../shared/layout/encounter.ts";
@@ -49,8 +50,9 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
               {tail !== undefined && <Tail tail={tail} uid={e.uid} idle={false} />}
             </Fragment>
           );
-        if (intent === null) {
-          if (view?.idle == null) return null;
+        if (intent === null) return null;
+        // Rule 155: an action that would do nothing now, drawn dashed until the redraw draws its glyph with 0.
+        if (intent.nothing !== null) {
           return (
             <Fragment key={e.uid}>
               <div data-bubble={e.uid} data-idle="true" className="ink" style={{ ...base, border: "var(--stroke-hair) dashed var(--paper)" }}>
@@ -60,7 +62,7 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
                       <Glyph glyph={{ set: "intent", name: "hesitate" }} size={small || r.h < 58 ? 12 : 14} />
                     </span>
                   }
-                  text={view.idle}
+                  text={intent.text}
                   byThen={[]}
                   sizes={sizes}
                 />
@@ -73,10 +75,10 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
           <Fragment key={e.uid}>
           <div
             data-bubble={e.uid}
-            data-attack={intent.attack !== null ? "true" : undefined}
+            data-attack={hitOf(intent) !== null ? "true" : undefined}
             className="paper"
             role="note"
-            aria-label={`${view?.cast ?? view?.name ?? "Enemy"} intends: ${intent.text}${intent.byThen.length > 0 ? `, counting ${intent.byThen.join(", ")}` : ""}`}
+            aria-label={`${view?.cast ?? view?.name ?? "Enemy"} intends: ${intent.text}${byThenWords(intent).length > 0 ? `, counting ${byThenWords(intent).join(", ")}` : ""}`}
             onContextMenu={(ev) => {
               ev.preventDefault();
               store.inspect({ kind: "enemy", uid: e.uid });
@@ -89,7 +91,7 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
           >
             <IntentText
               lead={
-                intent.attack !== null && (
+                hitOf(intent) !== null && (
                   // In the text's first line, so the lines under it take the bubble's whole width.
                   <span style={{ display: "inline-flex", color: "var(--mark)", verticalAlign: "-0.2em", marginRight: 3 }}>
                     <Glyph glyph={{ set: "intent", name: "attack" }} size={small || r.h < 58 ? 13 : 16} title="attack" />
@@ -97,7 +99,7 @@ export function IntentLane(props: { readonly m: EncounterModel; readonly aim: Ai
                 )
               }
               text={intent.text}
-              byThen={intent.byThen}
+              byThen={byThenWords(intent)}
               sizes={sizes}
             />
           </div>

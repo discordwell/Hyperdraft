@@ -75,7 +75,11 @@
     },
     "175": {
       "kind": "content",
-      "why": "It is kept for the opening line that encounter v2's staging step adds; no case opens with a line yet."
+      "why": "No Act 1 case opens with a line or says one as a beat opens yet: the 27 cases run in step A4's mechanical conversion until the content batches stage them (encounter v2 section 6). The observation's line is tested on a staged case of its own (protocol/test/truth/stage.test.ts)."
+    },
+    "184": {
+      "kind": "content",
+      "why": "No Act 1 case draws a bystander or a waiting figure yet: the 27 cases run in step A4's mechanical conversion until the content batches stage them (encounter v2 section 6). That nothing targets one is tested on a staged case and over every Act 1 case (protocol/test/truth/stage.test.ts)."
     }
   }
 }

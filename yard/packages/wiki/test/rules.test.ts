@@ -51,7 +51,8 @@ describe("rules extraction", () => {
 });
 
 // Regression: rule 155 said an action that does nothing shows no intent, while the screen has named that action since
-// 4e6af76c. The rule now quotes the screen, and this holds the two together.
+// 4e6af76c. The maintainer's decision 1 (2026-12-04) made it one sentence: the action shows, dashed with 0. This holds
+// the rule and the screen together.
 describe("rule 155 against the screen", () => {
   const rule = loadRules().rules.find((r) => r.n === 155)!.text;
   // Big Sal's Back Office: the Scene's Goon at the end of turn 1 makes two, so his Call the Boys on turn 2 brings no one (rule 55).
@@ -61,14 +62,15 @@ describe("rule 155 against the screen", () => {
   if (!turn2.ok) throw new Error("ending turn 1 was refused");
   const lines = renderObservation(observe(noir, turn2.state)).split("\n");
 
-  it("names an action that does nothing now, in the words the rule quotes", () => {
-    const quoted = rule.match(/\("([^"]+)" does nothing now\)/)?.[1];
-    expect(quoted).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
-    expect(lines.find((l) => l.startsWith("  Big Sal"))).toContain(`; no intent: “${quoted}” does nothing now (rule 155)`);
+  it("shows an action that would do nothing now with its glyph and 0, as the rule says, and the text screen names it", () => {
+    expect(rule).toContain("an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0");
+    const v = observe(noir, turn2.state).screen;
+    const sal = v.view === "encounter" ? v.enemies.find((e) => e.name === "Big Sal") : undefined;
+    expect(sal?.intent).toMatchObject({ nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
+    expect(lines.find((l) => l.startsWith("  Big Sal"))).toContain("; “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now");
   });
 
-  it("says only that the Scene does nothing when its action never does anything", () => {
-    expect(rule).toContain("for an action that never does anything, such as a Scene's Quiet, or one picked at random, says only that the enemy or Scene does nothing");
+  it("an action with no glyph, a Scene with no pattern, shows nothing", () => {
     expect(lines).toContain("Scene: The Back Office; does nothing");
   });
 });

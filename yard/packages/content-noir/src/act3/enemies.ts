@@ -12,7 +12,7 @@ const holdTheNote = action("hold_the_note", "Hold the Note", [apply("grit", 1, a
 export const act3Enemies: readonly EnemyDef[] = [
   {
     id: CHORISTER, name: "Chorister", acts: [3], role: "support", hp: 34,
-    pattern: cycle([holdTheNote], [action("hymnal", "Hymnal", [attack(6)]), holdTheNote]),
+    pattern: cycle([holdTheNote], [action("hymnal", "Hymnal", [attack(6)], "club"), holdTheNote]),
     triggers: [],
   },
 ];

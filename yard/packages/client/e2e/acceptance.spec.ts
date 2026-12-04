@@ -236,7 +236,8 @@ for (const size of [NARROW, WIDE]) {
       const touch = bubbles.some((a, i) => bubbles.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && bubbles.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
       check(id, 'Six Sewer Rats in one row, each "SEWER RAT 5/5" with "Bite 2", bubbles at one height, none touching another or the Scene plaque', plates.length === 6 && plates.every((p) => /SEWER RAT/i.test(p) && p.includes("5/5")) && bubbles.length === 6 && bubbles.every((b) => b.t.includes("Bite 2")) && tops.size === 1 && !touch, `${plates.length} plates, ${bubbles.length} bubbles, tops ${[...tops].join(",")}`);
       const scene = await text(page, "[data-region=scene]");
-      check(id, 'The Scene plaque reads "THE CELLAR" with no intent line', /THE CELLAR/i.test(scene) && e.scene.intent === null, scene);
+      // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so; the redraw draws its glyph dashed with 0.
+      check(id, 'The Scene plaque reads "THE CELLAR" and the drain\'s Rats doing nothing', /THE CELLAR/i.test(scene) && /Rats/.test(scene) && e.scene.intent?.nothing === "noEffect", scene);
       const pp = await text(page, "[data-region=player-plate]");
       check(id, 'The player plate reads HP 56/70 and "INCOMING 12 · 12 PAST BLOCK"', pp.includes("HP 56/70") && pp.includes("INCOMING 12 · 12 PAST BLOCK"), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");

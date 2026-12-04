@@ -12,7 +12,7 @@ export const BIG_SAL = enemyId("big_sal");
 export const PEACOAT = enemyId("peacoat");
 export const PROFESSOR = enemyId("professor");
 
-const shakedown = action("shakedown", "Shakedown", [attack(8)]);
+const shakedown = action("shakedown", "Shakedown", [attack(8)], "fist");
 
 export const act1Elites: readonly EnemyDef[] = [
   {
@@ -28,7 +28,7 @@ export const act1Elites: readonly EnemyDef[] = [
     // "Two Swings (7 twice), Laugh It Off (12 Block, 2 Grit), repeating."
     id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 52,
     pattern: cycle([], [
-      action("two_swings", "Two Swings", [attack(7, 2)]),
+      action("two_swings", "Two Swings", [attack(7, 2)], "fist"),
       action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 2, self)]),
     ]),
     triggers: [],
@@ -39,7 +39,7 @@ export const act1Elites: readonly EnemyDef[] = [
     id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 44,
     pattern: cycle([], [
       action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 2)]),
-      action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)]),
+      action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)], "club"),
       action("hold_forth", "Hold Forth", [gainBlock(12)]),
     ]),
     triggers: [],

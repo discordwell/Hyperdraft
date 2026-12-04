@@ -525,7 +525,7 @@ describe("Act 1 additions", () => {
   it("an attack's hits may count: Foreclose hits once for each Debtor, shown and dealt alike (rule 47)", () => {
     const s = begin("x_foreclose", ["x_boot"]);
     const v = observe(G, s).screen;
-    expect(v.view === "encounter" && v.enemies[0]?.intent?.attack).toEqual({ perHit: 4, hits: 2 });
+    expect(v.view === "encounter" && v.enemies[0]?.intent?.parts).toEqual([{ part: "hit", how: null, hits: 2, perHit: 4, byThen: [] }]);
     expect(end(G, s).run.hp).toBe(70 - 8);
   });
 });

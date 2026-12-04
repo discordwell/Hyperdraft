@@ -5,14 +5,16 @@
 //    the operation that made it, so a relic's or a Habit's trigger never
 //    counts as the card's.
 // 2. The shown intents and Incoming are what the enemy turn did after ending
-//    the turn with no spend, and an intent shown as nothing did nothing.
+//    the turn with no spend: every part of every intent lands as its number
+//    says, Incoming by source too, and an intent shown doing nothing did
+//    nothing (rule 155).
 //
 // Hits on an enemy: a number shown before the target's statuses lands as
 // rule 65 makes it on that target, so a hit on an Exposed target must be the
 // shown number with Exposed's half added (one rounding).
 
 import { describe, expect, it } from "vitest";
-import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, LegalAction, StatusId, Statuses } from "@yard/core";
+import type { CardUid, EnemyUid, GameEvent, GameState, HandCardView, IntentView, LegalAction, StatusId, Statuses } from "@yard/core";
 import { chooseCard, cloneState, computeHit, doneChoosing, encSim, endTurnThroughEnemyTurn, handChoiceOptions, legalActions, noStatuses, observe, passivesText, placeScried, playCard, scryOptions, step } from "@yard/core";
 import type { Rand } from "./helpers.ts";
 import { encounterOf, noir, rand, randomAction, randomSetup, screen } from "./helpers.ts";
@@ -269,6 +271,53 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
 // ---------------------------------------------------------------------------
 // 2. Intents and Incoming
 
+/**
+ * What an actor's shown intent promised against what its act did, part by
+ * part (ui-v2 D1 to D5, A4 2026-12-04): every number an intent carries is the
+ * number that lands. Hits in order, each its own number; Block, statuses on
+ * you and on itself, arrivals by type, those who flee, Junk, Drunk poured and
+ * boxes advanced, each summed. Rule 155: an intent with nothing set, or no
+ * intent, did nothing, and its numbers are all 0.
+ */
+function intentLanded(who: string, intent: IntentView | null, by: readonly Tagged[], self: EnemyUid | null): string[] {
+  if (intent === null || intent.hesitate) return by.length === 0 ? [] : [`${who} showed no action and did ${by.map((t) => t.e.e).join(", ")}`];
+  const bad: string[] = [];
+  const parts = intent.parts;
+  const zeroes = parts.every((p) => (p.part === "hit" ? p.hits === 0 && p.perHit === 0 : p.part === "block" ? p.amount === 0 : p.part === "status" ? p.stacks === 0 : p.part === "arrives" ? p.arrivals.every((a) => a.count === 0) : p.part === "flees" ? p.count === 0 : p.part === "drinks" || p.part === "advance" ? p.n === 0 : true));
+  if (intent.nothing !== null) {
+    if (by.length > 0) bad.push(`${who} showed "${intent.text}" doing nothing (${intent.nothing}) and did ${by.map((t) => t.e.e).join(", ")}`);
+    if (!zeroes) bad.push(`${who} showed "${intent.text}" doing nothing with numbers ${JSON.stringify(parts)}`);
+    return bad;
+  }
+  const say = (what: string, shown: unknown, landed: unknown) => {
+    if (JSON.stringify(shown) !== JSON.stringify(landed)) bad.push(`${who} showed "${intent.text}": ${what} ${JSON.stringify(shown)}, landed ${JSON.stringify(landed)}`);
+  };
+  const of = (op: string) => by.filter((t) => t.op?.op === op);
+  const sum = (ns: readonly number[]) => ns.reduce((a, b) => a + b, 0);
+  const shownHits = parts.flatMap((p) => (p.part === "hit" ? Array<number>(p.hits).fill(p.perHit) : []));
+  const landedHits = by.filter((t) => t.e.e === "hit" && t.e.target.unit === "player" && (t.op?.op === "attack" || t.op?.op === "damage")).map((t) => (t.e as Extract<GameEvent, { e: "hit" }>).amount);
+  say("hits", shownHits, landedHits);
+  // Rule 47's "by then": your Exposed as each hit's operation started.
+  for (const p of parts) if (p.part === "hit") for (const b of p.byThen) if (b.on === "you") {
+    const at = by.find((t) => t.e.e === "hit" && t.at !== null)?.at;
+    if (at !== undefined && at !== null && at.you[b.status] !== b.stacks) bad.push(`${who} showed your ${b.status} ${b.stacks} by then, and it was ${at.you[b.status]}`);
+  }
+  const blocks = (to: "self" | "left") => sum(of("gainBlock").flatMap((t) => (t.e.e === "block" && t.e.unit.unit === "enemy" && t.e.delta > 0 && (t.e.unit.uid === self) === (to === "self") ? [t.e.delta] : [])));
+  for (const to of ["self", "left"] as const) say(`Block to ${to}`, sum(parts.flatMap((p) => (p.part === "block" && p.to === to ? [p.amount] : []))), blocks(to));
+  for (const on of ["you", "self"] as const) for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) {
+    const shown = sum(parts.flatMap((p) => (p.part === "status" && p.on === on && p.status === status ? [p.stacks] : [])));
+    const landed = sum(of("applyStatus").flatMap((t) => (t.e.e === "status" && t.e.status === status && (on === "you" ? t.e.unit.unit === "player" : t.e.unit.unit === "enemy" && t.e.unit.uid === self) ? [t.e.delta] : [])));
+    say(`${status} on ${on}`, shown, landed);
+  }
+  const arrivals = (list: readonly string[]) => [...list].sort().join(",");
+  say("arrivals", arrivals(parts.flatMap((p) => (p.part === "arrives" ? p.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy)) : []))), arrivals(of("summon").flatMap((t) => (t.e.e === "arrived" ? [t.e.def] : []))));
+  say("flees", sum(parts.flatMap((p) => (p.part === "flees" ? [p.count] : []))), of("flee").filter((t) => t.e.e === "defeated").length);
+  say("Junk", parts.filter((p) => p.part === "junk").length, of("addJunk").filter((t) => t.e.e === "cardGained").length);
+  say("drinks", sum(parts.flatMap((p) => (p.part === "drinks" ? [p.n] : []))), sum(of("addDrunk").flatMap((t) => (t.e.e === "drunk" ? [t.e.delta] : []))));
+  say("advance", sum(parts.flatMap((p) => (p.part === "advance" ? [p.n] : []))), sum(of("advance").flatMap((t) => (t.e.e === "meter" ? [t.e.delta] : []))));
+  return bad;
+}
+
 function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   const v = screen(game, state);
   const s = cloneState(state);
@@ -297,16 +346,21 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
       if (e.intent !== null) bad.push(`${where}: ${e.name} ${e.uid} shows an intent under Smoked Glasses`);
       continue;
     }
-    // Rule 155: an intent shown as nothing does nothing.
-    if (e.intent === null && by.length > 0) bad.push(`${where}: ${e.name} ${e.uid} showed nothing and did ${by.map((t) => t.e.e).join(", ")}`);
-    const attack = e.intent?.attack ?? null;
-    if (attack !== null && !e.intent!.hesitate) {
-      const landed = by.filter(isHit).filter((t) => t.op?.op === "attack");
-      if (landed.length > 0 && landed.slice(0, attack.hits).some((t) => t.e.amount !== attack.perHit)) bad.push(`${where}: ${e.name} ${e.uid} showed "${e.intent!.text}" and landed ${landed.map((t) => t.e.amount).join(", ")}`);
-    }
+    bad.push(...intentLanded(`${where}: ${e.name} ${e.uid}`, e.intent, by, e.uid));
   }
-  const sceneDid = acting.filter((t) => t.by?.src === "scene");
-  if (v.scene.intent === null && sceneDid.length > 0) bad.push(`${where}: the Scene showed nothing and did ${sceneDid.map((t) => t.e.e).join(", ")}`);
+  bad.push(...intentLanded(`${where}: the Scene`, v.scene.intent, acting.filter((t) => t.by?.src === "scene"), null));
+  // Rule 154 by source: each actor's hits, and what of them got past your Block.
+  if (!(v.intentsHidden && v.enemies.length > 0)) {
+    const landed = new Map<number | null, { total: number; afterBlock: number }>();
+    for (const t of hits) {
+      const who = t.by?.src === "enemy" ? (t.by.enemy as number) : null;
+      const x = landed.get(who) ?? { total: 0, afterBlock: 0 };
+      landed.set(who, { total: x.total + t.e.amount, afterBlock: x.afterBlock + t.e.amount - t.e.absorbed });
+    }
+    const shown = v.incoming.bySource.map((x) => [x.actor as number | null, x.total, x.afterBlock]);
+    const real = [...landed].map(([who, x]) => [who, x.total, x.afterBlock]);
+    if (JSON.stringify(shown) !== JSON.stringify(real)) bad.push(`${where}: Incoming by source ${JSON.stringify(shown)}, landed ${JSON.stringify(real)}`);
+  }
   return { checked: true, bad };
 }
 

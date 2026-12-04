@@ -66,7 +66,7 @@ export const tarStreet: CaseDef = {
   place: ownPlate(TAR_STREET), opening: null, people: [],
   enemies: [],
   waves: [],
-  scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
+  scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })], "flame") },
   beats: inOrder(
     step("find_her", "Find her", [symbols(2, "lens", "lips")]),
     step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),

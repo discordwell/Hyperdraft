@@ -62,20 +62,20 @@ describe("rules 47 and 154 count what ending the turn does", () => {
   });
 });
 
-describe("rule 155: an action that does nothing shows no intent", () => {
-  it("an Advance shows while the meter has room, and not once the meter is full", () => {
+describe("rule 155: an action that would do nothing shows its glyph with 0 (decision 1, 2026-12-04)", () => {
+  it("an Advance shows while the meter has room, and with 0 once the meter is full", () => {
     let s = start(g, { case: "truth_meter", deck: Array<string>(10).fill("truth_blank") });
     expect(screen(g, s).enemies.map((e) => e.intent?.text)).toEqual(["Push: Advance 1"]);
     s = end(g, s);
     expect(screen(g, s).meter).toMatchObject({ filled: 1, size: 1 });
-    expect(screen(g, s).enemies.map((e) => e.intent)).toEqual([null]);
+    expect(screen(g, s).enemies.map((e) => [e.intent?.nothing, e.intent?.parts])).toEqual([["noEffect", [{ part: "advance", n: 0 }]]]);
   });
 
-  it("a Rewrite of a step that is already filled (rule 45) shows nothing", () => {
+  it("a Rewrite of a step that is already filled (rule 45) shows doing nothing", () => {
     let s = start(g, { case: "truth_rewrite", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")] });
     s = end(g, s, [1]);
     expect(screen(g, s).beats[0]!.steps[0]).toMatchObject({ filled: true });
-    expect(screen(g, s).scene.intent).toBeNull();
+    expect(screen(g, s).scene.intent).toMatchObject({ nothing: "noEffect", parts: [{ part: "rewrite", step: "s1", name: "s1", goals: [{ goal: "symbols", accepts: ["lens"], count: 3 }] }] });
   });
 
   it("a Rewrite of a step still open shows", () => {

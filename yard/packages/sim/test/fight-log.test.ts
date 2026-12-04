@@ -203,9 +203,10 @@ describe("the fight log's sources, against the screen and the engine", () => {
         if (open.some((s) => s.size === null && caseSteps(c).find((d) => d.key === s.key)!.goals.some((g) => g.goal === "defeat"))) defeatTurns++;
         incoming += v.incoming.total;
         for (const e of v.enemies) {
-          if (e.intent?.attack == null) continue;
+          const hit = e.intent?.parts.find((p) => p.part === "hit");
+          if (e.intent == null || hit === undefined || hit.part !== "hit" || hit.hits === 0) continue;
           const k = `${noir.content.enemies[e.enemy]!.name}: ${e.intent.name}`;
-          shown[k] = (shown[k] ?? 0) + e.intent.attack.perHit * e.intent.attack.hits;
+          shown[k] = (shown[k] ?? 0) + hit.perHit * hit.hits;
         }
         idleTurn(x);
       }

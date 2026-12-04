@@ -109,7 +109,8 @@
         177,
         178,
         179,
-        180
+        180,
+        184
       ]
     },
     {
@@ -184,6 +185,7 @@
       "title": "Encounters and the run",
       "rules": [
         95,
+        175,
         96,
         97,
         98,
@@ -270,8 +272,7 @@
         148,
         149,
         150,
-        161,
-        175
+        161
       ]
     }
   ],
@@ -737,7 +738,7 @@
     {
       "n": 54,
       "section": "2.5",
-      "text": "Enemies that arrive join the right end of the row; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
+      "text": "Enemies that arrive join the right end of the row, a waiting one walking there; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1109,7 +1110,7 @@
     {
       "n": 95,
       "section": "2.10",
-      "text": "An encounter starts in this order: your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
+      "text": "An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.",
       "order": true,
       "terms": [],
       "cites": []
@@ -1630,7 +1631,7 @@
     {
       "n": 155,
       "section": "2.5",
-      "text": "An intent shows its action's name and what it does, such as \"Bite 2\" or \"Call the Boys: 1 Goon arrives\", except that a Scene's arrival shows only what arrives (\"1 Sewer Rat arrives\"), and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows no intent unless it is Hesitate: the screen names the action and says it does nothing now (\"Call the Boys: 1 Goon arrives, up to 2 Goons\" does nothing now), or, for an action that never does anything, such as a Scene's Quiet, or one picked at random, says only that the enemy or Scene does nothing.",
+      "text": "An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1814,8 +1815,8 @@
     },
     {
       "n": 175,
-      "section": "2.15",
-      "text": "(Kept for the opening line.)",
+      "section": "2.10",
+      "text": "A case may open with a line, and a beat may say one as it opens; it shows until your next action and is never a turn.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1884,6 +1885,14 @@
       "n": 183,
       "section": "2.4",
       "text": "A case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 184,
+      "section": "2.5",
+      "text": "A person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.",
       "order": false,
       "terms": [],
       "cites": []

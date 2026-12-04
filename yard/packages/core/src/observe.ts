@@ -13,13 +13,12 @@ import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
-import { cardDef, caseDef, defOf, deckCards, encSim, enemyByUid, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
+import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay } from "./engine/encounter.ts";
 import { legalActions } from "./engine/step.ts";
-import type { ActorForecast } from "./engine/forecast.ts";
-import { forecastTurn, intentNumbers } from "./engine/forecast.ts";
-import { patternOf } from "./engine/intents.ts";
-import type { IntentActor } from "./rng-keys.ts";
+import type { ActorForecast, NothingWhy } from "./engine/forecast.ts";
+export type { NothingWhy };
+import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
@@ -29,12 +28,12 @@ import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
-import { andList, capitalize, enemyCount, statusName, withVoice } from "./text/grammar.ts";
+import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
-import { goalsOf, partsOf, waveArrivals } from "./parts.ts";
+import { goalsOf, partsOf, waveArrivals, zeroed } from "./parts.ts";
 import { beatLine, peopleAt, placeAt, stepStaging, waveMark } from "./stage.ts";
 
 /** A card as printed: what an offer shows. */
@@ -64,32 +63,16 @@ export type HandCardView = CardView & {
   readonly why: string | null;
 };
 
-/**
- * Rule 155: why an action would do nothing if you end your turn now: its enemy
- * will not live to act (it falls or flees first), the case closes before it
- * acts, or it acts and changes nothing (an arrival at its "up to N", a count
- * of 0, a full meter).
- */
-export type NothingWhy = "falls" | "closes" | "noEffect";
-
 export type IntentView = {
   readonly action: ActionId;
   readonly name: string;
   /** "Bite 2"; the hit as it will land, before Block (rule 47). For the log and the tooltip; the screen draws `parts`. */
   readonly text: string;
   readonly hesitate: boolean;
-  /** Rule 155: why it would do nothing now, its parts' numbers then all 0; null when it does something. */
+  /** Rule 155: why it would do nothing now, its parts' numbers then all 0; null when it does something, and for Hesitate. */
   readonly nothing: NothingWhy | null;
   /** What it does in order (rule 68), each number as it lands if you end your turn now (rule 47). Empty for Hesitate. */
   readonly parts: readonly PartView[];
-  /** For an attack: damage per hit as it will land (rule 47), before Block, and hits. */
-  readonly attack: { readonly perHit: number; readonly hits: number } | null;
-  /**
-   * Rule 47 made visible: the statuses its hit counts that are not the ones on
-   * the screen now, because the intents before it or the end of your
-   * turn change them first ("its Grit 11", "your Exposed 2"); empty when none.
-   */
-  readonly byThen: readonly string[];
 };
 
 /**
@@ -118,8 +101,6 @@ export type EnemyView = {
   readonly block: number;
   readonly statuses: Statuses;
   readonly intent: IntentView | null;
-  /** Rule 155: the action it comes to act with when that does nothing, so no intent shows, as printed ("Call the Boys: 1 Goon arrives, up to 2 Goons"); null otherwise. */
-  readonly idle: string | null;
 };
 
 /** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
@@ -173,7 +154,12 @@ export type StageView = {
  * wave still to come comes in, `comes` who; `again`: an elite's or boss's last
  * wave comes in again; `passed`: an ordinary case is passed by fighting.
  */
-export type IfClearedView = { readonly then: "next" | "again" | "passed"; readonly comes: readonly ArrivalView[] };
+export type IfClearedView = {
+  readonly then: "next" | "again" | "passed";
+  readonly comes: readonly ArrivalView[];
+  /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed". */
+  readonly text: string;
+};
 
 /**
  * The bill on the screen (rules 165-172; the owner's "play now, pay later",
@@ -253,7 +239,7 @@ export type EncounterView = {
   readonly exhausted: readonly CardView[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly idle: string | null; readonly tell: TellView | null };
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null };
   /** Rules 175, 184: the picture and who is in it. */
   readonly stage: StageView;
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
@@ -438,52 +424,22 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
 // Intents (rules 47 and 155: read from engine/forecast.ts, which ends the turn on a copy)
 
 /**
- * An intent as shown, its numbers read as the actor comes to act. An action
- * that does nothing shows as no intent (rule 155), as a Scene without a
- * pattern does: the Ragman's Foreclose with no Debtor, Call in a Debt with
- * both Debtors standing, an Advance on a full meter, and any action of an
- * enemy that will not live to act or that the case's close comes before.
- * Hesitate is the exception, an intent rule 57 names.
+ * An intent as shown, its numbers read as the actor comes to act (rule 47):
+ * what it does part by part, and its sentence for the log. Rule 155 (the
+ * maintainer's decision 1, 2026-12-04): an action that would do nothing now
+ * shows its glyph with 0 and says why: an enemy that will not live to act, a
+ * case that closes first, the Ragman's Foreclose with no Debtor, Call in a
+ * Debt with both Debtors standing, an Advance on a full meter. Its sentence
+ * is then the action as written ("Call the Boys: 1 Goon arrives, up to 2
+ * Goons"), so its condition shows. No intent: none shown, hidden (V34f), or
+ * an action that never does anything (a Scene's Quiet).
  */
 function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
-  const n = intentNumbers(f.at, f.actor, f.intent);
-  const text = actionText({ game: f.at.game, combat: { es: f.at, ctx: n.ctx } }, n.def, f.actor.actor);
-  const parts = partsOf({ es: f.at, ctx: n.ctx, how: n.def.how ?? null, now }, n.def.effect);
-  return { action: n.def.id, name: n.def.name, text, hesitate: f.intent.hesitate, nothing: null, parts, attack: n.attack, byThen: n.attack === null ? [] : statusesByThen(now, f) };
-}
-
-/**
- * Rule 155: the action an actor comes to act with that does nothing now, as
- * printed, so its condition shows ("Call the Boys: 1 Goon arrives, up to 2
- * Goons" with the Goons at their cap); null when it shows an intent, has none,
- * hides it (V34f), never does anything (a Scene's Quiet), or was a random pick
- * (rule 48), which the screen shows only as the intent it is: a pick shown as
- * nothing stays unknown (engine/public-sample.ts redraws it).
- */
-function idleAction(now: EncSim, f: ActorForecast, hidden: boolean): string | null {
-  if (f.intent === null || f.shown || (hidden && f.actor.actor === "enemy") || pickedAtRandom(now, f.actor)) return null;
-  const def = intentNumbers(f.at, f.actor, f.intent).def;
-  return def.effect.length === 0 ? null : actionText({ game: f.at.game, combat: null }, def, f.actor.actor);
-}
-
-/** Whether the actor's intent now came from its pattern's random pick, not its opener or cycle (rule 48). */
-function pickedAtRandom(es: EncSim, actor: IntentActor): boolean {
-  const pattern = patternOf(es.game, es, actor);
-  const cursor = actor.actor === "scene" ? es.enc.scene.cursor : enemyByUid(es, actor.uid)?.cursor;
-  return pattern !== null && cursor !== undefined && pattern.then.kind === "pick" && cursor.taken - 1 >= pattern.opener.length;
-}
-
-/** Rules 47 and 65: an enemy attacker's Grit and Shaken, and your Exposed, as its hit lands, where they differ from now; the Scene's damage is no attack (rule 64). */
-function statusesByThen(now: EncSim, f: ActorForecast): string[] {
-  if (f.actor.actor === "scene") return [];
-  const out: string[] = [];
-  const a = enemyByUid(now, f.actor.uid)?.statuses;
-  const b = enemyByUid(f.at, f.actor.uid)?.statuses;
-  if (a !== undefined && b !== undefined) for (const s of ["grit", "shaken"] as const) if (a[s] !== b[s]) out.push(`its ${statusName(s)} ${b[s]}`);
-  const yours = (es: EncSim) => es.enc.player.statuses.exposed;
-  if (yours(now) !== yours(f.at)) out.push(`your ${statusName("exposed")} ${yours(f.at)}`);
-  return out;
+  const { def, ctx } = intentAction(f.at, f.actor, f.intent);
+  const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
+  const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
 }
 
 /** Rule 179: the told waves' enemies, by type in the order they first come, and where they come in. */
@@ -496,8 +452,7 @@ function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
     if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
     else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
   }
-  const tc: TextCtx = { game: es.game, combat: null };
-  const text = capitalize(`${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${comes.length === 1 ? "comes" : "come"} in`);
+  const text = capitalize(comeInText(es, arrivals));
   return { wave, arrivals, text, at: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), wave) };
 }
 
@@ -544,6 +499,13 @@ function personName(game: Game, who: PersonId): string {
   return def.name;
 }
 
+/** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
+function comeInText(es: EncSim, arrivals: readonly ArrivalView[]): string {
+  const tc: TextCtx = { game: es.game, combat: null };
+  const n = arrivals.reduce((k, a) => k + a.count, 0);
+  return `${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${n === 1 ? "comes" : "come"} in`;
+}
+
 /** Rules 180 to 182: what clearing the room now brings, as engine/waves.ts checkCleared does it. */
 function ifClearedView(es: EncSim): IfClearedView | null {
   const { enc } = es;
@@ -554,11 +516,12 @@ function ifClearedView(es: EncSim): IfClearedView | null {
     if (enc.waves[i]!.came > 0) continue;
     // A wave that would bring no one leaves the room cleared, and the next is brought.
     const comes = waveArrivals(es, w.enemies, w.upTo, true);
-    if (comes.length > 0) return { then: "next", comes };
+    if (comes.length > 0) return { then: "next", comes, text: comeInText(es, comes) };
   }
   const last = kase.waves[kase.waves.length - 1];
-  if (enc.tier === "normal" || last === undefined) return { then: "passed", comes: [] };
-  return { then: "again", comes: waveArrivals(es, last.enemies, last.upTo, true) };
+  if (enc.tier === "normal" || last === undefined) return { then: "passed", comes: [], text: "the case is passed" };
+  const comes = waveArrivals(es, last.enemies, last.upTo, true);
+  return { then: "again", comes, text: `${comeInText(es, comes)} again` };
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
@@ -632,7 +595,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const def = enemyDef(game.content, e.enemy);
     const f = fc.enemies.get(e.uid)!;
     const intent = intentView(es, f);
-    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, idle: idleAction(es, f, hidden) };
+    return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
   });
   const scene = intentView(es, fc.scene);
 
@@ -725,7 +688,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     exhausted: enc.piles.exhausted.map(cview),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
-    scene: { name: kase.scene.name, intent: scene, idle: idleAction(es, fc.scene, false), tell: tellView(es, fc.comes) },
+    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes) },
     stage: stageView(es),
     ifCleared: ifClearedView(es),
     fightThrough: fightThroughView(es),

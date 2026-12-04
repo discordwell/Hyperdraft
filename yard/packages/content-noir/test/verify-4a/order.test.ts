@@ -241,8 +241,7 @@ describe("rule 69: after each hit, 0 HP, then defeats and Defeat steps, then vic
 describe("rule 95: an encounter starts in order", () => {
   it("start-of-encounter effects come before the first intents: Blank Check's Grit shows in the Biter's Bite 4", () => {
     const s = begin("v4_biter", [], { relics: ["blank_check"] });
-    const v = (await_obs(s)).enemies[0]!.intent as { attack: { perHit: number } };
-    expect(v.attack.perHit).toBe(4);
+    expect((await_obs(s)).enemies[0]!.intent).toMatchObject({ parts: [{ part: "hit", hits: 1, perHit: 4 }] });
   });
   it("Drunk is cleared before start-of-encounter effects: Gin Mill's 4 survives, dropping to 3 as turn 1 starts", () => {
     expect(enc(begin("v4_post", [], { relics: ["gin_mill"] })).player.drunk).toBe(3);

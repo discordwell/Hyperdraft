@@ -79,15 +79,17 @@ function encounter(obs: Observation): EncounterView {
   return obs.screen;
 }
 
-const intents = (v: EncounterView) => v.enemies.map((e) => [e.uid, e.intent?.text, e.intent?.attack]);
+/** Each rat's intent: its sentence and its one part, a bite of so much (ui-v2 D1, D2). */
+const intents = (v: EncounterView) => v.enemies.map((e) => [e.uid, e.intent?.text, e.intent?.parts]);
+const bite = (perHit: number) => [{ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }];
 
 describe("observing the wine cellar", () => {
   it("rule 47: turn 1 shows three rats biting for 2 and the Scene's arrival; incoming 6", () => {
     const v = encounter(observe(noir, after(0)));
     expect(intents(v)).toEqual([
-      [1, "Bite 2", { perHit: 2, hits: 1 }],
-      [2, "Bite 2", { perHit: 2, hits: 1 }],
-      [3, "Bite 2", { perHit: 2, hits: 1 }],
+      [1, "Bite 2", bite(2)],
+      [2, "Bite 2", bite(2)],
+      [3, "Bite 2", bite(2)],
     ]);
     expect(v.scene.intent?.text).toBe("1 Sewer Rat arrives");
     expect(v.incoming).toEqual({ total: 6, afterBlock: 6, bySource: [1, 2, 3].map((actor) => ({ actor, total: 2, afterBlock: 2 })), unknown: false });
@@ -99,7 +101,7 @@ describe("observing the wine cellar", () => {
     expect(start.incoming).toMatchObject({ total: 4, afterBlock: 4 });
     // Case File, Shot, Jab B on R3, Duck A, Sweet Talk on R4.
     const end = encounter(observe(noir, after(8)));
-    expect(intents(end)).toEqual([[4, "Bite 1", { perHit: 1, hits: 1 }]]);
+    expect(intents(end)).toEqual([[4, "Bite 1", bite(1)]]);
     expect(end.block).toBe(5);
     // Duck's Block takes R4's one hit.
     expect(end.incoming).toEqual({ total: 1, afterBlock: 0, bySource: [{ actor: 4, total: 1, afterBlock: 0 }], unknown: false });
@@ -109,9 +111,9 @@ describe("observing the wine cellar", () => {
     const v = encounter(observe(noir, after(9)));
     expect(v.turn).toBe(3);
     expect(intents(v)).toEqual([
-      [4, "Bite 1", { perHit: 1, hits: 1 }],
-      [5, "Bite 2", { perHit: 2, hits: 1 }],
-      [6, "Bite 2", { perHit: 2, hits: 1 }],
+      [4, "Bite 1", bite(1)],
+      [5, "Bite 2", bite(2)],
+      [6, "Bite 2", bite(2)],
     ]);
     expect(v.incoming).toEqual({ total: 5, afterBlock: 5, bySource: [{ actor: 4, total: 1, afterBlock: 1 }, { actor: 5, total: 2, afterBlock: 2 }, { actor: 6, total: 2, afterBlock: 2 }], unknown: false });
   });

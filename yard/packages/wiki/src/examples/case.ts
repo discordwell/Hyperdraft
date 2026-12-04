@@ -128,7 +128,7 @@ export const rivalDown: RunExample = {
   kind: "run",
   id: "rival-defeated",
   title: "A rival defeated, and a Rewrite too late",
-  teaches: [45, 62],
+  teaches: [45, 62, 155],
   setup: inCase("ashworth_study", {
     deck: [card("Haymaker", "haymaker"), card("Jab", "jab"), card("CrossRef", "cross_reference"), card("CaseFile", "case_file"), card("Duck", "duck")],
     shuffles: [
@@ -148,8 +148,8 @@ export const rivalDown: RunExample = {
     expect({ check: "enemies", are: ["Goon"] }),
     endTurn("CrossRef", "CaseFile"),
     after({ check: "meter", is: 0 }, { check: "case", steps: ["done", "done", [0, 2]] }),
-    // Rule 155: a Rewrite of a filled step does nothing (rule 45), so the Scene shows no intent.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "scene", is: "none" }),
+    // Rule 155: a Rewrite of a filled step does nothing (rule 45), so the Scene's intent shows it doing nothing.
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "scene", is: "The lights go out: Rewrite step 2 to 3 of lens (does nothing now)" }),
     endTurn(),
     after({ check: "meter", is: 0 }, { check: "case", steps: ["done", "done", [0, 2]] }),
   ],

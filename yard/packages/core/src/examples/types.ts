@@ -81,7 +81,10 @@ export type Check =
   | { readonly check: "status"; readonly unit: "player" | EnemyLabel; readonly status: StatusId; readonly is: number }
   /** The Scene's tell (rule 179), the wave that comes in at the end of this enemy turn ("2 Yard Bulls come in"), or null for none. `expect` only. */
   | { readonly check: "tell"; readonly is: string | null }
-  /** The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"). `expect` only. */
+  /**
+   * The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"); an
+   * action that would do nothing now as written, then " (does nothing now)" (rule 155); "none" for no intent. `expect` only.
+   */
   | { readonly check: "intent"; readonly actor: "scene" | EnemyLabel; readonly is: string }
   /** The sum of the shown intents' damage to you (observe's incoming total), and if given what is left after your Block (rule 154). `expect` only. */
   | { readonly check: "incoming"; readonly is: number; readonly afterBlock?: number }

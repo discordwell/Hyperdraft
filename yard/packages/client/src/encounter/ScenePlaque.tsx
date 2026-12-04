@@ -22,7 +22,7 @@ export function ScenePlaque(props: { readonly m: EncounterModel }) {
   const ref = useRef<HTMLDivElement>(null);
   const fonts = useFontsIn();
   const tell = enc.scene.tell;
-  const key = `${enc.scene.name}|${intent?.text ?? enc.scene.idle ?? ""}|${tell?.text ?? ""}|${layout.scene.w}x${layout.scene.h}|${fonts}`;
+  const key = `${enc.scene.name}|${intent?.text ?? ""}|${tell?.text ?? ""}|${layout.scene.w}x${layout.scene.h}|${fonts}`;
   const [fit, setFit] = useState({ key: "", at: 0 });
   const step = fit.key === key ? fit.at : 0;
   useLayoutEffect(() => {
@@ -37,13 +37,14 @@ export function ScenePlaque(props: { readonly m: EncounterModel }) {
       <div className="display" style={{ fontSize: size.name, lineHeight: 1.1 }}>
         {enc.scene.name}
       </div>
-      {intent !== null ? (
+      {intent === null ? null : intent.nothing === null ? (
         <div style={{ fontSize: size.text, lineHeight: 1.2 }}>{intent.text}</div>
-      ) : enc.scene.idle !== null ? (
+      ) : (
+        // Rule 155: an action that would do nothing now.
         <div data-idle="true" style={{ fontSize: `min(var(--fs-xs), ${size.text})` }}>
-          {enc.scene.idle}
+          {intent.text}
         </div>
-      ) : null}
+      )}
       {tell !== null ? (
         <div data-tell="true" style={{ fontSize: size.text, lineHeight: 1.2 }}>
           {tell.text}

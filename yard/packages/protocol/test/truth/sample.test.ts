@@ -41,7 +41,7 @@ describe("publicSample redraws every pick the screen does not show", () => {
     }
   });
 
-  it("the wine cellar's Scene with 6 rats standing shows nothing: one_rat and two_rats sample the same", () => {
+  it("the wine cellar's Scene with 6 rats standing shows its pick with 0 (rule 155, decision 1 of 2026-12-04), so a sample keeps that pick", () => {
     let checked = 0;
     for (let i = 0; i < 20; i++) {
       let s = encounterOf(noir, { ...starter(noir, caseId("wine_cellar")), hp: 80 }, 43_000_000 + i);
@@ -53,11 +53,13 @@ describe("publicSample redraws every pick the screen does not show", () => {
       if (s.screen.screen !== "encounter" || enc(s).enemies.length !== 6 || enc(s).scene.intent === null) continue;
       const pick = enc(s).scene.intent!.action;
       const other = (pick === "one_rat" ? "two_rats" : "one_rat") as ActionId;
+      const v = observe(noir, s).screen;
+      expect(v.view === "encounter" && v.scene.intent).toMatchObject({ action: pick, nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ enemy: "sewer_rat", count: 0 }] }] });
+      // The other pick is another screen, so the two are no twins; the sample keeps the shown pick.
       const b = cloneState(s);
       enc(b).scene.intent = { action: other, hesitate: false };
-      if (enc(b).scene.cursor.lastPick === pick) enc(b).scene.cursor.lastPick = other;
-      expect(JSON.stringify(observe(noir, b))).toBe(JSON.stringify(observe(noir, s)));
-      expect(samples(b)).toEqual(samples(s));
+      expect(JSON.stringify(observe(noir, b))).not.toBe(JSON.stringify(observe(noir, s)));
+      expect([1, 2, 3, 4, 5].map((k) => enc(publicSample(noir, s, seed(k))).scene.intent?.action)).toEqual(Array(5).fill(pick));
       checked++;
     }
     expect(checked).toBeGreaterThan(0);

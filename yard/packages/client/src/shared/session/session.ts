@@ -8,7 +8,7 @@
 // except in the guided cellar and fixtures, which never touch the slot.
 
 import type { Action, ActionKey, CardUid, Difficulty, Game, GameState, LogEntry, Observation, View } from "@yard/core";
-import { actionKey, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import { actionKey, newRun, observe, playerEvents, playerView, seed, spendLanding, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -260,7 +260,12 @@ export class Session {
     const hidden = this.observation.screen.view === "encounter" && this.observation.screen.intentsHidden;
     return this.cached(`spend|${key}`, () => {
       const p = previewAction(this.game, this.state, legal.action);
-      return p === null ? null : { ...summarizeSpend(p, hidden), preview: p };
+      if (p === null) return null;
+      // The ghost pips are the engine's placement (core's spendLanding), which a wave that comes in mid-spend does not cut short.
+      const landing = spendLanding(this.game, this.state, spend, optionalFirst);
+      const summary = summarizeSpend(p, hidden);
+      if (landing === null) return { ...summary, preview: p };
+      return { ...summary, placed: new Map(landing.steps.map((x) => [x.step, x.after])), filled: new Set(landing.filled.map((x) => x.step)), preview: p };
     });
   }
 

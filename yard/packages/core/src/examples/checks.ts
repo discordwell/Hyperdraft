@@ -88,7 +88,9 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`incoming ${seen!.incoming.total}`, `incoming ${check.is}`);
     case "intent": {
       const shown = check.actor === "scene" ? seen!.scene.intent : seen!.enemies.find((e) => e.uid === enemyLabel(labels, check.actor))?.intent;
-      return differs(`intent ${shown?.text ?? "none"}`, `intent ${check.is}`);
+      // Rule 155: an action that would do nothing now shows, with 0, and says so.
+      const text = shown === null || shown === undefined ? "none" : shown.nothing === null ? shown.text : `${shown.text} (does nothing now)`;
+      return differs(`intent ${text}`, `intent ${check.is}`);
     }
     case "canPlay": {
       const uid = cardLabel(labels, check.card);

@@ -4,6 +4,7 @@
 // land. Pixi runs only on the encounter screen; without WebGL the DOM fallback
 // draws.
 
+import { hitOf } from "../encounter/intent.ts";
 import { useEffect, useRef, useState } from "react";
 import type { CardFaceView, CardId } from "@yard/core";
 import { needsTarget } from "@yard/core";
@@ -44,7 +45,7 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
     attacks(uid): boolean | null {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
       if (intent === undefined || intent === null) return null;
-      return intent.attack !== null && !intent.hesitate;
+      return hitOf(intent) !== null && !intent.hesitate && intent.nothing === null;
     },
   };
 }

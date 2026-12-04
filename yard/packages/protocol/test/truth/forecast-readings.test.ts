@@ -41,7 +41,7 @@ function endTurn(s: GameState): { hits: number[]; pastBlock: number } {
 
 /** The hits the screen's intents show, enemies and Scene. */
 const shownHits = (v: EncounterView) =>
-  [...v.enemies.map((e) => e.intent), v.scene.intent].reduce((n, i) => n + (i?.attack === null || i?.attack === undefined ? 0 : i.attack.perHit * i.attack.hits), 0);
+  [...v.enemies.map((e) => e.intent), v.scene.intent].reduce((n, i) => n + (i?.parts ?? []).reduce((m, p) => m + (p.part === "hit" ? p.perHit * p.hits : 0), 0), 0);
 
 const withBoth = ["truth_both", ...Array<string>(9).fill("truth_blank")];
 
@@ -50,23 +50,24 @@ describe("rules 47 and 155 against an enemy that will not live to act", () => {
   // flee before the enemy turn. Before the fix each still showed "Bite 3"
   // (forecast.ts read an actor that never comes to act as it stands now), so
   // the intents promised 6 while Incoming said 0 and nothing landed.
-  it("an enemy that flees at the end of your turn shows no intent, names its action as doing nothing now, and the shown hits add up to Incoming", () => {
+  it("an enemy that flees at the end of your turn shows its Bite with 0, says it will not live to act, and the shown hits add up to Incoming", () => {
     const s = play(g, start(g, { case: "truth_two_flee_at_end", deck: withBoth }), 1);
     const v = screen(g, s);
     expect(endTurn(s).hits).toEqual([]);
     expect(v.incoming.total).toBe(0);
     expect(shownHits(v)).toBe(v.incoming.total);
-    expect(v.enemies.map((e) => [e.intent, e.idle])).toEqual([
-      [null, "Bite 3"],
-      [null, "Bite 3"],
-    ]);
-    expect(renderObservation(observe(g, s))).toContain("no intent: “Bite 3” does nothing now (rule 155)");
+    const zero = { text: "Bite 3", nothing: "falls", parts: [{ part: "hit", how: null, hits: 0, perHit: 0, byThen: [] }] };
+    expect(v.enemies.map((e) => e.intent)).toMatchObject([zero, zero]);
+    expect(renderObservation(observe(g, s))).toContain("“Bite 3” does nothing now: it will not live to act (rule 155)");
   });
 
-  it("an enemy turn the case's close comes before shows no intent either", () => {
+  it("an enemy turn the case's close comes before shows each Bite with 0, the case closing first", () => {
     const s = play(g, start(g, { case: "truth_close_at_end", deck: withBoth }), 1);
     const v = screen(g, s);
-    expect(v.enemies.map((e) => e.intent)).toEqual([null, null]);
+    expect(v.enemies.map((e) => [e.intent?.nothing, e.intent?.parts])).toEqual([
+      ["closes", [{ part: "hit", how: null, hits: 0, perHit: 0, byThen: [] }]],
+      ["closes", [{ part: "hit", how: null, hits: 0, perHit: 0, byThen: [] }]],
+    ]);
     expect(v.incoming).toMatchObject({ total: 0, afterBlock: 0 });
     expect(endTurn(s).hits).toEqual([]);
   });

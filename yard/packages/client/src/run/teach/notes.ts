@@ -8,6 +8,7 @@
 // Regression (2026-12-03, VERIFY-client defect 1): no note existed, and the
 // MARGIN NOTES setting and RESET MARGIN NOTES changed nothing.
 
+import { hitOf } from "../../encounter/intent.ts";
 import type { EncounterView, Observation, Statuses } from "@yard/core";
 import { keywordsIn } from "../../shared/ui/card/keywords.ts";
 
@@ -117,7 +118,7 @@ function encounterNote(id: NoteId, f: NoteFacts, enc: EncounterView): NoteAnchor
       return some(enc.statuses, "exposed") ? { at: "player" } : null;
     }
     case "intents": {
-      const e = enc.enemies.find((x) => (some(x.statuses, "grit") || some(x.statuses, "shaken")) && x.intent?.attack != null);
+      const e = enc.enemies.find((x) => (some(x.statuses, "grit") || some(x.statuses, "shaken")) && x.intent != null && hitOf(x.intent) !== null);
       return e === undefined ? null : { at: "enemy", uid: e.uid };
     }
     case "spending":

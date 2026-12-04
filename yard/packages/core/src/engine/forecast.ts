@@ -30,18 +30,15 @@
 
 import type { EnemyId, EnemyUid } from "../ids.ts";
 import type { ActionDef } from "../content.ts";
-import type { Effect, SummonOp } from "../ops.ts";
+import type { SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
 import type { EffectCtx, ShownIntent } from "../state.ts";
 import { freshTurnState } from "../state.ts";
-import type { Statuses } from "../statuses.ts";
 import type { IntentActor } from "../rng-keys.ts";
 import { cloneState } from "./clone.ts";
 import { createLog } from "./log.ts";
 import { encSim, enemyByUid } from "./lookup.ts";
 import { HESITATE, actionDef, patternOf } from "./intents.ts";
-import { evalAmount, evalCondition } from "./interpreter.ts";
-import { computeHit, isAttack } from "./damage.ts";
 import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
@@ -59,15 +56,25 @@ export function arriving(es: EncSim, op: SummonOp): number {
   return Math.max(0, Math.min(op.count, op.upTo - onBoard));
 }
 
+/**
+ * Rule 155: why an action would do nothing if you end your turn now: its enemy
+ * will not live to act (it falls or flees first), the case closes before it
+ * acts, or it acts and changes nothing (an arrival at its "up to N", a count
+ * of 0, a full meter).
+ */
+export type NothingWhy = "falls" | "closes" | "noEffect";
+
 /** One actor in the forecast. */
 export type ActorForecast = {
   readonly actor: IntentActor;
-  /** The intent it comes to act with (an end-of-turn swap applied), or its intent now when it never comes to act (then not shown, rule 155). */
+  /** The intent it comes to act with (an end-of-turn swap applied), or its intent now when it never comes to act. */
   readonly intent: ShownIntent | null;
   /** The encounter as it comes to act, or now when it never does: its intent's numbers are read here (rule 47). */
   readonly at: EncSim;
-  /** Whether the screen shows its intent: not hidden (V34f), and doing something (rule 155) unless it is Hesitate. */
+  /** Whether the screen shows its intent: not hidden (V34f), and Hesitate (rule 57) or an action that can do something, not a Scene's Quiet. */
   readonly shown: boolean;
+  /** Rule 155: why its shown intent would do nothing now, drawn with its numbers 0; null when it does something, and for Hesitate. */
+  readonly nothing: NothingWhy | null;
 };
 
 export type TurnForecast = {
@@ -92,45 +99,11 @@ export type TurnForecast = {
   readonly drew: boolean;
 };
 
-/** An intent's numbers as it would run at `at` (rule 47): its first attack, its hits on you, and whether any part does something. */
-export type IntentNumbers = {
-  readonly def: ActionDef;
-  readonly ctx: EffectCtx;
-  readonly attack: { readonly perHit: number; readonly hits: number } | null;
-  readonly toPlayer: number;
-  /** Rule 155: an attack or damage with 0 hits, or a summon that brings no one, does nothing; any other part does something. */
-  readonly acts: boolean;
-};
-
-export function intentNumbers(at: EncSim, actor: IntentActor, intent: ShownIntent): IntentNumbers {
+/** The action an intent shows and the context it runs in (a Hesitate runs the built-in Hesitate, rule 57). */
+export function intentAction(at: EncSim, actor: IntentActor, intent: ShownIntent): { readonly def: ActionDef; readonly ctx: EffectCtx } {
   const def = intent.hesitate ? HESITATE : actionDef(patternOf(at.game, at, actor), intent.action);
   const ctx: EffectCtx = { source: actor.actor === "scene" ? { src: "scene" } : { src: "enemy", enemy: actor.uid }, target: null, subject: null, paired: false };
-  const statuses = actor.actor === "scene" ? null : (enemyByUid(at, actor.uid)?.statuses ?? null);
-  const out = { attack: null as IntentNumbers["attack"], toPlayer: 0, acts: false };
-  walk(at, def.effect, ctx, statuses, out);
-  return { def, ctx, ...out };
-}
-
-/** Walks an effect as it would run at `at`, `if` branches decided there. */
-function walk(es: EncSim, effect: Effect, ctx: EffectCtx, actor: Statuses | null, out: { attack: IntentNumbers["attack"]; toPlayer: number; acts: boolean }): void {
-  const you = es.enc.player.statuses;
-  for (const op of effect) {
-    if (op.op === "if") {
-      walk(es, evalCondition(es, op.cond, ctx) ? op.then : op.else, ctx, actor, out);
-    } else if (op.op === "attack" || (op.op === "damage" && op.target.sel === "player")) {
-      const perHit = computeHit(evalAmount(es, op.amount, ctx), actor, you, isAttack(ctx.source, op.op));
-      const hits = Math.max(0, evalAmount(es, op.times, ctx));
-      if (hits === 0) continue;
-      out.acts = true;
-      if (op.op === "attack" && out.attack === null) out.attack = { perHit, hits };
-      out.toPlayer += perHit * hits;
-    } else if (op.op === "summon") {
-      // A summon with the board at its cap brings no one.
-      if (arriving(es, op) > 0) out.acts = true;
-    } else {
-      out.acts = true;
-    }
-  }
+  return { def, ctx };
 }
 
 /** The enemy turn that follows if you end your turn now with no further spend. Changes nothing in `es`. */
@@ -150,6 +123,8 @@ export function forecastTurn(es: EncSim): TurnForecast {
   const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
   let drew = false;
   let met = false;
+  // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
+  let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[] } | null = null;
   const told = new Set(toldWaves(es.enc));
 
   if (plays) {
@@ -183,6 +158,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
       take: () => [],
     };
     const sim = encSim({ game: es.game, state, log });
+    ended = sim.enc;
     sim.enc.pending = null;
     if (hidden) for (const e of sim.enc.enemies) e.intent = null;
     let mark = { events: 0, swaps: 0 };
@@ -220,11 +196,21 @@ export function forecastTurn(es: EncSim): TurnForecast {
   const shown = (x: Entry): ActorForecast => {
     // Hesitate (rule 57) shows though it does nothing, whether a card changed the intent or a swap made it the action.
     const hesitates = x.intent !== null && (x.intent.hesitate || x.intent.action === HESITATE.id);
-    // Rules 47 and 155: an actor the copy's enemy turn never runs (its enemy leaves or dies first, or the case
-    // closes first) does nothing if you end your turn now, so it shows no intent; with no copy, its effect decides.
-    const acts = x.ran ? !x.didNothing : !plays && x.intent !== null && intentNumbers(x.at, x.actor, x.intent).acts;
-    const visible = x.intent !== null && !(hidden && x.actor.actor === "enemy") && (hesitates || acts);
-    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible };
+    // An action that never does anything (a Scene's Quiet) is no intent at all.
+    const something = x.intent !== null && intentAction(x.at, x.actor, x.intent).def.effect.length > 0;
+    const visible = x.intent !== null && !(hidden && x.actor.actor === "enemy") && (hesitates || something);
+    return { actor: x.actor, intent: x.intent, at: x.at, shown: visible, nothing: visible && !hesitates ? nothingWhy(x) : null };
+  };
+  /**
+   * Rules 47 and 155: an actor the copy's enemy turn never runs does nothing if you end your turn now: its enemy is
+   * gone from the copy's board (it fell or fled first), or the case closed first; with no copy (not your turn, or
+   * the encounter over) nothing comes to act. One that runs and changes nothing the log records did nothing too.
+   */
+  const nothingWhy = (x: Entry): NothingWhy | null => {
+    if (x.ran) return x.didNothing ? "noEffect" : null;
+    if (!plays || ended === null || x.actor.actor === "scene") return "closes";
+    const uid = x.actor.uid;
+    return ended.enemies.some((e) => e.uid === uid) ? "closes" : "falls";
   };
   return {
     enemies: new Map([...enemies].map(([uid, x]) => [uid, shown(x)])),

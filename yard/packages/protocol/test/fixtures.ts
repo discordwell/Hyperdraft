@@ -150,7 +150,7 @@ export const LEGAL: readonly LegalAction[] = [
 /** The observation of encounterState(), written out by hand. */
 export function encounterObservation(): Observation {
   const hit = (perHit: number) => ({ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }) as const;
-  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, nothing: null, parts: [hit(2)], attack: { perHit: 2, hits: 1 }, byThen: [] };
+  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, nothing: null, parts: [hit(2)] };
   return {
     run: {
       act: 1,
@@ -192,13 +192,11 @@ export function encounterObservation(): Observation {
         maxHp: 5,
         block: 0,
         statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
-        intent: n === 2 ? { ...bite, text: "Bite 1", parts: [hit(1)], attack: { perHit: 1, hits: 1 } } : bite,
-        idle: null,
+        intent: n === 2 ? { ...bite, text: "Bite 1", parts: [hit(1)] } : bite,
       })),
       scene: {
         name: "The Cellar",
-        intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: RAT, name: "Sewer Rat", count: 1 }] }], attack: null, byThen: [] },
-        idle: null,
+        intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: RAT, name: "Sewer Rat", count: 1 }] }] },
         tell: null,
       },
       stage: {
@@ -208,7 +206,7 @@ export function encounterObservation(): Observation {
         waiting: [],
         line: null,
       },
-      ifCleared: { then: "next", comes: [{ enemy: RAT, name: "Sewer Rat", count: 3 }] },
+      ifCleared: { then: "next", comes: [{ enemy: RAT, name: "Sewer Rat", count: 3 }], text: "3 Sewer Rats come in" },
       fightThrough: null,
       beats: [
         { state: "done", steps: [{ key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], at: 0.17, pose: "lips", placed: 1, size: 1, filled: true, onFill: null, onFillParts: [] }] },

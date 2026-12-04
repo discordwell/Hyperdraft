@@ -99,19 +99,32 @@ function cardList(label: string, cards: readonly CardView[], card: CardLine): st
   return [`${label}:`, ...cards.map((c) => `  ${card(c)}`)];
 }
 
+/** Rule 155: why an action does nothing now, in a few words. */
+const NOTHING: Readonly<Record<NonNullable<IntentView["nothing"]>, string>> = {
+  falls: "it will not live to act",
+  closes: "the case closes first",
+  noEffect: "it would change nothing",
+};
+
+/** Rule 47: the statuses a hit counts that differ from the screen's ("its Grit 2", "your Exposed 0"). */
+function byThen(i: IntentView): string[] {
+  return i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${b.status === "grit" ? "Grit" : b.status === "exposed" ? "Exposed" : b.status === "shaken" ? "Shaken" : "Bleeding"} ${b.stacks}`) : []));
+}
+
 /**
  * "intends Bite 2", with the statuses its hit counts that differ from the
- * screen's (rule 47); an action that does nothing shows no intent (rule 155)
- * but is named, since players read a bare "does nothing" as Hesitate (tier 2
- * pilot 1, wording 3); a Scene without a pattern does nothing; under V34f an
- * enemy's intent is hidden.
+ * screen's (rule 47); an action that would do nothing now is named with why
+ * (rule 155), since players read a bare "does nothing" as Hesitate (tier 2
+ * pilot 1, wording 3); a Scene without a pattern, or Quiet, does nothing;
+ * under V34f an enemy's intent is hidden.
  */
-function intent(i: IntentView | null, idle: string | null, hidden: boolean): string {
+function intent(i: IntentView | null, hidden: boolean): string {
   if (hidden) return "intent hidden";
-  if (i === null) return idle === null ? "does nothing" : `no intent: “${idle}” does nothing now (rule 155)`;
+  if (i === null) return "does nothing";
+  if (i.nothing !== null) return `“${i.text}” does nothing now: ${NOTHING[i.nothing]} (rule 155)`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
-  const counts = i.byThen.length === 0 ? "" : ` (counts ${i.byThen.join(" and ")} by then, rule 47)`;
-  return `intends ${midSentence(i.text)}${counts}`;
+  const counts = byThen(i);
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then, rule 47)`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -120,6 +133,23 @@ function step(s: StepView | OptionalStepView, n: string, open: boolean): string 
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   return `  ${mark} ${n}${s.name}: ${s.text}${progress}${onFill}`;
+}
+
+/**
+ * Rules 175, 181, 184 in a few words: the line said, who stands in the picture
+ * and is not in the fight, who waits to come in, what clearing the room would
+ * bring, and the way through by fighting once it is open.
+ */
+function stageLines(v: EncounterView): string[] {
+  const out: string[] = [];
+  const st = v.stage;
+  if (st.line !== null) out.push(`${st.line.name}: “${st.line.says}”`);
+  if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")} (rule 184).`);
+  if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")} (rule 184).`);
+  const c = v.ifCleared;
+  if (c !== null) out.push(`Clear the room and ${c.text} (rule ${c.then === "passed" ? 181 : c.then === "again" ? 182 : 180}).`);
+  if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to pass the case (rule 181).`);
+  return out;
 }
 
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined): string[] {
@@ -142,11 +172,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const e of v.enemies) {
     const st = statusText(e.statuses);
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
-    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, e.idle, v.intentsHidden)}`);
+    lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, v.intentsHidden)}`);
   }
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
   const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
-  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, v.scene.idle, false)}${tell}`);
+  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false)}${tell}`);
+  lines.push(...stageLines(v));
   for (const id of statusesOnBoard(v)) if (known === undefined || !known.has(statusNoteKey(id))) lines.push(`Note: ${STATUS_NOTES[id]}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);

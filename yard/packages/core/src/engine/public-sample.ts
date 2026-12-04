@@ -7,7 +7,9 @@
 // turn starts, so a sample rolls its own; the order of the unseen
 // draw pile (rules 85-90), and every pick the screen does not show: each
 // enemy's intent under hideIntents (V34f), the pick under a Hesitate a card
-// made (rule 56), and an intent the screen shows as nothing (rule 155).
+// made (rule 56), and a pick of an action that never does anything (a Scene's
+// Quiet), which the screen shows as no intent. An action that would do
+// nothing now is shown, with its numbers 0 (rule 155), so its pick is known.
 // Everything else in GameState is on the screen.
 
 import type { Game } from "../rules.ts";
@@ -45,8 +47,8 @@ const NOTHING_TRIES = 16;
  * uids in ascending order (so the true order cannot leak through), and every
  * pick the screen does not show is rolled again from its pattern, "never
  * twice in a row" reading the pick before it (PatternCursor.prevPick). A pick
- * under a Hesitate stays a Hesitate; a pick the screen shows as nothing is
- * drawn again until it shows nothing too, as the screen says.
+ * under a Hesitate stays a Hesitate; a pick the screen shows as no intent is
+ * drawn again until it shows none too, as the screen says.
  */
 export function publicSample(game: Game, state: GameState, sampleSeed: Seed): GameState {
   const s = cloneState(state);
@@ -61,10 +63,10 @@ export function publicSample(game: Game, state: GameState, sampleSeed: Seed): Ga
     if (e.intent === null) continue;
     const plain = !hidden && !e.intent.hesitate;
     if (plain && shown.enemies.get(e.uid)?.shown === true) continue;
-    // A plain intent that is not shown shows as nothing (rule 155): its redraw must show nothing too.
+    // A plain intent that is not shown never does anything: its redraw must show nothing too.
     redraw(es, { actor: "enemy", uid: e.uid }, enemyDef(game.content, e.enemy).pattern, e.cursor, plain);
   }
-  // The Scene's intent is never hidden and never Hesitates (rule 49), so only rule 155 hides it.
+  // The Scene's intent is never hidden and never Hesitates (rule 49), so only an action that never does anything hides it.
   const pattern = caseDef(game.content, enc.caseId).scene.pattern;
   if (enc.scene.intent !== null && pattern !== null && !shown.scene.shown) redraw(es, { actor: "scene" }, pattern, enc.scene.cursor, true);
   return s;
@@ -110,8 +112,8 @@ export type PlayerEvents = Brand<readonly EventBlock[], "PlayerEvents">;
  * before and after it. A shuffle names its cards in uid order, not the order
  * it dealt (rules 19, 95). An intent event is kept only as the last word on
  * that actor's intent and only when the later screen shows that very intent:
- * none under hideIntents (V34f), none for a pick the screen shows as nothing
- * (rule 155), none for an encounter that has ended. A Hesitate names Hesitate,
+ * none under hideIntents (V34f), none for a pick the screen shows as no
+ * intent (an action that never does anything), none for an encounter that has ended. A Hesitate names Hesitate,
  * not the pick under it, and appears only when the screen's intent changed.
  * Everything else is on the screen and passes unchanged.
  */

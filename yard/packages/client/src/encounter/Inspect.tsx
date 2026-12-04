@@ -3,6 +3,7 @@
 // turn. A card shows at reading size with every word its text defines, in the
 // wiki's words; an enemy shows its statuses' rules and its intent's numbers.
 
+import { byThenWords, hitOf } from "./intent.ts";
 import type { CardFaceView, StatusId } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
@@ -71,6 +72,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
     const e = m.enc.enemies.find((x) => x.uid === target.uid);
     if (e === undefined) return null;
     const i = e.intent;
+    const hit = i === null ? null : hitOf(i);
     const statuses = STATUSES.filter((s) => e.statuses[s] > 0).flatMap((s) => {
       const k = keyword(STATUS_NAME[s]);
       return k === null ? [] : [k];
@@ -86,15 +88,15 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
           <div style={{ marginTop: 6 }}>
             <div className="display">{i.name}</div>
             <div>{i.text}</div>
-            {i.attack !== null && (
+            {i.nothing !== null && <div className="small">It does nothing now (rule 155).</div>}
+            {hit !== null && (
               <div>
-                {i.attack.perHit} damage, {i.attack.hits} hit{i.attack.hits === 1 ? "" : "s"}, before Block
+                {hit.perHit} damage, {hit.hits} hit{hit.hits === 1 ? "" : "s"}, before Block
               </div>
             )}
-            {i.byThen.length > 0 && <div className="small">Counts {i.byThen.join(", ")}, as they will be when it acts (rule 47).</div>}
+            {byThenWords(i).length > 0 && <div className="small">Counts {byThenWords(i).join(", ")}, as they will be when it acts (rule 47).</div>}
           </div>
         )}
-        {i === null && e.idle !== null && <div style={{ marginTop: 6 }}>No intent shown. It would act with {e.idle}.</div>}
         <Definitions list={statuses} />
       </Inspect>
     );

@@ -11,7 +11,7 @@ import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen,
 
 const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
 
-describe("wording 3: an action that does nothing is named, and still shows no intent (rule 155)", () => {
+describe("wording 3: an action that does nothing is named, with 0 and why (rule 155, decision 1 of 2026-12-04)", () => {
   // Big Sal's Back Office: the Scene brings a second Goon at the end of turn 1, so Big Sal's Call the Boys on turn 2 brings no one.
   const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }));
 
@@ -19,16 +19,16 @@ describe("wording 3: an action that does nothing is named, and still shows no in
     const v = screen(noir, turn2);
     expect(v.enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
     const sal = v.enemies.find((e) => e.name === "Big Sal")!;
-    expect(sal.intent).toBeNull();
-    expect(sal.idle).toBe("Call the Boys: 1 Goon arrives, up to 2 Goons");
-    expect(lines(turn2).find((l) => l.startsWith("  Big Sal"))).toMatch(/; no intent: “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now \(rule 155\)$/);
+    // Rule 155: its glyph with 0 (a Goon's face, none coming), and its sentence as written, so its cap shows.
+    expect(sal.intent).toMatchObject({ text: "Call the Boys: 1 Goon arrives, up to 2 Goons", nothing: "noEffect", parts: [{ part: "arrives", arrivals: [{ name: "Goon", count: 0 }] }] });
+    expect(lines(turn2).find((l) => l.startsWith("  Big Sal"))).toMatch(/; “Call the Boys: 1 Goon arrives, up to 2 Goons” does nothing now: it would change nothing \(rule 155\)$/);
     // It does nothing indeed: no Goon arrives in the enemy turn.
     const after = act(noir, turn2, { t: "endTurn", spend: [], optionalFirst: false });
     expect(screen(noir, after.state).enemies.filter((e) => e.name === "Goon")).toHaveLength(2);
   });
 
   it("a Scene's Quiet is not named: it never does anything", () => {
-    expect(screen(noir, turn2).scene.idle).toBeNull();
+    expect(screen(noir, turn2).scene.intent).toBeNull();
     expect(lines(turn2)).toContain("Scene: The Back Office; does nothing");
   });
 });
@@ -41,7 +41,7 @@ describe("missing information 7 and wording 17: what moves a number", () => {
 
   it("an intent says which statuses its hit counts that differ from the screen's (rule 47): your Exposed gone", () => {
     const biter = screen(game, s).enemies[0]!;
-    expect(biter.intent?.byThen).toEqual(["your Exposed 0"]);
+    expect(biter.intent?.parts).toEqual([{ part: "hit", how: null, hits: 1, perHit: 3, byThen: [{ status: "exposed", on: "you", stacks: 0 }] }]);
     expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 3 (counts your Exposed 0 by then, rule 47)");
     // The hit lands as shown: 3, and no Exposed after your turn ends.
     const hits = flat(act(game, s, { t: "endTurn", spend: [], optionalFirst: false }).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));

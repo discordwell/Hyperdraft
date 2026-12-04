@@ -59,7 +59,7 @@ export const truckOffThePier: CaseDef = {
   place: ownPlate(TRUCK_OFF_THE_PIER), opening: null, people: [],
   enemies: [],
   waves: [],
-  scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })]) },
+  scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })], "water") },
   beats: inOrder(
     step("the_cab_door", "The cab door", [symbols(2, "boot", "key")]),
     step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")]),

@@ -27,14 +27,14 @@ export const LEON_HATCH = "Leon Hatch";
 
 const distract = action("distract", "Distract", [apply("exposed", 2, player)]);
 const leave: Op = { op: "flee", target: self };
-const jostle = action("jostle", "Jostle", [attack(4)]);
-const punch = action("punch", "Punch", [attack(5)]);
-const grab = action("grab", "Grab", [attack(2), apply("exposed", 2, player)]);
+const jostle = action("jostle", "Jostle", [attack(4)], "fist");
+const punch = action("punch", "Punch", [attack(5)], "fist");
+const grab = action("grab", "Grab", [attack(2), apply("exposed", 2, player)], "fist");
 
 export const act1Enemies: readonly EnemyDef[] = [
   {
     id: SEWER_RAT, name: "Sewer Rat", acts: [1, 3], role: "swarm", hp: 5,
-    pattern: always("bite", "Bite", [attack(2)]),
+    pattern: always("bite", "Bite", [attack(2)], "bite"),
     triggers: [],
   },
   {
@@ -44,7 +44,7 @@ export const act1Enemies: readonly EnemyDef[] = [
   },
   {
     id: MUGGER, name: "Mugger", acts: [1], role: "bruiser", hp: 26,
-    pattern: cycle([action("size_up", "Size Up", [apply("grit", 1, self)])], [action("swing", "Swing", [attack(3)])]),
+    pattern: cycle([action("size_up", "Size Up", [apply("grit", 1, self)])], [action("swing", "Swing", [attack(3)], "club")]),
     triggers: [],
   },
   {
@@ -77,7 +77,7 @@ export const act1Enemies: readonly EnemyDef[] = [
     // the same enemy turn (rule 47), and 6 x 1.5 = 9 broke Night Court's top of 8.
     id: MACK, name: "Mack", acts: [1], role: "bruiser", hp: 12,
     pattern: cycle([], [
-      action("razor", "Razor", [attack(5), apply("bleeding", 2, player)]),
+      action("razor", "Razor", [attack(5), apply("bleeding", 2, player)], "knife"),
       action("patience", "Patience", [gainBlock(8)]),
     ]),
     triggers: [],
@@ -87,7 +87,7 @@ export const act1Enemies: readonly EnemyDef[] = [
     id: JUNGLE_BUZZARD, name: "Jungle Buzzard", acts: [1], role: "bruiser", hp: 12,
     pattern: cycle([], [
       action("swig", "Swig", [apply("grit", 2, self)]),
-      action("bottle", "Bottle", [attack(5)]),
+      action("bottle", "Bottle", [attack(5)], "bottle"),
     ]),
     triggers: [],
   },
@@ -96,7 +96,7 @@ export const act1Enemies: readonly EnemyDef[] = [
     id: YARD_BULL, name: "Yard Bull", acts: [1], role: "bruiser", hp: 16,
     pattern: cycle([], [
       action("lantern_up", "Lantern Up", [gainBlock(8)]),
-      action("club", "Club", [attack(8), apply("shaken", 2, player)]),
+      action("club", "Club", [attack(8), apply("shaken", 2, player)], "club"),
     ]),
     triggers: [],
   },
@@ -104,7 +104,7 @@ export const act1Enemies: readonly EnemyDef[] = [
     // "Hook (5) alternating with Rags (a Bruise into your discard)." As designed.
     id: RAGPICKER, name: "Ragpicker", acts: [1], role: "nuisance", hp: 14,
     pattern: cycle([], [
-      action("hook", "Hook", [attack(5)]),
+      action("hook", "Hook", [attack(5)], "hook"),
       action("rags", "Rags", [{ op: "addJunk", card: BRUISE, to: "discard" }]),
     ]),
     triggers: [],

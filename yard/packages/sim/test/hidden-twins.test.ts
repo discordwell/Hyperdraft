@@ -2,10 +2,11 @@
 // apart. States come from whole greedy runs (every screen, every turn), and
 // each gets twins that differ only in a hidden part: the run seed (and with it
 // the next turn's Blur and Reeling and every later roll), the order of the
-// unseen pile, and the pick of an intent the screen does not show (rule 155's
-// "does nothing now", which the forecast fix of rules 47 and 155 widened to
-// enemies that flee or fall first). A twin counts only when its observation is
-// the same. Then the PublicModel's key and samples, T2's plan key (planKey,
+// unseen pile, and the pick of an intent the screen does not show: every
+// enemy's under Smoked Glasses (V34f), the pick under a Hesitate a card made
+// (rule 56), and a Scene's Quiet. Rule 155 now shows an action that would do
+// nothing (decision 1, 2026-12-04), so its pick is on the screen and makes no
+// twin. A twin counts only when its observation is the same. Then the PublicModel's key and samples, T2's plan key (planKey,
 // R25/R43) and the greedy bot's decision must be the same on both.
 // YARD_TWIN_SEEDS and YARD_TWIN_ENCOUNTERS set how many (fixes-check.md used 60 and 300).
 
@@ -32,9 +33,10 @@ function twins(s: GameState): Twin[] {
   const shown = observe(noir, s);
   if (shown.screen.view !== "encounter") return out;
   for (const e of s.screen.enc.enemies) {
-    if (e.intent === null || e.intent.hesitate) continue;
+    if (e.intent === null) continue;
     const view = shown.screen.enemies.find((v) => v.uid === e.uid);
-    if (view === undefined || view.intent !== null) continue;
+    // Shown and not a Hesitate: its pick is on the screen.
+    if (view === undefined || (view.intent !== null && !e.intent.hesitate)) continue;
     const then = enemyDef(noir.content, e.enemy).pattern.then;
     if (then.kind !== "pick") continue;
     for (const o of then.options) {
@@ -47,7 +49,7 @@ function twins(s: GameState): Twin[] {
       out.push({ kind: "hidden pick", state: other });
     }
   }
-  // The Scene's pick when the screen shows it as nothing (the wine cellar's rats with 6 standing).
+  // The Scene's pick when the screen shows no intent (a Quiet among its picks).
   const scene = s.screen.enc.scene;
   const pattern = noir.content.cases[s.screen.enc.caseId]?.scene.pattern ?? null;
   if (shown.screen.scene.intent === null && scene.intent !== null && !scene.intent.hesitate && pattern?.then.kind === "pick") {

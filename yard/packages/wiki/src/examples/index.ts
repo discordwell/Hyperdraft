@@ -113,8 +113,8 @@ const exposedRounding: Example = {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
-        // Two Goons already stand, so Call the Boys brings none (rule 55): it does nothing and shows no intent (rule 155).
-        { check: "intent", actor: "Sal", is: "none" },
+        // Two Goons already stand, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
+        { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 2 Goons (does nothing now)" },
         { check: "intent", actor: "Goon", is: "Punch 7" },
         { check: "intent", actor: "NewGoon", is: "Punch 7" },
         { check: "incoming", is: 14 },

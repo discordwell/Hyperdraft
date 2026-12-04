@@ -177,6 +177,27 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
   });
 });
 
+describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on every hit", () => {
+  // The owner, 2026-12-04: "Probably bullets, probably just a bullet and fist symbol, maybe a knife ... decide whether to
+  // make them unified or significant later." The data keeps the kinds; no rule reads them.
+  const hits = (e: Effect) => opsIn(e).some((op) => op.op === "attack" || (op.op === "damage" && op.target.sel === "player"));
+  const actions = [
+    ...Object.values(content.enemies).flatMap((e) => e.pattern.actions.map((a) => [`${e.name}: ${a.name}`, a] as const)),
+    ...cases.flatMap((c) => (c.scene.pattern?.actions ?? []).map((a) => [`${c.name}'s Scene: ${a.name}`, a] as const)),
+  ];
+
+  it("every enemy and Scene action that hits you says how, and no other action does", () => {
+    expect(actions.length).toBeGreaterThan(40);
+    expect(actions.filter(([, a]) => hits(a.effect) && a.how === undefined).map(([n]) => n)).toEqual([]);
+    expect(actions.filter(([, a]) => !hits(a.effect) && a.how !== undefined).map(([n]) => n)).toEqual([]);
+  });
+
+  it("an intent's damage is aimed at you, so every hit is a part the screen draws", () => {
+    const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" ? [n] : [])));
+    expect(aimed).toEqual([]);
+  });
+});
+
 describe("lint 3: no card has Drink above 2", () => {
   it("every face of every card", () => {
     for (const c of Object.values(content.cards)) {
