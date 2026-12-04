@@ -84,7 +84,7 @@
    ]
   },
   "bg/case/twelve_dollars_and_a_watch": {
-   "why": "Top-up look (2026-12-03, try 1): the pay office's brick pier wall at the left came back lit from the top of the picture to 60% behind the detective's head and shoulders (behind-heads p95 143), the stairs' lower railings lit behind the first enemy (204), and the lime ground a neon yellow-green. The scene (scenes.ts) now leaves the left open street in shadow, keeps the railings below the band unlit and asks for a spring green."
+   "why": "Top-up look (2026-12-03, try 1): the pay office's brick pier wall at the left came back lit from the top of the picture to 60% behind the detective's head and shoulders (behind-heads p95 143), the stairs' lower railings lit behind the first enemy (204), and the lime ground a neon yellow-green. The scene (scenes.ts) now leaves the left open street in shadow, keeps the railings below the band unlit and asks for a spring green. Try 2 fixed those (behind-heads p95 108) but the deck and girders filled the whole top, the green only a corner and grey iron carrying the picture; the deck is now a narrow strip with the wide sky below it."
   },
   "bg/case/ninth_street_shakedown": {
    "why": "Top-up look (2026-12-03, try 1): the magazines hung at counter height, a row of bright colour blocks in the middle of the band; the tenements came back lit red brick under a cerise sky, against the top-up's rule that red and orange may not rise; the band leaned to teal (hue 173). The scene (scenes.ts) now hangs the magazines high under a taller kiosk's roof, paints grey stone fronts under a sweet-pea pink sky and names the band's sea green against teal."

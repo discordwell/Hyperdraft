@@ -518,8 +518,9 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     // of the picture to 60% behind the detective, and "lime green" painted a neon yellow-green. The left is now open street in shadow, and the green a spring green.
     focal: `On the right, a steep iron stairway climbs from the street to the viaduct, its upper flight and its railed landing high above the band, lit on their left; it is the focal point. ${darkBelow("Its lower flight and its railings below the band's top edge", peacock, true)}`,
     others: [
-      "The riveted iron girders of the viaduct cross the whole top of the picture, dark below their lit left edges.",
-      "At the left, under the next arch, the street runs back into deep peacock-blue shadow, open and plain, with no wall, window or door lit inside the band.",
+      // Try 2: the deck and its girders filled the whole top, so the green showed only as a corner and grey iron carried the picture; the deck is now a narrow strip.
+      "The viaduct's riveted iron deck crosses high, a narrow strip along the very top of the picture; between it and the band the wide night sky fills the upper picture behind the stairs, in the ground colour.",
+      "At the left, under the viaduct, the street runs back into deep peacock-blue shadow, open and plain, with no wall, window or door lit inside the band.",
       "Shuttered shopfronts under the far arches line the back of the band, plain and dark.",
     ],
     ground: "The ground colour is a strong light spring green: the night sky beyond the viaduct is a clear spring green, fresh like new leaves, never neon, acid, olive or yellow-brown.",
