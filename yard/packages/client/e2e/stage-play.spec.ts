@@ -7,11 +7,12 @@
 // of the game steps in lockstep, and after every action the page must show
 // the observation the copy has, Augie standing where its stage says.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { GameState, Observation } from "@yard/core";
+import type { Action, GameState, Observation } from "@yard/core";
 import { observe, step } from "@yard/core";
+import { legalOf } from "../src/shared/app/legal.ts";
 import type { StageId } from "../src/shared/hooks/reference.ts";
 import { referenceGame, referenceState } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
@@ -33,6 +34,25 @@ async function still(page: Page, path: string): Promise<void> {
   await hooks(page, (y) => y.clock.release());
 }
 
+/**
+ * After the bot's first turns, a plain player that moves the case on: plays every card it will not spend (an Attack
+ * at the weakest enemy), then ends the turn spending the most it can. The greedy bot alone can stall an elite, holding
+ * one enemy up and its step short so the next wave never comes (Big Sal's office: 45 turns), which is the bot's to
+ * learn (audit 5.4), not the screen's.
+ */
+function plain(obs: Observation): { readonly key: string; readonly action: Action } {
+  const s = obs.screen;
+  if (s.view !== "encounter") throw new Error("not an encounter");
+  if (s.pending !== null) return obs.legal[0]!;
+  const ends = legalOf(obs, "endTurn").filter((l) => !l.action.optionalFirst);
+  const best = ends.reduce((a, b) => (b.action.spend.length > a.action.spend.length ? b : a), ends[0]!);
+  const keep = new Set<number>(best.action.spend);
+  const weakest = [...s.enemies].sort((a, b) => a.hp - b.hp)[0]?.uid ?? null;
+  const plays = legalOf(obs, "play").filter((l) => !keep.has(l.action.card));
+  const play = plays.find((l) => l.action.target === weakest) ?? plays.find((l) => l.action.target === null) ?? null;
+  return play ?? best;
+}
+
 const CASES: readonly { readonly id: StageId | "v2-first-turn"; readonly name: string }[] = [
   { id: "v2-first-turn", name: "room" },
   { id: "v2-cellar-open", name: "cellar" },
@@ -42,6 +62,8 @@ const CASES: readonly { readonly id: StageId | "v2-first-turn"; readonly name: s
 for (const c of CASES) {
   test(`${c.name}: played from the first turn to the last, every turn photographed`, async ({ page }) => {
     mkdirSync(OUT, { recursive: true });
+    // A shorter game than the last leaves no stale turns behind.
+    for (const f of readdirSync(OUT)) if (f.startsWith(`play-${c.name}-`)) rmSync(`${OUT}${f}`);
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("index.html?hooks=1");
@@ -58,7 +80,7 @@ for (const c of CASES) {
     for (let i = 0; i < 200; i++) {
       const obs = observe(game, state);
       if (obs.screen.view !== "encounter") break;
-      const pick = player.next(state, obs);
+      const pick = turn < 6 ? player.next(state, obs) : plain(obs);
       const r = step(game, state, pick.action, { events: false });
       if (!r.ok) throw new Error(`${pick.key} refused in Node`);
       state = r.state;

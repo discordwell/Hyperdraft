@@ -284,7 +284,8 @@ const aim: RunExample = {
 /** The stage's states: each case from its first turn, the crowded picture, and a killing blow in hand. */
 export const STAGE_STATES: readonly Reference[] = [
   { id: "v2-sal", title: "Big Sal's office, turn 1: Sal waiting behind his desk", mock: "6-five-drinks", start: { example: sal, at: 0 } },
-  { id: "v2-cellar-open", title: "The wine cellar, turn 1: Bridget among the barrels", mock: "2-cellar-turn-1", start: { example: { ...wineCellarExample, id: "v2-cellar-open" }, at: 0 } },
+  // Only the first shuffle stated, as v2-cellar: a play that leaves the example's script reshuffles by the seed.
+  { id: "v2-cellar-open", title: "The wine cellar, turn 1: Bridget among the barrels", mock: "2-cellar-turn-1", start: { example: { ...wineCellarExample, id: "v2-cellar-open", setup: { ...wineCellarExample.setup, shuffles: wineCellarExample.setup.shuffles.slice(0, 1) } }, at: 0 } },
   { id: "v2-crowd", title: "A bystander and a waiting pair in one picture with the fight", mock: "4-elite-mid-fight", start: { example: { ...elite, id: "v2-crowd", script: [] }, at: 0 }, game: crowdGame },
   { id: "v2-aim", title: "A killing blow aimed at the last one standing", mock: "a1-aim-next", start: { example: aim, at: 0 } },
 ];

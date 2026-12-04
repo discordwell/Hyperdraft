@@ -39,7 +39,7 @@ function Figure(props: { readonly id: string; readonly role: string; readonly ac
   return (
     <>
       <div style={{ position: "absolute", left: x - shadow / 2, top: y - shadow * 0.06, width: shadow, height: shadow * 0.12, borderRadius: "50%", background: "var(--stage-shadow)", opacity: "var(--stage-shadow-alpha)" }} />
-      <div style={{ position: "absolute", ...box, filter: figureFilter(look) }}>
+      <div data-figure={props.id} style={{ position: "absolute", ...box, filter: figureFilter(look) }}>
         <Art assetKey={key} act={props.act} fit="contain" style={{ objectPosition: "bottom" }} />
       </div>
     </>

@@ -264,8 +264,11 @@ export class Director {
   private placeNow: { readonly plate: string; readonly mirror: boolean } = { plate: "", mirror: false };
   /** Waves that have come in (`waveIn`): their waiting figures are the enemies now. */
   private readonly cameIn = new Set<number>();
-  /** Where the arrivals of the wave now coming in start from, in order (`waveIn`); empty for the right edge. */
-  private entries: Stand[] = [];
+  /**
+   * Where the arrivals of the wave now coming in start from, in order (`waveIn`); empty for the right edge. `height` is
+   * the waiting figure's own as it stood there; a way in's spot gives only its perspective's `scale`.
+   */
+  private entries: (Stand & { readonly height: number | null })[] = [];
   /** The cut under way when a beat moves the picture (ui-v2 section 9), or null. */
   cut: { readonly t0: number; readonly swapAt: number; readonly t1: number } | null = null;
   reduced = false;
@@ -482,12 +485,13 @@ export class Director {
     }
     const swarm = r.role === "swarm";
     const from = this.entries.length > 1 ? this.entries.shift()! : (this.entries[0] ?? null);
-    const start = from ?? { x: this.width + r.height * 0.6, y: r.feetY, scale: 1 };
+    const start = from ?? { x: this.width + r.height * 0.6, y: r.feetY, scale: 1, height: null };
     const ms = from === null ? beat.walk : walkMs(x - start.x, this.width);
     r.slot.place(start.x);
     r.slot.to(t, ms, x, from === null ? ease.out : ease.inOut);
     r.dy.set(t, start.y - r.feetY).to(t, ms, 0, ease.inOut);
-    r.grow.set(t, from === null ? 1 : start.scale).to(t, ms, 1, ease.inOut);
+    // From where it waited, at the size it stood there; from a way in, as small as that spot's perspective makes it.
+    r.grow.set(t, start.height === null ? start.scale : start.height / Math.max(1, r.height)).to(t, ms, 1, ease.inOut);
     r.walk = { t0: t, t1: t + ms, period: swarm ? 70 : 130, amp: swarm ? 3 : 6 };
     // Out of the dark and into the light.
     r.value.set(t, skin.stage.waiting).to(t, beat.brighten, 1, ease.inOut);
@@ -587,6 +591,7 @@ export class Director {
 
   /** An enemy's act starts: the lamp finds it, and an attack winds up (§8.4 `enemyAct`). */
   actStart(uid: number, t: number): void {
+    this.entries = [];
     const r = this.rigs.get(uid);
     if (r === undefined) return;
     this.light(uid, t);
@@ -609,6 +614,8 @@ export class Director {
   }
 
   sceneAct(t: number): void {
+    // The Scene's own arrivals (the drain's pick) are no wave's: they come from the right edge.
+    this.entries = [];
     this.light(null, t);
   }
 
@@ -763,18 +770,13 @@ export class Director {
    */
   waveIn(wave: number, from: Mark | null, t: number): void {
     this.cameIn.add(wave);
-    const waited: Stand[] = [];
+    const waited: (Stand & { readonly height: number })[] = [];
     for (const [who, r] of this.rigs)
       if (r.kind === "waiting" && r.wave === wave) {
-        waited.push({ x: r.slot.at(t), y: r.feetY + r.dy.at(t), scale: (r.height * r.grow.at(t)) / Math.max(1, this.figureHeight()) });
+        waited.push({ x: r.slot.at(t), y: r.feetY + r.dy.at(t), scale: 1, height: r.height * r.grow.at(t) });
         this.rigs.delete(who);
       }
-    this.entries = waited.length > 0 ? waited : from === null ? [] : [standAt(this.picture, from)];
-  }
-
-  /** The detective's height on the fight line, which a waiting figure's scale is read against. */
-  private figureHeight(): number {
-    return this.rigs.get("augie")?.height ?? 1;
+    this.entries = waited.length > 0 ? waited : from === null ? [] : [{ ...standAt(this.picture, from), height: null }];
   }
 
   /**

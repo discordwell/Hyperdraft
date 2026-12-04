@@ -29,7 +29,7 @@ export const ENCOUNTER_CSS = `
 }
 .enc-say-tail { position: absolute; width: 0.8em; height: 0.8em; margin-left: -0.4em; background: var(--paper); transform: rotate(45deg); }
 .enc-say-down > .enc-say-tail { bottom: -0.38em; }
-.enc-say-right > .enc-say-tail { right: -0.38em; top: 0.9em; }
+.enc-say-right > .enc-say-tail { right: -0.38em; }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;

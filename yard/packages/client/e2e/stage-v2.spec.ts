@@ -10,13 +10,15 @@
 // line; a bystander cannot be targeted (audit 5.6 item 3); the picture cuts on
 // the beat that moves it.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { Mark, Observation } from "@yard/core";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES, STAGE_STATES } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
+import type { Measure } from "./palette.ts";
+import { GREY_PICTURES, measure } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -83,14 +85,14 @@ for (const ref of [...REFERENCES, ...STAGE_STATES]) {
 const feetAt = (plate: NonNullable<Probe["plate"]>, m: Mark, upstage: boolean) => plate.y + (0.82 - markLift(m) - (upstage ? 0.15 * 0.42 : 0)) * plate.h;
 
 /** Rects in the design box's pixels of everything the screen lays over the picture that must not cover a face. */
-async function overlays(page: Page): Promise<{ readonly what: string; readonly speaker: string | null; readonly r: Box }[]> {
+async function overlays(page: Page): Promise<{ readonly what: string; readonly r: Box }[]> {
   const k = await appScale(page);
   return page.evaluate(
     (k) =>
       [...document.querySelectorAll<HTMLElement>("[data-intent-of], [data-scene-chips], [data-tell], [data-enemy-uid], [data-region=player-plate], [data-line], [data-band]")].map((el) => {
         const r = el.getBoundingClientRect();
         const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
-        return { what: el.getAttribute("data-tell") !== null ? "tell" : el.hasAttribute("data-line") ? "line" : el.hasAttribute("data-band") ? "band" : el.hasAttribute("data-enemy-uid") ? "plate" : el.dataset["region"] ?? "chips", speaker: el.dataset["speaker"] ?? null, r: { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k } };
+        return { what: el.getAttribute("data-tell") !== null ? "tell" : el.hasAttribute("data-line") ? "line" : el.hasAttribute("data-band") ? "band" : el.hasAttribute("data-enemy-uid") ? "plate" : el.dataset["region"] ?? "chips", r: { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k } };
       }),
     k,
   );
@@ -143,14 +145,8 @@ for (const id of ["v2-crowd", "v2-first-turn", "v2-sal", "v2-cellar-open"] as co
           if (g === f || g.box === null || g.y <= f.y || (f.kind === "fighter" && g.kind === "fighter" && f.who !== "augie" && g.who !== "augie")) continue;
           if (cross(face, g.box)) problems.push(`${String(g.who)} covers ${String(f.who)}'s face`);
         }
-        for (const o of over) {
-          // The line's tail points at its speaker's head: its bubble stands over the head, not on the face.
-          if (o.speaker !== null && o.speaker === f.id) {
-            if (o.r.y + o.r.h > f.box.y + 0.06 * f.box.h) problems.push(`the line stands on its speaker ${String(f.who)}'s face`);
-            continue;
-          }
-          if (cross(face, o.r)) problems.push(`${o.what} covers ${String(f.who)}'s face`);
-        }
+        // The line's bubble keeps off its own speaker's face too: its tail (not part of its box) points at the head.
+        for (const o of over) if (cross(face, o.r)) problems.push(`${o.what} (${JSON.stringify(o.r)}) covers ${String(f.who)}'s face (${JSON.stringify(f.box)})`);
       }
       expect(problems, at).toEqual([]);
       expect(errors).toEqual([]);
@@ -284,4 +280,75 @@ test("a killing blow on the last one standing shows what it brings at the end of
     await snap(page, "aim-next", size);
     expect(errors).toEqual([]);
   }
+});
+
+// ui-v2 section 10 (e2e/palette.ts): the whole interface over the stage, pictures grey, with the line, the tell at its
+// way in and the aim preview's tag on screen, stays in the skin's palette (slate first, red for harm, yellow for the
+// case), not orange and black. Written to shots/v2/palette-stage.json.
+test("the stage's interface stays in the skin's palette, not orange and black", async ({ page }) => {
+  const rows: { id: string; m: Measure }[] = [];
+  for (const id of ["v2-first-turn", "v2-cellar-open", "v2-sal", "v2-crowd", "v2-aim"] as const) {
+    await open(page, id, SIZES[0], { freeze: false });
+    if (id === "v2-aim") {
+      const e = encOf(await hooks(page, (y) => y.observation()));
+      await page.evaluate((u) => (window as unknown as { __yard: { select(u: number | null): void } }).__yard.select(u), e.hand.find((h) => h.card === "haymaker")!.uid);
+      await expect(page.locator("[data-clear-tag]")).toHaveCount(1);
+    }
+    await page.addStyleTag({ content: GREY_PICTURES });
+    await page.waitForTimeout(100);
+    const m = await measure(page, null);
+    rows.push({ id, m });
+    expect(m.byHue["orange"]!, `${id}: orange share of the saturated pixels`).toBeLessThanOrEqual(2);
+    expect(m.nearBlack, `${id}: near-black share`).toBeLessThanOrEqual(10);
+    expect(m.byHue["blue-slate"]!, `${id}: slate first`).toBeGreaterThan(m.byHue["red"]!);
+  }
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(`${OUT}palette-stage.json`, `${JSON.stringify(rows, null, 1)}\n`);
+});
+
+test("without WebGL the stage still stands everyone where the staging says, and draws the line and the tell", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize(SIZES[0]);
+  await page.goto("index.html?hooks=1&nowebgl=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  for (const id of ["v2-crowd", "v2-first-turn"] as const) {
+    await page.evaluate((r) => (window as unknown as { __yard: Yard }).__yard.load({ reference: r }), id);
+    await hooks(page, (y) => y.settle());
+    await expect(page.locator("[data-stage=fallback]")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.complete))).toBe(true);
+    const e = encOf(await hooks(page, (y) => y.observation()));
+    // Augie, each enemy, each bystander and each waiting figure: one figure each.
+    await expect(page.locator("[data-stage=fallback] [data-figure]")).toHaveCount(1 + e.enemies.length + e.stage.people.length + e.stage.waiting.length);
+    await expect(page.locator("[data-tell]")).toHaveCount(e.scene.tell === null ? 0 : 1);
+    await expect(page.locator("[data-line]")).toHaveCount(e.stage.line === null ? 0 : 1);
+    await snap(page, `fallback-${id}`, SIZES[0]);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("skin A draws the same staging with its own tokens", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize(SIZES[0]);
+  await page.goto("index.html?hooks=1&skin=A");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  for (const id of ["v2-crowd", "v2-first-turn", "v2-aim"] as const) {
+    await page.evaluate((r) => (window as unknown as { __yard: Yard }).__yard.load({ reference: r }), id);
+    await hooks(page, (y) => y.settle());
+    await expect.poll(async () => (await probe(page))?.figures.every((f) => f.box !== null) === true).toBe(true);
+    const p = (await probe(page))!;
+    const e = encOf(await hooks(page, (y) => y.observation()));
+    expect(p.figures.filter((f) => f.kind === "person").length).toBe(e.stage.people.length);
+    expect(p.figures.filter((f) => f.kind === "waiting").length).toBe(e.stage.waiting.length);
+    if (id === "v2-aim") {
+      await page.evaluate((u) => (window as unknown as { __yard: { select(u: number | null): void } }).__yard.select(u), e.hand.find((h) => h.card === "haymaker")!.uid);
+      await expect(page.locator("[data-clear-tag]")).toHaveCount(1);
+    }
+    await hooks(page, (y) => y.clock.freeze());
+    await page.waitForTimeout(150);
+    await snap(page, `A-${id}`, SIZES[0]);
+    await hooks(page, (y) => y.clock.release());
+  }
+  expect(errors).toEqual([]);
 });
