@@ -7,7 +7,7 @@ import type { Inks, Pt } from "./ink.ts";
 import { circle, cut, ellipse, inksFor, line, path, poly, rect, svgDoc } from "./ink.ts";
 import type { Hat } from "./figures.ts";
 import { hat, head } from "./figures.ts";
-import type { PersonId } from "./cast.ts";
+import type { FIGURES, PersonId } from "./cast.ts";
 
 type Hair = "short" | "hacked" | "bun" | "waves" | "bald" | "slick" | "silver";
 
@@ -118,4 +118,46 @@ export function personBustSvg(person: string, act: number): string {
       b.extra(k, c, r),
     ].join(""),
   );
+}
+
+/**
+ * How each bystander's full figure is drawn until its art exists (rule 184; tools/art/people.ts): the bust whose head
+ * it wears (the landlady has none, so she wears Ida's build with a hair net), and what the body wears. Drawn facing
+ * screen-right; a figure that faces left is drawn mirrored here, as code drawings are (nothing painted is mirrored).
+ */
+const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number]]: { readonly bust: PersonId; readonly dress: "dress" | "coat"; readonly apron: boolean; readonly seated: boolean; readonly stout: number } } = {
+  bridget: { bust: "bridget", dress: "dress", apron: true, seated: false, stout: 1 },
+  landlady: { bust: "ida", dress: "dress", apron: true, seated: false, stout: 1.3 },
+  lottie: { bust: "lottie", dress: "dress", apron: false, seated: false, stout: 0.95 },
+  june: { bust: "june", dress: "coat", apron: false, seated: true, stout: 1 },
+  tuesday: { bust: "tuesday", dress: "coat", apron: false, seated: false, stout: 1.15 },
+  sorkin: { bust: "sorkin", dress: "coat", apron: true, seated: false, stout: 1.05 },
+};
+
+/** A bystander's full figure, as SVG text, in the act's spot: a still body, arms in, no stance a fighter would take. */
+export function personFigureSvg(person: (typeof FIGURES)[number], facing: "left" | "right", act: number): string {
+  const look = FIGURE_LOOK[person];
+  const b = BUSTS[look.bust];
+  const k = inksFor(act);
+  const c: Pt = [50, 30];
+  const r = 11;
+  const hem = look.seated ? 150 : 186;
+  const body = [
+    look.seated ? rect(18, 150, 64, 10, k.ink) + rect(22, 160, 6, 40, k.ink) + rect(72, 160, 6, 40, k.ink) : "",
+    // Legs: two plain posts to the floor line, feet together.
+    rect(40, hem - 4, 7, 200 - hem + 4, k.ink),
+    rect(53, hem - 4, 7, 200 - hem + 4, k.ink),
+    // The body: a coat or a dress from the shoulders to the hem, the arms folded in against it; a stout build is wider.
+    `<g transform="translate(50 0) scale(${look.stout} 1) translate(-50 0)">`,
+    poly(look.dress === "coat" ? [[32, 46], [68, 46], [76, hem], [24, hem]] : [[36, 46], [64, 46], [78, hem], [22, hem]], k.ink),
+    look.apron ? poly([[40, 70], [60, 70], [64, hem - 8], [36, hem - 8]], k.paper, ` stroke="${k.ink}" stroke-width="1.6"`) : "",
+    poly([[34, 50], [42, 50], [52, 92], [46, 96]], k.ink, ` stroke="${k.paper}" stroke-width="1.4"`),
+    poly([[66, 50], [58, 50], [50, 92], [56, 96]], k.ink, ` stroke="${k.paper}" stroke-width="1.4"`),
+    "</g>",
+    rect(45, 38, 10, 10, k.ink),
+    head(c, r, 1, k, { beard: b.beard === true, specs: b.specs === true }),
+    hairOf(b.hair, c, r, k),
+    b.hat === null ? "" : hat(b.hat, c, r, 1, k),
+  ].join("");
+  return svgDoc(100, 200, facing === "left" ? `<g transform="translate(100 0) scale(-1 1)">${body}</g>` : body);
 }

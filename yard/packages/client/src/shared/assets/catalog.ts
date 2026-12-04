@@ -7,11 +7,13 @@
 // scripts/sync-art.ts into `public/art/<skin>/status.json`, which the page
 // loads at start-up. A key with no file is drawn in code (draw/).
 
-import type { Content, EnemyDef } from "@yard/core";
-import { PEOPLE } from "../../assets/cast.ts";
+import type { AugiePose, Content, EnemyDef } from "@yard/core";
+import { FIGURES, PEOPLE } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
+import { AUGIE_POSES } from "../theme/poses.ts";
 
-export type AssetKind = "char" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel";
+/** `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. */
+export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel";
 
 export type Facing = "left" | "right";
 
@@ -47,7 +49,7 @@ export type CatalogRow = {
   readonly act: number | null;
 };
 
-export const AUGIE_POSES = ["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt"] as const;
+export { AUGIE_POSES };
 export const ENEMY_POSES = ["idle", "attack", "hit"] as const;
 export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as const;
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
@@ -55,9 +57,10 @@ export const BUSTS = PEOPLE;
 export const PANELS = ["room9", "ball", "ending"] as const;
 
 /** Skin A's stand-ins for Augie's poses (SPEC §8.2). */
-const AUGIE_STANDIN: { readonly [P in (typeof AUGIE_POSES)[number]]: string } = {
+const AUGIE_STANDIN: { readonly [P in AugiePose]: string } = {
   idle: "detective_idle",
   boot: "detective_punch",
+  force: "detective_punch",
   lens: "detective_examine",
   lips: "detective_idle",
   key: "detective_examine",
@@ -100,6 +103,9 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
   standinFacing: r.standinFacing ?? (r.kind === "char" ? standinFacing(r.standin) : r.facing),
 });
 
+/** Which way each bystander's figure faces: toward the room from where its case stands it (tools/art/people.ts). */
+const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left" };
+
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
 function casePlateStandin(caseId: string, act: number): string | null {
   return settingOf(caseId, act).place === "street" ? (ACT_PLATE[act] ?? null) : null;
@@ -119,6 +125,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
   }
+  for (const p of FIGURES) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
   for (const b of BUSTS) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -176,16 +183,28 @@ export type ManifestCharacter = {
   readonly poses: readonly string[];
 };
 
+/** A bystander's entry in the finals' manifest.json: one image, measured as a character's idle is. */
+export type ManifestPerson = Omit<ManifestCharacter, "poses">;
+
 /** The parts of tools/art/finals.ts's manifest.json the client reads. */
 export type ArtManifest = {
   /** A sprite's pixels per stage unit: a canvas is drawn at (the background's height on screen / this). */
   readonly spritePxPerUnit: number;
   readonly characters: Readonly<Record<string, ManifestCharacter>>;
+  /** The bystanders' figures by person id (rule 184); empty in a manifest from before they were painted. */
+  readonly people: Readonly<Record<string, ManifestPerson>>;
   /** Background key (`bg/case/<id>`, `bg/district/<id>`, `bg/act/<n>`) to whether it rains there. */
   readonly raining: Readonly<Record<string, boolean>>;
 };
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/** A figure's height, canvas, baseline and anchor, or null when one is missing. */
+function measuredOf(c: Record<string, unknown>): ManifestPerson | null {
+  const canvas = c["canvas"] as unknown[];
+  if (!num(c["height"]) || !Array.isArray(canvas) || !num(canvas[0]) || !num(canvas[1]) || !num(c["baseline"]) || !num(c["anchor"])) return null;
+  return { height: c["height"], canvas: [canvas[0], canvas[1]], baseline: c["baseline"], anchor: c["anchor"] };
+}
 
 /** Reads a manifest.json, or null when it is not one (the page then draws every figure's height from its role). */
 export function parseManifest(data: unknown): ArtManifest | null {
@@ -197,11 +216,17 @@ export function parseManifest(data: unknown): ArtManifest | null {
   if (stage === undefined || !num(stage["spritePxPerUnit"]) || chars === undefined || bgs === undefined) return null;
   const characters: Record<string, ManifestCharacter> = {};
   for (const [id, c] of Object.entries(chars)) {
-    const canvas = c["canvas"] as unknown[];
-    if (!num(c["height"]) || !Array.isArray(canvas) || !num(canvas[0]) || !num(canvas[1]) || !num(c["baseline"]) || !num(c["anchor"])) return null;
-    characters[id] = { height: c["height"], canvas: [canvas[0], canvas[1]], baseline: c["baseline"], anchor: c["anchor"], poses: Array.isArray(c["poses"]) ? (c["poses"] as string[]) : [] };
+    const m = measuredOf(c);
+    if (m === null) return null;
+    characters[id] = { ...m, poses: Array.isArray(c["poses"]) ? (c["poses"] as string[]) : [] };
+  }
+  const people: Record<string, ManifestPerson> = {};
+  for (const [id, c] of Object.entries((d["people"] as Record<string, Record<string, unknown>> | undefined) ?? {})) {
+    const m = measuredOf(c);
+    if (m === null) return null;
+    people[id] = m;
   }
   const raining: Record<string, boolean> = {};
   for (const [k, b] of Object.entries(bgs)) raining[k] = b["raining"] === true;
-  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, raining };
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining };
 }

@@ -174,8 +174,9 @@ describe("raining backgrounds", () => {
   });
 
   it("gives a case staged on its district the district's weather, and lets the override file win", () => {
-    const staged = rows.find((r) => r.kind === "bgCase" && r.parent === "bg/district/flats")!;
-    const b = backgroundsOf(rows, { ...PLATE_SCENES, "bg/district/flats": { ...PLATE_SCENES["bg/district/flats"]!, raining: true } }, { "bg/district/narrows": true });
+    // No Act 1 case is staged on its district since the client lists each case's own picture (2026-12-04): one that is takes its district's weather.
+    const staged = { ...rows.find((r) => r.kind === "bgCase")!, key: "bg/case/staged_on_the_flats", contentId: "staged_on_the_flats", parent: "bg/district/flats" };
+    const b = backgroundsOf([...rows, staged], { ...PLATE_SCENES, "bg/district/flats": { ...PLATE_SCENES["bg/district/flats"]!, raining: true } }, { "bg/district/narrows": true });
     expect(b[staged.key]).toEqual({ raining: true });
     expect(b["bg/district/narrows"]).toEqual({ raining: true });
     expect(backgroundsOf(rows, scenes, { "bg/case/the_paddy_wagon_act1": false })["bg/case/the_paddy_wagon_act1"]).toEqual({ raining: false });

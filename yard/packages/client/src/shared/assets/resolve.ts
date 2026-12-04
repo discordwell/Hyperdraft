@@ -12,7 +12,8 @@ import { emblemSvg } from "./draw/emblem.ts";
 import { motifSvg } from "./draw/motif.ts";
 import { panelSvg } from "./draw/plate.ts";
 import { svgUrl } from "./draw/seed.ts";
-import { personBustSvg } from "../../assets/busts.ts";
+import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
+import type { FIGURES } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -104,6 +105,9 @@ function drawing(row: CatalogRow, act: number): string | null {
   switch (row.kind) {
     case "char":
       svg = figureSvg(row.contentId, row.role ?? "bruiser", row.pose ?? "idle", row.act ?? act);
+      break;
+    case "person":
+      svg = personFigureSvg(row.contentId as (typeof FIGURES)[number], row.facing, act);
       break;
     case "bust":
       svg = personBustSvg(row.contentId, act);
