@@ -1,4 +1,4 @@
-// Rules 26-28, 31, 33, 42: Hunch and placement. Unit: case track (U3).
+// Rules 26-28, 31, 33, 42, 183: Hunch and placement. Unit: case track (U3).
 
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
@@ -8,18 +8,26 @@ import { hunchWilds, planPlacement } from "../src/case/index.ts";
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
 
-function progress(steps: { key: string; goals: StepGoals; placed?: number; filled?: boolean }[], optional: SymbolsGoal | null = null): CaseProgress {
+type StepSpec = { key: string; goals: StepGoals; placed?: number; filled?: boolean };
+
+/** Progress with these beats (rule 183). */
+function beats(groups: StepSpec[][], optional: SymbolsGoal | null = null): CaseProgress {
   return {
-    steps: steps.map((s) => ({
-      key: stepKey(s.key),
-      def: { name: s.key, goals: s.goals, onFill: [], startProgress: [] },
-      placed: s.placed ?? 0,
-      filled: s.filled ?? false,
+    beats: groups.map((g) => ({
+      steps: g.map((s) => ({
+        key: stepKey(s.key),
+        def: { name: s.key, goals: s.goals, onFill: [], startProgress: [] },
+        placed: s.placed ?? 0,
+        filled: s.filled ?? false,
+      })),
     })),
     optional: optional === null ? null : { def: { key: stepKey("opt"), name: "opt", goal: optional, reward: [] }, placed: 0, filled: false },
     meter: null,
   };
 }
+
+/** Steps in order, each its own beat. */
+const progress = (steps: StepSpec[], optional: SymbolsGoal | null = null): CaseProgress => beats(steps.map((s) => [s]), optional);
 
 const cellar = (calm: boolean, bottle: number, door: number) =>
   progress([
@@ -114,79 +122,161 @@ describe("hunchWilds (rule 26)", () => {
   });
 });
 
-describe("planPlacement against a brute-force oracle (rule 27)", () => {
+describe("planPlacement over beats (rules 27, 33, 183)", () => {
+  it("steps of one beat take progress in any order: a lens and a lips go to the two steps that take them", () => {
+    const p = beats([[{ key: "who", goals: [sym(1, "lips", "boot")] }, { key: "board", goals: [sym(2, "lens", "book")] }], [{ key: "stairs", goals: [sym(3, "boot", "key")] }]]);
+    expect(planPlacement(p, { symbols: ["lens", "lips"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("who"), n: 1 }, { key: k("board"), n: 1 }], lost: 0 });
+  });
+
+  it("finishes the most steps: a key goes to the step it fills, not the larger one it would only add to (rule 27)", () => {
+    const p = beats([[{ key: "big", goals: [sym(3, "lens", "key")] }, { key: "small", goals: [sym(1, "key")] }]]);
+    expect(planPlacement(p, { symbols: ["key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("small"), n: 1 }], lost: 0 });
+  });
+
+  it("symbols left when a beat's last step fills move on to the next beat (rule 33); a beat not filled keeps them", () => {
+    const p = beats([[{ key: "a", goals: [sym(1, "lips")] }, { key: "b", goals: [sym(1, "lens")] }], [{ key: "c", goals: [sym(2, "key")] }]]);
+    expect(planPlacement(p, { symbols: ["lens", "lips", "key"], wilds: 0 }, false, [])).toEqual({
+      optional: 0,
+      steps: [{ key: k("a"), n: 1 }, { key: k("b"), n: 1 }, { key: k("c"), n: 1 }],
+      lost: 0,
+    });
+    // Without the lips the beat stays open, and the key cannot reach the next one: it is lost (rule 28).
+    expect(planPlacement(p, { symbols: ["lens", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("b"), n: 1 }], lost: 1 });
+  });
+
+  it("a Defeat step not yet true holds its beat open but not its partner: spends still go on the symbol step beside it (rule 35)", () => {
+    const sal: Goal = { goal: "defeat", enemy: enemyId("big_sal") };
+    const p = beats([[{ key: "door", goals: [sym(1, "key")], placed: 1, filled: true }], [{ key: "defeat_sal", goals: [sal] }, { key: "ledger", goals: [sym(3, "lens", "book")] }], [{ key: "out", goals: [sym(1, "lens")] }]]);
+    expect(planPlacement(p, { symbols: ["lens", "lens", "book", "lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("ledger"), n: 3 }], lost: 1 });
+    // Once Sal has been defeated, before or after the beat opened, the ledger's fill passes the last lens on.
+    expect(planPlacement(p, { symbols: ["lens", "lens", "book", "lens"], wilds: 0 }, false, [k("defeat_sal")])).toEqual({
+      optional: 0,
+      steps: [{ key: k("ledger"), n: 3 }, { key: k("out"), n: 1 }],
+      lost: 0,
+    });
+  });
+
+  it("then leaves the most progress on the steps left open: the key fills the step with none on it, so the other keeps its two (rule 27)", () => {
+    const p = beats([[{ key: "half", goals: [sym(3, "key")], placed: 2 }, { key: "empty", goals: [sym(1, "key")] }]]);
+    expect(planPlacement(p, { symbols: ["key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("empty"), n: 1 }], lost: 0 });
+  });
+
+  it("a tie goes to the leftmost step (rule 27)", () => {
+    const p = beats([[{ key: "left", goals: [sym(2, "lens")] }, { key: "right", goals: [sym(2, "lens")] }]]);
+    expect(planPlacement(p, { symbols: ["lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("left"), n: 1 }], lost: 0 });
+    // Finishing a step comes first: two lenses fill the left step rather than putting one on each.
+    expect(planPlacement(p, { symbols: ["lens", "lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("left"), n: 2 }], lost: 0 });
+  });
+});
+
+/** A step for the oracle: symbols, or a Defeat that is already true or not. */
+type G = { accepts: Sym[]; count: number; placed: number } | { defeat: boolean };
+
+describe("planPlacement against a brute-force oracle (rules 27, 33, 183)", () => {
   const symArb = fc.constantFrom<Sym>("boot", "lens", "lips", "key", "book");
-  const goalArb = fc.record({
+  const symbolGoalArb = fc.record({
     accepts: fc.uniqueArray(symArb, { minLength: 1, maxLength: 2 }),
     count: fc.integer({ min: 1, max: 3 }),
     placed: fc.integer({ min: 0, max: 2 }),
   });
-  const caseArb = fc.array(goalArb, { minLength: 1, maxLength: 3 });
+  const goalArb: fc.Arbitrary<G> = fc.oneof({ weight: 5, arbitrary: symbolGoalArb }, { weight: 1, arbitrary: fc.record({ defeat: fc.boolean() }) });
+  /** One to three beats of one or two steps, four steps at most. */
+  const caseArb = fc.array(fc.array(goalArb, { minLength: 1, maxLength: 2 }), { minLength: 1, maxLength: 3 }).filter((bs) => bs.flat().length <= 4);
   const poolArb = fc.record({ symbols: fc.array(symArb, { maxLength: 5 }), wilds: fc.integer({ min: 0, max: 2 }) });
+  type Pool = { symbols: Sym[]; wilds: number };
 
-  type G = { accepts: Sym[]; count: number; placed: number };
-  const build = (goals: G[]) =>
-    progress(goals.map((g, i) => ({ key: `s${i}`, goals: [sym(g.count, ...(g.accepts as [Sym, ...Sym[]]))], placed: Math.min(g.placed, g.count - 1) })));
+  const keyOf = (b: number, i: number) => `b${b}s${i}`;
+  const need = (g: G) => ("defeat" in g ? 0 : g.count - Math.min(g.placed, g.count - 1));
+  const build = (bs: G[][]) =>
+    beats(
+      bs.map((b, bi) =>
+        b.map((g, i): StepSpec => ("defeat" in g ? { key: keyOf(bi, i), goals: [{ goal: "defeat", enemy: enemyId("rat") }] } : { key: keyOf(bi, i), goals: [sym(g.count, ...(g.accepts as [Sym, ...Sym[]]))], placed: Math.min(g.placed, g.count - 1) })),
+      ),
+    );
+  const doneKeys = (bs: G[][]) => bs.flatMap((b, bi) => b.flatMap((g, i) => ("defeat" in g && g.defeat ? [k(keyOf(bi, i))] : [])));
 
-  /** Every way to send each symbol to a step or to nowhere; the best legal score by rule 27. */
-  function oracle(goals: G[], pool: { symbols: Sym[]; wilds: number }): [number, number] {
+  /** Rule 27's score of what each step got, in the case's order: steps finished, progress on the steps left open, and what each step got. */
+  function score(bs: G[][], got: readonly number[]): { filled: number; progress: number; got: readonly number[] } {
+    let at = 0;
+    let filled = 0;
+    for (const b of bs) {
+      let progress = 0;
+      let complete = true;
+      for (const g of b) {
+        const n = got[at++]!;
+        if ("defeat" in g ? g.defeat : n >= need(g)) filled++;
+        else {
+          complete = false;
+          progress += "defeat" in g ? 0 : Math.min(g.placed, g.count - 1) + n;
+        }
+      }
+      if (!complete) return { filled, progress, got };
+    }
+    return { filled, progress: 0, got };
+  }
+
+  const better = (a: ReturnType<typeof score>, b: ReturnType<typeof score>): boolean => {
+    if (a.filled !== b.filled) return a.filled > b.filled;
+    if (a.progress !== b.progress) return a.progress > b.progress;
+    const i = a.got.findIndex((n, j) => n !== b.got[j]);
+    return i !== -1 && a.got[i]! > b.got[i]!;
+  };
+
+  /** Every way to send each symbol to a step or to nowhere, kept when legal (31, 33, 35, 183), and the best by rule 27. */
+  function oracle(bs: G[][], pool: Pool): ReturnType<typeof score> {
+    const flat = bs.flat();
+    const beatOf = bs.flatMap((b, bi) => b.map(() => bi));
     const items: (Sym | "wild")[] = [...pool.symbols, ...Array<"wild">(pool.wilds).fill("wild")];
-    const needs = goals.map((g) => g.count - Math.min(g.placed, g.count - 1));
-    let best: [number, number] = [-1, -1];
-    const dest = items.map(() => -1);
+    let best: ReturnType<typeof score> | null = null;
+    const got = flat.map(() => 0);
     const visit = (i: number): void => {
       if (i === items.length) {
-        const got = goals.map((_, s) => dest.filter((d) => d === s).length);
-        let filled = 0;
-        while (filled < goals.length && got[filled] === needs[filled]) filled++;
-        // Only the current step takes progress: nothing beyond the step left current, and no overfill.
-        if (got.some((n, s) => s > filled && n > 0) || got.some((n, s) => n > needs[s]!)) return;
-        const progress = filled < goals.length ? goals[filled]!.count - needs[filled]! + got[filled]! : 0;
-        if (filled > best[0] || (filled === best[0] && progress > best[1])) best = [filled, progress];
+        // A beat takes symbols only once every beat before it is complete.
+        let open = 0;
+        for (let at = 0; open < bs.length; open++) {
+          const b = bs[open]!;
+          if (!b.every((g, j) => ("defeat" in g ? g.defeat : got[at + j]! >= need(g)))) break;
+          at += b.length;
+        }
+        if (got.some((n, s) => n > 0 && beatOf[s]! > open)) return;
+        const sc = score(bs, got);
+        if (best === null || better(sc, best)) best = { ...sc, got: [...got] };
         return;
       }
-      for (let d = -1; d < goals.length; d++) {
+      visit(i + 1);
+      for (let d = 0; d < flat.length; d++) {
+        const g = flat[d]!;
         const item = items[i]!;
-        if (d >= 0 && item !== "wild" && !goals[d]!.accepts.includes(item)) continue;
-        dest[i] = d;
+        if ("defeat" in g || (item !== "wild" && !g.accepts.includes(item)) || got[d]! >= need(g)) continue;
+        got[d]!++;
         visit(i + 1);
+        got[d]!--;
       }
     };
     visit(0);
-    return best;
+    return best!;
   }
 
-  function scoreOf(goals: G[], alloc: ReturnType<typeof planPlacement>): [number, number] {
-    const p = build(goals);
-    let filled = 0;
-    for (const s of p.steps) {
-      const n = alloc.steps.find((a) => a.key === s.key)?.n ?? 0;
-      const size = (s.def.goals[0] as SymbolsGoal).count;
-      if (s.placed + n >= size && filled === p.steps.indexOf(s)) filled++;
-      else return [filled, s.placed + n];
-    }
-    return [filled, 0];
-  }
-
-  it("rule 27: finishes as many steps, and leaves as much progress, as the best of every possible placement", () => {
+  it("rule 27: no other placement finishes more steps, leaves more progress on the steps left open, or puts more on a step further left", () => {
     fc.assert(
-      fc.property(caseArb, poolArb, (goals, pool) => {
-        const alloc = planPlacement(build(goals), pool, false, []);
-        expect(scoreOf(goals, alloc)).toEqual(oracle(goals, pool));
+      fc.property(caseArb, poolArb, (bs, pool) => {
+        const alloc = planPlacement(build(bs), pool, false, doneKeys(bs));
+        const got = bs.flatMap((b, bi) => b.map((_, i) => alloc.steps.find((a) => a.key === keyOf(bi, i))?.n ?? 0));
+        expect(score(bs, got)).toEqual(oracle(bs, pool));
         const placed = alloc.steps.reduce((n, s) => n + s.n, 0);
         expect(placed + alloc.lost).toBe(pool.symbols.length + pool.wilds);
       }),
-      { numRuns: 300 },
+      { numRuns: 2000 },
     );
   });
 
   it("rule 27: the order of the spent symbols never matters", () => {
     fc.assert(
-      fc.property(caseArb, poolArb, fc.integer({ min: 0, max: 1000 }), (goals, pool, rot) => {
+      fc.property(caseArb, poolArb, fc.integer({ min: 0, max: 1000 }), (bs, pool, rot) => {
         const n = pool.symbols.length;
         const rotated = n === 0 ? [] : [...pool.symbols.slice(rot % n), ...pool.symbols.slice(0, rot % n)].reverse();
-        const p = build(goals);
-        expect(planPlacement(p, { symbols: rotated, wilds: pool.wilds }, false, [])).toEqual(planPlacement(p, pool, false, []));
+        const p = build(bs);
+        expect(planPlacement(p, { symbols: rotated, wilds: pool.wilds }, false, doneKeys(bs))).toEqual(planPlacement(p, pool, false, doneKeys(bs)));
       }),
       { numRuns: 300 },
     );

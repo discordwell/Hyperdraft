@@ -148,11 +148,12 @@ describe("observing the wine cellar", () => {
       ["Snoop", "Scry 3. Draw 1 card.", ["lens"], false],
       ["Shot", "Gain 1 energy. Drink.", ["lips"], false],
     ]);
-    expect(v.steps.map((s) => [s.text, s.current])).toEqual([
-      ["1 of lips", true],
-      ["2 of lens or book", false],
-      ["2 of key", false],
-      ["1 of boot or lips", false],
+    // Rule 183: in order, one step a beat, and only the first beat open.
+    expect(v.beats.map((b) => [b.steps.map((s) => s.text), b.state])).toEqual([
+      [["1 of lips"], "open"],
+      [["2 of lens or book"], "locked"],
+      [["2 of key"], "locked"],
+      [["1 of boot or lips"], "locked"],
     ]);
   });
 });

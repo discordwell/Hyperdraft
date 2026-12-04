@@ -28,6 +28,7 @@ import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
+import { progressSteps } from "../query.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -138,7 +139,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return unit === undefined ? 0 : statusesOf(es, unit)[c.status];
     }
     case "filledSteps":
-      return enc.progress.steps.filter((s) => s.filled).length;
+      return progressSteps(enc.progress).filter((s) => s.filled).length;
     case "enemiesNamed":
       return enc.enemies.filter((e) => e.enemy === c.enemy).length;
     case "enemies":

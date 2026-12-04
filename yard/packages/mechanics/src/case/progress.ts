@@ -1,35 +1,31 @@
-// Case progress: building it and reading it (rules 30-37, 41, 44-45, 60, 141-142).
+// Case progress: building it and reading it (rules 30-37, 41, 44-45, 60, 141-142, 183).
 // Unit: case track (U3).
 
-import type { CaseDef, Game, Goal, RunState, StepDef, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { enemyByUid, stepSize } from "@yard/core";
+import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
+import { enemyByUid, progressSteps, stepSize } from "@yard/core";
 import { settle } from "./steps.ts";
 
-/** Rule 141 start progress per set flag (capped at the step's size), the optional step, the rival meter. */
+/** The case's beats (rule 183), each step with rule 141's start progress per set flag (capped at the step's size); the optional step; the rival meter. */
 export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress {
-  const steps: StepState[] = def.steps.map((s) => {
+  const stepState = (s: CaseStepDef): StepState => {
     const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress };
     let start = 0;
     for (const sp of s.startProgress) if (run.flags.includes(sp.flag)) start += sp.amount;
     // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
     const placed = Math.min(start, stepSize(stepDef) ?? 0);
     return { key: s.key, def: stepDef, placed, filled: false };
-  });
+  };
   return {
-    steps,
+    beats: def.beats.map((b) => ({ steps: b.steps.map(stepState) })),
     optional: def.optional === null ? null : { def: def.optional, placed: 0, filled: false },
     meter: def.rival === null ? null : { size: def.rival.meter, filled: 0, done: false },
   };
 }
 
-/** Rule 31: the leftmost unfilled step, or null when all are filled. */
-export function currentStep(progress: CaseProgress): StepState | null {
-  return progress.steps.find((s) => !s.filled) ?? null;
-}
-
 /**
- * Whether a Defeat goal is true now (rule 35): the enemy it names, by type or
- * by cast name, has been defeated, before or after the step became current.
+ * Whether a Defeat goal is true now (rule 35): the one enemy it names, by type
+ * (which appears once in its case, so it is that enemy) or by cast name, has
+ * been defeated, before or after its beat opened.
  */
 export function defeatDone(es: EncSim, goal: Goal): boolean {
   if (goal.goal !== "defeat") return false;
@@ -42,9 +38,9 @@ export function stepComplete(es: EncSim, s: StepState): boolean {
   return s.def.goals.some((goal) => (goal.goal === "symbols" ? s.placed >= goal.count : defeatDone(es, goal)));
 }
 
-/** Unfilled steps with a Defeat way that is already true: they fill at once when they become current (rule 35). */
+/** Unfilled steps with a Defeat way that is already true: they fill at once when their beat is open (rule 35). */
 export function defeatDoneKeys(es: EncSim): StepKey[] {
-  return es.enc.progress.steps.filter((s) => !s.filled && s.def.goals.some((g) => defeatDone(es, g))).map((s) => s.key);
+  return progressSteps(es.enc.progress).filter((s) => !s.filled && s.def.goals.some((g) => defeatDone(es, g))).map((s) => s.key);
 }
 
 /**
@@ -55,13 +51,13 @@ export function defeatDoneKeys(es: EncSim): StepKey[] {
 export function rewriteStep(es: EncSim, ref: StepRef, to: StepDef, actor: EnemyUid | null): void {
   const key = resolveStepRef(es, ref, actor);
   if (key === null) return;
-  const s = es.enc.progress.steps.find((x) => x.key === key);
+  const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   // Rule 45: a Rewrite aimed at a filled step does nothing.
   if (s === undefined || s.filled) return;
   s.def = to;
   s.placed = Math.min(s.placed, stepSize(to) ?? 0);
   es.log.emit({ e: "rewritten", step: s.key, to, placed: s.placed });
-  // A rewritten current step that is already complete fills now (rules 35, 40).
+  // A rewritten step of the open beat that is already complete fills now (rules 35, 40).
   settle(es);
 }
 

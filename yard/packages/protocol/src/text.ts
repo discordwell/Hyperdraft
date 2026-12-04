@@ -114,8 +114,8 @@ function intent(i: IntentView | null, idle: string | null, hidden: boolean): str
   return `intends ${midSentence(i.text)}${counts}`;
 }
 
-function step(s: StepView, n: string): string {
-  const mark = s.filled ? "[done]" : s.current ? "[now] " : "      ";
+function step(s: StepView, n: string, open: boolean): string {
+  const mark = s.filled ? "[done]" : open ? "[now] " : "      ";
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
@@ -129,8 +129,13 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, "Case:"];
-  v.steps.forEach((s, i) => lines.push(step(s, `${i + 1}. `)));
-  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ")}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
+  // Rule 183: steps numbered along the case; a beat of several steps says they are open together.
+  let n = 0;
+  for (const b of v.beats) {
+    if (b.steps.length > 1) lines.push("  Together, in any order:");
+    for (const s of b.steps) lines.push(step(s, `${++n}. `, b.state === "open"));
+  }
+  if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ", !v.optional.filled)}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
   if (v.enemies.length === 0) lines.push("  none");
@@ -158,10 +163,10 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
   if (v.floorOff) lines.push("No Floor this turn: something already went onto a step (rule 29).");
-  const current = v.steps.find((s) => s.current);
-  if (current !== undefined && current.size === null) {
+  const open = v.beats.find((b) => b.state === "open")?.steps.filter((s) => !s.filled) ?? [];
+  if (open.length > 0 && open.every((s) => s.size === null)) {
     const optional = v.optional !== null && !v.optional.filled && v.optional.size !== null;
-    lines.push(`The current step takes no symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
+    lines.push(`No open step takes symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn pays if you end your turn now.
@@ -222,7 +227,7 @@ function fence(v: FenceView): string[] {
 
 /**
  * The whole screen: run line (act, day, HP, gold, Drunk), the case track with
- * the current step marked, enemies with intents and computed numbers, the
+ * the open steps marked, enemies with intents and computed numbers, the
  * hand left to right with Paired marks, the window, and the numbered legal
  * actions by name.
  */

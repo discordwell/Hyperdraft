@@ -7,7 +7,7 @@
 // exactly what the build verified.
 
 import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
-import { actionText as renderAction, buildExampleState, caseDef, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
+import { actionText as renderAction, buildExampleState, caseDef, caseSteps, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
 export type AnyExample = Example | RunExample;
@@ -182,7 +182,7 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
   const who = (unit: string) => (unit === "player" ? "You have" : `${unit} has`);
   switch (check.check) {
     case "case": {
-      const steps = caseId === null ? [] : caseDef(game.content, caseId).steps;
+      const steps = caseId === null ? [] : caseSteps(caseDef(game.content, caseId));
       const parts = check.steps.map((c, i) => `${steps[i]?.name ?? `step ${i + 1}`} ${stepCheckText(c)}`);
       return `The case reads: ${parts.join("; ")}.`;
     }

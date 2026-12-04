@@ -7,7 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Trigger, WaveTurn } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { summon } from "../src/dsl.ts";
 import { YARD_BULL } from "../src/act1/enemies.ts";
@@ -78,8 +78,7 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
   // The content diagnosis's wave (its item 3): the yard bulls come when "Dot's bedroll" fills. Lint 8's idle player never fills it.
   it("sees two Yard Bulls that come when a step fills, which lint 8 cannot", () => {
     const jungle = content.cases[caseId("the_jungle_under_the_viaduct")]!;
-    const [first, ...rest] = jungle.steps.map((s) => (s.key === "dots_bedroll" ? { ...s, onFill: [summon(YARD_BULL, 2)] } : s));
-    const waved: CaseDef = { ...jungle, steps: [first!, ...rest] };
+    const waved: CaseDef = { ...jungle, beats: jungle.beats.map((b) => ({ steps: b.steps.map((s) => (s.key === "dots_bedroll" ? { ...s, onFill: [summon(YARD_BULL, 2)] } : s)) })) as unknown as CaseDef["beats"] };
     const game = { ...noir, content: { ...content, cases: { ...content.cases, [jungle.id]: waved } } };
     const [row] = incomingTable(game, [[waved, []]], SEEDS.slice(0, 10));
     expect(row!.still).toBeLessThanOrEqual(BAND.normal.high);
@@ -197,7 +196,7 @@ describe("lint 11: only a card's own text scries", () => {
       ...Object.values(content.enemies).flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...triggerEffects(e.triggers)].map((x): [string, Effect] => [e.name, x])),
       ...cases.flatMap((c) => [
         ...(c.scene.pattern?.actions.map((a) => a.effect) ?? []),
-        ...c.steps.map((s) => s.onFill),
+        ...caseSteps(c).map((s) => s.onFill),
         ...(c.optional === null ? [] : [c.optional.reward]),
         ...(c.rival === null ? [] : [c.rival.result]),
         c.onClose,

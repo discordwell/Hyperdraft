@@ -6,6 +6,7 @@ import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal, W
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
+import { caseSteps } from "../query.ts";
 import { mulBps, mulBpsCeil } from "../math.ts";
 import { adjusted, economyValue } from "./economy.ts";
 
@@ -15,7 +16,7 @@ export function symbolsWay(goals: StepGoals): SymbolsGoal | null {
   return null;
 }
 
-/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie; -1 if none. */
+/** The index of the step whose symbol way asks for the most symbols, the earliest on a tie (caseSteps' order); -1 if none. */
 export function largestSymbolStep(steps: readonly CaseStepDef[]): number {
   let best = -1;
   let bestCount = 0;
@@ -61,9 +62,10 @@ export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured:
   const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
   const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
   if (extra === 0) return moved;
-  const largest = largestSymbolStep(moved.steps);
-  const [first, ...rest] = moved.steps.map((step, i) => (i === largest ? withExtraSymbols(step, extra) : step));
-  return { ...moved, steps: [first!, ...rest] };
+  const largest = caseSteps(moved)[largestSymbolStep(caseSteps(moved))]?.key;
+  const grown = (step: CaseStepDef): CaseStepDef => (step.key === largest ? withExtraSymbols(step, extra) : step);
+  const [first, ...rest] = moved.beats.map((b) => ({ ...b, steps: [grown(b.steps[0]), ...b.steps.slice(1).map(grown)] as const }));
+  return { ...moved, beats: [first!, ...rest] };
 }
 
 /** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */

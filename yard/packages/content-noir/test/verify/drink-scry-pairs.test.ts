@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { cardUid, legalActions, observe, step, scriedCard } from "@yard/core";
+import { cardUid, legalActions, observe, progressSteps, step, scriedCard } from "@yard/core";
 import { act, BARTENDER, caseOf, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -45,7 +45,7 @@ describe("rules 80-84: Drink", () => {
   });
   it("rule 83: Drunk is 0 again in the next encounter", () => {
     let s = start(noir, { case: "wine_cellar", deck: ["sweet_talk", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] });
-    s = edit(s, (c) => { for (const st of enc(c).progress.steps.slice(0, 3)) st.filled = true; enc(c).player.drunk = 3; });
+    s = edit(s, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; enc(c).player.drunk = 3; });
     s = act(noir, s, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false }).state;
     s = act(noir, s, { t: "skipCard" }).state;
     expect(s.screen.screen).toBe("board");

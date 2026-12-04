@@ -17,9 +17,10 @@
 //   defeated), counted as harness.ts counts them; turns that put nothing on
 //   the case (nothing placed on a step, the optional one aside, and no step
 //   filled); turns that ended with a card spent (the play-or-spend choice);
-//   turns that started with a Defeat step current (a step with a Defeat way
-//   and no symbol way); and turns that started with any step that takes no
-//   symbols current (a Defeat step, where spends are lost: rules 28, 33).
+//   turns that started with a Defeat step open (a step with a Defeat way and
+//   no symbol way); and turns that started with no open step that takes
+//   symbols (an open beat of Defeat steps alone, where spends are lost: rules
+//   28, 33, 183).
 // - Waves (rules 176-182, encounter v2's A2): whether a won fight was cracked
 //   or passed by fighting; the turns that ended with exactly one enemy
 //   standing as the enemy turn began (ruling 8's gate on the keep-one habit),
@@ -32,7 +33,7 @@
 // Per run: HP as the boss started and as its fight ended, and off-duty days.
 
 import type { Action, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { billOf, cloneState, step } from "@yard/core";
+import { billOf, cloneState, progressSteps, step } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -65,7 +66,7 @@ export type FightRow = {
   readonly result: "won" | "lost";
   /** The turn the fight ended on. */
   readonly turns: number;
-  /** The case's steps in order, and the turn each filled (0 before turn 1); a step never filled is absent. */
+  /** The case's steps in order, beat after beat, and the turn each filled (0 before turn 1); a step never filled is absent. */
   readonly steps: readonly string[];
   readonly filled: Readonly<Record<string, number>>;
   /** HP lost to each source (see the header); they sum to the damage taken. */
@@ -78,9 +79,9 @@ export type FightRow = {
   readonly idleCaseTurns: number;
   /** Turns that ended with at least one card spent (rule 22). */
   readonly spendTurns: number;
-  /** Turns that started with a Defeat step current: one with a Defeat way and no symbol way. */
+  /** Turns that started with a Defeat step open: one with a Defeat way and no symbol way. */
   readonly defeatTurns: number;
-  /** Turns that started with a step that takes no symbols current (Defeat or Survive), where spends are lost. */
+  /** Turns that started with no open step that takes symbols, where spends are lost (rules 28, 33, 183). */
   readonly noSymbolTurns: number;
   readonly bill: BillCounts;
   readonly waves: WaveCounts;
@@ -124,7 +125,8 @@ type Fight = {
   readonly act: number;
   readonly day: number;
   readonly hpStart: number;
-  readonly steps: { readonly key: string; def: StepDef; filled: boolean }[];
+  /** In the case's order, each with its beat (rule 183). */
+  readonly steps: { readonly key: string; readonly beat: number; def: StepDef; filled: boolean }[];
   readonly filled: Record<string, number>;
   readonly dmg: Record<string, number>;
   healed: number;
@@ -261,7 +263,7 @@ export class FightLog {
     const f = this.fight;
     switch (e.e) {
       case "encounterStarted":
-        this.open(e.case, e.steps.map((st) => st.key));
+        this.open(e.case);
         return;
       case "encounterEnded":
         this.close(e.result, e.turn, e.way);
@@ -360,10 +362,10 @@ export class FightLog {
     return f === null ? null : this.rowOf(f, "won", f.turn, this.hp, null);
   }
 
-  private open(caseId: string, keys: readonly string[]): void {
+  private open(caseId: string): void {
     const def = this.game.content.cases[caseId as keyof typeof this.game.content.cases];
     const tier: CaseTier = def?.tier ?? "normal";
-    const steps = keys.map((key) => ({ key, def: def!.steps.find((s) => s.key === key)! as StepDef, filled: false }));
+    const steps = (def?.beats ?? []).flatMap((b, beat) => b.steps.map((s) => ({ key: s.key as string, beat, def: s as StepDef, filled: false })));
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
       turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
@@ -378,11 +380,11 @@ export class FightLog {
   private adopt(state: GameState): void {
     if (state.screen.screen !== "encounter") return;
     const enc = state.screen.enc;
-    this.open(enc.caseId, enc.progress.steps.map((st) => st.key));
+    this.open(enc.caseId);
     const f = this.fight!;
     f.turn = enc.turn;
     f.drunk = enc.player.drunk;
-    for (const st of enc.progress.steps) {
+    for (const st of progressSteps(enc.progress)) {
       const mine = f.steps.find((x) => x.key === st.key)!;
       mine.def = st.def;
       mine.filled = st.filled;
@@ -425,14 +427,16 @@ export class FightLog {
     f.order = f.order.filter((u) => u !== uid);
   }
 
-  /** As a turn's start has run: whether the step then current takes no symbols, and whether it is a Defeat step. */
+  /** As a turn's start has run: whether no open step takes symbols, and whether a Defeat step is open (rule 183). */
   private classifyTurn(): void {
     const f = this.fight;
     if (f === null || f.turn < 1) return;
-    const cur = f.steps.find((s) => !s.filled);
-    if (cur === undefined || cur.def.goals.some((g) => g.goal === "symbols")) return;
-    f.noSymbolTurns++;
-    if (cur.def.goals.some((g) => g.goal === "defeat")) f.defeatTurns++;
+    const beat = f.steps.find((s) => !s.filled)?.beat;
+    const open = f.steps.filter((s) => s.beat === beat && !s.filled);
+    if (open.length === 0) return;
+    const takes = (s: (typeof open)[number]) => s.def.goals.some((g) => g.goal === "symbols");
+    if (!open.some(takes)) f.noSymbolTurns++;
+    if (open.some((s) => !takes(s) && s.def.goals.some((g) => g.goal === "defeat"))) f.defeatTurns++;
   }
 
   /** The enemy an `enemyAct` block belongs to: the next one, in board order as the enemy turn began, with that name (enemy-turn.ts opens one block per enemy left to right). */

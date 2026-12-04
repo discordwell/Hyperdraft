@@ -363,7 +363,7 @@ function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults
   const steps = c.steps
     .map(
       (s) =>
-        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${esc(s.text)}${s.onFill === null ? "" : `<br><span class="on-fill">${flagLinks(model, from, s.onFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${esc(s.startsWith.join("; it "))}.</span>`}</li>`,
+        `<li data-step="${esc(s.key)}"><strong>${esc(s.name)}</strong>: ${esc(s.text)}${s.onFill === null ? "" : `<br><span class="on-fill">${flagLinks(model, from, s.onFill)}</span>`}${s.startsWith.length === 0 ? "" : `<br><span class="muted small">It ${esc(s.startsWith.join("; it "))}.</span>`}${s.together.length === 0 ? "" : `<br><span class="muted small">Open together with ${esc(s.together.map((t) => `“${t}”`).join(" and "))}, in any order (${a(from, rulePath(model.book, 183), "rule 183", "rule-ref")}).</span>`}</li>`,
     )
     .join("");
   const enemies =

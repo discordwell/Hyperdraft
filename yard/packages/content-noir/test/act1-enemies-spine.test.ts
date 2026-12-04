@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
-import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, seed, startEncounter, step } from "@yard/core";
+import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSteps, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -347,7 +347,7 @@ describe("this unit's data", () => {
     };
     for (const [where, p] of patterns) for (const a of p.actions) check(`${where}/${a.id}`, a.effect, OPS_ALLOWED_IN.intent);
     for (const c of act1SpineCases) {
-      for (const st of c.steps) check(`${c.id}/${st.key}`, st.onFill, OPS_ALLOWED_IN.caseEffect);
+      for (const st of caseSteps(c)) check(`${c.id}/${st.key}`, st.onFill, OPS_ALLOWED_IN.caseEffect);
       if (c.optional !== null) check(`${c.id}/optional`, c.optional.reward, OPS_ALLOWED_IN.caseEffect);
     }
     expect(bad).toEqual([]);
@@ -366,7 +366,7 @@ describe("this unit's data", () => {
     expect(swaps).toEqual([READ_THE_DEBTS]);
     const his = act1SpineCases.filter((x) => x.enemies.some((sl) => sl.enemy === RAGMAN));
     expect(his.map((c) => c.id)).toEqual([SORKINS_VAULT, THE_ROOFS, THE_LEDGER_CAGE]);
-    for (const c of his) expect(c.steps.map((st) => st.key), c.id).toContain(READ_THE_DEBTS);
+    for (const c of his) expect(caseSteps(c).map((st) => st.key), c.id).toContain(READ_THE_DEBTS);
   });
 
   it("every enemy, case and flag it names exists, and step keys are unique in each case", () => {
@@ -381,17 +381,17 @@ describe("this unit's data", () => {
     for (const c of act1SpineCases) {
       for (const sl of c.enemies) if (g.content.enemies[sl.enemy] === undefined) missing.push(`${c.id}: ${sl.enemy}`);
       for (const sl of c.enemies) if (sl.cast?.cast === "fromClosed") for (const ch of sl.cast.choices) if (g.content.cases[ch.case] === undefined) missing.push(`${c.id}: ${ch.case}`);
-      const keys = [...c.steps.map((st) => st.key), ...(c.optional === null ? [] : [c.optional.key])];
+      const keys = [...caseSteps(c).map((st) => st.key), ...(c.optional === null ? [] : [c.optional.key])];
       expect(new Set(keys).size, c.id).toBe(keys.length);
     }
     for (const v of act1BossDef.variants) for (const w of v.when) if (w.cond === "flag" && g.content.flags[w.flag] === undefined) missing.push(`boss: ${w.flag}`);
     expect(missing).toEqual([]);
   });
 
-  it("lint 2: each case's last step asks for 2 or more symbols or is a Defeat step", () => {
+  it("lint 2: each case's last beat asks for 2 or more symbols or holds a Defeat step", () => {
     for (const c of act1SpineCases) {
-      const last = c.steps[c.steps.length - 1]!;
-      expect(last.goals.some((goal) => goal.goal === "defeat" || (goal.goal === "symbols" && goal.count >= 2)), c.id).toBe(true);
+      const goals = c.beats[c.beats.length - 1]!.steps.flatMap((st) => st.goals);
+      expect(goals.some((goal) => goal.goal === "defeat") || goals.reduce((n, goal) => n + (goal.goal === "symbols" ? goal.count : 0), 0) >= 2, c.id).toBe(true);
     }
   });
 
@@ -406,7 +406,8 @@ describe("this unit's data", () => {
 const stepTexts = (id: CaseId) => {
   const o = observe(g, begin(id));
   if (o.screen.view !== "encounter") throw new Error("not in the case");
-  return o.screen.steps.map((s) => `${s.name}: ${s.text}`);
+  // Rule 183: a beat's steps joined by " + ", open together.
+  return o.screen.beats.map((b) => b.steps.map((s) => `${s.name}: ${s.text}`).join(" + "));
 };
 
 describe("the spine's steps as the player reads them (story section 5)", () => {
@@ -414,10 +415,10 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["The landlady: 1 of lips", "The loose floorboard: 2 of lens or book", "Down the stairs: 3 of boot or key"]],
     ["Night Court", NIGHT_COURT, ["The desk sergeant: 2 of lips or key", "June's story: 2 of lens or lips", "Out before the Ragman's lawyer: 2 of boot or book"]],
     ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot the crew: 2 of lens or lips", "Corner them: 3 of boot or key", "What Dot took: 2 of lips or book"]],
-    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book", "Out before dark: 3 of lips or key"]],
-    ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman", "The loft stairs: 4 of boot or lips"]],
-    ["The Roofs", THE_ROOFS, ["Up the fire escape: 3 of boot or key", "Across the pigeon lofts: 3 of boot", "Defeat the Ragman: Defeat the Ragman", "Read the debts: 3 of lips or book", "The ledger's last page: 3 of lens or book"]],
-    ["The Ledger Cage", THE_LEDGER_CAGE, ["The wire cage: 3 of boot or key", "Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman", "Dot's page: 3 of lens or book", "Out the rag chute: 3 of boot or key"]],
+    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out before dark: 3 of lips or key"]],
+    ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 4 of boot or lips"]],
+    ["The Roofs", THE_ROOFS, ["Up the fire escape: 3 of boot or key", "Across the pigeon lofts: 3 of boot", "Defeat the Ragman: Defeat the Ragman + Read the debts: 3 of lips or book", "The ledger's last page: 3 of lens or book"]],
+    ["The Ledger Cage", THE_LEDGER_CAGE, ["The wire cage: 3 of boot or key", "Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman + Dot's page: 3 of lens or book", "Out the rag chute: 3 of boot or key"]],
   ])("%s", (_, id, texts) => {
     expect(stepTexts(id)).toEqual(texts);
   });
@@ -425,9 +426,12 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
   it("the boss cases have 5 steps of 12 symbols and a Defeat (section 3.3)", () => {
     for (const id of [SORKINS_VAULT, THE_ROOFS, THE_LEDGER_CAGE]) {
       const c = g.content.cases[id]!;
-      const symbols = c.steps.flatMap((st) => st.goals).reduce((n, goal) => n + (goal.goal === "symbols" ? goal.count : 0), 0);
-      expect([c.steps.length, symbols, c.tier]).toEqual([5, 12, "boss"]);
-      expect(c.steps.filter((st) => st.goals.some((goal) => goal.goal === "defeat" && goal.enemy === RAGMAN))).toHaveLength(1);
+      const symbols = caseSteps(c).flatMap((st) => st.goals).reduce((n, goal) => n + (goal.goal === "symbols" ? goal.count : 0), 0);
+      expect([caseSteps(c).length, symbols, c.tier]).toEqual([5, 12, "boss"]);
+      expect(caseSteps(c).filter((st) => st.goals.some((goal) => goal.goal === "defeat" && goal.enemy === RAGMAN))).toHaveLength(1);
+      // Rule 183: his Defeat step stands in a beat beside a symbol step (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
+      const beat = c.beats.find((b) => b.steps.some((st) => st.goals.some((goal) => goal.goal === "defeat")))!;
+      expect(beat.steps.some((st) => st.goals.some((goal) => goal.goal === "symbols")), c.id).toBe(true);
     }
   });
 
@@ -470,7 +474,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     const deck = ["t_lips", "t_lips", ...Array<string>(8).fill("duck")];
     const s = endTurn(start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), [1, 2]);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual([YARD_BULL, YARD_BULL]);
-    expect(enc(s).progress.steps[0]!.filled).toBe(true);
+    expect(progressSteps(enc(s).progress)[0]!.filled).toBe(true);
     // Nothing attacked in that enemy turn: the Buzzards left before it began, and the bulls came in on Lantern Up.
     expect(s.run.hp).toBe(70);
   });

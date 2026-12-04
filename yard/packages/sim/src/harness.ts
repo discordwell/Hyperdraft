@@ -3,7 +3,7 @@
 // measurement is read from the actions taken and the events `step` returns.
 
 import type { Action, CardId, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
-import { newRun, observe, seed, step } from "@yard/core";
+import { newRun, observe, progressSteps, seed, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
 import { recordStart, recordStep } from "./coverage.ts";
@@ -305,7 +305,7 @@ type ClosingWay = "symbols" | "kills" | "other";
  */
 function closingWay(before: GameState, caseId: CaseId, events: readonly GameEvent[]): ClosingWay {
   if (before.screen.screen !== "encounter" || before.screen.enc.caseId !== caseId) return "other";
-  const steps = before.screen.enc.progress.steps;
+  const steps = progressSteps(before.screen.enc.progress);
   const last = steps[steps.length - 1];
   if (last === undefined) return "other";
   if (events.some((e) => e.e === "placed" && e.step === last.key && !e.optional)) return "symbols";

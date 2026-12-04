@@ -9,8 +9,8 @@
 // turn starts from: health, the enemies, the case, statuses, Drunk, and the
 // known window that the next hand is drawn from.
 
-import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, billOf, blurPlayExtra, caseDef, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, staticTotal } from "@yard/core";
+import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
+import { activeTriggers, billOf, blurPlayExtra, caseDef, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -203,16 +203,16 @@ export function faceWorth(face: CardFace, habit: boolean): number {
 // ---------------------------------------------------------------------------
 // Windows and hands
 
-/** The symbol step that takes progress now, and the next one, or null. */
+/** The symbols the open beat's steps take now, and those the next beat's take (rule 183). */
 function neededSymbols(es: EncSim): { now: readonly Sym[]; next: readonly Sym[] } {
-  const steps = es.enc.progress.steps;
-  const i = steps.findIndex((s) => !s.filled);
-  const accepts = (def: StepDef | undefined): readonly Sym[] => {
-    if (def === undefined) return [];
-    for (const g of def.goals) if (g.goal === "symbols") return g.accepts;
-    return [];
+  const beats = es.enc.progress.beats;
+  const i = openBeatIndex(beats);
+  const accepts = (steps: readonly StepState[]): readonly Sym[] => {
+    const out = new Set<Sym>();
+    for (const s of steps) if (!s.filled) for (const g of s.def.goals) if (g.goal === "symbols") for (const x of g.accepts) out.add(x);
+    return [...out];
   };
-  return { now: i < 0 ? [] : accepts(steps[i]?.def), next: i < 0 ? [] : accepts(steps[i + 1]?.def) };
+  return { now: i < 0 ? [] : accepts(beats[i]!.steps), next: i < 0 ? [] : accepts(beats[i + 1]?.steps ?? []) };
 }
 
 /** A card's value as part of a future hand: the better of playing it and spending it, Junk below zero. */
@@ -340,7 +340,7 @@ export type TurnsLeft = {
 export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   let turns = 0;
   let symbolTurns = 0;
-  for (const s of es.enc.progress.steps) {
+  for (const s of progressSteps(es.enc.progress)) {
     if (s.filled) continue;
     let best = Infinity;
     let bySymbols = false;
@@ -451,21 +451,23 @@ export function billRelief(es: EncSim, w: EvalWeights): number {
 }
 
 /**
- * The case's progress terms of a leaf: steps filled, the current step's symbols, the optional
+ * The case's progress terms of a leaf: steps filled, the symbols on the open beat's steps (rule 183), the optional
  * step, the rival's meter. A Habit's worth in play reads these apart from the rest (turn-search.ts habitWorth).
  */
 export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const enc = es.enc;
   let v = 0;
-  for (const s of enc.progress.steps) {
-    if (s.filled) {
-      v += w.stepFilled;
-      continue;
+  const open = openBeatIndex(enc.progress.beats);
+  enc.progress.beats.forEach((b, i) => {
+    for (const s of b.steps) {
+      if (s.filled) {
+        v += w.stepFilled;
+        continue;
+      }
+      const g = stepGoalCount(s.def);
+      if (i === open && g.symbols !== null && g.symbols > 0) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
     }
-    const g = stepGoalCount(s.def);
-    if (g.symbols !== null && g.symbols > 0) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
-    break;
-  }
+  });
   const o = enc.progress.optional;
   if (o !== null && o.filled) v += w.optionalFilled;
   const m = enc.progress.meter;
@@ -491,7 +493,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
-  for (const s of enc.progress.steps) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w);
+  for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads

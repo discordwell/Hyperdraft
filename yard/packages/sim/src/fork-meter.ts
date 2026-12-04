@@ -8,7 +8,7 @@
 // before it, as the harness counts zero-progress turns.
 
 import type { Action, CardUid, CaseTier, EncounterState, EventBlock, Game, GameEvent, GameState, LogEntry } from "@yard/core";
-import { billOf, cardText, cloneState, effectiveSymbols, faceOf, legalActions, step } from "@yard/core";
+import { billOf, cardText, cloneState, effectiveSymbols, faceOf, legalActions, openSteps, progressSteps, step } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import { newStats, turnClass } from "./metrics.ts";
 import type { TurnClass } from "./metrics.ts";
@@ -96,15 +96,15 @@ type Turn = {
   progress: boolean;
 };
 
+/** The ways of the open beat's steps (rule 183): symbols if any takes them, Defeat if any is a Defeat, either if one step has both. */
 function stepType(enc: EncounterState): StepType {
-  const cur = enc.progress.steps.find((s) => !s.filled);
-  const ways = cur === undefined ? [] : cur.def.goals.map((g) => g.goal);
+  const ways = openSteps(enc.progress).flatMap((s) => s.def.goals.map((g) => g.goal));
   const symbols = ways.includes("symbols");
   return symbols && ways.length > 1 ? "either" : symbols ? "symbols" : "defeat";
 }
 
 function caseType(enc: EncounterState): CaseType {
-  const ways = enc.progress.steps.map((s) => s.def.goals.map((g) => g.goal));
+  const ways = progressSteps(enc.progress).map((s) => s.def.goals.map((g) => g.goal));
   const symbols = ways.some((w) => w.includes("symbols"));
   const fight = ways.some((w) => w.includes("defeat"));
   return symbols && fight ? "mixed" : symbols ? "symbols" : "fight";
@@ -114,7 +114,7 @@ function caseType(enc: EncounterState): CaseType {
 function progressScore(enc: EncounterState): number {
   if (enc.outcome === "victory") return 1e9;
   let s = 0;
-  for (const st of enc.progress.steps) s += st.filled ? 1000 : st.placed;
+  for (const st of progressSteps(enc.progress)) s += st.filled ? 1000 : st.placed;
   const opt = enc.progress.optional;
   if (opt !== null) s += opt.filled ? 1000 : opt.placed;
   return s;

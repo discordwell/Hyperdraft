@@ -1,9 +1,11 @@
-// Questions about content that more than one package asks: every operation
-// inside an effect, and every enemy type a case can bring.
+// Questions about content and the case track that more than one package asks:
+// every operation inside an effect, every enemy type a case can bring, and a
+// case's steps beat by beat (rule 183).
 
-import type { CaseDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
+import type { CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
 import type { EnemyId } from "./ids.ts";
 import type { Effect, Op, Trigger } from "./ops.ts";
+import type { CaseProgress, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
 export function opsIn(effect: Effect): Op[] {
@@ -30,7 +32,7 @@ const stepEffects = (s: StepDef): Effect[] => [s.onFill];
 export function caseEffects(def: CaseDef): Effect[] {
   return [
     ...patternEffects(def.scene.pattern),
-    ...def.steps.flatMap(stepEffects),
+    ...caseSteps(def).flatMap(stepEffects),
     ...(def.optional === null ? [] : [def.optional.reward]),
     ...(def.rival === null ? [] : [def.rival.result]),
     def.onClose,
@@ -57,4 +59,28 @@ export function enemiesOfCase(content: Content, def: CaseDef): ReadonlySet<Enemy
   for (const slot of caseSlots(def)) add(slot.enemy);
   scan(caseEffects(def));
   return found;
+}
+
+/** Every step of a case, beat after beat, each beat's steps left to right (rule 183). */
+export function caseSteps(def: CaseDef): CaseStepDef[] {
+  return def.beats.flatMap((b) => b.steps);
+}
+
+/** Every step of the case as it now stands, in the same order as caseSteps. */
+export function progressSteps(progress: CaseProgress): StepState[] {
+  return progress.beats.flatMap((b) => b.steps);
+}
+
+/**
+ * Rule 183: the open beat is the first whose steps have not all filled, since
+ * the next opens only when they have; -1 once every step has. Reads the state,
+ * the View and the observation alike.
+ */
+export function openBeatIndex(beats: readonly { readonly steps: readonly { readonly filled: boolean }[] }[]): number {
+  return beats.findIndex((b) => b.steps.some((s) => !s.filled));
+}
+
+/** Rules 31, 183: the steps that can take progress now, the open beat's unfilled ones, left to right; none once every step has filled. */
+export function openSteps(progress: CaseProgress): StepState[] {
+  return progress.beats[openBeatIndex(progress.beats)]?.steps.filter((s) => !s.filled) ?? [];
 }

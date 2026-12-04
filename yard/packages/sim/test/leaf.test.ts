@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
-import { actionId, legalActions, observe, step } from "@yard/core";
+import { actionId, legalActions, observe, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
 import { SearchBot, T2_DEFAULTS, applyOverrides, determinize, encounterState, parseOverride, publicModel, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
@@ -56,9 +56,9 @@ describe("a Habit in play is worth what it does over the turns the case has left
     // Big Sal is down and the ledger needs 1 more lens or book; in a hand of Jabs and Ducks only Filing System [key, book] carries one.
     const s = edit(start(noir, { case: "big_sals_back_office", deck: ["filing_system", "jab", "duck", "jab", "duck", ...STARTER] }), (c) => {
       const e = enc(c);
-      e.progress.steps[0]!.filled = true;
-      e.progress.steps[1]!.filled = true;
-      e.progress.steps[2]!.placed = 2;
+      progressSteps(e.progress)[0]!.filled = true;
+      progressSteps(e.progress)[1]!.filled = true;
+      progressSteps(e.progress)[2]!.placed = 2;
       e.enemies = [];
     });
     const { actions, after } = t2Turn(noir, s);
@@ -73,10 +73,15 @@ describe("filling a step is progress even when its fill brings enemies", () => {
   // Encounter v2's A2 (2026-12-04): an empty board cannot stay empty in a case with enemies (rule 180), so the bulls
   // are the last wave and come in the moment the Buzzards are gone; the fill still brings two more. The optional step
   // goes too, or T2 spends the book on Tuesday's marks first (rule 42) and leaves the fill for a later turn.
+  // Encounter v2's A3 (2026-12-04): the bedroll and "Out before dark" are open together now (rule 183), and with both
+  // open T2 spreads a lens and a key across them rather than fill the bedroll, so the arm keeps the three steps in
+  // order, one to a beat, to hold the bedroll as the only step that can take progress.
   const ja = applyOverrides(noir, {
     tuning: [],
     content: [
-      parseOverride('cases.the_jungle_under_the_viaduct.steps.1.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]'),
+      parseOverride(
+        `cases.the_jungle_under_the_viaduct.beats=[{"steps":[{"key":"not_a_bull","name":"Not a bull","goals":[{"goal":"symbols","accepts":["lips"],"count":2}],"onFill":[{"op":"flee","target":{"sel":"named","enemy":"jungle_buzzard"}}],"startProgress":[]}]},{"steps":[{"key":"dots_bedroll","name":"Dot's bedroll","goals":[{"goal":"symbols","accepts":["lens","book"],"count":2}],"onFill":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}],"startProgress":[]}]},{"steps":[{"key":"out_before_dark","name":"Out before dark","goals":[{"goal":"symbols","accepts":["lips","key"],"count":3}],"onFill":[],"startProgress":[]}]}]`,
+      ),
       parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
       parseOverride("cases.the_jungle_under_the_viaduct.optional=null"),
     ],
@@ -90,9 +95,9 @@ describe("filling a step is progress even when its fill brings enemies", () => {
     s = end(ja, s, [3, 4]);
     // Encounter v2's A2 (2026-12-04): the Buzzards gone, the room is cleared and the yard bulls, the last wave, come in at once (rule 180).
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["yard_bull", "yard_bull"]);
-    expect(enc(s).progress.steps[0]!.filled).toBe(true);
+    expect(progressSteps(enc(s).progress)[0]!.filled).toBe(true);
     const { after } = t2Turn(ja, s);
-    expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);
+    expect(after.screen.screen === "encounter" ? progressSteps(enc(after).progress)[1]!.filled : true).toBe(true);
   });
 });
 
@@ -102,7 +107,7 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
   const jb = applyOverrides(noir, {
     tuning: [],
     content: [
-      parseOverride('cases.the_jungle_under_the_viaduct.steps.1.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"swapAction","actor":{"actor":"scene"},"from":"quiet","to":"bull_late"}]'),
+      parseOverride('cases.the_jungle_under_the_viaduct.beats.1.steps.0.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"swapAction","actor":{"actor":"scene"},"from":"quiet","to":"bull_late"}]'),
       parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
       parseOverride(
         'cases.the_jungle_under_the_viaduct.scene.pattern.actions=[{"id":"second_buzzard","name":"Another_Buzzard","effect":[{"op":"summon","enemy":"jungle_buzzard","count":1,"upTo":null}]},{"id":"quiet","name":"Quiet","effect":[]},{"id":"yard_bulls","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null}]},{"id":"yard_bulls_and_a_goon","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]},{"id":"bull_late","name":"Another_bull","effect":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":2}]}]',
@@ -116,7 +121,7 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
     s = play(jb, s, 2, 1);
     s = end(jb, s, [3, 4]);
     const { after } = t2Turn(jb, s);
-    expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);
+    expect(after.screen.screen === "encounter" ? progressSteps(enc(after).progress)[1]!.filled : true).toBe(true);
   });
 });
 
@@ -126,7 +131,7 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   const vault = (): GameState =>
     edit(start(noir, { case: "sorkins_vault", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);
-      for (const i of [0, 1, 2]) e.progress.steps[i]!.filled = true;
+      for (const i of [0, 1, 2]) progressSteps(e.progress)[i]!.filled = true;
       e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
       const ragman = e.enemies[0]!;
       ragman.hp = 6;
@@ -137,7 +142,7 @@ describe("an enemy's statuses count only for the turns it has left", () => {
 
   it("T2 kills the Ragman at 6 HP this turn, with a Jab and Shoe Leather in hand", () => {
     const { after } = t2Turn(noir, vault());
-    expect(enc(after).progress.steps[3]!.filled).toBe(true);
+    expect(progressSteps(enc(after).progress)[3]!.filled).toBe(true);
   });
 });
 

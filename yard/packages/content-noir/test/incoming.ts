@@ -24,7 +24,7 @@
 // comes as early as any player could bring it.
 
 import type { CaseDef, CaseTier, Content, Effect, EnemyUid, FlagId, Game, GameState, Goal } from "@yard/core";
-import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, openSteps, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
 
 /** Part 1 section 3.3's incoming bands, Act 1. */
 export const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = {
@@ -137,10 +137,11 @@ export function incomingFast(game: Game, c: CaseDef, runSeed: number, flags: rea
   for (let t = 1; t <= 3 && state.screen.screen === "encounter"; t++) {
     let worst = shownIncoming(game, state) ?? 0;
     const enc = state.screen.enc;
-    const cur = enc.progress.steps.find((s) => !s.filled);
-    if (cur !== undefined && !cur.def.goals.some((g) => g.goal === "symbols")) {
+    // Rule 183: when no open step takes symbols, the turn goes into the enemies the open Defeat steps name.
+    const open = openSteps(enc.progress);
+    if (open.length > 0 && !open.some((s) => s.def.goals.some((g) => g.goal === "symbols"))) {
       let budget = pace.kill;
-      for (const e of enc.enemies.filter((x) => cur.def.goals.some((g) => names(g, x)))) {
+      for (const e of enc.enemies.filter((x) => open.some((s) => s.def.goals.some((g) => names(g, x))))) {
         const hit = Math.min(budget, e.hp + e.block);
         if (hit <= 0) break;
         budget -= hit;

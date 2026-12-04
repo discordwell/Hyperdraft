@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseSlots, mulBps, triggerFeedsItself } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
@@ -58,7 +58,7 @@ function allEffects(): Located[] {
   }
   for (const c of cases) {
     out.push(...patternEffects(`case ${c.id} scene`, c.scene.pattern));
-    for (const s of c.steps) out.push(...stepEffects(`case ${c.id} step ${s.key}`, s));
+    for (const s of caseSteps(c)) out.push(...stepEffects(`case ${c.id} step ${s.key}`, s));
     if (c.optional !== null) out.push({ where: `case ${c.id} optional`, slot: "caseEffect", effect: c.optional.reward });
     if (c.rival !== null) out.push({ where: `case ${c.id} rival`, slot: "caseEffect", effect: c.rival.result });
     out.push({ where: `case ${c.id} onClose`, slot: "caseEffect", effect: c.onClose });
@@ -77,7 +77,7 @@ function allEffects(): Located[] {
 function rewritesIn(c: CaseDef): { where: string; op: Extract<Op, { op: "rewriteStep" }> }[] {
   const sources: [string, Effect][] = [
     ...(c.scene.pattern?.actions.map((a): [string, Effect] => [`scene ${a.id}`, a.effect]) ?? []),
-    ...c.steps.map((s): [string, Effect] => [`step ${s.key} onFill`, s.onFill]),
+    ...caseSteps(c).map((s): [string, Effect] => [`step ${s.key} onFill`, s.onFill]),
     ...(c.rival === null ? [] : [["rival", c.rival.result] as [string, Effect]]),
     ...c.enemies.flatMap((slot) => enemyOf(slot.enemy).pattern.actions.map((a): [string, Effect] => [`enemy ${slot.enemy} ${a.id}`, a.effect])),
   ];
@@ -124,7 +124,7 @@ function flagReads(): { flag: FlagId; where: string }[] {
   for (const c of cases) {
     swaps(`case ${c.id} scene`, c.scene.pattern);
     for (const s of caseSlots(c)) if (s.ifFlag !== undefined) out.push({ flag: s.ifFlag, where: `case ${c.id} enemies` });
-    const steps: StepDef[] = [...c.steps, ...rewritesIn(c).map((r) => r.op.to)];
+    const steps: StepDef[] = [...caseSteps(c), ...rewritesIn(c).map((r) => r.op.to)];
     for (const s of steps) for (const sp of s.startProgress) out.push({ flag: sp.flag, where: `case ${c.id} ${s.name}` });
   }
   for (const act of content.acts) for (const v of act.boss.variants) conds(`act ${act.act} boss`, v.when);
@@ -265,7 +265,7 @@ describe("noir content integrity", () => {
     const bad: string[] = [];
     for (const c of cases) {
       const fixed = c.enemies.flatMap((s) => (s.cast?.cast === "fixed" ? [s.cast.name] : []));
-      for (const s of c.steps) {
+      for (const s of caseSteps(c)) {
         for (const g of s.goals) {
           if (g.goal !== "defeat" || typeof g.enemy !== "object") continue;
           const name = g.enemy.cast;
@@ -321,10 +321,32 @@ describe("noir content integrity", () => {
     expect(bad).toEqual([]);
   });
 
+  // Rule 35 as reworded for beats (encounter v2's A3, 2026-12-04): a Defeat step or way names one enemy, so a type it
+  // names must be that one enemy: in one slot of one wave, a wave that never comes again (rule 182), and never summoned.
+  it("rule 35: a Defeat step or way that names a type names the one enemy of that type its case can bring", () => {
+    const bad: string[] = [];
+    for (const c of cases) {
+      const lastAgain = c.tier !== "normal" && c.waves.length > 0 ? c.waves[c.waves.length - 1]!.enemies : [];
+      const summoned = new Set(
+        [...caseEffects(c), ...[...enemiesOfCase(content, c)].flatMap((id) => [...enemyOf(id).pattern.actions.map((a) => a.effect), ...enemyOf(id).triggers.map((t) => t.effect)])].flatMap((e) =>
+          opsIn(e).flatMap((op) => (op.op === "summon" ? [op.enemy] : [])),
+        ),
+      );
+      for (const s of caseSteps(c)) {
+        for (const g of s.goals) {
+          if (g.goal !== "defeat" || typeof g.enemy === "object") continue;
+          const slots = caseSlots(c).filter((x) => x.enemy === g.enemy).length;
+          if (slots !== 1 || lastAgain.some((x) => x.enemy === g.enemy) || summoned.has(g.enemy)) bad.push(`${c.id}/${s.key}: ${g.enemy}`);
+        }
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("rule 139: a swap on a filled step names a step of every case the actor appears in", () => {
     const bad: string[] = [];
     for (const c of cases) {
-      const keys = new Set(c.steps.map((s) => s.key));
+      const keys = new Set(caseSteps(c).map((s) => s.key));
       const patterns = [["scene", c.scene.pattern] as const, ...c.enemies.map((s) => [s.enemy, enemyOf(s.enemy).pattern] as const)];
       for (const [who, p] of patterns) for (const s of p?.swaps ?? []) if (s.when.swap === "stepFilled" && !keys.has(s.when.step)) bad.push(`${c.id} ${who}: ${s.when.step}`);
     }
@@ -333,7 +355,7 @@ describe("noir content integrity", () => {
 
   it("step keys are unique within a case, the optional step's included", () => {
     for (const c of cases) {
-      const keys = [...c.steps.map((s) => s.key), ...(c.optional === null ? [] : [c.optional.key])];
+      const keys = [...caseSteps(c).map((s) => s.key), ...(c.optional === null ? [] : [c.optional.key])];
       expect(new Set(keys).size, c.id).toBe(keys.length);
     }
   });
@@ -377,17 +399,18 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 });
 
 describe("authoring lints (part 1 section 5)", () => {
-  it("lint 2: a case's last step asks for 2+ symbols or is a Defeat step, after any Rewrite too (the wine cellar excepted)", () => {
-    const fails = (goals: StepGoals) => goals.every((g) => g.goal === "symbols" && g.count < 2);
+  it("lint 2: a case's last beat asks for 2+ symbols or holds a Defeat step, after any Rewrite too (the wine cellar excepted)", () => {
+    // Each step of the last beat as it stands, or as a Rewrite aimed at it would leave it; the beat fails in its weakest shape.
+    const shapes = (c: CaseDef): StepGoals[][] => {
+      const last = c.beats[c.beats.length - 1]!.steps;
+      const ways = last.map((s) => [s.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === s.key).map((r) => r.op.to.goals)]);
+      return ways.reduce<StepGoals[][]>((acc, w) => acc.flatMap((a) => w.map((g) => [...a, g])), [[]]);
+    };
+    const fails = (beat: StepGoals[]) => !beat.flat().some((g) => g.goal === "defeat") && beat.flat().reduce((n, g) => n + (g.goal === "symbols" ? g.count : 0), 0) < 2;
     const bad: string[] = [];
-    for (const c of cases) {
-      const last = c.steps[c.steps.length - 1]!;
-      const shapes = [last.goals, ...rewritesIn(c).filter((r) => r.op.step.step === "key" && r.op.step.key === last.key).map((r) => r.op.to.goals)];
-      if (c.id !== "wine_cellar" && shapes.some(fails)) bad.push(c.id);
-    }
+    for (const c of cases) if (c.id !== "wine_cellar" && shapes(c).some(fails)) bad.push(c.id);
     expect(bad).toEqual([]);
-    const cellar = caseOf("wine_cellar");
-    expect(fails(cellar.steps[cellar.steps.length - 1]!.goals), "the exception is still needed").toBe(true);
+    expect(shapes(caseOf("wine_cellar")).some(fails), "the exception is still needed").toBe(true);
   });
 
   it("lint 4: each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts", () => {
@@ -408,18 +431,19 @@ describe("authoring lints (part 1 section 5)", () => {
       for (const { where, op } of rewritesIn(c)) {
         const owners = where.startsWith("enemy ") ? c.enemies.filter((s) => where.startsWith(`enemy ${s.enemy} `)) : [];
         const key = op.step.step === "key" ? op.step.key : owners[0]?.ownStep ?? null;
-        const index = c.steps.findIndex((s) => s.key === key);
+        const index = caseSteps(c).findIndex((s) => s.key === key);
         if (index < 0) {
           bad.push(`${c.id} ${where}: aims at no step of the case`);
           continue;
         }
         // Rule 142: an "its case's step" Rewrite needs every slot of that enemy to name one.
         if (op.step.step === "own" && owners.some((s) => s.ownStep === null)) bad.push(`${c.id} ${where}: a slot names no step`);
-        // Steps fill left to right (rule 31): an on-fill Rewrite must aim to the right of the filling step.
+        // Beats open one after another, and a beat's steps fill in any order (rule 183): an on-fill Rewrite must aim at a later beat.
         const filling = where.match(/^step (\S+) onFill$/)?.[1];
-        if (filling !== undefined && index <= c.steps.findIndex((s) => s.key === filling)) bad.push(`${c.id} ${where}: aims at a filled step`);
+        const beatOf = (k: string | null) => c.beats.findIndex((b) => b.steps.some((s) => s.key === k));
+        if (filling !== undefined && beatOf(key) <= beatOf(filling)) bad.push(`${c.id} ${where}: aims at a step that may have filled`);
         // Rule 141: a step that can start the encounter full is never unfilled.
-        const target = c.steps[index]!;
+        const target = caseSteps(c)[index]!;
         const size = target.goals.flatMap((g) => (g.goal === "symbols" ? [g.count] : []))[0];
         const head = target.startProgress.reduce((n, sp) => n + sp.amount, 0);
         if (size !== undefined && head >= size) bad.push(`${c.id} ${where}: target can start full`);
@@ -492,7 +516,7 @@ describe("authoring lints (part 1 section 5)", () => {
       const swaps = [c.scene.pattern, ...caseSlots(c).map((s) => enemyOf(s.enemy).pattern)].flatMap((p) => p?.swaps ?? []);
       return [
         ...swaps.flatMap((s) => (s.when.swap === "flag" ? [s.when.flag] : [])),
-        ...c.steps.flatMap((s) => s.startProgress.map((sp) => sp.flag)),
+        ...caseSteps(c).flatMap((s) => s.startProgress.map((sp) => sp.flag)),
         ...caseSlots(c).flatMap((s) => (s.ifFlag === undefined ? [] : [s.ifFlag])),
       ];
     };
@@ -650,7 +674,7 @@ describe("section 6.4: seven enemies", () => {
 });
 
 describe("section 6.5: four encounters", () => {
-  const steps = (id: string) => caseOf(id).steps.map(stepText);
+  const steps = (id: string) => caseSteps(caseOf(id)).map(stepText);
   const hpOnBoard = (id: string) => caseOf(id).enemies.reduce((n, s) => n + enemyOf(s.enemy).hp, 0);
 
   it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, one step", () => {
@@ -744,7 +768,7 @@ describe("section 6.5: four encounters", () => {
 });
 
 describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () => {
-  const steps = (id: string) => caseOf(id).steps.map(stepText);
+  const steps = (id: string) => caseSteps(caseOf(id)).map(stepText);
   const lead = (id: string) => {
     const l = content.leads[id as keyof typeof content.leads];
     if (l === undefined) throw new Error(`no lead ${id}`);

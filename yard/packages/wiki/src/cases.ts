@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { actionText, andList, capitalize, caseSlots, clauses, conditionText, enemyCount, hintSymbol, observe, rewardText, withVoice } from "@yard/core";
+import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, rewardText, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -22,6 +22,8 @@ export type StepFacts = {
   readonly onFill: string | null;
   /** Rule 141: "starts with 1 if the cufflink was pocketed". */
   readonly startsWith: readonly string[];
+  /** Rule 183: the other steps of its beat, open together with it, by name; empty for a step that has its beat alone. */
+  readonly together: readonly string[];
 };
 
 export type CaseFacts = {
@@ -123,7 +125,7 @@ export function describeScene(game: Game, pattern: PatternDef): Behaviour {
 
 function stepNameOf(game: Game, key: string): string {
   for (const c of Object.values(game.content.cases)) {
-    const step = c.steps.find((x) => x.key === key);
+    const step = caseSteps(c).find((x) => x.key === key);
     if (step !== undefined) return step.name;
   }
   return key;
@@ -231,13 +233,17 @@ export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
     const opening = openingView(game, c);
-    const steps = c.steps.map((s, i) => ({
-      key: s.key,
-      name: s.name,
-      text: game.rules.caseTrack.describeStep(game, s),
-      onFill: opening.steps[i]!.onFill,
-      startsWith: s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`),
-    }));
+    const shown = opening.beats.flatMap((b) => b.steps);
+    const steps = c.beats.flatMap((b) =>
+      b.steps.map((s) => ({
+        key: s.key,
+        name: s.name,
+        text: game.rules.caseTrack.describeStep(game, s),
+        onFill: shown.find((v) => v.key === s.key)!.onFill,
+        startsWith: s.startProgress.map((p) => `starts with ${p.amount} ${flagClause(game, p.flag, true)}`),
+        together: b.steps.filter((o) => o.key !== s.key).map((o) => o.name),
+      })),
+    );
     const enemies = c.enemies.map((slot) => {
       const name = enemyName(game, slot.enemy);
       const cast = slot.cast === null ? null : slot.cast.cast === "fixed" ? `shown as ${slot.cast.name}` : `shown under a name chosen from the cases you have closed (rule 146), or as ${slot.cast.fallback}`;
@@ -318,12 +324,12 @@ export function flagFacts(game: Game): FlagFacts[] {
       for (const s of setsIn(c.onClose)) if (s.flag === f.id) mark(setBy, `closing ${c.name}${underText(game, s.under)}`);
       if (c.optional !== null) for (const s of setsIn(c.optional.reward)) if (s.flag === f.id) mark(setBy, `filling the optional step “${c.optional.name}” in ${c.name}`);
       if (c.rival !== null) for (const s of setsIn(c.rival.result)) if (s.flag === f.id) mark(setBy, `the rival's meter (“${c.rival.name}”) filling in ${c.name}`);
-      for (const step of c.steps) for (const s of setsIn(step.onFill)) if (s.flag === f.id) mark(setBy, `filling the step “${step.name}” in ${c.name}`);
+      for (const step of caseSteps(c)) for (const s of setsIn(step.onFill)) if (s.flag === f.id) mark(setBy, `filling the step “${step.name}” in ${c.name}`);
       for (const slot of c.enemies) if (slot.ifFlag === f.id) mark(changes, `${c.name} also starts with a ${enemyName(game, slot.enemy)}`);
       c.waves.forEach((w, i) => {
         for (const slot of w.enemies) if (slot.ifFlag === f.id) mark(changes, `in ${c.name}, ${i === c.waves.length - 1 ? "the last wave" : `wave ${i + 2}`} also brings a ${enemyName(game, slot.enemy)}`);
       });
-      for (const step of c.steps) for (const p of step.startProgress) if (p.flag === f.id) mark(changes, `in ${c.name}, the step “${step.name}” starts with ${p.amount} progress`);
+      for (const step of caseSteps(c)) for (const p of step.startProgress) if (p.flag === f.id) mark(changes, `in ${c.name}, the step “${step.name}” starts with ${p.amount} progress`);
       if (c.scene.pattern !== null) {
         for (const sw of c.scene.pattern.swaps) {
           if (sw.when.swap !== "flag" || sw.when.flag !== f.id) continue;

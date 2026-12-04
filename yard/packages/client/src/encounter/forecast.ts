@@ -7,6 +7,7 @@ import type { CardUid, EncounterView, StatusId, StepKey } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { Preview, SpendSummary } from "../shared/preview/preview.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
+import { stepsOf } from "./beats.ts";
 
 export type Forecast = {
   readonly summary: SpendSummary;
@@ -40,8 +41,9 @@ const THEN: Readonly<Record<NonNullable<Preview["cut"]>, Forecast["then"]>> = {
 
 export function forecast(summary: SpendSummary & { readonly preview: Preview }, enc: EncounterView, staged: readonly CardUid[]): Forecast {
   const name = (key: StepKey): string => {
-    const i = enc.steps.findIndex((s) => s.key === key);
-    if (i !== -1) return `${i + 1} ${enc.steps[i]!.name}`;
+    const steps = stepsOf(enc.beats);
+    const i = steps.findIndex((s) => s.key === key);
+    if (i !== -1) return `${i + 1} ${steps[i]!.name}`;
     return enc.optional?.key === key ? enc.optional.name : key;
   };
   const placed = new Map<StepKey, number>();

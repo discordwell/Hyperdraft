@@ -11,6 +11,7 @@ import type {
   ActionDef,
   CardDef,
   CaseDef,
+  CaseStepDef,
   Content,
   Economy,
   EnemyDef,
@@ -20,6 +21,7 @@ import type {
 import type { ActionId, CardId, CardOrigin, CardUid, EnemyId, EnemyOrigin, EnemyUid, FlagId, RelicId } from "../../src/ids.ts";
 import { actionId, cardId, cardUid, caseId, enemyId, enemyUid, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
 import type { Effect, Op, OpKind, Passives } from "../../src/ops.ts";
+import type { NonEmpty } from "../../src/symbols.ts";
 import type { CaseTrack, DrinkRules, EncSim, Game, OpRegistry, Sim } from "../../src/rules.ts";
 import type { EffectCtx, EncounterState, EnemyState, GameState, RunState } from "../../src/state.ts";
 import type { EventBlock, GameEvent, LogEntry, UnitRef } from "../../src/events.ts";
@@ -178,12 +180,13 @@ const enemies: EnemyDef[] = [
 
 export const K = { plain: caseId("plain"), rats: caseId("rats"), fight: caseId("fight"), study: caseId("study"), cast: caseId("cast") } as const;
 
-function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId[], steps: CaseDef["steps"]): CaseDef {
+/** Each step its own beat (rule 183). */
+function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId[], steps: NonEmpty<CaseStepDef>): CaseDef {
   return {
     id, name: id, act: 1, tier: "normal", street: false,
     enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null })),
     waves: [],
-    scene, steps, optional: null, rival: null, onClose: [], followUps: [],
+    scene, beats: [{ steps: [steps[0]] }, ...steps.slice(1).map((s) => ({ steps: [s] as const }))], optional: null, rival: null, onClose: [], followUps: [],
   };
 }
 
@@ -304,7 +307,7 @@ export const calls: string[] = [];
 
 export const caseTrack: CaseTrack = {
   init: (_game, def) => ({
-    steps: def.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })),
+    beats: def.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
     optional: null,
     meter: null,
   }),
@@ -322,7 +325,7 @@ export const caseTrack: CaseTrack = {
   },
   settle: (es) => {
     calls.push(`settle:${es.enc.enemies.map((e) => e.uid).join(",")}`);
-    const step = es.enc.progress.steps[0]!;
+    const step = es.enc.progress.beats[0]!.steps[0]!;
     const goal = step.def.goals[0];
     // Rule 35, for the first step only: its enemy has been defeated.
     if (!step.filled && goal.goal === "defeat" && es.enc.defeated.some((d) => d.enemy === goal.enemy)) {
@@ -426,7 +429,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 4, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 5, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

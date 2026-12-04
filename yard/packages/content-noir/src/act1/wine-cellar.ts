@@ -3,7 +3,7 @@
 
 import type { CaseDef } from "@yard/core";
 import { actionId, caseId, leadId } from "@yard/core";
-import { placeholderLastWave, step, symbols } from "../dsl.ts";
+import { inOrder, placeholderLastWave, step, symbols } from "../dsl.ts";
 import { SEWER_RAT } from "./enemies.ts";
 
 export const WINE_CELLAR = caseId("wine_cellar");
@@ -40,12 +40,12 @@ export const wineCellar: CaseDef = {
       swaps: [],
     },
   },
-  steps: [
+  beats: inOrder(
     step("calm_her", "Calm her", [symbols(1, "lips")]),
     step("find_the_bottle", "Find the bottle", [symbols(2, "lens", "book")]),
     step("the_locked_door", "The locked door", [symbols(2, "key")]),
     step("get_her_out", "Get her out", [symbols(1, "boot", "lips")]),
-  ],
+  ),
   optional: null,
   rival: null,
   onClose: [],

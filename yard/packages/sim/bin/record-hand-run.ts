@@ -105,7 +105,7 @@ for (let n = Number(fromS); n < Number(fromS) + Number(countS); n++) {
     weddingBand: narration.includes("“A Wedding Band” is gone: its case is already closed."),
     study: screens.find((x) => x.includes("Study: 2 upgrades left"))?.includes("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.") === true,
     bothLine: all.includes("Spent at the end of the turn (Both): "),
-    noSymbolStep: all.includes("The current step takes no symbols: symbols spent now are lost"),
+    noSymbolStep: all.includes("No open step takes symbols: symbols spent now are lost"),
   };
   const ok = Object.values(found).every((x) => x);
   console.log(`seed ${n}: ${ok ? "meets every check" : `misses ${Object.keys(found).filter((k) => !found[k as keyof typeof found]).join(", ")}`}`);

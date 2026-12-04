@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, Game, GameState } from "@yard/core";
-import { actionId, createLog, enemyId, newRun, seed, startDay, stepKey } from "@yard/core";
+import { actionId, createLog, enemyId, newRun, progressSteps, seed, startDay, stepKey } from "@yard/core";
 import { BITER, caseOf, DUMMY, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 import { A1_1B, A1_3B, A1_8B, A1_9 } from "../../src/index.ts";
 import { cases as v4cases, fillers, GRABBER, v4enemies } from "./fixture.ts";
@@ -62,7 +62,7 @@ const endR = (s: GameState, spend: number[] = []) => act(s, { t: "endTurn", spen
 const end = (s: GameState, spend: number[] = []) => endR(s, spend).state;
 const enc = (s: GameState) => { if (s.screen.screen !== "encounter") throw new Error(s.screen.screen); return s.screen.enc; };
 const hp = (s: GameState, u: number) => enc(s).enemies.find((e) => e.uid === u)?.hp;
-const placed = (s: GameState) => enc(s).progress.steps.map((x) => (x.filled ? "done" : x.placed));
+const placed = (s: GameState) => progressSteps(enc(s).progress).map((x) => (x.filled ? "done" : x.placed));
 
 describe("rule 13: your turn starts in order", () => {
   it("Block gained on turn 1 is gone at the start of turn 2; encounter-start Block lasts through turn 1", () => {

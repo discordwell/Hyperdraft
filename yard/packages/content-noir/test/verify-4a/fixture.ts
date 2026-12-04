@@ -6,7 +6,7 @@
 // (the wiki's text) and the numbered rules, never from the card's data.
 
 import type { Action, CardUid, EventBlock, Game, GameState } from "@yard/core";
-import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, step, stepKey } from "@yard/core";
+import { actionId, cardUid, enemyId, enemyUid, legalActions, observe, progressSteps, step, stepKey } from "@yard/core";
 import type { EnemyDef } from "@yard/core";
 import { ADVANCER, BITER, caseOf, DUMMY, enc, flatEvents, gameWith, POST, start, sym, symbolsGoal } from "../verify/helpers.ts";
 
@@ -135,7 +135,7 @@ export const windowOf = (s: GameState) => enc(s).piles.window.map((u) => u as nu
 export const energy = (s: GameState) => enc(s).player.energy;
 export const block = (s: GameState) => enc(s).player.block;
 export const drunk = (s: GameState) => enc(s).player.drunk;
-export const placed = (s: GameState) => enc(s).progress.steps.map((x) => (x.filled ? "done" : x.placed));
+export const placed = (s: GameState) => progressSteps(enc(s).progress).map((x) => (x.filled ? "done" : x.placed));
 export const legalKeys = (s: GameState) => legalActions(G, s).map((l) => l.key as string);
 /**
  * The spend limit the screen shows, checked against what the engine accepts:

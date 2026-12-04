@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Action, CardDef, CaseDef, CaseId, Content, EncounterView, FlagId, Game, GameState, LeadDef, Sym } from "@yard/core";
-import { SCHEMA, actionText, caseDef, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, seed, startEncounter, step, withVoice } from "@yard/core";
+import { SCHEMA, actionText, caseDef, caseSteps, clauses, contentHash, createLog, encSim, finishEncounter, hintSymbol, indexById, initialRun, leadHints, legalActions, observe, seed, startEncounter, step, withVoice } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, NINTH_STREET, TAR_STREET } from "../src/act1/cases.ts";
@@ -97,7 +97,7 @@ function incoming(c: CaseId, runSeed: number, n = 3): number[] {
  */
 function oneSymbolRun(c: CaseId, symbol: Sym, runSeed: number, guardAt = 5): GameState {
   const deck = [...Array<string>(5).fill(hit(symbol)), ...Array<string>(5).fill(guard(symbol))];
-  const named = new Set(caseDef(content, c).steps.flatMap((st) => st.goals.flatMap((g) => (g.goal === "defeat" && typeof g.enemy === "string" && g.enemy !== "all" ? [g.enemy as string] : []))));
+  const named = new Set(caseSteps(caseDef(content, c)).flatMap((st) => st.goals.flatMap((g) => (g.goal === "defeat" && typeof g.enemy === "string" ? [g.enemy as string] : []))));
   let s = begin(c, runSeed, deck);
   for (let i = 0; i < 400 && s.screen.screen === "encounter"; i++) {
     const v = view(s);
@@ -233,7 +233,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
   });
   it("its steps, optional step and hint read as the story writes them", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
-    expect(v.steps.map((s) => `${s.name}: ${s.text}`)).toEqual([
+    expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
       "The mark, by matchlight: 2 of lens or book",
       "The brakeman: 1 of lips",
       "Over the fence: 3 of boot or key",
@@ -380,7 +380,8 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     expect(caseShape(s)).toEqual(["done", "done", "0/3"]);
   });
   it("its steps read as the story writes them", () => {
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).steps.map((s) => s.text)).toEqual(["3 of lens or key", "Defeat the Peacoat", "3 of boot or lips"]);
+    // Rule 183: the Peacoat and who paid him are open together (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["Defeat the Peacoat", "3 of boot or lips"]]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });
@@ -461,7 +462,7 @@ describe("street cases", () => {
     expect(caseShape(s)).toEqual(["done", "1/3"]);
     s = end(game, s, []);
     expect(caseShape(s)).toEqual(["done", "1/4"]);
-    expect(view(s).steps[1]).toMatchObject({ name: "Off at the car barn", text: "4 of key or book" });
+    expect(view(s).beats[1]!.steps[0]).toMatchObject({ name: "Off at the car barn", text: "4 of key or book" });
   });
   it("every street case is a street case of Act 1 that sets no flag", () => {
     for (const c of S.streetCases) {
@@ -552,7 +553,7 @@ describe("engine text", () => {
     expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 4 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
-    expect(clauses(withVoice(tc, "it"), S.shellGame.steps[0].onFill)).toBe("every Pickpocket flees");
+    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("every Pickpocket flees");
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
     expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets*");
     expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heal 4");

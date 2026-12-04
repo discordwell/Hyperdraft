@@ -60,7 +60,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     waves: enc.waves.map((w) => ({ ...w })),
     progress: {
       ...pr,
-      steps: pr.steps.map((s) => ({ ...s })),
+      beats: pr.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
       optional: pr.optional === null ? null : { ...pr.optional },
       meter: pr.meter === null ? null : { ...pr.meter },
     },

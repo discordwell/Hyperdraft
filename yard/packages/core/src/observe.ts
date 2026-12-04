@@ -23,7 +23,7 @@ import type { IntentActor } from "./rng-keys.ts";
 import { effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
-import { opsIn } from "./query.ts";
+import { openBeatIndex, opsIn } from "./query.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -102,6 +102,9 @@ export type EnemyView = {
   readonly idle: string | null;
 };
 
+/** Rule 183: a beat's steps, and whether the beat is done, open (its steps take progress now) or locked (it opens after the ones before it). */
+export type BeatView = { readonly state: "done" | "open" | "locked"; readonly steps: readonly StepView[] };
+
 export type StepView = {
   readonly key: StepKey;
   readonly name: string;
@@ -111,7 +114,6 @@ export type StepView = {
   /** The symbol goal's count, or null for a step without one. */
   readonly size: number | null;
   readonly filled: boolean;
-  readonly current: boolean;
   /** Rule 138: what happens the moment the step fills, as one sentence ("When it fills, every Debtor flees."), or null for none. */
   readonly onFill: string | null;
 };
@@ -195,7 +197,8 @@ export type EncounterView = {
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
   readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly idle: string | null; readonly tell: TellView | null };
-  readonly steps: readonly StepView[];
+  /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
+  readonly beats: readonly BeatView[];
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
   readonly optional: (StepView & { readonly reward: string }) | null;
   /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
@@ -488,7 +491,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
   const scene = intentView(es, fc.scene);
 
   const kase = caseDef(game.content, enc.caseId);
-  const current = enc.progress.steps.findIndex((s) => !s.filled);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
   // enemies on the board), happens later, when the step fills, so a count in it prints as its rule.
   const swapsOn = (key: StepKey): Op[] => {
@@ -506,15 +508,18 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const tc: TextCtx = { game, combat: { es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" };
     return `When it fills, ${clauses(tc, all)}.`;
   };
-  const steps: StepView[] = enc.progress.steps.map((s, i) => ({
-    key: s.key,
-    name: s.def.name,
-    text: game.rules.caseTrack.describeStep(game, s.def),
-    placed: s.placed,
-    size: stepSize(s.def),
-    filled: s.filled,
-    current: i === current,
-    onFill: onFill(s.key, s.def.onFill),
+  const open = openBeatIndex(enc.progress.beats);
+  const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
+    state: open === -1 || i < open ? "done" : i === open ? "open" : "locked",
+    steps: b.steps.map((s) => ({
+      key: s.key,
+      name: s.def.name,
+      text: game.rules.caseTrack.describeStep(game, s.def),
+      placed: s.placed,
+      size: stepSize(s.def),
+      filled: s.filled,
+      onFill: onFill(s.key, s.def.onFill),
+    })),
   }));
   // Printed effects outside any actor: the optional step's reward speaks about
   // the step ("sets *cufflink*"), the rival's result as an order ("Rewrite ...,
@@ -534,7 +539,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           placed: opt.placed,
           size: opt.def.goal.count,
           filled: opt.filled,
-          current: !opt.filled,
           // Its effect when it fills is its reward (rule 43).
           onFill: null,
           reward: printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
@@ -565,7 +569,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     scene: { name: kase.scene.name, intent: scene, idle: idleAction(es, fc.scene, false), tell: tellView(es, fc.comes) },
-    steps,
+    beats,
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
     pending:

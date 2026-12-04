@@ -16,6 +16,7 @@ import { guideMarks } from "../../encounter/guide.ts";
 import { guideText, nextInWords } from "./guided.ts";
 import type { NoteAnchor, NoteFacts } from "./notes.ts";
 import { dueNote, noteDef, noteTurn } from "./notes.ts";
+import { openKeys, stepsOf } from "../../encounter/beats.ts";
 
 export { TEACH_CSS } from "./style.ts";
 
@@ -108,7 +109,8 @@ function anchorRect(m: EncounterModel, a: NoteAnchor): Rect | null {
     case "clip":
       return l.clip;
     case "current-step": {
-      const i = m.enc.steps.findIndex((s) => s.current);
+      // The first step that takes progress now (rule 183).
+      const i = stepsOf(m.enc.beats).findIndex((s) => openKeys(m.enc.beats).has(s.key));
       return l.steps[i] ?? null;
     }
     case "side":

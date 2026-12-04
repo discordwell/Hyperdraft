@@ -138,7 +138,7 @@ export type SceneDef = {
 };
 
 // ---------------------------------------------------------------------------
-// Cases (rules 30-45, 60-62, 138-142)
+// Cases (rules 30-45, 60-62, 138-142, 183)
 
 export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
 /**
@@ -165,6 +165,13 @@ export type StepDef = {
 };
 
 export type CaseStepDef = StepDef & { readonly key: StepKey };
+
+/**
+ * Rule 183: steps open together. Every step of the open beat takes progress in
+ * any order, and the next beat opens when all of them have filled, so a case
+ * whose steps go in order is one step per beat.
+ */
+export type BeatDef = { readonly steps: NonEmpty<CaseStepDef> };
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
 export type OptionalStepDef = {
@@ -229,7 +236,8 @@ export type CaseDef = {
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
   readonly scene: SceneDef;
-  readonly steps: NonEmpty<CaseStepDef>;
+  /** Rules 30, 183: the case's steps in beats that open one after another. */
+  readonly beats: NonEmpty<BeatDef>;
   readonly optional: OptionalStepDef | null;
   readonly rival: RivalDef | null;
   /** Happens when the case closes, before rewards ("sets letter_found unless the letter burned"). */
@@ -378,7 +386,7 @@ export type Tuning = {
   readonly margin?: { readonly kinds: number; readonly scry: number; readonly draw: number } | null;
   /**
    * Fork 4's alternative, draft A's substitution: after the turn's symbols are placed, every `n`
-   * symbols the case could not use stand in for 1 wild on the current symbol step. Null is off.
+   * symbols the case could not use stand in for 1 wild, placed while a symbol step is open. Null is off.
    */
   readonly substitution?: number | null;
   /** Fork 8: false turns pairs off (rule 91 never pairs a drawn card, and nothing makes a card Paired). */

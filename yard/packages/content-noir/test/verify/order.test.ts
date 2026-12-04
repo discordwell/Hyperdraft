@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EnemyDef, GameState, Op, RelicDef, Trigger } from "@yard/core";
-import { actionId, cardUid, eliteDays, enemyId, leadId, newRun, observe, relicId, seed, stepKey } from "@yard/core";
+import { actionId, cardUid, eliteDays, enemyId, leadId, newRun, observe, progressSteps, relicId, seed, stepKey } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -305,7 +305,7 @@ describe("rule 96: heal, gold, relic, card choice, then follow-up leads join", (
   it("the cellar's follow-up joins only after the card choice", () => {
     // The cellar edited to its last step, so one lips closes it.
     let w = start(noir, { case: "wine_cellar", deck: ["sweet_talk", ...DUCKS.slice(1)], hp: 60 });
-    w = edit(w, (c) => { for (const st of enc(c).progress.steps.slice(0, 3)) st.filled = true; });
+    w = edit(w, (c) => { for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true; });
     const r = act(noir, w, { t: "endTurn", spend: [cardUid(1)], optionalFirst: false });
     expect(r.state.run.hp).toBe(65);
     expect(r.state.run.gold).toBe(114);

@@ -16,9 +16,9 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
 /**
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
  * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35);
- * 4 added the waves still to come (rules 176-182).
+ * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183).
  */
-export const SCHEMA = 4;
+export const SCHEMA = 5;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -221,9 +221,12 @@ export type MeterState = {
   done: boolean;
 };
 
-/** Rule 30: the current step is the leftmost unfilled one, so it is derived, not stored. */
+/** Rule 183: one beat of the case as it now stands, its steps in the case's order. */
+export type BeatState = { readonly steps: StepState[] };
+
+/** Rules 30, 183: the open beat is the first whose steps have not all filled, so it is derived, not stored (query.ts openSteps). */
 export type CaseProgress = {
-  steps: StepState[];
+  beats: BeatState[];
   optional: OptionalState | null;
   meter: MeterState | null;
 };

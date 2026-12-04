@@ -62,7 +62,7 @@ function namesOf(before: Observation, after: Observation): Names {
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
       }
-      for (const s of obs.screen.steps) {
+      for (const s of obs.screen.beats.flatMap((b) => b.steps)) {
         steps.set(s.key, s.name);
         goals.set(s.key, s.text);
       }

@@ -136,7 +136,7 @@ export function buildManual(model: Model): Manual {
         },
         {
           kind: "p",
-          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, a row of steps filled left to right, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
+          text: `**The game in brief.** Each turn you draw ${tuning.draw} cards into a row and have ${eco.energy} energy (rule 13). You play cards for what their text says, paying their energy cost (rule 15). When you end your turn you may spend up to ${tuning.spendLimit} of the cards left in your hand: a spent card puts its symbols on the case instead of doing what its text says (rules 10, 22). Every encounter has a case, steps in beats filled one after another, and it ends the moment its last step fills, or when you beat an ordinary case's last wave (rules 30, 39, 181). Enemies and the Scene show what they will do before they do it (rules 46, 49), and act after you end your turn (rule 51). Your HP carries from case to case, and the run is lost when it reaches 0 (rules 98, 99).`,
         },
         {
           kind: "terms",
@@ -152,7 +152,7 @@ export function buildManual(model: Model): Manual {
     },
     { id: "cards-and-symbols", title: "Cards and symbols", blocks: [rules("cards")] },
     { id: "turn", title: "How a turn goes", blocks: [rules("turn")] },
-    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: a row of steps you fill to close it." }, rules("case")] },
+    { id: "case", title: "The case track", blocks: [{ kind: "p", text: "Every encounter is a case: steps you fill to close it." }, rules("case")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
     { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
     { id: "drinking", title: "Drinking", blocks: [rules("drink")] },

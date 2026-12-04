@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "@yard/core";
-import { cardUid, enemyUid, legalActions, observe, step } from "@yard/core";
+import { cardUid, enemyUid, legalActions, observe, progressSteps, step } from "@yard/core";
 import { act, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, noir, play, POST, scryAt, setHand, skill, start, sym, symbolsGoal } from "./helpers.ts";
 
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
@@ -170,9 +170,9 @@ describe("a Rewrite on a filled step", () => {
     // Sweet Talk's lips fills step 1; Snoop's lens and Case File's book and lens fill step 2 (3 kinds: no Hunch).
     s = end(noir, s, [1, 2, 3]);
     expect(caseShape(s).slice(0, 2)).toEqual(["done", "done"]);
-    const def = JSON.stringify(enc(s).progress.steps[1]!.def);
+    const def = JSON.stringify(progressSteps(enc(s).progress)[1]!.def);
     s = end(noir, s, []);
-    expect(JSON.stringify(enc(s).progress.steps[1]!.def)).toBe(def);
+    expect(JSON.stringify(progressSteps(enc(s).progress)[1]!.def)).toBe(def);
   });
 });
 

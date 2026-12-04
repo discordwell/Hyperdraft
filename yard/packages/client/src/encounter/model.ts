@@ -15,6 +15,7 @@ import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Rect } from "../shared/layout/screens.ts";
+import { stepsOf } from "./beats.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -88,7 +89,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   };
   const layout = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, pv.enemies.map((e) => kindOf(e.uid))),
-    steps: pv.steps.length,
+    steps: stepsOf(pv.beats).length,
     hand: hand.length,
     side: enc.optional !== null || enc.meter !== null,
     nextTurn: enc.bill.next === null ? enc.nextTurn : [...enc.nextTurn, enc.bill.next.text],

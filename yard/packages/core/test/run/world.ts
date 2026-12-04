@@ -122,7 +122,8 @@ export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
     enemies: o.waves === undefined ? [] : [{ enemy: enemyId("goon"), cast: null, ownStep: null }],
     waves: (o.waves ?? []).map((turn) => ({ enemies: [{ enemy: enemyId("goon"), cast: null, ownStep: null }], turn })),
     scene: { name: "none", pattern: null },
-    steps: [steps[0]!, ...steps.slice(1)],
+    // Each step its own beat (rule 183).
+    beats: [{ steps: [steps[0]!] }, ...steps.slice(1).map((s) => ({ steps: [s] as const }))],
     optional: null,
     rival: null,
     onClose: o.onClose ?? [],

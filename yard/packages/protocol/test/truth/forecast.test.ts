@@ -74,7 +74,7 @@ describe("rule 155: an action that does nothing shows no intent", () => {
   it("a Rewrite of a step that is already filled (rule 45) shows nothing", () => {
     let s = start(g, { case: "truth_rewrite", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")] });
     s = end(g, s, [1]);
-    expect(screen(g, s).steps[0]).toMatchObject({ filled: true });
+    expect(screen(g, s).beats[0]!.steps[0]).toMatchObject({ filled: true });
     expect(screen(g, s).scene.intent).toBeNull();
   });
 

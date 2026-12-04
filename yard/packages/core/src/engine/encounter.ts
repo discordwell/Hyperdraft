@@ -20,7 +20,7 @@ import { fireHook } from "./triggers.ts";
 import { markMargin } from "./forks.ts";
 import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
-import { meterView, stepViews } from "../view.ts";
+import { meterView, trackBeats } from "../view.ts";
 import { blurPlayExtra, isBlurred, playCost } from "./bill.ts";
 import { checkCleared, initWaves, wayOf } from "./waves.ts";
 
@@ -129,7 +129,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   const es = encSim(sim);
 
   log.open("encounterStart", def.name);
-  log.emit({ e: "encounterStarted", case: start.caseId, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
+  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress) });
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.

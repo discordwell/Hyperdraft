@@ -23,6 +23,8 @@ export type TriggerSource =
 
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
 export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean };
+/** Rule 183: one beat of the case track as the fold sees it. */
+export type TrackBeat = { readonly steps: readonly TrackStep[] };
 
 /** Why a wave comes in (rules 176, 180, 182). */
 export type WaveWhy = "turn" | "called" | "cleared" | "again";
@@ -85,7 +87,7 @@ export type GameEvent =
   | { readonly e: "meterFull" }
   // Turn structure
   /** The case track as it starts (rule 141's starting progress included), so a client can draw it. */
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly steps: readonly TrackStep[]; readonly meter: number | null }
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null }
   | { readonly e: "turnStarted"; readonly turn: number }
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }

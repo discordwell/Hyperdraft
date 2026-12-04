@@ -16,7 +16,7 @@ describe("on-fill effects on the case track (rule 138)", () => {
     ["the_roofs", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
   ])("%s: '%s' says what happens when it fills, on the observation and the text screen", (id, stepName, sentence) => {
     const s = encounterOf(noir, starter(noir, caseId(id)), 5);
-    const step = screen(noir, s).steps.find((x) => x.name === stepName);
+    const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === stepName);
     expect(step?.onFill).toBe(sentence);
     expect(renderObservation(observe(noir, s))).toContain(`${stepName}: `);
     expect(renderObservation(observe(noir, s)).split("\n").find((l) => l.includes(`${stepName}: `))).toContain(sentence);
@@ -24,6 +24,7 @@ describe("on-fill effects on the case track (rule 138)", () => {
 
   it("a step without an on-fill effect says nothing more", () => {
     const s = encounterOf(noir, starter(noir, caseId("wine_cellar")), 5);
-    expect(screen(noir, s).steps.map((x) => x.onFill)).toEqual(screen(noir, s).steps.map(() => null));
+    const steps = screen(noir, s).beats.flatMap((b) => b.steps);
+    expect(steps.map((x) => x.onFill)).toEqual(steps.map(() => null));
   });
 });

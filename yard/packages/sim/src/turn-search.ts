@@ -21,7 +21,7 @@
 // window-value term (eval.ts windowValue) is highest, one card at a time.
 
 import type { Action, CardUid, EncSim, Game, GameState } from "@yard/core";
-import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, placeScried, playActionsOf, scryOptions, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
+import { activeTriggers, cloneState, defOf, effectiveSymbols, endTurnThroughEnemyTurn, faceOf, handChoiceOptions, openSteps, placeScried, playActionsOf, scryOptions, spendSets, startPlayerTurn, staticsOf } from "@yard/core";
 import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, paceOf, windowValue } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
@@ -416,8 +416,7 @@ export function rootContext(game: Game, root: GameState, params: T2Params, count
   if (habits.length === 0) return NO_CONTEXT;
   const left = caseTurnsLeft(es, paceOf(es, params.weights));
   const all = Math.max(0, left.turns - 1);
-  const current = es.enc.progress.steps.find((s) => !s.filled);
-  const symbolsNow = current !== undefined && current.def.goals.some((g) => g.goal === "symbols");
+  const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
   const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
   const values = new Map<CardUid, number>();
   for (const h of habits) values.set(h.uid, all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter));

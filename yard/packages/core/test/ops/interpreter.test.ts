@@ -137,7 +137,7 @@ describe("amounts (section 8)", () => {
     es.enc.piles.window = [cardUid(9), cardUid(8)];
     es.enc.player.drunk = 3;
     es.enc.turn = 4;
-    es.enc.progress.steps[0]!.filled = true;
+    es.enc.progress.beats[0]!.steps[0]!.filled = true;
     // Hand: Jab [boot], Snoop [lens], Ledger [book, lens], Ace [wild]: boot, lens, book.
     es.enc.piles.hand = [1, 2, 3, 4].map((n) => ({ uid: cardUid(n), paired: false }));
     const ctx = cardCtx(1);

@@ -11,7 +11,7 @@
 // own, so every enemy on the wiki is simulated.
 
 import type { Action, ActionId, CaseDef, CaseId, Content, EncounterState, EnemyId, EnemyUid, FlagId, Game, GameState, IntentActor, PatternCursor, PatternDef } from "@yard/core";
-import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, step, stepKey } from "@yard/core";
+import { caseId, cloneState, createLog, encSim, endTurnThroughEnemyTurn, enemiesOfCase, legalActions, progressSteps, step, stepKey } from "@yard/core";
 import { encounterState, rand, randomPolicy } from "@yard/sim";
 import type { Claim } from "./behaviour.ts";
 
@@ -53,7 +53,7 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
     waves: [],
     scene: { name: "Arena", pattern: null },
     // More symbols than TURN_CAP turns can place, so the fight runs to the cap.
-    steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [] }],
+    beats: [{ steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [] }] }],
     optional: null,
     rival: null,
     onClose: [],
@@ -88,7 +88,7 @@ function baseAction(pattern: PatternDef, cursor: PatternCursor): ActionId | null
 }
 
 function filledSteps(enc: EncounterState): ReadonlySet<string> {
-  const filled = new Set<string>(enc.progress.steps.filter((s) => s.filled).map((s) => s.key));
+  const filled = new Set<string>(progressSteps(enc.progress).filter((s) => s.filled).map((s) => s.key));
   if (enc.progress.optional?.filled === true) filled.add(enc.progress.optional.def.key);
   return filled;
 }

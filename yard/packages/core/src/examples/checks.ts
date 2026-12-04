@@ -152,7 +152,8 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`energy ${enc.energy}`, `energy ${check.is}`);
     case "case": {
       // An "open" check matches any unfilled step; the others match its progress.
-      const found = enc.steps.map((s, i) => (s.filled ? "done" : check.steps[i] === "open" ? "open" : `${s.placed}/${s.size ?? "-"}`)).join(", ");
+      // The steps in the case's order, beat after beat (rule 183).
+      const found = enc.beats.flatMap((b) => b.steps).map((s, i) => (s.filled ? "done" : check.steps[i] === "open" ? "open" : `${s.placed}/${s.size ?? "-"}`)).join(", ");
       return differs(`case [${found}]`, `case [${check.steps.map(showStep).join(", ")}]`);
     }
     case "enemies": {

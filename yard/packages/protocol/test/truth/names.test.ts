@@ -26,7 +26,7 @@ describe("names with an article on screen", () => {
   it("Twelve Dollars and a Watch: the step reads 'Defeat the Peacoat' and the Scene's tell 'The Peacoat comes in'", () => {
     const [s] = firstTurns("twelve_dollars_and_a_watch", 1);
     const v = screen(noir, s!);
-    expect(v.steps.map((x) => x.text)).toContain("Defeat the Peacoat");
+    expect(v.beats.flatMap((b) => b.steps).map((x) => x.text)).toContain("Defeat the Peacoat");
     expect(v.scene.tell?.text).toBe("The Peacoat comes in");
     expect(renderObservation(observe(noir, s!))).toContain("then the Peacoat comes in at the end of the enemy turn (rule 179)");
   });
@@ -36,7 +36,7 @@ describe("names with an article on screen", () => {
     for (const kase of Object.values(noir.content.cases)) {
       for (const s of firstTurns(kase.id, 4)) {
         const v = screen(noir, s);
-        const texts = [...v.steps.map((x) => x.text), v.scene.intent?.text ?? "", v.scene.tell?.text ?? "", ...v.enemies.map((e) => e.intent?.text ?? "")];
+        const texts = [...v.beats.flatMap((b) => b.steps).map((x) => x.text), v.scene.intent?.text ?? "", v.scene.tell?.text ?? "", ...v.enemies.map((e) => e.intent?.text ?? "")];
         for (const t of texts) if (BAD.test(t)) bad.push(`${kase.id} turn ${v.turn}: ${t}`);
         // Labels may open with "The" ("Scene: The Wagon", "-> The Peacoat 3"); a sentence may not put it after a word.
         for (const line of renderObservation(observe(noir, s)).split("\n")) {

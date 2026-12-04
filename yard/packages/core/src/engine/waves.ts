@@ -20,6 +20,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { caseDef } from "./lookup.ts";
 import { addEnemy, castName } from "./encounter.ts";
+import { progressSteps } from "../query.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -89,7 +90,7 @@ export function checkCleared(es: EncSim): void {
 /** Rules 39 and 181: how a won encounter ended: with every step filled it was cracked, with a step left it was passed. */
 export function wayOf(enc: EncounterState): EncounterWay | null {
   if (enc.outcome !== "victory") return null;
-  return enc.progress.steps.every((s) => s.filled) ? "cracked" : "passed";
+  return progressSteps(enc.progress).every((s) => s.filled) ? "cracked" : "passed";
 }
 
 /**

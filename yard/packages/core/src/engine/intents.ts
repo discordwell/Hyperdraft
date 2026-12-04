@@ -10,6 +10,7 @@ import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
 import { tossCoins } from "./waves.ts";
+import { progressSteps } from "../query.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -55,7 +56,7 @@ function swapActorIs(es: EncSim, swap: ActiveSwap, actor: IntentActor): boolean 
 /** Whether a step (or the optional step) with this key has filled. */
 function stepFilled(es: EncSim, key: string): boolean {
   const p = es.enc.progress;
-  if (p.steps.some((s) => s.key === key && s.filled)) return true;
+  if (progressSteps(p).some((s) => s.key === key && s.filled)) return true;
   return p.optional !== null && p.optional.def.key === key && p.optional.filled;
 }
 

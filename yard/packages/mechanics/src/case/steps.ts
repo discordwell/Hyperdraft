@@ -1,10 +1,10 @@
-// Steps filling, on-fill effects and victory (rules 35, 37-40, 43, 138, 140).
+// Steps filling, on-fill effects and victory (rules 35, 37-40, 43, 138, 140, 183).
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { drive, fireHook, refreshSwappedIntents, runEffect } from "@yard/core";
+import { drive, fireHook, openSteps, progressSteps, refreshSwappedIntents, runEffect } from "@yard/core";
 import type { HookEvent } from "@yard/core";
-import { currentStep, stepComplete } from "./progress.ts";
+import { stepComplete } from "./progress.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -15,8 +15,9 @@ import { currentStep, stepComplete } from "./progress.ts";
  *
  * Rule 39 wins over the tail: when the last step fills, its own on-fill effect
  * still happens (rule 138: the moment it fills), and then the encounter ends,
- * so no "when any step fills" reaction runs after it. A step that then becomes
- * current and is already complete (a Defeat already true) fills at once (rule 35).
+ * so no "when any step fills" reaction runs after it. A step of the open beat
+ * that is then complete (a Defeat already true as its beat opens) fills at once
+ * (rule 35).
  */
 export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   if (es.enc.outcome !== null) return;
@@ -31,13 +32,13 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     es.log.close();
     return;
   }
-  const s = es.enc.progress.steps.find((x) => x.key === key);
+  const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   if (s === undefined || s.filled) return;
   s.filled = true;
   es.log.open("caseStep", s.def.name);
   es.log.emit({ e: "stepFilled", step: key, optional: false });
   resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
-  if (es.enc.outcome === null && currentStep(es.enc.progress) !== null) {
+  if (es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
     fireAtOnce(es, { on: "anyStepFilled" });
     // V26: the player's reactions come after the enemies' (rule 140).
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
@@ -47,19 +48,19 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   settle(es);
 }
 
-/** Rules 35, 37, 40: fill the current step while it is a Defeat (or two-way) step that is already true, then check victory. */
+/** Rules 35, 37, 40, 183: fill the open beat's complete steps (a Defeat or two-way step already true), left to right, then check victory. */
 export function settle(es: EncSim): void {
   if (es.enc.outcome !== null) return;
-  const cur = currentStep(es.enc.progress);
-  // fillStep settles again afterwards, so a run of complete steps fills in order.
-  if (cur !== null && stepComplete(es, cur)) fillStep(es, cur.key, false);
+  // fillStep settles again afterwards, so every complete step fills in order, beat after beat as each opens.
+  const ready = openSteps(es.enc.progress).find((s) => stepComplete(es, s));
+  if (ready !== undefined) fillStep(es, ready.key, false);
   else checkVictory(es);
 }
 
 /** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69). */
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null) return;
-  if (es.enc.progress.steps.every((s) => s.filled)) es.enc.outcome = "victory";
+  if (progressSteps(es.enc.progress).every((s) => s.filled)) es.enc.outcome = "victory";
 }
 
 // ---------------------------------------------------------------------------

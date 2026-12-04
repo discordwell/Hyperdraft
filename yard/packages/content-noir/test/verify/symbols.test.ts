@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardType } from "@yard/core";
-import { SYMBOLS, caseId, hintSymbol, observe } from "@yard/core";
+import { SYMBOLS, caseId, caseSteps, hintSymbol, observe } from "@yard/core";
 import { caseOf, end, gameWith, noir, start, sym, symbolsGoal } from "./helpers.ts";
 
 const cards = Object.values(noir.content.cards);
@@ -28,7 +28,7 @@ describe("rule 1: boot, lens, lips, key and book, always listed in that order", 
   it("a step lists the symbols it accepts in rule order: '2 of lens or lips', '2 of boot, key or book'", () => {
     const o = observe(g, start(g, { case: "v_listed", deck }));
     if (o.screen.view !== "encounter") throw new Error("no encounter");
-    expect(o.screen.steps.map((s) => s.text)).toEqual(["2 of lens or lips", "2 of boot, key or book"]);
+    expect(o.screen.beats.flatMap((b) => b.steps).map((s) => s.text)).toEqual(["2 of lens or lips", "2 of boot, key or book"]);
   });
 
   it("a card lists its symbols in rule order, whatever order its data holds", () => {
@@ -52,7 +52,7 @@ describe("rule 1: boot, lens, lips, key and book, always listed in that order", 
     const bad: string[] = [];
     for (const c of cards) if (c.type !== "junk" && !inOrder(c.symbols)) bad.push(`${c.id}: ${c.symbols.join(", ")}`);
     for (const k of Object.values(noir.content.cases)) {
-      const goals = [...k.steps.flatMap((st) => st.goals), ...(k.optional === null ? [] : [k.optional.goal])];
+      const goals = [...caseSteps(k).flatMap((st) => st.goals), ...(k.optional === null ? [] : [k.optional.goal])];
       for (const goal of goals) if (goal.goal === "symbols" && !inOrder(goal.accepts)) bad.push(`${k.id}: ${goal.accepts.join(", ")}`);
     }
     expect(bad).toEqual([]);

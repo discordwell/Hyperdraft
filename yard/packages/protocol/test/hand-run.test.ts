@@ -77,7 +77,7 @@ describe("the seed 18 run, replayed", () => {
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {
     expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Smoking Gun #15 (1) [boot, lens]."))).toBe(true);
   });
-  it("a current step that takes no symbols says spent symbols are lost", () => {
-    expect(screens.some((s) => s.includes("The current step takes no symbols: symbols spent now are lost"))).toBe(true);
+  it("an open beat whose steps take no symbols says spent symbols are lost (rules 28, 33, 183)", () => {
+    expect(screens.some((s) => s.includes("No open step takes symbols: symbols spent now are lost"))).toBe(true);
   });
 });

@@ -10,7 +10,7 @@
 // "always" or "never" or "about N%" or "once the step fills" is held to it.
 
 import type { ActionDef, ActionId, EnemyDef, Game, PatternDef, PatternSwap, PickOption, TextCtx } from "@yard/core";
-import { actionText, capitalize, conditionText, triggerText, withVoice } from "@yard/core";
+import { actionText, capitalize, caseSteps, conditionText, triggerText, withVoice } from "@yard/core";
 
 /** A sentence as parts: plain words, and intents the page styles as the game shows them. */
 export type Part = string | { readonly intent: string; readonly name: string };
@@ -103,7 +103,7 @@ export function aboutPercent(share: number): number {
 
 function stepName(game: Game, key: string): string {
   for (const c of Object.values(game.content.cases)) {
-    const s = c.steps.find((x) => x.key === key);
+    const s = caseSteps(c).find((x) => x.key === key);
     if (s !== undefined) return s.name;
     if (c.optional?.key === key) return c.optional.name;
   }

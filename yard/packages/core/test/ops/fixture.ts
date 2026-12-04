@@ -92,9 +92,9 @@ const testCase: CaseDef = {
   ],
   waves: [],
   scene: { name: "The Room", pattern: null },
-  steps: [
-    { key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [] },
-    { key: stepKey("second"), name: "Second", goals: [{ goal: "symbols", accepts: ["key"], count: 2 }], onFill: [], startProgress: [] },
+  beats: [
+    { steps: [{ key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [] }] },
+    { steps: [{ key: stepKey("second"), name: "Second", goals: [{ goal: "symbols", accepts: ["key"], count: 2 }], onFill: [], startProgress: [] }] },
   ],
   optional: null,
   rival: null,
@@ -233,7 +233,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     waves: [],
     progress: {
-      steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })),
+      beats: content.cases[CASE]!.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
       optional: null,
       meter: null,
     },
@@ -246,7 +246,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 4,
+    schema: 5,
     contentHash: "test",
     run: {
       seed: seed(1),

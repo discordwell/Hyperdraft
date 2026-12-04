@@ -14,6 +14,7 @@ import type { Keyword } from "../shared/ui/card/keywords.ts";
 import { keyword, keywordList, wikiSlug } from "../shared/ui/card/keywords.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
+import { stepsOf } from "./beats.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
@@ -103,7 +104,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
     if (f === null) return null;
     return <CardPanel face={f} m={m} />;
   }
-  const s = m.enc.steps.find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
+  const s = stepsOf(m.enc.beats).find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;
   const words = [keyword("On-fill"), m.enc.optional?.key === s.key ? keyword("Optional step") : null].filter((k): k is Keyword => k !== null);
   return (

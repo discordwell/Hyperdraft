@@ -22,6 +22,7 @@ import {
   initialRun,
   legalActions,
   observe,
+  progressSteps,
   relicId,
   rngKeys,
   seed,
@@ -157,7 +158,7 @@ describe("rules 83 and 143: a bill never paid, and one an enemy runs up", () => 
   it("a case closed on the drinking turn clears Drunk: the next case starts at Drunk 0 with no bill", () => {
     let s = start(G, { case: "wine_cellar", deck: ["sweet_talk", "bathtub_gin", "bathtub_gin", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] });
     s = edit(s, (c) => {
-      for (const st of enc(c).progress.steps.slice(0, 3)) st.filled = true;
+      for (const st of progressSteps(enc(c).progress).slice(0, 3)) st.filled = true;
     });
     s = play(G, play(G, s, 2), 3);
     expect(enc(s).player.drunk).toBe(4);

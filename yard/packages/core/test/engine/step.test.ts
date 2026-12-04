@@ -134,10 +134,10 @@ describe("step", () => {
     copy.screen.enc.enemies[0]!.statuses.grit = 5;
     copy.screen.enc.piles.hand[0]!.paired = true;
     copy.run.deck[uid(1)] = { ...copy.run.deck[uid(1)]!, upgraded: true };
-    copy.screen.enc.progress.steps[0]!.placed = 2;
+    copy.screen.enc.progress.beats[0]!.steps[0]!.placed = 2;
     expect(s.screen.enc.enemies[0]!.statuses.grit).toBe(0);
     expect(s.screen.enc.piles.hand[0]!.paired).toBe(false);
     expect(s.run.deck[uid(1)]!.upgraded).toBe(false);
-    expect(s.screen.enc.progress.steps[0]!.placed).toBe(0);
+    expect(s.screen.enc.progress.beats[0]!.steps[0]!.placed).toBe(0);
   });
 });

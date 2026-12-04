@@ -34,10 +34,7 @@ describe("projectView", () => {
         { uid: 1, hp: 5, block: 0 },
         { uid: 2, hp: 5, block: 0 },
       ],
-      steps: [
-        { key: "calm_her", placed: 1, size: 1, filled: true },
-        { key: "find_the_bottle", placed: 1, size: 2, filled: false },
-      ],
+      beats: [{ steps: [{ key: "calm_her", placed: 1, size: 1, filled: true }] }, { steps: [{ key: "find_the_bottle", placed: 1, size: 2, filled: false }] }],
       meter: null,
     });
   });
@@ -135,9 +132,9 @@ describe("foldEvents", () => {
 
   it("case progress: placed, filled, a Rewrite's new size, and the optional step stays out of the track", () => {
     const before = encounterState();
-    enc(before).progress.steps.push({ key: stepKey("the_locked_door"), def: symbolStep("The locked door", 2), placed: 1, filled: false });
+    enc(before).progress.beats.push({ steps: [{ key: stepKey("the_locked_door"), def: symbolStep("The locked door", 2), placed: 1, filled: false }] });
     const after = copy(before);
-    const [, bottle, door] = enc(after).progress.steps;
+    const [, bottle, door] = enc(after).progress.beats.flatMap((b) => b.steps);
     bottle!.placed = 2;
     bottle!.filled = true;
     door!.def = symbolStep("The locked door", 3);

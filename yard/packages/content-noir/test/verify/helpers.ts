@@ -20,7 +20,7 @@ import type {
   StepGoals,
   Sym,
 } from "@yard/core";
-import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, stepKey, step } from "@yard/core";
+import { actionId, buildExampleState, cardUid, caseId, enemyId, enemyUid, indexById, progressSteps, step, stepKey } from "@yard/core";
 import { noir } from "../../src/index.ts";
 
 export { noir };
@@ -74,9 +74,11 @@ export function symbolsGoal(count: number, ...accepts: Sym[]): Goal {
 
 export type StepSpec = { key: string; goals: StepGoals; onFill?: Op[]; startProgress?: { flag: string; amount: number }[] };
 
+/** The steps in order, each its own beat, unless `beats` groups them (rule 183): `[[0], [1, 2]]`. */
 export function caseOf(id: string, opts: {
   enemies?: EnemyDef["id"][];
   steps: StepSpec[];
+  beats?: number[][];
   scene?: CaseDef["scene"];
   optional?: CaseDef["optional"];
   rival?: CaseDef["rival"];
@@ -91,7 +93,12 @@ export function caseOf(id: string, opts: {
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
     waves: opts.waves ?? [],
     scene: opts.scene ?? { name: "Quiet", pattern: null },
-    steps: opts.steps.map((s) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: (s.startProgress ?? []) as never })) as never,
+    beats: (opts.beats ?? opts.steps.map((_, i) => [i])).map((g) => ({
+      steps: g.map((i) => {
+        const s = opts.steps[i]!;
+        return { key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: (s.startProgress ?? []) as never };
+      }),
+    })) as never,
     optional: opts.optional ?? null,
     rival: opts.rival ?? null,
     onClose: [],
@@ -195,7 +202,7 @@ export function accepted(game: Game, s: GameState, action: Action): boolean {
 export function caseShape(s: GameState): string[] {
   const e = s.screen.screen === "encounter" ? s.screen.enc : null;
   if (e === null) return ["ended"];
-  return e.progress.steps.map((st) => {
+  return progressSteps(e.progress).map((st) => {
     if (st.filled) return "done";
     const g = st.def.goals.find((x) => x.goal === "symbols");
     if (g !== undefined && g.goal === "symbols") return `${st.placed}/${g.count}`;

@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
-import { SCHEMA, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, caseSteps, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
 import { FightLog, applyOverrides, fightTable, flat, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
@@ -98,11 +98,13 @@ describe("the fight log on whole T2 runs", () => {
     expect(sumOf(fights.map(dmgOf))).toBeGreaterThan(0);
   });
 
-  it("fills a won fight's steps in order, by the turn it ended", () => {
-    for (const f of fights.filter((x) => x.result === "won")) {
+  it("fills a won fight's beats in order (rule 183), by the turn it ended", () => {
+    for (const f of fights.filter((x) => x.result === "won" && x.waves.way === "cracked")) {
       const turns = f.steps.map((k) => f.filled[k]);
       expect(turns.every((t) => t !== undefined && t <= f.turns), f.case).toBe(true);
-      expect([...turns].sort((a, b) => a! - b!), f.case).toEqual(turns);
+      // Every step of a beat fills no earlier than every step of the beat before it; within a beat, in any order.
+      const beats = noir.content.cases[f.case as keyof typeof noir.content.cases]!.beats.map((b) => b.steps.map((st) => f.filled[st.key]!));
+      for (let i = 1; i < beats.length; i++) expect(Math.min(...beats[i]!), f.case).toBeGreaterThanOrEqual(Math.max(...beats[i - 1]!));
     }
   });
 
@@ -195,11 +197,10 @@ describe("the fight log's sources, against the screen and the engine", () => {
       for (let t = 0; t < 8 && x.state.screen.screen === "encounter"; t++) {
         const v = observe(noir, x.state).screen;
         if (v.view !== "encounter") break;
-        const cur = v.steps.find((s) => s.current);
-        if (cur?.size === null) {
-          noSymbolTurns++;
-          if (c.steps.find((s) => s.key === cur.key)!.goals.some((g) => g.goal === "defeat")) defeatTurns++;
-        }
+        // Rule 183: the open beat's unfilled steps, as the screen shows them.
+        const open = v.beats.find((b) => b.state === "open")?.steps.filter((s) => !s.filled) ?? [];
+        if (open.length > 0 && open.every((s) => s.size === null)) noSymbolTurns++;
+        if (open.some((s) => s.size === null && caseSteps(c).find((d) => d.key === s.key)!.goals.some((g) => g.goal === "defeat"))) defeatTurns++;
         incoming += v.incoming.total;
         for (const e of v.enemies) {
           if (e.intent?.attack == null) continue;

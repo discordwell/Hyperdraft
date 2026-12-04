@@ -59,6 +59,7 @@
       "title": "The case",
       "rules": [
         30,
+        183,
         31,
         32,
         33,
@@ -500,7 +501,7 @@
     {
       "n": 27,
       "section": "2.3",
-      "text": "The game places your spent symbols and wilds so as to finish the most steps, and then to leave the most progress on the step that ends up current, so the order you pick cards in never matters.",
+      "text": "The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.",
       "order": false,
       "terms": [],
       "cites": []
@@ -526,15 +527,17 @@
     {
       "n": 30,
       "section": "2.4",
-      "text": "Every encounter has a case: a row of steps that are filled in order, left to right.",
+      "text": "Every encounter has a case: its steps, in beats that open one after another (rule 183).",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        183
+      ]
     },
     {
       "n": 31,
       "section": "2.4",
-      "text": "Only the current step, the leftmost unfilled one, can take progress.",
+      "text": "Only the steps of the open beat can take progress.",
       "order": false,
       "terms": [],
       "cites": []
@@ -550,7 +553,7 @@
     {
       "n": 33,
       "section": "2.4",
-      "text": "When a symbol step fills, your symbols left this turn move on to the next step, and they are lost if that step is not a symbol step and does not fill at once.",
+      "text": "When a beat's last step fills, your symbols left this turn move on to the next beat, and they are lost if no step there takes them.",
       "order": false,
       "terms": [],
       "cites": []
@@ -566,7 +569,7 @@
     {
       "n": 35,
       "section": "2.4",
-      "text": "A Defeat step fills whenever it is current and the enemy it names has been defeated, before or after the step became current: an enemy of that type for a type's name, and the one enemy shown under a character's name for that name.",
+      "text": "A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.",
       "order": false,
       "terms": [],
       "cites": []
@@ -582,7 +585,7 @@
     {
       "n": 37,
       "section": "2.4",
-      "text": "A step with two ways, a Defeat way beside a symbol way, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either way is complete.",
+      "text": "A step with two ways, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either is complete, and one way is always symbols.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1873,6 +1876,14 @@
       "n": 182,
       "section": "2.4",
       "text": "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 183,
+      "section": "2.4",
+      "text": "A case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.",
       "order": false,
       "terms": [],
       "cites": []

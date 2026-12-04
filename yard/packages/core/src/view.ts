@@ -7,7 +7,7 @@
 import type { CardUid, EnemyUid, StepKey } from "./ids.ts";
 import type { Statuses } from "./statuses.ts";
 import { noStatuses } from "./statuses.ts";
-import type { EventBlock, GameEvent, LogEntry, TrackStep, Zone } from "./events.ts";
+import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
 import type { CaseProgress, GameState } from "./state.ts";
 
@@ -28,7 +28,8 @@ export type View = {
     readonly exhausted: readonly CardUid[];
     readonly habits: readonly CardUid[];
     readonly enemies: readonly { readonly uid: EnemyUid; readonly hp: number; readonly block: number; readonly statuses: Statuses }[];
-    readonly steps: readonly TrackStep[];
+    /** Rule 183: the case's steps in their beats. */
+    readonly beats: readonly TrackBeat[];
     readonly meter: number | null;
   } | null;
 };
@@ -39,8 +40,8 @@ export function stepSize(def: StepDef): number | null {
   return null;
 }
 
-export function stepViews(progress: CaseProgress): TrackStep[] {
-  return progress.steps.map((s) => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled }));
+export function trackBeats(progress: CaseProgress): TrackBeat[] {
+  return progress.beats.map((b) => ({ steps: b.steps.map((s): TrackStep => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled })) }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -70,7 +71,7 @@ export function projectView(state: GameState): View {
       exhausted: [...p.exhausted],
       habits: [...p.habits],
       enemies: enc.enemies.map((e) => ({ uid: e.uid, hp: e.hp, block: e.block, statuses: { ...e.statuses } })),
-      steps: stepViews(enc.progress),
+      beats: trackBeats(enc.progress),
       meter: meterView(enc.progress),
     },
   };
@@ -94,7 +95,7 @@ type MEnc = {
   exhausted: CardUid[];
   habits: CardUid[];
   enemies: MEnemy[];
-  steps: MStep[];
+  beats: { steps: MStep[] }[];
   meter: number | null;
 };
 type MView = { hp: number; gold: number; deck: CardUid[]; encounter: MEnc | null };
@@ -121,7 +122,7 @@ function thaw(v: View): MView {
             exhausted: [...e.exhausted],
             habits: [...e.habits],
             enemies: e.enemies.map((x) => ({ ...x, statuses: { ...x.statuses } })),
-            steps: e.steps.map((s) => ({ ...s })),
+            beats: e.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
             meter: e.meter,
           },
   };
@@ -160,6 +161,11 @@ function insertSorted(list: CardUid[], uid: CardUid): void {
   let i = 0;
   while (i < list.length && list[i]! < uid) i++;
   list.splice(i, 0, uid);
+}
+
+function stepOf(enc: MEnc, key: StepKey): MStep | undefined {
+  for (const b of enc.beats) for (const s of b.steps) if (s.key === key) return s;
+  return undefined;
 }
 
 function unitStatuses(v: MView, unit: { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid }): Statuses | null {
@@ -229,19 +235,19 @@ function apply(v: MView, ev: GameEvent): void {
       return;
     case "placed":
       if (enc !== null && !ev.optional) {
-        const s = enc.steps.find((x) => x.key === ev.step);
+        const s = stepOf(enc, ev.step);
         if (s !== undefined) s.placed = ev.after;
       }
       return;
     case "stepFilled":
       if (enc !== null && !ev.optional) {
-        const s = enc.steps.find((x) => x.key === ev.step);
+        const s = stepOf(enc, ev.step);
         if (s !== undefined) s.filled = true;
       }
       return;
     case "rewritten":
       if (enc !== null) {
-        const s = enc.steps.find((x) => x.key === ev.step);
+        const s = stepOf(enc, ev.step);
         if (s !== undefined) {
           s.size = stepSize(ev.to);
           s.placed = ev.placed;
@@ -265,7 +271,7 @@ function apply(v: MView, ev: GameEvent): void {
         exhausted: [],
         habits: [],
         enemies: [],
-        steps: ev.steps.map((s) => ({ ...s })),
+        beats: ev.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
         meter: ev.meter,
       };
       return;

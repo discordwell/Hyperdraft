@@ -10,6 +10,7 @@ import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { SideColumn } from "./SideColumn.tsx";
 import { StepCard } from "./StepCard.tsx";
+import { openKeys, stepsOf } from "./beats.ts";
 
 /**
  * Skin B's row (B3's case track): one slate band behind the steps, and a line through the gaps between them, yellow
@@ -18,7 +19,10 @@ import { StepCard } from "./StepCard.tsx";
  */
 function StepRow(props: { readonly m: EncounterModel }) {
   const { enc, pv, layout } = props.m;
-  const rects = layout.steps.slice(0, enc.steps.length);
+  const steps = stepsOf(enc.beats);
+  const shown = stepsOf(pv.beats);
+  const open = shown.length > 0 ? openKeys(pv.beats) : openKeys(enc.beats);
+  const rects = layout.steps.slice(0, steps.length);
   if (rects.length === 0) return null;
   const pad = 8;
   const x0 = Math.min(...rects.map((r) => r.x)) - pad;
@@ -26,10 +30,9 @@ function StepRow(props: { readonly m: EncounterModel }) {
   const x1 = Math.max(...rects.map((r) => r.x + r.w)) + pad;
   const y1 = Math.max(...rects.map((r) => r.y + r.h)) + pad;
   const reached = (i: number): boolean => {
-    const s = enc.steps[i]!;
-    const p = pv.steps.find((x) => x.key === s.key);
-    const lit = pv.steps.length > 0 ? pv.steps.find((x) => !x.filled)?.key === s.key : s.current;
-    return (p?.filled ?? s.filled) || lit;
+    const s = steps[i]!;
+    const p = shown.find((x) => x.key === s.key);
+    return (p?.filled ?? s.filled) || open.has(s.key);
   };
   return (
     <>
@@ -47,6 +50,9 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
   const fx = fxOf(store);
   const { enc, pv, layout } = props.m;
   const narrow = layout.titleBlock.w < 180;
+  const shown = stepsOf(pv.beats);
+  // Lit from the presented View, so during a spend the lamps move as each step is stamped, not ahead of it: every step the open beat still needs (rule 183).
+  const open = shown.length > 0 ? openKeys(pv.beats) : openKeys(enc.beats);
   return (
     <>
       {/* The band stands on the picture (the maintainer's ruling, 2026-12-03): no rule under it; the title has a panel. */}
@@ -56,10 +62,9 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
         {/* The turn track, "HEAT ON n" and its fuse went with Heat (encounter v2, 2026-12-04; the owner: "I don't want a timer."). */}
       </div>
       {skin.parts.steps === "row" && <StepRow m={props.m} />}
-      {enc.steps.map((s, i) => {
-        const p = pv.steps.find((x) => x.key === s.key);
-        // Lit from the presented View, so during a spend the lamp moves as each step is stamped, not ahead of it.
-        const lit = pv.steps.length > 0 ? pv.steps.find((x) => !x.filled)?.key === s.key : s.current;
+      {stepsOf(enc.beats).map((s, i) => {
+        const p = shown.find((x) => x.key === s.key);
+        const lit = open.has(s.key);
         const r = layout.steps[i];
         if (r === undefined) return null;
         const ghost = props.preview?.placed.get(s.key) ?? null;

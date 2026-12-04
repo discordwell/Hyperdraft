@@ -10,7 +10,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { caseEffects, caseSlots, enemiesOfCase, opsIn } from "../query.ts";
+import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 
@@ -39,7 +39,7 @@ const ARRIVAL_DAYS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 export function hintSymbol(def: CaseDef): Sym {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };
   const first: Record<Sym, number> = { boot: -1, lens: -1, lips: -1, key: -1, book: -1 };
-  def.steps.forEach((step, i) => {
+  caseSteps(def).forEach((step, i) => {
     const named = new Set<Sym>();
     for (const goal of step.goals) {
       if (goal.goal === "defeat") named.add("boot");
@@ -132,7 +132,7 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   for (const p of [def.scene.pattern, ...enemies.map((e) => e.pattern)]) for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.add(s.when.flag);
   for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
-  for (const s of def.steps) for (const sp of s.startProgress) out.add(sp.flag);
+  for (const s of caseSteps(def)) for (const sp of s.startProgress) out.add(sp.flag);
   const conditions = [
     ...[...caseEffects(def), ...enemies.flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)])].flatMap((e) =>
       opsIn(e).flatMap((op) => (op.op === "if" ? [op.cond] : [])),

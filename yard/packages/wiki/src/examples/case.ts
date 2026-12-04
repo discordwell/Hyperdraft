@@ -8,7 +8,7 @@ import { act, after, card, endTurn, endTurnOptionalFirst, expect, inCase, play }
 
 const punch = actionId("punch");
 
-/** A Defeat way fills the moment its step is current once the enemy it names has been defeated, even before; a defeated enemy gives nothing. */
+/** A Defeat way fills the moment its beat is open once the enemy it names has been defeated, even before; a defeated enemy gives nothing. */
 export const defeatStep: RunExample = {
   kind: "run",
   id: "defeat-step",
@@ -305,6 +305,36 @@ export const eliteWaveAgain: RunExample = {
   ],
 };
 
+/**
+ * Beats (the owner, 2026-12-04: "For each case you have to decide also whether the actions need to be done
+ * concurrently or they can be done in parallel."): Big Sal's ledger is open beside Defeat Big Sal, so it fills while Sal
+ * still stands, and the symbols it cannot use wait for no later beat.
+ */
+export const beats: RunExample = {
+  kind: "run",
+  id: "beats",
+  title: "Steps open together",
+  teaches: [31, 33, 183],
+  setup: inCase("big_sals_back_office", {
+    deck: [
+      card("TipOff", "tip_off"), card("DuckA", "duck"), card("JabA", "jab"), card("JabB", "jab"), card("Snoop", "snoop"),
+      card("CaseFile", "case_file"), card("Gumshoe", "gumshoe"), card("RoughUp", "rough_up"), card("SweetTalk", "sweet_talk"), card("DuckB", "duck"),
+    ],
+    shuffles: [["TipOff", "DuckA", "JabA", "JabB", "Snoop", "CaseFile", "Gumshoe", "RoughUp", "SweetTalk", "DuckB"]],
+    picks: [{ actor: "Goon", turn: 1, action: punch }, { actor: "Goon", turn: 2, action: punch }, { actor: "DoorGoon", turn: 2, action: punch }],
+    enemies: { Sal: 1, Goon: 2, DoorGoon: 3 },
+  }),
+  script: [
+    // Only the door's beat is open: a lens spent now would be lost (rule 31).
+    expect({ check: "case", steps: [[0, 3], "open", [0, 3]] }),
+    endTurn("TipOff", "DuckA"),
+    after({ check: "case", steps: ["done", "open", [0, 3]] }),
+    // Both steps of the next beat are open: the ledger fills while Sal stands, and the key it cannot take is lost, since the beat is still open (rules 33, 183).
+    endTurn("CaseFile", "Gumshoe"),
+    after({ check: "case", steps: ["done", "open", "done"] }, { check: "enemies", are: ["Sal", "Goon", "DoorGoon"] }),
+  ],
+};
+
 /** On Hard every wave comes 1 turn earlier, never before turn 2, so the told turn moves and the set turn 2 stays. */
 export const hardWaves: RunExample = {
   kind: "run",
@@ -346,4 +376,4 @@ export const lastHp: RunExample = {
 };
 
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, hardWaves];
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, beats, hardWaves];

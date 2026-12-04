@@ -14,7 +14,8 @@ function caseOf(steps: readonly [StepGoals, ...StepGoals[]], optional: SymbolsGo
     id: caseId("probe"), name: "probe", act: 1, tier: "normal", street: false, enemies: [],
     waves: [],
     scene: { name: "none", pattern: null },
-    steps: [stepOf(steps[0], 0), ...steps.slice(1).map((goals, i) => stepOf(goals, i + 1))],
+    // Each step its own beat (rule 183).
+    beats: [{ steps: [stepOf(steps[0], 0)] }, ...steps.slice(1).map((goals, i) => ({ steps: [stepOf(goals, i + 1)] as const }))],
     optional: optional === null ? null : { key: stepKey("opt"), name: "opt", goal: optional, reward: [] },
     rival: null, onClose: [], followUps: [],
   };

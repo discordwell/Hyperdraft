@@ -286,6 +286,26 @@ function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry
   return walk(events) && board === 0 ? `an enemy turn of ${def.id} started with no enemy on the board` : null;
 }
 
+/**
+ * Rules 31 and 183 (encounter v2's A3, 2026-12-04): every symbol placed and
+ * every step filled is on a step of the beat open at that moment, so beats
+ * fill one after another. Follows the case from `before` through the step's
+ * events, an encounter that starts in them included.
+ */
+function outOfBeat(before: GameState, events: readonly LogEntry[]): string | null {
+  let beats: { key: string; filled: boolean }[][] =
+    before.screen.screen === "encounter" ? before.screen.enc.progress.beats.map((b) => b.steps.map((s) => ({ key: s.key as string, filled: s.filled }))) : [];
+  const open = (): { key: string; filled: boolean }[] => beats.find((b) => b.some((s) => !s.filled)) ?? [];
+  for (const e of flat(events)) {
+    if (e.e === "encounterStarted") beats = e.beats.map((b) => b.steps.map((s) => ({ key: s.key as string, filled: s.filled })));
+    if ((e.e !== "placed" && e.e !== "stepFilled") || e.optional) continue;
+    const s = open().find((x) => x.key === e.step && !x.filled);
+    if (s === undefined) return `${e.e} on ${e.step}, which is not a step of the open beat`;
+    if (e.e === "stepFilled") s.filled = true;
+  }
+  return null;
+}
+
 /** Rule 116: the board never holds more than the cap of leads that are not follow-ups. */
 function overCap(game: Game, state: GameState): string | null {
   const n = capped(game, state.run).length;
@@ -295,7 +315,8 @@ function overCap(game: Game, state: GameState): string | null {
 /**
  * One step with every Tier 0 check: legal, accepted, events fold to the new
  * view, no card lost, HP in bounds, JSON round trip, the lead cap, no enemy
- * turn on an empty board (rule 180), and Incoming against what landed.
+ * turn on an empty board (rule 180), symbols only on the open beat (rules 31,
+ * 183), and Incoming against what landed.
  * Throws InvariantError on any failure.
  */
 export function tier0Step(game: Game, state: GameState, chosen: LegalAction, deep: boolean): { readonly state: GameState; readonly events: readonly EventBlock[]; readonly forecastChecked: boolean } {
@@ -308,6 +329,8 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   if (over !== null) throw new InvariantError(over);
   const empty = emptyEnemyTurn(game, state, result.events);
   if (empty !== null) throw new InvariantError(empty);
+  const beat = outOfBeat(state, result.events);
+  if (beat !== null) throw new InvariantError(beat);
   let forecastChecked = false;
   if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
     const held = forecastHeld(shown.incoming.total, result.events, next);

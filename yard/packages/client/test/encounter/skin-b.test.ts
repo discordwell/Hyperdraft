@@ -41,7 +41,7 @@ describe("skin B's encounter", () => {
       ] as const) {
         const markup = band(store, w, h);
         expect(tagsWith(markup, { "data-step-band": "true" })).toHaveLength(1);
-        expect(tagsWith(markup, { class: "enc-step" })).toHaveLength(enc(store).steps.length);
+        expect(tagsWith(markup, { class: "enc-step" })).toHaveLength(enc(store).beats.flatMap((b) => b.steps).length);
         // The case's own name is the observation's; strip it, and nothing on the band may still say THE CASE.
         const words = text(markup).toUpperCase().replace(enc(store).case.name.toUpperCase(), "");
         expect(words).not.toMatch(/\bTHE\s+CASE\b/);

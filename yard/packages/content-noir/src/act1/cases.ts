@@ -12,7 +12,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, step, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -55,7 +55,7 @@ export const ninthStreet: CaseDef = {
   enemies: [slot(MUGGER), slot(PICKPOCKET)],
   waves: [placeholderLastWave("normal", [slot(MUGGER), slot(PICKPOCKET)])],
   scene: { name: "Ninth Street", pattern: null },
-  steps: [step("run_them_off", "Run them off", [symbols(5, "boot", "lips")])],
+  beats: inOrder(step("run_them_off", "Run them off", [symbols(5, "boot", "lips")])),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -65,11 +65,11 @@ export const tarStreet: CaseDef = {
   enemies: [],
   waves: [],
   scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
-  steps: [
+  beats: inOrder(
     step("find_her", "Find her", [symbols(2, "lens", "lips")]),
     step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),
     step("out_the_window", "Out the window", [symbols(2, "boot", "key")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -84,10 +84,11 @@ export const bigSalOffice: CaseDef = {
   enemies: [slot(BIG_SAL), slot(GOON)],
   waves: [wave([slot(GOON)], 2), placeholderLastWave("elite", [slot(GOON)])],
   scene: { name: "The Back Office", pattern: null },
-  steps: [
-    step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
-    step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]),
-    step("the_ledger", "The ledger", [symbols(3, "lens", "book")]),
+  // Rule 183: the ledger is read while Sal still swings, or Sal put down first (encounter v2 6.4). The owner, BRIEF 1.4:
+  // "Elite encounters: defeat the elite and also resolve the symbols."
+  beats: [
+    together(step("past_the_door", "Past the door", [symbols(3, "lips", "key")])),
+    together(step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]), step("the_ledger", "The ledger", [symbols(3, "lens", "book")])),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -101,11 +102,11 @@ export const ashworthStudy: CaseDef = {
     // On turn 2 the lights go out; otherwise nothing.
     pattern: cycle([quiet, action("lights_out", "The lights go out", [rewrite("search_the_study", rewritten("Search the study", [symbols(3, "lens")]))])], [quiet]),
   },
-  steps: [
+  beats: inOrder(
     step("past_the_housekeeper", "Past the housekeeper", [symbols(1, "lips", "key")]),
     step("search_the_study", "Search the study", [symbols(3, "lens", "book")]),
     step("the_writing_desk", "The writing desk", [symbols(2, "key")]),
-  ],
+  ),
   optional: { key: stepKey("pocket_the_cufflink"), name: "Pocket the cufflink", goal: symbols(1, "key"), reward: [setFlag(CUFFLINK)] },
   rival: {
     name: "The letter burns",
@@ -131,11 +132,11 @@ export const anchor: CaseDef = {
   enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
   waves: [wave([slot(GOON), slot(GOON)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Anchor", pattern: null },
-  steps: [
+  beats: inOrder(
     step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
     step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
     step("who_wants_the_letter", "Who wants the letter", [symbols(2, "boot", "lips")]),
-  ],
+  ),
   optional: null, rival: null,
   onClose: [setFlag(LETTER_FOUND)],
   followUps: [],
@@ -152,11 +153,11 @@ export const waterTower: CaseDef = {
   enemies: [slot(E.yardBull)],
   waves: [wave([slot(E.yardBull)], 2), wave([slot(E.yardBull)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Yard Office", pattern: null },
-  steps: [
+  beats: inOrder(
     step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(2, "lens", "book")]),
     step("the_brakeman", "The brakeman", [symbols(1, "lips")]),
     step("over_the_fence", "Over the fence", [symbols(3, "boot", "key")]),
-  ],
+  ),
   optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
 };
@@ -167,11 +168,11 @@ export const grayHomburg: CaseDef = {
   enemies: [slot(E.sewerRat), slot(E.sewerRat)],
   waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat)], 4)],
   scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
-  steps: [
+  beats: inOrder(
     step("the_new_padlock", "The new padlock", [symbols(2, "key")]),
     step("the_crates", "The crates", [symbols(2, "lens", "book")]),
     step("the_bill_of_lading", "The bill of lading", [symbols(2, "lips", "book")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [A1_5],
 };
 
@@ -186,11 +187,11 @@ export const cleanHands: CaseDef = {
   enemies: [slot(E.ragpicker)],
   waves: [wave([slot(E.ragpicker)], 2), wave([slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Morgue", pattern: null },
-  steps: [
+  beats: inOrder(
     step("the_coal_door", "The coal door", [symbols(1, "key")]),
     step("the_coat_lining", "The coat lining", [symbols(2, "lens")]),
     step("who_he_was", "Who he was", [symbols(2, "lips", "book")]),
-  ],
+  ),
   optional: null, rival: null,
   onClose: [setFlag(JOE_NAMED)],
   followUps: [],
@@ -211,11 +212,11 @@ export const sorkin: CaseDef = {
   enemies: [slot(E.ragpicker), slot(RUNNER)],
   waves: [wave([slot(E.pickpocket)], 2), wave([slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Back Room", pattern: null },
-  steps: [
+  beats: inOrder(
     step("past_the_denial", "Past the denial", [symbols(1, "lips", "book")]),
     step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(2, "book")]),
     step("the_silver_buyer", "The silver buyer", [symbols(2, "lens", "book")]),
-  ],
+  ),
   optional: null,
   rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },
   onClose: [setFlag(SORKIN_TICKETS)],
@@ -237,10 +238,11 @@ export const twelveDollars: CaseDef = {
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
   waves: [wave([slot(E.peacoat)], 2), placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket)])],
   scene: { name: "Under the Viaduct", pattern: null },
-  steps: [
-    step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")]),
-    step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]),
-    step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")]),
+  // Rule 183: who paid him is got out of him before he is put down, or after (encounter v2 6.6). The owner, BRIEF 1.4:
+  // "Elite encounters: defeat the elite and also resolve the symbols."
+  beats: [
+    together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")])),
+    together(step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]), step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")])),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -255,11 +257,12 @@ export const cableStreetSchool: CaseDef = {
   enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
   waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
   scene: { name: "The Cellar School", pattern: null },
-  steps: [
-    step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")]),
-    step("the_cellar_door", "The cellar door", [symbols(2, "key")]),
-    step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]),
-    step("talk_stanley_out", "Talk Stanley out", [symbols(2, "lips")]),
+  // Rule 183: the boy is talked out before the teacher is taken down, or after (encounter v2 6.6). The owner, BRIEF 1.4:
+  // "Elite encounters: defeat the elite and also resolve the symbols."
+  beats: [
+    together(step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")])),
+    together(step("the_cellar_door", "The cellar door", [symbols(2, "key")])),
+    together(step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]), step("talk_stanley_out", "Talk Stanley out", [symbols(2, "lips")])),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

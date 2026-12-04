@@ -57,7 +57,7 @@ const isBlock = (n: Node): n is EventBlock => (n as EventBlock).block !== undefi
 
 export function playFight(game: Game, caseId: string, n: number, opts: { difficulty: "regular" | "hard"; policy: "passive" | "random" | "duck"; flags?: string[] }): Fight {
   const run = initialRun(game, { seed: seed(n), difficulty: opts.difficulty, forced: {}, flags: (opts.flags ?? []) as never });
-  let state: GameState = { schema: 4, contentHash: "", run, screen: { screen: "board" } } as GameState;
+  let state: GameState = { schema: 5, contentHash: "", run, screen: { screen: "board" } } as GameState;
   const log = createLog(true);
   startEncounter({ game, state, log }, { caseId: caseId as CaseId, soured: false, street: null });
   // contentHash: copy from a fresh newRun-like state so step accepts it.
@@ -129,8 +129,8 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
   return { caseId, difficulty: opts.difficulty, flags: opts.flags ?? [], shownSeq, executed, filled, result };
 }
 
-function stepName(e: { progress: { steps: { key: string; def: { name: string } }[] } }, key: string): string {
-  return e.progress.steps.find((s) => s.key === key)?.def.name ?? key;
+function stepName(e: { progress: { beats: { steps: { key: string; def: { name: string } }[] }[] } }, key: string): string {
+  return e.progress.beats.flatMap((b) => b.steps).find((s) => s.key === key)?.def.name ?? key;
 }
 
 let hashCache: string | null = null;

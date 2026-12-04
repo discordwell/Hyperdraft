@@ -98,7 +98,7 @@ export function expected(o: Observation, room9: boolean): Shown {
           block: s.block,
           incoming: s.incoming.total,
           spendLimit: s.spendLimit,
-          steps: s.steps.map((x) => ({ key: x.key, filled: x.filled })),
+          steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
           remaining: s.pending?.choice === "scryPlace" ? s.pending.remaining : null,
         },
       };

@@ -5,7 +5,7 @@
 // its thresholds. bin/forks.ts plays the matrix; fork-meter.ts measures it.
 
 import type { CaseDef, Content, Sym } from "@yard/core";
-import { SYMBOLS, largestSymbolStep } from "@yard/core";
+import { SYMBOLS, caseSteps, largestSymbolStep } from "@yard/core";
 import type { EncRow, ForkRow, StepType } from "./fork-meter.ts";
 import { STEP_TYPES } from "./fork-meter.ts";
 import type { Override, Overrides } from "./overrides.ts";
@@ -68,12 +68,14 @@ function eliteBossHp(c: Content): Override[] {
 function eliteBossCaseSmaller(c: Content): Override[] {
   return Object.values(c.cases).flatMap((k: CaseDef) => {
     if (k.tier === "normal") return [];
-    const i = largestSymbolStep(k.steps);
-    if (i < 0) return [];
-    const j = k.steps[i]!.goals.findIndex((g) => g.goal === "symbols");
-    const goal = k.steps[i]!.goals[j]!;
+    const step = caseSteps(k)[largestSymbolStep(caseSteps(k))];
+    if (step === undefined) return [];
+    const b = k.beats.findIndex((x) => x.steps.includes(step));
+    const i = k.beats[b]!.steps.indexOf(step);
+    const j = step.goals.findIndex((g) => g.goal === "symbols");
+    const goal = step.goals[j]!;
     if (goal.goal !== "symbols" || goal.count <= 1) return [];
-    return [{ path: ["cases", k.id, "steps", String(i), "goals", String(j), "count"], value: goal.count - 1 }];
+    return [{ path: ["cases", k.id, "beats", String(b), "steps", String(i), "goals", String(j), "count"], value: goal.count - 1 }];
   });
 }
 

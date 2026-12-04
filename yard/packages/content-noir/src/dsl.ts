@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, CardFace, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, BeatDef, CardFace, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
@@ -56,6 +56,16 @@ export function rewritten(name: string, goals: StepGoals): StepDef {
 
 export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress">> = {}): CaseStepDef {
   return { key: stepKey(key), name, goals, onFill: extra.onFill ?? [], startProgress: extra.startProgress ?? [] };
+}
+
+/** Rule 183: steps open together, in one beat. */
+export function together(first: CaseStepDef, ...rest: CaseStepDef[]): BeatDef {
+  return { steps: [first, ...rest] };
+}
+
+/** Rule 183: steps that go one after another, each in a beat of its own. */
+export function inOrder(first: CaseStepDef, ...rest: CaseStepDef[]): NonEmpty<BeatDef> {
+  return [together(first), ...rest.map((s) => together(s))];
 }
 
 /** A pattern that does one action every turn. */

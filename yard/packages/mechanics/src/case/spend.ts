@@ -2,10 +2,10 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, staticTotal, staticsOf, toDiscard } from "@yard/core";
+import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard } from "@yard/core";
 import { planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
-import { currentStep, defeatDoneKeys } from "./progress.ts";
+import { defeatDoneKeys } from "./progress.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
 /**
@@ -181,11 +181,12 @@ function fillOptional(es: EncSim, n: number): void {
 }
 
 /**
- * Places a pool one step at a time (rules 27, 33, 42): plan, put the first
- * placement on its step, fill it if complete (its on-fill effect may Rewrite a
- * later step or bring enemies, rule 138), then plan the rest again. Emits
- * `symbolsLost` for what is left (rule 28). Returns how many symbols went onto
- * a step, the optional step included.
+ * Places a pool (rules 27, 33, 42, 183): plan, then put the plan's placements
+ * on the open beat's steps left to right until one fills a step; its on-fill
+ * effect happens (it may Rewrite a step, bring enemies or call a wave, rule
+ * 138), and the rest is planned again, the next beat once the open one has
+ * filled. Emits `symbolsLost` for what is left (rule 28). Returns how many
+ * symbols went onto a step, the optional step included.
  */
 function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   let rest: Pool = pool;
@@ -207,24 +208,31 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       }
       continue;
     }
-    const first = plan.steps[0];
-    const cur = currentStep(es.enc.progress);
-    if (first === undefined || cur === null || cur.key !== first.key) break;
-    const n = takeSize(first.take);
-    cur.placed += n;
-    placed += n;
-    rest = without(rest, first.take);
-    es.log.emit({ e: "placed", step: cur.key, optional: false, n, after: cur.placed });
-    // Rule 33: only a filled step passes symbols on. settle fills it, with its on-fill effect, then re-plan.
-    settle(es);
-    if (!cur.filled) break;
+    let filledOne = false;
+    for (const p of plan.steps) {
+      // The plan reaches the next beat only past fills, after which it is planned again.
+      const s = openSteps(es.enc.progress).find((x) => x.key === p.key);
+      if (s === undefined) break;
+      const n = takeSize(p.take);
+      s.placed += n;
+      placed += n;
+      rest = without(rest, p.take);
+      es.log.emit({ e: "placed", step: s.key, optional: false, n, after: s.placed });
+      // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
+      settle(es);
+      if (s.filled || es.enc.outcome !== null) {
+        filledOne = true;
+        break;
+      }
+    }
+    if (!filledOne) break;
   }
   if (placed > 0) es.enc.turnState.placed = true;
   // Fork 4's draft A substitution (tuning.substitution): every n symbols the case could not use become 1 wild
-  // on the current symbol step. It shows as a Floor, the rule it replaces.
+  // for an open symbol step. It shows as a Floor, the rule it replaces.
   const n = es.game.content.tuning.substitution ?? 0;
-  const cur = currentStep(es.enc.progress);
-  const subs = n > 0 && es.enc.outcome === null && cur !== null && cur.def.goals.some((g) => g.goal === "symbols") ? Math.floor(rest.symbols.length / n) : 0;
+  const symbolStepOpen = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
+  const subs = n > 0 && es.enc.outcome === null && symbolStepOpen ? Math.floor(rest.symbols.length / n) : 0;
   if (subs > 0) {
     es.log.emit({ e: "floor", wilds: subs });
     return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);

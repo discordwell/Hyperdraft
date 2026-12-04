@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, Op, Sym } from "@yard/core";
-import { cardUid, enemyId, flagId, legalActions, stepKey } from "@yard/core";
+import { cardUid, enemyId, flagId, legalActions, progressSteps, stepKey } from "@yard/core";
 import { act, ADVANCER, caseOf, caseShape, DUMMY, edit, enc, end, flatEvents, gameWith, play, POST, skill, start, sym, symbolsGoal } from "./helpers.ts";
 import { endOfTurn } from "./oracle.ts";
 import type { OStep, OSym } from "./oracle.ts";
@@ -122,7 +122,7 @@ describe("rule 27: placement finishes the most steps, then leaves the most progr
       const gt = gameWith({ cases: [c], cards: tc });
       const r = act(gt, start(gt, { case: `rc${t}`, deck: tc.map((d) => d.id) }), { t: "endTurn", spend: spend.map(cardUid), optionalFirst: false }).state;
       const e = r.screen.screen === "encounter" ? r.screen.enc : null;
-      const got = e === null ? { filled: k, progress: 0 } : { filled: e.progress.steps.filter((q) => q.filled).length, progress: e.progress.steps.find((q) => !q.filled)?.placed ?? 0 };
+      const got = e === null ? { filled: k, progress: 0 } : { filled: progressSteps(e.progress).filter((q) => q.filled).length, progress: progressSteps(e.progress).find((q) => !q.filled)?.placed ?? 0 };
       const want = endOfTurn(steps, spend.map((i) => hand[i - 1]!));
       expect({ t, ...got }).toEqual({ t, filled: want.filled, progress: want.progress });
     }
@@ -296,14 +296,14 @@ describe("rules 44-45: Rewrite", () => {
     expect(caseShape(s)).toEqual(["done", "1/3", "0/9"]);
     // Enemy turn 2 rewrites b to 2 of book, keeping 1.
     s = end(g, s, []);
-    expect(enc(s).progress.steps[1]!.def.goals).toEqual(S(2, "book"));
+    expect(progressSteps(enc(s).progress)[1]!.def.goals).toEqual(S(2, "book"));
     expect(caseShape(s)).toEqual(["done", "1/2", "0/9"]);
   });
   it("progress above the new size is cut to the new size", () => {
     let s = start(g, { case: "c_rewrite", deck: deck("v_lips", "v_lens2") });
     s = end(g, s, [1, 2]);
     expect(caseShape(s)).toEqual(["done", "2/3", "0/9"]);
-    s = edit(s, (c) => { enc(c).progress.steps[1]!.placed = 2; });
+    s = edit(s, (c) => { progressSteps(enc(c).progress)[1]!.placed = 2; });
     s = end(g, s, []);
     // 2 of book with 2 kept is complete, and a complete current step fills.
     expect(caseShape(s)).toEqual(["done", "done", "0/9"]);
@@ -314,7 +314,7 @@ describe("rules 44-45: Rewrite", () => {
     s = end(g, s, [1, 2, 3]);
     expect(caseShape(s)).toEqual(["done", "done", "0/9"]);
     s = end(g, s, []);
-    expect(enc(s).progress.steps[1]!.def.goals).toEqual(S(3, "lens"));
+    expect(progressSteps(enc(s).progress)[1]!.def.goals).toEqual(S(3, "lens"));
     expect(caseShape(s)).toEqual(["done", "done", "0/9"]);
   });
 });
@@ -327,7 +327,7 @@ describe("rules 60-62: rivals", () => {
     s = end(g, s, []);
     expect(enc(s).progress.meter).toMatchObject({ filled: 2, done: true });
     expect(s.run.flags).toContain("letter_burned");
-    expect(enc(s).progress.steps[1]!.def.goals).toEqual(S(4, "book"));
+    expect(progressSteps(enc(s).progress)[1]!.def.goals).toEqual(S(4, "book"));
     expect(s.screen.screen).toBe("encounter");
     s = edit(s, (c) => { c.run.flags = []; });
     s = end(g, s, []);

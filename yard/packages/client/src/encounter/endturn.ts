@@ -8,18 +8,22 @@
 
 import type { CardUid, EncounterView } from "@yard/core";
 import type { EndGuard, Snapshot, Store } from "../shared/app/store.ts";
+import { openSteps } from "./beats.ts";
 
 /** SPEC §6.8's teaching prompt runs only in the player's first encounter of their first run. */
 export function firstEncounter(snap: Snapshot): boolean {
   return snap.mode === "run" && snap.profile.runsPlayed === 0 && snap.obs?.run.day === 1;
 }
 
-/** Whether some card spent alone would place a symbol on the current step (one spend preview per spendable card). */
+/** Whether some card spent alone would place a symbol on an open step (rule 183; one spend preview per spendable card). */
 function oneCardWouldPlace(store: Store, enc: EncounterView): boolean {
-  const current = enc.steps.find((x) => x.current);
+  const open = openSteps(enc.beats);
   const session = store.currentSession();
-  if (current === undefined || session === null) return false;
-  return [...store.spendable()].some((u) => (session.previewSpend([u as CardUid], false)?.placed.get(current.key) ?? current.placed) > current.placed);
+  if (open.length === 0 || session === null) return false;
+  return [...store.spendable()].some((u) => {
+    const placed = session.previewSpend([u as CardUid], false)?.placed;
+    return open.some((s) => (placed?.get(s.key) ?? s.placed) > s.placed);
+  });
 }
 
 /** Which guard the staged end of turn needs before it is sent, or null when one press sends it. */

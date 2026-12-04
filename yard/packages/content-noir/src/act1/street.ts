@@ -10,7 +10,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, fleeAll, placeholderLastWave, player, rewrite, rewritten, step, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, fleeAll, placeholderLastWave, player, rewrite, rewritten, inOrder, step, summon, symbols, wave } from "../dsl.ts";
 import { E } from "./cases.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -31,10 +31,10 @@ export const shellGame: CaseDef = {
   enemies: [slot(E.pickpocket), slot(E.mugger)],
   waves: [placeholderLastWave("normal", [slot(E.pickpocket), slot(E.mugger)])],
   scene: { name: "Cable and Ninth", pattern: null },
-  steps: [
+  beats: inOrder(
     step("watch_his_hands", "Watch his hands", [symbols(2, "lens", "key")], { onFill: [fleeAll(E.pickpocket)] }),
     step("the_muscle", "The muscle", [symbols(3, "lips", "key")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -44,10 +44,10 @@ export const coalCellar: CaseDef = {
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
   waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)], 4)],
   scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]) },
-  steps: [
+  beats: inOrder(
     step("the_furnace", "The furnace", [symbols(2, "boot", "key")]),
     step("clear_the_cellar", "Clear the cellar", [symbols(3, "boot", "lips")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -57,11 +57,11 @@ export const truckOffThePier: CaseDef = {
   enemies: [],
   waves: [],
   scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })]) },
-  steps: [
+  beats: inOrder(
     step("the_cab_door", "The cab door", [symbols(2, "boot", "key")]),
     step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")]),
     step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")]),
-  ],
+  ),
   optional: { key: stepKey("the_glovebox"), name: "The glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
   rival: null, onClose: [], followUps: [],
 };
@@ -76,10 +76,10 @@ export const twoDrunks: CaseDef = {
   enemies: [slot(E.mugger), slot(E.mugger)],
   waves: [placeholderLastWave("normal", [slot(E.mugger), slot(E.mugger)])],
   scene: { name: "Outside the Anchor", pattern: null },
-  steps: [
+  beats: inOrder(
     step("get_between_them", "Get between them", [symbols(2, "lips", "key")]),
     step("break_it_up", "Break it up", [symbols(3, "boot", "lips")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -94,10 +94,10 @@ export const paddyWagon: CaseDef = {
   enemies: [slot(E.yardBull), slot(E.pickpocket)],
   waves: [wave([slot(E.yardBull)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Wagon", pattern: null },
-  steps: [
+  beats: inOrder(
     step("the_drifters_story", "The drifter's story", [symbols(2, "lens", "lips")]),
     step("out_past_the_boxcars", "Out past the boxcars", [symbols(3, "boot", "key")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -107,10 +107,10 @@ export const ragmansCart: CaseDef = {
   enemies: [slot(E.ragpicker), slot(E.yardBull)],
   waves: [placeholderLastWave("normal", [slot(E.yardBull)])],
   scene: { name: "Pier Nine", pattern: null },
-  steps: [
+  beats: inOrder(
     step("which_cart", "Which cart", [symbols(2, "lens", "book")]),
     step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(3, "lips", "book")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -120,10 +120,10 @@ export const jungleCoffee: CaseDef = {
   enemies: [slot(E.jungleBuzzard), slot(E.pickpocket)],
   waves: [wave([slot(E.sewerRat)], 3), placeholderLastWave("normal", [slot(E.jungleBuzzard), slot(E.pickpocket)])],
   scene: { name: "The Jungle", pattern: null },
-  steps: [
+  beats: inOrder(
     step("ask_after_the_new_man", "Ask after the new man", [symbols(2, "lips", "book")]),
     step("off_his_bindle", "Off his bindle", [symbols(3, "boot", "lens")]),
-  ],
+  ),
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 4 }] },
   rival: null, onClose: [], followUps: [],
 };
@@ -137,10 +137,10 @@ export const trolleyDips: CaseDef = {
     name: "The Trolley",
     pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(4, "key", "book")]))])], [quiet]),
   },
-  steps: [
+  beats: inOrder(
     step("spot_the_dips", "Spot the dips", [symbols(2, "lens", "lips")]),
     step("before_the_next_stop", "Before the next stop", [symbols(3, "key", "book")]),
-  ],
+  ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
 

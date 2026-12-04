@@ -21,6 +21,7 @@ import type { Rect } from "../../shared/layout/screens.ts";
 import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
+import { stepsOf } from "../beats.ts";
 
 export type Point = { readonly x: number; readonly y: number };
 
@@ -306,8 +307,8 @@ export class EncounterFx {
         return;
       }
       case "spent": {
-        // The step lit as the spend starts: the first one the presented View has not filled.
-        const shown = this.store.timeline.view().encounter?.steps ?? [];
+        // The step lit as the spend starts: the first one of the open beat the presented View has not filled.
+        const shown = stepsOf(this.store.timeline.view().encounter?.beats ?? []);
         const cur = shown.find((s) => !s.filled) ?? null;
         this.poolAt = cur === null ? null : this.locate(`[data-step-key="${cur.key}"]`);
         // The event's symbols are what the case reads (wilds already made wild); each flies from the card that
@@ -354,7 +355,7 @@ export class EncounterFx {
       }
       case "placed": {
         const ring = (i: number) => this.locate(`[data-step-key="${req.step}"] [data-ring-index="${i}"]`);
-        const steps = this.enc?.steps ?? [];
+        const steps = stepsOf(this.enc?.beats ?? []);
         const idx = steps.findIndex((s) => s.key === req.step);
         const text = idx === -1 ? (this.enc?.optional?.text ?? "") : steps[idx]!.text;
         const later = new Set<CardSymbol>();

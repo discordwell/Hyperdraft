@@ -6,6 +6,7 @@ import type { CaseDef, EnemyDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterBoss, healAfterCase, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
+import { caseSteps } from "../../src/query.ts";
 import { withTuning } from "../../src/rules.ts";
 import { NEW_PROFILE, initialRun, newRun, profileAfterRun } from "../../src/run/new-run.ts";
 import { resetFakes, rolls, script, started } from "./fakes.ts";
@@ -20,7 +21,7 @@ vi.mock("../../src/engine/interpreter.ts", async (orig) => ({ ...(await orig<obj
 beforeEach(resetFakes);
 
 /** Symbol counts of each step's symbol way, 0 for a step without one. */
-const sizes = (def: CaseDef) => def.steps.map((s) => symbolsWay(s.goals)?.count ?? 0);
+const sizes = (def: CaseDef) => caseSteps(def).map((s) => symbolsWay(s.goals)?.count ?? 0);
 
 const cases = [
   mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]] }),
@@ -70,7 +71,7 @@ describe("Hard (rules 131-137)", () => {
 
   it("rule 136: a step whose other way is Defeat counts by its symbol way", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("run_off"), false);
-    expect(def.steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
+    expect(def.beats[0].steps[0].goals).toEqual([{ goal: "defeat", enemy: "ragpicker" }, sym(6, "boot", "lips")]);
   });
 
   it("rule 137: on Hard, elites and bosses have 10% more HP, rounded up", () => {

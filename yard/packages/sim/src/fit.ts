@@ -23,7 +23,7 @@
 //    Fence's features depend on the card weights, so it alternates.
 
 import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { SYMBOLS, actionKey, defOf, evalCount, faceOf, newRun, observe, seed, step } from "@yard/core";
+import { SYMBOLS, actionKey, defOf, evalCount, faceOf, newRun, observe, progressSteps, seed, step } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -239,7 +239,7 @@ function playCounts(game: Game, state: GameState, card: CardUid, target: EnemyUi
   mean(sums.counts, "playedThisTurn.drink", enc.turnState.drinksPlayed);
   mean(sums.counts, "pairedInHand", enc.piles.hand.filter((h) => h.paired && h.uid !== card).length);
   mean(sums.counts, "exhausted", enc.piles.exhausted.length);
-  mean(sums.counts, "filledSteps", enc.progress.steps.filter((s) => s.filled).length);
+  mean(sums.counts, "filledSteps", progressSteps(enc.progress).filter((s) => s.filled).length);
   const others = enc.piles.hand.filter((h) => h.uid !== card).map((h) => h.uid);
   const kinds = (uids: readonly CardUid[]) => {
     const seen = new Set<string>();

@@ -40,7 +40,7 @@ import type {
   Symbols,
   Trigger,
 } from "@yard/core";
-import { actionId, cardId, cardUid, caseId, encounterKey, enemyId, enemyUid, flagId, noStatuses, relicId, seed, stepKey } from "@yard/core";
+import { actionId, cardId, cardUid, caseId, encounterKey, enemyId, enemyUid, flagId, noStatuses, progressSteps, relicId, seed, stepKey } from "@yard/core";
 import { caseOps, caseTrack, initCase, spendLimit, settle, checkVictory, fillStep, rewriteStep, advanceMeter, advancingActor, describeGoal, describeStep } from "../src/case/index.ts";
 import { fillWilds } from "../src/case/spend.ts";
 
@@ -201,7 +201,10 @@ function card(n: number, symbols: Symbols, both = false): CardDef {
 }
 
 type Spec = {
+  /** In order, each its own beat, unless `beats` groups them (rule 183). */
   steps: [CaseStepDef, ...CaseStepDef[]];
+  /** The steps' beats as indices into `steps`, such as [[0], [1, 2]]. */
+  beats?: number[][];
   hand?: Symbols[];
   /** Both cards played this turn (in the discard pile). */
   both?: Symbols[];
@@ -278,6 +281,15 @@ function recordingLog(): EventLog & { events: GameEvent[] } {
   };
 }
 
+function beatsOf(spec: Spec): CaseDef["beats"] {
+  const groups = spec.beats ?? spec.steps.map((_, i) => [i]);
+  const [first, ...rest] = groups.map((g) => {
+    const [a, ...more] = g.map((i) => spec.steps[i]!);
+    return { steps: [a!, ...more] as const };
+  });
+  return [first!, ...rest];
+}
+
 function setup(spec: Spec) {
   const hand = spec.hand ?? [];
   const both = spec.both ?? [];
@@ -292,7 +304,7 @@ function setup(spec: Spec) {
     enemies: [],
     waves: [],
     scene: { name: "Scene", pattern: null },
-    steps: spec.steps,
+    beats: beatsOf(spec),
     optional: spec.optional ?? null,
     rival: spec.rival ?? null,
     onClose: [],
@@ -380,18 +392,18 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 4, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 5, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,
     /** The n-th card dealt, counting hand then Both cards from 1. */
     uid: (n: number): CardUid => cardUid(n),
     step: (key: string) => {
-      const s = enc.progress.steps.find((x) => x.key === key);
+      const s = progressSteps(enc.progress).find((x) => x.key === key);
       if (s === undefined) throw new Error(`no step ${key}`);
       return s;
     },
-    progressOf: () => enc.progress.steps.map((s) => (s.filled ? "done" : `${s.placed}`)),
+    progressOf: () => progressSteps(enc.progress).map((s) => (s.filled ? "done" : `${s.placed}`)),
     eventsOf: <E extends GameEvent["e"]>(e: E) => log.events.filter((x): x is Extract<GameEvent, { e: E }> => x.e === e),
     blocksClosed: () => log.take(),
   };
@@ -739,7 +751,7 @@ describe("the optional step (rules 41-43)", () => {
 
   it("rules 28, 41: not chosen first, it takes nothing, and symbols the case cannot use are lost", () => {
     const t = setup({ steps: [step("desk", [sym(1, "key")])], optional: cufflink, hand: [["key"], ["key"]], enemies: [RAT] });
-    t.es.enc.progress.steps.push({ key: k("guard"), def: stepDef([defeat(RAT)]), placed: 0, filled: false });
+    t.es.enc.progress.beats.push({ steps: [{ key: k("guard"), def: stepDef([defeat(RAT)]), placed: 0, filled: false }] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.es.enc.progress.optional).toMatchObject({ placed: 0, filled: false });
     expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
@@ -910,7 +922,7 @@ describe("initCase (rules 30, 41, 60, 141)", () => {
       ],
       flags: ["x", "y"],
     });
-    expect(t.es.enc.progress.steps.map((s) => [s.placed, s.filled])).toEqual([
+    expect(progressSteps(t.es.enc.progress).map((s) => [s.placed, s.filled])).toEqual([
       [2, false],
       [2, false],
       [0, false],

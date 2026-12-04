@@ -226,10 +226,12 @@ again.
   card changed it to Hesitate). The pick is rolled when shown (rule 48). A
   Bluff sets `hesitate` and leaves the cursor alone (rule 56). Numbers are
   never stored; they are computed when shown (rule 47).
-- **Case progress.** Each `StepState` holds its key, its current `def` (a
-  Rewrite replaces it), symbols placed, turns survived and `filled`. The
-  current step is derived (rule 31). The optional step and the rival meter
-  sit beside it.
+- **Case progress.** The steps stand in beats (rule 183), as the case's
+  `beats` give them. Each `StepState` holds its key, its current `def` (a
+  Rewrite replaces it), symbols placed and `filled`. The open beat, the first
+  whose steps have not all filled, is derived (rules 31, 183; core
+  `query.ts` `openSteps`). The optional step and the rival meter sit beside
+  it.
 - **Paused effects.** The interpreter runs from an explicit frame stack:
   `Frame = { effect, next, ctx, done }`. A scry pauses by moving the stack
   into `enc.pending = { choice, stack }`; the `scryPlace` action restores and
@@ -292,7 +294,7 @@ the later screen shows that very intent. Folding `playerEvents` into
   kind was added for them, because packages/client maps every event kind in
   its timing, cue and sound tables. The observation shows them, and the
   narration reads them from the screens before and after a step.
-- `encounterStarted` carries the case track as it starts (`steps`, `meter`,
+- `encounterStarted` carries the case track as it starts (`beats`, `meter`,
   rule 141's starting progress included), so a client can draw it.
 - `triggered` names the relic, Habit or enemy whose trigger fires (rule
   79), emitted as the hook is checked, before its effect runs. It changes
@@ -974,9 +976,11 @@ Owns `mechanics/src/case/{progress,place,spend,steps,rival,text}.ts`,
 
 Rules 2 (wilds), 7 (Both symbols), 10, 21-45, 60-62, 138, 140-142. Fill every
 function in those files. `planPlacement` is pure and implements rule 27 by
-search (a spend has at most about 10 symbols). `endTurnSpend` applies the
-plan one step at a time and re-plans after any on-fill effect, since rule 138
-lets it Rewrite or summon before the remaining symbols move on. The Floor
+search over the open beat's steps and, once they all fill, the next beat's
+(rule 183; a spend has at most about 10 symbols, and each beat's best plan
+for a rest of the pool is worked out once). `endTurnSpend` applies the plan
+left to right and re-plans after each step that fills, since rule 138 lets
+its on-fill effect Rewrite or summon before the remaining symbols move on. The Floor
 counts Both cards toward "2 or more" (rule 29). Must pass
 `mechanics/test/place.test.ts`; add tests for the Floor, Hunch with Both
 cards, Grease Palm on the spend limit, optional steps, Rewrites

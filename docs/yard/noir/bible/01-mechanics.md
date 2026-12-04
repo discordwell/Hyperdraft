@@ -10,7 +10,7 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **The choice.** A card is played for its effect or spent for its symbols, never both, except a few premium cards marked Both. With 5 cards, 3 energy and 2 spends, a hand is usually used up exactly, so most turns ask which two cards the case needs more than the fight does.
 
-**The encounter.** Every encounter has a case: a row of steps filled left to right. A step asks for symbols ("2 of key") or a kill ("Defeat Big Sal"). The enemies come in waves: the first is in the room from turn 1, later ones on their own turns, the last around turn 5 **[owner, 2026-12-04: "Maybe around turn 5, more or harder enemies show up."]**, and the next comes in at once whenever the room is cleared. The encounter ends the moment the last step fills, or when an ordinary case's room is cleared with no wave left to come: the case is passed by fighting, for the same rewards **[owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting."]**. An elite's or boss's last wave comes back instead, so its symbols still have to be done. The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten, a wave is at the door. Nothing in an encounter counts turns toward a penalty **[owner, 2026-12-04: "I don't want a timer."]**. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
+**The encounter.** Every encounter has a case: steps in beats, each beat's steps open together and the beats one after another, so steps in order are one to a beat **[owner, 2026-12-04: "For each case you have to decide also whether the actions need to be done concurrently or they can be done in parallel."]**. A step asks for symbols ("2 of key") or a kill ("Defeat Big Sal"). The enemies come in waves: the first is in the room from turn 1, later ones on their own turns, the last around turn 5 **[owner, 2026-12-04: "Maybe around turn 5, more or harder enemies show up."]**, and the next comes in at once whenever the room is cleared. The encounter ends the moment the last step fills, or when an ordinary case's room is cleared with no wave left to come: the case is passed by fighting, for the same rewards **[owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting."]**. An elite's or boss's last wave comes back instead, so its symbols still have to be done. The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten, a wave is at the door. Nothing in an encounter counts turns toward a penalty **[owner, 2026-12-04: "I don't want a timer."]**. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
 
 **Drink.** Drinks are the energy cards, and they cost nothing on the turn you drink: you pay as your next turn starts **[owner, 2026-12-03]**. Your Drunk is read then, before it drops by 1, and each point above 2 gives each card you draw as the turn starts a 20% chance to come up Blurred (it cannot be played or spent that turn) and you a 25% chance to be Reeling (your first Attack misses). So a night at Drunk 4 is paid over two turns, a fight you end on the drinking turn is never paid for, and the bill is rolled and shown before you act, so you can plan round it.
 
@@ -62,20 +62,21 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 24. A change to your spend limit lasts only for the current turn unless it says otherwise.
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
-27. The game places your spent symbols and wilds so as to finish the most steps, and then to leave the most progress on the step that ends up current, so the order you pick cards in never matters.
+27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
 28. Symbols the case cannot use this turn are lost.
 29. **Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step this turn, you get 1 wild, which is placed on the case.
 
 ### 2.4 The case
 
-30. Every encounter has a case: a row of steps that are filled in order, left to right.
-31. Only the current step, the leftmost unfilled one, can take progress.
+30. Every encounter has a case: its steps, in beats that open one after another (rule 183).
+183. A case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.
+31. Only the steps of the open beat can take progress.
 32. A symbol step asks for a number of symbols and lists the ones it accepts, such as "2 of lens or book".
-33. When a symbol step fills, your symbols left this turn move on to the next step, and they are lost if that step is not a symbol step and does not fill at once.
+33. When a beat's last step fills, your symbols left this turn move on to the next beat, and they are lost if no step there takes them.
 34. Progress on a step stays until the encounter ends.
-35. A Defeat step fills whenever it is current and the enemy it names has been defeated, before or after the step became current: an enemy of that type for a type's name, and the one enemy shown under a character's name for that name.
+35. A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.
 36. (Retired with Survive steps.)
-37. A step with two ways, a Defeat way beside a symbol way, such as "Defeat the Ragpicker, or 3 of lips or book", fills when either way is complete.
+37. A step with two ways, such as "Defeat the Ragpicker, or 3 of lips or book", fills when either is complete, and one way is always symbols.
 38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).
@@ -379,7 +380,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 
 **Authoring lints.** The build fails content that breaks these.
 1. Every case can be closed by a deck of one symbol, through the Floor or a Defeat route; a Tier 0 bot proves it per case.
-2. A case's last step asks for 2 or more symbols or has a Defeat way. The owner's wine cellar is the one exception.
+2. A case's last beat asks for 2 or more symbols or holds a Defeat step. The owner's wine cellar is the one exception.
 3. No card has Drink above 2, so every drink can be played at Drunk 2.
 4. Each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts.
 5. Hint symbols are computed by rule 113, never authored.
@@ -488,8 +489,8 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Hint lips. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
 - Enemies: Big Sal, Goon (70 HP, 84 once the second Goon is in). Wave 2: a second Goon comes in from the door on turn 2 (rule 177). The last wave is a Goon on turn 5 or 6 (rule 178), again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3, as the screen shows it: 13, 10, 10 when the Goons punch, and from 5 to 14 as they grab (on average 11.5, 9.8, 10.8 over 400 seeds); Call the Boys brings a Goon only after one has fallen.
-- Case: (1) *Past the door*: 3 of lips or key. (2) *Defeat Big Sal*. (3) *The ledger*: 3 of lens or book.
-- Symbols are useless while Sal lives once the door is open (rule 31), so the middle turns are pure fighting.
+- Case: (1) *Past the door*: 3 of lips or key. Then together (rule 183): (2) *Defeat Big Sal*, and (3) *The ledger*: 3 of lens or book.
+- Once the door is open the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
 - Enemies: The Butler (rival, meter of 4), Goon.
@@ -587,7 +588,7 @@ Every sample in section 6 is written with these, and its text is rendered from t
 
 **The bill's numbers** live in core's `tuning` as integers, so the playtest bots can move them (Fork 3): `drunkFree` 2 (the free line), `drunkCap` 4 (rules 81, 143), `blurPerPoint` 2000 and `reelPerPoint` 2500 (basis points per point of bill, a chance never above 10000), and `blurSpendable`, false (whether a Blurred card can still be spent). Each roll is compared with its chance, so more Drunk only adds Blurs and never clears one.
 
-**Data.** A step is `{ accepts: Symbol[], count }` or `{ defeat: EnemyId | { cast } }`, or one of each as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 138, 141). An encounter holds its steps, an optional step and reward, an optional rival meter with size, the enemies that advance it, and result, its Scene and its enemies in waves: the first wave, then each later wave's enemies, its turn (a set turn, "turn N or N+1" by a coin, or only when called or the room is cleared) and an optional "up to N" (rules 55, 176 to 178), each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
+**Data.** A step is `{ accepts: Symbol[], count }` or `{ defeat: EnemyId | { cast } }`, naming one enemy, or one of each as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 35, 138, 141). An encounter holds its steps in beats, each beat one or more steps open together (rule 183), an optional step and reward, an optional rival meter with size, the enemies that advance it, and result, its Scene and its enemies in waves: the first wave, then each later wave's enemies, its turn (a set turn, "turn N or N+1" by a coin, or only when called or the room is cleared) and an optional "up to N" (rules 55, 176 to 178), each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
 
 ## 9. Forks to prototype
 
@@ -729,6 +730,13 @@ The owner (BRIEF §5.4): "Maybe around turn 5, more or harder enemies show up. I
 - **New:** rules 176 to 182: waves, a wave's turn, the coin for "turn N or N+1" (its own keyed roll, tossed as the intents of turn N−1 show, so nothing about it is known before the screen could show it), the tell, the cleared room bringing only the next wave at once, passing an ordinary case by fighting, and an elite's or boss's last wave coming back. Rule 175 is kept for the opening line the staging step adds. Lint 14.
 - **Rewritten in place:** §1's encounter paragraph; rules 39 and 40 (passing ends an encounter; the room is checked after victory); rules 51, 53 and 54 (a wave comes in after the Scene acts); rule 69; rule 129 (the coin's stream); rule 134 (Hard moves every wave 1 turn earlier, never before turn 2); rule 138 (an on-fill effect may call the next wave); rule 148 (a soured case's waves come 1 earlier too); §3.3's tables gain the last wave; §5's data; §6.5's Big Sal; §7.1 and §7.4 state the cellar's coin; Fork 6 gains "every wave 1 turn later".
 - **The cases, mechanically, until each is rewritten by hand:** a Scene's one-time arrival on enemy turn T became a wave due on turn T+1, the same turn it used to come in; one due on turn 4 or later became the last wave on the tier's turns (4 or 5, elite 5 or 6). A case with no last wave got a placeholder: its first wave again without the enemies a Defeat step or a rival names, under the Scene's own cap of that enemy, on the tier's turns, and a boss's when his room is cleared. The Jungle's second Buzzard stays the Scene's, since Not a bull sends it away. The drains, chutes and pier rats that come every turn stay the Scene's.
+
+### 11.11 Encounter v2, step A3: beats (2026-12-04)
+
+The owner (BRIEF §5.4): "For each case you have to decide also whether the actions need to be done concurrently or they can be done in parallel." The third step of the build (`yard/notes/core2-a3.notes.md`).
+- **New:** rule 183: a case's steps come in beats, every step of the open beat takes progress in any order, and the next beat opens when they have all filled. Steps in order are one to a beat.
+- **Rewritten in place:** §1's encounter paragraph; rule 27 (placement finishes the most steps, then leaves the most progress on the open steps, ties to the leftmost); rules 30, 31 and 33 (over the open beat); rule 35 (a Defeat step or way names one enemy, and fills once its beat is open and that enemy has been defeated, before or after); rule 37 (one of two ways is always symbols); lint 2 (the last beat); §5's data; §6.5's Big Sal.
+- **The cases, mechanically, until each is rewritten by hand:** each old step is its own beat, in today's order, except where encounter v2 §6 already puts two steps together: in Big Sal's office, Twelve Dollars and the School on Cable Street the Defeat step and the symbol step after it; in the three boss cases *Defeat the Ragman* and the symbol step §6 pairs with him (*Read the debts* in Sorkin's Vault and the Roofs, *Dot's page* in the Ledger Cage); and in the Jungle *Dot's bedroll* and *Out before dark*.
 
 ## 12. Referee
 
