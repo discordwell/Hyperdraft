@@ -1,0 +1,40 @@
+// Staging as the engine moves it (rules 175, 183, 184; encounter v2 2.6): the
+// step Augie stands at, the line on screen, and a beat opening. Nothing here
+// changes what any rule does. Unit: engine (U1).
+
+import type { StepKey } from "../ids.ts";
+import type { EncSim } from "../rules.ts";
+import type { EncounterState } from "../state.ts";
+import { caseDef } from "./lookup.ts";
+import { openBeatIndex } from "../query.ts";
+import { beatLine, beatStart } from "../stage.ts";
+
+/** Augie puts symbols on a main step: he goes to work it, to its spot and pose, if he is not there already. */
+export function workStep(es: EncSim, key: StepKey): void {
+  if (es.enc.stage.augie === key) return;
+  es.enc.stage.augie = key;
+  es.log.emit({ e: "stepWorked", step: key });
+}
+
+/**
+ * Rule 183, after a step of beat `was` filled: if that made the next beat the
+ * open one, Augie walks to its first step, its line is said, and the screen
+ * hears what it changes.
+ */
+export function openNextBeat(es: EncSim, was: number): void {
+  const { enc } = es;
+  const open = openBeatIndex(enc.progress.beats);
+  if (enc.outcome !== null || open === -1 || open === was) return;
+  const def = caseDef(es.game.content, enc.caseId);
+  const beat = def.beats[open];
+  if (beat === undefined) return;
+  enc.stage.augie = beatStart(def, open);
+  const line = beatLine(def, open);
+  if (line !== null) enc.stage.line = open;
+  es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line });
+}
+
+/** Rule 175 and a beat's line show until your next action. */
+export function clearLine(enc: EncounterState): void {
+  enc.stage.line = null;
+}

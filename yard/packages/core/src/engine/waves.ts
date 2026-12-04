@@ -20,7 +20,8 @@ import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { caseDef } from "./lookup.ts";
 import { addEnemy, castName } from "./encounter.ts";
-import { progressSteps } from "../query.ts";
+import { openBeatIndex, progressSteps } from "../query.ts";
+import { waveMark } from "../stage.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -105,7 +106,7 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   if (w === undefined || def === undefined) throw new Error(`no wave ${i}`);
   const times = w.came;
   w.came += 1;
-  es.log.emit({ e: "waveIn", wave: i, why });
+  es.log.emit({ e: "waveIn", wave: i, why, from: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), i) });
   def.enemies.forEach((slot, s) => {
     if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) return;
     if (def.upTo !== undefined && es.enc.enemies.filter((e) => e.enemy === slot.enemy).length >= def.upTo) return;

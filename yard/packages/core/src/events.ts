@@ -9,7 +9,7 @@
 // engine/public-sample.ts `playerEvents` keeps of it.
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, ColdOutcome, StepDef } from "./content.ts";
+import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
 import type { CardSymbol } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CardLifetime } from "./state.ts";
@@ -66,9 +66,10 @@ export type GameEvent =
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
    * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
-   * `arrived` events follow.
+   * `arrived` events follow. `from`: where they are seen coming from, the spot their figures waited at (rule 184) or
+   * the way they come in by, so a screen walks them from there; null for the right edge.
    */
-  | { readonly e: "waveIn"; readonly wave: number; readonly why: WaveWhy }
+  | { readonly e: "waveIn"; readonly wave: number; readonly why: WaveWhy; readonly from: Mark | null }
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
@@ -83,11 +84,22 @@ export type GameEvent =
   | { readonly e: "symbolsLost"; readonly n: number }
   | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
+  /**
+   * Rule 183: the next beat opens, its steps now taking progress, and Augie walks to its first step (encounter v2
+   * 2.6). `place` and `people` are the beat's own when it changes the picture or moves the bystanders, null when it
+   * keeps them; `line` is said as it opens. The owner, 2026-12-04: "often this might mean changing the background."
+   */
+  | { readonly e: "beatOpened"; readonly beat: number; readonly augie: StepKey; readonly place: Place | null; readonly people: readonly Person[] | null; readonly line: Line | null }
+  /** Augie goes to work a step he puts symbols on: to its spot, in its pose (encounter v2 2.6). Only when he moves. */
+  | { readonly e: "stepWorked"; readonly step: StepKey }
   | { readonly e: "meter"; readonly delta: number; readonly after: number }
   | { readonly e: "meterFull" }
   // Turn structure
-  /** The case track as it starts (rule 141's starting progress included), so a client can draw it. */
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null }
+  /**
+   * The case track as it starts (rule 141's starting progress included), so a client can draw it; the step Augie
+   * stands at; and rule 175's opening line, said before your first turn.
+   */
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly beats: readonly TrackBeat[]; readonly meter: number | null; readonly augie: StepKey; readonly opening: Line | null }
   | { readonly e: "turnStarted"; readonly turn: number }
   /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }

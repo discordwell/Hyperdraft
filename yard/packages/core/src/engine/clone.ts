@@ -58,6 +58,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
     defeated: [...enc.defeated],
     scene: { ...enc.scene, cursor: { ...enc.scene.cursor }, intent: enc.scene.intent === null ? null : { ...enc.scene.intent } },
     waves: enc.waves.map((w) => ({ ...w })),
+    stage: { ...enc.stage },
     progress: {
       ...pr,
       beats: pr.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),

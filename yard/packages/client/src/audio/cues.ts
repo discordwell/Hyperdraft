@@ -114,6 +114,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   },
   // Encounter v2 (A2): each enemy a wave brings makes its own `arrived` footstep; the wave itself waits for the redrawn screen (notes/core2-client-asks.md).
   waveIn: "silent",
+  beatOpened: "silent",
+  stepWorked: "silent",
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
   triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
   // Every bubble flips together at the end of an enemy turn; the 40 ms rule plays that once per group.

@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
-import { drive, fireHook, openSteps, progressSteps, refreshSwappedIntents, runEffect } from "@yard/core";
+import { drive, fireHook, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete } from "./progress.ts";
 
@@ -34,6 +34,7 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   }
   const s = progressSteps(es.enc.progress).find((x) => x.key === key);
   if (s === undefined || s.filled) return;
+  const beat = openBeatIndex(es.enc.progress.beats);
   s.filled = true;
   es.log.open("caseStep", s.def.name);
   es.log.emit({ e: "stepFilled", step: key, optional: false });
@@ -45,6 +46,8 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
     if (es.enc.outcome === null) refreshSwappedIntents(es);
   }
   es.log.close();
+  // Rule 183: the next beat opens once the beat's last step has filled and its on-fill effect and reactions are done (rule 33).
+  openNextBeat(es, beat);
   settle(es);
 }
 

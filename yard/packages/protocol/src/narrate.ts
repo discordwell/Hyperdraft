@@ -3,7 +3,7 @@
 // step's events and the observations before and after it, so it names only
 // what the player could see.
 
-import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, LogEntry, Observation, TriggerSource, UnitRef } from "@yard/core";
+import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy } from "@yard/core";
 import { playerEvents, statusName } from "@yard/core";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
@@ -83,6 +83,30 @@ function namesOf(before: Observation, after: Observation): Names {
     flagMeaning: (id) => after.run.flagMeanings[id] ?? before.run.flagMeanings[id] ?? null,
   };
 }
+
+/** Rules 175 and 183: a line as said, named as the screen names its speaker. */
+function said(line: Line, before: Observation, after: Observation): string {
+  let name: string | null = null;
+  for (const obs of [after, before]) {
+    if (obs.screen.view !== "encounter" || name !== null) continue;
+    const st = obs.screen.stage;
+    if (st.line !== null && st.line.says === line.says) name = st.line.name;
+    else if (line.who.by === "person") {
+      const who = line.who.person;
+      name = st.people.find((p) => p.who === who)?.name ?? null;
+    }
+  }
+  const who = line.who;
+  return `${name ?? (who.by === "augie" ? "Augie" : who.by === "person" ? who.person : who.enemy)}: “${line.says}”`;
+}
+
+/** Rules 176, 180, 182: why a wave comes in, in a few words. */
+const WAVE_IN: Readonly<Record<WaveWhy, string>> = {
+  turn: "More come in.",
+  called: "More are called in.",
+  cleared: "The room is cleared: more come in.",
+  again: "The room is cleared: they come back.",
+};
 
 function triggerName(n: Names, by: TriggerSource): string {
   switch (by.src) {
@@ -236,6 +260,16 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "arrived":
         lines.push(`${by}${e.cast ?? n.enemy(e.enemy)} arrives (HP ${e.hp}).`);
         break;
+      case "waveIn":
+        lines.push(WAVE_IN[e.why]);
+        break;
+      case "beatOpened": {
+        // Rule 183: the next steps open; the picture or who is in it may change with them (encounter v2 2.6).
+        const opened = after.screen.view === "encounter" ? after.screen.beats[e.beat]?.steps.map((x) => x.name) ?? [] : [];
+        lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
+        if (e.line !== null) lines.push(said(e.line, before, after));
+        break;
+      }
       case "defeated":
         lines.push(`${n.enemy(e.enemy)} ${e.how === "fled" ? "flees" : "is defeated"}.`);
         break;
@@ -277,7 +311,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Turn ${e.turn}.`);
         break;
       case "encounterEnded":
-        lines.push(e.result === "victory" ? `Case closed on turn ${e.turn}.` : `You go down on turn ${e.turn}.`);
+        // Rule 181: a case passed by fighting closes too, for the same rewards.
+        lines.push(e.result === "loss" ? `You go down on turn ${e.turn}.` : e.way === "passed" ? `Case passed by fighting on turn ${e.turn}.` : `Case closed on turn ${e.turn}.`);
         break;
       case "gold":
         lines.push(`${e.delta >= 0 ? "+" : ""}${e.delta} gold, ${e.after} in all.`);
@@ -328,6 +363,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "encounterStarted":
         lines.push(`A case begins: ${n.caseName(e.case)}.`);
+        // Rule 175: the opening line, before your first turn.
+        if (e.opening !== null) lines.push(said(e.opening, before, after));
         break;
       case "leadArrived":
         lines.push(`New lead: ${n.lead(e.lead)}${e.soured ? " (soured)" : ""}, open until day ${e.lastDay}.`);

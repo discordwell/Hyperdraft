@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
-import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard } from "@yard/core";
+import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
 import { planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
@@ -218,6 +218,8 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
       placed += n;
       rest = without(rest, p.take);
       es.log.emit({ e: "placed", step: s.key, optional: false, n, after: s.placed });
+      // Encounter v2 2.6: Augie stands at the step he last put symbols on.
+      if (n > 0) workStep(es, s.key);
       // Rule 33: settle fills a complete step, with its on-fill effect; the rest is then planned again.
       settle(es);
       if (s.filled || es.enc.outcome !== null) {

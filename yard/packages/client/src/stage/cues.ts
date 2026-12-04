@@ -39,6 +39,8 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   spendLimit: null,
   arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.def, t),
   waveIn: null,
+  beatOpened: null,
+  stepWorked: null,
   defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t),
   // A relic or Habit flashes on the shelf or the rail; an enemy's trigger twitches its figure.
   triggered: (e) => {

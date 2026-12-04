@@ -10,7 +10,7 @@
 import { freshTurnState } from "../src/index.ts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardDef, Content, EncSim, Frame, GameEvent, GameState, Keyword, RelicDef, RngKey, Symbols, Effect, CardUid, Choice, EffectSource, Passives } from "../src/index.ts";
-import { caseId, cardId, relicId, seed } from "../src/ids.ts";
+import { caseId, cardId, relicId, seed, stepKey } from "../src/ids.ts";
 import { encounterKey } from "../src/rng-keys.ts";
 import { noStatuses } from "../src/statuses.ts";
 import { createCard, gainPlace } from "../src/engine/lookup.ts";
@@ -156,7 +156,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 5,
+    schema: 6,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -170,7 +170,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
         enemies: [], arrived: [], defeated: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null }, waves: [],
-        progress: { beats: [], optional: null, meter: null }, swaps: [], turnState: freshTurnState(),
+        progress: { beats: [], optional: null, meter: null }, stage: { augie: stepKey("none"), line: null }, swaps: [], turnState: freshTurnState(),
         encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },

@@ -425,12 +425,13 @@ export function encounterState(spec: Spec = {}): EncounterState {
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     waves: [],
     progress: caseTrack.init(game, def, runState(spec)),
+    stage: { augie: def.beats[0].steps[0].key, line: null },
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
   };
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 5, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 6, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

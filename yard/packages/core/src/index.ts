@@ -39,6 +39,7 @@ export * from "./engine/bill.ts";
 export * from "./engine/forks.ts";
 export * from "./engine/choose.ts";
 export * from "./engine/public-sample.ts";
+export * from "./engine/staging.ts";
 
 export { coreOps } from "./ops/index.ts";
 export * from "./text/grammar.ts";

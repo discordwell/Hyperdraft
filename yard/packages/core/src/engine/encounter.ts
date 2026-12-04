@@ -117,6 +117,8 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     waves: initWaves(def),
     progress: game.rules.caseTrack.init(game, def, run),
+    // Rule 175: the opening line shows until your first action; Augie stands at the open beat's first step.
+    stage: { augie: def.beats[0].steps[0].key, line: def.opening === null ? null : "opening" },
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
@@ -129,7 +131,8 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   const es = encSim(sim);
 
   log.open("encounterStart", def.name);
-  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress) });
+  // Rule 95: the opening line, if any, is said first.
+  log.emit({ e: "encounterStarted", case: start.caseId, beats: trackBeats(enc.progress), meter: meterView(enc.progress), augie: enc.stage.augie, opening: def.opening });
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.

@@ -3,7 +3,7 @@
 // screen draws it. The owner, 2026-12-04: "the characters will need to change
 // their positions relative to what they're doing." Unit: protocol (U7).
 
-import type { CaseDef, CaseStepDef, Line, Person, Place } from "./content.ts";
+import type { CaseDef, CaseStepDef, Line, Mark, Person, Place } from "./content.ts";
 import type { StepKey } from "./ids.ts";
 import { caseSteps } from "./query.ts";
 
@@ -44,4 +44,17 @@ export function beatStart(def: CaseDef, beat: number): StepKey {
   const b = def.beats[beat < 0 ? def.beats.length - 1 : beat];
   if (b === undefined) throw new Error(`no beat ${beat} in ${def.id}`);
   return b.steps[0].key;
+}
+
+/**
+ * Where a wave is seen coming (rules 179, 184): the spot its figures wait at,
+ * else the way into the picture it comes in by, else null for the right edge.
+ * Its tell stands there, and its enemies walk in from there.
+ */
+export function waveMark(def: CaseDef, beat: number, wave: number): Mark | null {
+  const w = def.waves[wave];
+  if (w === undefined) return null;
+  if (w.waits !== undefined) return w.waits;
+  if (w.via === undefined) return null;
+  return placeAt(def, beat).ways.find((x) => x.id === w.via)?.at ?? null;
 }

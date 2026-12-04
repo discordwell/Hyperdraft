@@ -16,9 +16,10 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
 /**
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
  * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35);
- * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183).
+ * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
+ * stage, Augie's step and the line on screen (rules 175, 184).
  */
-export const SCHEMA = 5;
+export const SCHEMA = 6;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -235,6 +236,18 @@ export type CaseProgress = {
  * Rules 176-182: one of the case's later waves (CaseDef.waves, same index).
  * The first wave still to come is the first with `came` 0.
  */
+/**
+ * Staging the screen draws that no rule reads (rules 175, 184; encounter v2
+ * 2.6). The picture and the bystanders follow the open beat, so only these two
+ * are kept.
+ */
+export type StageState = {
+  /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened after that. */
+  augie: StepKey;
+  /** The line on screen until your next action: rule 175's opening, or the line of the beat that opened (its index); null when none shows. */
+  line: "opening" | number | null;
+};
+
 export type WaveState = {
   /**
    * The turn it comes in on its own (rule 177), after Hard, souring and the
@@ -370,6 +383,7 @@ export type EncounterState = {
   /** Rules 176-182: the case's later waves, in the case's order. */
   waves: WaveState[];
   progress: CaseProgress;
+  stage: StageState;
   swaps: ActiveSwap[];
   turnState: TurnState;
   /** Spend limit changes that last the encounter (`spendLimit` with lasts: "encounter"). */

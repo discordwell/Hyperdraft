@@ -31,6 +31,8 @@ export type View = {
     /** Rule 183: the case's steps in their beats. */
     readonly beats: readonly TrackBeat[];
     readonly meter: number | null;
+    /** Encounter v2 2.6: the step whose spot and pose Augie holds. */
+    readonly augie: StepKey;
   } | null;
 };
 
@@ -73,6 +75,7 @@ export function projectView(state: GameState): View {
       enemies: enc.enemies.map((e) => ({ uid: e.uid, hp: e.hp, block: e.block, statuses: { ...e.statuses } })),
       beats: trackBeats(enc.progress),
       meter: meterView(enc.progress),
+      augie: enc.stage.augie,
     },
   };
 }
@@ -97,6 +100,7 @@ type MEnc = {
   enemies: MEnemy[];
   beats: { steps: MStep[] }[];
   meter: number | null;
+  augie: StepKey;
 };
 type MView = { hp: number; gold: number; deck: CardUid[]; encounter: MEnc | null };
 
@@ -124,6 +128,7 @@ function thaw(v: View): MView {
             enemies: e.enemies.map((x) => ({ ...x, statuses: { ...x.statuses } })),
             beats: e.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
             meter: e.meter,
+            augie: e.augie,
           },
   };
 }
@@ -273,7 +278,14 @@ function apply(v: MView, ev: GameEvent): void {
         enemies: [],
         beats: ev.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
         meter: ev.meter,
+        augie: ev.augie,
       };
+      return;
+    case "stepWorked":
+      if (enc !== null) enc.augie = ev.step;
+      return;
+    case "beatOpened":
+      if (enc !== null) enc.augie = ev.augie;
       return;
     case "turnStarted":
       if (enc !== null) enc.turn = ev.turn;

@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Mark, Place, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Line, Mark, Place, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
@@ -35,7 +35,7 @@ import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf, waveArrivals } from "./parts.ts";
-import { beatStart, peopleAt, placeAt, stepStaging } from "./stage.ts";
+import { beatLine, peopleAt, placeAt, stepStaging, waveMark } from "./stage.ts";
 
 /** A card as printed: what an offer shows. */
 export type CardFaceView = {
@@ -104,7 +104,7 @@ export type TellView = {
   readonly wave: number;
   readonly arrivals: readonly ArrivalView[];
   readonly text: string;
-  /** Where the tell stands: the way the wave comes in by, or where its figures wait; null for the right edge of the picture. */
+  /** Where the tell stands: where the wave's figures wait, or the way it comes in by; null for the right edge of the picture (core/src/stage.ts waveMark). */
   readonly at: Mark | null;
 };
 
@@ -498,16 +498,7 @@ function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
   }
   const tc: TextCtx = { game: es.game, combat: null };
   const text = capitalize(`${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${comes.length === 1 ? "comes" : "come"} in`);
-  return { wave, arrivals, text, at: waveMark(es, wave) };
-}
-
-/** Where a wave is seen coming: the way it comes in by, else where its figures wait; null for the right edge. */
-function waveMark(es: EncSim, wave: number): Mark | null {
-  const kase = caseDef(es.game.content, es.enc.caseId);
-  const def = kase.waves[wave];
-  if (def === undefined) return null;
-  const via = def.via === undefined ? undefined : placeAt(kase, openBeatIndex(es.enc.progress.beats)).ways.find((w) => w.id === def.via);
-  return via?.at ?? def.waits ?? null;
+  return { wave, arrivals, text, at: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), wave) };
 }
 
 // ---------------------------------------------------------------------------
@@ -517,7 +508,7 @@ function stageView(es: EncSim): StageView {
   const { game, enc } = es;
   const kase = caseDef(game.content, enc.caseId);
   const open = openBeatIndex(enc.progress.beats);
-  const augie = beatStart(kase, open);
+  const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
   const told = new Set(toldWaves(enc));
   const waiting: WaitingView[] = [];
@@ -536,8 +527,15 @@ function stageView(es: EncSim): StageView {
     augie: { step: augie, at: spot.at, pose: spot.pose },
     people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at })),
     waiting,
-    line: null,
+    line: lineView(game, enc.stage.line === null ? null : enc.stage.line === "opening" ? kase.opening : beatLine(kase, enc.stage.line)),
   };
+}
+
+function lineView(game: Game, line: Line | null): StageView["line"] {
+  if (line === null) return null;
+  const who = line.who;
+  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : enemyDef(game.content, who.enemy).name;
+  return { who, name, says: line.says };
 }
 
 function personName(game: Game, who: PersonId): string {

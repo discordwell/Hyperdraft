@@ -238,6 +238,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       optional: null,
       meter: null,
     },
+    stage: { augie: content.cases[CASE]!.beats[0].steps[0].key, line: null },
     swaps: [],
     turnState: freshTurnState(),
     encounterSpendDelta: 0,
@@ -247,7 +248,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 5,
+    schema: 6,
     contentHash: "test",
     run: {
       seed: seed(1),
