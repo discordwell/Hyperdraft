@@ -40,13 +40,17 @@ export type T2Params = {
   readonly fullSpends?: boolean;
   /** Place a scry by expectimax at the bot's own decision (Fork 10's alternative); searches still place greedily. */
   readonly exactScry?: boolean;
-  /** Standard errors taken off a chance play's mean (chanceValue); 0 values it at the mean. */
+  /**
+   * Standard errors taken off a chance play's mean (chanceValue); 0 values it at the mean. 1 (bots-leaf, 2026-12-03):
+   * sim:ab on T2 with Exposed at 0.5, act damage over dev[0..500) -0.35 [-1.08, +0.38] (2: -0.50 [-1.36, +0.36]),
+   * confirm[0..400) -0.74 [-1.46, -0.02].
+   */
   readonly chanceShrink: number;
   /** Re-drawn samples on which a Habit in hand is tried for a turn to value it in play (habitWorth); 0 gives a Habit in play no value. */
   readonly habitSamples: number;
 };
 
-export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 0, habitSamples: 3 };
+export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
 
 /** Engine calls a search made: plays and choices applied, and ends of turn run. */
 export type SearchCounter = { steps: number };

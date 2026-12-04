@@ -23,3 +23,163 @@ Task: (1) a Habit in play has value; (2) Stalling and arrivals: the search sees 
   - an unfilled step's on-fill summons count as enemies on the board;
   - a Habit in hand at the root is tried by a probe (end the turn, then G1 plays the next turn twice from one draw, with and without it, on 3 samples) and is worth its case-progress difference over the turns symbols count for plus the rest over every turn left; a loss elsewhere that buys case progress (Old Partner holding an energy) is paid only on symbol turns. Passed to every leaf of the search as a LeafContext.
 - First readings (fixtures, measured): Big Sal turn 1, the starter deck plus a Habit: Filing System 37.6 (4 a turn over 9.4 turns), Con Artist 25.1, Double Dealing 13.0, the Long Con 15.7, Old Partner 4.4, Mind Palace 5.6, Night Shift -0.7, Mean Drunk / Bad Temper / Master Plan / Eureka / Train of Thought 0 (nothing in a starter deck feeds them). Ninth Street (2 turns left): every Habit 0-2.7. T2 now plays Con Artist, Filing System (after Snoop) and Double Dealing on Big Sal's turn 1. ja trace: fills Dot's bedroll on turn 2, wins at 70 HP; the boss trace (dev 14) is won.
+
+## 17:50-18:05 tests, commits, base readings
+
+- packages/sim/test/leaf.test.ts: 5 behaviour tests through observe and step (Filing System and Con Artist played on Big Sal's turn 1; the Habit that closes the case is spent, not played; Dot's bedroll filled under ja; the 6 HP Ragman killed). On base code (basec1) 4 of 5 fail, the closing-turn guard passes (measured); on the fix all 5 pass. search.test's brute force now reads the root's LeafContext too. Committed 4a64805f.
+- --relic id (Overrides.relics; newRun's setup) for the Rosa's Tab arms; test in skills.test.ts. Committed 837f54e9. Scratch copies: v1 = 4a64805f, v1r = 837f54e9, baser = c1f32253 + the relic patch.
+- Base stalling arms, dev[0..100) (measured; Stalling and enemy damage are HP a fight in the case named):
+```
+b      expert   ja  won  68/100  the_jungle_under_the_viadu fights 100 deaths 32 HP  27.0 Stalling 26.94 enemies+Heat  0.25 turns 5.0
+b      expert   jb  won  72/100  the_jungle_under_the_viadu fights 100 deaths 27 HP  26.1 Stalling 26.30 enemies+Heat  0.06 turns 5.0
+b      expert   wav won  99/100  chalk_on_the_water_tower   fights  63 deaths  0 HP  -0.2 Stalling  0.00 enemies+Heat  0.00 turns 3
+b      expert   wav won  99/100  somebodys_been_in_her_room fights  36 deaths  0 HP   0.2 Stalling  0.00 enemies+Heat  0.17 turns 4.0
+b      expert   wav won  99/100  closing_time_at_the_anchor fights  22 deaths  0 HP   6.1 Stalling  5.64 enemies+Heat  0.45 turns 2.0
+b      mid      ja  won  73/100  the_jungle_under_the_viadu fights  97 deaths 18 HP  24.7 Stalling 24.39 enemies+Heat  0.49 turns 6
+b      mid      jb  won  78/100  the_jungle_under_the_viadu fights  97 deaths 15 HP  23.8 Stalling 23.95 enemies+Heat  0.06 turns 6
+b      mid      wav won  91/100  chalk_on_the_water_tower   fights  61 deaths  0 HP   0.3 Stalling  0.07 enemies+Heat  0.46 turns 3
+b      mid      wav won  91/100  somebodys_been_in_her_room fights  36 deaths  0 HP   2.3 Stalling  1.00 enemies+Heat  1.31 turns 5.0
+b      mid      wav won  91/100  closing_time_at_the_anchor fights  25 deaths  1 HP  13.2 Stalling 12.52 enemies+Heat  0.72 turns 3
+b      newcomer ja  won  73/100  the_jungle_under_the_viadu fights  90 deaths 13 HP  19.7 Stalling 19.37 enemies+Heat  0.49 turns 5.0
+b      newcomer jb  won  76/100  the_jungle_under_the_viadu fights  90 deaths 11 HP  19.4 Stalling 19.36 enemies+Heat  0.20 turns 5.0
+b      newcomer wav won  87/100  chalk_on_the_water_tower   fights  80 deaths  0 HP   1.1 Stalling  0.00 enemies+Heat  1.21 turns 3.0
+b      newcomer wav won  87/100  somebodys_been_in_her_room fights  36 deaths  0 HP   0.7 Stalling  0.33 enemies+Heat  0.33 turns 4.0
+b      newcomer wav won  87/100  closing_time_at_the_anchor fights  15 deaths  0 HP   3.5 Stalling  3.00 enemies+Heat  0.47 turns 3
+```
+- Base Habit play rates, every Habit preferred, dev[0..300) (measured; played/drawn):
+```
+habit                             b/expert                 b/mid
+con_artist                  3/   76   3.9%       14/   76  18.4%
+the_long_con                1/   47   2.1%        6/   53  11.3%
+long_way_round             11/  265   4.2%       55/  217  25.3%
+ahead_of_the_story          0/   80   0.0%       16/   72  22.2%
+case_board                  2/   65   3.1%        9/   59  15.3%
+old_partner                 3/   24  12.5%        4/   28  14.3%
+night_shift                 2/  109   1.8%       18/   88  20.5%
+mean_drunk                 45/  296  15.2%      100/  286  35.0%
+bad_temper                  5/   41  12.2%       13/   45  28.9%
+back_alley_rules           16/   70  22.9%       28/   55  50.9%
+filing_system              17/  239   7.1%       62/  188  33.0%
+train_of_thought           31/  363   8.5%      126/  313  40.3%
+eureka                      4/   55   7.3%       20/   57  35.1%
+mind_palace                 9/   83  10.8%       17/   90  18.9%
+rainy_day_fund             26/  342   7.6%      112/  297  37.7%
+master_plan                 1/   71   1.4%       16/   70  22.9%
+double_dealing             19/   47  40.4%       14/   38  36.8%
+the_fix_is_in               8/   90   8.9%       12/   70  17.1%
+('b', 'expert') won 298 300 s/run 0.898
+('b', 'mid') won 285 300 s/run 1.024
+```
+
+## 18:00 jb's second bull
+
+- v1 at T2 (measured, dev[0..100)): ja the Jungle 0 deaths, Stalling 0.00, HP 0.6; wav: Stalling 0 everywhere, arrivals cost the Water Tower 0.2, the Room 1.8, the Anchor 0.9 HP a fight; jb: 0 deaths but Stalling 0.95 a fight, in 40 of 100 fights T2 still filled Dot's bedroll on turns 6-9. jb's fill also swaps the Scene's Quiet for "another bull, up to 2", which v1 did not price, so the fill still read as a bull's loss.
+- Fix: fillArrivals also prices, once, the summons of an action an on-fill swapAction puts in (for the Scene, or an enemy type on the board). Read from the case's data like the summons. 30 seeds single thread (measured): Stalling fights 11 -> 0. Test "T2 fills Dot's bedroll once the Buzzards are gone, though the fill sets the Scene calling bulls" fails on v1, passes now. Committed 380d60ac.
+- Not done, and why (inferred): a Stalling-foresight term (future Stalling over the turns left with an empty board). With the two leaf errors fixed the measured Stalling is gone in ja and wav, and such a term alone is one-sided: it would charge an empty board's future turns but not a live enemy's future hits, and so pay T2 to keep the last enemy alive past Heat, the boss stall again from the other side.
+- Load rose to 65-78 (another project's processes) at 18:00; per-run times in these arms are not comparable to base's (base ran at load 15-35). A side-by-side timing comes at the end.
+
+## 18:05 Habit play rates before and after (measured, every Habit preferred, dev[0..300), played/drawn; v1 = 4a64805f, which plays as 380d60ac does outside override arms)
+```
+habit                             b/expert                 b/mid             v1/expert                v1/mid
+con_artist                  3/   76   3.9%       14/   76  18.4%       15/   54  27.8%       22/   69  31.9%
+the_long_con                1/   47   2.1%        6/   53  11.3%        9/   36  25.0%        9/   35  25.7%
+long_way_round             11/  265   4.2%       55/  217  25.3%       18/  242   7.4%       51/  230  22.2%
+ahead_of_the_story          0/   80   0.0%       16/   72  22.2%        1/   79   1.3%       12/   69  17.4%
+case_board                  2/   65   3.1%        9/   59  15.3%        2/   65   3.1%       16/   69  23.2%
+old_partner                 3/   24  12.5%        4/   28  14.3%        6/   20  30.0%        6/   26  23.1%
+night_shift                 2/  109   1.8%       18/   88  20.5%       15/   79  19.0%       21/   71  29.6%
+mean_drunk                 45/  296  15.2%      100/  286  35.0%      104/  201  51.7%      116/  209  55.5%
+bad_temper                  5/   41  12.2%       13/   45  28.9%        5/   45  11.1%       13/   48  27.1%
+back_alley_rules           16/   70  22.9%       28/   55  50.9%       23/   48  47.9%       26/   39  66.7%
+filing_system              17/  239   7.1%       62/  188  33.0%       54/  167  32.3%       75/  171  43.9%
+train_of_thought           31/  363   8.5%      126/  313  40.3%       69/  320  21.6%      115/  308  37.3%
+eureka                      4/   55   7.3%       20/   57  35.1%       10/   40  25.0%       18/   54  33.3%
+mind_palace                 9/   83  10.8%       17/   90  18.9%       20/   68  29.4%       18/   63  28.6%
+rainy_day_fund             26/  342   7.6%      112/  297  37.7%       68/  264  25.8%      118/  260  45.4%
+master_plan                 1/   71   1.4%       16/   70  22.9%        3/   73   4.1%        8/   84   9.5%
+double_dealing             19/   47  40.4%       14/   38  36.8%       20/   40  50.0%       20/   44  45.5%
+the_fix_is_in               8/   90   8.9%       12/   70  17.1%       18/   55  32.7%       17/   58  29.3%
+('b', 'expert') won 298 300 s/run 0.898
+('b', 'mid') won 285 300 s/run 1.024
+('v1', 'expert') won 300 300 s/run 1.537
+('v1', 'mid') won 289 300 s/run 1.719
+
+[exited with code 0]
+```
+- Still low at T2, and read as right (inferred from the cards and Act 1's content): Ahead of the Story and Case Board need a window, Master Plan needs Paired text or Matchbook, Bad Temper needs an enemy that applies a status to you (Act 1 Regular has almost none), Long Way Round draws 1 a scry. The probe gives each about 0 in a starter-like deck.
+- s/run 0.90 -> 1.54 (T2) here is not a cost reading: base ran at load 15-30, v1 at 50-78, and these decks hold several Habits each.
+- v1 stalling arms, dev[0..100) (measured):
+```
+v1     expert   ja  won 100/100  the_jungle_under_the_viadu fights 100 deaths  0 HP   0.6 Stalling  0.00 enemies+Heat  0.89 turns 3.0
+v1     expert   jb  won 100/100  the_jungle_under_the_viadu fights 100 deaths  0 HP   0.7 Stalling  0.95 enemies+Heat  0.00 turns 4.0
+v1     expert   wav won 100/100  chalk_on_the_water_tower   fights  63 deaths  0 HP   0.2 Stalling  0.00 enemies+Heat  0.22 turns 2
+v1     expert   wav won 100/100  somebodys_been_in_her_room fights  36 deaths  0 HP   1.8 Stalling  0.00 enemies+Heat  1.81 turns 3.0
+v1     expert   wav won 100/100  closing_time_at_the_anchor fights  21 deaths  0 HP   0.9 Stalling  0.00 enemies+Heat  0.90 turns 2
+v1     mid      ja  won  97/100  the_jungle_under_the_viadu fights  97 deaths  0 HP   1.5 Stalling  0.01 enemies+Heat  1.78 turns 3
+v1     mid      jb  won  95/100  the_jungle_under_the_viadu fights  97 deaths  0 HP   1.1 Stalling  1.35 enemies+Heat  0.04 turns 5
+v1     mid      wav won  97/100  chalk_on_the_water_tower   fights  63 deaths  0 HP   0.6 Stalling  0.00 enemies+Heat  0.59 turns 3
+v1     mid      wav won  97/100  somebodys_been_in_her_room fights  36 deaths  0 HP   2.7 Stalling  0.00 enemies+Heat  2.67 turns 3.0
+v1     mid      wav won  97/100  closing_time_at_the_anchor fights  25 deaths  0 HP   2.9 Stalling  0.00 enemies+Heat  2.88 turns 3
+v1     newcomer ja  won  92/100  the_jungle_under_the_viadu fights  93 deaths  0 HP   1.3 Stalling  0.00 enemies+Heat  1.39 turns 3
+v1     newcomer jb  won  93/100  the_jungle_under_the_viadu fights  93 deaths  0 HP   1.0 Stalling  1.13 enemies+Heat  0.03 turns 4
+v1     newcomer wav won  92/100  chalk_on_the_water_tower   fights  78 deaths  0 HP   2.6 Stalling  0.00 enemies+Heat  2.72 turns 3.0
+v1     newcomer wav won  92/100  somebodys_been_in_her_room fights  36 deaths  0 HP   3.0 Stalling  0.00 enemies+Heat  2.97 turns 3.0
+v1     newcomer wav won  92/100  closing_time_at_the_anchor fights  20 deaths  0 HP   3.5 Stalling  0.00 enemies+Heat  3.45 turns 3.0
+```
+
+## 18:30 blind spot 3, first arms (measured, T2, dev[0..300), each arm paired with its own code's unforced run on the seeds where the two runs differ; act damage = HP lost over the act's fights, a death counting the HP going in)
+
+| arm | base c1f32253 | v1 (status cap) |
+|---|---|---|
+| Get Under His Skin in | +4.2 [+1.7, +6.8] (67 seeds) | +4.4 [+1.5, +7.3] (65) |
+| Get Under His Skin out | -6.3 [-11.7, -0.8] (42; deaths 3 -> 0) | -1.7 [-4.4, +1.1] (41; 0 -> 0) |
+| Make the Connection in | +3.6 [+0.6, +6.5] (82) | +3.2 [+0.9, +5.5] (84) |
+| Make the Connection out | -5.5 [-10.8, -0.2] (42; deaths 2 -> 0) | -2.0 [-5.2, +1.2] (42; 0 -> 0) |
+| Clear Your Head in | -1.3 [-7.5, +5.0] (26) | +0.8 [-1.5, +3.1] (27) |
+| Clear Your Head out | -0.8 [-8.0, +6.4] (24) | -0.9 [-2.6, +0.8] (24) |
+| Dig Up Dirt in | +8.0 [+2.1, +14.0] (22; deaths 0 -> 1) | +0.4 [-2.3, +3.0] (22) |
+| Dig Up Dirt out | -6.8 [-16.9, +3.4] (17; deaths 2 -> 0) | +1.0 [-1.4, +3.4] (17) |
+
+- Reading (inferred): the base's "better left" verdicts on both cards rode on boss deaths (the out arms remove 2-3 deaths each, the status-banking stalls); with the status cap the out arms sit inside zero. The in arms still cost 3-4 HP, but an in arm pays the slot: on each differing seed it gives up the card the scorer would have taken. So the in arms alone cannot say the leaf over-plays these cards. Next: sim:ab with the status weights lowered, unforced and forced in (chain-st).
+
+- Dig Up Dirt (Shaken = the window's size, so big stacks) is cleared by the status cap. Clear Your Head is noise at both codes (24-27 seeds).
+
+## 18:40 draws: a calibration probe (scratch leaf/optimism.ts, measured)
+
+- For every player turn: the first search's best value against the last search's best value of the same turn (a later search knows what was drawn). Turns whose first plan draws (a chance plan) against the rest; T2 v2, dev[0..40), single thread:
+  - chanceSamples 3 (today): chance turns +7.93 [5.93, 9.93] (692 turns); other turns 0.00 (507).
+  - chanceSamples 8: +3.67 [1.78, 5.56] (671).
+  - chanceSamples 3, chance value = mean - 1 standard error: +4.49 [2.43, 6.55] (652).
+- Reading (inferred): the search values a draw on 3 samples and plays it whenever its samples come up lucky against plans valued exactly: a winner's curse, shrinking as 1/sqrt(samples) (7.9 x sqrt(3/8) = 4.8 against 3.7 measured). This is the first place draws go wrong, for every draw card, not a per-card weight. Knob added: --chance-shrink X (standard errors off the mean), default 0 until sim:ab picks it (committed cf869f06).
+
+## 18:45 Rosa's Tab (measured, T2, held from the run's start with --relic, dev[0..300), every seed paired; "relief" is the leaf's bill relief for it, eval blurWild 3; "no relief" sets blurWild 0)
+
+| arm | base c1f32253 | v1 |
+|---|---|---|
+| Rosa's Tab against no relic: act damage | +1.6 [+0.2, +2.9]; deaths 5 -> 5; Reeling 0.76% -> 1.67% of turns | +0.4 [-0.7, +1.5]; 0 -> 0; 0.79% -> 1.52% |
+| Rosa's Tab without relief against no relic | +0.9 [-0.4, +2.2]; 5 -> 4; 0.76% -> 0.81% | +0.2 [-0.9, +1.2]; 0 -> 0; 0.79% -> 0.84% |
+| relief against no relief | +0.6 [-0.3, +1.5]; 4 -> 5; 0.81% -> 1.67% | +0.2 [-0.3, +0.6]; 0 -> 0; 0.84% -> 1.52% |
+
+- The relief does make T2 drink into Reeling about twice as often, which is what the maintainer's ruling asked of the relic ("their finder wants more booze"), and it costs no measurable HP: +0.2 [-0.3, +0.6] at v1, and no deaths. The diagnosis's "holders died twice as often" (27 seeds, base) does not reproduce here: 5 deaths against 5 over 300 seeds at base. No refit of the bill term.
+
+## 18:45 jb with the swap priced (v2 = 380d60ac, measured, dev[0..100))
+```
+v2     expert   jb  won 100/100  the_jungle_under_the_viadu fights 100 deaths  0 HP   0.0 Stalling  0.00 enemies+Heat  0.31 turns 3.0
+v2     mid      jb  won  97/100  the_jungle_under_the_viadu fights  97 deaths  0 HP   0.3 Stalling  0.00 enemies+Heat  0.57 turns 3
+v2     newcomer jb  won  93/100  the_jungle_under_the_viadu fights  93 deaths  0 HP   0.6 Stalling  0.00 enemies+Heat  0.80 turns 3
+```
+- Stalling 0.00 at every skill (v1: 0.95 / 1.35 / 1.13).
+
+## 18:55 status weights by sim:ab (v2 code, T2, dev, measured; act damage from the rows, last-fight HP is sim:ab's headline)
+
+- enemyStatus.shaken 2 -> 1, dev[0..500): act damage +0.04 [-0.68, +0.77], last-fight HP +0.00 [-0.39, +0.39]. Nothing: Shaken is not off once capped.
+- enemyStatus.exposed 2 -> 1, dev[0..500): act damage -1.02 [-1.58, -0.47], last-fight HP +0.46 [+0.14, +0.78], boss-start HP +0.18 [-0.02, +0.39]. Exposed is over-valued even capped. Next: 0.5 and 0, then the confirm pool.
+- Get Under His Skin forced in, with Shaken and Exposed both at 1, dev[0..300): act damage -0.53 [-1.54, +0.47]. So most of the card's forced-in cost (+4.4) is the slot it takes, not the leaf playing it.
+- T2 at v2 wins 500 of 500 on dev[0..500) (base 98%).
+
+## 19:20 refit candidates on dev (v3 = cf869f06, T2, dev[0..500), measured)
+
+- Exposed: 2 -> 1: act damage -1.02 [-1.58, -0.47]; -> 0.5: -1.33 [-1.98, -0.68], last-fight HP +0.53 [+0.15, +0.92]; -> 0: -1.28 [-1.99, -0.57], +0.41 [+0.00, +0.82]. 0.5 is the best point; 0 is no better, and Exposed does raise next turn's hits, so 0.5.
+- Draws (chanceShrink): 0 -> 1: act damage -0.35 [-1.08, +0.38], last-fight HP +0.32 [-0.11, +0.74], boss-start HP +0.21 [-0.07, +0.50]; 0 -> 2: -0.50 [-1.36, +0.36], +0.13 [-0.35, +0.62], +0.32 [+0.06, +0.58]. Both lean the right way, neither is clear on dev; T2 has about 23 HP of act damage to save in Act 1.
+- Load hit 280 at 19:15 (not mine); runs slowed, results unaffected (deterministic).
+- Confirm pool next (chain-conf): Exposed 0.5 alone; shrink 1 on top; and mid with both.

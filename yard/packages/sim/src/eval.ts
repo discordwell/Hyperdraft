@@ -81,7 +81,10 @@ export const EVAL_WEIGHTS: EvalWeights = {
   hp: 1,
   enemyHp: 0.6,
   enemyAlive: 4,
-  enemyStatus: { grit: -1.5, exposed: 2, shaken: 2, bleeding: 1 },
+  // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
+  // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
+  // last fight ends +0.54 [+0.17, +0.90]. Shaken 2 -> 1 moved nothing (+0.04 [-0.68, +0.77]), so it stays.
+  enemyStatus: { grit: -1.5, exposed: 0.5, shaken: 2, bleeding: 1 },
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
   stepFilled: 14,
   stepProgress: 10,

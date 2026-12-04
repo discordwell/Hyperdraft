@@ -7,10 +7,16 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
-import { actionId, observe, step } from "@yard/core";
+import { actionId, legalActions, observe, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
-import { SearchBot, applyOverrides, parseOverride, publicModel } from "../src/index.ts";
+import { SearchBot, T2_DEFAULTS, applyOverrides, determinize, encounterState, parseOverride, publicModel, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
+
+function stepOk(game: Game, s: GameState, a: Action): GameState {
+  const r = step(game, s, a, { events: false });
+  if (!r.ok) throw new Error("rejected");
+  return r.state;
+}
 
 /** T2's whole turn from `s`, played for real: the actions in order (a play names its card) and the state after. */
 function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonly after: GameState } {
@@ -127,4 +133,31 @@ describe("an enemy's statuses count only for the turns it has left", () => {
     const { after } = t2Turn(noir, vault());
     expect(enc(after).progress.steps[3]!.filled).toBe(true);
   });
+});
+
+describe("a draw is valued at what it delivers", () => {
+  // A plan that draws is valued on 3 samples and wins against plans valued exactly whenever its samples come up
+  // lucky. Over 40 dev runs, a turn T2 began with a draw delivered 7.9 HP-equivalents less than it expected; each
+  // other turn delivered what it expected. Here: random turns where T2's best plan draws, its value against the same
+  // plan valued on 24 samples.
+  it("over 100 random turns, the draws T2 picks are worth on 24 samples within 4.5 of what it expected", () => {
+    const key = (p: { plays: unknown; end: unknown }) => JSON.stringify([p.plays, p.end]);
+    const over: number[] = [];
+    for (let i = 0; i < 100; i++) {
+      const r = rand(41_000_000 + i);
+      const setup = randomEncounterSetup(noir, r);
+      let s = encounterState(noir, setup, 41_000_000 + i);
+      const moves = r.below(6);
+      for (let m = 0; m < moves && s.screen.screen === "encounter"; m++) s = stepOk(noir, s, randomPolicy(r, legalActions(noir, s)).action);
+      for (let g = 0; g < 40 && s.screen.screen === "encounter" && enc(s).pending !== null; g++) s = stepOk(noir, s, legalActions(noir, s)[0]!.action);
+      if (s.screen.screen !== "encounter" || enc(s).pending !== null || enc(s).outcome !== null) continue;
+      const sample = determinize(noir, s, 99 + i);
+      const best = searchTurn(noir, sample, T2_DEFAULTS, { steps: 0 }).plans[0]!;
+      if (!best.chance) continue;
+      const many = searchTurn(noir, sample, { ...T2_DEFAULTS, chanceSamples: 24, chanceShrink: 0 }, { steps: 0 }).plans.find((p) => key(p) === key(best));
+      if (many !== undefined) over.push(best.value - many.value);
+    }
+    expect(over.length).toBeGreaterThan(30);
+    expect(over.reduce((a, b) => a + b, 0) / over.length).toBeLessThan(4.5);
+  }, 180_000);
 });
