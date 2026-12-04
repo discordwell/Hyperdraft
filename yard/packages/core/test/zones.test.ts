@@ -13,7 +13,7 @@ import type { CardDef, Content, EncSim, Frame, GameEvent, GameState, Keyword, Re
 import { caseId, cardId, relicId, seed } from "../src/ids.ts";
 import { encounterKey } from "../src/rng-keys.ts";
 import { noStatuses } from "../src/statuses.ts";
-import { createCard } from "../src/engine/lookup.ts";
+import { createCard, gainPlace } from "../src/engine/lookup.ts";
 import {
   discardHandAtEndOfTurn,
   drawCards,
@@ -156,7 +156,7 @@ type Built = { es: EncSim; events: GameEvent[]; u: (label: string) => CardUid; l
 /** A deck of labelled cards ("JabA" -> jab), every card outside the piles until a test places it. */
 function build(deck: Record<string, string>, relics: string[] = []): Built {
   const state: GameState = {
-    schema: 1,
+    schema: 2,
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
@@ -169,14 +169,14 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
         key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, heatTurn: 5, turn: 1, phase: "player", outcome: null,
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
-        enemies: [], nextEnemyUid: 1, scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+        enemies: [], arrived: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
         progress: { steps: [], optional: null, meter: null }, swaps: [], turnState: freshTurnState(),
         encounterSpendDelta: 0, shuffles: 0, bonusRewards: [], delayed: [], pending: null,
       },
     },
   };
   const labels = new Map<string, CardUid>();
-  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run"));
+  for (const [label, id] of Object.entries(deck)) labels.set(label, createCard(state.run, cardId(id), false, "run", "start"));
   const events: GameEvent[] = [];
   const log = { enabled: true, emit: (e: GameEvent) => void events.push(e), open() {}, close() {}, take: () => [] };
   if (state.screen.screen !== "encounter") throw new Error("unreachable");
@@ -387,8 +387,8 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
     const b = build(CELLAR_DECK);
     put(b, "window", ["JabA"]);
     put(b, "discard", ["DuckA"]);
-    const one = createCard(b.es.run, cardId("bruise"), false, "encounter");
-    const two = createCard(b.es.run, cardId("bruise"), false, "encounter");
+    const one = createCard(b.es.run, cardId("bruise"), false, "encounter", gainPlace(b.es.state));
+    const two = createCard(b.es.run, cardId("bruise"), false, "encounter", gainPlace(b.es.state));
     expect(zoneOf(b.es.enc, one)).toBe("deck");
     toDiscard(b.es, one);
     toDrawTop(b.es, two);
@@ -403,12 +403,12 @@ describe("moving cards (rules 8, 16, 25, 63, 89, 144)", () => {
   it("rule 144: an added card goes to the right end of the hand unpaired, or to the discard pile when the hand is full", () => {
     const b = build(CELLAR_DECK);
     putHand(b, ["JabA"]);
-    const jab = createCard(b.es.run, cardId("jab"), false, "encounter");
+    const jab = createCard(b.es.run, cardId("jab"), false, "encounter", gainPlace(b.es.state));
     toHandOrDiscard(b.es, jab);
     // It shares boot with Jab A, but rule 91 pairs only drawn cards.
     expect(b.es.enc.piles.hand).toEqual([{ uid: b.u("JabA"), paired: false }, { uid: jab, paired: false }]);
     putHand(b, ["JabA", "JabB", "DuckA", "DuckB", "RoughUp", "Snoop", "Shot", "CaseFile", "Gumshoe", "SweetTalk"]);
-    const extra = createCard(b.es.run, cardId("jab"), false, "encounter");
+    const extra = createCard(b.es.run, cardId("jab"), false, "encounter", gainPlace(b.es.state));
     toHandOrDiscard(b.es, extra);
     expect(b.es.enc.piles.hand).toHaveLength(10);
     expect(b.es.enc.piles.discard).toEqual([extra]);

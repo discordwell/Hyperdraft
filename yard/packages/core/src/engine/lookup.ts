@@ -3,9 +3,9 @@
 // and throws.
 
 import type { CardDef, CardFace, CaseDef, Content, EnemyDef, LeadDef, RelicDef } from "../content.ts";
-import type { CardId, CardUid, CaseId, EnemyId, EnemyUid, LeadId, RelicId } from "../ids.ts";
+import type { Brand, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyUid, LeadId, RelicId } from "../ids.ts";
 import { cardUid } from "../ids.ts";
-import type { CardInstance, CardLifetime, EnemyState, RunState } from "../state.ts";
+import type { CardInstance, CardLifetime, EncounterState, EnemyState, GameState, RunState } from "../state.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
 
 function must<T>(value: T | undefined, what: string): T {
@@ -43,12 +43,47 @@ export function encSim(sim: Sim, stack: EncSim["stack"] = []): EncSim {
   return { ...sim, enc: screen.enc, run: sim.state.run, stack };
 }
 
-/** Adds a card to the player's deck and returns its uid. The caller puts it in a zone. */
-export function createCard(run: RunState, card: CardId, upgraded: boolean, lifetime: CardLifetime): CardUid {
+/** Rule 129: where a card is gained (gainPlace), part of its origin. */
+export type GainPlace = Brand<string, "GainPlace">;
+
+/** Rule 129: a moment of the encounter, the turn and whose part of it, for naming what arrives or is gained in it. */
+export function momentOf(enc: EncounterState): string {
+  return `t${enc.turn}${enc.phase === "player" ? "p" : "e"}`;
+}
+
+/**
+ * Rule 129: where a card gained now comes from. In an encounter, the
+ * encounter and the moment (momentOf); elsewhere the act, day and screen,
+ * with `slot`, the reward choice (counted by the choices still after it) or
+ * the Fence slot it came from.
+ */
+export function gainPlace(state: GameState, slot?: number): GainPlace {
+  const screen = state.screen;
+  const at = screen.screen === "encounter" ? `${screen.enc.key}/${momentOf(screen.enc)}` : `a${state.run.act}d${state.run.day}/${screen.screen}`;
+  return (slot === undefined ? at : `${at}/${slot}`) as GainPlace;
+}
+
+/**
+ * Adds a card to the player's deck and returns its uid. The caller puts it in
+ * a zone. Rule 129: its origin names it in every shuffle. A starting card
+ * (`at` "start") is named by its place in the starting deck, from 1, since
+ * the deck holds only starting cards while it is built; a card gained later
+ * by its place, its card id and how many cards of that id were gained there
+ * before it. No card leaves the deck between two gains at one place, so that
+ * count is exact.
+ */
+export function createCard(run: RunState, card: CardId, upgraded: boolean, lifetime: CardLifetime, at: GainPlace | "start"): CardUid {
   const uid = cardUid(run.nextCardUid);
   run.nextCardUid += 1;
-  run.deck[uid] = { uid, card, upgraded, lifetime };
+  run.deck[uid] = { uid, card, upgraded, lifetime, origin: newOrigin(run, card, at) };
   return uid;
+}
+
+function newOrigin(run: RunState, card: CardId, at: GainPlace | "start"): CardOrigin {
+  const cards = Object.values(run.deck);
+  if (at === "start") return `${cards.length + 1}` as CardOrigin;
+  const stem = `${at}/${card}#`;
+  return `${stem}${cards.filter((c) => c.origin.startsWith(stem)).length}` as CardOrigin;
 }
 
 /** Deck cards in uid order. */

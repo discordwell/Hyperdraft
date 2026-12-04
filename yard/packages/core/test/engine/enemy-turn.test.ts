@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { A, C, E, K, calls, capture, eid, labels, sim, uid } from "./harness.ts";
 import { setFinishCardPlay } from "./fakes/interpreter.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
-import { addEnemy, finishCardPlay, playCard } from "../../src/engine/encounter.ts";
+import { addEnemy, arrivalOrigin, finishCardPlay, playCard } from "../../src/engine/encounter.ts";
 import { startPlayerTurn } from "../../src/engine/turn.ts";
 import { rngKeys } from "../../src/rng-keys.ts";
 
@@ -77,7 +77,7 @@ describe("the enemy turn", () => {
 
   it("DESIGN 5.4: an enemy that arrives in your turn shows its intent at once and acts in this turn's enemy turn", () => {
     const es = sim({ caseId: K.rats, turn: 2, enemies: [{ enemy: E.rat, intent: A.bite }] });
-    const events = labels(capture(es, () => addEnemy(es, E.rat, { cast: null, ownStep: null })));
+    const events = labels(capture(es, () => addEnemy(es, E.rat, { origin: arrivalOrigin(es, E.rat), cast: null, ownStep: null })));
     expect(events).toEqual(["[play]", "arrived:2", "intent:2:bite"]);
     const turn = labels(capture(es, () => runEnemyTurn(es)));
     expect(turn.filter((l) => l.startsWith("hit"))).toHaveLength(2);
@@ -134,7 +134,7 @@ describe("changed intents", () => {
 
   it("rule 48: a random pick is rolled when the intent is shown, from the actor's and turn's own stream", () => {
     const es = sim({ turn: 3, enemies: [{ enemy: E.goon, intent: A.punch }] });
-    const key = rngKeys.intent(es.enc.key, { actor: "enemy", uid: eid(1) }, 4);
+    const key = rngKeys.statedIntent(es.enc.key, { actor: "enemy", uid: eid(1) }, 4);
     (es.run as { forced: Record<string, unknown> }).forced = { [key]: { forced: "pick", action: A.grab } };
     runEnemyTurn(es);
     expect(es.enc.enemies[0]!.intent!.action).toBe(A.grab);

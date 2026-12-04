@@ -14,7 +14,7 @@ import { BOT_DEFAULTS, C3_DEFAULTS, EncounterSearchBot, SearchBot, publicModel, 
 
 type Tally = { afterQuietPlay: number; searchedAgain: number };
 
-const mark = (s: GameState) => (s.screen.screen === "encounter" ? `${s.screen.enc.piles.unseen.length}/${s.screen.enc.shuffles}/${s.screen.enc.nextEnemyUid}` : "");
+const mark = (s: GameState) => (s.screen.screen === "encounter" ? `${s.screen.enc.piles.unseen.length}/${s.screen.enc.shuffles}/${s.screen.enc.arrived.length}` : "");
 const quietTurn = (s: GameState) => s.screen.screen === "encounter" && s.screen.enc.phase === "player" && s.screen.enc.pending === null && s.screen.enc.outcome === null;
 
 /** Plays the cold open of `runs` dev-seed runs (the starter deck) with the bot on the true state for `decisions` decisions each, and counts searches right after a play that met no chance. */

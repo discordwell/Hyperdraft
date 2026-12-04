@@ -9,7 +9,7 @@
 import type { OpModule } from "../rules.ts";
 import type { CardLifetime } from "../state.ts";
 import type { JunkCardDef } from "../content.ts";
-import { cardDef, createCard } from "../engine/lookup.ts";
+import { cardDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { toDiscard, toDrawTop } from "../engine/zones.ts";
 import { article, voiceOf } from "../text/grammar.ts";
 
@@ -20,7 +20,7 @@ export const addJunk: OpModule<"addJunk"> = {
     const def = cardDef(es.game.content, op.card);
     if (def.type !== "junk") throw new Error(`addJunk: ${op.card} is not a Junk card`);
     const lifetime = LIFETIME[def.leaves];
-    const uid = createCard(es.run, op.card, false, lifetime);
+    const uid = createCard(es.run, op.card, false, lifetime, gainPlace(es.state));
     es.log.emit({ e: "cardGained", card: uid, def: op.card, upgraded: false, lifetime });
     if (op.to === "discard") toDiscard(es, uid);
     else toDrawTop(es, uid);

@@ -73,6 +73,10 @@ belongs is a type error, and so is indexing a card table with an enemy id
   index into `legalActions`) never goes stale.
 - `EnemyUid` is unique within an encounter and counts arrivals from 1, so the
   bible's R1 to R6 are uids 1 to 6.
+- `CardOrigin` and `EnemyOrigin` (engine strings) name where a card or enemy
+  came from, for its rolls alone (rule 129, section 2.7). A uid counts every
+  card or arrival before it, so an unrelated earlier gain, skip or arrival
+  would move it; an origin it does not.
 - A step has a `StepKey`, not an index. A Rewrite keeps the key (rule 44), and
   content refers to steps by name, not by position.
 
@@ -201,7 +205,11 @@ again.
   and flags in the order got, open leads, offered leads, closed cases,
   off-duty actions left, removals bought, rare pity, Fence visits, and the
   last encounter's result. A card's `lifetime` (`run`, `act`, `encounter`)
-  says when it leaves on its own (rules 144, 145, Junk).
+  says when it leaves on its own (rules 144, 145, Junk); its `origin`, set as
+  it is made and kept by an upgrade, names it in shuffles (section 2.7).
+  An encounter's `arrived` lists every enemy's origin in arrival order, the
+  defeated included; an enemy's uid is its place there, and each enemy keeps
+  its own `origin`.
 - **`Screen`** is a union: `encounter`, `board`, `reward` (a queue of choices
   plus the follow-ups that join after them, rule 96), `fence`, `study`, `over`.
   An encounter exists only on the encounter screen, so a pending choice
@@ -304,7 +312,7 @@ counter, with no stream state to save. Keys come only from `rngKeys`
 Fence, lead, and the others rule 129 names), so lint 7 holds by construction.
 A shuffle or a draw from a pool that choices change gives each card or
 candidate a roll of its own, `itemRoll(seed, key, n, id)`: `rollShuffle`
-orders the cards by theirs (by uid), and `drawFrom` (`rollFrom` for a
+orders the cards by theirs (by origin), and `drawFrom` (`rollFrom` for a
 single-roll key) takes the lowest candidate, one draw per counter for a
 multi-card offer. So the order cards reached a pile never changes a deal, and
 a lead, relic or card leaving a pool changes a draw only where it was drawn
@@ -313,12 +321,27 @@ bonus and boss relics and rule 146's cast names draw this way.
 The Scene's arrival rolls are its intent rolls. An encounter's key is its case
 id, plus act and day for a street case (rule 122).
 
+A roll that belongs to a card or an enemy names it by its origin, never its
+uid (review check F1, F2). A starting card's origin is its place in the
+starting deck, from 1; a card gained later is named by where (the encounter
+and the moment, turn and phase; or the act, day and reward choice or Fence
+slot), its card id and how many of that id were gained there before it. A
+case's enemy is named by its slot; an arrival by the moment, its type and
+how many of that type arrived then before it, the defeated included. So a
+card taken or skipped earlier moves no later card in a deal, and a Goon
+killed earlier changes no later Goon's punches and grabs. An intent is
+`rngKeys.intent(encounter, scene or origin, turn)`; an arrival's cast name
+`rngKeys.arrivalCast(encounter, origin)`.
+
 A `reward` operation's grants each roll on their own key,
 `rngKeys.bonus(encounter, n)`.
 
 `run.forced` maps a key to a stated result (a shuffle order, a pick, an
 index). The engine checks it before hashing. That is how the bible's playtest
-states its shuffles and arrivals, and it keeps an example plain state.
+states its shuffles and arrivals, and it keeps an example plain state. An
+example names enemies by arrival order before the run starts, when an
+arrival's origin is not yet known, so a stated pick is found under
+`rngKeys.statedIntent(encounter, scene or uid, turn)`.
 
 ### 2.8 The registry (`core/src/rules.ts`)
 

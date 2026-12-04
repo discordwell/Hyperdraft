@@ -5,7 +5,7 @@
 // `step` clones the state once and mutates the clone (tech-core rec 6), so the
 // fields below are mutable; a returned state is never mutated again.
 
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
 import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./content.ts";
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
 import type { TriggerSource } from "./events.ts";
@@ -13,7 +13,8 @@ import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 
-export const SCHEMA = 1;
+/** The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy origins (rule 129). */
+export const SCHEMA = 2;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -32,6 +33,8 @@ export type CardInstance = {
   /** Rule 11: once. */
   readonly upgraded: boolean;
   readonly lifetime: CardLifetime;
+  /** Rule 129: the card's name in every shuffle (engine/lookup.ts createCard). An upgrade keeps it. */
+  readonly origin: CardOrigin;
 };
 
 // ---------------------------------------------------------------------------
@@ -168,6 +171,8 @@ export type ShownIntent = {
 
 export type EnemyState = {
   readonly uid: EnemyUid;
+  /** Rule 129: the name its intent and cast rolls read: its case slot, or where it arrived (engine/encounter.ts). */
+  readonly origin: EnemyOrigin;
   readonly enemy: EnemyId;
   /** Rule 146: a character's name over the enemy, or null. */
   readonly cast: string | null;
@@ -339,7 +344,8 @@ export type EncounterState = {
   piles: Piles;
   /** Rule 46: the row, left to right. */
   enemies: EnemyState[];
-  nextEnemyUid: number;
+  /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
+  arrived: EnemyOrigin[];
   scene: SceneState;
   progress: CaseProgress;
   swaps: ActiveSwap[];

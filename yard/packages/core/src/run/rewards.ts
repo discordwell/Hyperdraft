@@ -9,7 +9,7 @@ import type { CardOffer, GameState, RewardChoice, RewardRoll, RunState } from ".
 import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
-import { caseDef, createCard } from "../engine/lookup.ts";
+import { caseDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -286,7 +286,7 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
-    const uid = createCard(sim.state.run, offer.card, offer.upgraded, "run");
+    const uid = createCard(sim.state.run, offer.card, offer.upgraded, "run", gainPlace(sim.state, screen.later.length));
     sim.log.emit({ e: "cardGained", card: uid, def: offer.card, upgraded: offer.upgraded, lifetime: "run" });
   } else if (head.choice === "bossRelic" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);

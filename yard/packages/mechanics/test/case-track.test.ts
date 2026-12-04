@@ -228,7 +228,10 @@ const OPS = {
   },
   summon: {
     execute: (op: { enemy: EnemyId; count: number }, _ctx: EffectCtx, es: EncSim) => {
-      for (let i = 0; i < op.count; i++) es.enc.enemies.push(enemyState(es.enc.nextEnemyUid++, op.enemy));
+      for (let i = 0; i < op.count; i++) {
+        es.enc.arrived.push(`arrival${es.enc.arrived.length}` as never);
+        es.enc.enemies.push(enemyState(es.enc.arrived.length, op.enemy));
+      }
     },
     text: () => "summon",
   },
@@ -244,6 +247,7 @@ const OPS = {
 function enemyState(uid: number, id: EnemyId, ownStep: string | null = null): EnemyState {
   return {
     uid: enemyUid(uid),
+    origin: `s${uid - 1}` as never,
     enemy: id,
     cast: null,
     ownStep: ownStep === null ? null : k(ownStep),
@@ -331,7 +335,7 @@ function setup(spec: Spec) {
     hp: 70,
     maxHp: 70,
     gold: 99,
-    deck: Object.fromEntries(cards.map((c, i) => [i + 1, { uid: cardUid(i + 1), card: c.id, upgraded: false, lifetime: "run" }])) as RunState["deck"],
+    deck: Object.fromEntries(cards.map((c, i) => [i + 1, { uid: cardUid(i + 1), card: c.id, upgraded: false, lifetime: "run", origin: `${i + 1}` }])) as RunState["deck"],
     nextCardUid: cards.length + 1,
     relics: relics.map((r) => r.id),
     flags: (spec.flags ?? []).map(flagId),
@@ -364,7 +368,7 @@ function setup(spec: Spec) {
       resolving: null,
     },
     enemies,
-    nextEnemyUid: enemies.length + 1,
+    arrived: enemies.map((e) => e.origin),
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: initCase(game, caseDef, run),
     swaps: [],
@@ -376,7 +380,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 1, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 2, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,

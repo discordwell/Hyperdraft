@@ -97,7 +97,7 @@ describe("foldEvents", () => {
     // Window [4]; scry reveals 5 and puts it behind 4; a Junk card goes on top; the front card is drawn.
     a.piles.unseen = [];
     a.piles.window = [uid(4), uid(5)];
-    after.run.deck[uid(7)] = { uid: uid(7), card: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter" };
+    after.run.deck[uid(7)] = { uid: uid(7), card: after.run.deck[uid(1)]!.card, upgraded: false, lifetime: "encounter", origin: "wine_cellar/t1p/jab#0" as never };
     a.piles.window.unshift(uid(7));
     a.piles.window.shift();
     a.piles.hand.push({ uid: uid(7), paired: true });
