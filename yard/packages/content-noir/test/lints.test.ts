@@ -148,6 +148,19 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
     expect(lint14(cases, soursTo)).toEqual([]);
   });
 
+  // Rule 176 names a step's on-fill effect as the one thing that calls a wave, so no other case effect may (rule 138).
+  it("only a step's on-fill effect calls the next wave", () => {
+    const calls = (effect: Effect) => opsIn(effect).some((op) => op.op === "call");
+    const bad = cases.flatMap((c) => [
+      ...(c.optional !== null && calls(c.optional.reward) ? [`${c.id} optional`] : []),
+      ...(c.rival !== null && calls(c.rival.result) ? [`${c.id} rival`] : []),
+      ...(calls(c.onClose) ? [`${c.id} onClose`] : []),
+      ...(c.scene.pattern?.actions.filter((a) => calls(a.effect)).map((a) => `${c.id} scene ${a.id}`) ?? []),
+    ]);
+    const enemies = Object.values(content.enemies).flatMap((e) => e.pattern.actions.filter((a) => calls(a.effect)).map((a) => `${e.id} ${a.id}`));
+    expect([...bad, ...enemies]).toEqual([]);
+  });
+
   it("catches a last wave due too early, a missing last wave, a boss's on a turn, and two waves on one turn", () => {
     const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
     const goon = anchor.enemies[0]!;
