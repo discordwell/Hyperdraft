@@ -392,7 +392,7 @@ export function ratesOf(parts: readonly CensusSums[], prior: PlayRates): PlayRat
 // The fit
 
 /** Weights the fit leaves at their table value: the archetype preferences and the guards. */
-export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk"]);
+export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk", "gold"]);
 
 /** An option: its features, its value on each sample (the act's result plus carry times the build's worth), and their mean. */
 type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly y: number };
@@ -455,15 +455,23 @@ function solve(A: number[][], b: number[]): number[] {
  * squared distance from the prior. So `lambda` reads as that many
  * pseudo-options at the prior for each feature: a feature the labels show
  * thousands of times follows them, one they show a dozen times stays near
- * its prior.
+ * its prior. A feature carried by fewer than `minPresent` options keeps its
+ * prior exactly: a handful of labels (a hurt board day, of which T2 gives
+ * few) is no evidence, and one death in one sample would set it. Options
+ * are counted by their share of the feature's weight, (sum |v|)^2 / sum v^2,
+ * so a feature that is a sliver on many options and large on two (HP healed
+ * by Rest, a T2 board day being at 67 of 70 HP) counts as about two.
  */
-export function ridge(decisions: readonly Decision[], names: readonly string[], prior: RunWeights, lambda: number): RunWeights {
+export const MIN_PRESENT = 25;
+
+export function ridge(decisions: readonly Decision[], names: readonly string[], prior: RunWeights, lambda: number, minPresent = MIN_PRESENT): RunWeights {
   const n = names.length;
   const index = new Map(names.map((k, i) => [k, i]));
   const A = Array.from({ length: n }, () => new Array<number>(n).fill(0));
   const b = new Array<number>(n).fill(0);
   const spread = new Array<number>(n).fill(0);
   const present = new Array<number>(n).fill(0);
+  const sumAbs = new Array<number>(n).fill(0);
   for (const d of decisions) {
     const my = avg(d.rows.map((r) => r.y));
     const mx = new Array<number>(n).fill(0);
@@ -485,13 +493,20 @@ export function ridge(decisions: readonly Decision[], names: readonly string[], 
       for (const i of nz) {
         b[i]! += v[i]! * y;
         spread[i]! += v[i]! * v[i]!;
+        sumAbs[i]! += Math.abs(v[i]!);
         present[i]!++;
         for (const j of nz) A[i]![j]! += v[i]! * v[j]!;
       }
     }
   }
-  // A feature never seen gets a unit penalty, so it stays exactly at its prior.
-  for (let i = 0; i < n; i++) A[i]![i]! += lambda * (present[i]! === 0 ? 1 : spread[i]! / present[i]!);
+  // A feature seen too seldom is held at its prior: its row and column are cleared and its change fixed at 0.
+  for (let i = 0; i < n; i++) {
+    if (spread[i]! === 0 || (sumAbs[i]! * sumAbs[i]!) / spread[i]! < minPresent) {
+      for (let j = 0; j < n; j++) A[i]![j]! = A[j]![i]! = 0;
+      A[i]![i]! = 1;
+      b[i]! = 0;
+    } else A[i]![i]! += lambda * (spread[i]! / present[i]!);
+  }
   const delta = solve(A, b);
   const out: Record<string, number> = { ...prior };
   names.forEach((k, i) => (out[k] = Math.round(((prior[k] ?? 0) + delta[i]!) * 10000) / 10000));
@@ -501,8 +516,9 @@ export function ridge(decisions: readonly Decision[], names: readonly string[], 
 /** How a policy's picks fare against the labels. */
 export type Agreement = {
   readonly n: number;
-  /** Mean value the pick loses against the label's best option. */
+  /** Mean value the pick loses against the label's best option, and its standard error over decisions. */
   readonly lost: number;
+  readonly lostSe: number;
   /** The same for a pick at random among the options. */
   readonly lostRandom: number;
   /** The pick is the label's best. */
@@ -523,6 +539,7 @@ function argmax(xs: readonly number[]): number {
 
 /** Agreement of the policy with weights `w` on these decisions. */
 export function agreement(decisions: readonly Decision[], w: RunWeights): Agreement {
+  const losses: number[] = [];
   let lost = 0;
   let lostRandom = 0;
   let strict = 0;
@@ -541,6 +558,7 @@ export function agreement(decisions: readonly Decision[], w: RunWeights): Agreem
     const pick = argmax(scores);
     const best = argmax(ys);
     lost += ys[best]! - ys[pick]!;
+    losses.push(ys[best]! - ys[pick]!);
     lostRandom += ys[best]! - avg(ys);
     if (pick === best) strict++;
     const vb = d.rows[best]!.vals;
@@ -564,7 +582,9 @@ export function agreement(decisions: readonly Decision[], w: RunWeights): Agreem
     }
   }
   const n = Math.max(1, decisions.length);
-  return { n: decisions.length, lost: lost / n, lostRandom: lostRandom / n, strict: strict / n, tied: tied / n, splitHalf: half / Math.max(1, halves), r2: sst === 0 ? 0 : 1 - sse / sst };
+  const ml = lost / n;
+  const lostSe = Math.sqrt(losses.reduce((a, x) => a + (x - ml) ** 2, 0) / Math.max(1, n - 1) / n);
+  return { n: decisions.length, lost: ml, lostSe, lostRandom: lostRandom / n, strict: strict / n, tied: tied / n, splitHalf: half / Math.max(1, halves), r2: sst === 0 ? 0 : 1 - sse / sst };
 }
 
 export type FitResult = {
@@ -572,8 +592,8 @@ export type FitResult = {
   readonly lambda: number;
   /** Held-out agreement of the start weights and of the fitted weights (fitted on the rest), overall and by kind. */
   readonly heldOut: Readonly<Record<string, { readonly start: Agreement; readonly fitted: Agreement }>>;
-  /** Lambdas tried, with the held-out value lost each gave. */
-  readonly tried: readonly { readonly lambda: number; readonly lost: number; readonly r2: number }[];
+  /** Lambdas tried, with the held-out value lost each gave (and its standard error). */
+  readonly tried: readonly { readonly lambda: number; readonly lost: number; readonly lostSe: number; readonly r2: number }[];
   /** With carry: the weights fitted to the act alone, which value the builds. */
   readonly actWeights?: RunWeights;
 };
@@ -584,13 +604,20 @@ export type FitResult = {
  * that lost the least held-out value. Study's and the Fence's features are
  * recomputed from the weights between `passes`.
  */
-export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPolicy, prior: RunWeights, heldOut: (seed: number) => boolean, opts: { lambdas: readonly number[]; passes: number; carry?: number }): FitResult {
+export function fitWeights(
+  game: Game,
+  labels: readonly FitLabel[],
+  start: RunPolicy,
+  prior: RunWeights,
+  heldOut: (seed: number) => boolean,
+  opts: { lambdas: readonly number[]; passes: number; carry?: number; hold?: readonly string[] },
+): FitResult {
   const carry = opts.carry ?? 0;
   // The build is valued by weights fitted to the act alone, held fixed: valued by the weights being fitted, a
   // card's label would hold its own weight, and with carry 1 the weights grow without end (w = e + w).
   const act = carry === 0 ? null : fitWeights(game, labels, start, prior, heldOut, { ...opts, carry: 0 });
   const target: RunPolicy | undefined = act === null ? undefined : { weights: act.weights, rates: start.rates };
-  const names = Object.keys(prior).filter((k) => !UNFITTED.has(k));
+  const names = Object.keys(prior).filter((k) => !UNFITTED.has(k) && !(opts.hold ?? []).includes(k));
   const train = labels.filter((l) => !heldOut(l.seed));
   const test = labels.filter((l) => heldOut(l.seed));
   const fitOn = (ls: readonly FitLabel[], lambda: number): RunWeights => {
@@ -605,9 +632,13 @@ export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPo
     const w = fitOn(train, lambda);
     const p = { weights: w, rates: start.rates };
     const a = agreement(decisionsOf(game, test, p, carry, target ?? p), w);
-    return { lambda, lost: a.lost, r2: a.r2, w };
+    return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w };
   });
-  const bestTry = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
+  // The one-standard-error rule: the largest lambda whose held-out loss is within one standard error of the least.
+  // Held-out decisions rarely show a rare state (a hurt board day), so the least loss alone would let a handful of
+  // labels set that state's weights.
+  const least = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
+  const bestTry = tried.filter((t) => t.lost <= least.lost + least.lostSe).reduce((a, b) => (b.lambda > a.lambda ? b : a));
   const heldOutReport: Record<string, { start: Agreement; fitted: Agreement }> = {};
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
@@ -623,7 +654,7 @@ export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPo
     weights: fitOn(labels, bestTry.lambda),
     lambda: bestTry.lambda,
     heldOut: heldOutReport,
-    tried: tried.map(({ lambda, lost, r2 }) => ({ lambda, lost, r2 })),
+    tried: tried.map(({ lambda, lost, lostSe, r2 }) => ({ lambda, lost, lostSe, r2 })),
     ...(act === null ? {} : { actWeights: act.weights }),
   };
 }
