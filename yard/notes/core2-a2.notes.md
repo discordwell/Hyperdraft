@@ -106,3 +106,10 @@ Known oddity (placeholder): a boss's returning Debtor walks back in after Read t
 
 - `YARD_PROBE_SEEDS=40` and `YARD_PROBE_SEEDS=100 YARD_PROBE_FROM=40` (140 dev seeds, each forked at a play, a target, a reward and a board action): no roll moved, none unmapped, no drift, 1,832 coin and other index rolls compared. Getting there took two fixes to the probe's naming, not the engine: (1) a wave can come in and leave inside one step (a spend fills Not a bull, the bulls come in on the cleared room, and the rest of the spend closes the case), so its intent roll is never seen on the board after a step; the probe now skips unseen enemies' rolls in a step that ended an encounter. (2) It named a wave's enemies by turn and type, so the boss's Debtor coming again for the first time on turn 6 in one run and for the second time on turn 6 in the other were matched as one enemy (a "draw moved" finding on seed 1,000,409 at 100 seeds that was the probe's); it now names them by the wave and how many times it came before, as the engine does, and an arrival during your turn keeps its wave's name across the intents shown between arrivals.
 - `YARD_TWIN_SEEDS=10 YARD_TWIN_ENCOUNTERS=200` hidden-twins: 0 diffs (1,678 seed and 1,122 unseen-order twins over 10 runs; 23,361 seed, 2,232 unseen-order and 12 hidden-pick twins over 200 encounters). A twin's seed differs, so a coin not yet tossed would toss differently: the observation never shows a wave's turn, and once tossed the result is in the state for both twins.
+
+## Commits (each green on typecheck, test, lint, wiki:check and client:build before the next)
+
+- 73de5420 feat: waves and the way through by fighting (engine, data, the 27 cases, bible, wiki, tests, Tier 0).
+- ef8683c4 feat: the fight log's wave measures and the expert's Act 1 under waves.
+- 80530450 test: the rule 129 probe names a wave's enemies as the engine does (140 seeds clean).
+- 0f62bb59 test: lint 14 keeps the call op to a step's on-fill effect.
