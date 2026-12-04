@@ -31,11 +31,12 @@
 // Per run: HP as the boss started and as its fight ended, off-duty days, each
 // card reward with its offer and the pick, and each Fence visit, in the
 // players' record's shapes (players.ts), so a bot's runs and the model
-// players' read alike.
+// players' read alike; and the run's wall time and, for each Habit drawn, how
+// often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, Statuses, TriggerSource } from "@yard/core";
 import { billOf, cloneState, computeHit, noStatuses, opsIn, step } from "@yard/core";
-import type { RunRow } from "./metrics.ts";
+import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
 import { playMeasuredRun } from "./harness.ts";
@@ -101,6 +102,10 @@ export type FightRunRow = {
   /** Card rewards (the offer, the deck it would join, the pick) and Fence visits, as the players' record keeps them. */
   readonly picks: readonly CardPick[];
   readonly fence: readonly FenceVisit[];
+  /** The run's wall time (harness.ts RunRow.seconds), for the time a run takes at a skill. */
+  readonly seconds: number;
+  /** For each Habit drawn in the run: times drawn and times played (the run's stats), for Habit play rates. */
+  readonly habits: Readonly<Record<string, { readonly drawn: number; readonly played: number }>>;
 };
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
@@ -191,8 +196,16 @@ export class FightLog {
   }
 
   /** The finished run's row. */
-  finish(row: RunRow): FightRunRow {
-    return { seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows, fights: this.fights, picks: this.picks, fence: this.fence };
+  /** The run's row; `stats`, the stats the run was played into alone, gives its Habits' draws and plays. */
+  finish(row: RunRow, stats: Stats | null = null): FightRunRow {
+    const habits: Record<string, { drawn: number; played: number }> = {};
+    for (const [id, c] of Object.entries(stats?.cards ?? {})) {
+      if (this.game.content.cards[id as keyof typeof this.game.content.cards]?.type === "habit" && c.drawn > 0) habits[id] = { drawn: c.drawn, played: c.played };
+    }
+    return {
+      seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows,
+      fights: this.fights, picks: this.picks, fence: this.fence, seconds: row.seconds, habits,
+    };
   }
 
   readonly onStep = (s: StepSeen): void => {
@@ -581,8 +594,9 @@ export function fightLogRuns(game: Game, task: Task): FightRunRow[] {
   const rows: FightRunRow[] = [];
   for (const s of task.seeds) {
     log.begin();
-    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
-    rows.push(log.finish(row));
+    const stats = newStats();
+    const row = playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
+    rows.push(log.finish(row, stats));
   }
   return rows;
 }

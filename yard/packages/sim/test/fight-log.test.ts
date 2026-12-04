@@ -219,13 +219,40 @@ describe("the fight log's sources, against the screen and the engine", () => {
   });
 });
 
+describe("a run's time and Habits", () => {
+  it("books each run's wall time and each Habit's draws and plays as the run's own stats count them, and the table sums them", () => {
+    const game = noir;
+    const log = new FightLog(game);
+    const bot = makeBot(game, { bot: "t2" });
+    const rows: FightRunRow[] = [];
+    const total = newStats();
+    for (const sd of seedsOf("dev", 2, 900)) {
+      log.begin();
+      const stats = newStats();
+      // Two Habits in every starting deck, so each run draws them.
+      const row = playMeasuredRun(game, sd, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep, cards: ["filing_system", "mean_drunk"] });
+      const r = log.finish(row, stats);
+      expect(r.seconds).toBe(row.seconds);
+      for (const id of ["filing_system", "mean_drunk"]) expect(r.habits[id], id).toEqual({ drawn: stats.cards[id]!.drawn, played: stats.cards[id]!.played });
+      expect(Object.keys(r.habits).every((id) => game.content.cards[id as keyof typeof game.content.cards]!.type === "habit")).toBe(true);
+      playMeasuredRun(game, sd, makeBot(game, { bot: "t2" }), total, { difficulty: "regular", cap: 20_000, tier0: "off", cards: ["filing_system", "mean_drunk"] });
+      rows.push(r);
+    }
+    const t = fightTable(rows);
+    const fs = t.runs.habits.find(([id]) => id === "filing_system")![1];
+    expect(fs).toEqual({ drawn: total.cards["filing_system"]!.drawn, played: total.cards["filing_system"]!.played });
+    expect(fs.drawn).toBeGreaterThan(0);
+    expect(t.runs.seconds.max).toBe(Math.max(...rows.map((r) => r.seconds)));
+  }, 60_000);
+});
+
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns, heatTurn: 7,
     steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
   });
-  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [] });
+  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {} });
 
   it("pairs each case's fights by seed and gives B minus A", () => {
     const a = [run(1, [fight("sal", 10, 7)]), run(2, [fight("sal", 20, 9), fight("peacoat", 5, 5)]), run(3, [fight("peacoat", 8, 6)])];
