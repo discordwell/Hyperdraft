@@ -433,6 +433,14 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
   return x;
 }
 
+/** The symbol shares of a deck given as card ids, read from each card's printed symbols. */
+export function printedShares(game: Game, deck: readonly (readonly [string, boolean])[]): Record<Sym, number> {
+  return sharesOf(deck.map(([id]) => {
+    const d = game.content.cards[id as keyof typeof game.content.cards];
+    return d === undefined || d.type === "junk" ? [] : d.symbols;
+  }));
+}
+
 /**
  * A card reward's options as the reward screen scores them (each take, then
  * the skip last), for a deck of these cards (id, upgraded) on `day`: so a
@@ -440,10 +448,7 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
  * as the bot would score it.
  */
 export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates): Features[] {
-  const shares = sharesOf(deck.map(([id]) => {
-    const d = game.content.cards[id as keyof typeof game.content.cards];
-    return d === undefined || d.type === "junk" ? [] : d.symbols;
-  }));
+  const shares = printedShares(game, deck);
   return [...options.map(([card, upgraded]) => ({ ...gainFeatures(game, deck.length, day, card, upgraded, rates, shares), take: 1 })), {}];
 }
 

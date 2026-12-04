@@ -8,7 +8,7 @@
 
 import type { Action, CaseTier, Game } from "@yard/core";
 import type { BoardInput, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { CARD_FEATURES, boardFeatures, dot, rewardFeatures, sharesOf } from "./policy.ts";
+import { CARD_FEATURES, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
 import type { FightRunRow } from "./fight-log.ts";
 
 /** What a fight's plays were: cards played and spent, Habits and drink cards played, and the turn each enemy type was first killed. */
@@ -204,12 +204,12 @@ export function profileOf(runs: readonly PlayerRun[], named: Readonly<Record<str
 // ---------------------------------------------------------------------------
 // The draft: the players' card rewards scored as the run policy scores them
 
-/** A card reward as the reward screen scores it: one feature vector per option (the skip last), the option picked, and the cards offered. */
-export type PickRow = { readonly xs: readonly Features[]; readonly chosen: number; readonly cards: readonly string[] };
+/** A choice as the run policy scores it: one feature vector per option and the option picked. */
+export type PickRow = { readonly xs: readonly Features[]; readonly chosen: number };
 
 export function pickRows(game: Game, runs: readonly PlayerRun[], rates: PlayRates): PickRow[] {
   return runs.flatMap((r) =>
-    r.picks.map((p) => ({ xs: rewardFeatures(game, p.deck, p.day, p.options, rates), chosen: p.pick ?? p.options.length, cards: p.options.map(([c]) => c) })),
+    r.picks.map((p) => ({ xs: rewardFeatures(game, p.deck, p.day, p.options, rates), chosen: p.pick ?? p.options.length })),
   );
 }
 
@@ -236,12 +236,8 @@ export const BOARD_FEATURES: readonly string[] = [
 export function boardRows(game: Game, runs: readonly PlayerRun[], p: RunPolicy): PickRow[] {
   return runs.flatMap((r) =>
     r.board.map((b) => {
-      const shares = sharesOf(b.deck.map(([id]) => {
-        const d = game.content.cards[id as keyof typeof game.content.cards];
-        return d === undefined || d.type === "junk" ? [] : d.symbols;
-      }));
-      const input: BoardInput = { day: b.day, hp: b.hp, maxHp: b.maxHp, gold: b.gold, deck: b.deck.map(([card, upgraded]) => ({ card, upgraded })), shares, relics: b.relics, offDutyLeft: b.offDutyLeft, leads: b.leads };
-      return { xs: boardFeatures(game, input, b.options, p), chosen: b.pick, cards: b.options.map((a) => (a.t === "follow" ? a.lead : a.t === "offDuty" ? a.what : a.t)) };
+      const input: BoardInput = { day: b.day, hp: b.hp, maxHp: b.maxHp, gold: b.gold, deck: b.deck.map(([card, upgraded]) => ({ card, upgraded })), shares: printedShares(game, b.deck), relics: b.relics, offDutyLeft: b.offDutyLeft, leads: b.leads };
+      return { xs: boardFeatures(game, input, b.options, p), chosen: b.pick };
     }),
   );
 }

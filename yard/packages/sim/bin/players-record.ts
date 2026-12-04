@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { BoardPick, CardPick, FenceVisit, PlayedFight, PlayerRun } from "../src/players.ts";
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- the build is another commit's, loaded at run time */
+/** The batch's build is another commit's engine, loaded at run time, so its values are untyped here. */
 type Any = any;
 
 const argv = process.argv.slice(2);
