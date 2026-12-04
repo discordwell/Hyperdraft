@@ -8,15 +8,32 @@ Written by the screen's builders for the run that owns the finished art (`art-ru
 
 **Today.** The rules say where a way is (`Place.ways[].at`, a spot) and the tell's door chip stands there. Where the window's glass or the drain's mouth is in the picture is a fact of the painting, not of the rules, so it is not in the content (the maintainer's ruling for screen T0). With no shape the client draws no figures at a way; a wave's waiting figures (`stage.waiting`, Big Sal behind his desk) are drawn as they are.
 
-**Asked.** In the manifest, beside the occluders: `backgrounds[key].ways[wayId]`, the way's opening as one polygon, a list of `[x, y]` shares of the unmirrored plate (as `occluders` are), the figures drawn inside it and clipped to it. Wanted now, for the two ways Act 1 has:
+**Asked.** In the manifest, beside the occluders: `backgrounds[key].ways[wayId]`, the way's opening as one polygon, a list of `[x, y]` shares of the unmirrored plate (as `occluders` are), the figures drawn inside it and clipped to it. Measured on the plates themselves (screen T2, 2026-12-04: each read off a 2x crop of the 1672 by 941 final with a pixel grid, then drawn back over the plate to check; good to about 5 px, so the art run checks and writes them):
 
-| Plate | Way | The opening | A first guess at the polygon, from the 1672 by 941 plate |
+| Plate | Way | The opening | The polygon |
 |---|---|---|---|
-| `bg/case/somebodys_been_in_her_room` | `window` | The glass of the window at the right, under the torn blind, where the pickers climb in off the fire escape (Somebody's Been in Her Room: the second picker on turn 2, the last wave on turn 4 or 5). | `[[0.86, 0.11], [0.965, 0.085], [0.965, 0.37], [0.86, 0.385]]` |
-| `bg/case/wine_cellar` | `drain` | The drain under the wine press at the right, where the rats come up (the cellar's last wave and the room's trickle). The plate paints no drain; the cut would be the floor's shadow under the press. | `[[0.84, 0.80], [0.98, 0.80], [0.98, 0.87], [0.84, 0.87]]` |
+| `bg/case/somebodys_been_in_her_room` | `window` | The window's glass inside its frame, at the right, where the pickers climb in off the fire escape (Somebody's Been in Her Room: the second picker on turn 2, the last wave on turn 4 or 5). The frame leans with the room's slope: its top runs down to the left. The torn blind hangs over the glass's upper half, on the room's side: a figure in the glass stands behind it, so the blind (its lower edge from (0.852, 0.42) up to (0.97, 0.21)) belongs in `occluders` if the art run wants the climbers half hidden by it. | `[[0.851, 0.152], [0.971, 0.0765], [0.971, 0.332], [0.851, 0.361]]` |
+| `bg/case/wine_cellar` | `drain` | The plate paints no drain. The way's spot is 0.9 (content), under the wine press at the right; the dark gap between the press's legs, under its platform, is where a rat would come up. Either paint a drain grate on the floor there or cut the gap as it is. | `[[0.845, 0.789], [0.912, 0.789], [0.912, 0.855], [0.835, 0.855]]` |
 
-The guesses were read off the plates by eye; the art run's cut is the real one. A case that later gains a way (`Place.ways`) gets a line here when it does.
+A case that later gains a way (`Place.ways`) gets a line here when it does.
 
-## 2. The plates' occluders (2026-12-04, screen C3)
+## 2. The plates' occluders (2026-12-04, screen C3; measured by screen T2)
 
-Asked first in `screen-core-asks.md` item 5 and restated here so the art run has one list: `backgrounds[key].occluders`, polygons the client draws over every figure upstage of the fight line. Wanted: the desk of `bg/case/big_sals_back_office` (Big Sal waits behind it), the bed of `bg/case/somebodys_been_in_her_room`, the barrels of `bg/case/wine_cellar` (Bridget stands among them).
+Asked first in `screen-core-asks.md` item 5 and restated here so the art run has one list: `backgrounds[key].occluders`, polygons the client draws over every figure upstage of the fight line (`shared/assets/catalog.ts` `ArtManifest.occluders`; flipped with a reverse shot). Measured as item 1's are (a 2x crop with a pixel grid, drawn back over the plate to check, good to about 5 px):
+
+| Plate | What | Who stands behind it | The polygons |
+|---|---|---|---|
+| `bg/case/big_sals_back_office` | The desk with the ledger on it: the top's back edge, the book, the lip, the panelled front and the plinth to the floor. | Big Sal while he waits (ruling 2: "Sal stands behind the desk"). | `[[0.269, 0.591], [0.541, 0.591], [0.5425, 0.575], [0.598, 0.564], [0.646, 0.576], [0.6465, 0.591], [0.700, 0.592], [0.727, 0.614], [0.727, 0.635], [0.716, 0.646], [0.716, 0.834], [0.720, 0.836], [0.720, 0.875], [0.269, 0.875], [0.269, 0.840], [0.274, 0.834], [0.274, 0.646], [0.262, 0.634], [0.262, 0.618]]` |
+| `bg/case/somebodys_been_in_her_room` | The iron bed in three parts: the head frame, the mattress with its side rail, the foot frame. Under the rail the floor shows between the legs, so a figure's legs behind the bed show there. The frames are cut as solid outlines; the wall between their bars is cut with them (a finer cut, bar by bar, is the art run's choice). | Anyone upstage between 0.17 and 0.72 (today the landlady stands in the doorway at 0.03, ruling 2; a later staging may put her by the bed). | head `[[0.169, 0.874], [0.169, 0.497], [0.178, 0.465], [0.190, 0.454], [0.283, 0.468], [0.295, 0.485], [0.299, 0.512], [0.299, 0.767], [0.179, 0.767], [0.179, 0.874]]`; mattress `[[0.189, 0.666], [0.299, 0.650], [0.419, 0.638], [0.502, 0.622], [0.538, 0.638], [0.608, 0.650], [0.608, 0.767], [0.179, 0.767], [0.179, 0.733]]`; foot `[[0.607, 0.875], [0.607, 0.582], [0.617, 0.563], [0.632, 0.556], [0.700, 0.563], [0.711, 0.579], [0.715, 0.604], [0.715, 0.875], [0.706, 0.875], [0.706, 0.767], [0.617, 0.767], [0.617, 0.875]]` |
+| `bg/case/wine_cellar` | The two barrels at the left on their cradles, as one outline to the floor. | Bridget among the barrels (mock 2). | `[[0, 0.516], [0.036, 0.512], [0.072, 0.525], [0.105, 0.548], [0.141, 0.559], [0.173, 0.577], [0.194, 0.608], [0.206, 0.659], [0.208, 0.723], [0.202, 0.781], [0.190, 0.818], [0.190, 0.871], [0, 0.874]]` |
+
+## 3. Story sizes the art's own height gets wrong (2026-12-04, screen T2)
+
+**Draws.** Each figure at its story size, a share of the detective's height (`shared/layout/figures.ts`): the manifest's `characters[id].height` over Augie's 0.42.
+
+**Today.** The task after screen look 1: "a sewer rat stands as high as the detective's hip in the cellar ... a big rat is knee-high at most". The manifest's `sewer_rat.height` is 0.168, which draws the rat's visible body at 0.4 of Augie (hip-high; the client measured 136 px beside his 340 at 1440 by 900 with two rats). The client now overrides it with a story size of 0.25 of him (`STORY` in figures.ts, dated), and every other figure keeps the manifest's.
+
+**Asked.**
+- `characters.sewer_rat.height`: 0.105 (0.25 of 0.42), so the manifest says what the story says and the override can go.
+- The rat's canvas puts its feet anchor (`anchor` 369 of 734) under its hind legs; the body's middle, between its front and hind feet, is near 250. The plate, the chips and the aim's ring stand over the anchor, so they stand under the rat's haunches with its head far to the left of them. An anchor at the body's middle (or a canvas cropped round the body) puts them under the whole rat.
+- The other figures were checked against the room: the Jungle Buzzard's 0.315 is a crouching man (0.75 of Augie standing), Big Sal's 1.2 and the Peacoat's 1.5 are the story's, and the people's (Bridget 0.95, June seated 0.76) fit. No other size is asked.
