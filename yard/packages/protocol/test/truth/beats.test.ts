@@ -17,6 +17,18 @@ const lines = (s: ReturnType<typeof opened>) => renderObservation(observe(noir, 
 const inHand = (s: ReturnType<typeof opened>, cards: string[]) => enc(s).piles.hand.filter((h) => cards.includes(s.run.deck[h.uid]!.card)).map((h) => h.uid);
 
 describe("rule 183: which steps are open", () => {
+  it("the text game's \"Together, in any order:\" header ends where its beat ends (ruling 15): a beat after it stands outside it", () => {
+    const room = start(noir, { case: "somebodys_been_in_her_room", deck: ["jab", "duck", "jab", "duck", "snoop", "case_file", "gumshoe", "rough_up", "sweet_talk", "shot_of_rye"] });
+    const l = lines(room);
+    const at = l.indexOf("  Together, in any order:");
+    expect(l.slice(at, at + 4)).toEqual([
+      "  Together, in any order:",
+      "    [now]  1. Who sent you: 1 of boot or lips, 0 of 1",
+      "    [now]  2. The loose floorboard: 2 of lens or book, 0 of 2",
+      "         3. Down the stairs: 3 of boot or key, 0 of 3",
+    ]);
+  });
+
   it("the talk's beat is open and the next is locked; once the talk is done, the ledger and Sal are open together", () => {
     // Turn 1: Tip-Off [lips, key] fills the talk, and Sal stands (rule 176). Turn 2: Case File [lens, book] and Gumshoe
     // [lens, key] put 3 on the ledger, the key lost. Turn 3: Snoop [lens] fills it while Sal stands.
@@ -24,14 +36,14 @@ describe("rule 183: which steps are open", () => {
     expect(beatsOf(s)).toEqual([["open", ["Talk terms"]], ["locked", ["The ledger", "Defeat Big Sal"]]]);
     expect(lines(s)).toContain("  [now]  1. Talk terms: 2 of lips or key, 0 of 2. When it fills, the next wave comes in.");
     expect(lines(s)).toContain("  Together, in any order:");
-    expect(lines(s)).toContain("         2. The ledger: 4 of lens or book, 0 of 4");
+    expect(lines(s)).toContain("           2. The ledger: 4 of lens or book, 0 of 4");
     s = end(noir, s, inHand(s, ["tip_off"]));
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["goon", "goon", "big_sal"]);
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal"]]]);
-    expect(lines(s)).toContain("  [now]  2. The ledger: 4 of lens or book, 0 of 4");
-    expect(lines(s)).toContain("  [now]  3. Defeat Big Sal: Defeat Big Sal");
+    expect(lines(s)).toContain("    [now]  2. The ledger: 4 of lens or book, 0 of 4");
+    expect(lines(s)).toContain("    [now]  3. Defeat Big Sal: Defeat Big Sal");
     s = end(noir, s, inHand(s, ["case_file", "gumshoe"]));
-    expect(lines(s)).toContain("  [now]  2. The ledger: 4 of lens or book, 3 of 4");
+    expect(lines(s)).toContain("    [now]  2. The ledger: 4 of lens or book, 3 of 4");
     // The ledger fills while Sal stands; the beat stays open on him alone.
     s = end(noir, s, inHand(s, ["snoop"]));
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger done", "Defeat Big Sal"]]]);
@@ -59,6 +71,6 @@ describe("rule 183: which steps are open", () => {
     const filled = flat(r.events).flatMap((e) => (e.e === "stepFilled" ? [e.step as string] : []));
     expect(filled).toEqual(["talk_terms", "defeat_big_sal"]);
     expect(beatsOf(r.state)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal done"]]]);
-    expect(lines(r.state)).toContain("  [now]  2. The ledger: 4 of lens or book, 3 of 4");
+    expect(lines(r.state)).toContain("    [now]  2. The ledger: 4 of lens or book, 3 of 4");
   });
 });

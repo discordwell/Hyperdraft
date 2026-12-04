@@ -159,11 +159,13 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, "Case:"];
-  // Rule 183: steps numbered along the case; a beat of several steps says they are open together.
+  // Rule 183: steps numbered along the case; a beat of several steps says they are open together, its steps set in
+  // under the header so that it ends where the beat ends (ruling 15, 2026-12-04).
   let n = 0;
   for (const b of v.beats) {
-    if (b.steps.length > 1) lines.push("  Together, in any order:");
-    for (const s of b.steps) lines.push(step(s, `${++n}. `, b.state === "open"));
+    const together = b.steps.length > 1;
+    if (together) lines.push("  Together, in any order:");
+    for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
   }
   if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ", !v.optional.filled)}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
