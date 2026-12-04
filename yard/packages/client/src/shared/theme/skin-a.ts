@@ -37,7 +37,7 @@ export const skinA: Skin = {
       3: { spot: GREEN, onSpot: INK, spotOnInk: GREEN },
       none: { spot: PAPER, onSpot: INK, spotOnInk: PAPER },
     },
-    plate: { fill: PAPER, text: INK, frame: INK, hp: INK, trough: NONE },
+    plate: { fill: PAPER, text: INK, frame: INK, hp: INK, trough: NONE, back: "transparent" },
     button: { fill: INK, text: PAPER, frame: PAPER },
     card: {
       fill: PAPER,
@@ -75,6 +75,7 @@ export const skinA: Skin = {
       help: { fill: INK, text: PAPER, rim: SPOT, glyph: PAPER },
       pip: { on: SPOT, ghost: SPOT, ring: INK },
       aim: { ring: SPOT, line: SPOT, tag: SPOT, halo: PAPER },
+      ring: INK,
     },
   },
   stage: {

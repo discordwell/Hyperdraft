@@ -88,7 +88,11 @@ export type Skin = {
     readonly key: string;
     readonly acts: { readonly [A in SpotAct]: SpotSet };
     /** A plate under a figure (name, HP, Block, statuses), its frame, and the HP bar's fill and trough. */
-    readonly plate: Fill & { readonly frame: string; readonly hp: string; readonly trough: string };
+    /**
+     * A plate: its fill and text, frame, the HP bar's fill and trough, and `back`, what a bare plate's HP numbers stand
+     * on so they read on any picture (screen look 1, defect 12: bare numbers fell to 2.3:1 over a light floor).
+     */
+    readonly plate: Fill & { readonly frame: string; readonly hp: string; readonly trough: string; readonly back: string };
     /** A plain button: fill, text and frame. */
     readonly button: Fill & { readonly frame: string };
     /** A card: its paper and text, the frame round it, the cost disc, the spend band and the back. */
@@ -143,6 +147,12 @@ export type Skin = {
        * a colour no tell wears, so it never reads as one more tell.
        */
       readonly aim: { readonly ring: string; readonly line: string; readonly tag: string; readonly halo: string };
+      /**
+       * The thin dark ring round every chip, outside its rim. With the chip's light tone it keeps the chip's edge 3:1
+       * or more against any picture, dark, light or between (screen look 1, defect 12): a light and a dark tone whose
+       * luminance ratio is 9 or more leave every background at least 3:1 from one of them.
+       */
+      readonly ring: string;
     };
   };
   /**

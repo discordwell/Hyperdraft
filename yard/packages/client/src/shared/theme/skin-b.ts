@@ -25,6 +25,8 @@ const INK = "#1D1A19";
 const SLATE = "#3E5268";
 const SLATE_DARK = "#253140";
 const DEEP_RED = "#7E2420";
+/** The harm chip's red: RED a shade deeper, for a cream number at 4.5:1 or more. */
+const CHIP_RED = "#C62C27";
 const GREY = "#8A8D90";
 // Two the interface needs that B3 does not name: a third card type's bar, and Act 3's spot (not in the client's Act 1).
 const GREEN = "#3D6B45";
@@ -56,7 +58,7 @@ export const skinB: Skin = {
       none: { spot: CREAM, onSpot: INK, spotOnInk: CREAM },
     },
     // B3's health bar (compose.py bar): a slate trough in a cream rule, red fill, cream numerals.
-    plate: { fill: SLATE_DARK, text: CREAM, frame: LINE, hp: RED, trough: CHARCOAL },
+    plate: { fill: SLATE_DARK, text: CREAM, frame: LINE, hp: RED, trough: CHARCOAL, back: `${SLATE_DARK}D9` },
     button: { fill: SLATE_DARK, text: CREAM, frame: LINE },
     // B3's card (compose.py card): slate frame, cream face, red title band, cost disc yellow in a slate ring, a type
     // tag red for an Attack and slate for a Skill.
@@ -94,17 +96,20 @@ export const skinB: Skin = {
     // a yellow rim. Every symbol has a charcoal copy under it, offset, for the pulp-cover look.
     symbol: {
       offset: CHARCOAL,
-      harm: { fill: RED, text: CREAM, rim: CREAM, glyph: CREAM },
+      // A shade deeper than the pulp red, so its cream number reads 4.7:1 (on RED it was 4.2; screen look 1, defect 12).
+      harm: { fill: CHIP_RED, text: CREAM, rim: CREAM, glyph: CREAM },
       self: { fill: SLATE, text: CREAM, rim: CREAM, glyph: CREAM },
       board: { fill: PAPER, text: INK, rim: INK, glyph: INK },
       case: { fill: YELLOW, text: SLATE_DARK, rim: SLATE_DARK, glyph: SLATE_DARK },
-      none: { fill: `${SLATE_DARK}8C`, text: CREAM, rim: CREAM, glyph: CREAM },
+      // Nearly opaque: over the cellar's cream wall the half-clear fill left its cream rim and number at 2.1:1.
+      none: { fill: `${SLATE_DARK}E0`, text: CREAM, rim: CREAM, glyph: CREAM },
       hurt: { fill: PAPER, text: INK, rim: RED, glyph: RED },
       help: { fill: SLATE, text: CREAM, rim: YELLOW, glyph: CREAM },
       pip: { on: YELLOW, ghost: YELLOW, ring: SLATE_DARK },
       // Mock a1-aim-next (notes/design-v2/additions): a red ring under the target with a cream halo, a red dashed line
       // to its chest, the tag yellow-rimmed.
       aim: { ring: RED, line: RED, tag: YELLOW, halo: CREAM },
+      ring: CHARCOAL,
     },
   },
   stage: {

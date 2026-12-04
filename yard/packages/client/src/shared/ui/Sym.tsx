@@ -57,7 +57,9 @@ const FAMILY: { readonly [K in ChipFamily | "hurt" | "help"]: CSSProperties } = 
 /** A family's fill, text, rim, glyph and cut colours, for a part drawn outside this file (the symbol sheet). */
 export const chipColours = (k: ChipFamily | "hurt" | "help"): CSSProperties => FAMILY[k];
 
-const family = (k: ChipFamily | "hurt" | "help"): CSSProperties => ({ ...FAMILY[k], boxShadow: k === "none" ? "none" : "var(--shadow-hard)" });
+/** The dark ring every chip wears outside its rim (skin `symbol.ring`; screen look 1, defect 12), and its pulp offset. */
+const RING = "0 0 0 1.5px var(--chip-ring)";
+const family = (k: ChipFamily | "hurt" | "help"): CSSProperties => ({ ...FAMILY[k], boxShadow: k === "none" ? RING : `${RING}, var(--shadow-hard)` });
 
 const NUMBER: CSSProperties = { fontFamily: "var(--font-display)", lineHeight: 1 };
 
@@ -87,7 +89,7 @@ export function SymChip(props: {
 }) {
   const u = props.scale ?? 1;
   return (
-    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", opacity: props.family === "none" ? 0.85 : 1 }}>
+    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap" }}>
       {props.struck === true ? (
         <span data-struck="true" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u }}>
           <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
@@ -134,7 +136,7 @@ function Strike() {
 export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help" | "board"; readonly label: string; readonly scale?: number; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const u = props.scale ?? 1;
   return (
-    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: "none", opacity: 0.9 } : {}) }}>
+    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: RING, opacity: 0.9 } : {}) }}>
       <Sym name={props.sym} size={19 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ ...NUMBER, fontSize: 21 * u }}>{props.n}</span>
       {props.children}

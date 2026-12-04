@@ -84,7 +84,7 @@ const crowd5Game: Game = (() => {
 export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar" | "v2-drunk" | "v2-refused" | StageId;
 
 /** The stage's own states (screen C3), beside the six the word count measures: cases from their first turn, and the crowded picture. */
-export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim" | "v2-crowd5";
+export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim" | "v2-crowd5" | "v2-roofs" | "v2-fulton" | "v2-homburg";
 
 /**
  * How a reference state is reached on the staged game: a seeded new run (its cold open) and the legal keys a player
@@ -225,6 +225,26 @@ const aim: RunExample = {
   script: [],
 };
 
+/**
+ * A case's first turn on its own plate, for the plates screen look 1 could not reach when it measured the chips'
+ * contrast (defect 12): the Roofs (among the three darkest), Fulton Street and the Gray Homburg (among the brightest).
+ */
+function onPlate(id: string, caseId: string, enemies: Readonly<Record<string, number>>, day = 4): RunExample {
+  return {
+    kind: "run",
+    id,
+    title: `${caseId}, turn 1`,
+    teaches: [],
+    setup: inCase(caseId, {
+      day,
+      deck: [card("JabA", "jab"), card("JabB", "jab"), card("DuckA", "duck"), card("Rough", "rough_up"), card("Snoop", "snoop"), card("Sweet", "sweet_talk"), card("File", "case_file"), card("Gum", "gumshoe"), card("Hay", "haymaker"), card("Cheap", "cheap_shot")],
+      shuffles: [["JabA", "DuckA", "Rough", "Sweet", "File", "JabB", "Snoop", "Gum", "Hay", "Cheap"]],
+      enemies,
+    }),
+    script: [],
+  };
+}
+
 /** The stage's states: each case from its first turn, the crowded picture, and a killing blow in hand. */
 export const STAGE_STATES: readonly Reference[] = [
   { id: "v2-sal", title: "Big Sal's office, turn 1: Sal waiting behind his desk", mock: "6-five-drinks", start: { example: sal, at: 0 } },
@@ -232,6 +252,9 @@ export const STAGE_STATES: readonly Reference[] = [
   { id: "v2-cellar-open", title: "The wine cellar, turn 1: Bridget among the barrels", mock: "2-cellar-turn-1", start: { example: { ...wineCellarExample, id: "v2-cellar-open", setup: { ...wineCellarExample.setup, shuffles: wineCellarExample.setup.shuffles.slice(0, 1) } }, at: 0 } },
   { id: "v2-crowd", title: "A bystander and a waiting pair in one picture with the fight", mock: "4-elite-mid-fight", start: { example: { ...elite, id: "v2-crowd", script: [] }, at: 0 }, game: crowdGame },
   { id: "v2-aim", title: "A killing blow aimed at the last one standing", mock: "a1-aim-next", start: { example: aim, at: 0 } },
+  { id: "v2-roofs", title: "The Roofs, turn 1: a dark plate", mock: "r-boss", start: { example: onPlate("v2-roofs", "the_roofs", { Debtor: 1, Ragman: 2 }, 12), at: 0 } },
+  { id: "v2-fulton", title: "Fulton Street at Dawn, turn 1: a bright plate", mock: "1-same-moment", start: { example: onPlate("v2-fulton", "fulton_street_at_dawn", { Pickpocket: 1, Mugger: 2 }), at: 0 } },
+  { id: "v2-homburg", title: "The Gray Homburg, turn 1: a bright plate", mock: "7a-padlock-beat-1", start: { example: onPlate("v2-homburg", "the_gray_homburg", { RatA: 1, RatB: 2 }), at: 0 } },
   { id: "v2-crowd5", title: "Five on the board, Big Sal among them, a bystander and Sal's line", mock: "r-big-sal", start: { example: { ...sal, id: "v2-crowd5", setup: { ...sal.setup, encounters: (sal.setup.encounters ?? []).map((e) => ({ ...e, enemies: { GoonA: 1, GoonB: 2, Sal: 3, GoonC: 4, Mugger: 5 } })) } }, at: 0 }, game: crowd5Game },
 ];
 

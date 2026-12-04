@@ -45,7 +45,9 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
     <span
       {...{ [props.attr]: props.hp }}
       className="display"
-      style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", textShadow: "1px 1px 0 var(--ground), -1px 0 0 var(--ground), 0 -1px 0 var(--ground)" } : {}) }}
+      // On a bare plate the numbers stand on their own dark back, so they read 4.5:1 or more on any picture (screen look
+      // 1, defect 12: over a light floor they fell to 2.3:1).
+      style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", background: "var(--hp-back)", padding: `${1 * props.u}px ${4 * props.u}px`, borderRadius: 4 * props.u } : {}) }}
     >
       {props.hp}
       <span style={{ fontSize: Math.max(12, 14 * props.u) }}>/{props.max}</span>
