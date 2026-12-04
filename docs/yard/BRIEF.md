@@ -521,6 +521,95 @@ maintainer's reading). It replaces 5.1's Blurred and Reeling.
   which would show a roll made on the play before it counted, and because
   the screen promises the hit as it will land.
 
+### 5.4 The owner on timers, staging and words (2026-12-04)
+
+**(owner)**, looking at the running game, in these words ("I'm mostly
+spitballing here. What I'm going to try to do is point out the things that
+I'm seeing that seem off from a game design perspective."):
+
+> Okay I can tell you right now: I don't want a timer. You gain nothing by
+> continuing to fight enemies but the hard enemies, we don't need to make it
+> explicit. Maybe around turn 5, more or harder enemies show up. If you beat
+> them you don't get anything extra but you can pass just by fighting.
+
+> unfortunately the characters will need to change their positions relative
+> to what they're doing. If someone's mentioned in the background, like the
+> maid or the landlady, they should have slight animation, well, while still
+> being clear that they're in the they're not interactable with. Like with
+> the first scenario, where you have it where they initially talk to the
+> landlady, it might make sense to simply start the confrontation afterwards
+> so you don't have to. You go to the landlady and you're in a fight and you
+> have to sweet-talk her. So it does. It's a game. It doesn't have to be
+> like, "realism comes second, balance and design come first," but it should
+> still make sense. often this might mean changing the background.
+
+> I don't think a hard 5-turn clock is the correct approach necessarily.
+> When I said average turns, I was just going from memory because, if you
+> can, in order for there to be a meaningful risk of chip damage, you kind of
+> have to spend a few turns engaged. And there's a good chance that you just
+> don't draw the block you need when you need it or something happens. and we
+> don't. I'm just using Slay the Spire as this is a product that somebody has
+> made that does sort of the generic roguelike deck builder to a very
+> polished sheen. It's a good source of "why did they do the things they
+> did?"
+
+> For each case you have to decide also whether the actions need to be done
+> concurrently or they can be done in parallel.
+
+> Oh yeah there are way too many words. Damage can be indicated by a symbol
+> and then you can show if they're going to inflict a debuff. No, Slay the
+> Spire, they don't tell you exactly what it is. I'm fine with, if it's not a
+> super complicated thing, showing what the debuff will do, and then if you
+> hover over it you get a tooltip.
+
+> It has, say, if they're shooting at you, shooting 2 bullets at you. It'd be
+> like a bullet symbol and then 2x10 or maybe an arrow to indicate piercing
+> damage. Probably bullets, probably just a bullet and fist symbol, maybe a
+> knife. We can have different symbols to represent what they're doing and we
+> can decide whether to make them unified or significant later. And then the
+> symbol that shows the status condition that they're going to inflict.
+> Status conditions are something where you have it under your... I just want
+> to do it Street Fighter style, where you have your status conditions under
+> your character. Mostly they decay by one per turn so it shows how long the
+> status lasts or the amount of it. Then you can hover over and it gives a
+> slight tooltip.
+
+> But again, too many words. I want the combat to be visual. I don't want to
+> read a bunch of language if I don't have to.
+
+What follows from them (decision, the maintainer's reading; the owner called
+these spitballs, so the sentences guide and the details are the
+maintainer's):
+
+- **No timer on the screen and no clock rule.** The turn track and "Heat on
+  5" go, and so does the Stalling penalty that needed them. Pressure comes
+  from the people in the room: around the fifth turn, not on a fixed one,
+  more or harder enemies show up, as each case's own story has it. Nothing
+  counts down.
+- **Lingering earns nothing, and fighting is a way through.** Beating
+  enemies pays no reward of its own. A case has a last, hard wave; a player
+  who beats everyone has passed the case by fighting, with nothing extra for
+  it. (The maintainer's reading of "you can pass just by fighting".)
+- **A fight has to last a few turns to be a fight.** Chip damage needs
+  turns in contact, and the hand that lacks the Block it needs is where the
+  health goes. That is the reason for length, not a turn count. Slay the
+  Spire is the reference for why a choice was made, not a thing to copy.
+- **The scene has to make sense.** The detective and the others stand where
+  the current action puts them and move when it changes. A person a step
+  mentions (the maid, the landlady) is in the picture, moving slightly, and
+  plainly not a target. A step that would not happen in a fight does not
+  happen in one: talk to the landlady, and then the confrontation starts. A
+  case may change its background as it moves on. Balance and design come
+  first and realism second, but it still makes sense.
+- **Each case says how its steps relate:** one after another, or open
+  together in any order.
+- **Combat is read by eye.** An enemy's intent is a symbol and a number (a
+  fist, a knife, a bullet with "2x10"), plus the symbol of any status it
+  will inflict. Statuses sit under each character, fighting-game style, each
+  a symbol with its count, and mostly drop by one a turn so the count is how
+  long or how much. Hovering gives a short tooltip. Sentences on the combat
+  screen are the exception.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
