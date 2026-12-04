@@ -80,7 +80,7 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   const said = sources.length === 0 ? "Nothing you can see" : and(sources);
   const why = plan.unknown.map(unknownLine).join(" ");
   const floor = plan.unknown.length > 0;
-  const title = floor ? `At least −${plan.afterBlock} if you end now` : plan.afterBlock > 0 ? `−${plan.afterBlock} if you end now` : plan.total === 0 ? "Nothing you can see" : "All blocked";
+  const title = floor ? (plan.afterBlock > 0 ? `At least −${plan.afterBlock} if you end now` : "Not known if you end now") : plan.afterBlock > 0 ? `−${plan.afterBlock} if you end now` : plan.total === 0 ? "Nothing you can see" : "All blocked";
   const block = blocked > 0 ? `; your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}` : "";
   return { loss: plan.afterBlock, unknown: plan.unknown, tip: { title, line: `${said}${block}.${why === "" ? "" : ` ${why}`}` } };
 }
