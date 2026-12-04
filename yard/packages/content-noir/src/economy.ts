@@ -11,11 +11,6 @@ export const economy: Economy = {
   playsPerTurn: { limit: 30, shownFrom: 20 },
   // Retired: the engine reads tuning.drunkCap; this mirror stays for packages/client until it reads the tuning's (2026-12-03).
   drunkCap: 4,
-  heatGrit: 1,
-  // 2026-12-03 maintainer's ruling on fights that cannot end: Stalling every enemy turn from the 6th Heat turn,
-  // or, if more than 1 encounter in 200 reaches it under T2, the smallest Heat turn that stays under that.
-  // Measured (1,000 T2 dev runs, 10,898 encounters): 433 reach a 6th Heat turn, 75 an 11th, 50 a 12th (1 in 218).
-  stallingEveryTurnFrom: 12,
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
   restHeal: 3000,
@@ -36,7 +31,7 @@ export const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
 };
 
 /** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */
@@ -53,7 +48,6 @@ export const tuning: Tuning = {
   blurPerPoint: 2000,
   reelPerPoint: 2500,
   blurSpendable: false,
-  heatTurnOffset: 0,
   // Fork alternatives, stated at their defaults so `pnpm sim:forks` can override them.
   margin: null,
   substitution: null,

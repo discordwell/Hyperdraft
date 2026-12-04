@@ -31,7 +31,7 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   if (!fit.ok) return null;
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
-  const layout = encounterLayout(fit.frame, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), steps: presented.steps.length, hand: 5, side: false, nextTurn: [], stalling: false, spendSlots: 2 });
+  const layout = encounterLayout(fit.frame, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), steps: presented.steps.length, hand: 5, side: false, nextTurn: [], spendSlots: 2 });
   return sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced, kindOf);
 }
 

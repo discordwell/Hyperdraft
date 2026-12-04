@@ -99,15 +99,11 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       const spendable = obs!.legal.some((l) => l.action.t === "endTurn" && l.action.spend.includes(uid));
       return differs(`canSpend ${check.card} ${spendable}`, `canSpend ${check.card} ${check.is}`);
     }
-    case "heatTurn":
-      return differs(`heatTurn ${seen!.heatTurn}`, `heatTurn ${check.is}`);
     case "cast": {
       const e = seen!.enemies.find((x) => x.uid === enemyLabel(labels, check.enemy));
       if (e === undefined) return `${check.enemy} is not on the board`;
       return differs(`${check.enemy} cast ${e.cast ?? "none"}`, `${check.enemy} cast ${check.is ?? "none"}`);
     }
-    case "stalling":
-      return differs(`stalling ${seen!.stalling?.loss ?? 0}`, `stalling ${check.is}`);
     case "nextTurn":
       return differs(`nextTurn [${seen!.nextTurn.join("; ")}]`, `nextTurn [${check.are.join("; ")}]`);
     case "spendLimit":

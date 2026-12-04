@@ -44,8 +44,6 @@ export type EncounterCounts = {
    * each grows the plate upward by as many lines as its words take at the plate's width.
    */
   readonly nextTurn: readonly string[];
-  /** The Scene plaque carries a Stalling line. */
-  readonly stalling: boolean;
   readonly spendSlots: number;
 };
 
@@ -315,7 +313,6 @@ const N = {
   // The Scene plaque's most: its name and two lines of intent (VERIFY-client-b defect 3: one line's room cut the
   // rival's "Advance 1").
   scene: { w: 252, h: 60 },
-  stallingLine: 16,
   laneH: 54,
   minPlate: 80,
   playerPlate: { x: 16, w: 368, h: 52 },
@@ -339,7 +336,6 @@ const W = {
   side: rect(1248, 44, 176, 132),
   inPlay: { x: 16, w: 200 },
   scene: { w: 320, h: 70 },
-  stallingLine: 20,
   laneH: 60,
   minPlate: 96,
   playerPlate: { x: 32, w: 544, h: 68 },
@@ -444,7 +440,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const gapFrom = augieX + AUGIE_REACH.right * W_ + 8;
   const gapTo = rowX - 8;
   const sceneW = Math.min(x(N.scene.w, W.scene.w), gapTo - gapFrom);
-  const sceneH = y(N.scene.h, W.scene.h) + (c.stalling ? y(N.stallingLine, W.stallingLine) : 0);
+  const sceneH = y(N.scene.h, W.scene.h);
   // Centred in its gap; against Augie's side of it when a big head stands in the lane, so the lane has the room.
   const scene = rect(heads.some((h) => h !== null) ? gapFrom : gapFrom + (gapTo - gapFrom - sceneW) / 2, below + 6, sceneW, sceneH);
   const midStage = rect(gapFrom, below, gapTo - gapFrom, bandTop - below);

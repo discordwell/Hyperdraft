@@ -236,12 +236,8 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
     case "optional":
       return `The optional step is ${check.is === "done" ? "filled" : check.is === "open" ? "not filled" : `at ${check.is[0]} of ${check.is[1]}`}.`;
-    case "heatTurn":
-      return `The case shows Heat on turn ${check.is}.`;
     case "cast":
       return check.is === null ? `${check.enemy} shows no character's name.` : `${check.enemy} is shown as ${check.is}.`;
-    case "stalling":
-      return check.is === 0 ? "The screen shows no Stalling." : `The screen shows Stalling: you will lose ${check.is} HP.`;
     case "nextTurn":
       return check.are.length === 0 ? "The screen shows nothing waiting for next turn." : `The screen shows ${check.are.map((x) => `“${x}”`).join(" and ")}.`;
     case "day":

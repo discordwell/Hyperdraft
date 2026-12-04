@@ -101,7 +101,6 @@ export function receiptRows(f: Forecast, enc: EncounterView, spends: readonly { 
   const s = f.summary;
   const threats = enc.enemies.flatMap((e) => (e.intent === null ? [] : [`${e.cast ?? e.name}: ${e.intent.text}`]));
   if (enc.scene.intent !== null) threats.push(`${enc.scene.name}: ${enc.scene.intent.text}`);
-  if (enc.stalling !== null) threats.push(enc.stalling.text);
   const placed = f.placed.length === 0 ? "nothing goes on the case" : f.placed.map((p) => `${p.n} on ${p.name}${p.fills ? ", which fills" : ""}`).join("; ");
   const rows: (readonly [string, string])[] = [
     ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],

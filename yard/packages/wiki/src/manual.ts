@@ -19,7 +19,7 @@
 // marks; the start drops "Each turn", which the brief gives, and says less
 // about the wiki; two section openings say less. For the merge with the
 // longer rule 155 (2026-12-03): a glossary term that names a section (Hunch,
-// Floor, Scry, Window, Stalling) points to it instead of quoting its rule.
+// Floor, Scry, Window) points to it instead of quoting its rule.
 
 import type { Rarity } from "@yard/core";
 import { plainSentence } from "./behaviour.ts";
@@ -41,7 +41,7 @@ export type ManualSection = { readonly id: string; readonly title: string; reado
 
 export type Manual = { readonly title: string; readonly lede: string; readonly sections: readonly ManualSection[] };
 
-type Topic = "cards" | "turn" | "case" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "heat" | "encounters" | "days" | "rewards" | "difficulty" | "random";
+type Topic = "cards" | "turn" | "case" | "spending" | "hunch" | "drink" | "window" | "enemies" | "damage" | "encounters" | "days" | "rewards" | "difficulty" | "random";
 
 /** Where each bible section's rules go by default. */
 const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
@@ -62,10 +62,9 @@ const SECTION_TOPIC: Readonly<Record<string, Topic>> = {
   "2.15": "case",
 };
 
-/** Rules read better beside another section's: Hunch and the Floor apart from spending, Heat and Stalling apart from the enemy turn, story support where it acts. */
+/** Rules read better beside another section's: Hunch and the Floor apart from spending, story support where it acts. */
 function topicOf(r: Rule): Topic {
   if (r.n === 26 || r.n === 29) return "hunch";
-  if (r.section === "2.5" && (r.terms.includes("Stalling") || /^Every encounter shows its Heat turn/.test(r.text) || (r.n > 158 && /Stalling|Heat turn/.test(r.text)))) return "heat";
   if (r.section === "2.15") {
     if (/\bprofile\b|\bseed\b/.test(r.text)) return "random";
     if ([143, 144, 146].includes(r.n)) return "enemies";
@@ -160,7 +159,6 @@ export function buildManual(model: Model): Manual {
     { id: "window-and-pairs", title: "Scry, the window and pairs", blocks: [rules("window")] },
     { id: "enemies", title: "Enemies, the Scene and rivals", blocks: [rules("enemies")] },
     { id: "damage-and-statuses", title: "Damage and statuses", blocks: [rules("damage")] },
-    { id: "heat-and-stalling", title: "Heat and Stalling", blocks: [{ kind: "p", text: "A case that runs long gets harder." }, rules("heat")] },
     {
       id: "the-run",
       title: "The run",

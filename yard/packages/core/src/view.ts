@@ -289,7 +289,6 @@ function apply(v: MView, ev: GameEvent): void {
     case "floor":
     case "symbolsLost":
     case "meterFull":
-    case "heat":
     case "flag":
     case "relic":
     case "day":

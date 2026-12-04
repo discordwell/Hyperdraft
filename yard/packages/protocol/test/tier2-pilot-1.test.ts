@@ -34,18 +34,18 @@ describe("wording 3: an action that does nothing is named, and still shows no in
 });
 
 describe("missing information 7 and wording 17: what moves a number", () => {
-  const game = gameWith({ cases: [caseOf("t2_heat", { enemies: [BITER], steps: [{ key: "big", goals: [{ goal: "symbols", accepts: ["boot"], count: 40 }] as never }], heatTurn: 1 })] });
-  const s = edit(start(game, { case: "t2_heat", deck: ["duck", "duck", "duck", "duck", "duck", "duck"] }), (c) => {
+  const game = gameWith({ cases: [caseOf("t2_exposed", { enemies: [BITER], steps: [{ key: "big", goals: [{ goal: "symbols", accepts: ["boot"], count: 40 }] as never }] })] });
+  const s = edit(start(game, { case: "t2_exposed", deck: ["duck", "duck", "duck", "duck", "duck", "duck"] }), (c) => {
     enc(c).player.statuses.exposed = 1;
   });
 
-  it("an intent says which statuses its hit counts that differ from the screen's (rule 47): Heat's Grit, your Exposed gone", () => {
+  it("an intent says which statuses its hit counts that differ from the screen's (rule 47): your Exposed gone", () => {
     const biter = screen(game, s).enemies[0]!;
-    expect(biter.intent?.byThen).toEqual(["its Grit 1", "your Exposed 0"]);
-    expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 4 (counts its Grit 1 and your Exposed 0 by then, rule 47)");
-    // The hit lands as shown: 3 + 1 Grit, and no Exposed after your turn ends.
+    expect(biter.intent?.byThen).toEqual(["your Exposed 0"]);
+    expect(lines(s, game).find((l) => l.startsWith("  Bite"))).toContain("intends Bite 3 (counts your Exposed 0 by then, rule 47)");
+    // The hit lands as shown: 3, and no Exposed after your turn ends.
     const hits = flat(act(game, s, { t: "endTurn", spend: [], optionalFirst: false }).events).flatMap((e) => (e.e === "hit" && e.target.unit === "player" ? [e.amount] : []));
-    expect(hits).toEqual([4]);
+    expect(hits).toEqual([3]);
   });
 
   it("each status on the board gets one note saying what it does, once per encounter in the brief form", () => {

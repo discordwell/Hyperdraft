@@ -25,7 +25,7 @@ import { caseOf, edit, enc, start, sym, symbolsGoal, testEnemies } from "./verif
 const SYMS = ["boot", "lens", "lips", "key", "book"] as const;
 const BIG = [{ key: "big", goals: [symbolsGoal(40, ...SYMS)] }] as never;
 
-/** One enemy lineup on a case that never closes, Heat off. */
+/** One enemy lineup on a case that never closes. */
 const arena = (id: string, enemies: string[]) => caseOf(id, { enemies: enemies as never, steps: BIG });
 
 /** Part 1 section 3.3's starter strength under one symbol: 5 x Deal 6 damage and 5 x Gain 5 Block, each showing only that symbol. */
@@ -421,11 +421,11 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     expect(stepTexts(id)).toEqual(texts);
   });
 
-  it("the boss cases have 5 steps of 12 symbols and a Defeat, Heat on turn 10 (section 3.3)", () => {
+  it("the boss cases have 5 steps of 12 symbols and a Defeat (section 3.3)", () => {
     for (const id of [SORKINS_VAULT, THE_ROOFS, THE_LEDGER_CAGE]) {
       const c = g.content.cases[id]!;
       const symbols = c.steps.flatMap((st) => st.goals).reduce((n, goal) => n + (goal.goal === "symbols" ? goal.count : 0), 0);
-      expect([c.steps.length, symbols, c.heatTurn, c.tier]).toEqual([5, 12, 10, "boss"]);
+      expect([c.steps.length, symbols, c.tier]).toEqual([5, 12, "boss"]);
       expect(c.steps.filter((st) => st.goals.some((goal) => goal.goal === "defeat" && goal.enemy === RAGMAN))).toHaveLength(1);
     }
   });

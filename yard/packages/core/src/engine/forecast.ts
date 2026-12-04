@@ -1,14 +1,14 @@
 // What the coming enemy turn will do to you, as the screen shows it (rules 47,
-// 153, 154, 155). Unit: engine (U1).
+// 154, 155). Unit: engine (U1).
 //
 // Rules 47 and 154 promise what lands "if you end your turn now". The forecast
 // therefore ends the turn on a copy of the state, with no further spend, and
 // runs the enemy turn there: all of rule 21 (Both cards' symbols, end-of-turn
 // effects, the steps they fill with their on-fill effects and swaps, your
-// Exposed and Shaken dropping), then Heat, each actor left to right, the
-// Scene, and Stalling. It keeps a copy of the encounter as each actor comes to
-// act, so an intent's number is read from the state its hits land in, and it
-// records the hits that land. An actor that never acts there (it flees or
+// Exposed and Shaken dropping), then each actor left to right and the Scene.
+// It keeps a copy of the encounter as each actor comes to act, so an intent's
+// number is read from the state its hits land in, and it records the hits
+// that land. An actor that never acts there (it flees or
 // falls first, or the case closes first) does nothing, so shows no intent.
 //
 // Rule 172 reads the same copy for the bill: the Drunk your next turn starts
@@ -28,7 +28,7 @@ import type { EnemyUid } from "../ids.ts";
 import type { ActionDef } from "../content.ts";
 import type { Effect, SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
-import type { EffectCtx, EncounterState, ShownIntent } from "../state.ts";
+import type { EffectCtx, ShownIntent } from "../state.ts";
 import { freshTurnState } from "../state.ts";
 import type { Statuses } from "../statuses.ts";
 import type { IntentActor } from "../rng-keys.ts";
@@ -46,11 +46,6 @@ const quiet = createLog(false);
 
 /** The copy's HP: so high that no hit ends the forecast before the last one. */
 const UNHURT = 1_000_000_000;
-
-/** Rule 153: how many Heat turns there have been by the enemy turn of `turn`, 0 before the Heat turn. */
-export function heatTurnsSoFar(enc: EncounterState, turn: number): number {
-  return Math.max(0, turn - enc.heatTurn + 1);
-}
 
 /** Rule 55: how many of this summon would arrive now. */
 export function arriving(es: EncSim, op: SummonOp): number {
@@ -78,8 +73,6 @@ export type TurnForecast = {
   readonly hits: number;
   /** What of those hits gets past your Block as it stands when each one lands. */
   readonly pastBlock: number;
-  /** Rule 153: the HP Stalling takes at the end of the enemy turn, or 0. */
-  readonly stalling: number;
   /**
    * Rule 172: the Drunk your next turn starts with (`next`), and the Drunk
    * the turn after it starts with if that turn drinks nothing and no enemy
@@ -141,7 +134,6 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let scene: Entry = now({ actor: "scene" }, es.enc.scene.intent);
   let hits = 0;
   let pastBlock = 0;
-  let stalling = 0;
   let drunk: TurnForecast["drunk"] = null;
 
   if (plays) {
@@ -158,7 +150,6 @@ export function forecastTurn(es: EncSim): TurnForecast {
           hits += e.amount;
           pastBlock += e.amount - e.absorbed;
         }
-        if (e.e === "hp" && e.cause === "stalling") stalling -= e.delta;
       },
       open() {},
       close() {},
@@ -211,7 +202,6 @@ export function forecastTurn(es: EncSim): TurnForecast {
     scene: shown(scene),
     hits,
     pastBlock,
-    stalling,
     drunk,
   };
 }

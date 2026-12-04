@@ -78,7 +78,6 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   meterFull: () => fixed(800),
   encounterStarted: () => fixed(300),
   turnStarted: () => fixed(300),
-  heat: () => fixed(500),
   encounterEnded: (e) => fixed(e.result === "victory" ? 1200 : 1600),
   gold: () => fixed(300),
   // "900, not blocking": the casebook line types itself while the replay goes on.

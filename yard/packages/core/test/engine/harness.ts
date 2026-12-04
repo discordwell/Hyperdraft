@@ -37,7 +37,7 @@ import { evalCondition, selectUnits } from "./fakes/interpreter.ts";
 // Content
 
 export const economy: Economy = {
-  maxHp: 70, startGold: 99, energy: 3, handCap: 10, drunkCap: 4, heatGrit: 1, stallingEveryTurnFrom: 12, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 70, startGold: 99, energy: 3, handCap: 10, drunkCap: 4, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 }, bossHealMissing: { regular: 7500, hard: 5000 }, restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 }, cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 }, removal: { base: 75, step: 25 },
@@ -45,7 +45,7 @@ export const economy: Economy = {
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 2500, 5000], offerSize: 3,
   daysPerAct: 12, offDutyPerAct: 4, leadsOnDay2: 3, leadCap: 4, studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
 };
 
 const chosen = { sel: "chosen" } as const;
@@ -182,7 +182,7 @@ function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId
   return {
     id, name: id, act: 1, tier: "normal", street: false,
     enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null })),
-    scene, heatTurn: 5, steps, optional: null, rival: null, onClose: [], followUps: [],
+    scene, steps, optional: null, rival: null, onClose: [], followUps: [],
   };
 }
 
@@ -209,7 +209,7 @@ const index = <T extends { readonly id: string }>(items: readonly T[]): Record<s
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
   cards: index(cards),
   relics: index(relics),
   enemies: index(enemies),
@@ -374,7 +374,6 @@ export type Spec = {
   readonly block?: number;
   readonly drunk?: number;
   readonly statuses?: Partial<Statuses>;
-  readonly heatTurn?: number;
   readonly sceneIntent?: ActionId | null;
 };
 
@@ -412,7 +411,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
   const uids = (xs: readonly number[] | undefined): CardUid[] => (xs ?? []).map(cardUid);
   const enemyList = (spec.enemies ?? []).map((e, i) => enemyState(i + 1, e));
   return {
-    key: encounterKey(id, null), caseId: id, tier: "normal", soured: false, heatTurn: spec.heatTurn ?? def.heatTurn,
+    key: encounterKey(id, null), caseId: id, tier: "normal", soured: false,
     turn: spec.turn ?? 1, phase: "player", outcome: null,
     player: { energy: spec.energy ?? 3, block: spec.block ?? 0, drunk: spec.drunk ?? 0, statuses: { ...noStatuses(), ...spec.statuses }, firstDrinkUsed: false },
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },

@@ -84,7 +84,6 @@ function startEncounter(sim: Sim, start: EncounterStart): void {
     caseId: start.caseId,
     soured: start.soured,
     tier: caseDef(sim.game.content, start.caseId).tier,
-    heatTurn: def.heatTurn,
     turn: 1,
     phase: "player",
     outcome: null,

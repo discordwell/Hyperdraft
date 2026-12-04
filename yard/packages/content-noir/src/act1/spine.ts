@@ -33,7 +33,6 @@ export const somebodysBeenInHerRoom: CaseDef = {
   id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
   enemies: [slot(RAGPICKER)],
   scene: { name: "Dot's Room", pattern: cycle([action("up_the_stairs", "Up the stairs", [summon(RAGPICKER, 1)])], [quiet]) },
-  heatTurn: 5,
   steps: [
     step("the_landlady", "The landlady", [symbols(1, "lips")]),
     step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")]),
@@ -47,7 +46,6 @@ export const nightCourt: CaseDef = {
   id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   scene: { name: "Night Court", pattern: null },
-  heatTurn: 5,
   steps: [
     step("the_desk_sergeant", "The desk sergeant", [symbols(2, "lips", "key")]),
     step("junes_story", "June's story", [symbols(2, "lens", "lips")]),
@@ -61,7 +59,6 @@ export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
   enemies: [slot(PICKPOCKET), slot(MUGGER)],
   scene: { name: "Fulton Street", pattern: null },
-  heatTurn: 5,
   steps: [
     step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
     step("corner_them", "Corner them", [symbols(3, "boot", "key")]),
@@ -95,7 +92,6 @@ export const theJungleUnderTheViaduct: CaseDef = {
       { when: { swap: "flag", flag: FIRE_UNANSWERED }, from: yardBulls, to: action("yard_bulls_and_a_goon", "The yard bulls come through", [summon(YARD_BULL, 2), summon(GOON, 1)]) },
     ]),
   },
-  heatTurn: 5,
   steps: [
     step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] }),
     step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")]),
@@ -119,7 +115,7 @@ const defeatTheRagman: CaseStepDef = step("defeat_the_ragman", "Defeat the Ragma
 function bossCase(id: CaseDef["id"], name: string, steps: NonEmpty<CaseStepDef>): CaseDef {
   return {
     id, name, act: 1, tier: "boss", street: false,
-    enemies: ragmanEnemies, scene: loft, heatTurn: 10, steps,
+    enemies: ragmanEnemies, scene: loft, steps,
     optional: null, rival: null, onClose: [], followUps: [],
   };
 }

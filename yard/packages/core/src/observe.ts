@@ -70,7 +70,7 @@ export type IntentView = {
   readonly attack: { readonly perHit: number; readonly hits: number } | null;
   /**
    * Rule 47 made visible: the statuses its hit counts that are not the ones on
-   * the screen now, because Heat, the intents before it or the end of your
+   * the screen now, because the intents before it or the end of your
    * turn change them first ("its Grit 11", "your Exposed 2"); empty when none.
    */
   readonly byThen: readonly string[];
@@ -153,8 +153,8 @@ export type BillView = {
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
+  /** Rule 12: kept for relics, the log and the bots; the screen does not draw it as a clock (encounter v2, 2026-12-04). */
   readonly turn: number;
-  readonly heatTurn: number;
   readonly energy: number;
   /**
    * Rule 13: the energy each of your turns starts with, as the rules stand for you now: the economy's 3 plus the
@@ -208,17 +208,10 @@ export type EncounterView = {
   /** V34e: the energy rule 17 would keep if you ended your turn now, or null without energyCarry. */
   readonly energyCarry: number | null;
   /**
-   * Rule 153, shown like an intent: the HP Stalling will take at the end of the
-   * coming enemy turn ("Stalling: you lose 2 HP"), or null. `why` is "noEnemy"
-   * for rule 153's empty board and "longFight" for rule 159's late Heat turns.
-   */
-  readonly stalling: { readonly loss: number; readonly text: string; readonly why: "noEnemy" | "longFight" } | null;
-  /**
    * Rule 154: what the coming enemy turn will do to you if you end your turn
-   * now: the shown hits of the enemies that live to act and of the Scene, plus
-   * Stalling; `afterBlock` lets your Block, as it stands when each hit lands,
-   * absorb the hits (Block gained at the end of your turn or during the enemy
-   * turn counts), never Stalling.
+   * now: the shown hits of the enemies that live to act and of the Scene;
+   * `afterBlock` lets your Block, as it stands when each hit lands, absorb the
+   * hits (Block gained at the end of your turn or during the enemy turn counts).
    */
   readonly incoming: { readonly total: number; readonly afterBlock: number };
 };
@@ -468,7 +461,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent, idle: idleAction(es, f, hidden) };
   });
   const scene = intentView(es, fc.scene);
-  const stall = fc.stalling;
 
   const kase = caseDef(game.content, enc.caseId);
   const current = enc.progress.steps.findIndex((s) => !s.filled);
@@ -528,7 +520,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     view: "encounter",
     case: { id: enc.caseId, name: kase.name },
     turn: enc.turn,
-    heatTurn: enc.heatTurn,
     energy: enc.player.energy,
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
     energyPerTurn: Math.max(0, game.content.economy.energy + staticTotal(es, "energyPerTurn")),
@@ -566,9 +557,8 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     floorOff: enc.turnState.placed,
     plays: playsView(game, enc.turnState.played),
     energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
-    stalling: stall === 0 ? null : { loss: stall, text: `Stalling: you lose ${stall} HP`, why: stall >= game.content.economy.stallingEveryTurnFrom ? "longFight" : "noEnemy" },
-    // Each hit meets your Block as it stands then; Stalling is HP lost, past Block.
-    incoming: { total: fc.hits + stall, afterBlock: fc.pastBlock + stall },
+    // Each hit meets your Block as it stands then.
+    incoming: { total: fc.hits, afterBlock: fc.pastBlock },
   };
 }
 

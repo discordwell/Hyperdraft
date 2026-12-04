@@ -91,7 +91,6 @@ const testCase: CaseDef = {
     { enemy: GOON, cast: { cast: "fixed", name: "Vinnie" }, ownStep: stepKey("second") },
   ],
   scene: { name: "The Room", pattern: null },
-  heatTurn: 5,
   steps: [
     { key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [] },
     { key: stepKey("second"), name: "Second", goals: [{ goal: "symbols", accepts: ["key"], count: 2 }], onFill: [], startProgress: [] },
@@ -109,7 +108,7 @@ const economy = { handCap: 10, drunkCap: 4 } as Economy;
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
   cards: indexById(cards),
   relics: indexById(relics),
   enemies: indexById([enemy(RAT, "Sewer Rat", 5), enemy(GOON, "Goon", 14)]),
@@ -222,7 +221,6 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     key: encounterKey(CASE, null),
     caseId: CASE,
     tier: "normal", soured: false,
-    heatTurn: 5,
     turn: 1,
     phase: "player",
     outcome: null,

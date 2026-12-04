@@ -6,7 +6,7 @@
 // turn now, as one does whose enemy will not live to act, shows no intent
 // unless it is Hesitate" (and so does every action when ending the turn closes
 // the case: no enemy turn comes). Rule 154: Incoming is "the shown hits of the Scene and of every
-// enemy that will live to act, plus Stalling, given in all and after your
+// enemy that will live to act, given in all and after your
 // Block, as it stands when each hit lands, absorbs what it can of them."
 
 import { describe, expect, it } from "vitest";

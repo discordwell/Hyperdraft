@@ -171,7 +171,7 @@ export const followUps: RunExample = {
   ],
 };
 
-/** A soured lead's case: Heat 1 turn earlier, its largest symbol step 1 bigger. */
+/** A soured lead's case: its largest symbol step 1 bigger. */
 export const souredCase: RunExample = {
   kind: "run",
   id: "a-soured-case",
@@ -183,7 +183,7 @@ export const souredCase: RunExample = {
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
     enemies: { Sal: 1, Goon: 2 },
   }),
-  script: [expect({ check: "heatTurn", is: 6 }, { check: "case", steps: [[0, 4], "open", [0, 3]] })],
+  script: [expect({ check: "case", steps: [[0, 4], "open", [0, 3]] })],
 };
 
 /** Day 11 with the midpoint open: it must be followed. */

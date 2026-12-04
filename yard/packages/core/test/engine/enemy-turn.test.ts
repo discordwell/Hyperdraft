@@ -15,11 +15,10 @@ vi.mock("../../src/run/difficulty.ts", async (orig) => ({ ...(await orig<object>
 beforeAll(() => setFinishCardPlay(finishCardPlay));
 
 describe("the enemy turn", () => {
-  it("rules 51, 52, 53 (order): Heat Grit; each enemy left to right loses Block, bleeds, acts; the Scene; then decay, next intents", () => {
+  it("rules 51, 52, 53 (order): each enemy left to right loses Block, bleeds, acts; the Scene; then decay, next intents", () => {
     const es = sim({
       caseId: K.fight,
       turn: 5,
-      heatTurn: 5,
       enemies: [
         { enemy: E.dummy, intent: A.jab, block: 3, statuses: { exposed: 1 } },
         { enemy: E.dummy, intent: A.jab, statuses: { bleeding: 2 } },
@@ -31,19 +30,16 @@ describe("the enemy turn", () => {
     expect(events).toEqual([
       "[play]",
       "[enemyTurn]",
-      "heat",
-      "status:e1:grit:1",
-      "status:e2:grit:1",
       "[enemyAct]",
       "block:e1:-3",
-      // 3 + 1 Grit, times 1.5 because you are Exposed: 6 (rule 65).
-      "hit:player:6",
-      "hp:player:-6",
+      // 3 times 1.5 because you are Exposed: 4 (rule 65), rounded down.
+      "hit:player:4",
+      "hp:player:-4",
       "[enemyAct]",
       "hp:e2:-2",
       "status:e2:bleeding:-1",
-      "hit:player:6",
-      "hp:player:-6",
+      "hit:player:4",
+      "hp:player:-4",
       "[sceneAct]",
       // The Scene's damage is not an attack: no Exposed bonus (rules 64, 66).
       "hit:player:2",
@@ -57,10 +53,11 @@ describe("the enemy turn", () => {
     expect(es.enc.player.statuses.exposed).toBe(1);
   });
 
-  it("rule 51: before the Heat turn no enemy gains Grit", () => {
-    const es = sim({ turn: 4, heatTurn: 5, enemies: [{ enemy: E.dummy, intent: A.guard }] });
+  // Encounter v2 (2026-12-04; the owner: "I don't want a timer."): no turn number gives an enemy Grit.
+  it("rule 51: no enemy gains Grit from the turn, however late", () => {
+    const es = sim({ turn: 40, enemies: [{ enemy: E.dummy, intent: A.guard }] });
     const events = labels(capture(es, () => runEnemyTurn(es)));
-    expect(events).not.toContain("heat");
+    expect(events.filter((l) => l.startsWith("status:e1:grit"))).toEqual([]);
     expect(es.enc.enemies[0]!.statuses.grit).toBe(0);
   });
 

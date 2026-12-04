@@ -6,7 +6,7 @@
 // set no flags, because a street case can be played more than once.
 //
 // Act 1 numbers (section 3.3, normal, later cases): enemy HP 28-53, incoming
-// 4-8 a turn, single hits 2-8, 4-7 symbols in 2-4 steps or Defeat, Heat 5.
+// 4-8 a turn, single hits 2-8, 4-7 symbols in 2-4 steps or Defeat.
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
@@ -30,7 +30,6 @@ export const shellGame: CaseDef = {
   id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
   enemies: [slot(E.pickpocket), slot(E.mugger)],
   scene: { name: "Cable and Ninth", pattern: null },
-  heatTurn: 5,
   steps: [
     step("watch_his_hands", "Watch his hands", [symbols(2, "lens", "key")], { onFill: [fleeAll(E.pickpocket)] }),
     step("the_muscle", "The muscle", [symbols(3, "lips", "key")]),
@@ -43,7 +42,6 @@ export const coalCellar: CaseDef = {
   id: COAL_CELLAR, name: "Rats in the Coal Cellar", act: 1, tier: "normal", street: true,
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
   scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]) },
-  heatTurn: 5,
   steps: [
     step("the_furnace", "The furnace", [symbols(2, "boot", "key")]),
     step("clear_the_cellar", "Clear the cellar", [symbols(3, "boot", "lips")]),
@@ -56,7 +54,6 @@ export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
   enemies: [],
   scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })]) },
-  heatTurn: 5,
   steps: [
     step("the_cab_door", "The cab door", [symbols(2, "boot", "key")]),
     step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")]),
@@ -75,7 +72,6 @@ export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
   enemies: [slot(E.mugger), slot(E.mugger)],
   scene: { name: "Outside the Anchor", pattern: null },
-  heatTurn: 5,
   steps: [
     step("get_between_them", "Get between them", [symbols(2, "lips", "key")]),
     step("break_it_up", "Break it up", [symbols(3, "boot", "lips")]),
@@ -92,7 +88,6 @@ export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   enemies: [slot(E.yardBull), slot(E.pickpocket)],
   scene: { name: "The Wagon", pattern: cycle([quiet, quiet, action("the_wagon_pulls_up", "The wagon pulls up", [summon(E.yardBull, 1)])], [quiet]) },
-  heatTurn: 5,
   steps: [
     step("the_drifters_story", "The drifter's story", [symbols(2, "lens", "lips")]),
     step("out_past_the_boxcars", "Out past the boxcars", [symbols(3, "boot", "key")]),
@@ -105,7 +100,6 @@ export const ragmansCart: CaseDef = {
   id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
   enemies: [slot(E.ragpicker), slot(E.yardBull)],
   scene: { name: "Pier Nine", pattern: null },
-  heatTurn: 5,
   steps: [
     step("which_cart", "Which cart", [symbols(2, "lens", "book")]),
     step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(3, "lips", "book")]),
@@ -118,7 +112,6 @@ export const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
   enemies: [slot(E.jungleBuzzard), slot(E.pickpocket)],
   scene: { name: "The Jungle", pattern: cycle([quiet, action("a_rat", "A rat in the bindles", [summon(E.sewerRat, 1)])], [quiet]) },
-  heatTurn: 5,
   steps: [
     step("ask_after_the_new_man", "Ask after the new man", [symbols(2, "lips", "book")]),
     step("off_his_bindle", "Off his bindle", [symbols(3, "boot", "lens")]),
@@ -135,7 +128,6 @@ export const trolleyDips: CaseDef = {
     name: "The Trolley",
     pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(4, "key", "book")]))])], [quiet]),
   },
-  heatTurn: 5,
   steps: [
     step("spot_the_dips", "Spot the dips", [symbols(2, "lens", "lips")]),
     step("before_the_next_stop", "Before the next stop", [symbols(3, "key", "book")]),

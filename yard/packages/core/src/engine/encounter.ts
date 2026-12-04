@@ -104,7 +104,6 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     caseId: start.caseId,
     tier: def.tier,
     soured: start.soured,
-    heatTurn: def.heatTurn,
     turn: 0,
     phase: "player",
     outcome: null,
@@ -128,7 +127,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   const es = encSim(sim);
 
   log.open("encounterStart", def.name);
-  log.emit({ e: "encounterStarted", case: start.caseId, heatTurn: def.heatTurn, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
+  log.emit({ e: "encounterStarted", case: start.caseId, steps: stepViews(enc.progress), meter: meterView(enc.progress) });
   def.enemies.forEach((slot, i) => {
     if (slot.ifFlag !== undefined && !run.flags.includes(slot.ifFlag)) return;
     // Rule 129: a case's enemy is named by its slot, which a slot its flag leaves empty does not renumber.

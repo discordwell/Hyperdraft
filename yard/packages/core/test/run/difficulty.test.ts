@@ -22,9 +22,9 @@ beforeEach(resetFakes);
 const sizes = (def: CaseDef) => def.steps.map((s) => symbolsWay(s.goals)?.count ?? 0);
 
 const cases = [
-  mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]], heat: 6 }),
-  mkCase("run_off", { steps: [[{ goal: "defeat", enemy: enemyId("ragpicker") }, sym(5, "boot", "lips")]], heat: 5 }),
-  mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]], heat: 7 }),
+  mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]] }),
+  mkCase("run_off", { steps: [[{ goal: "defeat", enemy: enemyId("ragpicker") }, sym(5, "boot", "lips")]] }),
+  mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]] }),
 ];
 const game = world({ cases, acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
 
@@ -51,11 +51,6 @@ describe("Hard (rules 131-137)", () => {
     expect([healAfterCase(game, regular), healAfterCase(game, hard)]).toEqual([5, 3]);
     // 39 missing: 75% is 29.25, 50% is 19.5.
     expect([healAfterBoss(game, regular), healAfterBoss(game, hard)]).toEqual([29, 19]);
-  });
-
-  it("rule 134: on Hard every Heat turn comes 1 turn earlier", () => {
-    expect(effectiveCase(game, runAt("regular"), C("sal"), false).heatTurn).toBe(7);
-    expect(effectiveCase(game, runAt("hard"), C("sal"), false).heatTurn).toBe(6);
   });
 
   it("rule 135: on Hard the starting deck holds Hangover", () => {
@@ -94,14 +89,18 @@ describe("Hard (rules 131-137)", () => {
 });
 
 describe("souring (rule 148)", () => {
-  it("rule 148: a soured case has Heat 1 turn earlier and its largest symbol step asks for 1 more", () => {
+  it("rule 148: a soured case's largest symbol step asks for 1 more", () => {
     const def = effectiveCase(game, runAt("regular"), C("street3"), true);
-    expect([def.heatTurn, ...sizes(def)]).toEqual([5, 2, 4, 3, 1]);
+    expect(sizes(def)).toEqual([2, 4, 3, 1]);
   });
 
-  it("rules 134, 136 and 148 add up on a soured Hard case in Act 2", () => {
+  it("rules 136 and 148 add up on a soured Hard case in Act 2", () => {
     const def = effectiveCase(game, runAt("hard", 2), C("street3"), true);
-    expect([def.heatTurn, ...sizes(def)]).toEqual([4, 2, 5, 3, 1]);
+    expect(sizes(def)).toEqual([2, 5, 3, 1]);
+  });
+
+  it("Hard moves nothing in Act 1 and a case not soured is the content's own (Heat is gone, encounter v2, 2026-12-04)", () => {
+    expect(effectiveCase(game, runAt("hard", 1), C("sal"), false)).toBe(game.content.cases[C("sal")]);
   });
 
   it("leaves the content's case untouched", () => {

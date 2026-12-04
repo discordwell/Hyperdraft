@@ -14,7 +14,7 @@ export type SoundId =
   | "ui.drawer" | "ui.lock" | "ui.thud" | "ui.stamp" | "step.foot" | "step.scurry" | "step.away" | "body.fall"
   | "relic.tick" | "relic.set" | "paper.flick" | "paper.tear" | "paper.crumple" | "case.open" | "case.place" | "case.hunch"
   | "case.floor" | "case.lost" | "case.stamp" | "case.typewriter" | "case.sting" | "case.closed" | "pen.scratch" | "pencil.scratch"
-  | "clock.tick" | "clock.toll" | "heat.whistle" | "coins" | "run.lost" | "run.won";
+  | "clock.tick" | "coins" | "run.lost" | "run.won";
 
 export type SfxBus = "effects" | "ui";
 
@@ -27,8 +27,8 @@ export const busOf = (id: SoundId): SfxBus => (id.startsWith("ui.") ? "ui" : "ef
  * or lower; if there is none, it is dropped.
  */
 export type Rank = 0 | 1 | 2;
-const STINGS: ReadonlySet<SoundId> = new Set<SoundId>(["case.open", "case.closed", "case.sting", "case.hunch", "case.floor", "case.stamp", "heat.whistle", "relic.set", "run.lost", "run.won"]);
-const IMPACTS: ReadonlySet<SoundId> = new Set<SoundId>(["hit.attack", "hit.other", "hit.blocked", "block.gain", "body.fall", "status.bleed", "clock.toll", "heal", "step.foot", "step.scurry", "step.away"]);
+const STINGS: ReadonlySet<SoundId> = new Set<SoundId>(["case.open", "case.closed", "case.sting", "case.hunch", "case.floor", "case.stamp", "relic.set", "run.lost", "run.won"]);
+const IMPACTS: ReadonlySet<SoundId> = new Set<SoundId>(["hit.attack", "hit.other", "hit.blocked", "block.gain", "body.fall", "status.bleed", "heal", "step.foot", "step.scurry", "step.away"]);
 export const rankOf = (id: SoundId): Rank => (STINGS.has(id) ? 2 : IMPACTS.has(id) ? 1 : 0);
 
 /** One sound an event makes. */
@@ -89,7 +89,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
     if (through <= 0) return blocked;
     return [...blocked, { id: e.attack ? "hit.attack" : "hit.other", gain: Math.min(1.5, 0.7 + through / 20), duck: DUCK }];
   },
-  hp: (e) => (e.cause === "bleeding" ? one("status.bleed") : e.cause === "stalling" ? one("clock.toll") : e.cause === "heal" ? one("heal") : none),
+  hp: (e) => (e.cause === "bleeding" ? one("status.bleed") : e.cause === "heal" ? one("heal") : none),
   block: (e) => (e.delta > 0 ? one("block.gain") : none),
   status: (e) => {
     if (e.delta <= 0) return none;
@@ -129,7 +129,6 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   meterFull: () => one("case.sting", { duck: DUCK_DEEP }),
   encounterStarted: () => one("case.open"),
   turnStarted: () => one("clock.tick"),
-  heat: () => one("heat.whistle"),
   encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { duck: DUCK_DEEP }) : one("run.lost", { stopMusic: true })),
   gold: () => one("coins"),
   flag: () => one("pencil.scratch"),

@@ -330,8 +330,6 @@ export type EncounterState = {
   readonly tier: CaseTier;
   /** Rules 118, 148: the harder version of a soured lead, which pays no card. */
   readonly soured: boolean;
-  /** After difficulty (rule 134) and souring (rule 148). */
-  readonly heatTurn: number;
   /** Rule 12. */
   turn: number;
   phase: "player" | "enemy";

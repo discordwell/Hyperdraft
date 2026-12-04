@@ -66,7 +66,6 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   meterFull: () => ({ fx: "stamp", target: "[data-region=case-band]", text: "THE RIVAL MOVES", size: "lg" }),
   encounterStarted: null,
   turnStarted: null,
-  heat: () => ({ fx: "stamp", target: "[data-region=title]", text: "HEAT", size: "lg" }),
   encounterEnded: (e) => (e.result === "victory" ? { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : null),
   gold: null,
   flag: null,

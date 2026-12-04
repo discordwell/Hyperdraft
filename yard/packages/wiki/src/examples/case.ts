@@ -216,12 +216,12 @@ export const rags: RunExample = {
   ],
 };
 
-/** On Hard, Heat comes a turn earlier and elites have 10% more HP, rounded up; a minion beside them does not. */
+/** On Hard, elites have 10% more HP, rounded up; a minion beside them does not. */
 export const hardCase: RunExample = {
   kind: "run",
   id: "hard-elite",
   title: "An elite case on Hard",
-  teaches: [50, 134, 137],
+  teaches: [137],
   setup: inCase("big_sals_back_office", {
     difficulty: "hard",
     deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
@@ -229,7 +229,7 @@ export const hardCase: RunExample = {
     picks: [{ actor: "Goon", turn: 1, action: punch }],
     enemies: { Sal: 1, Goon: 2 },
   }),
-  script: [expect({ check: "heatTurn", is: 6 }, { check: "enemyHp", enemy: "Sal", is: 62 }, { check: "enemyHp", enemy: "Goon", is: 14 })],
+  script: [expect({ check: "enemyHp", enemy: "Sal", is: 62 }, { check: "enemyHp", enemy: "Goon", is: 14 })],
 };
 
 /** At 0 HP the run is lost. */
@@ -248,53 +248,4 @@ export const lastHp: RunExample = {
 };
 
 
-/** With no enemy on the board, the Heat turn brings Stalling: 1 HP, then 2, and so on, which Block does not stop; the screen shows it, and incoming counts it. */
-export const stalling: RunExample = {
-  kind: "run",
-  id: "stalling",
-  title: "Stalling with no enemy on the board",
-  teaches: [50, 153, 154],
-  setup: inCase("smoke_over_tar_street", {
-    deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
-    shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
-  }),
-  script: [
-    expect({ check: "heatTurn", is: 5 }, { check: "stalling", is: 0 }),
-    endTurn(),
-    endTurn(),
-    endTurn(),
-    endTurn(),
-    expect({ check: "turn", is: 5 }, { check: "hp", is: 50 }, { check: "intent", actor: "scene", is: "Fire: 10 damage to you" }, { check: "stalling", is: 1 }, { check: "incoming", is: 11 }),
-    play("Duck"),
-    expect({ check: "incoming", is: 11, afterBlock: 6 }),
-    endTurn(),
-    after({ check: "hp", is: 44 }),
-    expect({ check: "turn", is: 6 }, { check: "stalling", is: 2 }),
-  ],
-};
-
-/** From the 12th Heat turn on, Stalling is paid every enemy turn, enemy or not. */
-export const longFight: RunExample = {
-  kind: "run",
-  id: "stalling-in-a-long-fight",
-  title: "Stalling in a fight that runs too long",
-  teaches: [159],
-  setup: inCase("ashworth_study", {
-    deck: [card("Haymaker", "haymaker"), card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
-    shuffles: [["Haymaker", "Duck", "Snoop", "SweetTalk", "Gumshoe"]],
-    picks: [{ actor: "Goon", turn: 1, action: punch }],
-    enemies: { Butler: 1, Goon: 2 },
-  }),
-  script: [
-    play("Haymaker", "Goon"),
-    expect({ check: "enemies", are: ["Butler"] }),
-    ...Array.from({ length: 14 }, () => endTurn()),
-    expect({ check: "turn", is: 15 }, { check: "enemies", are: ["Butler"] }, { check: "stalling", is: 0 }, { check: "hp", is: 70 }),
-    endTurn(),
-    expect({ check: "turn", is: 16 }, { check: "stalling", is: 12 }),
-    endTurn(),
-    after({ check: "hp", is: 58 }),
-  ],
-};
-
-export const caseExamples: readonly RunExample[] = [stalling, longFight, defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp];
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp];

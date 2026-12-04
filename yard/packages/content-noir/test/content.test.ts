@@ -210,7 +210,6 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
     }
   };
   for (let turn = 1; turn <= turns; turn++) {
-    if (turn >= c.heatTurn) throw new Error("the Heat turn is not simulated");
     // Shown intents (rules 48, 53).
     const shown = units.map((u) => ({ u, a: patternAction(u.enemy.pattern, u.acted + 1, stated[`${u.uid}/${turn}`], u.picks) }));
     const sceneAction = c.scene.pattern === null ? null : patternAction(c.scene.pattern, turn, stated[`scene/${turn}`], []);
@@ -579,7 +578,7 @@ describe("section 6.1 to 6.3 tables", () => {
     const e = content.economy;
     const t = content.tuning;
     expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, t.drunkFree, e.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 4]);
-    expect([t.hunch, t.floor, t.heatTurnOffset]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }, 0]);
+    expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
     expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
       { normal: 15, elite: 30, boss: 100 }, { common: 50, uncommon: 75, rare: 150 }, { common: 150, uncommon: 250, rare: 300 }, { base: 75, step: 25 },
@@ -649,32 +648,32 @@ describe("section 6.5: four encounters", () => {
   const steps = (id: string) => caseOf(id).steps.map(stepText);
   const hpOnBoard = (id: string) => caseOf(id).enemies.reduce((n, s) => n + enemyOf(s.enemy).hp, 0);
 
-  it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, Heat 5, one step", () => {
+  it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, one step", () => {
     const c = caseOf("ninth_street_shakedown");
-    expect([c.tier, c.heatTurn, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", 5, null, ["mugger", "pickpocket"], 40]);
+    expect([c.tier, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", null, ["mugger", "pickpocket"], 40]);
     expect(steps(c.id)).toEqual(["Run them off: 5 of boot or lips"]);
   });
 
-  it("Smoke Over Tar Street: no enemies, the fire, Heat 5, three steps", () => {
+  it("Smoke Over Tar Street: no enemies, the fire, three steps", () => {
     const c = caseOf("smoke_over_tar_street");
-    expect([c.tier, c.heatTurn, c.enemies]).toEqual(["normal", 5, []]);
+    expect([c.tier, c.enemies]).toEqual(["normal", []]);
     expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 2 of boot or key", "Out the window: 2 of boot or key"]);
     // The fire is the Scene's damage, never an attack (rule 64): base 0, plus 2 per turn number.
     expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([[{ op: "damage", amount: { base: 0, per: 2, of: { count: "turn" } }, times: 1, target: { sel: "player" } }]]);
   });
 
-  it("Big Sal's Back Office: Big Sal and a Goon (70 HP, 84 with the Goon from the door), elite, Heat 7", () => {
+  it("Big Sal's Back Office: Big Sal and a Goon (70 HP, 84 with the Goon from the door), elite", () => {
     const c = caseOf("big_sals_back_office");
-    expect([c.tier, c.heatTurn, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", 7, ["big_sal", "goon"], 70]);
+    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["big_sal", "goon"], 70]);
     // Tuned for lint 8: a second Goon comes in from the door on enemy turn 1.
     expect(c.scene.pattern!.actions[0]!.effect).toEqual([{ op: "summon", enemy: "goon", count: 1, upTo: null }]);
     expect(hpOnBoard(c.id) + enemyOf("goon").hp).toBe(84);
     expect(steps(c.id)).toEqual(["Past the door: 3 of lips or key", "Defeat Big Sal", "The ledger: 3 of lens or book"]);
   });
 
-  it("the Ashworth Study: the Butler's meter of 4, a Goon, Heat 5, the cufflink, three steps", () => {
+  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, three steps", () => {
     const c = caseOf("ashworth_study");
-    expect([c.tier, c.heatTurn, c.enemies.map((s) => s.enemy)]).toEqual(["normal", 5, ["butler", "goon"]]);
+    expect([c.tier, c.enemies.map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
     expect(steps(c.id)).toEqual(["Past the housekeeper: 1 of lips or key", "Search the study: 3 of lens or book", "The writing desk: 2 of key"]);
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "setFlag", flag: "cufflink" }] });
   });

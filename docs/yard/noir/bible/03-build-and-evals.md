@@ -84,8 +84,8 @@ The wiki is generated from content and is a required deliverable.
 - **Pages:** one per card, relic, enemy, status and mechanic; one sortable
   table each for cards, relics and enemies with their numbers on regular and
   hard; one short page of ordering rules. One page per case, behind a spoiler
-  fold by act: its steps, enemies, what the Scene does and when, its Heat
-  turn, rival and reward, and which leads reach it, with Scene sentences
+  fold by act: its steps, enemies, what the Scene does and when, its
+  rival and reward, and which leads reach it, with Scene sentences
   checked like enemy sentences. One flags page: what sets each flag and what
   it changes. The lead board in the game still hides all this (part 1 rule
   112); the wiki is where a player reads up.

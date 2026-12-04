@@ -50,7 +50,7 @@ function matches(trigger: Trigger, source: EffectSource, event: HookEvent): bool
   if (trigger.on !== event.on) return false;
   if (trigger.on === "statusApplied" && event.on === "statusApplied") {
     if (trigger.to !== (event.subject.subj === "player" ? "player" : "enemy")) return false;
-    // "Whenever you apply a status to an enemy": not Heat, not an enemy buffing itself or its row.
+    // "Whenever you apply a status to an enemy": not an enemy buffing itself or its row.
     if (trigger.to === "enemy" && isPlayerSource(source) && !isPlayerSource(event.by)) return false;
     // V28: one status only; and "an enemy applies" (rule 156, unless it names an enemy).
     if (trigger.status !== undefined && trigger.status !== event.status) return false;

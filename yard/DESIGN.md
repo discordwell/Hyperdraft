@@ -131,7 +131,7 @@ Content is data a package builds once. Tables are `Record<Id, Def>`, built with
   (`null` for none) with its minimum spend and wilds, the bill's numbers
   (rule 165's free line, the cap of rules 81 and 143, the Blur and Reeling
   chances per point in basis points, and whether a Blurred card can still be
-  spent), and an offset added to every Heat turn. The engine reads each where
+  spent). The engine reads each where
   its rule applies, the content's values are the defaults, and a playtest bot
   forks a game with `withTuning(game, { draw: 6 })` (`rules.ts`). Each number
   lives in one place, so these left `Economy`; `economy.drunkCap` stays only
@@ -434,7 +434,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 41-43 | `mechanics/case/place.ts`, `steps.ts` fillStep |
 | 44-45, 142 | `mechanics/case/progress.ts` rewriteStep; `case/ops/rewriteStep.ts` |
 | 46-48, 53, 56-57, 155 | `engine/intents.ts`; `ops/changeIntent.ts`; `text/render.ts` (155) |
-| 47, 153, 154, 155, 159 | `engine/forecast.ts` forecastTurn (ends the turn on a copy, watching each actor through `ActWatch`); `engine/enemy-turn.ts` (153, 159, with `economy.stallingEveryTurnFrom`); `observe.ts` |
+| 47, 154, 155 | `engine/forecast.ts` forecastTurn (ends the turn on a copy, watching each actor through `ActWatch`); `observe.ts` |
 | 49-52, 54-55 | `engine/enemy-turn.ts`; `engine/encounter.ts` addEnemy; `ops/summon.ts` |
 | 58-59 | `engine/encounter.ts` defeatEnemy; `ops/flee.ts` |
 | 60-62 | `mechanics/case/rival.ts`; `case/ops/advance.ts` |
@@ -518,8 +518,7 @@ the engine and its tests changed to match (marked **Ruled**).
 - **Rules 79 and 156, Con Artist.** A player's "whenever you apply a status to an
   enemy" trigger fires only for statuses from the player's cards, Habits and
   relics; a trigger on statuses applied to the player fires whoever applied
-  them; an enemy's trigger fires for any applier. Heat's Grit (rule 51) is a
-  rule, not an effect, so it fires no trigger. Applying 0 stacks is not an
+  them; an enemy's trigger fires for any applier. Applying 0 stacks is not an
   application.
 - **Rule 139.** A flag swap is in force only if its flag was set when the
   encounter started; a step swap applies the moment the step fills.
@@ -599,16 +598,18 @@ the engine and its tests changed to match (marked **Ruled**).
   chosen.
 - **Rules 136 and 148.** "Largest symbol step" includes a two-way step's
   symbol way, and Hard and souring add up.
-- **Rule 113.** A case with no symbol step and no Defeat step hints boot.
 - **Ruled, rule 47.** A shown intent is the hit as it will land if you end
-  the turn now: your Exposed and Shaken after they drop, the enemy's Grit after
-  Heat, and the statuses the intents before it apply (`engine/forecast.ts`).
-  `incoming` (rule 154) sums the hits of the enemies that live to act, plus
-  Stalling. Tier 0 checks it against what the enemy turn did on every end of
-  turn that changes nothing about the enemies.
-- **Ruled, rule 153, Stalling.** From the Heat turn on, an enemy turn in which
-  no enemy was ever on the board ends with HP lost equal to the Heat turns so
-  far, shown on the screen like an intent.
+  the turn now: your Exposed and Shaken after they drop, the enemy's Grit, and
+  the statuses the intents before it apply (`engine/forecast.ts`). `incoming`
+  (rule 154) sums the hits of the Scene and of the enemies that live to act.
+  Tier 0 checks it against what the enemy turn did on every end of turn that
+  changes nothing about the enemies.
+- **Encounter v2's A1 (2026-12-04).** Heat (rules 50, 51's Grit, 134),
+  Stalling (rules 153, 159), Survive steps (rule 36), the "all" Defeat target
+  and a Scene that fills a rival's meter are gone, with every field, event and
+  reader. Rule 35 fills a Defeat step once its enemy has been defeated
+  (`EncounterState.defeated`). The turn stays in the state for relics, the log
+  and the bots; nothing shows it as a clock.
 - **The calendar's fixed numbers** (midpoint day 4, soured leads open 2 days,
   2 elites on Regular, the elite day windows) stay named constants in
   `run/leads.ts`: they are rules, not tuning.
@@ -693,22 +694,18 @@ Tier 0 check).
 - **Open for the owner** (ruled on 2026-12-03, section 5.4). No rule ended a fight that a deck can neither close nor
   lose: two Night Shifts make the spend limit 0 in a symbol-only case, or a deck
   with no damage meets a Defeat step behind stacking Block (Talk Him Down's
-  Shaken, Iron Jaw's Grit). Heat adds 1 Grit a turn, which linear Block matches,
-  and swarm arrivals start at 0. Free draw cards in a thin deck (Pick the Lock,
+  Shaken, Iron Jaw's Grit), and swarm arrivals start at 0. Rule 159 answered it
+  until encounter v2 deleted it with Heat (2026-12-04); `sim/test/stalemate.test.ts`
+  holds the open seeds. Free draw cards in a thin deck (Pick the Lock,
   Night Owl, a Paired Inside Man) can also loop without end, which with
   Combination is unbounded damage.
 
 ### 5.4 Readings taken for the maintainer's rulings (2026-12-03)
 
-- **Rule 159, Stalling past Heat.** The ruling named the 6th Heat turn unless
-  more than 1 encounter in 200 reaches it under T2. The sim counts Heat turns
-  per encounter (`EncounterStat.heatTurnsAll`, a line in `pnpm sim:runs`).
-  Over 1,000 T2 dev runs, 433 of 10,898 encounters reached a 6th Heat turn and
-  50 a 12th (1 in 218, the 11th is 1 in 145), so `economy.stallingEveryTurnFrom`
-  is 12. Big Sal's office is most of it: 34% of its T2 fights reach a 6th Heat
-  turn. The observation's `stalling.why` tells rule 153's empty board
-  (`noEnemy`) from rule 159 (`longFight`). The 12 sits near the line, so a
-  content change that lengthens fights should measure it again.
+- **Rule 159, Stalling past Heat** (deleted with Heat, encounter v2,
+  2026-12-04). The ruling named the 6th Heat turn unless more than 1
+  encounter in 200 reaches it under T2: over 1,000 T2 dev runs, 433 of 10,898
+  encounters reached a 6th Heat turn and 50 a 12th (1 in 218), so it was 12.
 - **Lint 12 and loops.** "Nets energy and cards at once" is read as one cycle
   giving back more energy and more cards than it uses. A play's yield is read
   at its best (every `if` on its better branch, every count at its bound) with

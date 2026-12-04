@@ -42,8 +42,8 @@ player who wants to win.
 
 2. Before each turn, think. Read the enemies' intents, Incoming (the damage
    coming at you if you end your turn now, before and after Block), the case
-   track and its current step, your energy, your spend limit, Drunk, and the
-   Heat turn. Decide the whole turn before you send it.
+   track and its current step, your energy, your spend limit and Drunk.
+   Decide the whole turn before you send it.
 
 3. Send the turn as one batch of commands, separated by `;`:
 
@@ -77,7 +77,7 @@ player who wants to win.
 
 5. `act --brief` prints a shorter screen. It leaves out the text of a card
    already shown in this encounter. It never leaves out intents, Incoming,
-   the case track, the spend limit, Drunk or the Heat turn. Use it once you
+   the case track, the spend limit or Drunk. Use it once you
    know your cards. `show` always prints every text.
 
 6. `play:session summary --dir RUN` prints where the run stands as JSON:

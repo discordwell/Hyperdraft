@@ -9,7 +9,7 @@
 import type { StatusId } from "@yard/core";
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { svgUrl } from "../shared/assets/draw/seed.ts";
-import { statusGlyphs, uiGlyphs } from "../shared/theme/glyphs.ts";
+import { statusGlyphs } from "../shared/theme/glyphs.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Fx, Rig, Who } from "./director.ts";
 import { beat } from "./director.ts";
@@ -59,10 +59,10 @@ export type Spot = { readonly x: number; readonly feetY: number; readonly chestY
 const stampTextures = new Map<string, Texture>();
 
 /** A stamp's face: an ink disc with a paper rim and the glyph in paper (SPEC §9.5), rasterized once. */
-function stampTexture(glyph: StatusId | "clock"): Texture {
+function stampTexture(glyph: StatusId): Texture {
   let t = stampTextures.get(glyph);
   if (t !== undefined) return t;
-  const p = glyph === "clock" ? uiGlyphs.clock : statusGlyphs[glyph];
+  const p = statusGlyphs[glyph];
   const ink = skin.color.ink;
   const paper = skin.color.paper;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="-4 -4 32 32"><circle cx="12" cy="12" r="14.5" fill="${ink}" stroke="${paper}" stroke-width="2"/><path d="${p.d}" fill="${p.fill === true ? paper : "none"}" stroke="${paper}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -150,7 +150,7 @@ export class FxLayer {
     return g;
   }
 
-  private stampAt(i: number, glyph: StatusId | "clock"): Sprite {
+  private stampAt(i: number, glyph: StatusId): Sprite {
     let s = this.stampPool[i];
     if (s === undefined) {
       s = new Sprite();
@@ -244,8 +244,8 @@ export class FxLayer {
           const land = f.t0 + beat.stampLand;
           const drop = f.t1 - beat.stampDrop;
           let k = 1;
-          // On a person's chest; over a low figure (a rat) and over Augie's head for the clock.
-          let y = f.glyph === "clock" || sp.height < 120 ? sp.feetY - sp.height - size * 0.6 : sp.chestY;
+          // On a person's chest; over a low figure (a rat).
+          let y = sp.height < 120 ? sp.feetY - sp.height - size * 0.6 : sp.chestY;
           if (!reduced && t < land) k = 1.8 - 0.8 * ease.snap((t - f.t0) / beat.stampLand);
           else if (!reduced && t >= drop) {
             const u = (t - drop) / beat.stampDrop;

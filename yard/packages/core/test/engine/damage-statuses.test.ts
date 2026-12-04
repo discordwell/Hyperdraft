@@ -149,13 +149,6 @@ describe("statuses (rules 76-79)", () => {
     expect(es.enc.player.block).toBe(7);
   });
 
-  it("rule 51: Heat Grit is not applied by an effect, so it triggers nothing", () => {
-    const es = sim({ deck: [C.conArtist], habits: [1], turn: 5, heatTurn: 5, enemies: [{ enemy: E.dummy, intent: A.guard }] });
-    runEnemyTurn(es);
-    expect(es.enc.enemies[0]!.statuses.grit).toBe(1);
-    expect(es.enc.enemies[0]!.hp).toBe(20);
-  });
-
   it("rule 76: Exposed and Shaken each lose 1 stack; Grit and Bleeding do not", () => {
     const es = sim({ statuses: { exposed: 2, shaken: 1, grit: 3, bleeding: 2 } });
     decayStatuses(es, "player");

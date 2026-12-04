@@ -116,8 +116,6 @@ export type Counters = {
   arrivals: number;
   junkAdded: number;
   flagsSet: number;
-  /** Rule 153: enemy turns that ended in Stalling. */
-  stalling: number;
   /** Rules 47 and 154: ends of turn whose shown Incoming was checked against the hits that landed. */
   forecastChecked: number;
 };
@@ -126,7 +124,7 @@ export function newCounters(): Counters {
   return {
     actions: 0, turns: 0, stepsFilled: 0, optionalFilled: 0, hunch: 0, pairs: 0, drunk3: 0, scried: 0, maxWindow: 0,
     floor: 0, rewrite: 0, meterFull: 0, pocketKept: 0, bothSpent: 0, symbolsLost: 0, enemiesKilled: 0, enemiesFled: 0,
-    arrivals: 0, junkAdded: 0, flagsSet: 0, stalling: 0, forecastChecked: 0,
+    arrivals: 0, junkAdded: 0, flagsSet: 0, forecastChecked: 0,
   };
 }
 
@@ -181,9 +179,6 @@ export function countEvents(c: Counters, entries: readonly LogEntry[]): void {
         break;
       case "flag":
         c.flagsSet++;
-        break;
-      case "hp":
-        if (entry.cause === "stalling") c.stalling++;
         break;
       default:
         break;
@@ -249,7 +244,7 @@ function statusChangedAtEnd(end: readonly GameEvent[]): boolean {
 
 /**
  * Rules 47 and 154: what the screen showed as Incoming is what the enemy turn
- * did to you, hits before Block plus Stalling, whenever ending the turn changed
+ * did to you, hits before Block, whenever ending the turn changed
  * nothing about the enemies and the encounter went on. Hidden intents (V34f)
  * show no Incoming to check.
  */
@@ -262,7 +257,6 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
   let landed = 0;
   for (const e of enemy) {
     if (e.e === "hit" && e.target.unit === "player") landed += e.amount;
-    if (e.e === "hp" && e.cause === "stalling") landed -= e.delta;
   }
   return landed === shown;
 }

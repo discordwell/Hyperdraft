@@ -148,7 +148,7 @@ const RELICS: RelicDef[] = [
 const CONTENT = {
   name: "test",
   economy: { handCap: 10, drunkCap: 4 },
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
   cards: Object.fromEntries(CARDS.map((c) => [c.id, c])),
   relics: Object.fromEntries(RELICS.map((r) => [r.id, r])),
 } as unknown as Content;
@@ -168,7 +168,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
     screen: {
       screen: "encounter",
       enc: {
-        key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, heatTurn: 5, turn: 1, phase: "player", outcome: null,
+        key: encounterKey(caseId("cellar"), null), caseId: caseId("cellar"), tier: "normal", soured: false, turn: 1, phase: "player", outcome: null,
         player: { energy: 3, block: 0, drunk: 0, statuses: noStatuses(), firstDrinkUsed: false },
         piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
         enemies: [], arrived: [], defeated: [], scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },

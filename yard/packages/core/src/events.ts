@@ -47,7 +47,7 @@ export type GameEvent =
   // Units
   /** One hit after rule 65's pipeline. `hp` and `block` events follow it. */
   | { readonly e: "hit"; readonly target: UnitRef; readonly amount: number; readonly attack: boolean; readonly absorbed: number }
-  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "stalling" | "heal" }
+  | { readonly e: "hp"; readonly unit: UnitRef; readonly delta: number; readonly after: number; readonly cause: "damage" | "bleeding" | "heal" }
   | { readonly e: "block"; readonly unit: UnitRef; readonly delta: number; readonly after: number }
   | { readonly e: "status"; readonly unit: UnitRef; readonly status: StatusId; readonly delta: number; readonly after: number }
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
@@ -73,9 +73,8 @@ export type GameEvent =
   | { readonly e: "meterFull" }
   // Turn structure
   /** The case track as it starts (rule 141's starting progress included), so a client can draw it. */
-  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly heatTurn: number; readonly steps: readonly TrackStep[]; readonly meter: number | null }
+  | { readonly e: "encounterStarted"; readonly case: CaseId; readonly steps: readonly TrackStep[]; readonly meter: number | null }
   | { readonly e: "turnStarted"; readonly turn: number }
-  | { readonly e: "heat"; readonly turn: number }
   | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly turn: number }
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }

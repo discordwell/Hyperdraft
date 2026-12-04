@@ -378,7 +378,7 @@ Each pairing is two cards whose texts never mention each other; they combine thr
 
 **Grifter**
 1. **Con Artist + Mutual Friend.** Three statuses are three applications (rule 79), so 9 damage from a Skill.
-2. **Every Angle + Get Under His Skin.** Two statuses on the target make Every Angle a 12 before Exposed, and the 2 Exposed make it 18 for 1 energy (rule 65); the Heat turn's Grit adds a third status.
+2. **Every Angle + Get Under His Skin.** Two statuses on the target make Every Angle a 12 before Exposed, and the 2 Exposed make it 18 for 1 energy (rule 65).
 3. **The Long Con + Twist the Knife.** Shaken never drops, so from the second play on every Twist the Knife is Fill 1.
 4. **Dig Up Dirt + Talk Him Down.** The window becomes Shaken stacks, and Talk Him Down counts them as Block.
 5. **Everybody Freeze + Double Shift.** A turn with no enemy actions to answer, so every card left after the two goes to the case: 3 spends from a 5-card hand, and the fourth spend needs a draw.

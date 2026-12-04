@@ -48,8 +48,6 @@ type EncounterTrack = {
   turns: number;
   zero: number;
   progressThisTurn: boolean;
-  /** Rule 51: enemy turns from the Heat turn on. */
-  heat: number;
   /** Card ids played in it, for `inLosses`. */
   readonly played: string[];
 };
@@ -91,7 +89,7 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
     for (const r of relics) held.add(r);
     for (const r of offeredSince) offeredAhead.add(r);
     offeredSince.clear();
-    return { caseId, hpStart: hp, turns: 0, zero: 0, progressThisTurn: false, heat: 0, played: [] };
+    return { caseId, hpStart: hp, turns: 0, zero: 0, progressThisTurn: false, played: [] };
   };
   if (state.screen.screen === "encounter") enc = open(state.screen.enc.caseId, state.run.hp, state.run.relics);
   recordStart(stats.coverage, state);
@@ -242,9 +240,6 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
             enc.progressThisTurn = false;
           }
           break;
-        case "heat":
-          if (enc !== null) enc.heat++;
-          break;
         // R10: a lead is offered once and ends once. Souring (rule 118) puts the same lead back on the board, so its
         // soured arrival is no new offer and its souring no end; it ends when it is followed, pushed out or lost cold.
         case "leadArrived":
@@ -282,7 +277,6 @@ function bookEncounter(stats: Stats, t: EncounterTrack, result: "victory" | "los
   if (!t.progressThisTurn && result !== "victory") t.zero++;
   es.turns += t.turns;
   es.zeroProgressTurns += t.zero;
-  es.heatTurnsAll.push(t.heat);
   if (result === "loss") {
     es.deaths++;
     for (const id of t.played) cardStat(stats, id).inLosses++;

@@ -37,7 +37,6 @@ export const wineCellar: CaseDef = {
       swaps: [],
     },
   },
-  heatTurn: 5,
   steps: [
     step("calm_her", "Calm her", [symbols(1, "lips")]),
     step("find_the_bottle", "Find the bottle", [symbols(2, "lens", "book")]),

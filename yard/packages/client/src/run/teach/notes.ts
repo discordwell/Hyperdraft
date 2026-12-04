@@ -24,14 +24,13 @@ export type NoteId =
   | "spending"
   | "optional"
   | "arrivals"
-  | "heat"
   | "leads"
   | "off-duty"
   | "rewards";
 
 /** What a note points at; each screen turns this into a rectangle. */
 export type NoteAnchor =
-  | { readonly at: "clip" | "current-step" | "side" | "scene" | "title" | "window" | "player" | "leads" | "off-duty" | "reward" }
+  | { readonly at: "clip" | "current-step" | "side" | "scene" | "window" | "player" | "leads" | "off-duty" | "reward" }
   | { readonly at: "hand"; readonly uid: number }
   | { readonly at: "enemy"; readonly uid: number };
 
@@ -58,12 +57,6 @@ export const NOTES: readonly NoteDef[] = [
   { id: "spending", text: "A card you do not play can go in the clip. When you end the turn, its symbols go on the case.", rules: [21, 22], example: "hunch-and-floor" },
   { id: "optional", text: "The side step is optional. The rival's meter fills from its intents, and when it is full its result happens.", rules: [41, 60, 61], example: "optional-rival-rewrite" },
   { id: "arrivals", text: "The Scene keeps sending enemies until the case closes. Closing the case ends the encounter, whoever is standing.", rules: [39, 49, 54], example: "wine-cellar" },
-  {
-    id: "heat",
-    text: "From the Heat turn, enemies gain Grit each turn. With no enemy on the board, you lose HP at the end of each enemy turn instead.",
-    rules: [51, 153],
-    example: "stalling",
-  },
   { id: "leads", text: "Each day you follow one lead or take a day off duty. A lead goes cold after its last day. Its symbol hints at what its case asks for.", rules: [106, 108, 112, 113], example: "day-two" },
   { id: "off-duty", text: "You have 4 off-duty days an act: Rest, Study or the Fence. Each uses a day.", rules: [109, 110], example: "rest-and-walk-the-beat" },
   { id: "rewards", text: "Take one of these cards into your deck, or skip.", rules: [96], example: null },
@@ -133,8 +126,6 @@ function encounterNote(id: NoteId, f: NoteFacts, enc: EncounterView): NoteAnchor
       return enc.optional !== null || enc.meter !== null ? { at: "side" } : null;
     case "arrivals":
       return enc.scene.intent !== null && /arriv/i.test(enc.scene.intent.text) ? { at: "scene" } : null;
-    case "heat":
-      return enc.turn >= enc.heatTurn ? { at: "title" } : null;
     default:
       return null;
   }

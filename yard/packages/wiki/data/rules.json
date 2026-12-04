@@ -666,7 +666,7 @@
     {
       "n": 47,
       "section": "2.5",
-      "text": "The number in a shown intent is the hit as it will land if you end your turn now: it counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit after Heat, and the statuses that the intents before it in that enemy turn apply.",
+      "text": "The number in a shown intent is the hit as it will land if you end your turn now: it counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit, and the statuses that the intents before it in that enemy turn apply.",
       "order": false,
       "terms": [],
       "cites": []
@@ -690,7 +690,7 @@
     {
       "n": 50,
       "section": "2.5",
-      "text": "Every encounter shows its Heat turn.",
+      "text": "(Retired: there is no Heat turn to show, and nothing counts turns toward a penalty.)",
       "order": false,
       "terms": [],
       "cites": []
@@ -698,12 +698,10 @@
     {
       "n": 51,
       "section": "2.5",
-      "text": "The enemy turn goes in this order: from the Heat turn on, every enemy gains 1 Grit; each enemy acts, one at a time from left to right; the Scene acts; and then Stalling (rule 153) is checked.",
+      "text": "The enemy turn goes in this order: each enemy acts, one at a time from left to right, and then the Scene acts.",
       "order": true,
       "terms": [],
-      "cites": [
-        153
-      ]
+      "cites": []
     },
     {
       "n": 52,
@@ -716,7 +714,7 @@
     {
       "n": 53,
       "section": "2.5",
-      "text": "After Stalling is checked, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "text": "After the Scene acts, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
       "order": true,
       "terms": [],
       "cites": []
@@ -947,7 +945,7 @@
     {
       "n": 79,
       "section": "2.6",
-      "text": "Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds, such as Heat's Grit, triggers nothing.",
+      "text": "Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds triggers nothing.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1428,7 +1426,7 @@
     {
       "n": 134,
       "section": "2.14",
-      "text": "On Hard, every Heat turn comes 1 turn earlier.",
+      "text": "(Retired: there is no Heat turn for Hard to move.)",
       "order": false,
       "terms": [],
       "cites": []
@@ -1552,7 +1550,7 @@
     {
       "n": 148,
       "section": "2.15",
-      "text": "The harder version of a soured lead is its case with the Heat turn 1 earlier and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
+      "text": "The harder version of a soured lead is its case with its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1596,17 +1594,15 @@
     {
       "n": 153,
       "section": "2.5",
-      "text": "**Stalling:** from the Heat turn on, at the end of an enemy turn in which no enemy was ever on the board, you lose HP equal to the number of Heat turns so far (1 on the Heat turn, 2 on the turn after, and so on), Block does not stop it, and the screen shows it beside the intents whenever it will happen.",
+      "text": "(Retired: Stalling is gone, and an empty board costs nothing.)",
       "order": false,
-      "terms": [
-        "Stalling"
-      ],
+      "terms": [],
       "cites": []
     },
     {
       "n": 154,
       "section": "2.5",
-      "text": "**Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, plus Stalling, given in all and after your Block, as it stands when each hit lands, absorbs what it can of them.",
+      "text": "**Incoming** on the screen is what the coming enemy turn will do to you if you end your turn now: the shown hits of the Scene and of every enemy that will live to act, given in all and after your Block, as it stands when each hit lands, absorbs what it can of them.",
       "order": false,
       "terms": [
         "Incoming"
@@ -1648,12 +1644,10 @@
     {
       "n": 159,
       "section": "2.5",
-      "text": "From the 12th Heat turn on, Stalling (rule 153) is paid at the end of every enemy turn, whether or not an enemy is on the board.",
+      "text": "(Retired with Stalling.)",
       "order": false,
       "terms": [],
-      "cites": [
-        153
-      ]
+      "cites": []
     },
     {
       "n": 160,

@@ -130,15 +130,10 @@ describe("the text screen", () => {
     expect(lines).toContain("Incoming: 3, 3 after Block");
   });
 
-  it("rule 153: shows Stalling like an intent when it will happen", () => {
-    const obs = encounterObservation();
-    const stalled = { ...obs, screen: { ...obs.screen, stalling: { loss: 2, text: "Stalling: you lose 2 HP" } } } as typeof obs;
-    // Rule 153's "ever", which two pilot 1 players could not place: the whole enemy turn, not the encounter.
-    expect(renderObservation(stalled).split("\n")).toContain("Stalling: you lose 2 HP at the end of the enemy turn (no enemy will be on the board at any point in that enemy turn)");
-    // Rule 159: from the 12th Heat turn Stalling comes with enemies on the board, so the screen gives that reason.
-    const late = { ...obs, screen: { ...obs.screen, stalling: { loss: 12, text: "Stalling: you lose 12 HP", why: "longFight" } } } as typeof obs;
-    expect(renderObservation(late).split("\n")).toContain("Stalling: you lose 12 HP at the end of the enemy turn (the fight has gone on too long)");
-    expect(lines.some((l) => l.startsWith("Stalling"))).toBe(false);
+  // Encounter v2 (2026-12-04; the owner: "I don't want a timer."): the screen names the turn and counts toward nothing.
+  it("the encounter's heading is its case and turn, with no Heat turn, and no line speaks of Stalling", () => {
+    expect(lines.some((l) => /^.+, turn \d+$/.test(l))).toBe(true);
+    expect(lines.some((l) => /Heat|Stalling/.test(l))).toBe(false);
   });
 
   it("shows the hand left to right with Paired marks", () => {

@@ -42,7 +42,7 @@ export type InspectTarget =
   | { readonly kind: "step"; readonly key: string };
 
 /** The intro card over the stage plate (SPEC §7.2). */
-export type Intro = { readonly caseName: string; readonly heatTurn: number; readonly day: number; readonly firstOfRun: boolean };
+export type Intro = { readonly caseName: string; readonly day: number; readonly firstOfRun: boolean };
 
 /** Everything React draws from, rebuilt on every change. */
 export type Snapshot = {
@@ -325,7 +325,7 @@ export class Store {
     if (beats && session.obs().screen.view === "encounter") {
       // §3.3: newRun returns the cold open with no events; the intro card plays from the observation.
       const enc = session.obs().screen as EncounterView;
-      this.intro = { caseName: enc.case.name, heatTurn: enc.heatTurn, day: session.obs().run.day, firstOfRun: true };
+      this.intro = { caseName: enc.case.name, day: session.obs().run.day, firstOfRun: true };
       this.presentedScreen = "intro";
       this.lastKind = "other";
       this.timeline.play({ events: [], expected: session.view(), kind: "other", beats: ["intro"] });
@@ -438,7 +438,7 @@ export class Store {
       if (c.beat === "intro" && c.edge === "end") this.intro = null;
       if (c.beat === "rest" && c.edge === "end") this.resting = false;
     } else if (c.t === "block" && c.block === "encounterStart" && c.edge === "start" && obs !== null && obs.screen.view === "encounter") {
-      this.intro = { caseName: obs.screen.case.name, heatTurn: obs.screen.heatTurn, day: obs.run.day, firstOfRun: false };
+      this.intro = { caseName: obs.screen.case.name, day: obs.run.day, firstOfRun: false };
       this.presentedScreen = "intro";
       // The last case's picture is over. Regression (2026-12-03, VERIFY-client defect 10): the intro card of a
       // followed lead played over the previous encounter's end (its turn, energy and last hand) under the new band.

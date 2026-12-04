@@ -33,11 +33,11 @@ const smoke = (dmg: number) => ({ name: "Smoke", pattern: { actions: [{ id: acti
 const callRat = { name: "Door", pattern: { actions: [{ id: actionId("s"), name: "Door", effect: [{ op: "summon", enemy: BITER, count: 1, upTo: null }] }], opener: [], then: { kind: "cycle", order: [actionId("s")] }, swaps: [] } };
 const cases = [
   ...v4cases,
-  caseOf("o_heat2", { enemies: [BITER], steps: [big], heatTurn: 2 }),
+  caseOf("o_biter", { enemies: [BITER], steps: [big] }),
   caseOf("o_grab_bite", { enemies: [GRABBER, BITER], steps: [big] }),
   caseOf("o_bite_grab", { enemies: [BITER, GRABBER], steps: [big] }),
   caseOf("o_scene_door", { enemies: [POST], steps: [big], scene: callRat as never }),
-  caseOf("o_empty", { enemies: [], steps: [big], heatTurn: 2, scene: { name: "Quiet", pattern: null } }),
+  caseOf("o_empty", { enemies: [], steps: [big], scene: { name: "Quiet", pattern: null } }),
   caseOf("o_bleeder", { enemies: [enemyId("o_bleeder")], steps: [big] }),
   caseOf("o_shaky", { enemies: [SHAKY], steps: [big] }),
   caseOf("o_defeat_then", { enemies: [FRAIL, POST], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: FRAIL }] as never }, one("l", "lips"), big] }),
@@ -145,12 +145,12 @@ describe("rule 40: victory is checked after every hit, step and defeat", () => {
 });
 
 describe("rule 51: the enemy turn goes in order", () => {
-  it("from the Heat turn on every enemy gains 1 Grit before acting: Bite 3 then 4", () => {
-    let s = begin("o_heat2", [], { hp: 70 });
+  it("no enemy gains Grit from the turn: Bite 3, then 3 again (Heat is gone, encounter v2, 2026-12-04)", () => {
+    let s = begin("o_biter", [], { hp: 70 });
     s = end(s);
     expect(s.run.hp).toBe(67);
     s = end(s);
-    expect(s.run.hp).toBe(63);
+    expect(s.run.hp).toBe(64);
   });
   it("enemies act left to right: a Grab on the left boosts the Bite on its right, not the other way round", () => {
     expect(end(begin("o_grab_bite", [], { hp: 70 })).run.hp).toBe(70 - 4);
@@ -161,14 +161,10 @@ describe("rule 51: the enemy turn goes in order", () => {
     expect(s.run.hp).toBe(70);
     expect(enc(s).enemies.length).toBe(2);
   });
-  it("Stalling is checked last: with no enemy, the Heat turn costs 1 HP, the next 2", () => {
+  it("with no enemy and a quiet Scene an enemy turn costs nothing, however many pass (Stalling is gone, encounter v2, 2026-12-04)", () => {
     let s = begin("o_empty", [], { hp: 70 });
-    s = end(s);
+    for (let t = 0; t < 8; t++) s = end(s);
     expect(s.run.hp).toBe(70);
-    s = end(s);
-    expect(s.run.hp).toBe(69);
-    s = end(s);
-    expect(s.run.hp).toBe(67);
   });
 });
 
@@ -187,7 +183,7 @@ describe("rule 52: each enemy acts in order", () => {
   });
 });
 
-describe("rule 53: after Stalling, enemy statuses drop, then intents", () => {
+describe("rule 53: after the Scene, enemy statuses drop, then intents", () => {
   it("an enemy's Shaken lasts through its own act and then drops: 1 Shaken makes its 8 a 6, then it is gone", () => {
     let s = play(begin("o_shaky", ["sweet_talk"], { hp: 70 }), 1, 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["shaken"] = 1; });

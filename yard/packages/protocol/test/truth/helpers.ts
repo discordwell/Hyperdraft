@@ -73,7 +73,7 @@ export function skill(id: string, symbols: (Sym | "wild")[], effect: Op[], cost 
 
 export type StepSpec = { key: string; goals: StepGoals; onFill?: Op[] };
 
-export function caseOf(id: string, opts: { enemies?: EnemyDef["id"][]; steps: StepSpec[]; scene?: CaseDef["scene"]; heatTurn?: number; rival?: CaseDef["rival"] }): CaseDef {
+export function caseOf(id: string, opts: { enemies?: EnemyDef["id"][]; steps: StepSpec[]; scene?: CaseDef["scene"]; rival?: CaseDef["rival"] }): CaseDef {
   return {
     id: caseId(id),
     name: id,
@@ -82,7 +82,6 @@ export function caseOf(id: string, opts: { enemies?: EnemyDef["id"][]; steps: St
     street: false,
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
     scene: opts.scene ?? { name: "Quiet", pattern: null },
-    heatTurn: opts.heatTurn ?? 99,
     steps: opts.steps.map((s) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: [] })) as never,
     optional: null,
     rival: opts.rival ?? null,

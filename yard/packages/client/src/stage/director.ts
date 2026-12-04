@@ -43,9 +43,8 @@ export const beat = {
   stampLand: 120,
   stampHold: 220,
   stampDrop: 120,
-  /** §8.5 `hp`: a Bleeding drip 250, the Stalling clock 300, a heal 300; §8.5 `block`: a turn's-start drop 180. */
+  /** §8.5 `hp`: a Bleeding drip 250, a heal 300; §8.5 `block`: a turn's-start drop 180. */
   drip: 250,
-  clock: 300,
   heal: 300,
   guardDrop: 180,
   /** Reduced motion: every move is a cut with this hold (§8.1). */
@@ -120,7 +119,7 @@ export type Fx =
   | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly impact: number; readonly t1: number; broke: boolean }
   /** Block emptied at a turn's start: the guard drops away. */
   | { readonly kind: "guardDrop"; readonly who: Who; readonly t0: number; readonly t1: number }
-  | { readonly kind: "stamp"; readonly who: Who; readonly glyph: StatusId | "clock"; readonly t0: number; readonly t1: number }
+  | { readonly kind: "stamp"; readonly who: Who; readonly glyph: StatusId; readonly t0: number; readonly t1: number }
   | { readonly kind: "drip"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number };
 
@@ -446,8 +445,8 @@ export class Director {
     v.shake = { t0: impact, ms: hs + 160, amp: through ? m.shake : m.shake / 2 };
   }
 
-  /** An `hp` event: a fall to 0 holds the hurt pose; Bleeding drips; Stalling tolls; a heal straightens. */
-  hp(who: Who, cause: "damage" | "bleeding" | "stalling" | "heal", after: number, t: number): void {
+  /** An `hp` event: a fall to 0 holds the hurt pose; Bleeding drips; a heal straightens. */
+  hp(who: Who, cause: "damage" | "bleeding" | "heal", after: number, t: number): void {
     const r = this.rigs.get(who);
     if (r === undefined) return;
     if (after <= 0 && cause !== "heal") {
@@ -459,11 +458,6 @@ export class Director {
       this.fx.push({ kind: "drip", who, t0: t, t1: t + beat.drip });
       if (!this.reduced) r.squash.set(t + 100, 0.03).to(t + 120, 130, 0, ease.out);
       if (after > 0) r.pose.cut(t + 100, hurtPose(r)).cut(t + 100 + Math.max(beat.reducedHold, 140), "idle");
-    } else if (cause === "stalling") {
-      // The clock face lands and tolls: it has no drop, so it is gone when its window ends.
-      this.fx.push({ kind: "stamp", who, glyph: "clock", t0: t, t1: t + beat.clock + beat.stampDrop });
-      if (after > 0) r.pose.cut(t + beat.stampLand, hurtPose(r)).cut(t + beat.stampLand + Math.max(beat.reducedHold, 160), "idle");
-      if (!this.reduced) r.knock.set(t + beat.stampLand, 8).to(t + beat.stampLand, 240, 0, ease.out);
     } else if (cause === "heal" && !this.reduced) {
       r.squash.to(t, beat.heal * 0.4, -0.04, ease.out).to(t + beat.heal * 0.4, beat.heal * 0.6, 0, ease.inOut);
     }

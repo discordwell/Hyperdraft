@@ -36,7 +36,6 @@ export const runCues: EventCueTable<RunCue | null> = {
   meterFull: null,
   encounterStarted: null,
   turnStarted: null,
-  heat: null,
   encounterEnded: null,
   gold: () => ({ effect: "count", target: "[data-gold]" }),
   flag: () => ({ effect: "type-line", target: "[data-region=run-bar]" }),

@@ -156,7 +156,8 @@ for (const size of [WIDE, NARROW]) {
       const bar = await text(page, "[data-region=run-bar]");
       check(id, "The run bar reads ACT 1, THE PRUITT GIRL (1440 only), day 1 lit, GOLD and DECK equal to the observation's", bar.includes("ACT 1") && bar.includes("THE PRUITT GIRL") && bar.includes(`GOLD ${o.run.gold}`) && bar.includes(`DECK ${o.run.deck.length}`) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, bar);
       const band = await text(page, "[data-region=title]");
-      check(id, "The case band's title reads SOMEBODY'S BEEN IN HER ROOM, with TURN 1 and the fuse's H on box 5", /SOMEBODY'S BEEN IN HER ROOM/i.test(band) && (await page.locator("[data-turn]").getAttribute("data-turn")) === "1", band.slice(0, 120));
+      // The turn track and its fuse went with Heat (encounter v2, 2026-12-04): the title is the case's name alone (notes/core2-client-asks.md).
+      check(id, "The case band's title reads SOMEBODY'S BEEN IN HER ROOM", /SOMEBODY'S BEEN IN HER ROOM/i.test(band), band.slice(0, 120));
       const steps = await page.locator("[data-step-key]").allInnerTexts();
       const rings = await page.locator("[data-step-key]").evaluateAll((els) => els.map((s) => s.querySelectorAll("[data-ring]").length));
       check(id, "Three step cards in order, with 1, 2 and 3 empty rings", steps.length === 3 && /THE LANDLADY/i.test(steps[0]!) && /LOOSE FLOORBOARD/i.test(steps[1]!) && /DOWN THE STAIRS/i.test(steps[2]!) && JSON.stringify(rings) === "[1,2,3]", JSON.stringify(rings));
@@ -238,7 +239,7 @@ for (const size of [NARROW, WIDE]) {
       const pp = await text(page, "[data-region=player-plate]");
       check(id, 'The player plate reads HP 56/70 and "INCOMING 12 · 12 PAST BLOCK"', pp.includes("HP 56/70") && pp.includes("INCOMING 12 · 12 PAST BLOCK"), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");
-      check(id, 'Four step cards, "1 CALM HER" lit. TURN 3', (await page.locator("[data-step-key]").count()) === 4 && /CALM HER/i.test(lit) && (await page.locator("[data-turn]").getAttribute("data-turn")) === "3", lit);
+      check(id, 'Four step cards, "1 CALM HER" lit', (await page.locator("[data-step-key]").count()) === 4 && /CALM HER/i.test(lit), lit);
       await shoot(page, "S4-encounter-crowded");
       if (size === WIDE) {
         // S5: Snoop scries.
@@ -284,24 +285,11 @@ for (const size of [WIDE, NARROW]) {
   );
 }
 
-test("S7 encounter-stalling, S8 encounter-long-fight, S9 encounter-plays, S11 encounter-drunk", async ({ page }) =>
-  guard("S7 encounter-stalling, S8 encounter-long-fight, S9 encounter-plays, S11 encounter-drunk", async () => {
-    const at7 = exampleAt("stalling", (o) => o.screen.view === "encounter" && o.screen.stalling?.why === "noEnemy");
-    let errors = await open(page, WIDE, { example: "stalling", at: at7 });
-    let e = enc(await obs(page));
-    check("S7 1440", "No enemy stands on the stage", (await page.locator("[data-enemy-uid]").count()) === 0 && e.enemies.length === 0);
-    check("S7 1440", "The Scene plaque's second line shows the clock glyph and text equal to stalling.text", (await text(page, "[data-stalling]")) === e.stalling?.text, await text(page, "[data-stalling]"));
-    check("S7 1440", "INCOMING equals incoming.total", (await page.locator("[data-incoming]").getAttribute("data-incoming")) === String(e.incoming.total));
-    await shoot(page, "S7-encounter-stalling");
-    check("console", "No console error", errors.length === 0, errors.join("; "));
-
-    const at8 = exampleAt("stalling-in-a-long-fight", (o) => o.screen.view === "encounter" && o.screen.stalling?.why === "longFight");
-    errors = await open(page, WIDE, { example: "stalling-in-a-long-fight", at: at8 });
-    e = enc(await obs(page));
-    check("S8 1440", "At least one enemy stands on the stage and the Scene plaque still shows the Stalling line", (await page.locator("[data-enemy-uid]").count()) > 0 && (await text(page, "[data-stalling]")) === e.stalling?.text);
-    await shoot(page, "S8-encounter-long-fight");
-    check("console", "No console error", errors.length === 0, errors.join("; "));
-
+test("S9 encounter-plays, S11 encounter-drunk", async ({ page }) =>
+  guard("S9 encounter-plays, S11 encounter-drunk", async () => {
+    // S7 encounter-stalling and S8 encounter-long-fight went with Stalling (encounter v2, 2026-12-04; audit 5.3).
+    let errors: string[];
+    let e: ReturnType<typeof enc>;
     const at9 = exampleAt("thirty-plays", (o) => o.screen.view === "encounter" && o.screen.plays !== null);
     errors = await open(page, WIDE, { example: "thirty-plays", at: at9 });
     e = enc(await obs(page));

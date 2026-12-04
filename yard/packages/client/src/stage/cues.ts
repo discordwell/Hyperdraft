@@ -13,7 +13,7 @@ function unit(u: UnitRef): Who {
   return u.unit === "player" ? "augie" : u.uid;
 }
 
-/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger, Heat). */
+/** Who throws a hit: Augie in his play, the acting enemy in its act (§8.3), nobody otherwise (a trigger). */
 function attackerOf(d: Delivered): Who | null {
   if (d.cue.t !== "event") return null;
   if (d.cue.within.includes("enemyAct")) return typeof d.cue.actor === "number" ? d.cue.actor : null;
@@ -57,7 +57,6 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   meterFull: null,
   encounterStarted: null,
   turnStarted: null,
-  heat: null,
   encounterEnded: (e) => (dir, t) => dir.encounterEnded(e.result, t),
   gold: null,
   flag: null,

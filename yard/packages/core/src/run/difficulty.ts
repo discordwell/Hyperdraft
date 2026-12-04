@@ -1,5 +1,5 @@
 // Per-encounter numbers that depend on difficulty and souring (rules 131,
-// 133-137, 148). Unit: run layer (U5).
+// 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
 import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal } from "../content.ts";
@@ -35,21 +35,17 @@ function withExtraSymbols(step: CaseStepDef, extra: number): CaseStepDef {
 }
 
 /**
- * The case as played: Heat moved by tuning.heatTurnOffset (Fork 6), then 1
- * earlier on Hard (134) and when soured (148); the largest symbol step +1 on
- * Hard in Acts 2 and 3 (136) and when soured (148). "Largest" ties go to the
- * earliest step. The changes add up, and Heat never comes before turn 1.
+ * The case as played: the largest symbol step +1 on Hard in Acts 2 and 3
+ * (136) and when soured (148), the two adding up. "Largest" ties go to the
+ * earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const def = caseDef(game.content, caseId);
-  const hard = game.content.economy.hard;
-  const isHard = run.difficulty === "hard";
-  const heatEarlier = (isHard ? hard.heatTurn : 0) + (soured ? 1 : 0) - game.content.tuning.heatTurnOffset;
-  const extra = (isHard && run.act >= 2 ? hard.largestStepExtra : 0) + (soured ? 1 : 0);
-  if (heatEarlier === 0 && extra === 0) return def;
-  const largest = extra === 0 ? -1 : largestSymbolStep(def.steps);
+  const extra = (run.difficulty === "hard" && run.act >= 2 ? game.content.economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
+  if (extra === 0) return def;
+  const largest = largestSymbolStep(def.steps);
   const [first, ...rest] = def.steps.map((step, i) => (i === largest ? withExtraSymbols(step, extra) : step));
-  return { ...def, heatTurn: Math.max(1, def.heatTurn - heatEarlier), steps: [first!, ...rest] };
+  return { ...def, steps: [first!, ...rest] };
 }
 
 /** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */

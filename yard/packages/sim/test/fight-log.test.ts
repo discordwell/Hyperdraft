@@ -1,12 +1,12 @@
 // The fight log (src/fight-log.ts) reads each fight from the events `step`
 // returns. Each test checks it against something it does not read: the
-// harness's own books, the screen's intents and bill, the engine stepping a
-// copy without Heat, or two arms built to differ by a known amount.
+// harness's own books, the screen's intents and bill, or two arms built to
+// differ by a known amount.
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
-import { SCHEMA, cloneState, contentHash, createLog, encSim, initialRun, observe, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
 import { FightLog, applyOverrides, fightTable, flat, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
@@ -141,19 +141,16 @@ function idleTurn(x: Idle): Extract<ReturnType<typeof step>, { ok: true }> | nul
 const playerLost = (r: { readonly events: Parameters<typeof flat>[0] }) => sumOf(flat(r.events).map((e) => (e.e === "hp" && e.unit.unit === "player" && e.cause === "damage" && e.delta < 0 ? -e.delta : 0)));
 
 describe("the fight log's sources, against the screen and the engine", () => {
-  // Heat never comes in these fights.
-  const noHeat = applyOverrides(noir, { tuning: [{ path: ["heatTurnOffset"], value: 40 }], content: [] });
-
   it("books each enemy's hits to the intent the screen showed, all of it to what Incoming showed, and counts the turns on a Defeat step and on a step that takes no symbols", () => {
     let checked = 0;
-    for (const c of Object.values(noHeat.content.cases)) {
-      const x = idleStart(noHeat, c, 999);
+    for (const c of Object.values(noir.content.cases)) {
+      const x = idleStart(noir, c, 999);
       const shown: Record<string, number> = {};
       let incoming = 0;
       let noSymbolTurns = 0;
       let defeatTurns = 0;
       for (let t = 0; t < 8 && x.state.screen.screen === "encounter"; t++) {
-        const v = observe(noHeat, x.state).screen;
+        const v = observe(noir, x.state).screen;
         if (v.view !== "encounter") break;
         const cur = v.steps.find((s) => s.current);
         if (cur?.size === null) {
@@ -163,13 +160,13 @@ describe("the fight log's sources, against the screen and the engine", () => {
         incoming += v.incoming.total;
         for (const e of v.enemies) {
           if (e.intent?.attack == null) continue;
-          const k = `${noHeat.content.enemies[e.enemy]!.name}: ${e.intent.name}`;
+          const k = `${noir.content.enemies[e.enemy]!.name}: ${e.intent.name}`;
           shown[k] = (shown[k] ?? 0) + e.intent.attack.perHit * e.intent.attack.hits;
         }
         idleTurn(x);
       }
       const row = x.state.screen.screen === "encounter" ? x.log.openFight()! : x.log.finish({ seed: 0, result: "won", act: 1, day: 1, encounters: 1, hpCurve: [], fightHp: [], bossHp: null, botSeconds: 0, seconds: 0 }).fights[0]!;
-      const enemyHits = Object.fromEntries(Object.entries(row.dmg).filter(([k]) => !["Stalling", "Bleeding"].includes(k) && !k.startsWith("Scene: ")));
+      const enemyHits = Object.fromEntries(Object.entries(row.dmg).filter(([k]) => k !== "Bleeding" && !k.startsWith("Scene: ")));
       expect(enemyHits, c.id).toEqual(Object.fromEntries(Object.entries(shown).filter(([, v]) => v > 0)));
       expect(dmgOf(row) - (row.dmg["Bleeding"] ?? 0), c.id).toBe(incoming);
       expect(row.noSymbolTurns, c.id).toBe(noSymbolTurns);
@@ -178,50 +175,11 @@ describe("the fight log's sources, against the screen and the engine", () => {
     }
     expect(checked).toBeGreaterThan(20);
   }, 60_000);
-
-  // A case whose enemies gain Grit only from Heat (none of their actions applies it, none summons) and with no Scene.
-  const heatOnly = Object.values(noir.content.cases).find((c) => {
-    const ops = c.enemies.flatMap((s) => noir.content.enemies[s.enemy]!.pattern.actions.flatMap((a) => opsIn(a.effect)));
-    return c.enemies.length > 0 && c.scene.pattern === null && ops.some((o) => o.op === "attack") && !ops.some((o) => o.op === "summon" || (o.op === "applyStatus" && o.status === "grit"));
-  });
-
-  // Shaken (3/4) is the one factor that can give one hit from two bases (8 and 9 both hit for 6); the log then takes the
-  // attack's printed number. Heat from turn 2 puts an odd Grit on the even turns, where such a pair falls here.
-  it.each([["", 0, 1], [", its enemies Shaken", 40, 2]] as const)("books to Heat the HP an enemy turn costs beyond the same turn with no Heat%s", (_name, shaken, heatTurn) => {
-    expect(heatOnly, "a case whose enemies gain Grit only from Heat").toBeDefined();
-    const c = heatOnly!;
-    // Heat from `heatTurn`, and the same enemy turns played again on a copy where Heat gives no Grit and none has been given.
-    const heat = applyOverrides(noir, { tuning: [{ path: ["heatTurnOffset"], value: heatTurn - c.heatTurn }], content: [] });
-    const cold = applyOverrides(heat, { tuning: [], content: [{ path: ["economy", "heatGrit"], value: 0 }] });
-    const x = idleStart(heat, c, 999);
-    if (shaken > 0) {
-      const before = x.state;
-      const sim = { game: heat, state: cloneState(before), log: createLog(true) };
-      sim.log.open("play", "test");
-      runEffect(encSim(sim), [{ op: "applyStatus", status: "shaken", stacks: shaken, target: { sel: "allEnemies" } }], { source: { src: "case" }, target: null, subject: null, paired: false }, null);
-      sim.log.close();
-      x.log.onStep({ before, action: NOTHING, after: sim.state, events: sim.log.take(), decision: NO_DECISION });
-      x.state = sim.state;
-    }
-    let beyond = 0;
-    for (let t = 0; t < 10 && x.state.screen.screen === "encounter"; t++) {
-      const copy = cloneState(x.state);
-      if (copy.screen.screen === "encounter") for (const e of copy.screen.enc.enemies) e.statuses.grit = 0;
-      const r = idleTurn(x)!;
-      const without = step(cold, copy, NOTHING, { events: true });
-      if (!without.ok) throw new Error("rejected");
-      beyond += playerLost(r) - playerLost(without);
-    }
-    const row = x.log.openFight()!;
-    expect(beyond).toBeGreaterThan(0);
-    expect(row.dmg["Heat"]).toBe(beyond);
-    expect(row.heatTurn).toBe(heatTurn);
-  });
 });
 
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
-    case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns, heatTurn: 7,
+    case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
     steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
   });
   const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights });

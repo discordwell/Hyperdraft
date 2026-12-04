@@ -377,11 +377,9 @@ function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults
     scene === null
       ? '<p class="behaviour">It does nothing.</p>'
       : `${sentencesHtml(scene.sentences)}${claimLine(d.scene.pattern!, claims?.scenes.get(d.id), seeds)}`;
-  const hard = c.heat.hard === c.heat.regular ? "" : `, on Hard turn ${c.heat.hard}`;
   const facts = `<dl class="facts">
 <dt>Act</dt><dd>${d.act}</dd>
 <dt>Kind</dt><dd>${esc(tierText(d.tier, d.street))}</dd>
-<dt>Heat</dt><dd>turn ${c.heat.regular}${hard}; soured, turn ${c.heat.souredRegular} (${a(from, rulePath(model.book, 148), "rule 148", "rule-ref")})</dd>
 <dt>Hint symbol</dt><dd>${symbolTags([c.hint])} (${a(from, rulePath(model.book, 113), "rule 113", "rule-ref")})</dd>
 <dt>Pays</dt><dd>${esc(c.reward)}${d.tier === "boss" ? `, and after an Act 1 or Act 2 boss more besides (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")})` : ""}; you also heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})</dd>
 <dt>Starts with</dt><dd>${enemies}</dd>
@@ -422,18 +420,17 @@ function casesIndex(model: Model): string {
       const rows = list.map((c) => [
         [a(from, casePath(c), esc(c.def.name)), c.def.name] as const,
         esc(tierText(c.def.tier, c.def.street)),
-        [String(c.heat.regular), c.heat.regular] as const,
         [String(c.steps.length), c.steps.length] as const,
         esc(c.enemies.map((e) => e.name).join(", ") || "none"),
       ]);
-      return spoiler(`Act ${act}: ${list.length} cases.`, table(`cases-act${act}`, ["Case", "Kind", "Heat turn", "Steps", "Starts with"], rows));
+      return spoiler(`Act ${act}: ${list.length} cases.`, table(`cases-act${act}`, ["Case", "Kind", "Steps", "Starts with"], rows));
     })
     .join("\n");
   return page({
     path: from,
     title: "Cases",
     crumbs: [["index.html", "Wiki"]],
-    lede: `Every case: its steps, enemies, Scene, Heat turn, rival, reward, and the leads that reach it. The game's lead board shows only a hint (${a(from, rulePath(model.book, 112), "rule 112", "rule-ref")}); this is where to read up. Each act is folded away.`,
+    lede: `Every case: its steps, enemies, Scene, rival, reward, and the leads that reach it. The game's lead board shows only a hint (${a(from, rulePath(model.book, 112), "rule 112", "rule-ref")}); this is where to read up. Each act is folded away.`,
     body: `${folds}\n<p class="muted small">See also ${a(from, flagsPath(), "Flags")}: what sets each flag and what it changes.</p>`,
   });
 }

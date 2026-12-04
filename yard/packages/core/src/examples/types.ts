@@ -52,7 +52,7 @@ export type ExampleAction =
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "heatTurn", "canSpend", "cast", "stalling", "nextTurn", "blurred", "reeling", "nextBill"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "blurred", "reeling", "nextBill"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
@@ -91,12 +91,8 @@ export type Check =
   | { readonly check: "canPlay"; readonly card: CardLabel; readonly is: boolean }
   /** Whether a card in hand can be among the cards spent this turn (rules 9, 22). `expect` only. */
   | { readonly check: "canSpend"; readonly card: CardLabel; readonly is: boolean }
-  /** The Heat turn the encounter shows (rules 50, 134, 148). `expect` only. */
-  | { readonly check: "heatTurn"; readonly is: number }
   /** The character's name shown over an enemy, or null for none (rule 146). `expect` only. */
   | { readonly check: "cast"; readonly enemy: EnemyLabel; readonly is: string | null }
-  /** The HP Stalling will take at the end of the coming enemy turn, as the screen shows it, or 0 when it shows none (rule 153). `expect` only. */
-  | { readonly check: "stalling"; readonly is: number }
   /** What the screen lists as happening next turn, such as "Next turn: gain 5 Block" (rule 162). `expect` only. */
   | { readonly check: "nextTurn"; readonly are: readonly string[] }
   /** How many cards you may spend this turn (rules 23, 24). `expect` only. */

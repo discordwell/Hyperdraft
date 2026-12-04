@@ -37,8 +37,6 @@ export const economy: Economy = {
   energy: 3,
   handCap: 10,
   drunkCap: 4,
-  heatGrit: 1,
-  stallingEveryTurnFrom: 12,
   playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
@@ -60,7 +58,7 @@ export const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
 };
 
 const face = { cost: 1, keywords: [], effect: [] };
@@ -101,7 +99,6 @@ export type CaseOpts = {
   readonly tier?: CaseTier;
   readonly act?: 1 | 2 | 3;
   readonly street?: boolean;
-  readonly heat?: number;
   readonly steps?: readonly StepGoals[];
   readonly onClose?: Effect;
   readonly followUps?: readonly string[];
@@ -121,7 +118,6 @@ export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
     street: o.street ?? false,
     enemies: [],
     scene: { name: "none", pattern: null },
-    heatTurn: o.heat ?? 5,
     steps: [steps[0]!, ...steps.slice(1)],
     optional: null,
     rival: null,
@@ -211,7 +207,7 @@ export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]
   const content = {
     name: "test",
     economy,
-    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
     cards: list(cards),
     relics: list(relics),
     enemies: {},

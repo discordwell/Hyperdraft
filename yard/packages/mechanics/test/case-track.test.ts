@@ -173,8 +173,6 @@ const ECONOMY: Content["economy"] = {
   energy: 3,
   handCap: 10,
   drunkCap: 4,
-  heatGrit: 1,
-  stallingEveryTurnFrom: 12,
   playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },
@@ -193,7 +191,7 @@ const ECONOMY: Content["economy"] = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, heatTurn: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
 };
 
 /** A card that would add Drunk and energy if its text ran (rule 10 checks it never does when spent). */
@@ -293,7 +291,6 @@ function setup(spec: Spec) {
     street: false,
     enemies: [],
     scene: { name: "Scene", pattern: null },
-    heatTurn: 5,
     steps: spec.steps,
     optional: spec.optional ?? null,
     rival: spec.rival ?? null,
@@ -303,7 +300,7 @@ function setup(spec: Spec) {
   const content = {
     name: "test",
     economy: ECONOMY,
-    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false, heatTurnOffset: 0 },
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
     cards: Object.fromEntries(cards.map((c) => [c.id, c])),
     relics: Object.fromEntries(relics.map((r) => [r.id, r])),
     enemies: Object.fromEntries(ENEMIES.map((e) => [e.id, e])),
@@ -354,7 +351,6 @@ function setup(spec: Spec) {
     key: encounterKey(CASE, null),
     caseId: CASE,
     tier: "normal", soured: false,
-    heatTurn: 5,
     turn: 1,
     phase: "player",
     outcome: null,

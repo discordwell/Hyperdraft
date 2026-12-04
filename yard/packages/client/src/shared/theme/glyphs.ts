@@ -66,7 +66,7 @@ export const intentGlyphs: { readonly [I in IntentGlyph]: GlyphPath } = {
   hidden: { d: "M9 9a3 3 0 1 1 4 3c-1 1-1 2-1 3 M12 18v1" },
 };
 
-export type UiGlyph = "energy" | "block" | "drunk" | "gold" | "hp" | "heat" | "clip" | "lamp" | "clock";
+export type UiGlyph = "energy" | "block" | "drunk" | "gold" | "hp" | "clip" | "lamp";
 
 export const uiGlyphs: { readonly [U in UiGlyph]: GlyphPath } = {
   // A struck match.
@@ -79,12 +79,8 @@ export const uiGlyphs: { readonly [U in UiGlyph]: GlyphPath } = {
   gold: { d: "M12 3a9 9 0 1 0 0.01 0z M12 7v10 M9 9h5a2 2 0 0 1 0 4h-4a2 2 0 0 0 0 4h5" },
   // A pulse line.
   hp: { d: "M2 12h5l2-5l3 10l3-8l2 3h5" },
-  // A fuse.
-  heat: { d: "M4 20c4 0 4-6 8-6s4-6 8-6 M18 4l2 2l2-2" },
   // A paper clip.
   clip: { d: "M8 6v10a4 4 0 0 0 8 0V5a3 3 0 0 0-6 0v10a1 1 0 0 0 2 0V7" },
   // A hanging lamp.
   lamp: { d: "M12 2v5 M6 14a6 6 0 0 1 12 0z M10 17h4" },
-  // A clock.
-  clock: { d: "M12 3a9 9 0 1 0 0.01 0z M12 7v5l3 3" },
 };

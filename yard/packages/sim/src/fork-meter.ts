@@ -38,8 +38,6 @@ export type EncRow = {
   /** The turn the encounter ended on. */
   readonly turns: number;
   readonly result: "won" | "lost";
-  /** The Heat turn as played (rule 50, after tuning, Hard and souring). */
-  readonly heatTurn: number;
 };
 
 export type ForkRow = {
@@ -234,7 +232,7 @@ export class ForkMeter {
     if (!still) {
       const lost = after.run.lastEncounter?.result === "loss";
       this.closeTurn(this.turn!, lost ? "loss" : "victory");
-      this.encs.push({ case: enc.caseId, tier: enc.tier, type: caseType(enc), turns: after.run.lastEncounter?.turns ?? enc.turn, result: lost ? "lost" : "won", heatTurn: enc.heatTurn });
+      this.encs.push({ case: enc.caseId, tier: enc.tier, type: caseType(enc), turns: after.run.lastEncounter?.turns ?? enc.turn, result: lost ? "lost" : "won" });
       this.encKey = null;
       this.turn = null;
     }

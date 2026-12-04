@@ -17,7 +17,6 @@ export type Shown = {
     readonly enemies: readonly { readonly uid: number; readonly hp: number; readonly block: number }[];
     readonly energy: number;
     readonly drunk: number;
-    readonly turn: number;
     readonly block: number;
     readonly incoming: number;
     readonly spendLimit: number;
@@ -54,7 +53,6 @@ export async function shown(page: Page): Promise<Shown> {
           .map((e) => ({ uid: num(e, "data-enemy-uid"), hp: num(e.querySelector("[data-enemy-hp]"), "data-enemy-hp"), block: e.querySelector("[data-enemy-block]") === null ? 0 : num(e.querySelector("[data-enemy-block]"), "data-enemy-block") })),
         energy: num(document.querySelector("[data-energy]"), "data-energy"),
         drunk: num(document.querySelector("[data-drunk]"), "data-drunk"),
-        turn: num(document.querySelector("[data-turn]"), "data-turn"),
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
         incoming: num(document.querySelector("[data-incoming]"), "data-incoming"),
         spendLimit: num(document.querySelector("[data-spend-limit]"), "data-spend-limit"),
@@ -97,7 +95,6 @@ export function expected(o: Observation, room9: boolean): Shown {
           enemies: s.enemies.map((e) => ({ uid: e.uid, hp: e.hp, block: e.block })),
           energy: s.energy,
           drunk: s.drunk,
-          turn: s.turn,
           block: s.block,
           incoming: s.incoming.total,
           spendLimit: s.spendLimit,

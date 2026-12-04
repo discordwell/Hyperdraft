@@ -55,7 +55,6 @@ export const ninthStreet: CaseDef = {
   id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
   enemies: [slot(MUGGER), slot(PICKPOCKET)],
   scene: { name: "Ninth Street", pattern: null },
-  heatTurn: 5,
   steps: [step("run_them_off", "Run them off", [symbols(5, "boot", "lips")])],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -65,7 +64,6 @@ export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
   enemies: [],
   scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
-  heatTurn: 5,
   steps: [
     step("find_her", "Find her", [symbols(2, "lens", "lips")]),
     step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),
@@ -84,7 +82,6 @@ export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
   enemies: [slot(BIG_SAL), slot(GOON)],
   scene: { name: "The Back Office", pattern: cycle([action("from_the_door", "Another of his boys", [summon(GOON, 1)])], [quiet]) },
-  heatTurn: 7,
   steps: [
     step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
     step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]),
@@ -101,7 +98,6 @@ export const ashworthStudy: CaseDef = {
     // On turn 2 the lights go out; otherwise nothing.
     pattern: cycle([quiet, action("lights_out", "The lights go out", [rewrite("search_the_study", rewritten("Search the study", [symbols(3, "lens")]))])], [quiet]),
   },
-  heatTurn: 5,
   steps: [
     step("past_the_housekeeper", "Past the housekeeper", [symbols(1, "lips", "key")]),
     step("search_the_study", "Search the study", [symbols(3, "lens", "book")]),
@@ -131,7 +127,6 @@ export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
   enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
   scene: { name: "The Anchor", pattern: cycle([quiet, quiet, action("closing_time", "Closing time", [summon(GOON, 2)])], [quiet]) },
-  heatTurn: 5,
   steps: [
     step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
     step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
@@ -155,7 +150,6 @@ export const waterTower: CaseDef = {
     name: "The Yard Office",
     pattern: cycle([bullOut, quiet, bullOut], [quiet]),
   },
-  heatTurn: 5,
   steps: [
     step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(2, "lens", "book")]),
     step("the_brakeman", "The brakeman", [symbols(1, "lips")]),
@@ -170,7 +164,6 @@ export const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
   enemies: [slot(E.sewerRat), slot(E.sewerRat)],
   scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
-  heatTurn: 5,
   steps: [
     step("the_new_padlock", "The new padlock", [symbols(2, "key")]),
     step("the_crates", "The crates", [symbols(2, "lens", "book")]),
@@ -188,7 +181,6 @@ export const cleanHands: CaseDef = {
   id: CLEAN_HANDS, name: "A Clean Pair of Hands", act: 1, tier: "normal", street: false,
   enemies: [slot(E.ragpicker)],
   scene: { name: "The Morgue", pattern: cycle([pickers, quiet, pickers], [quiet]) },
-  heatTurn: 5,
   steps: [
     step("the_coal_door", "The coal door", [symbols(1, "key")]),
     step("the_coat_lining", "The coat lining", [symbols(2, "lens")]),
@@ -219,7 +211,6 @@ export const sorkin: CaseDef = {
       action("pickers_back", "The pickers are back", [summon(E.ragpicker, 1)]),
     ], [quiet]),
   },
-  heatTurn: 5,
   steps: [
     step("past_the_denial", "Past the denial", [symbols(1, "lips", "book")]),
     step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(2, "book")]),
@@ -247,7 +238,6 @@ export const twelveDollars: CaseDef = {
     name: "Under the Viaduct",
     pattern: cycle([action("the_peacoat", "The Peacoat comes down laughing", [summon(E.peacoat, 1)])], [quiet]),
   },
-  heatTurn: 7,
   steps: [
     step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")]),
     step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]),
@@ -265,7 +255,6 @@ export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
   scene: { name: "The Cellar School", pattern: null },
-  heatTurn: 7,
   steps: [
     step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")]),
     step("the_cellar_door", "The cellar door", [symbols(2, "key")]),

@@ -10,25 +10,22 @@
 // - HP as it started and as it ended (before the case's heal, rule 96; 0 on a
 //   loss), the turn it ended on, and the turn each step filled.
 // - The HP you lost to each source: each enemy's intent by name ("Big Sal:
-//   Shakedown"), the Scene's ("Scene: Fire"), Heat, Stalling, Bleeding, your
-//   own cards ("self: Bathtub Gin") and triggers ("relic: ...", "Goon:
-//   trigger"). Heat is the part of an enemy's attack that the Grit Heat gave it
-//   (rule 51) added: the hit's amount minus the same hit without that Grit,
-//   counted against the HP the hit took (Block takes the rest first), and the
-//   intent keeps what is left, so the sources sum to the damage taken.
-// - Turns with no progress (nothing placed, no step filled, no enemy defeated,
-//   no turn survived), counted as harness.ts counts them; turns that started
-//   with a Defeat step current (a step with a Defeat way and no symbol way);
-//   and turns that started with any step that takes no symbols current (a
-//   Defeat or Survive step, where spends are lost: rules 28, 33).
+//   Shakedown"), the Scene's ("Scene: Fire"), Bleeding, your own cards
+//   ("self: Bathtub Gin") and triggers ("relic: ...", "Goon: trigger"), so the
+//   sources sum to the damage taken.
+// - Turns with no progress (nothing placed, no step filled, no enemy
+//   defeated), counted as harness.ts counts them; turns that started with a
+//   Defeat step current (a step with a Defeat way and no symbol way); and
+//   turns that started with any step that takes no symbols current (a Defeat
+//   step, where spends are lost: rules 28, 33).
 // - The bill (rules 165-172): turns that started with a bill, Blurred cards
 //   and Reeling as each turn started (read off the state, which the events do
 //   not carry), Attack cards that missed, and the enemy HP those misses cost:
 //   the same play on a copy that is not Reeling, as fork-meter.ts counts it.
 // Per run: HP as the boss started and as its fight ended, and off-duty days.
 
-import type { Action, CaseTier, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, Statuses, TriggerSource } from "@yard/core";
-import { billOf, cloneState, computeHit, noStatuses, opsIn, step } from "@yard/core";
+import type { Action, CaseTier, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource } from "@yard/core";
+import { billOf, cloneState, step } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -61,7 +58,6 @@ export type FightRow = {
   readonly result: "won" | "lost";
   /** The turn the fight ended on. */
   readonly turns: number;
-  readonly heatTurn: number;
   /** The case's steps in order, and the turn each filled (0 before turn 1); a step never filled is absent. */
   readonly steps: readonly string[];
   readonly filled: Readonly<Record<string, number>>;
@@ -94,7 +90,7 @@ export type FightRunRow = {
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
 
-type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | null; grit: number; heatGrit: number; shaken: number };
+type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | null };
 
 type Fight = {
   readonly caseId: string;
@@ -102,7 +98,6 @@ type Fight = {
   readonly act: number;
   readonly day: number;
   readonly hpStart: number;
-  readonly heatTurn: number;
   readonly steps: { readonly key: string; def: StepDef; filled: boolean }[];
   readonly filled: Record<string, number>;
   readonly dmg: Record<string, number>;
@@ -118,7 +113,6 @@ type Fight = {
   /** The board in order, for matching an `enemyAct` block to its enemy. */
   order: EnemyUid[];
   sceneIntent: string | null;
-  exposed: number;
   drunk: number;
   billTurns: number;
   blurred: number;
@@ -141,12 +135,8 @@ export class FightLog {
   private bossEndHp: number | null = null;
   private offDuty = { rest: 0, study: 0, fence: 0 };
   private follows = 0;
-  /** Set between a `heat` event and the first enemy's act: the Grit given then is Heat's. */
-  private inHeat = false;
   /** The enemies on the board as the enemy turn began, and how far `enemyAct` blocks have matched into it. */
   private actQueue: EnemyUid[] = [];
-  /** The last hit on you, read by the `hp` event that follows it. */
-  private lastHit: { readonly amount: number; readonly attack: boolean } | null = null;
 
   constructor(game: Game) {
     this.game = game;
@@ -163,9 +153,7 @@ export class FightLog {
     this.bossEndHp = null;
     this.offDuty = { rest: 0, study: 0, fence: 0 };
     this.follows = 0;
-    this.inHeat = false;
     this.actQueue = [];
-    this.lastHit = null;
   }
 
   /** The finished run's row. */
@@ -202,7 +190,6 @@ export class FightLog {
           this.actQueue = this.fight === null ? [] : [...this.fight.order];
           break;
         case "enemyAct": {
-          this.inHeat = false;
           const actor = this.actorOf(entry.label);
           const name = actor === null ? entry.label : this.enemyName(actor.def);
           inner = { source: `${name}: ${actor === null ? "?" : this.actionName(actor.def, actor.intent)}`, actor, acting: true };
@@ -219,7 +206,6 @@ export class FightLog {
       }
       this.walk(entry.children, inner);
       if (entry.block === "turnStart") this.classifyTurn();
-      if (entry.block === "enemyTurn") this.inHeat = false;
     }
   }
 
@@ -234,7 +220,7 @@ export class FightLog {
     const f = this.fight;
     switch (e.e) {
       case "encounterStarted":
-        this.open(e.case, e.heatTurn, e.steps.map((st) => st.key));
+        this.open(e.case, e.steps.map((st) => st.key));
         return;
       case "encounterEnded":
         this.close(e.result, e.turn);
@@ -250,10 +236,6 @@ export class FightLog {
           else if (e.delta < 0) this.damage(f, -e.delta, e.cause, ctx);
         }
         this.hp = e.after;
-        this.lastHit = null;
-        return;
-      case "hit":
-        if (e.target.unit === "player") this.lastHit = { amount: e.amount, attack: e.attack };
         return;
       default:
         break;
@@ -289,7 +271,7 @@ export class FightLog {
         return;
       }
       case "arrived":
-        f.units.set(e.enemy, { uid: e.enemy, def: e.def, intent: null, grit: 0, heatGrit: 0, shaken: 0 });
+        f.units.set(e.enemy, { uid: e.enemy, def: e.def, intent: null });
         f.order.push(e.enemy);
         return;
       case "intent":
@@ -299,70 +281,15 @@ export class FightLog {
           if (u !== undefined) u.intent = e.hesitate ? null : e.action;
         }
         return;
-      case "heat":
-        this.inHeat = true;
-        return;
-      case "status": {
-        if (e.unit.unit === "player") {
-          if (e.status === "exposed") f.exposed = e.after;
-          return;
-        }
-        const u = f.units.get(e.unit.uid);
-        if (u === undefined) return;
-        if (e.status === "shaken") u.shaken = e.after;
-        if (e.status === "grit") {
-          u.grit = e.after;
-          if (this.inHeat && e.delta > 0) u.heatGrit += e.delta;
-          u.heatGrit = Math.min(u.heatGrit, u.grit);
-        }
-        return;
-      }
       default:
         return;
     }
   }
 
-  private damage(f: Fight, n: number, cause: "damage" | "bleeding" | "stalling" | "heal", ctx: Ctx): void {
-    const add = (k: string, v: number) => {
-      if (v > 0) f.dmg[k] = (f.dmg[k] ?? 0) + v;
-    };
-    if (cause === "stalling") return add("Stalling", n);
-    if (cause === "bleeding") return add("Bleeding", n);
-    const source = ctx.source ?? "other";
-    const heat = ctx.actor !== null && this.lastHit !== null && this.lastHit.attack ? Math.min(n, this.heatPart(f, ctx.actor, this.lastHit.amount)) : 0;
-    add("Heat", heat);
-    add(source, n - heat);
-  }
-
-  /**
-   * The part of an enemy's attack hit that Heat's Grit added: the hit's
-   * amount minus the same hit without that Grit (rule 65). The base is one
-   * that gives the amount, the attack's printed number when it does (only a
-   * Shaken attacker's 3/4 can give one amount from two bases), else the
-   * smallest.
-   */
-  private heatPart(f: Fight, u: Unit, amount: number): number {
-    if (u.heatGrit <= 0) return 0;
-    const attacker: Statuses = { ...noStatuses(), grit: u.grit, shaken: u.shaken };
-    const target: Statuses = { ...noStatuses(), exposed: f.exposed };
-    const bases: number[] = [];
-    // computeHit only grows with the base, and Shaken (3/4) is its smallest factor, so no base past 2 x (amount + 1) gives the amount.
-    for (let base = 0; base <= 2 * (amount + 1); base++) {
-      const hit = computeHit(base, attacker, target, true);
-      if (hit === amount) bases.push(base);
-      if (hit > amount) break;
-    }
-    if (bases.length === 0) return 0;
-    const printed = this.printedAttacks(u);
-    const base = bases.find((b) => printed.includes(b)) ?? bases[0]!;
-    return amount - computeHit(base, { ...attacker, grit: u.grit - u.heatGrit }, target, true);
-  }
-
-  /** The numbers the enemy's current intent attacks for, where they are printed. */
-  private printedAttacks(u: Unit): number[] {
-    const action = this.game.content.enemies[u.def]?.pattern.actions.find((a) => a.id === u.intent);
-    if (action === undefined) return [];
-    return opsIn(action.effect).flatMap((op) => (op.op === "attack" && typeof op.amount === "number" ? [op.amount] : []));
+  private damage(f: Fight, n: number, cause: "damage" | "bleeding" | "heal", ctx: Ctx): void {
+    if (n <= 0) return;
+    const k = cause === "bleeding" ? "Bleeding" : (ctx.source ?? "other");
+    f.dmg[k] = (f.dmg[k] ?? 0) + n;
   }
 
   /** The fight in progress as a row, as if it ended now (won, at the HP now); null between fights. */
@@ -371,14 +298,14 @@ export class FightLog {
     return f === null ? null : this.rowOf(f, "won", f.turn, this.hp);
   }
 
-  private open(caseId: string, heatTurn: number, keys: readonly string[]): void {
+  private open(caseId: string, keys: readonly string[]): void {
     const def = this.game.content.cases[caseId as keyof typeof this.game.content.cases];
     const tier: CaseTier = def?.tier ?? "normal";
     const steps = keys.map((key) => ({ key, def: def!.steps.find((s) => s.key === key)! as StepDef, filled: false }));
     this.fight = {
-      caseId, tier, act: this.act, day: this.day, hpStart: this.hp, heatTurn, steps, filled: {}, dmg: {}, healed: 0,
+      caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
       turn: 0, zero: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
-      units: new Map(), order: [], sceneIntent: null, exposed: 0, drunk: 0,
+      units: new Map(), order: [], sceneIntent: null, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
@@ -388,11 +315,10 @@ export class FightLog {
   private adopt(state: GameState): void {
     if (state.screen.screen !== "encounter") return;
     const enc = state.screen.enc;
-    this.open(enc.caseId, enc.heatTurn, enc.progress.steps.map((st) => st.key));
+    this.open(enc.caseId, enc.progress.steps.map((st) => st.key));
     const f = this.fight!;
     f.turn = enc.turn;
     f.drunk = enc.player.drunk;
-    f.exposed = enc.player.statuses.exposed;
     for (const st of enc.progress.steps) {
       const mine = f.steps.find((x) => x.key === st.key)!;
       mine.def = st.def;
@@ -400,7 +326,7 @@ export class FightLog {
       if (st.filled) f.filled[st.key] = 0;
     }
     for (const e of enc.enemies) {
-      f.units.set(e.uid, { uid: e.uid, def: e.enemy, intent: e.intent === null || e.intent.hesitate ? null : e.intent.action, grit: e.statuses.grit, heatGrit: 0, shaken: e.statuses.shaken });
+      f.units.set(e.uid, { uid: e.uid, def: e.enemy, intent: e.intent === null || e.intent.hesitate ? null : e.intent.action });
       f.order.push(e.uid);
     }
     f.sceneIntent = enc.scene.intent?.action ?? null;
@@ -424,7 +350,7 @@ export class FightLog {
 
   private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number): FightRow {
     return {
-      case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns, heatTurn: f.heatTurn,
+      case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
       steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
     };

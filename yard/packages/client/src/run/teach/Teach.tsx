@@ -115,8 +115,6 @@ function anchorRect(m: EncounterModel, a: NoteAnchor): Rect | null {
       return l.side;
     case "scene":
       return l.scene;
-    case "title":
-      return l.titleBlock;
     case "window":
       return l.leftColumn;
     case "player":

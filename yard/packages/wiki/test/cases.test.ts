@@ -60,10 +60,6 @@ describe("on-fill sentences", () => {
 describe("case facts", () => {
   const ashworth = caseFacts(noir).find((c) => c.def.id === "ashworth_study")!;
 
-  it("give the Heat turn on Regular, on Hard and soured", () => {
-    expect(ashworth.heat).toEqual({ regular: 5, hard: 4, souredRegular: 4 });
-  });
-
   it("name every lead that reaches the case, and its route", () => {
     expect(ashworth.reachedBy).toEqual([
       "“Her Employer's Letter”, a follow-up lead, which joins the board when you close Down in the Wine Cellar, by its route “The Ashworth Study” (the other route closes, rule 147): open 2 days on Regular, and if it goes cold: The butler burns the Alderman's papers.",

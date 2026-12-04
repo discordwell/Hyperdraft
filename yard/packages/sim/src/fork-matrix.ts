@@ -91,7 +91,6 @@ export const ARMS = {
   floorEnergy: { id: "floorEnergy", label: "C's pay 2 energy (Floor at 1 spent card for 2 energy)", tuning: [t("floor", { minSpent: 1, wilds: 1, energy: 2 })] },
   printedWilds: { id: "printedWilds", label: "printed wilds (Duck shows a wild; no Floor)", tuning: [t("floor", null)], content: () => [{ path: ["cards", "duck", "symbols"], value: ["wild"] }] },
   spendsWeaker: { id: "spendsWeaker", label: "extra spends 1 weaker", content: spendsOneWeaker },
-  heatLater: { id: "heatLater", label: "Heat 1 turn later", tuning: [t("heatTurnOffset", 1)] },
   ebHp: { id: "ebHp", label: "elite and boss HP x0.8", content: eliteBossHp },
   ebCase: { id: "ebCase", label: "elite and boss largest symbol step -1", content: eliteBossCaseSmaller },
   pairsOff: { id: "pairsOff", label: "pairs off", tuning: [t("pairs", false)] },
@@ -123,7 +122,7 @@ export const FORKS: readonly ForkDef[] = [
     ],
   },
   { n: 4, title: "Floor", arms: [ARMS.default, ARMS.floorOff, ARMS.substitution, ARMS.floorEnergy, ARMS.printedWilds].map((arm) => ({ arm, decks: ALL_DECKS })) },
-  { n: 6, title: "Extra spends, Heat", arms: [ARMS.default, ARMS.spendsWeaker, ARMS.heatLater].map((arm) => ({ arm, decks: natural })) },
+  { n: 6, title: "Extra spends", arms: [ARMS.default, ARMS.spendsWeaker].map((arm) => ({ arm, decks: natural })) },
   { n: 7, title: "Elite and boss length", arms: [ARMS.default, ARMS.ebHp, ARMS.ebCase].map((arm) => ({ arm, decks: natural })) },
   { n: 8, title: "Pairs", arms: [ARMS.default, ARMS.pairsOff].map((arm) => ({ arm, decks: ["natural", "key"] as const })) },
 ];
@@ -540,7 +539,7 @@ function fork4(ctx: Ctx): ForkTable {
   }
   const heads = ["Arm", "Policy", ...ALL_DECKS.map(deckName)];
   return forkTable(ctx, [
-    "Zero-progress turns: turns in which nothing went onto the case, no step filled, no enemy was defeated and no Survive step gained (a turn that won the encounter is never one). Floor share: turns the Floor (or under A's 3-for-1, a substitution) gave wilds, per turn that spent a card; then the Floor's wilds as a share of case progress.",
+    "Zero-progress turns: turns in which nothing went onto the case, no step filled and no enemy was defeated (a turn that won the encounter is never one). Floor share: turns the Floor (or under A's 3-for-1, a substitution) gave wilds, per turn that spent a card; then the Floor's wilds as a share of case progress.",
     "",
     "**Zero-progress turns** (last column: natural deck minus default, points)",
     "",
@@ -554,9 +553,6 @@ function fork4(ctx: Ctx): ForkTable {
   ], criteria, winDiffs);
 }
 
-/** Bible part 1 section 3.3's Act 1 turns to close, the upper end, by tier. */
-const TARGET_TURNS: Readonly<Record<string, number>> = { normal: 3, elite: 6, boss: 10 };
-
 function fork6(ctx: Ctx): ForkTable {
   const arms = armsWith(ctx);
   const criteria: Record<string, Record<string, Criterion[]>> = {};
@@ -569,22 +565,18 @@ function fork6(ctx: Ctx): ForkTable {
       const r = rowsOf(ctx, arm, p, "natural")!;
       const oneTurn = (tier: string | null) => rate(r, (x) => x.enc.filter((e) => (tier === null || e.tier === tier) && e.result === "won" && e.turns === 1).length, (x) => x.enc.filter((e) => tier === null || e.tier === tier).length);
       const deaths = r.flatMap((x) => x.enc.filter((e) => e.result === "lost"));
-      const heat = deaths.filter((e) => e.turns >= e.heatTurn);
-      // Heat killed a player still on schedule: the death came on a Heat turn no later than section 3.3's turns to close.
-      const onSchedule = heat.filter((e) => e.turns <= (TARGET_TURNS[e.tier] ?? 0));
       const all = oneTurn(null);
       const earliest = (tier: string) => Math.min(...deaths.filter((e) => e.tier === tier).map((e) => e.turns));
       const oneNum = (x: ForkRow) => x.enc.filter((e) => e.result === "won" && e.turns === 1).length;
       const encN = (x: ForkRow) => x.enc.length;
       rows.push([
         arm.label, p.label, pcCi(all), arm.id === base.id ? "" : ptCi(rateDiff(rowsOf(ctx, base, p, "natural")!, r, oneNum, encN)), pc(oneTurn("normal").value), pc(oneTurn("elite").value), pc(oneTurn("boss").value),
-        String(deaths.length), `${heat.length} (${pcCi(wilson(heat.length, deaths.length), 0)})`, `${onSchedule.length} (${pcCi(wilson(onSchedule.length, deaths.length), 0)})`,
+        String(deaths.length),
         ["elite", "boss"].map((t) => (Number.isFinite(earliest(t)) ? `${t} ${earliest(t)}` : `${t} -`)).join(", "),
         pcCi(rate(r, counter("extraSpendTurns"), counter("endTurns"))),
       ]);
       (criteria[arm.id] ??= {})[p.id] = [
         { label: "one-turn closes under 5%", pass: all.value < 0.05, detail: pcCi(all) },
-        { label: "Heat deaths before the target length under 10% of deaths", pass: deaths.length === 0 ? null : onSchedule.length / deaths.length < 0.1, detail: `${onSchedule.length} of ${deaths.length}` },
       ];
       if (arm.id === base.id) {
         const byCase = new Map<string, { n: number; one: number }>();
@@ -601,9 +593,9 @@ function fork6(ctx: Ctx): ForkTable {
     }
   }
   return forkTable(ctx, [
-    "Act 2 does not exist yet, so the one-turn measure is taken on Act 1's cases: encounters won on turn 1, per encounter played. A Heat death is a death on or after the case's Heat turn as played. The threshold's \"Heat active before the target length\" is read as a Heat death no later than section 3.3's upper turns to close (normal 3, elite 6, boss 10), the deaths Heat causes on schedule rather than in a stalled fight. The earliest death turn is per tier.",
+    "Act 2 does not exist yet, so the one-turn measure is taken on Act 1's cases: encounters won on turn 1, per encounter played. The earliest death turn is per tier.",
     "",
-    table(["Arm", "Policy", "Closed in 1 turn", "minus default (points)", "normal %", "elite %", "boss %", "Deaths", "On or after Heat (share)", "Heat death within the target length (share)", "Earliest death turn", "Turns ending with a spend limit above the tuning's"], rows),
+    table(["Arm", "Policy", "Closed in 1 turn", "minus default (points)", "normal %", "elite %", "boss %", "Deaths", "Earliest death turn", "Turns ending with a spend limit above the tuning's"], rows),
     "",
     "**Which cases close in 1 turn** (default, natural deck): closes in 1 turn / played; the last column is the share of all one-turn closes the top two cases make.",
     "",

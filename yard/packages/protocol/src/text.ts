@@ -128,7 +128,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `Drunk ${v.drunk} (free to ${v.bill.free}, cap ${v.bill.cap})`, `Spend limit ${v.spendLimit}`];
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
-  const lines = [`${v.case.name}, turn ${v.turn} (Heat on turn ${v.heatTurn})`, `You: ${you.join(", ")}`, "Case:"];
+  const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, "Case:"];
   v.steps.forEach((s, i) => lines.push(step(s, `${i + 1}. `)));
   if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ")}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
@@ -140,10 +140,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, e.idle, v.intentsHidden)}`);
   }
   lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, v.scene.idle, false)}`);
-  // Rule 153's "ever": two players could not tell whether it meant that turn or the whole encounter (tier 2 pilot 1, wording 16).
-  if (v.stalling !== null) lines.push(`${v.stalling.text} at the end of the enemy turn (${v.stalling.why === "longFight" ? "the fight has gone on too long" : "no enemy will be on the board at any point in that enemy turn"})`);
   for (const id of statusesOnBoard(v)) if (known === undefined || !known.has(statusNoteKey(id))) lines.push(`Note: ${STATUS_NOTES[id]}`);
-  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene and Stalling still show on their own lines.
+  // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 166-171 (2026-12-03): this turn's bill, shown before you act.

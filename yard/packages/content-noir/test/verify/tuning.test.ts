@@ -10,7 +10,7 @@ import { act, caseOf, caseShape, edit, enc, end, flatEvents, gameWith, play, POS
 const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const game = gameWith({
   cases: [
-    caseOf("t_post", { enemies: [POST], heatTurn: 5, steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
+    caseOf("t_post", { enemies: [POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
     caseOf("t_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
   ],
   cards: [skill("t_scry2", ["lens"], [{ op: "scry", n: 2 }]), sym("t_boot", "boot"), sym("t_lens", "lens"), sym("t_lips", "lips"), sym("t_key", "key"), sym("t_book", "book"), sym("t_bootlens", "boot", "lens"), sym("t_lipskey", "lips", "key")],
@@ -34,7 +34,6 @@ describe("tuning (section 9's forks)", () => {
       blurPerPoint: 2000,
       reelPerPoint: 2500,
       blurSpendable: false,
-      heatTurnOffset: 0,
       margin: null,
       substitution: null,
       pairs: true,
@@ -136,9 +135,4 @@ describe("tuning (section 9's forks)", () => {
     expect(paired(withTuning(game, { pairs: false }))).toBe(0);
   });
 
-  it("heatTurnOffset (Fork 6): every Heat turn moves, never before turn 1", () => {
-    expect(enc(begin(game, "t_post", [])).heatTurn).toBe(5);
-    expect(enc(begin(withTuning(game, { heatTurnOffset: 2 }), "t_post", [])).heatTurn).toBe(7);
-    expect(enc(begin(withTuning(game, { heatTurnOffset: -9 }), "t_post", [])).heatTurn).toBe(1);
-  });
 });

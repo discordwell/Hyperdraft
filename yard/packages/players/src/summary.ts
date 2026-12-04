@@ -18,7 +18,7 @@ export type EncounterSummary = {
   readonly turns: number;
   readonly hpStart: number;
   readonly hpEnd: number;
-  /** Damage, Bleeding and Stalling taken; heals are not netted out. */
+  /** Damage and Bleeding taken; heals are not netted out. */
   readonly hpLost: number;
 };
 

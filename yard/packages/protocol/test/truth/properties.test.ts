@@ -285,9 +285,8 @@ function checkEnemyTurn(state: GameState): { checked: boolean; bad: string[] } {
   const isHit = (t: Tagged): t is Tagged & { e: Extract<GameEvent, { e: "hit" }> } => t.e.e === "hit" && t.e.target.unit === "player";
   const acting = events.filter((t) => t.by !== null && (t.by.src === "enemy" || t.by.src === "scene"));
   const hits = acting.filter(isHit);
-  const stalling = events.reduce((n, t) => (t.e.e === "hp" && t.e.cause === "stalling" ? n - t.e.delta : n), 0);
-  const total = hits.reduce((n, t) => n + t.e.amount, 0) + stalling;
-  const past = hits.reduce((n, t) => n + t.e.amount - t.e.absorbed, 0) + stalling;
+  const total = hits.reduce((n, t) => n + t.e.amount, 0);
+  const past = hits.reduce((n, t) => n + t.e.amount - t.e.absorbed, 0);
   if (!(v.intentsHidden && v.enemies.length > 0)) {
     if (v.incoming.total !== total) bad.push(`${where}: Incoming ${v.incoming.total}, landed ${total}`);
     if (v.incoming.afterBlock !== past) bad.push(`${where}: Incoming after Block ${v.incoming.afterBlock}, got past Block ${past}`);

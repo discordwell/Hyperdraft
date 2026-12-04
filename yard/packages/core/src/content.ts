@@ -210,8 +210,6 @@ export type CaseDef = {
   readonly street: boolean;
   readonly enemies: readonly EnemySlot[];
   readonly scene: SceneDef;
-  /** Rule 50, on Regular. Hard subtracts 1 (rule 134). */
-  readonly heatTurn: number;
   readonly steps: NonEmpty<CaseStepDef>;
   readonly optional: OptionalStepDef | null;
   readonly rival: RivalDef | null;
@@ -226,7 +224,7 @@ export type CaseDef = {
 
 export type ColdOutcome =
   | { readonly cold: "vanish" }
-  /** Rule 148: the case with Heat 1 turn earlier and its largest symbol step +1, open 2 days, gold but no card. */
+  /** Rule 148: the case with its largest symbol step +1, open 2 days, gold but no card. */
   | { readonly cold: "sour" }
   | { readonly cold: "consequence"; readonly flag: FlagId; readonly says: string };
 
@@ -296,9 +294,6 @@ export type Economy = {
    * the client reads the tuning's (2026-12-03).
    */
   readonly drunkCap: number;
-  readonly heatGrit: number; // 1 (rule 51)
-  /** Rule 159: from this Heat turn on (counted as rule 153 counts them), Stalling is paid every enemy turn, enemies on the board or not. */
-  readonly stallingEveryTurnFrom: number; // 12
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
@@ -318,7 +313,6 @@ export type Economy = {
   readonly studyUpgrades: number; // 2 (rule 110)
   readonly hard: {
     readonly leadLifespan: number; // -1 (rule 131)
-    readonly heatTurn: number; // -1 (rule 134)
     readonly eliteBossHp: Bps; // 11000 (rule 137)
     readonly elites: number; // 3 (rule 132)
     readonly firstEliteBy: number; // day 10 (rule 132)
@@ -355,8 +349,6 @@ export type Tuning = {
   readonly reelPerPoint: Bps;
   /** Rule 167 (Fork 3's alternative): whether a Blurred card can still be spent, false. */
   readonly blurSpendable: boolean;
-  /** Rule 50 (Fork 6): added to every case's Heat turn (positive is later), before Hard's and souring's changes; never before turn 1. */
-  readonly heatTurnOffset: number;
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
   /**

@@ -219,7 +219,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "hp":
         if (e.cause === "bleeding") lines.push(`${n.unit(e.unit)} ${e.unit.unit === "player" ? "lose" : "loses"} ${-e.delta} to Bleeding.`);
         if (e.cause === "heal") lines.push(`You heal ${e.delta}, to ${e.after}.`);
-        if (e.cause === "stalling") lines.push(`Stalling: you lose ${-e.delta}.`);
         break;
       case "status":
         // "Goon 2: you have 2 Exposed." The line opens with a capital when no actor comes before it.
@@ -276,9 +275,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         billDue = true;
         reeling = false;
         lines.push(`Turn ${e.turn}.`);
-        break;
-      case "heat":
-        lines.push("Heat: every enemy gains Grit.");
         break;
       case "encounterEnded":
         lines.push(e.result === "victory" ? `Case closed on turn ${e.turn}.` : `You go down on turn ${e.turn}.`);

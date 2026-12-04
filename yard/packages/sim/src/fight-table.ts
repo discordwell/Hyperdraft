@@ -353,7 +353,7 @@ export function formatFightTable(t: FightTable, label: string): string {
   out.push(...table(FIGHT_HEAD, t.kinds.map(fightCells)));
   out.push("", "By case:");
   out.push(...table(FIGHT_HEAD, t.cases.map(fightCells)));
-  out.push("", "Damage by source, HP per fight (Heat: what Heat's Grit added to enemy attacks; self: your own cards):");
+  out.push("", "Damage by source, HP per fight (self: your own cards):");
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${damageLine(s)}${s.healed > 0.05 ? `; healed ${s.healed.toFixed(1)}` : ""}`);
   out.push("", "Steps, the mean turn each filled (+ mean turns since the step before it):");
   for (const s of t.cases) out.push(`  ${s.key}: ${stepsLine(s)}`);

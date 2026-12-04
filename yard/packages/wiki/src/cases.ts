@@ -1,13 +1,13 @@
 // Cases and flags as the wiki shows them (maintainer's ruling, 2026-12-03: the
 // wiki shows what the lead board hides, rule 112, behind spoiler folds by
 // act). A case page gives its steps, enemies, what the Scene does and when,
-// its Heat turn, rival and reward, and which leads reach it; the flags page
+// its rival and reward, and which leads reach it; the flags page
 // says what sets each flag and what it changes. All of it is read from the
 // content: step, goal and effect text is the engine's, and the Scene's
 // sentences carry claims the simulator checks like an enemy's.
 
-import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, RunState, StepKey, Sym } from "@yard/core";
-import { actionText, capitalize, clauses, conditionText, effectiveCase, hintSymbol, initialRun, observe, rewardText, seed, withVoice } from "@yard/core";
+import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
+import { actionText, capitalize, clauses, conditionText, hintSymbol, observe, rewardText, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -27,7 +27,6 @@ export type StepFacts = {
 export type CaseFacts = {
   readonly def: CaseDef;
   readonly slug: string;
-  readonly heat: { readonly regular: number; readonly hard: number; readonly souredRegular: number };
   readonly hint: Sym;
   readonly steps: readonly StepFacts[];
   /** The enemies on the board as it starts, with their character names and flags. */
@@ -128,10 +127,6 @@ function stepNameOf(game: Game, key: string): string {
   return key;
 }
 
-function runFor(game: Game, act: ActNo, difficulty: "regular" | "hard"): RunState {
-  return { ...initialRun(game, { seed: seed(0), difficulty }), act };
-}
-
 /** "the Mugger", but "The Butler" as named. */
 function theName(name: string): string {
   return /^The /.test(name) ? name : `the ${name}`;
@@ -213,9 +208,6 @@ export function openingView(game: Game, c: CaseDef): EncounterView {
 export function caseFacts(game: Game): CaseFacts[] {
   const content = game.content;
   return Object.values(content.cases).map((c): CaseFacts => {
-    const reg = effectiveCase(game, runFor(game, c.act, "regular"), c.id, false);
-    const hard = effectiveCase(game, runFor(game, c.act, "hard"), c.id, false);
-    const soured = effectiveCase(game, runFor(game, c.act, "regular"), c.id, true);
     const opening = openingView(game, c);
     const steps = c.steps.map((s, i) => ({
       key: s.key,
@@ -235,7 +227,6 @@ export function caseFacts(game: Game): CaseFacts[] {
     return {
       def: c,
       slug: slugOf(c.id),
-      heat: { regular: reg.heatTurn, hard: hard.heatTurn, souredRegular: soured.heatTurn },
       hint: hintSymbol(c),
       steps,
       enemies,
