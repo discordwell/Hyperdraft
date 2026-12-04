@@ -36,15 +36,19 @@ type PlatesProps = {
   readonly reduced: boolean;
 };
 
-/** The aim preview's tag at the end of the target's bar (ui-v2-additions section 1): who comes in, or "passed". */
+/**
+ * The aim preview's tag at the end of the target's bar (ui-v2-additions section 1): who comes in, or "passed". It
+ * wears the aim's own rim (skin `symbol.aim.tag`), which no tell wears, beside the solid ring under the target and the
+ * line from the card (AimLayer), so a killing blow never reads as one more tell (screen look 1, defect 6).
+ */
 function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedView; readonly plate: { readonly x: number; readonly w: number }; readonly reduced: boolean }) {
   const { m } = props;
   const u = m.layout.u;
-  const w = 118 * u;
+  const w = 128 * u;
   // At the bar's end, beside the plate; against the screen's right edge it hangs before the plate instead.
   const right = props.plate.x + props.plate.w + 6 * u + w <= m.layout.backdrop.w - 8;
   return (
-    <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -2 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1 }}>
+    <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -5 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1, display: "inline-flex", padding: 3 * u, borderRadius: 8 * u, background: "var(--aim-tag)", boxShadow: "var(--shadow-hard)" }}>
       <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
     </span>
   );

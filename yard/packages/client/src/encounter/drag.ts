@@ -71,6 +71,21 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   return { zone: null, target: null };
 }
 
+/** How far an aimed card stands lifted out of its place (ui-v2-additions section 1: "it lifts 14 pixels"), at u = 1. */
+export const AIM_LIFT = 16;
+
+/**
+ * Where a dragged card stands while it is aimed over the stage (ui-v2-additions section 1; screen look 1, defect 6):
+ * lifted out of its own place, the aim line running from it to the pointer or the target, so the card never stands
+ * over the target's plate, bar or chips. Null while it follows the pointer: a card with no target, or one carried to
+ * the case or the clip. `home` is the card's place in the hand, or its spend slot.
+ */
+export function parkedAt(m: EncounterModel, s: DragState, options: readonly PlayOption[], spend: readonly CardUid[]): Rect | null {
+  if (s.zone === "spend" || !options.some((o) => o.target !== null) || !inside(m.layout.stage, s.x, s.y)) return null;
+  const home = s.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === s.uid)] : m.layout.clipSlots[spend.indexOf(s.uid)];
+  return home === undefined ? null : { ...home, y: home.y - AIM_LIFT * m.layout.u };
+}
+
 /** A card dropped where nothing takes it, flying back from where it was let go (ui-v2 D15: "a card dropped on them springs back"). */
 export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly x: number; readonly y: number; readonly id: number };
 

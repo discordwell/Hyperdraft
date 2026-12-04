@@ -174,7 +174,7 @@ test("a bystander and a waiting figure cannot be targeted: a card dropped on one
     await page.mouse.move(card.x + card.width / 2, card.y - 40, { steps: 4 });
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
     // Over them: no target lights, and the stage does not take the card.
-    expect(await page.locator("[data-zone=target][data-hot=true]").count()).toBe(0);
+    expect(await page.locator("[data-aim-solid]").count()).toBe(0);
     expect(await page.locator("[data-zone=play][data-hot=true]").count()).toBe(0);
     await page.mouse.up();
     await expect(page.locator(`[data-springing="${jab.uid}"]`)).toHaveCount(1);
@@ -186,6 +186,18 @@ test("a bystander and a waiting figure cannot be targeted: a card dropped on one
     // No legal action names them: every target is an enemy on the board.
     const targets = (await hooks(page, (y) => y.observation())).legal.flatMap((l) => (l.action.t === "play" && l.action.target !== null ? [l.action.target] : []));
     expect(targets.every((t) => after.enemies.some((e) => e.uid === t))).toBe(true);
+    // Screen look 1, defect 5: a card with no target dropped on them plays; only an aimed card springs back.
+    const legal = (await hooks(page, (y) => y.observation())).legal;
+    const free = after.hand.find((h) => legal.some((l) => l.action.t === "play" && l.action.card === h.uid) && legal.every((l) => l.action.t !== "play" || l.action.card !== h.uid || l.action.target === null))!;
+    const fc = (await page.locator(`[data-hand-uid="${free.uid}"]`).boundingBox())!;
+    await page.mouse.move(fc.x + fc.width / 2, fc.y + fc.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(fc.x + fc.width / 2, fc.y - 40, { steps: 4 });
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    expect(await page.locator("[data-zone=play][data-hot=true]").count(), `${free.name} over ${kind}`).toBe(1);
+    await page.mouse.up();
+    await hooks(page, (y) => y.settle());
+    expect(encOf(await hooks(page, (y) => y.observation())).hand.some((h) => h.uid === free.uid), `${free.name} played`).toBe(false);
     expect(errors).toEqual([]);
   }
 });
@@ -279,6 +291,49 @@ test("a killing blow on the last one standing shows what it brings at the end of
     await page.waitForTimeout(150);
     await snap(page, "aim-next", size);
     expect(errors).toEqual([]);
+  }
+});
+
+/** Two boxes overlap by more than a pixel. */
+const meets = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) => a.x < b.x + b.width - 1 && b.x < a.x + a.width - 1 && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1;
+
+// Screen look 1, defect 6: dragged over the target, the card sat under the pointer and covered the target's plate and
+// chip (at 1024 the only "5/5 → 0" a player could see was the other rat's), and the killing blow's tag was the tell's
+// own paper chip with no ring or line. The old test selected the card through the hooks and never dragged one.
+test("a card dragged at a target stands lifted in its place, the line runs to the target and the ring is under it, and nothing covers the target's plate, bar, chips or tag (mock a1)", async ({ page }) => {
+  for (const [id, card, nth] of [
+    ["v2-aim", "haymaker", 0],
+    ["v2-cellar", "jab", 2],
+  ] as const) {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size, { freeze: false });
+      const e = encOf(await hooks(page, (y) => y.observation()));
+      const target = e.enemies[nth]!.uid;
+      const uid = e.hand.find((h) => h.card === card)!.uid;
+      const from = (await page.locator(`[data-hand-uid="${uid}"]`).boundingBox())!;
+      const body = (await page.locator(`[data-enemy-hit="${target}"]`).boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2, from.y - 40, { steps: 4 });
+      await page.mouse.move(body.x + body.width / 2, body.y + body.height * 0.6, { steps: 8 });
+      await expect(page.locator(`[data-aim-ring="${target}"][data-aim-solid=true]`)).toHaveCount(1);
+      await expect(page.locator("[data-aim-ring]")).toHaveCount(e.enemies.length);
+      const dragged = (await page.locator(`[data-dragged="${uid}"]`).boundingBox())!;
+      expect(await page.locator(`[data-dragged="${uid}"]`).getAttribute("data-parked")).toBe("true");
+      const covered = [page.locator(`[data-enemy-uid="${target}"]`), page.locator(`[data-intent-of="${target}"]`), page.locator(`[data-enemy-uid="${target}"] [data-clear-tag]`)];
+      for (const l of covered) for (const b of await l.all()) expect(meets(dragged, (await b.boundingBox())!), `${id} at ${size.width}: the card over the target's parts`).toBe(false);
+      // The cut shows on the target alone, and the line ends on its body.
+      await expect(page.locator(`[data-enemy-uid="${target}"] [data-hp-cut]`)).toHaveCount(1);
+      await expect(page.locator("[data-hp-cut]")).toHaveCount(1);
+      const to = (await page.locator("[data-region=aim-line]").getAttribute("data-aim-to"))!.split(",").map(Number);
+      const s = await appScale(page);
+      const app = (await page.locator("[data-region=app]").boundingBox())!;
+      const pt = { x: app.x + to[0]! * s, y: app.y + to[1]! * s };
+      expect(pt.x >= body.x && pt.x <= body.x + body.width && pt.y >= body.y && pt.y <= body.y + body.height, `${id} at ${size.width}: the line ends on the target`).toBe(true);
+      await snap(page, `aim-drag-${id}`, size);
+      await page.mouse.up();
+      expect(errors).toEqual([]);
+    }
   }
 });
 

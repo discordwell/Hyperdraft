@@ -137,6 +137,12 @@ export type Skin = {
       readonly help: SymbolChip;
       /** A step's pips: a placed one's fill, a ghost's (the staged spend's), and the ring of one still to place. */
       readonly pip: { readonly on: string; readonly ghost: string; readonly ring: string };
+      /**
+       * The aim (ui-v2-additions section 1; screen look 1, defect 6): the ring at the feet of each enemy a card can reach
+       * and the line from the aimed card to its target, and the rim of the tag that says what a killing blow brings, in
+       * a colour no tell wears, so it never reads as one more tell.
+       */
+      readonly aim: { readonly ring: string; readonly line: string; readonly tag: string; readonly halo: string };
     };
   };
   /**

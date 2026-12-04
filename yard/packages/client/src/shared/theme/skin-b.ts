@@ -102,6 +102,9 @@ export const skinB: Skin = {
       hurt: { fill: PAPER, text: INK, rim: RED, glyph: RED },
       help: { fill: SLATE, text: CREAM, rim: YELLOW, glyph: CREAM },
       pip: { on: YELLOW, ghost: YELLOW, ring: SLATE_DARK },
+      // Mock a1-aim-next (notes/design-v2/additions): a red ring under the target with a cream halo, a red dashed line
+      // to its chest, the tag yellow-rimmed.
+      aim: { ring: RED, line: RED, tag: YELLOW, halo: CREAM },
     },
   },
   stage: {

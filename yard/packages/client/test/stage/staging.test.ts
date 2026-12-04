@@ -16,7 +16,7 @@ import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
-import { frameAt } from "../encounter/helpers.ts";
+import { frameAt, render, tagsWith } from "../encounter/helpers.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { roomSlot } from "../../src/encounter/SceneChips.tsx";
 import { UPSTAGE, markLift, markX } from "../../src/shared/layout/stand.ts";
@@ -281,5 +281,53 @@ describe("the stage's staging", () => {
     expect(clearTags(session, plays("jab"), e.enemies, e.ifCleared).size).toBe(0);
     expect(aimChip({ then: "passed", comes: [], text: "the case is passed" })).toMatchObject({ family: "case", sym: "folder", n: null });
     expect(aimChip({ then: "again", comes: [{ enemy: "goon" as never, name: "Goon", count: 2 }], text: "2 Goons come in again" })).toMatchObject({ sym: "again", n: "2" });
+  });
+
+  // Screen look 1, defect 6: the tag on a killing blow at the last one standing was the tell's own paper chip, with no
+  // ring and no line, so it read as one more tell; the old test read the tag's place and words, never how it looks
+  // beside a tell, and never selected or dragged a card with several targets.
+  it("aims as mock a1 draws it: a solid ring under the one it will hit, dashed under the others, a line from the card to its chest, and the tag in the aim's own rim", () => {
+    const m = at("v2-aim");
+    const e = enc(m.store.getSnapshot().obs);
+    const target = e.enemies[0]!.uid;
+    m.store.select(e.hand.find((h) => h.card === "haymaker")!.uid);
+    const html = render(m.store);
+    expect(tagsWith(html, { "data-aim-ring": String(target), "data-aim-solid": "true" })).toHaveLength(1);
+    const line = tagsWith(html, { "data-region": "aim-line" });
+    expect(line).toHaveLength(1);
+    const l = encounterModel(m.store.getSnapshot(), frameAt(1440, 900), m.store.game.content)!.layout;
+    const [tx, ty] = /data-aim-to="(\d+),(\d+)"/.exec(line[0]!)!.slice(1).map(Number);
+    // It ends on the target, between its feet and its head.
+    expect(Math.abs(tx! - l.enemyFeet[0]!.x)).toBeLessThanOrEqual(1);
+    expect(ty).toBeLessThan(l.enemyFeet[0]!.y - l.enemyHeights[0]! * 0.3);
+    expect(ty).toBeGreaterThan(l.enemyFeet[0]!.y - l.enemyHeights[0]! * 0.8);
+    // The tag wears the aim's rim, a colour no tell wears.
+    const tag = tagsWith(html, { "data-clear-tag": "next" });
+    expect(tag).toHaveLength(1);
+    expect(tag[0]).toContain("var(--aim-tag)");
+    expect(skin.color.symbol.aim.tag).not.toBe(skin.color.symbol.board.rim);
+    expect(skin.color.symbol.aim.tag).not.toBe(skin.color.symbol.board.fill);
+    // A Jab leaves him standing: the ring and the line, no tag.
+    m.store.select(e.hand.find((h) => h.card === "jab")!.uid);
+    const jab = render(m.store);
+    expect(tagsWith(jab, { "data-aim-solid": "true" })).toHaveLength(1);
+    expect(jab).not.toContain("data-clear-tag");
+  });
+
+  it("rings every rat a selected Jab can reach, dashed, with no line until one is aimed at", () => {
+    const m = at("v2-cellar");
+    const e = enc(m.store.getSnapshot().obs);
+    const jab = e.hand.find((h) => h.card === "jab")!.uid;
+    m.store.select(jab);
+    const html = render(m.store);
+    expect(tagsWith(html, { "data-aim-ring": String(e.enemies[0]!.uid) })).toHaveLength(1);
+    expect(html.match(/data-aim-ring=/g)?.length).toBe(e.enemies.length);
+    expect(html).not.toContain("data-aim-solid");
+    expect(html).not.toContain('data-region="aim-line"');
+    m.store.aim(jab);
+    m.store.setAimAt(e.enemies[2]!.uid);
+    const aimed = render(m.store);
+    expect(tagsWith(aimed, { "data-aim-ring": String(e.enemies[2]!.uid), "data-aim-solid": "true" })).toHaveLength(1);
+    expect(tagsWith(aimed, { "data-region": "aim-line" })).toHaveLength(1);
   });
 });

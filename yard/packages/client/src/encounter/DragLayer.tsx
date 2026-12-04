@@ -1,7 +1,9 @@
 // While a card is dragged (SPEC §6.1 item 3): the two destinations light at
 // once, the stage labelled PLAY and the case band and clip labelled SPEND, and
-// the one under the card turns solid. A targeted card lights its legal
-// targets' plates instead of the whole stage. The card follows the pointer.
+// the one under the card turns solid. The card follows the pointer, except a
+// card that names a target over the stage: it stands lifted in its place and
+// the aim's rings and line (AimLayer) say where it goes, so it never covers
+// the target's plate, bar or chips (screen look 1, defect 6).
 
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -30,7 +32,7 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
   );
 }
 
-export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number>; readonly reduced: boolean }) {
+export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number>; readonly parked: Rect | null; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
@@ -65,15 +67,13 @@ export function DragLayer(props: { readonly m: EncounterModel; readonly spendabl
           </div>
         </>
       )}
-      {targeted &&
-        m.pv.enemies.map((e, i) => {
-          const r = l.enemyPlates[i];
-          const legal = options.some((o) => o.target === e.uid);
-          if (r === undefined || !legal) return null;
-          return <div key={e.uid} className="enc-zone" data-zone="target" data-hot={d.target === e.uid ? "true" : undefined} style={at({ x: r.x - 6, y: (l.enemySlots[i]?.y ?? r.y) + 40, w: r.w + 12, h: r.y + r.h - (l.enemySlots[i]?.y ?? r.y) - 34 })} />;
-        })}
-      {face !== null && (
-        <div style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
+      {face !== null && props.parked !== null && (
+        <div data-dragged={d.uid} data-parked="true" style={{ position: "absolute", left: props.parked.x, top: props.parked.y, boxShadow: "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
+          <Card face={face} act={m.act} w={props.parked.w} h={props.parked.h} />
+        </div>
+      )}
+      {face !== null && props.parked === null && (
+        <div data-dragged={d.uid} style={{ position: "absolute", left: d.x - d.grab.x, top: d.y - d.grab.y, transform: "rotate(-3deg)", boxShadow: "var(--shadow-hard)" }}>
           <Card face={face} act={m.act} w={l.card.w} h={l.card.h} />
         </div>
       )}

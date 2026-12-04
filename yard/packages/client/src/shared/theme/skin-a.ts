@@ -74,6 +74,7 @@ export const skinA: Skin = {
       hurt: { fill: PAPER, text: INK, rim: INK, glyph: INK },
       help: { fill: INK, text: PAPER, rim: SPOT, glyph: PAPER },
       pip: { on: SPOT, ghost: SPOT, ring: INK },
+      aim: { ring: SPOT, line: SPOT, tag: SPOT, halo: PAPER },
     },
   },
   stage: {

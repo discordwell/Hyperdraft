@@ -16,7 +16,8 @@ import type { NoteFacts } from "../run/teach/notes.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
-import { dragOf } from "./drag.ts";
+import { dragOf, parkedAt } from "./drag.ts";
+import { AimLayer } from "./AimLayer.tsx";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { FxLayer } from "./fx/FxLayer.tsx";
@@ -69,15 +70,17 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
   const aim = aimOf(snap.aiming, snap.aimAt, options, m?.pv.enemies ?? []);
   // While aiming, only the target in focus shows its cut (SPEC §6.2: "While a target is pointed at or focused, its
-  // preview draws on it"). Regression (2026-12-03, VERIFY-client defect 9): every plate showed its cut and none
-  // looked focused.
-  const shownOptions = snap.aiming !== null ? options.filter((o) => o.target === aim.focus) : options;
+  // preview draws on it"), and while a dragged card is over a target, only that one. Regression (2026-12-03,
+  // VERIFY-client defect 9): every plate showed its cut and none looked focused.
+  const shownOptions = snap.aiming !== null ? options.filter((o) => o.target === aim.focus) : dragging?.target != null ? options.filter((o) => o.target === dragging.target) : options;
   const cuts = hpCuts(settled ? session : null, shownOptions);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
   const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? [], m?.enc.ifCleared ?? null);
   const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : snap.aiming !== null && aim.focus !== null ? (aim.keys.get(aim.focus) ?? null) : null;
   const after = settled ? playAfter(session, playKey) : null;
+  // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
+  const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
   const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
   const scene: StageScene | null = useMemo(
     () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, pose: m.augie.pose, stage: snap.stage })),
@@ -108,6 +111,8 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} />
       <InPlayRail m={m} />
       <Standers m={m} reduced={reducedMotion} />
+      {/* Under the plates and chips, so the line never hides a number it crosses. */}
+      {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
       <TellChip m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} />
@@ -123,7 +128,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <ScryTray m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
-      <DragLayer m={m} spendable={spendable} reduced={reducedMotion} />
+      <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} facts={facts} />
       <LabelLayer />
