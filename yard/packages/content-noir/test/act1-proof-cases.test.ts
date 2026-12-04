@@ -206,6 +206,30 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
     expect(screen(s).stage.waiting).toEqual([]);
   });
 
+  // Found by the check (core2-check.md): a cleared room brings Sal before anyone talks terms, and a player can put him
+  // down before the talk. Filling the talk then opened his beat with his "That's enough talk." from a dead man. The
+  // owner, 2026-12-04: "it should still make sense."
+  it("Sal put down before the talk: the talk opens his beat with no line from him, and his Defeat step fills at once (rules 175, 35)", () => {
+    // Cards 1 to 3 Jabs, 4 and 5 Ducks [key]. Each Jab finishes an enemy brought to 1 HP by hand.
+    let s = office(["jab", "jab", "jab", ...ducks(7)]);
+    const knock = (st: GameState, card: number): GameState => {
+      const down = edit(st, (c) => {
+        for (const e of enc(c).enemies) e.hp = 1;
+      });
+      return play(noir, down, card, enc(down).enemies[0]!.uid);
+    };
+    s = knock(knock(s, 1), 2);
+    expect(onBoard(s)).toEqual(["big_sal"]);
+    s = knock(s, 3);
+    // His fall clears the room again, so his collectors come in.
+    expect(onBoard(s)).toEqual(["goon", "mugger"]);
+    const r = act(noir, s, { t: "endTurn", spend: [4 as never, 5 as never], optionalFirst: false });
+    const ev = flatEvents(r.events);
+    expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_terms", "defeat_big_sal"]);
+    expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: null });
+    expect(screen(r.state).stage.line).toBeNull();
+  });
+
   it("his collectors, a Goon and a Mugger, are the last wave, on turn 5 or 6", () => {
     let s = start(noir, { case: "big_sals_back_office", deck: ducks(20), hp: 999, coins: [{ wave: 1, later: false }] });
     for (let t = 1; t < 4; t++) s = end(noir, s, []);

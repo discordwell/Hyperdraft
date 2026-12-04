@@ -688,6 +688,17 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
     expect(t.es.enc.outcome).toBe(null);
   });
 
+  // Found by the check (core2-check.md): a Defeat way naming a cast filled on any defeat and no test failed.
+  it("rule 35: a Defeat step that names one enemy by its cast fills when that one is defeated, not another of its kind", () => {
+    const t = setup({ steps: [step("haller", [{ goal: "defeat", enemy: { cast: "Fritz Haller" } }]), step("c", [sym(1, "key")])], enemies: [RAT] });
+    t.es.enc.defeated.push({ enemy: RAT, cast: null });
+    settle(t.es);
+    expect(t.progressOf()).toEqual(["0", "0"]);
+    t.es.enc.defeated.push({ enemy: RAT, cast: "Fritz Haller" });
+    settle(t.es);
+    expect(t.progressOf()).toEqual(["done", "0"]);
+  });
+
   // Encounter v2's A1 (2026-12-04): with Survive steps gone, rule 35 is what keeps Twelve Dollars' Defeat the Peacoat open before he comes.
   it("rule 35: a Defeat step whose enemy has not come yet does not fill, current or not", () => {
     const t = setup({ steps: [step("door", [sym(1, "key")]), step("sal", [defeat(SAL)]), step("ledger", [sym(1, "lens")])], enemies: [RAT] });

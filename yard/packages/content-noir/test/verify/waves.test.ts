@@ -33,6 +33,16 @@ const cases: CaseDef[] = [
     steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }],
     waves: [{ enemies: [slot(DUMMY)], turn: 3 }, { enemies: [slot(DUMMY), slot(DUMMY)], turn: [4, 5] }],
   }),
+  // A wave on turn 2 behind a Post that only waits: it comes in at the end of enemy turn 1 and bites in enemy turn 2 (rule 177).
+  caseOf("w_turn", { enemies: [POST], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: 2 }] }),
+  // The last step is a Defeat of the only enemy, with a wave still to come: the kill fills it before the room is checked (rules 40, 69).
+  caseOf("w_last_kill", {
+    enemies: [DUMMY],
+    steps: [{ key: "z", goals: [{ goal: "defeat", enemy: DUMMY }] as never }],
+    waves: [{ enemies: [slot(BITER)], turn: [4, 5] }],
+  }),
+  // The same with no wave left: the kill cracks the case, it does not pass it.
+  caseOf("w_last_kill_alone", { enemies: [DUMMY], steps: [{ key: "z", goals: [{ goal: "defeat", enemy: DUMMY }] as never }], waves: [] }),
   // A boss case: its last wave, with no turn, comes only when the room is cleared, and comes back (rule 182).
   { ...caseOf("w_boss", { enemies: [DUMMY], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(DUMMY)], turn: null }] }), tier: "boss" },
 ];
@@ -104,5 +114,34 @@ describe("rule 182: a boss's last wave comes when his room is cleared, and again
     expect(waveIns(events)).toEqual(["0:cleared", "0:again", "0:again"]);
     expect(enc(s).enemies.map((e) => [e.uid, e.enemy])).toEqual([[4, DUMMY]]);
     expect(enc(s).outcome).toBe(null);
+  });
+});
+
+// Found by the check (core2-check.md): bringing a wave in after the intents were shown changed no waves test (only a
+// lint 8 band noticed), though its enemies then stood through their first turn doing nothing.
+describe("rule 177: a wave's turn is the first turn it is in the room", () => {
+  it("comes in at the end of the enemy turn before, shows its intent with the others, and acts in that turn's enemy turn", () => {
+    let s = start(g, { case: "w_turn", deck: Array<string>(10).fill("v_none") });
+    s = end(g, s);
+    const shown = observe(g, s).screen;
+    if (shown.view !== "encounter") throw new Error("not in an encounter");
+    expect(shown.turn).toBe(2);
+    expect(shown.enemies.map((e) => e.enemy)).toEqual([POST, BITER]);
+    expect(shown.enemies[1]!.intent?.name).toBe("Bite");
+    s = end(g, s);
+    expect(s.run.hp).toBe(67);
+  });
+});
+
+// Found by the check (core2-check.md): checking the room before victory changed no test, though a kill that fills the
+// last step would then bring a wave in first, or pass a case it had cracked.
+describe("rules 40 and 69 (order): victory is checked before whether the room is cleared", () => {
+  it.each([
+    ["w_last_kill", "with a wave still to come, none comes in"],
+    ["w_last_kill_alone", "with no wave left, the case is cracked, not passed"],
+  ])("%s: the kill that fills the last step ends the encounter; %s", (id) => {
+    const r = act(g, start(g, { case: id, deck: Array<string>(10).fill("v_kill") }), { t: "play", card: 1 as never, target: 1 as never });
+    expect(waveIns(flatEvents(r.events))).toEqual([]);
+    expect(r.state.run.lastEncounter).toMatchObject({ result: "victory", way: "cracked", turns: 1 });
   });
 });

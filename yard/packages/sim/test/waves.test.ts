@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, EncounterView, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { caseId, cardId, cloneState, indexById, observe, rngKeys, step } from "@yard/core";
+import { caseId, cardId, cloneState, indexById, observe, publicSample, rngKeys, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
@@ -193,6 +193,24 @@ describe("rule 178: the coin's result is not on the screen before its tell", () 
     // Turn 4: heads is in the room; tails tells now.
     expect(shown[3]![0].enemies).toHaveLength(3);
     expect(shown[3]![1].scene.tell?.text).toBe("2 Goons come in");
+  });
+
+  // Found by the check (core2-check.md): tossing the coin a turn early changed nothing a test read, since the screen
+  // never shows a wave's turn, but a bot's sample of the state would have carried the result a turn before its tell.
+  it("a bot's public sample is the same whichever way the coin will fall, until the coin is tossed as the intents of the turn before the first show", () => {
+    const start = encounterState(noir, setup("closing_time_at_the_anchor", Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }))), 1);
+    let early = withCoin(start, 0, 0);
+    let late = withCoin(start, 0, 1);
+    const sample = (s: GameState) => JSON.stringify(publicSample(noir, s, seed(7)));
+    // Turns 1 and 2: the coin of a wave due on turn 4 or 5 is not tossed yet.
+    for (let t = 1; t <= 2; t++) {
+      expect(sample(early)).toBe(sample(late));
+      early = endTurn(early);
+      late = endTurn(late);
+    }
+    // Turn 3: tossed as its intents showed; the screen tells heads and shows nothing for tails, so the sample may differ.
+    expect(view(early).scene.tell).not.toBeNull();
+    expect(sample(early)).not.toBe(sample(late));
   });
 
   it("an observation's JSON holds no wave's turn: two states whose only difference is a later wave's due turn observe the same", () => {

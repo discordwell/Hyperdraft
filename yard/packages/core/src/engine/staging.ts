@@ -3,6 +3,7 @@
 // changes what any rule does. Unit: engine (U1).
 
 import type { StepKey } from "../ids.ts";
+import type { CaseDef, Line } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { caseDef } from "./lookup.ts";
@@ -17,9 +18,24 @@ export function workStep(es: EncSim, key: StepKey): void {
 }
 
 /**
+ * Rule 175: a beat's line is said unless its speaker is an enemy that has left
+ * the fight, one neither on the board nor waiting in a wave still to come. The
+ * check (core2-check.md) found Big Sal, put down before anyone talked terms,
+ * saying "That's enough talk." as the talk opened his beat. The owner,
+ * 2026-12-04: "it should still make sense."
+ */
+function lineSaid(es: EncSim, def: CaseDef, line: Line | null): Line | null {
+  if (line === null || line.who.by !== "enemy") return line;
+  const who = line.who.enemy;
+  const here = es.enc.enemies.some((e) => e.enemy === who);
+  const waiting = es.enc.waves.some((w, i) => w.came === 0 && (def.waves[i]?.enemies.some((slot) => slot.enemy === who) ?? false));
+  return here || waiting ? line : null;
+}
+
+/**
  * Rule 183, after a step of beat `was` filled: if that made the next beat the
- * open one, Augie walks to its first step, its line is said, and the screen
- * hears what it changes.
+ * open one, Augie walks to its first step, its line is said (rule 175), and
+ * the screen hears what it changes.
  */
 export function openNextBeat(es: EncSim, was: number): void {
   const { enc } = es;
@@ -29,7 +45,7 @@ export function openNextBeat(es: EncSim, was: number): void {
   const beat = def.beats[open];
   if (beat === undefined) return;
   enc.stage.augie = beatStart(def, open);
-  const line = beatLine(def, open);
+  const line = lineSaid(es, def, beatLine(def, open));
   if (line !== null) enc.stage.line = open;
   es.log.emit({ e: "beatOpened", beat: open, augie: enc.stage.augie, place: beat.place ?? null, people: beat.people ?? null, line });
 }

@@ -1816,7 +1816,7 @@
     {
       "n": 175,
       "section": "2.10",
-      "text": "A case may open with a line, and a beat may say one as it opens; it shows until your next action and is never a turn.",
+      "text": "A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.",
       "order": false,
       "terms": [],
       "cites": []

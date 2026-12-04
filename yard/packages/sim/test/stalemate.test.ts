@@ -42,6 +42,12 @@ const STALEMATES: readonly { readonly seed: number; readonly policy: Policy; rea
   { seed: 7_000_651, policy: greedyPolicy, what: "a deck with no Attack card against the Defeat step of Sorkin's Vault", open: true },
   { seed: 7_000_858, policy: greedyPolicy, what: "a deck with no Attack card against the Defeat step on Cable Street", open: true },
   { seed: 1_000_775, policy: randomPolicy, what: "a random deck that cannot finish the Roofs (found by pnpm sim after Stalling went)", open: true },
+  // Found by the check's fire census (core2-check.md): a case with no enemies has no room to clear, and with Night Shift
+  // and Rainy Day Fund in play the spend limit is 0 or 1, never the two cards the Floor needs, so a deck that cannot fill
+  // a step and whose Block covers the room's damage sits there forever.
+  { seed: 7_000_974, policy: randomPolicy, what: "spend limit 0 and Block enough for the cold water: A Truck Off Pier Nine, its belt with no lens or lips in the deck", open: true },
+  { seed: 7_000_974, policy: greedyPolicy, what: "the same deck under the greedy policy: A Truck Off Pier Nine untouched", open: true },
+  { seed: 7_001_235, policy: greedyPolicy, what: "spend limit 1 and Block enough for the fire: Smoke Over Tar Street stops at its door", open: true },
 ];
 
 function play(seed: number, policy: Policy) {

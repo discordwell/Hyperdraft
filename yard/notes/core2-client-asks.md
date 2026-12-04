@@ -96,3 +96,11 @@ What the new screen must settle (lint 20's clause on spots, audit item 20; `cont
 - **Where four to six enemies stand.** The lint reads today's layout (`client/src/shared/layout/encounter.ts`: one to three at 0.62, 0.77 and 0.92, four or more from 0.48; Augie's idle 0.041 left and 0.056 right of his feet) against each case's largest row (the most enemies on the board over 8 turns, killing nothing, with and without every step filled early). Today: the wine cellar 6, Big Sal's office 5, Her Room 4, Cable Street 7, most others 3 or 4.
 - **The wine cellar's door.** *The locked door* and *Get her out* are worked at the door, painted at 0.53 and a third of the way up the stairs, while the drain fills the floor with up to six rats from 0.48. The redraw must either stand six clear of a spot up the stairs or rule that a lifted spot stands off the fight line; either way the lint's `leftmostOfRow` (or its reading of lifted spots) changes with it and the two lines leave `WAITING_FOR_THE_REDRAW`.
 - **Two spots moved** so they clear the row by Augie's width: *Who sent you* (Her Room) and *Defeat Big Sal*, 0.40 to 0.38.
+
+## The check (2026-12-04)
+
+No browser test changed or waits on the check (`core2-check.md`). What the new screen must know from it:
+- **A beat can open with no line though its case has one.** Rule 175 now leaves a beat's line unsaid when its speaker is an enemy neither on the board nor waiting (Big Sal put down before anyone talked terms). Draw the bubble from `beatOpened.line` and `stage.line`, never from the case data.
+- **`turn` is still in `EncounterView`, and `shared/app/store.ts` reads it** to stage a turn change. Audit 5.6 test 2 asks that the client's view type omit it, so that drawing a turn number does not compile; the store can follow `turnStarted` instead.
+- **Two waves can be told for one turn** on Hard with a soured lead: `scene.tell.wave` and `at` name the first, `arrivals` count both.
+- **The fist's `standing` counts the Scene's arrivals** (the wine cellar's drain), so it can grow between turns.

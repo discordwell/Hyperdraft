@@ -177,7 +177,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.10 Encounters and the run
 
 95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
-175. A case may open with a line, and a beat may say one as it opens; it shows until your next action and is never a turn.
+175. A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.
 96. **(order)** When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
@@ -770,6 +770,12 @@ The owner (BRIEF §5.4): "But again, too many words. I want the combat to be vis
 - **Lints:** lint 1 counts passing and adds Tier 0's two bots (one that only spends, one that only attacks); lint 8 reads a wave on its own and a wave brought early at half above the band's top; new lints 15 to 20 and the standing constraint. A case staged by hand must pass them; the 22 cases in the mechanical conversion report what each still needs, and the list is in the lint test.
 - **Staging:** two of B1's spots move from 0.40 to 0.38 so they clear the largest row by Augie's width (lint 20): *Who sent you* in Her Room and *Defeat Big Sal*. The wine cellar's door waits on the screen's redraw.
 - **The manual:** the opening line, the waves, the tell, the cleared room, passing by fighting and the bystanders are read as one chapter, "Waves, passing by fighting and bystanders", and a retired rule, kept only for its number, is no longer printed.
+
+### 11.15 Encounter v2, the check (2026-12-04)
+
+The owner (BRIEF §5.4): "it should still make sense." A check of the build against the owner's words, the rulings and the model (`yard/notes/core2-check.md`), by traced runs, deliberate breaks and degenerate play.
+- **Rule 175:** a beat's line is not said by an enemy neither on the board nor waiting to come in. Big Sal, brought in by a cleared room and put down before anyone talked terms, said "That's enough talk." as the talk opened his beat.
+- **Tests added where a deliberate break passed every test:** the coin tossed a turn early (a bot's sample of the state then carried it before its tell; rule 178), a Defeat way naming a cast filled by any defeat (rule 35), and the room checked before victory (rules 40 and 69).
 
 ## 12. Referee
 
