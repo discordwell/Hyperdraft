@@ -228,8 +228,9 @@ style packet and the story's descriptions and each image's status on disk.
   `hooks/scenarios.ts` adds the client's own examples for moments no example
   or seeded run reaches (Under the Table's closed spend slot).
 - A played card hangs at three quarters of hand size, high on the stage
-  between Augie's reach and the first intent bubble (SPEC §8.4 says "above
-  Augie"); hung at hand size beside him, it hid the pose the play causes.
+  between Augie's reach and the first enemy's slot, under the intent lane
+  (SPEC §8.4 says "above Augie"); hung at hand size beside him, it hid the
+  pose the play causes.
 - At 1024 the side column widens into the room the steps leave (232 px with 3
   steps, against §5.3's 108), and its reward and result lines stop at whole
   lines with an ellipsis; pointing opens all of both.
