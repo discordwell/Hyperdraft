@@ -2,7 +2,7 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { Statuses } from "@yard/core";
+import type { BillView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import type { PlayOption } from "./model.ts";
@@ -59,7 +59,8 @@ export function hpCuts(session: Session | null, options: readonly PlayOption[]):
  * also draws still warns when its Drink comes before the draw; `then` names
  * what the preview stopped at.
  */
-export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null };
+/** `nextBill`: the sampled result's next bill (rule 172), or "unknown" when the preview stopped at a reveal. */
+export type PlayAfter = { readonly energy: number; readonly drunk: number; readonly spendLimit: number; readonly then: string | null; readonly nextBill: BillView["next"] | "unknown" };
 
 export function playAfter(session: Session | null, key: string | null): PlayAfter | null {
   if (session === null || key === null) return null;
@@ -69,7 +70,7 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
   if (p === null) return null;
   if (p.obs !== null && p.obs.screen.view === "encounter") {
     const e = p.obs.screen;
-    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null };
+    return { energy: e.energy, drunk: e.drunk, spendLimit: e.spendLimit, then: null, nextBill: e.bill.next };
   }
   let { energy, drunk, spendLimit } = obs.screen;
   for (const { e } of eventsOf(p.events)) {
@@ -77,7 +78,7 @@ export function playAfter(session: Session | null, key: string | null): PlayAfte
     else if (e.e === "drunk") drunk = e.after;
     else if (e.e === "spendLimit") spendLimit += e.delta;
   }
-  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more" };
+  return { energy, drunk, spendLimit, then: p.cut === "draw" ? "then draws" : p.cut === "scry" ? "then scries" : p.cut === null ? null : "then more", nextBill: "unknown" };
 }
 
 /**

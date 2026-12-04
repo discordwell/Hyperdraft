@@ -1,0 +1,44 @@
+// How tall each figure stands, as the story makes it (the art manifest's
+// `height`, tools/art/finals.ts HEIGHTS): a share of the detective's height.
+// The encounter layout sizes the figures and lays the intent lane round the
+// heads from these, and the stage and its DOM fallback draw at the layout's
+// heights, so a bubble and a head never disagree.
+
+import type { CaseId, Content, EnemyId } from "@yard/core";
+import { enemiesOfCase } from "@yard/core";
+import { artManifest } from "../assets/resolve.ts";
+import { STAGE } from "./encounter.ts";
+
+/**
+ * A figure's idle height as a share of the detective's: the manifest's when the finals have one, else a rat is small
+ * and everyone else stands as tall as the detective (the maintainer's ruling, 2026-12-03: "An enemy stands as tall as
+ * the detective unless the story makes it small (a rat) or big").
+ */
+function heightShare(id: string, role: string): number {
+  const h = artManifest()?.characters[id]?.height;
+  if (h !== undefined) return h / (STAGE.feet - STAGE.head);
+  return role === "swarm" ? 0.4 : 1;
+}
+
+/** An enemy kind's height share, its role read from content. */
+function enemyShare(content: Content, id: string): number {
+  return heightShare(id, content.enemies[id as EnemyId]?.role ?? "minion");
+}
+
+/** What the encounter layout reads of the figures: each enemy's share by its kind (null, unknown, stands as the detective), and the case's tallest. */
+export function figureCounts(content: Content, caseId: string, kinds: readonly (string | null)[]): { readonly heights: readonly number[]; readonly tallest: number } {
+  return { heights: kinds.map((k) => (k === null ? 1 : enemyShare(content, k))), tallest: tallestOfCase(content, caseId) };
+}
+
+/**
+ * The tallest share among every enemy the case can bring (its slots, and whoever its Scene and its enemies summon), so
+ * a fight keeps one scale from its first turn: the Peacoat comes down at the end of enemy turn 1, and the stage is
+ * already drawn for him.
+ */
+function tallestOfCase(content: Content, caseId: string): number {
+  const def = content.cases[caseId as CaseId];
+  if (def === undefined) return 1;
+  let tallest = 1;
+  for (const id of enemiesOfCase(content, def)) tallest = Math.max(tallest, enemyShare(content, id));
+  return tallest;
+}

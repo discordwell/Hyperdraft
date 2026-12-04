@@ -1,0 +1,470 @@
+[
+ {
+  "text": "Somebody’s Been in Her Room",
+  "words": 5,
+  "box": [
+   13,
+   7,
+   271,
+   35
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "10",
+  "words": 1,
+  "box": [
+   829,
+   16,
+   19,
+   18
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "The landlady",
+  "words": 2,
+  "box": [
+   63,
+   61,
+   73,
+   20
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "The loose floorboard",
+  "words": 3,
+  "box": [
+   387,
+   61,
+   117,
+   20
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   387,
+   87,
+   27,
+   17
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "2/2",
+  "words": 1,
+  "box": [
+   644,
+   82,
+   25,
+   16
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Down the stairs",
+  "words": 3,
+  "box": [
+   710,
+   61,
+   87,
+   20
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   710,
+   87,
+   27,
+   17
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   951,
+   318,
+   13,
+   25
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Augie",
+  "words": 1,
+  "box": [
+   117,
+   482,
+   29,
+   20
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "70/70",
+  "words": 1,
+  "box": [
+   191,
+   485,
+   41,
+   16
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   745,
+   202,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Ragpicker",
+  "words": 1,
+  "box": [
+   682,
+   482,
+   55,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "14/14",
+  "words": 1,
+  "box": [
+   752,
+   485,
+   41,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "3/3",
+  "words": 1,
+  "box": [
+   40,
+   577,
+   55,
+   58
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   48,
+   685,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   101,
+   685,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   47,
+   729,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   141,
+   573,
+   8,
+   16
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   159,
+   571,
+   15,
+   19
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   154,
+   669,
+   88,
+   15
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   283,
+   573,
+   8,
+   16
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Shot of Rye",
+  "words": 3,
+  "box": [
+   301,
+   571,
+   55,
+   19
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 1 energy. Drink.",
+  "words": 4,
+  "box": [
+   279,
+   669,
+   122,
+   15
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   424,
+   573,
+   8,
+   16
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Case File",
+  "words": 2,
+  "box": [
+   443,
+   571,
+   43,
+   19
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Draw 2 cards.",
+  "words": 3,
+  "box": [
+   442,
+   669,
+   79,
+   15
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   566,
+   573,
+   8,
+   16
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   584,
+   571,
+   24,
+   19
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 5 Block.",
+  "words": 3,
+  "box": [
+   585,
+   669,
+   76,
+   15
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   708,
+   573,
+   8,
+   16
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   726,
+   571,
+   15,
+   19
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   721,
+   669,
+   88,
+   15
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "Spend",
+  "words": 1,
+  "box": [
+   842,
+   562,
+   40,
+   24
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "1/2",
+  "words": 1,
+  "box": [
+   980,
+   565,
+   31,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   869,
+   650,
+   10,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "End Turn",
+  "words": 2,
+  "box": [
+   884,
+   686,
+   85,
+   37
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "−5",
+  "words": 1,
+  "box": [
+   905,
+   736,
+   22,
+   20
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   960,
+   737,
+   10,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ }
+]

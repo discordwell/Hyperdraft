@@ -19,7 +19,7 @@ art-runs/yard-noir/** (not style/), this file. Not touched: yard/packages/**.
   navy family hue 270-302 on 12 plates; Fulton #012E50 hue 272 (peacock #0B5A6E is hue 231; the teal plates 194-207).
 - Colours: oxblood #721C22 (new band, hue 26, browner than wine #6A1E33; ΔE 24.3 from Augie's #4A2822 shoes, the
   tightest pair), Big Sal teal #145A55, Ragman's cart bottle #1D5A34, Fulton peacock #0B5A6E kept, its family
-  "blue" -> "blue-green" and the scene names peacock blue, never navy. All four of the owner's colours pass; none changed.
+  "blue" -> "blue-green" and the scene names peacock blue, never navy. All four of the maintainer's colours pass; none changed.
 - Walk It Off: bottle green (G). Spread check (pulp_briefs.py's tables predate the redo's amendments, so a scratch
   check_current.py runs its checks on subjects/*.json): before and after, the same 6 pre-existing problems (redo
   wordings: follow_the_trail 'orange', violet x2, grifter C x3, bluff on cream, telegraphed on yellow), none new;

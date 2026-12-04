@@ -10,23 +10,40 @@
 // screen stacks, top to bottom: the run bar and the case band, the intent lane,
 // the figures, their plates under their feet, and the hand. Where the picture's
 // full height leaves no room for the plates above the hand (1440 by 900, 1280 by
-// 720), its top rises above the screen by what is missing, never its bottom.
+// 720), its top rises above the screen by what is missing, never its bottom or
+// its sides, and never more than 12% of it (the maintainer's ruling, 2026-12-03,
+// replacing "shown whole": "the picture keeps its full width and its bottom, and
+// up to 12% of its top may stand behind the run bar and case band").
+//
 // The lane holds a whole intent (three lines) under the case band, and no head
-// stands in it: where the band leaves less room above the feet than the ruling's
-// figure, every figure is drawn that much shorter (VERIFY-client-b defect 2, at
-// 1280 a three-line intent covered the Goon's head).
+// of the detective's height stands in it (VERIFY-client-b defect 2, at 1280 a
+// three-line intent covered the Goon's head). A big enemy's head may rise into
+// it, up to its top, and that enemy's bubble then stands beside its head (the
+// maintainer's ruling, 2026-12-03): the lane's bubbles are laid round every
+// head in it. In a fight whose case can bring an enemy taller than that room
+// allows, every figure is drawn shorter as one, by at most an eighth, so the
+// big one stands nearer its story size.
 
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
 
 export type EncounterCounts = {
-  readonly enemies: number;
+  /**
+   * Each enemy on the board, in order: its story height as a share of the detective's (layout/figures.ts
+   * `heightShare`: Big Sal 1.2, the Peacoat 1.5, a rat 0.4).
+   */
+  readonly heights: readonly number[];
+  /** The tallest share among every enemy the case can bring (layout/figures.ts `tallestOfCase`), so a fight keeps one scale. */
+  readonly tallest: number;
   readonly steps: number;
   readonly hand: number;
   /** An optional step or a rival: the case band's side column. */
   readonly side: boolean;
-  /** Lines under NEXT TURN on the player plate. */
-  readonly nextTurn: number;
+  /**
+   * The lines under NEXT TURN on the player plate (the observation's `nextTurn`, and the bill's `bill.next.text`):
+   * each grows the plate upward by as many lines as its words take at the plate's width.
+   */
+  readonly nextTurn: readonly string[];
   /** The Scene plaque carries a Stalling line. */
   readonly stalling: boolean;
   readonly spendSlots: number;
@@ -55,16 +72,25 @@ export type EncounterLayout = {
   readonly augieBack: number;
   readonly enemySlots: readonly Rect[];
   readonly enemyFeet: readonly Point[];
+  /** Each enemy's idle height on screen, before a crowded row's fit (`rowFit`) shrinks the row. */
+  readonly enemyHeights: readonly number[];
+  /** Each enemy's head where it rises into the intent lane, or null for one under the lane: what the bubbles stand clear of. */
+  readonly heads: readonly (Rect | null)[];
   /** The picture's height on screen: the stage unit every figure's manifest height is a share of. */
   readonly unit: number;
-  /**
-   * The highest any head may stand: under the whole intent lane. A figure the story makes taller than the stage can
-   * show under the lane is drawn only this tall, so no intent, however long, covers a face.
-   */
+  /** The highest a head of the detective's height or less stands: under the whole intent lane. */
   readonly ceiling: number;
   readonly enemyPlates: readonly Rect[];
+  /** Each enemy's intent bubble at its fullest (three lines); it hangs from the lane's foot and grows up to fit. */
   readonly bubbles: readonly Rect[];
+  /**
+   * Where each bubble's tail points from: down from its foot over its enemy's feet, or, for a big enemy's bubble
+   * beside its head, from its side toward the face.
+   */
+  readonly tails: readonly BubbleTail[];
   readonly playerPlate: Rect;
+  /** How many lines of words the NEXT TURN block holds, each growing the plate by NEXT_TURN_LINE; 0 for none. */
+  readonly nextTurnLines: number;
   readonly bottom: Rect;
   readonly leftColumn: Rect;
   readonly hand: Rect;
@@ -150,6 +176,132 @@ export function slotShare(n: number): number {
 /** How far Augie's idle reaches left and right of his feet, as shares of the width (style B's idle at 1440: 59 and 80 px). */
 const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
 
+/**
+ * An enemy's head as shares of its drawn height, with room to spare: how far it reaches ahead of its feet (every enemy
+ * faces left, toward the detective), how far behind, and how deep it stands from the top. Measured 2026-12-03 on style
+ * B's finals, the idle's top 15%: Big Sal 0.078 ahead and 0.105 behind, the Peacoat 0.059 and 0.126, the Butler 0.033
+ * and 0.09, a Goon 0.062 and 0.127.
+ */
+export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
+
+/** In a fight with a big enemy every figure is drawn at most this much of the ruling's height (an eighth shorter). */
+const BIG_SHRINK = 0.875;
+
+/** The most of the picture's top that may stand above the screen (the maintainer's ruling, 2026-12-03). */
+export const MAX_TOP_CUT = 0.12;
+
+/** The room between two bubbles, and between a bubble and a head in the lane. */
+const BUBBLE_GAP = 4;
+/** A bubble that slides along the lane keeps this share of a slot's bubble over its own enemy's feet. */
+const OVER_FEET = 0.1;
+/** A big enemy's bubble goes on the far side of its head when the side it faces cannot give it this share of a slot's bubble. */
+const BIG_BUBBLE_MIN = 0.5;
+/** No bubble is made narrower than this share of a slot's bubble; past it a stretch of lane is shared out evenly. */
+const SPLIT_FLOOR = 0.4;
+
+/** A bubble's tail: the point on the bubble's edge it leaves from, and the way it points. */
+export type BubbleTail = { readonly x: number; readonly y: number; readonly to: "down" | "left" | "right" };
+
+/** A figure as the intent lane lays its bubble: its feet's x, and its head's span where it rises into the lane, or null. */
+type LaneFigure = { readonly x: number; readonly head: { readonly from: number; readonly to: number } | null };
+
+type Span = { from: number; to: number };
+
+/**
+ * The bubbles along the lane, one per figure, as spans of x. With no head in the lane each is a slot's bubble (`w`)
+ * over its feet. A head in the lane is room no bubble takes, and that enemy's own bubble stands against it, on the
+ * side it faces (the left) or, when that side cannot give it `BIG_BUBBLE_MIN` of a bubble, on the other. Bubbles that
+ * would overlap first slide apart, each keeping `OVER_FEET` of a bubble over its own enemy's feet, then give way to
+ * each other between their enemies; a stretch of lane too crowded for that is shared out evenly, in order. No bubble
+ * crosses a head, another bubble, `from` or `to`.
+ */
+function laneBubbles(from: number, to: number, w: number, figures: readonly LaneFigure[]): Span[] {
+  // The heads in the lane, with room round them, merged where they touch; the stretches of lane between them.
+  const blocks: Span[] = [];
+  for (const h of figures.flatMap((f) => (f.head === null ? [] : [f.head])).sort((a, b) => a.from - b.from)) {
+    const last = blocks[blocks.length - 1];
+    if (last !== undefined && h.from - BUBBLE_GAP <= last.to) last.to = Math.max(last.to, h.to + BUBBLE_GAP);
+    else blocks.push({ from: h.from - BUBBLE_GAP, to: h.to + BUBBLE_GAP });
+  }
+  const stretches: Span[] = [];
+  let at = from;
+  for (const b of blocks) {
+    if (b.from > at) stretches.push({ from: at, to: b.from });
+    at = Math.max(at, b.to);
+  }
+  if (to > at) stretches.push({ from: at, to });
+  if (stretches.length === 0) stretches.push({ from, to });
+  const away = (x: number, s: Span) => (x < s.from ? s.from - x : x > s.to ? x - s.to : 0);
+  const nearest = (x: number) => stretches.reduce((best, s, i) => (away(x, s) < away(x, stretches[best]!) ? i : best), 0);
+  const keep = OVER_FEET * w;
+
+  /** A bubble in a stretch: the box it wants, and either the feet it stays over or the edge it is pinned to. */
+  type Want = { stretch: number; box: Span; feet: number | null; pin: "from" | "to" | null };
+  const wants = (behind: ReadonlySet<number>): Want[] =>
+    figures.map((f, i) => {
+      const bw = w - BUBBLE_GAP;
+      if (f.head === null) return { stretch: nearest(f.x), box: { from: f.x - bw / 2, to: f.x + bw / 2 }, feet: f.x, pin: null };
+      const block = blocks.find((b) => b.from <= f.head!.from && f.head!.to <= b.to)!;
+      const before = stretches.findLastIndex((s) => s.to <= block.from);
+      const after = stretches.findIndex((s) => s.from >= block.to);
+      if (after < 0 || (before >= 0 && !behind.has(i))) return { stretch: Math.max(0, before), box: { from: block.from - bw, to: block.from }, feet: null, pin: "to" };
+      return { stretch: after, box: { from: block.to, to: block.to + bw }, feet: null, pin: "from" };
+    });
+
+  const place = (ws: readonly Want[]): Span[] => {
+    const out: Span[] = ws.map(() => ({ from: 0, to: 0 }));
+    stretches.forEach((s, si) => {
+      // In order along the stretch; a bubble pinned against a head stays next to it, at the stretch's end.
+      const order = (x: Want) => (x.pin === "from" ? -Infinity : x.pin === "to" ? Infinity : x.box.from + x.box.to);
+      const mine = ws.flatMap((x, i) => (x.stretch === si ? [{ ...x, i }] : [])).sort((a, b) => order(a) - order(b));
+      // Each box's width, at most the stretch's; the range its left edge may slide in.
+      const boxes = mine.map((x) => {
+        const width = Math.min(x.box.to - x.box.from, s.to - s.from);
+        const lo = x.pin === "to" ? s.to - width : x.pin === "from" ? s.from : Math.max(s.from, x.feet! + keep - width);
+        const hi = x.pin === "to" ? s.to - width : x.pin === "from" ? s.from : Math.min(s.to - width, x.feet! - keep);
+        return { from: Math.min(hi, Math.max(lo, x.box.from)), width, lo, hi };
+      });
+      // Slide apart: rightward, then leftward, each within its range.
+      for (let k = 1; k < boxes.length; k++) boxes[k]!.from = Math.min(boxes[k]!.hi, Math.max(boxes[k]!.from, boxes[k - 1]!.from + boxes[k - 1]!.width + BUBBLE_GAP));
+      for (let k = boxes.length - 2; k >= 0; k--) boxes[k]!.from = Math.max(boxes[k]!.lo, Math.min(boxes[k]!.from, boxes[k + 1]!.from - BUBBLE_GAP - boxes[k]!.width));
+      const spans = boxes.map((b) => ({ from: b.from, to: b.from + b.width }));
+      // Still overlapping: the two give way at the middle of the overlap, each keeping its feet or its pinned edge.
+      let even = false;
+      for (let k = 1; k < spans.length; k++) {
+        const a = spans[k - 1]!;
+        const b = spans[k]!;
+        if (a.to + BUBBLE_GAP <= b.from) continue;
+        const wa = mine[k - 1]!;
+        const wb = mine[k]!;
+        const low = wa.feet !== null ? wa.feet + keep : a.from + SPLIT_FLOOR * w;
+        const high = (wb.feet !== null ? wb.feet - keep : b.to - SPLIT_FLOOR * w) - BUBBLE_GAP;
+        if (low > high) even = true;
+        const cut = Math.min(high, Math.max(low, (b.from + a.to - BUBBLE_GAP) / 2));
+        a.to = Math.min(a.to, cut);
+        b.from = Math.max(b.from, cut + BUBBLE_GAP);
+      }
+      if (spans.some((sp) => sp.to - sp.from < SPLIT_FLOOR * w)) even = true;
+      const each = (s.to - s.from - BUBBLE_GAP * (spans.length - 1)) / Math.max(1, spans.length);
+      spans.forEach((sp, k) => (out[mine[k]!.i] = even ? { from: s.from + k * (each + BUBBLE_GAP), to: s.from + k * (each + BUBBLE_GAP) + each } : sp));
+    });
+    return out;
+  };
+
+  // Each big enemy's bubble on the side it faces, unless that leaves it too narrow and the other side does better.
+  const behind = new Set<number>();
+  let spans = place(wants(behind));
+  figures.forEach((f, i) => {
+    const width = spans[i]!.to - spans[i]!.from;
+    if (f.head === null || width >= BIG_BUBBLE_MIN * w) return;
+    const other = place(wants(new Set(behind).add(i)));
+    if (other[i]!.to - other[i]!.from > width) {
+      behind.add(i);
+      spans = other;
+    }
+  });
+  return spans;
+}
+
 // x and w of the stage's regions come from the tables; their y comes from the stack (encounterLayout).
 const N = {
   runBar: rect(0, 0, 1024, 30),
@@ -209,6 +361,9 @@ const STEP_MIN = { n: 180, w: 240 } as const;
 const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
 export const NEXT_TURN_LINE = 22;
+/** The NEXT TURN lines' size (`.small`, 12 px) and a generous average glyph width for the body face, as shares of it. */
+const NEXT_TURN_FONT = 12;
+const NEXT_TURN_CHAR = 0.52;
 /**
  * A slot number is a badge on its card's top-left corner and stands this far above the card (styles.ts
  * `.enc-slot-no`). Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took
@@ -245,48 +400,76 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const bandTop = cardY - SLOT_NO - GAP;
 
   // The stack from the foot up: the plates over the bottom band, the feet over the plates, and the picture placed so
-  // its 82% line is the feet, never lower than its top at the screen's top.
-  const plateH = y(N.plateH, W.plateH);
+  // its 82% line is the feet, never lower than its top at the screen's top, and never more than 12% of it above the
+  // screen (the plates give up what that costs: under a pixel at 1280 by 720).
   const unit = W_ * STAGE.aspect;
-  const feetY = Math.min(STAGE.feet * unit, bandTop - GAP - plateH - GAP);
+  const feetY = Math.min(STAGE.feet * unit, Math.max(bandTop - GAP - y(N.plateH, W.plateH) - GAP, (STAGE.feet - MAX_TOP_CUT) * unit));
+  const plateH = Math.min(y(N.plateH, W.plateH), bandTop - GAP - feetY - GAP);
   const picture = rect(0, feetY - STAGE.feet * unit, W_, unit);
   const plateY = feetY + GAP;
   const below = bottom(caseBand);
   const stage = rect(0, below, W_, bandTop - below);
-  // The lane holds three lines under the case band; no head stands in it. Each bubble hangs from the lane's foot,
-  // just over the heads, and a longer intent grows up the lane.
+  // The lane holds three lines under the case band. No head of the detective's height stands in it; a big enemy's may
+  // rise to its top. Each bubble hangs from the lane's foot and a longer intent grows up the lane.
   const laneH = y(N.laneH, W.laneH);
   const laneY = below + GAP;
   const ceiling = laneY + laneH + GAP;
-  const figureH = Math.min((STAGE.feet - STAGE.head) * unit, feetY - ceiling);
+  // Augie at the ruling's height, or what the lane leaves; in a fight that can bring a big enemy, shorter as one (by at
+  // most an eighth) so the big one, its head at the lane's top, stands nearer its story size.
+  const ruling = (STAGE.feet - STAGE.head) * unit;
+  const bigRoom = feetY - laneY;
+  const tallest = Math.max(1, c.tallest, ...c.heights);
+  const base = Math.min(ruling, feetY - ceiling);
+  const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * ruling));
+  const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
 
   // Enemies across the right, Augie at the left.
   const augieX = STAGE.detectiveX * W_;
-  const shares = enemyCentres(c.enemies);
-  const slotW = slotShare(Math.max(1, c.enemies)) * W_;
+  const shares = enemyCentres(c.heights.length);
+  const slotW = slotShare(Math.max(1, c.heights.length)) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
   const minPlate = x(N.minPlate, W.minPlate);
   const plateW = Math.max(minPlate, slotW - 8);
   const enemyPlates = enemySlots.map((s) => rect(s.x + (s.w - plateW) / 2, plateY, plateW, plateH));
-
-  // The bubbles over their enemies, in the lane.
-  const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
-  const rowRight = enemySlots.length > 0 ? right(enemySlots[enemySlots.length - 1]!) : W_ - 16;
-  const intentLane = rect(rowX, laneY, rowRight - rowX, laneH);
-  const bubbles = enemySlots.map((s) => rect(s.x + 2, intentLane.y, s.w - 4, intentLane.h));
+  // A head that rises into the lane, every enemy facing left toward the detective.
+  const heads = enemyFeet.map((p, i) => {
+    const h = enemyHeights[i]!;
+    return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
+  });
 
   // The Scene plaque stands in the gap between Augie's reach and the first enemy's slot, under the case band.
+  const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
+  const rowRight = enemySlots.length > 0 ? right(enemySlots[enemySlots.length - 1]!) : W_ - 16;
   const gapFrom = augieX + AUGIE_REACH.right * W_ + 8;
   const gapTo = rowX - 8;
   const sceneW = Math.min(x(N.scene.w, W.scene.w), gapTo - gapFrom);
   const sceneH = y(N.scene.h, W.scene.h) + (c.stalling ? y(N.stallingLine, W.stallingLine) : 0);
-  const scene = rect(gapFrom + (gapTo - gapFrom - sceneW) / 2, below + 6, sceneW, sceneH);
+  // Centred in its gap; against Augie's side of it when a big head stands in the lane, so the lane has the room.
+  const scene = rect(heads.some((h) => h !== null) ? gapFrom : gapFrom + (gapTo - gapFrom - sceneW) / 2, below + 6, sceneW, sceneH);
   const midStage = rect(gapFrom, below, gapTo - gapFrom, bandTop - below);
 
+  // The bubbles along the lane, from the Scene plaque to the screen's edge, laid round the heads in it.
+  const spans = laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
+  const bubbles = spans.map((sp) => rect(sp.from, laneY, sp.to - sp.from, laneH));
+  const laneFoot = laneY + laneH;
+  // A one-line bubble's middle, where a side tail leaves: every bubble is at least that tall.
+  const sideY = laneFoot - 11;
+  const tails = bubbles.map((b, i): BubbleTail => {
+    const head = heads[i];
+    if (head !== null && head !== undefined && right(b) <= head.x) return { x: right(b), y: sideY, to: "right" };
+    if (head !== null && head !== undefined && b.x >= right(head)) return { x: b.x, y: sideY, to: "left" };
+    return { x: Math.min(right(b) - 12, Math.max(b.x + 12, enemyFeet[i]!.x)), y: laneFoot, to: "down" };
+  });
+  const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
+  const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
+
   // The player plate under Augie's feet; NEXT TURN lines grow it upward.
-  const grow = c.nextTurn * NEXT_TURN_LINE;
   const pp = { x: x(N.playerPlate.x, W.playerPlate.x), w: x(N.playerPlate.w, W.playerPlate.w), h: y(N.playerPlate.h, W.playerPlate.h) };
+  const perLine = Math.max(1, Math.floor((pp.w - 16) / (NEXT_TURN_FONT * NEXT_TURN_CHAR)));
+  // One line's growth per line of words; the NEXT TURN heading fits in the room over the plate's two rows.
+  const nextTurnLines = c.nextTurn.reduce((n, l) => n + Math.ceil(l.length / perLine), 0);
+  const grow = nextTurnLines * NEXT_TURN_LINE;
   const playerPlate = rect(pp.x, plateY - grow, pp.w, pp.h + grow);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
@@ -335,11 +518,15 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     augieBack: augieX - AUGIE_REACH.left * W_ * (figureH / ((STAGE.feet - STAGE.head) * unit)),
     enemySlots,
     enemyFeet,
+    enemyHeights,
+    heads,
     unit,
     ceiling,
     enemyPlates,
     bubbles,
+    tails,
     playerPlate,
+    nextTurnLines,
     bottom: rect(0, bandTop, W_, H_ - bandTop),
     leftColumn: bandRect(N.leftColumn, W.leftColumn),
     hand,

@@ -27,7 +27,8 @@ export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFir
 export type EndGuard = "kills" | "ask";
 
 /** An enemy the session has shown: its plate's words and its max HP, kept while it dies off the newest observation. */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number };
+/** `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. */
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string };
 
 /** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
 export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string; readonly uid?: number } };
@@ -280,7 +281,7 @@ export class Store {
       if (o.screen.view === "encounter")
         for (const e of o.screen.enemies)
           if (!this.enemies.has(e.uid) || this.enemies.get(e.uid)!.maxHp !== e.maxHp) {
-            this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp });
+            this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy });
             fresh = true;
           }
     if (fresh) this.known = new Map(this.enemies);

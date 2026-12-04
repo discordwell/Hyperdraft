@@ -1,0 +1,470 @@
+[
+ {
+  "text": "A Truck Off Pier Nine",
+  "words": 5,
+  "box": [
+   26,
+   8,
+   231,
+   41
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1241,
+   20,
+   10,
+   18
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "The cab door",
+  "words": 3,
+  "box": [
+   88,
+   73,
+   82,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   88,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "The driver’s belt",
+  "words": 3,
+  "box": [
+   470,
+   73,
+   107,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   470,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Up the ladder",
+  "words": 3,
+  "box": [
+   852,
+   73,
+   88,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   852,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "The glovebox",
+  "words": 2,
+  "box": [
+   1219,
+   73,
+   84,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/1",
+  "words": 1,
+  "box": [
+   1219,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "+10",
+  "words": 1,
+  "box": [
+   1299,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   1045,
+   545,
+   13,
+   25
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Augie",
+  "words": 1,
+  "box": [
+   175,
+   587,
+   29,
+   20
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "70/70",
+  "words": 1,
+  "box": [
+   274,
+   590,
+   41,
+   16
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "3/3",
+  "words": 1,
+  "box": [
+   64,
+   696,
+   60,
+   62
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   75,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   128,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   74,
+   857,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   227,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   250,
+   682,
+   18,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   255,
+   797,
+   95,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   416,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   439,
+   682,
+   28,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 5 Block.",
+  "words": 3,
+  "box": [
+   451,
+   797,
+   82,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   605,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Snoop",
+  "words": 1,
+  "box": [
+   628,
+   682,
+   34,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Scry 3. Draw 1 card.",
+  "words": 5,
+  "box": [
+   620,
+   797,
+   122,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   794,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   817,
+   682,
+   18,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   822,
+   797,
+   95,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   983,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Case File",
+  "words": 2,
+  "box": [
+   1006,
+   682,
+   51,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Draw 2 cards.",
+  "words": 3,
+  "box": [
+   1016,
+   797,
+   85,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "Spend",
+  "words": 1,
+  "box": [
+   1200,
+   674,
+   40,
+   24
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   1383,
+   677,
+   31,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1227,
+   769,
+   10,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "End Turn",
+  "words": 2,
+  "box": [
+   1260,
+   807,
+   94,
+   40
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "−4",
+  "words": 1,
+  "box": [
+   1286,
+   863,
+   22,
+   20
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1341,
+   864,
+   10,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ }
+]

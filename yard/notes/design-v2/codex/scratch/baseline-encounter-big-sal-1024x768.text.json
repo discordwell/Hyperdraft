@@ -1,0 +1,1610 @@
+[
+ {
+  "text": "ACT",
+  "words": 1,
+  "box": [
+   12,
+   6,
+   18,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   30,
+   6,
+   4,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "THE PRUITT GIRL",
+  "words": 3,
+  "box": [
+   36,
+   6,
+   67,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DAY",
+  "words": 1,
+  "box": [
+   116,
+   6,
+   16,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "GOLD",
+  "words": 1,
+  "box": [
+   336,
+   6,
+   23,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "99",
+  "words": 1,
+  "box": [
+   359,
+   6,
+   10,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DECK",
+  "words": 1,
+  "box": [
+   790,
+   6,
+   24,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   814,
+   6,
+   5,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "CASEBOOK",
+  "words": 1,
+  "box": [
+   849,
+   6,
+   42,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "LOG",
+  "words": 1,
+  "box": [
+   926,
+   6,
+   15,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "≡",
+  "words": 0,
+  "box": [
+   987,
+   6,
+   7,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "Big Sal's Back Office",
+  "words": 4,
+  "box": [
+   12,
+   34,
+   119,
+   21
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "TURN 2",
+  "words": 2,
+  "box": [
+   12,
+   108,
+   41,
+   21
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "·",
+  "words": 0,
+  "box": [
+   53,
+   113,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "HEAT ON",
+  "words": 2,
+  "box": [
+   57,
+   113,
+   32,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "7",
+  "words": 1,
+  "box": [
+   89,
+   113,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   18,
+   129,
+   3,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   35,
+   129,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   53,
+   129,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   71,
+   129,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   90,
+   129,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "6",
+  "words": 1,
+  "box": [
+   108,
+   129,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "H",
+  "words": 1,
+  "box": [
+   135,
+   129,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   165,
+   41,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Past the door",
+  "words": 3,
+  "box": [
+   171,
+   41,
+   62,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3 of",
+  "words": 2,
+  "box": [
+   165,
+   58,
+   23,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   203,
+   58,
+   18,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   415,
+   41,
+   5,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Defeat Big Sal",
+  "words": 3,
+  "box": [
+   423,
+   41,
+   63,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Defeat Big Sal",
+  "words": 3,
+  "box": [
+   415,
+   58,
+   78,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   665,
+   41,
+   5,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The ledger",
+  "words": 2,
+  "box": [
+   673,
+   41,
+   48,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3 of",
+  "words": 2,
+  "box": [
+   665,
+   58,
+   23,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   703,
+   58,
+   18,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The Back Office",
+  "words": 3,
+  "box": [
+   250,
+   162,
+   70,
+   17
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Call the Boys: 1 Goon arrives, up to 2 Goons",
+  "words": 10,
+  "box": [
+   505,
+   162,
+   92,
+   43
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Punch 5",
+  "words": 2,
+  "box": [
+   737,
+   160,
+   46,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "by then:",
+  "words": 2,
+  "box": [
+   721,
+   173,
+   50,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "your Exposed 1",
+  "words": 3,
+  "box": [
+   721,
+   173,
+   127,
+   29
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Grab: 3 damage and 2 Exposed on you",
+  "words": 8,
+  "box": [
+   874,
+   163,
+   128,
+   27
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "by then:",
+  "words": 2,
+  "box": [
+   874,
+   188,
+   46,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "your Exposed 1",
+  "words": 3,
+  "box": [
+   920,
+   188,
+   80,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "HP",
+  "words": 1,
+  "box": [
+   27,
+   485,
+   13,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "61",
+  "words": 1,
+  "box": [
+   40,
+   485,
+   9,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   49,
+   485,
+   5,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "70",
+  "words": 1,
+  "box": [
+   54,
+   485,
+   10,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "INCOMING 8 · 8 PAST BLOCK",
+  "words": 5,
+  "box": [
+   27,
+   504,
+   111,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "EXPOSED 2",
+  "words": 2,
+  "box": [
+   167,
+   505,
+   38,
+   15
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "Big Sal",
+  "words": 2,
+  "box": [
+   568,
+   481,
+   31,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "56",
+  "words": 1,
+  "box": [
+   678,
+   482,
+   9,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   687,
+   482,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "56",
+  "words": 1,
+  "box": [
+   692,
+   482,
+   9,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Goon 2",
+  "words": 2,
+  "box": [
+   722,
+   481,
+   30,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   837,
+   482,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   842,
+   482,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "14",
+  "words": 1,
+  "box": [
+   847,
+   482,
+   8,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   741,
+   509,
+   5,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   771,
+   509,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   800,
+   509,
+   5,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Goon 3",
+  "words": 2,
+  "box": [
+   875,
+   481,
+   29,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "14",
+  "words": 1,
+  "box": [
+   988,
+   482,
+   8,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   996,
+   482,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "14",
+  "words": 1,
+  "box": [
+   1001,
+   482,
+   8,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   29,
+   573,
+   12,
+   40
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   26,
+   570,
+   12,
+   40
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   46,
+   593,
+   15,
+   25
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   43,
+   590,
+   15,
+   25
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "ENERGY",
+  "words": 1,
+  "box": [
+   86,
+   588,
+   29,
+   16
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "WINDOW",
+  "words": 1,
+  "box": [
+   12,
+   629,
+   32,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "nothing seen",
+  "words": 2,
+  "box": [
+   12,
+   643,
+   74,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "DRAW",
+  "words": 1,
+  "box": [
+   49,
+   710,
+   26,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   75,
+   710,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "UNSEEN",
+  "words": 1,
+  "box": [
+   80,
+   710,
+   34,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "D",
+  "words": 1,
+  "box": [
+   146,
+   711,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "DISCARD",
+  "words": 1,
+  "box": [
+   49,
+   739,
+   38,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   87,
+   739,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "X",
+  "words": 1,
+  "box": [
+   146,
+   740,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   182,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Get Under His Skin",
+  "words": 4,
+  "box": [
+   200,
+   584,
+   76,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   219,
+   653,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Apply 2",
+  "words": 2,
+  "box": [
+   173,
+   667,
+   45,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Exposed",
+  "words": 1,
+  "box": [
+   219,
+   667,
+   39,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "and 1",
+  "words": 2,
+  "box": [
+   204,
+   667,
+   79,
+   31
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Shaken",
+  "words": 1,
+  "box": [
+   213,
+   682,
+   36,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   249,
+   682,
+   4,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   169,
+   570,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   306,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   324,
+   582,
+   16,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   340,
+   653,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   309,
+   667,
+   86,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   292,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   430,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   448,
+   582,
+   25,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   467,
+   653,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Gain 5",
+  "words": 2,
+  "box": [
+   440,
+   667,
+   39,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Block",
+  "words": 1,
+  "box": [
+   479,
+   667,
+   29,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   508,
+   667,
+   4,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "PAIRED",
+  "words": 1,
+  "box": [
+   502,
+   709,
+   23,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   416,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   554,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Cheap Shot",
+  "words": 2,
+  "box": [
+   572,
+   582,
+   57,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   588,
+   653,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 5 damage. Apply 2",
+  "words": 5,
+  "box": [
+   554,
+   667,
+   89,
+   31
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Bleeding",
+  "words": 1,
+  "box": [
+   599,
+   682,
+   44,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   643,
+   682,
+   4,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "PAIRED",
+  "words": 1,
+  "box": [
+   626,
+   709,
+   23,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   540,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   678,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Mutual Friend",
+  "words": 2,
+  "box": [
+   696,
+   583,
+   64,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   715,
+   653,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Apply 1",
+  "words": 2,
+  "box": [
+   678,
+   667,
+   42,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Exposed",
+  "words": 1,
+  "box": [
+   719,
+   667,
+   39,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ", 1",
+  "words": 1,
+  "box": [
+   758,
+   667,
+   12,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Shaken",
+  "words": 1,
+  "box": [
+   691,
+   680,
+   35,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "and 1",
+  "words": 2,
+  "box": [
+   726,
+   680,
+   31,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Bleeding",
+  "words": 1,
+  "box": [
+   701,
+   694,
+   43,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   744,
+   694,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "PAIRED",
+  "words": 1,
+  "box": [
+   750,
+   709,
+   23,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   664,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND AT END OF TURN",
+  "words": 5,
+  "box": [
+   800,
+   570,
+   87,
+   16
+  ],
+  "region": "clip",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   943,
+   570,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "OF",
+  "words": 1,
+  "box": [
+   948,
+   570,
+   14,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   962,
+   570,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND",
+  "words": 1,
+  "box": [
+   967,
+   570,
+   27,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "S",
+  "words": 1,
+  "box": [
+   993,
+   570,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND 1",
+  "words": 2,
+  "box": [
+   835,
+   607,
+   28,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND 2",
+  "words": 2,
+  "box": [
+   940,
+   607,
+   29,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "DRUNK",
+  "words": 1,
+  "box": [
+   800,
+   642,
+   26,
+   16
+  ],
+  "region": "drunk",
+  "rules": false
+ },
+ {
+  "text": "THEN",
+  "words": 1,
+  "box": [
+   800,
+   667,
+   18,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "EXPOSED +2",
+  "words": 2,
+  "box": [
+   828,
+   667,
+   44,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5 DISCARDED",
+  "words": 2,
+  "box": [
+   888,
+   667,
+   45,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "UNDO",
+  "words": 1,
+  "box": [
+   813,
+   707,
+   22,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "END TURN",
+  "words": 2,
+  "box": [
+   899,
+   697,
+   70,
+   33
+  ],
+  "region": "end-turn",
+  "rules": false
+ },
+ {
+  "text": "fills 0 steps · -8 HP",
+  "words": 5,
+  "box": [
+   902,
+   739,
+   102,
+   16
+  ],
+  "region": "end-turn-line",
+  "rules": false
+ }
+]

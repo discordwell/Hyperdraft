@@ -5,7 +5,7 @@
 
 import type { BlockKind, GameEvent, GameEventKind } from "@yard/core";
 import { hitStop, skin } from "../theme/skin.ts";
-import type { BeatKind, EventOf } from "./cue.ts";
+import type { BeatKind, EventOf, MarkKind } from "./cue.ts";
 
 /**
  * `dur`: how long the event's motion runs. `gap`: how long until the next cue
@@ -138,6 +138,16 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   reward: block(0, 0, 300, 600),
   fence: block(0, 0, 300, null),
   study: block(0, 0, 450, null),
+};
+
+/**
+ * A mark of the bill plays with the event it follows: a Blur smears the card as it lands, REELING stamps as the turn
+ * starts, a MISS stands where the hit would have landed before the card leaves the play point.
+ */
+export const markTimings: { readonly [K in MarkKind]: Timing } = {
+  blurred: { dur: 400, gap: 0, attach: true },
+  reeling: fixed(450),
+  missed: fixed(380),
 };
 
 export const beatTimings: { readonly [B in BeatKind]: number } = {

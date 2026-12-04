@@ -21,7 +21,7 @@ import { assets, cellar, enc, frameAt, render, s1, tagsWith } from "./helpers.ts
 const text = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
 function band(store: Store, w = 1440, h = 900): string {
-  const m = encounterModel(store.getSnapshot(), frameAt(w, h));
+  const m = encounterModel(store.getSnapshot(), frameAt(w, h), store.game.content);
   if (m === null) throw new Error("no encounter");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CaseBand, { m, preview: null })));
 }
@@ -80,15 +80,25 @@ describe("skin B's encounter", () => {
     expect(tagsWith(render(c), { "data-pennant": "off" })).toHaveLength(1);
   });
 
-  it("shows the energy in a starburst that still says the number", async () => {
+  // owner 2026-12-03: "I like the more stylised End Turn banner and 3/3". The "/3" is the observation's energy per turn
+  // (rule 13), so it reads 3/3 on turn 1 and 2/3 after a 1-cost play.
+  it("shows the energy in a starburst as 3/3, and 2/3 after a 1-cost play", async () => {
     await assets();
     const { store } = s1();
-    const markup = render(store);
-    const e = enc(store).energy;
-    const tag = tagsWith(markup, { "data-energy-burst": "true" });
-    expect(tag).toHaveLength(1);
-    expect(tag[0]).toContain(`aria-label="Energy ${e}"`);
-    expect(tag[0]).toContain('role="img"');
-    expect(markup).toMatch(new RegExp(`<text[^>]*>${e}</text>`));
+    const burst = () => {
+      const markup = render(store);
+      const tag = tagsWith(markup, { "data-energy-burst": "true" });
+      expect(tag).toHaveLength(1);
+      expect(tag[0]).toContain('role="img"');
+      const part = (p: string) => markup.match(new RegExp(`data-burst-part="${p}"[^>]*>(?:<text[^>]*>[^<]*</text>)*?<text[^>]*>([^<]*)</text></g>`))?.[1];
+      return { label: tag[0]!.match(/aria-label="([^"]*)"/)?.[1], now: part("now"), per: part("per") };
+    };
+    expect(enc(store).turn).toBe(1);
+    expect(burst()).toEqual({ label: "Energy 3 of 3", now: "3", per: "/3" });
+    const card = enc(store).hand.find((h) => h.cost === 1 && h.playable)!;
+    const play = store.getSnapshot().obs!.legal.find((l) => l.action.t === "play" && l.action.card === card.uid)!;
+    expect(store.press(play.key)).toBeNull();
+    store.timeline.finish();
+    expect(burst()).toEqual({ label: "Energy 2 of 3", now: "2", per: "/3" });
   });
 });

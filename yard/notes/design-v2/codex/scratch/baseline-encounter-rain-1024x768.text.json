@@ -1,0 +1,1226 @@
+[
+ {
+  "text": "ACT",
+  "words": 1,
+  "box": [
+   12,
+   6,
+   18,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   30,
+   6,
+   4,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "THE PRUITT GIRL",
+  "words": 3,
+  "box": [
+   36,
+   6,
+   67,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DAY",
+  "words": 1,
+  "box": [
+   116,
+   6,
+   16,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "GOLD",
+  "words": 1,
+  "box": [
+   336,
+   6,
+   23,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "99",
+  "words": 1,
+  "box": [
+   359,
+   6,
+   10,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DECK",
+  "words": 1,
+  "box": [
+   790,
+   6,
+   24,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   814,
+   6,
+   5,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "CASEBOOK",
+  "words": 1,
+  "box": [
+   849,
+   6,
+   42,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "LOG",
+  "words": 1,
+  "box": [
+   926,
+   6,
+   15,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "≡",
+  "words": 0,
+  "box": [
+   987,
+   6,
+   7,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "A Truck Off Pier Nine",
+  "words": 5,
+  "box": [
+   12,
+   34,
+   121,
+   21
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "TURN 1",
+  "words": 2,
+  "box": [
+   12,
+   105,
+   39,
+   21
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "·",
+  "words": 0,
+  "box": [
+   51,
+   110,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "HEAT ON",
+  "words": 2,
+  "box": [
+   54,
+   110,
+   32,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   87,
+   110,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   20,
+   127,
+   3,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   43,
+   127,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   67,
+   127,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   91,
+   127,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "H",
+  "words": 1,
+  "box": [
+   126,
+   127,
+   4,
+   14
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   165,
+   41,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The cab door",
+  "words": 3,
+  "box": [
+   171,
+   41,
+   58,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2 of",
+  "words": 2,
+  "box": [
+   165,
+   58,
+   23,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   203,
+   58,
+   18,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   374,
+   41,
+   5,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The driver's belt",
+  "words": 3,
+  "box": [
+   381,
+   41,
+   76,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2 of",
+  "words": 2,
+  "box": [
+   374,
+   58,
+   23,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   412,
+   58,
+   18,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   582,
+   41,
+   5,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Up the ladder",
+  "words": 3,
+  "box": [
+   590,
+   41,
+   62,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2 of",
+  "words": 2,
+  "box": [
+   582,
+   58,
+   23,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   621,
+   58,
+   18,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "OPTIONAL ·",
+  "words": 1,
+  "box": [
+   785,
+   40,
+   43,
+   16
+  ],
+  "region": "side",
+  "rules": false
+ },
+ {
+  "text": "The glovebox",
+  "words": 2,
+  "box": [
+   828,
+   40,
+   55,
+   16
+  ],
+  "region": "side",
+  "rules": false
+ },
+ {
+  "text": "1 of",
+  "words": 2,
+  "box": [
+   785,
+   59,
+   21,
+   15
+  ],
+  "region": "side",
+  "rules": false
+ },
+ {
+  "text": "TAKE SYMBOLS FIRST (O)",
+  "words": 4,
+  "box": [
+   913,
+   58,
+   87,
+   15
+  ],
+  "region": "side",
+  "rules": false
+ },
+ {
+  "text": "IF FILLED:",
+  "words": 2,
+  "box": [
+   785,
+   74,
+   59,
+   15
+  ],
+  "region": "side",
+  "rules": false
+ },
+ {
+  "text": "gain 10 gold",
+  "words": 3,
+  "box": [
+   844,
+   74,
+   62,
+   15
+  ],
+  "region": "side",
+  "rules": false
+ },
+ {
+  "text": "The Cold Water",
+  "words": 3,
+  "box": [
+   318,
+   162,
+   68,
+   17
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Cold water: 4 damage to you",
+  "words": 6,
+  "box": [
+   318,
+   177,
+   160,
+   16
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "HP",
+  "words": 1,
+  "box": [
+   27,
+   485,
+   13,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "70",
+  "words": 1,
+  "box": [
+   40,
+   485,
+   10,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   50,
+   485,
+   5,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "70",
+  "words": 1,
+  "box": [
+   55,
+   485,
+   10,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "INCOMING 4 · 4 PAST BLOCK",
+  "words": 5,
+  "box": [
+   27,
+   504,
+   111,
+   17
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   29,
+   573,
+   12,
+   40
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   26,
+   570,
+   12,
+   40
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   46,
+   593,
+   15,
+   25
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   43,
+   590,
+   15,
+   25
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "ENERGY",
+  "words": 1,
+  "box": [
+   86,
+   588,
+   29,
+   16
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "WINDOW",
+  "words": 1,
+  "box": [
+   12,
+   629,
+   32,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "nothing seen",
+  "words": 2,
+  "box": [
+   12,
+   643,
+   74,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "DRAW",
+  "words": 1,
+  "box": [
+   49,
+   710,
+   26,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   75,
+   710,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "UNSEEN",
+  "words": 1,
+  "box": [
+   80,
+   710,
+   34,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "D",
+  "words": 1,
+  "box": [
+   146,
+   711,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "DISCARD",
+  "words": 1,
+  "box": [
+   49,
+   739,
+   38,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   87,
+   739,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "X",
+  "words": 1,
+  "box": [
+   146,
+   740,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   182,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   200,
+   582,
+   16,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   216,
+   653,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   185,
+   667,
+   86,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   169,
+   570,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   306,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   324,
+   582,
+   25,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   343,
+   653,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Gain 5",
+  "words": 2,
+  "box": [
+   316,
+   667,
+   39,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Block",
+  "words": 1,
+  "box": [
+   355,
+   667,
+   29,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   384,
+   667,
+   4,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   292,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   430,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Snoop",
+  "words": 1,
+  "box": [
+   448,
+   582,
+   30,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   467,
+   653,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Scry",
+  "words": 1,
+  "box": [
+   422,
+   667,
+   22,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "3. Draw 1 card.",
+  "words": 4,
+  "box": [
+   443,
+   667,
+   87,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   416,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   554,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   572,
+   582,
+   16,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   588,
+   653,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   557,
+   667,
+   86,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   540,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   678,
+   582,
+   4,
+   20
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Case File",
+  "words": 2,
+  "box": [
+   696,
+   582,
+   46,
+   19
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   715,
+   653,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Draw 2 cards.",
+  "words": 3,
+  "box": [
+   686,
+   667,
+   77,
+   16
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   664,
+   570,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND AT END OF TURN",
+  "words": 5,
+  "box": [
+   800,
+   570,
+   87,
+   16
+  ],
+  "region": "clip",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   943,
+   570,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "OF",
+  "words": 1,
+  "box": [
+   948,
+   570,
+   14,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   962,
+   570,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND",
+  "words": 1,
+  "box": [
+   967,
+   570,
+   27,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "S",
+  "words": 1,
+  "box": [
+   993,
+   570,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND 1",
+  "words": 2,
+  "box": [
+   835,
+   607,
+   28,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND 2",
+  "words": 2,
+  "box": [
+   940,
+   607,
+   29,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "DRUNK",
+  "words": 1,
+  "box": [
+   800,
+   642,
+   26,
+   16
+  ],
+  "region": "drunk",
+  "rules": false
+ },
+ {
+  "text": "THEN",
+  "words": 1,
+  "box": [
+   800,
+   667,
+   18,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5 DISCARDED",
+  "words": 2,
+  "box": [
+   828,
+   667,
+   45,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "UNDO",
+  "words": 1,
+  "box": [
+   813,
+   707,
+   22,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "END TURN",
+  "words": 2,
+  "box": [
+   899,
+   697,
+   70,
+   33
+  ],
+  "region": "end-turn",
+  "rules": false
+ },
+ {
+  "text": "fills 0 steps · -4 HP",
+  "words": 5,
+  "box": [
+   902,
+   739,
+   102,
+   16
+  ],
+  "region": "end-turn-line",
+  "rules": false
+ }
+]

@@ -8,17 +8,21 @@
 // character's sheet by path. Card and relic subjects come from the picture
 // briefs in subjects/ where one exists. A packet that clears its pictures (B)
 // paints plates for the whole-picture stage from the scenes in scenes.ts, in
-// each scene's weather.
+// each scene's weather. A bystander (people.ts) is a sprite drawn from its
+// portrait bust.
 
 import { existsSync } from "node:fs";
 import { join, relative } from "node:path";
 import type { CardDef, Content, EnemyDef } from "../../packages/core/src/index.ts";
-import type { AssetKind, CatalogRow } from "../../packages/client/src/shared/assets/catalog.ts";
-import { BOSS_POSES, ENEMY_POSES } from "../../packages/client/src/shared/assets/catalog.ts";
+import type { CatalogRow } from "../../packages/client/src/shared/assets/catalog.ts";
+import { BOSS_POSES, BUSTS, ENEMY_POSES } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { PersonId } from "../../packages/client/src/assets/cast.ts";
 import type { DistrictId } from "../../packages/client/src/assets/settings.ts";
 import { DISTRICT_NAMES, settingOf } from "../../packages/client/src/assets/settings.ts";
 import type { Layer, Recipe } from "./packets.ts";
+import { BYSTANDER, PEOPLE } from "./people.ts";
+import type { ArtKind, ArtRow } from "./rows.ts";
+import { artRows } from "./rows.ts";
 import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { Story } from "./story.ts";
 
@@ -27,7 +31,7 @@ export type Status = "real" | "generated" | "standin" | "drawn";
 
 export type Job = {
   readonly key: string;
-  readonly kind: AssetKind | "sheet";
+  readonly kind: ArtKind | "sheet";
   /** The finished file's name, as sync-art.ts looks for it in the art folder. */
   readonly file: string;
   /** The finished image's size in pixels. The generation's canvas is the nearest the tool makes; the prompt asks for the layout. */
@@ -60,7 +64,7 @@ export type Subjects = { readonly card: Readonly<Record<string, string>>; readon
  * A change to one image's prompt (amendments.json), written when a looker
  * rejected what the catalog's own words made, so the prompt of record is the
  * one that worked. `why` is the reject it answers. `pose` replaces a sprite's
- * pose words (facing included); `sheets` passes the model sheets of the cast
+ * or a bystander's pose words (facing included); `sheets` passes the model sheets of the cast
  * members a card shows (enemy ids), after the detective's when it shows him;
  * `replace` swaps text in the finished prompt, each `from` found exactly once.
  * A card's or relic's subject is amended in its brief (subjects/), a plate's in
@@ -222,6 +226,8 @@ const AUGIE_POSE: Readonly<Record<string, string>> = {
   book: "standing with his head bowed over a small notebook held open in his left hand, a rubber band round its cover, thumbing the pages with his right",
   drink: "head tipped back, drinking from a dented steel hip flask raised in his right hand",
   hurt: "doubled over from a blow to the stomach, one arm across his middle, knees bent, hat still on",
+  // Encounter v2 (design-v2/audit.md §5.5): "Augie driving his right shoulder into something at his right, coat flaring behind him, back foot braced", for boot steps on doors, the cab, the hatch, the stairs.
+  force: "forcing a stuck door that is not drawn: driving his right shoulder hard into something at screen-right, his body leaning steeply forward into it behind the shoulder, his head tucked down, both hands drawn in at his chest, the open coat flaring out behind him, his back leg stretched out behind him with the foot braced flat and his front knee bent",
 };
 
 /** What an enemy's body does in its attack moves, by enemy and move name; a move with no line here is named alone. */
@@ -392,6 +398,13 @@ function personText(id: PersonId, content: Content, story: Story, recipe: Recipe
 
 const ORDINAL = ["first", "second", "third", "fourth"] as const;
 
+/**
+ * A bystander's reference is its portrait bust, passed by path as a pose's model sheet is: the bust fixes the face and
+ * the colours, the figure shows the whole person.
+ */
+const BUST_REFERENCE =
+  "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.";
+
 /** The reference sentence for the sheets a picture passes, in order: the packet's own for one, the same words in the plural for several. */
 function references(recipe: Recipe, whos: readonly string[]): string {
   if (whos.length <= 1) return whos.length === 0 ? "" : recipe.reference(whos[0]!);
@@ -426,7 +439,7 @@ function cardSubject(def: CardDef, story: Story, recipe: Recipe, brief: string |
   return quote === null ? `"${def.name}": ${scene}` : `"${def.name}", the moment of this line: "${quote}"`;
 }
 
-function statusOf(row: CatalogRow, byKey: ReadonlyMap<string, CatalogRow>, paths: ArtPaths): Status {
+function statusOf(row: ArtRow, byKey: ReadonlyMap<string, ArtRow>, paths: ArtPaths): Status {
   const has = (dir: string, file: string): boolean => existsSync(join(dir, `${file}.webp`)) || existsSync(join(dir, `${file}.png`));
   if (has(paths.finalDir, row.file)) return "real";
   const parent = row.parent === null ? undefined : byKey.get(row.parent);
@@ -439,9 +452,10 @@ function statusOf(row: CatalogRow, byKey: ReadonlyMap<string, CatalogRow>, paths
 const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
 const NO_SCENE = "no scene written for it in scenes.ts, which a packet that clears its pictures needs";
 
-/** Every image the catalog's rows need, as batch jobs. */
+/** Every image the catalog's rows need, as batch jobs: the client's rows and what the art paints ahead of them (rows.ts). */
 export function buildArtCatalog(o: {
   readonly content: Content;
+  /** The client's catalog rows; the art's own rows are made from them. */
   readonly rows: readonly CatalogRow[];
   readonly story: Story;
   readonly recipe: Recipe;
@@ -449,7 +463,8 @@ export function buildArtCatalog(o: {
   readonly subjects?: Subjects;
   readonly amendments?: Amendments;
 }): ArtCatalog {
-  const { content, rows, story, recipe, paths } = o;
+  const { content, story, recipe, paths } = o;
+  const rows = artRows(o.rows, (r) => recipe.cleared !== null && PLATE_SCENES[r.key] !== undefined);
   const subjects = o.subjects ?? NO_SUBJECTS;
   const amends = o.amendments ?? {};
   const amended = (key: string, text: string): string =>
@@ -517,10 +532,11 @@ export function buildArtCatalog(o: {
         const c = character(row.contentId, content, story, recipe);
         const name = row.pose ?? "idle";
         const own = row.contentId === "augie" ? recipe.pose(`detective ${name}`) : null;
+        const named = story.augiePoses[name];
         const pose =
           amends[row.key]?.pose ??
           (row.contentId === "augie"
-            ? `${own ?? `${story.augiePoses[name] ?? name}: ${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-right`
+            ? `${own ?? `${named === undefined ? "" : `${named}: `}${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-right`
             : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name)));
         const ref = sheetOf(row.contentId, row.facing);
         job({
@@ -528,6 +544,19 @@ export function buildArtCatalog(o: {
           transparent: true,
           prompt: prompt([recipe.reference(c.who), SPRITE_FRAME(c.wide), `Pose: ${pose}.`, c.describe, ...style("figure", c.act, c.accent, c.detective), recipe.spriteBackground]),
           refs: [ref],
+        });
+        break;
+      }
+      case "person": {
+        const p = PEOPLE[row.contentId];
+        if (p === undefined) throw new Error(`no bystander ${row.contentId} in people.ts`);
+        const bust = (BUSTS as readonly string[]).includes(row.contentId);
+        const who = bust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.who ?? p.name));
+        job({
+          size: p.canvas === "square" ? SIZE.square : SIZE.portrait,
+          transparent: true,
+          prompt: prompt([bust ? BUST_REFERENCE : "", SPRITE_FRAME(false), `Pose: ${amends[row.key]?.pose ?? p.pose}.`, who, p.look, BYSTANDER, ...style("figure", 1, "one small detail of their clothes"), recipe.spriteBackground]),
+          ...(bust ? { refs: [out(`bust.${row.contentId}.png`)] } : {}),
         });
         break;
       }
@@ -557,7 +586,9 @@ export function buildArtCatalog(o: {
         break;
       }
       case "bgAct":
-        skip("no image of its own: a case without a plate shows its district's");
+        // An act's plate is the client's fallback for a case with no plate of its own (resolve.ts plateKeyOf) and skin A's title; a packet that clears its pictures paints the act's scene.
+        if (recipe.cleared === null || PLATE_SCENES[row.key] === undefined) skip("no image of its own: a case without a plate shows its district's");
+        else plate(platePrompt(row.key, row.act ?? 1, ""));
         break;
       case "scene":
         skip("no Scene in content is drawn (story §13: only the Landlord, in Act 2)");
@@ -611,7 +642,7 @@ export function buildArtCatalog(o: {
   for (const [key, a] of Object.entries(amends)) {
     const kind = made.get(key);
     if (kind === undefined) throw new Error(`amendments.json: ${key} is no image this catalog makes`);
-    if (a.pose !== undefined && kind !== "char") throw new Error(`amendments.json: ${key} amends a pose, but it is a ${kind}`);
+    if (a.pose !== undefined && kind !== "char" && kind !== "person") throw new Error(`amendments.json: ${key} amends a pose, but it is a ${kind}`);
     if (a.sheets !== undefined && kind !== "card") throw new Error(`amendments.json: ${key} passes sheets, which only a card takes, but it is a ${kind}`);
   }
   const unscened = skipped.filter((s) => s.why === NO_SCENE).map((s) => s.key);

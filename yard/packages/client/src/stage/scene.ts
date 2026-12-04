@@ -14,7 +14,7 @@ export type StageActor = {
   readonly id: string;
   readonly role: string;
   readonly feet: Point;
-  /** The detective's idle height on screen; a figure's own height is its manifest share of `unit` (stage/actors.ts). */
+  /** The figure's idle height on screen (the layout's `enemyHeights`, its story size), before a crowded row's fit. */
   readonly height: number;
   readonly slotWidth: number;
 };
@@ -37,8 +37,6 @@ export type StageScene = {
   readonly unit: number;
   /** Where the bottom band (the hand, the window column, the clip) starts: the shade under it rises from here. */
   readonly bandTop: number;
-  /** No enemy's head stands above this (the layout's `ceiling`, under the whole intent lane). */
-  readonly ceiling: number;
   readonly augie: { readonly feet: Point; readonly height: number };
   readonly enemies: readonly StageActor[];
   readonly reducedMotion: boolean;
@@ -46,9 +44,10 @@ export type StageScene = {
 
 /**
  * The scene from one encounter layout: Augie and the presented View's enemies
- * in their slots, with names and roles from the newest encounter observation.
+ * in their slots at the layout's heights, each enemy's kind as the encounter
+ * model knows it (`kindOf`, a dying one's included) and its role from content.
  */
-export function sceneOf(layout: EncounterLayout, presented: NonNullable<View["encounter"]>, enc: EncounterView, act: number, content: Content, reducedMotion: boolean): StageScene {
+export function sceneOf(layout: EncounterLayout, presented: NonNullable<View["encounter"]>, enc: EncounterView, act: number, content: Content, reducedMotion: boolean, kindOf: (uid: number) => string | null): StageScene {
   const plateKey = plateKeyOf(enc.case.id, act);
   return {
     width: layout.backdrop.w,
@@ -60,12 +59,11 @@ export function sceneOf(layout: EncounterLayout, presented: NonNullable<View["en
     picture: layout.picture,
     unit: layout.unit,
     bandTop: layout.bottom.y,
-    ceiling: layout.ceiling,
     augie: { feet: layout.augie.feet, height: layout.augie.height },
     enemies: presented.enemies.map((e, i) => {
-      const def = enc.enemies.find((x) => x.uid === e.uid)?.enemy;
-      const role = def === undefined ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-      return { uid: e.uid, id: def ?? "goon", role, feet: layout.enemyFeet[i] ?? { x: 0, y: 0 }, height: layout.augie.height, slotWidth: layout.enemySlots[i]?.w ?? 100 };
+      const def = kindOf(e.uid);
+      const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
+      return { uid: e.uid, id: def ?? "goon", role, feet: layout.enemyFeet[i] ?? { x: 0, y: 0 }, height: layout.enemyHeights[i] ?? layout.augie.height, slotWidth: layout.enemySlots[i]?.w ?? 100 };
     }),
     reducedMotion,
   };

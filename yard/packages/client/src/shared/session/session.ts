@@ -22,6 +22,7 @@ import { receiptOf } from "./receipt.ts";
 import type { Envelope, KeyValueStore } from "./save.ts";
 import { envelopeOf, writeSave } from "./save.ts";
 import { isUndoable } from "./undo.ts";
+import { marksOf } from "./marks.ts";
 
 /** "run" writes the save; "guided" is the guided wine cellar (§11.1); "fixture" is a test or example load. */
 export type SessionMode = "run" | "guided" | "fixture";
@@ -199,7 +200,7 @@ export class Session {
     this.journal.push(entry);
     this.save();
     const kind: ReplayKind = OWN.has(legal.action.t) ? "own" : "other";
-    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
+    return { ok: true, replay: { events, expected: playerView(r.state), kind, beats, marks: marksOf(before, legal.action, after) }, from: fromView, action: legal.action, before, after, lines, leftScript, runEnded: ended };
   }
 
   /** How many steps UNDO can take back (§6.9). */

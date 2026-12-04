@@ -14,7 +14,7 @@ Run each command from `yard/`.
 | `pnpm client:dev` | Syncs the art, renders the sounds and starts Vite on port 4317. |
 | `pnpm client:build` | The same syncs, then writes the static site to `packages/client/dist/`, and copies the wiki (`pnpm wiki:build` writes `packages/wiki/dist/`) to `dist/wiki/`, where the WIKI button and the inspect panels link. Every URL is relative, so the site works from any subpath. |
 | `pnpm client:test` | Runs the client's Vitest suites (`test/`). `pnpm test` runs them too. |
-| `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright (about 15 minutes). `e2e/act1.spec.ts` plays a won Act 1 run, a run that ends in a death, and every executable example, every action by clicking the real controls; after each action the page's observation must equal a Node copy's, the drawing must end where the state is, what the page shows (read back from its data attributes) must equal the observation, and no console error or missing, silent or late sound may appear. Its last test fails when a row of SPEC §8.5 or a sound of §8.7 never played, and writes `shots/cue-census.json`. `e2e/acceptance.spec.ts` takes SPEC §15's shots into `shots/acceptance/`, checks every line a page can answer, and writes `shots/acceptance.json`. `e2e/faces.spec.ts` measures every card face, plain and upgraded, at both hand sizes and the inspect size, every lead at a board's narrowest card, and the 1280 by 720 layouts, through `__yard.gallery`. `e2e/verify-fixes.spec.ts` replays the defects of `yard/VERIFY-client.md` through the page's controls, and `e2e/verify-b.spec.ts` measures those of `yard/VERIFY-client-b.md` at the sizes they were found at (plates, bubbles over heads, the Scene plaque, Paired cards, a step's on-fill line, the inspect panel, the margin note, END ANYWAY, Strand at Room 9's desk). `e2e/stage.spec.ts` reads the whole-picture stage back from its probe at 1440 by 900, 1280 by 720 and 1024 by 768 (the picture the box's width, every figure's feet on its 82% line, the hand over its bottom edge) and checks that it rains exactly where the art's manifest says, still under reduced motion and without WebGL. The other specs cover seams between the parts, the screens a run rarely reaches, and the sound. |
+| `pnpm client:e2e` | Builds, serves `dist/` under `/play/yard-noir/`, and runs Playwright (about 15 minutes). `e2e/act1.spec.ts` plays a won Act 1 run, a run that ends in a death, and every executable example, every action by clicking the real controls; after each action the page's observation must equal a Node copy's, the drawing must end where the state is, what the page shows (read back from its data attributes) must equal the observation, and no console error or missing, silent or late sound may appear. Its last test fails when a row of SPEC §8.5 or a sound of §8.7 never played, and writes `shots/cue-census.json`. `e2e/acceptance.spec.ts` takes SPEC §15's shots into `shots/acceptance/`, checks every line a page can answer, and writes `shots/acceptance.json`. `e2e/faces.spec.ts` measures every card face, plain and upgraded, at both hand sizes and the inspect size, every lead at a board's narrowest card, and the 1280 by 720 layouts, through `__yard.gallery`. `e2e/verify-fixes.spec.ts` replays the defects of `yard/VERIFY-client.md` through the page's controls, and `e2e/verify-b.spec.ts` measures those of `yard/VERIFY-client-b.md` at the sizes they were found at (plates, bubbles over heads, the big enemies' sizes with no bubble over a face or another bubble, the Scene plaque, Paired cards, a step's on-fill line, the inspect panel, the margin note, END ANYWAY, Strand at Room 9's desk). `e2e/stage.spec.ts` reads the whole-picture stage back from its probe at 1440 by 900, 1280 by 720 and 1024 by 768 (the picture the box's width with at most 12% of its top above the screen, every figure's feet on its 82% line, the hand over its bottom edge) and checks that it rains exactly where the art's manifest says, still under reduced motion and without WebGL. `e2e/bill.spec.ts` reads the drinking bill back at the three sizes (the next turn's bill and its odds, the glasses at the free line, a Blurred card's stamp, the REELING notice, the MISS as it lands) and checks every word against the observation. The other specs cover seams between the parts, the screens a run rarely reaches, and the sound. |
 | `pnpm client:art` | Writes the asset catalog from content and copies the skin's art style (B) into `public/art/B/`, with the finals' `manifest.json` (see "Art"). |
 | `pnpm client:sfx` | Renders the effect sounds into `public/audio/sfx/` (`tools/audio/render-sfx.ts`). |
 | `pnpm client:music` | Downloads the music and ambience beds, checks each licence page says CC0, normalizes and encodes them into `public/audio/music/`, and writes `public/audio/CREDITS.md` and `src/audio/manifest.gen.ts`. Dev and build run it with `--ensure`, which builds only missing beds, from the download cache when it can. |
@@ -31,7 +31,7 @@ runs one spec on its own port and results folder beside another run.
 `__yard.gallery(sizes, leadSizes)` draws every card and lead over the page for measuring (`hooks/gallery.tsx`).
 
 With `?hooks=1` the stage also installs `window.__yardStage.probe()`: each
-figure's pose, place, ink, flash and pool now, the picture's key and
+figure's pose, place, ink, flash and pool now, its top and its idle's head, the picture's key and
 rectangle, whether it rains and where the rain has scrolled, and the last
 frames' cost (`frameMs` for laying out, `tickMs` for the whole tick with its
 render).
@@ -101,6 +101,12 @@ client beat (the intro card, Rest).
    sound. A listener never changes game state.
 3. **A new client beat** is a `BeatKind` in `shared/timeline/cue.ts`, its ms
    in `beatTimings`, and an entry in each beat table.
+4. **A mark** is a moment core rolls without an event: a Blur, Reeling and a
+   miss (rules 166-170). `shared/session/marks.ts` reads them from a step's
+   action and the observations either side of it, the timeline lays each after
+   the event it belongs to (`markTimings`), and the encounter, stage and audio
+   each have a `MarkCueTable` (`encounterMarkCues`, `stageMarkCues`,
+   `markSounds`). A new `Mark` fails the typecheck until each has an entry.
 
 Motion reads `store.clock`, never `performance.now()`, so `__yard.clock`
 can freeze a frame for a screenshot.
@@ -155,15 +161,28 @@ shown whole. `e2e/skins.spec.ts` photographs every screen in both skins into
 The encounter's Pixi canvas covers the whole screen behind the interface
 (the maintainer's ruling, 2026-12-03: "a background is shown whole, behind the
 whole encounter screen, with the characters' heads at about 40% of its height
-and their feet at about 82%, and the hand of cards over its bottom edge").
+and their feet at about 82%, and the hand of cards over its bottom edge"; and,
+later that day, "the picture keeps its full width and its bottom, and up to 12%
+of its top may stand behind the run bar and case band").
 `shared/layout/encounter.ts` stacks the screen from the foot up: the hand (each
 card's slot number a badge on its corner), the plates under the figures' feet,
 the figures, the intent lane under the case band. The lane holds a whole intent
-(three lines) and no head stands in it; each bubble hangs from the lane's foot
-and a longer intent grows up it. The picture is the box's width at the plates'
-16:9 shape; its top rises above the screen by what the plates need above the
-hand (none at 1024 by 768), and where the lane leaves less room above the feet
-than the ruling's figure, every figure is drawn that much shorter.
+(three lines) and no head of the detective's height stands in it; each bubble
+hangs from the lane's foot, a longer intent grows up it, and a tail points at
+its enemy. The picture is the box's width at the plates' 16:9 shape; its top
+rises above the screen by what the plates need above the hand (none at 1024 by
+768), never more than 12% of it, and where the lane leaves less room above the
+feet than the ruling's figure, every figure is drawn that much shorter.
+A big enemy stands at its story size (`shared/layout/figures.ts`: the art
+manifest's `height`, Big Sal 1.2 of the detective and the Peacoat 1.5), its head
+rising into the lane up to the lane's top, and its bubble stands beside its
+head on the side it faces, its tail toward the face (the maintainer's ruling,
+2026-12-03); the lane's other bubbles slide aside, each keeping a tenth of its
+width over its own enemy. In a fight whose case can bring an enemy taller than
+that room allows (core's `enemiesOfCase`), every figure is drawn shorter as one
+from the first turn, by at most an eighth, and the Scene plaque stands against
+Augie's side of its gap to give the lane room. The stage and its DOM fallback
+draw each figure at the layout's height.
 Augie stands at 0.17 of the width and one to three enemies at 0.62, 0.77 and
 0.92; four to six spread evenly from 0.48 to 0.92, and the row shrinks as one
 until no two neighbours overlap by more than a fifth of the narrower. Real art
@@ -209,8 +228,9 @@ style packet and the story's descriptions and each image's status on disk.
   `hooks/scenarios.ts` adds the client's own examples for moments no example
   or seeded run reaches (Under the Table's closed spend slot).
 - A played card hangs at three quarters of hand size, high on the stage
-  between Augie's reach and the first intent bubble (SPEC §8.4 says "above
-  Augie"); hung at hand size beside him, it hid the pose the play causes.
+  between Augie's reach and the first enemy's slot, under the intent lane
+  (SPEC §8.4 says "above Augie"); hung at hand size beside him, it hid the
+  pose the play causes.
 - At 1024 the side column widens into the room the steps leave (232 px with 3
   steps, against §5.3's 108), and its reward and result lines stop at whole
   lines with an ellipsis; pointing opens all of both.
@@ -224,9 +244,10 @@ style packet and the story's descriptions and each image's status on disk.
 - Card motifs and relic emblems draw the thing a name is for (`shared/assets/draw/objects.ts`); a relic's frame says where it comes from (medallion, shield, diamond, tag, star badge by rarity). SPEC §10's "no two share a motif" holds for each frame's relics and is checked as frame and object, not a hash.
 - Run screens, the run bar and the calendar draw from the observation of the screen presented (`Snapshot.shown`): the step's first until a cut (§3.4), so a screen being left never goes blank and Rest's heal plays before the day turns.
 - Without art for `panel/ending`, a won run's summary shows CASE CLOSED and the Ragman's line in the panel's place; the panel shows once art exists.
-- The picture is not quite whole at 1440 by 900 and 1280 by 720: its top 75 and 87 px (9.3% and 12.1%) stand above the screen, behind the run bar and the case band (VERIFY-client-b defect 5, declined). With the picture whole and the figures' feet on its 82% line, 236 px are left under the feet at 1440 by 900 and 178 at 1280 by 720, where the hand's band alone takes 234 and 202 and the plates (name, HP, Block, statuses) another 76 and 62; the composed screens fit because they show a thin HP pill and only two enemies, at 0.77 and 0.92, beside the hand. The two ways to meet it are a maintainer's call: draw the picture narrower than the screen (whole, with bars of about 80 and 94 px at its sides and figures 11% and 12% smaller), or move the plates' words over the heads and keep a pill under the feet, as the composed screens do. At 1024 by 768 it is whole.
+- The picture's top stands behind the run bar and the case band at 1440 by 900 and 1280 by 720: 75 px (9.2%) and 86 px (12.0%), inside the maintainer's ruling of 2026-12-03 ("the picture keeps its full width and its bottom, and up to 12% of its top may stand behind the run bar and case band", which closed VERIFY-client-b defect 5 as it stood). The layout caps the cut at 12% (`MAX_TOP_CUT`): at 1280 by 720 the stack under the feet asked for 12.04%, and the plates give up the third of a pixel. At 1024 by 768 the picture is whole.
 - At 1280 by 720 the picture fills the 1280 by 768 design box, which the app shows 1200 by 720 with 40 px of ink each side, as on every screen.
-- No head stands in the intent lane, so no intent, however long, covers a face (VERIFY-client-b defect 2: a three-line Grab covered the Goon's head at 1280 by 720). The cost is the story's sizes (defect 6, declined): Big Sal (1.2 of Augie) and the Peacoat (1.5) stand about as tall as Augie at 1440 by 900 and 1280 by 720 and 1.07 of him at 1024 by 768, and at 1280 by 720 every figure is 3% under the ruling's 0.42 of the picture (heads at 41.5%). A big enemy needs the room a shorter case band would give: B3's row of discs is about 80 px at 1440 where the band and its steps' words take 148.
+- No head of the detective's height stands in the intent lane, so no intent, however long, covers a face (VERIFY-client-b defect 2). A big enemy's head may rise into the lane (VERIFY-client-b defect 6, the maintainer's ruling of 2026-12-03): Big Sal stands at 1.2 of Augie at every size, and the Peacoat at 1.35 at 1440 by 900, 1.32 at 1280 by 720 and 1.5 at 1024 by 768, where the story says 1.5. The room under the case band holds 1.19 of the ruling's figure at 1440 and 1280, so in the Peacoat's fight every figure is drawn an eighth shorter (Augie's head at 0.45 of the picture at 1440, not 0.4). In a crowd of six round a big enemy at 1024 (a fight Act 1 never deals) the lane is shared out evenly and a bubble may stand off its enemy's feet.
+- Big Sal always stands left of his Goons (an arrival takes the right end of the row), so "Big Sal between two Goons" is measured on a fixture that reorders the row (`order` in a FixtureSpec, `hooks/fixtures.ts`).
 - The IN PLAY rail and the guided cellar's panel keep the left margin (16 to 216 px at 1440), which reaches about 30 px into Augie at 0.17 of the width. A margin note stops 8 px short of Augie's back (112 px wide at 1024), and its pencil line runs under the plates.
 - A selected card's PLAY and SPEND controls sit on the card's own foot, not above it: the plates now stand right over the hand, and controls above a card covered a plate's preview cut.
 - A card's slot number is a badge on its top-left corner, 6 px above the card, not a tab over it: the row of tabs took 22 px the plates and the lane needed (VERIFY-client-b defects 1 and 2).
@@ -236,8 +257,10 @@ style packet and the story's descriptions and each image's status on disk.
 - In skin B a hit lights the painted figure half way to paper, and Block stands as a shield in front of the figure: skin A's paper flash and crescent read as a cut-out and a white blade on the painting (VERIFY-client-b defect 7).
 - The painted Room 9 panel is an empty room (its scene asks for the bulb "over a bare wooden table"), so Strand's bust is set at the desk over it, as SPEC §7.8 places him, its hard cut on the table's back edge (`STRAND` in run/Room9.tsx, measured on style B's panel).
 - Eight case pictures and the three act plates are not drawn yet (`chalk_on_the_water_tower`, `the_jungle_under_the_viaduct`, `twelve_dollars_and_a_watch`, `bg/act/1` to `3` and others), so each of those cases shows its district's plate instead: Chalk on the Water Tower, the Jungle and Twelve Dollars all show the Flats, the title's picture (VERIFY-client-b, declined: the art run makes them, and the client shows each one once it is on disk).
-- Skin B's energy starburst shows the energy alone, where B's mock reads "3/3" (owner 2026-12-03: "I like the more stylised End Turn banner and 3/3"; VERIFY-client-b defect 9, declined): the observation has no per-turn energy, so a "/3" would be a number the core does not say, and the content's 3 is wrong under an energy relic. It needs a core field (the turn's energy). The burst is 92 px at 1440 by 900, 74 at 1280 by 720 and 66 at 1024 by 768 against B's 112 at 1440: the left column holds the window's front row and three piles under it.
+- The energy reads "3/3" in both skins (owner 2026-12-03: "I like the more stylised End Turn banner and 3/3"): the presented energy large, and "/3", the observation's `energyPerTurn` (rule 13, Gin Mill's 1 included), small at its foot. The burst is 92 px at 1440 by 900, 74 at 1280 by 720 and 66 at 1024 by 768 against B's 112 at 1440: the left column holds the window's front row and three piles under it.
 - Skin B's case band holds the row of steps alone, without the composed screens' "THE CASE" (owner 2026-12-03: "It doesn't need to say 'The CASE' in capital letters"); the case's own name, the turn and the fuse stay in the title panel at its left, where SPEC §15 S1 reads them.
 - Skin B's title shows Act 1's district plate whole behind the whole screen, Augie on its 82% line, and rains only when the art's manifest says that picture is wet; SPEC §7.9 asks for rain drawn in code on every title (owner 2026-12-03: "we just don't want rain all the time! Occasionally is good!"). Skin A keeps the drawn plate and its rain.
+- The drinking bill (SPEC §6.5; rules 165-172) stands in three places: the clip's DRUNK glasses, split at the observation's free line with the billed glasses in the hot colour; Augie's plate, whose NEXT TURN lines carry `bill.next.text` whole (the clip's rows hold no sentence at 1024); and END TURN's line, which ends "· BILL 2" while the next bill is above 0. The forecast over END TURN has a BILL row, and a Drink being picked or dragged shows "→ 4 · NEXT BILL 2" beside the glasses, from the sampled result.
+- SPEC §6.5's REELING notice "over the hand" is a REELING badge beside Augie's statuses and a "REELING · THIS MISSES" stamp on each Attack card in hand: with four or more enemies the plates leave no room over the hand at 1024. A Blurred card's picture is smeared and blurred under an ink stamp that says what rule 167 leaves it with the relics in force ("CAN'T PLAY OR SPEND THIS TURN", "PLAYS FOR +1 ENERGY · CAN'T SPEND", "CAN'T PLAY · SPENDS AS 1 WILD"), and a miss stamps MISS on the enemy as the card reaches the play point.
 - Skin B keeps skin A's three faces (League Gothic, Source Serif 4, Courier Prime): B's mocks letter in Futura Condensed ExtraBold, Rockwell and American Typewriter, system fonts a web page cannot count on, and a new font package would change the workspace's lockfile.
 - Skin B's colours are B3's corrected palette as placeholders: the palette probe sets the final values in `skin-b.ts` alone.

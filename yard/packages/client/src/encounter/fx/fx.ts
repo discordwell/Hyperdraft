@@ -18,8 +18,8 @@ import type { CardFaceView, CardSymbol, CardUid, EncounterView, GameEvent, StepK
 import type { Store } from "../../shared/app/store.ts";
 import type { Delivered } from "../../shared/timeline/cue.ts";
 import type { Rect } from "../../shared/layout/screens.ts";
-import { runEventCue } from "../../shared/timeline/cue.ts";
-import { encounterCues } from "../cues.ts";
+import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
+import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 
 export type Point = { readonly x: number; readonly y: number };
@@ -237,10 +237,10 @@ export class EncounterFx {
       this.resolving.clear();
     }
     const c = d.cue;
-    if (c.t !== "event") return;
-    this.remember(c.event);
+    if (c.t !== "event" && c.t !== "mark") return;
+    if (c.t === "event") this.remember(c.event);
     if (d.snap) return;
-    const req = runEventCue(encounterCues, d);
+    const req = runEventCue(encounterCues, d) ?? runMarkCue(encounterMarkCues, d);
     if (req === null) return;
     this.apply(req, d);
     if (this.items.length > 0 || this.arrivals.size > 0) this.loop();

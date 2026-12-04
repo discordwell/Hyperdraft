@@ -5,7 +5,8 @@
 // coat with one tie, each character's facing, one pose rule for bosses, plates
 // laid out for the whole-picture stage with a ground and a band colour each and
 // rain only where it rains, every character's legs and shoes clear of every
-// band it can stand on, objects drawn as objects, card and relic subjects from
+// band it can stand on, bystanders drawn from their busts as no part of the
+// fight, the art the client does not list yet (rows.ts), objects drawn as objects, card and relic subjects from
 // the picture briefs, per-image amendments where a looker rejected the
 // catalog's own words, and no prompt asking for an orange light, a violet
 // shadow or outlines. The client's catalog test
@@ -18,13 +19,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
-import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
+import { BUSTS, buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { EnemyDef } from "../../packages/core/src/index.ts";
 import { AMENDMENTS_PATH, STORY_PATH, SUBJECTS_DIR, packetPath, readAmendments, readSubjects } from "./catalog.ts";
 import type { Amendments, ArtPaths, Job, Subjects } from "./jobs.ts";
 import { buildArtCatalog, enemyPose } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
+import { BYSTANDER, PEOPLE } from "./people.ts";
+import { artRows } from "./rows.ts";
 import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
 
@@ -75,7 +78,9 @@ function table(heading: string): readonly (readonly string[])[] {
   return out;
 }
 const core = (act: number): string => block(act === 3 ? "Core block, Act 3" : "Core block, Acts 1 and 2");
-const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
+const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict" || j.kind === "bgAct");
+/** The art's rows as a packet that clears its pictures makes them: a case with a scene of its own is painted, not staged on its district. */
+const art = artRows(rows, (r) => PLATE_SCENES[r.key] !== undefined);
 const raining = (key: string): boolean => PLATE_SCENES[key]?.raining === true;
 const RAINING = ["bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/the_roofs", "bg/case/two_drunks_swinging_act1"];
 
@@ -104,7 +109,7 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
   it("put the act's core and the layer's closing, joined by one space, in every prompt", () => {
     const closing = { figure: block("Figure closing"), card: block("Card closing"), icon: block("Object closing") };
     const layerOf = (j: Job): string => {
-      if (j.kind === "sheet" || j.kind === "char" || j.kind === "bust") return closing.figure;
+      if (j.kind === "sheet" || j.kind === "char" || j.kind === "person" || j.kind === "bust") return closing.figure;
       if (j.kind === "relic") return closing.icon;
       if (j.kind === "card" || j.kind === "panel") return closing.card;
       return block(raining(j.key) ? "Picture closing (backgrounds), raining" : "Picture closing (backgrounds), dry");
@@ -123,7 +128,7 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
     for (const j of cat.sheets) expect(j.prompt.split("\n").at(-1), j.key).toBe(block("Background line for model sheets"));
     for (const j of cat.jobs) {
       const last = j.prompt.split("\n").at(-1);
-      if (j.kind === "char" || j.kind === "bust") expect(last, j.key).toBe(block("Background line for sprites"));
+      if (j.kind === "char" || j.kind === "person" || j.kind === "bust") expect(last, j.key).toBe(block("Background line for sprites"));
       else if (j.kind === "relic") expect(last, j.key).toBe(block("Background line for objects"));
       else expect(last, j.key).toBe(block("No-text line for pictures"));
     }
@@ -304,7 +309,7 @@ describe("a character as a painter reads it", () => {
 
 describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", () => {
   it("open with the stage line's fractions, then a scene with one light source, one focal thing, a ground and a band", () => {
-    expect(plates.length).toBe(27);
+    expect(plates.length).toBe(35);
     for (const j of plates) {
       const [stage, scene] = j.prompt.split("\n");
       expect(stage, j.key).toContain("their heads at about 40% and their feet at about 82%");
@@ -330,7 +335,7 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     }
   });
 
-  it("gives each plate the packet's ground and band, and no two plates next to each other in the story the same ground", () => {
+  it("gives each plate the packet's ground and band, and no two plates next to each other in the story the same ground or band", () => {
     const rowsOf = table("Grounds and bands");
     expect(rowsOf.map((r) => r[0]).sort()).toEqual(Object.keys(PLATE_SCENES).sort());
     expect(plates.map((j) => j.key).sort()).toEqual(Object.keys(PLATE_SCENES).sort());
@@ -343,15 +348,31 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
       // the cold opens and the wine cellar (A1-1), the wine cellar and its split follow-up (A1-2)
       ["somebodys_been_in_her_room", "wine_cellar"], ["night_court", "wine_cellar"], ["fulton_street_at_dawn", "wine_cellar"],
       ["wine_cellar", "closing_time_at_the_anchor"], ["wine_cellar", "ashworth_study"],
-      // the water-tower chain (A1-3 on the Flats plate, A1-4, A1-5)
-      ["district/flats", "the_gray_homburg"], ["the_gray_homburg", "a_clean_pair_of_hands"],
+      // the water-tower chain (A1-3, A1-4, A1-5), and the jungle (day 4) beside Tuesday's chalk lead and beside the street case in the same jungle
+      ["chalk_on_the_water_tower", "the_gray_homburg"], ["the_gray_homburg", "a_clean_pair_of_hands"],
+      ["the_jungle_under_the_viaduct", "chalk_on_the_water_tower"], ["the_jungle_under_the_viaduct", "coffee_in_the_jungle_act1"],
       // Sorkin (A1-8) and the boss it opens; each boss and Act 2's Lantern Row; Act 2's districts; the Cut and Act 3
       ["sorkin_writes_everything_down", "sorkins_vault"], ["sorkin_writes_everything_down", "the_roofs"],
       ["the_roofs", "district/lantern_row"], ["sorkins_vault", "district/lantern_row"], ["the_ledger_cage", "district/lantern_row"],
       ["district/lantern_row", "district/narrows"], ["district/narrows", "district/cut"], ["district/lantern_row", "district/cut"], ["district/cut", "district/crown_hill"],
     ];
     const key = (k: string): string => (k.startsWith("district/") ? `bg/${k}` : `bg/case/${k}`);
-    for (const [a, b] of next) expect(ground(key(a)), `${a} beside ${b}`).not.toBe(ground(key(b)));
+    for (const [a, b] of next) {
+      expect(ground(key(a)), `${a} beside ${b}`).not.toBe(ground(key(b)));
+      // Top-up (2026-12-03): no two cases a player often meets back to back share a band.
+      expect(PLATE_SCENES[key(a)]!.band.name, `${a} beside ${b}`).not.toBe(PLATE_SCENES[key(b)]!.band.name);
+    }
+  });
+
+  it("paints its own plate for a case the client stages on its district once scenes.ts describes it, and each act's plate, only in a packet that clears its pictures", () => {
+    // Encounter v2 §6, §7: the water tower, the jungle, Coffee in the Jungle, Twelve Dollars and Ninth Street; resolve.ts plateKeyOf falls back to bg/act/<n>.
+    const own = rows.filter((r) => r.kind === "bgCase" && r.parent !== null && PLATE_SCENES[r.key] !== undefined).map((r) => r.key);
+    expect(own.sort()).toEqual(["bg/case/chalk_on_the_water_tower", "bg/case/coffee_in_the_jungle_act1", "bg/case/the_jungle_under_the_viaduct", "bg/case/ninth_street_shakedown", "bg/case/twelve_dollars_and_a_watch"].sort());
+    for (const key of [...own, "bg/act/1", "bg/act/2", "bg/act/3"]) expect(job(key).prompt.split("\n")[1], key).toMatch(/^Scene: /);
+    expect(job("bg/act/3").prompt).toContain(core(3));
+    expect(job("bg/act/2").prompt).toContain(core(1));
+    const c = catalogOf("C", briefs);
+    for (const key of [...own, "bg/act/1"]) expect(c.jobs.some((j) => j.key === key), `C ${key}`).toBe(false);
   });
 
   it("lights only the part above the band of a thing that stands on the floor, and stands a tall one between the characters", () => {
@@ -399,6 +420,49 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
   });
 });
 
+describe("bystanders (encounter v2 §2.6, §7: people a step names, in the picture and plainly not in the fight)", () => {
+  it("draws each from its portrait bust, full length on a clear ground, facing as its case stands it, as no fighter", () => {
+    const people = cat.jobs.filter((j) => j.kind === "person");
+    expect(people.map((j) => j.key).sort()).toEqual(Object.keys(PEOPLE).map((id) => `person/${id}`).sort());
+    for (const j of people) {
+      const id = j.key.slice("person/".length);
+      const p = PEOPLE[id]!;
+      const bust = (BUSTS as readonly string[]).includes(id);
+      expect(j.transparent, id).toBe(true);
+      expect(j.file, id).toBe(`person.${id}.png`);
+      expect(j.refs ?? [], id).toEqual(bust ? [expect.stringMatching(new RegExp(`/bust\\.${id}\\.png$`))] : []);
+      expect(j.prompt.startsWith("The reference image is a head-and-shoulders portrait of this person."), id).toBe(bust);
+      expect(poseLine(j), id).toMatch(new RegExp(`facing screen-${p.facing}`));
+      expect(poseLine(j), id).not.toMatch(new RegExp(`facing screen-${p.facing === "left" ? "right" : "left"}`));
+      expect(j.prompt, id).toContain(BYSTANDER);
+      expect(j.prompt, id).toContain(p.look);
+      expect(`${p.look} ${p.pose}`, id).not.toMatch(/\b(pipe|razor|club|knife|gun|pistol|fists? raised|punch)/i);
+    }
+    // No bust exists for the landlady, so her figure sets her face; nothing may make her Ida Pruitt (audit §5.5).
+    expect(job("person/landlady").prompt).not.toMatch(/Ida|cardigan|slate blue/);
+  });
+
+  it("stands each on the plates of the cases that name them", () => {
+    for (const [id, p] of Object.entries(PEOPLE)) {
+      expect(p.cases.length, id).toBeGreaterThan(0);
+      for (const c of p.cases) {
+        expect(content.cases[c as keyof typeof content.cases], `${id}: ${c}`).toBeDefined();
+        const r = art.find((x) => x.key === `bg/case/${c}`)!;
+        expect(PLATE_SCENES[r.parent ?? r.key], `${id}: ${c}`).toBeDefined();
+      }
+    }
+  });
+
+  it("gives the detective a force pose from his sheet, beside his eight", () => {
+    // Audit §5.5: "Augie driving his right shoulder into something at his right, coat flaring behind him, back foot braced".
+    const force = job("char/augie/force");
+    expect(force.refs).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
+    expect(poseLine(force)).toMatch(/^Pose: forcing a stuck door .*driving his right shoulder .*coat flaring .*braced.*, three-quarter view facing screen-right\.$/);
+    expect(force.size).toEqual(job("char/augie/boot").size);
+    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force"]);
+  });
+});
+
 // ---------------------------------------------------------------------------
 // Legs and shoes against the bands (the probe's bandcheck.py, carried here):
 // round 3's greyed bands cost dark-legged figures 15 to 25% of their outline,
@@ -419,12 +483,12 @@ const DEBTOR_SPRITES = ["mack", "goon", "mugger", "pickpocket", "nightbird"];
 /** The district plates of each act (story §3). */
 const ACT_DISTRICTS: Readonly<Record<number, readonly string[]>> = { 1: ["flats", "narrows"], 2: ["lantern_row", "narrows", "cut"], 3: ["crown_hill"] };
 
-/** Who can stand on which plate: (plate key, enemy id or "augie", why). */
+/** Who can stand on which plate: (plate key, enemy id, "augie" or "person:<id>" for a bystander, why). */
 function standings(): readonly (readonly [string, string, string])[] {
   const known = new Set(Object.keys(content.enemies));
   const named = (x: unknown): string[] => (x === undefined ? [] : [...JSON.stringify(x).matchAll(/"enemy":"([a-z_]+)"/g)].map((m) => m[1]!).filter((id) => known.has(id)));
   const plateOf = (caseId: string): string => {
-    const r = rows.find((x) => x.key === `bg/case/${caseId}`);
+    const r = art.find((x) => x.key === `bg/case/${caseId}`);
     if (r === undefined) throw new Error(`no plate row for case ${caseId}`);
     return r.parent ?? r.key;
   };
@@ -445,6 +509,10 @@ function standings(): readonly (readonly [string, string, string])[] {
     // A street case's enemies are tuning's to change, so it is checked against every regular enemy of its act.
     if (c.street) for (const def of enemies.filter((d) => regular(d, c.act))) out.push([plate, def.id, `street case ${c.id}`]);
   }
+  for (const [id, p] of Object.entries(PEOPLE)) for (const c of p.cases) out.push([plateOf(c), `person:${id}`, `bystander in ${c}`]);
+  // An act's plate is the fallback for any case of its act (resolve.ts plateKeyOf), so every enemy of the act can stand on it.
+  for (const act of [1, 2, 3])
+    for (const def of enemies.filter((d) => (d.acts as readonly number[]).includes(act))) for (const who of def.id === "debtor" ? DEBTOR_SPRITES : [def.id]) out.push([`bg/act/${act}`, who, `Act ${act}'s plate`]);
   const acts = new Set(Object.values(content.cases).map((c) => c.act as number));
   for (const def of enemies.filter((d) => d.id !== "debtor"))
     for (const act of def.acts as readonly number[]) if (!acts.has(act)) for (const d of ACT_DISTRICTS[act] ?? []) out.push([`bg/district/${d}`, def.id, `Act ${act} has no cases in content yet`]);
@@ -453,10 +521,10 @@ function standings(): readonly (readonly [string, string, string])[] {
 
 describe("legs and shoes against every band a character can stand on (packet B, Legs and shoes)", () => {
   const legs = new Map(table("Legs and shoes").map((r) => [r[0]!, { legs: r[2]!, shoes: r[4]! }]));
-  const nameOf = (id: string): string => (id === "augie" ? "Augie Sloane" : content.enemies[id as keyof typeof content.enemies]!.name);
+  const nameOf = (id: string): string => (id === "augie" ? "Augie Sloane" : id.startsWith("person:") ? PEOPLE[id.slice("person:".length)]!.name : content.enemies[id as keyof typeof content.enemies]!.name);
 
-  it("lists legs and shoes for every character with a sheet, and nobody else", () => {
-    expect([...legs.keys()].sort()).toEqual(cat.sheets.map((s) => nameOf(s.key.slice("sheet/".length))).sort());
+  it("lists legs and shoes for every character with a sheet and every bystander, and nobody else", () => {
+    expect([...legs.keys()].sort()).toEqual([...cat.sheets.map((s) => nameOf(s.key.slice("sheet/".length))), ...Object.keys(PEOPLE).map((id) => nameOf(`person:${id}`))].sort());
     for (const [name, l] of legs) for (const hex of [l.legs, l.shoes]) expect(hex, name).toMatch(/^#[0-9A-F]{6}$/);
   });
 
@@ -465,6 +533,8 @@ describe("legs and shoes against every band a character can stand on (packet B, 
     expect(pairs.some(([p, w]) => p === "bg/case/night_court" && w === "nightbird")).toBe(true);
     expect(pairs.some(([p, w]) => p === "bg/district/crown_hill" && w === "chorister")).toBe(true);
     expect(pairs.some(([p, w]) => p === "bg/case/the_roofs" && w === "mack")).toBe(true);
+    expect(pairs.some(([p, w]) => p === "bg/case/coffee_in_the_jungle_act1" && w === "person:tuesday")).toBe(true);
+    expect(pairs.some(([p, w]) => p === "bg/act/1" && w === "big_sal")).toBe(true);
     const low: string[] = [];
     for (const [plate, who, why] of pairs) {
       const band = PLATE_SCENES[plate]!.band;
@@ -698,7 +768,7 @@ describe("every packet still yields a catalog", () => {
   it("keeps the letterbox plate for a packet that does not clear its pictures", () => {
     // Style C pilot 1: "plain, flat and lit, with nothing drawn on it" came back as a blank screen, and a rail on the feet line.
     const c = catalogOf("C", briefs);
-    const letterbox = c.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict");
+    const letterbox = c.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistrict" || j.kind === "bgAct");
     expect(letterbox.length).toBe(27);
     for (const j of letterbox) {
       expect(j.prompt, j.key).toContain("meets the floor about halfway down the picture");

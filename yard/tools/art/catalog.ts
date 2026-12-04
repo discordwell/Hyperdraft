@@ -4,14 +4,15 @@
 // It generates nothing.
 //
 //   pnpm art:catalog A                 writes art-runs/yard-noir/catalog/A/{sheets,jobs}.json
-//   pnpm art:catalog A --only char,bust   only those kinds (char, bust, bgDistrict, bgCase, card, relic, panel)
+//   pnpm art:catalog A --only char,bust   only those kinds (char, person, bust, bgDistrict, bgCase, bgAct, card, relic, panel)
 //   pnpm art:catalog A --out DIR       writes the jobs files to DIR instead
 //
 // Card and relic pictures take their subject from the briefs in
 // tools/art/subjects/cards.json and relics.json ({ "<content id>": "<brief>" })
 // where one exists; the rest keep the catalog's own wording, and the run
 // prints how many are missing. tools/art/amendments.json changes single
-// images' prompts after a looker rejected them (jobs.ts, Amendment).
+// images' prompts after a looker rejected them (jobs.ts, Amendment). The rows
+// are the client's catalog and what the art paints ahead of it (rows.ts).
 //
 // Then, from the repository root:
 //   python3 yard/tools/art/codex_image.py batch art-runs/yard-noir/catalog/A/sheets.json

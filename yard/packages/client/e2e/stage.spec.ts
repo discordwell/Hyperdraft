@@ -1,10 +1,14 @@
 // The whole-picture stage on the built site (the maintainer's ruling,
 // 2026-12-03: "a background is shown whole, behind the whole encounter screen,
 // with the characters' heads at about 40% of its height and their feet at about
-// 82%, and the hand of cards over its bottom edge"), read back from the stage's
-// probe at 1440 by 900, 1280 by 720 and 1024 by 768: the picture spans the
-// design box's width at the plates' shape, every figure's feet stand on its 82%
-// line, nothing is mirrored, and it rains exactly where the art's manifest says.
+// 82%, and the hand of cards over its bottom edge"; and later the same day "the
+// picture keeps its full width and its bottom, and up to 12% of its top may
+// stand behind the run bar and case band"), read back from the stage's probe at
+// 1440 by 900, 1280 by 720 and 1024 by 768: the picture spans the design box's
+// width at the plates' shape, at most 12% of its top above the screen and its
+// foot on it, every figure's feet stand on its 82% line, nothing is mirrored,
+// and it rains exactly where the art's manifest says. The big enemies' sizes and
+// their bubbles are measured in verify-b.spec.ts.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -62,6 +66,10 @@ for (const size of [
     expect(plate.w).toBe(box.w);
     expect(Math.abs(plate.h / plate.w - 941 / 1672)).toBeLessThan(0.002);
     expect(plate.y).toBeLessThanOrEqual(0);
+    // The maintainer's ruling (2026-12-03): "the picture keeps its full width and its bottom, and up to 12% of its top
+    // may stand behind the run bar and case band". The probe rounds to whole pixels.
+    expect(-plate.y / plate.h, "the picture's top cut").toBeLessThanOrEqual(0.12 + 0.5 / plate.h);
+    expect(plate.y + plate.h, "the picture's foot on the screen").toBeLessThanOrEqual(box.h);
     const feet = plate.y + 0.82 * plate.h;
     for (const f of p.figures) expect(Math.abs(f.y - feet), `${f.id}'s feet`).toBeLessThanOrEqual(1);
     // The hand stands over the picture's bottom edge.

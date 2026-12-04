@@ -5,8 +5,9 @@
 //   pnpm art:finals B                     raw/B -> final/B (or YARD_ART_OUT)
 //   pnpm art:finals B --from DIR --out DIR
 //
-// Every image named for a catalog row (packages/client/src/shared/assets/
-// catalog.ts) that is made rather than derived becomes `<out>/<file>.webp`, or
+// Every image named for an art row (rows.ts: the client's catalog,
+// packages/client/src/shared/assets/catalog.ts, and what the art paints ahead
+// of it) that is made rather than derived becomes `<out>/<file>.webp`, or
 // `.png` for a sprite whose alpha WebP would change, under the flat name
 // scripts/sync-art.ts copies. A sprite, bust or relic is matted first
 // (PROBE.md recipe 3), from the matte beside raw/ (matte/<style>/) when it is
@@ -19,12 +20,16 @@
 //   feet on one baseline and the middle of the feet on one anchor in every
 //   pose, so swapping poses does not move the figure. No image is mirrored:
 //   every pose is painted facing the way it is shown.
+// - A bystander (people.ts): its one figure cropped to its alpha box, scaled
+//   to its height in PEOPLE, and padded to its own canvas with the feet on a
+//   baseline and the middle of the feet on an anchor, as a character's idle is.
 // - A bust or relic: cropped to its alpha box and centred on a square.
 // - A card, plate or panel: the catalog's width at the picture's own aspect,
 //   with no crop, so nothing it shows is lost.
 //
-// manifest.json gives each character's height in stage units (a unit is the
-// background's height), its canvas, baseline and anchor, and each background
+// manifest.json gives each character's and each bystander's height in stage
+// units (a unit is the background's height), its canvas, baseline, anchor and
+// facing, and each background
 // key's `raining` (scenes.ts; a `raining.override.json` in the out folder, a
 // map of background key to boolean, overrides it for test stand-ins). The out
 // folder converges on the raw folder: a catalog-named final with no raw image
@@ -39,12 +44,15 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { noir } from "../../packages/content-noir/src/index.ts";
-import type { AssetKind, CatalogRow, Facing } from "../../packages/client/src/shared/assets/catalog.ts";
+import type { Facing } from "../../packages/client/src/shared/assets/catalog.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import { artPaths } from "./catalog.ts";
 import { SIZE } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS } from "./packets.ts";
+import { PEOPLE } from "./people.ts";
+import type { ArtKind, ArtRow } from "./rows.ts";
+import { artRows } from "./rows.ts";
 import type { Scene } from "./scenes.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
@@ -124,14 +132,16 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
     "char/augie/lens": { ratio: 1.34, raw: "cc11f6302054", why: "the crouch is drawn a third larger than the idle: hat brim 195 px against 145, hat to chin 175 against 130; fit 1.342 on 24 matches" },
     "char/ragpicker/attack": { ratio: 0.79, raw: "bafed40f88ad", why: "the lunge is drawn a fifth smaller: cap and face 90 px against 115, the sack narrower; fit 0.784 on 41 matches" },
     "char/jungle_buzzard/attack": { ratio: 0.78, raw: "e69c083dede9", why: "the lunge is drawn a fifth smaller: hair to beard 150 px against 190, bandaged feet 85 against 105; fit 0.779 on 34 matches" },
+    // Top-up (2026-12-03): measured on finals made without this entry.
+    "char/augie/force": { ratio: 0.8, raw: "30054efc5607", why: "the shoulder charge is drawn a fifth smaller: hat to chin 78 px against 95, hat brim 77 against 108; fit 0.800 on 18 matches, range 0.79 to 0.82" },
   },
 };
 
-/** The kinds that have images of their own; bgAct and scene rows show another key's art or none. */
-const MADE: ReadonlySet<AssetKind> = new Set(["char", "bust", "relic", "card", "bgCase", "bgDistrict", "panel"]);
-const ALPHA: ReadonlySet<AssetKind> = new Set(["char", "bust", "relic"]);
-const BACKGROUND: ReadonlySet<AssetKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
-const FLAT_SIZE: Readonly<Partial<Record<AssetKind, Size>>> = { card: SIZE.card, bgCase: SIZE.plate, bgDistrict: SIZE.plate, panel: SIZE.plate };
+/** The kinds that can have images of their own (an act's plate when the style painted one); scene rows have none. */
+const MADE: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "relic", "card", "bgCase", "bgDistrict", "bgAct", "panel"]);
+const ALPHA: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "relic"]);
+const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
+const FLAT_SIZE: Readonly<Partial<Record<ArtKind, Size>>> = { card: SIZE.card, bgCase: SIZE.plate, bgDistrict: SIZE.plate, bgAct: SIZE.plate, panel: SIZE.plate };
 
 export const MANIFEST = "manifest.json";
 /** Test stand-ins only: background key to raining, over the scenes' own field. */
@@ -221,6 +231,16 @@ export type CharacterEntry = {
   readonly shows?: string;
 };
 
+/** A bystander's entry: one figure, so one file (`person.<id>`), on its own canvas. */
+export type PersonEntry = {
+  /** The figure's height in stage units at the detective's scale; the client shows a bystander at about 85% of it. */
+  readonly height: number;
+  readonly canvas: Size;
+  readonly baseline: number;
+  readonly anchor: number;
+  readonly facing: Facing;
+};
+
 export type Manifest = {
   readonly style: string;
   readonly stage: {
@@ -233,6 +253,8 @@ export type Manifest = {
     readonly spritePxPerUnit: number;
   };
   readonly characters: Readonly<Record<string, CharacterEntry>>;
+  /** The bystanders (people.ts) that have a final. */
+  readonly people: Readonly<Record<string, PersonEntry>>;
   readonly backgrounds: Readonly<Record<string, { readonly raining: boolean }>>;
 };
 
@@ -241,7 +263,7 @@ export type Manifest = {
  * another's picture (a case staged on its district) the picture's, then its
  * scene's field, else false.
  */
-export function backgroundsOf(rows: readonly CatalogRow[], scenes: Readonly<Record<string, Scene>>, override: Readonly<Record<string, boolean>> = {}): Record<string, { readonly raining: boolean }> {
+export function backgroundsOf(rows: readonly ArtRow[], scenes: Readonly<Record<string, Scene>>, override: Readonly<Record<string, boolean>> = {}): Record<string, { readonly raining: boolean }> {
   const bg = rows.filter((r) => BACKGROUND.has(r.kind));
   const keys = new Set(bg.map((r) => r.key));
   for (const k of Object.keys(override)) if (!keys.has(k)) throw new Error(`${RAINING_OVERRIDE} names ${k}, which is no background key in the catalog`);
@@ -298,13 +320,13 @@ function matteDirOf(rawDir: string): string | null {
 }
 
 export type Report = {
-  readonly written: readonly (Rendered & { readonly kind: AssetKind })[];
+  readonly written: readonly (Rendered & { readonly kind: ArtKind })[];
   readonly removed: readonly string[];
   readonly warnings: readonly string[];
   /** Where the sprites', busts' and relics' mattes came from: matte/<style>/, or made now. */
   readonly mattes: { readonly existing: number; readonly made: number };
   readonly manifest: Manifest;
-  readonly missing: readonly CatalogRow[];
+  readonly missing: readonly ArtRow[];
 };
 
 /** Runs the whole step: measure, lay out, render, write the manifest. */
@@ -317,7 +339,8 @@ export function makeFinals(o: {
   /** Poses drawn at another scale than their idle; the style's DRAWN_SCALE when absent. */
   readonly drawnScale?: Readonly<Record<string, DrawnScale>>;
 }): Report {
-  const rows = buildCatalog(noir.content);
+  const scenes = o.scenes ?? PLATE_SCENES;
+  const rows = artRows(buildCatalog(noir.content), (r) => existsSync(join(o.from, `${r.file}.png`)));
   const j = o.j ?? 4;
   const drawnScale = o.drawnScale ?? DRAWN_SCALE[o.style] ?? {};
   for (const key of Object.keys(drawnScale)) {
@@ -341,12 +364,12 @@ export function makeFinals(o: {
     );
     const m = new Map(inputs.map((r, i) => [r.key, measured[i]!]));
     const ops: RenderOp[] = [];
-    const opKind: AssetKind[] = [];
-    const push = (r: CatalogRow, p: Placement): void => {
+    const opKind: ArtKind[] = [];
+    const push = (r: ArtRow, p: Placement): void => {
       ops.push({ ...p, src: m.get(r.key)!.src, out: join(o.out, r.file), alpha: ALPHA.has(r.kind) });
       opKind.push(r.kind);
     };
-    const figure = (r: CatalogRow): Figure | null => {
+    const figure = (r: ArtRow): Figure | null => {
       const x = m.get(r.key)!;
       if (x.box === undefined || x.box === null || x.feet_x === undefined) {
         warnings.push(`${r.key}: nothing left after the matte; skipped`);
@@ -364,7 +387,7 @@ export function makeFinals(o: {
     };
 
     const characters: Record<string, CharacterEntry> = {};
-    const byChar = new Map<string, CatalogRow[]>();
+    const byChar = new Map<string, ArtRow[]>();
     for (const r of inputs) if (r.kind === "char") byChar.set(r.contentId, [...(byChar.get(r.contentId) ?? []), r]);
     for (const [id, list] of byChar) {
       const h = HEIGHTS[id];
@@ -393,7 +416,20 @@ export function makeFinals(o: {
       if (from !== undefined && entry !== undefined) characters[r.contentId] = { ...entry, shows: from };
     }
 
+    const people: Record<string, PersonEntry> = {};
     for (const r of inputs) {
+      if (r.kind !== "person") continue;
+      const p = PEOPLE[r.contentId];
+      if (p === undefined) throw new Error(`no bystander ${r.contentId} in people.ts`);
+      const f = figure(r);
+      if (f === null) continue;
+      const lay = layoutCharacter(p.share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT, new Map([["idle", f]]));
+      push(r, lay.poses.get("idle")!);
+      people[r.contentId] = { height: round4(p.share * DETECTIVE_HEIGHT), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: r.facing };
+    }
+
+    for (const r of inputs) {
+      if (r.kind === "person") continue;
       if (r.kind === "bust" || r.kind === "relic") {
         const f = figure(r);
         if (f !== null) push(r, layoutSquare(f.box, SQUARE_SIDE[r.kind]));
@@ -417,7 +453,8 @@ export function makeFinals(o: {
       style: o.style,
       stage: { unit: "the background's height", head: STAGE.head, feet: STAGE.feet, detectiveX: STAGE.detectiveX, enemyX: STAGE.enemyX, spritePxPerUnit: SPRITE_PX_PER_UNIT },
       characters: sortKeys(characters),
-      backgrounds: backgroundsOf(rows, o.scenes ?? PLATE_SCENES, readOverride(join(o.out, RAINING_OVERRIDE))),
+      people: sortKeys(people),
+      backgrounds: backgroundsOf(rows, scenes, readOverride(join(o.out, RAINING_OVERRIDE))),
     };
     writeFileSync(join(o.out, MANIFEST), `${JSON.stringify(manifest, null, 1)}\n`);
     const have = new Set(written.map((w) => w.file.replace(/\.(webp|png)$/, "")));
@@ -432,10 +469,11 @@ export function makeFinals(o: {
 const round4 = (x: number): number => Math.round(x * 1e4) / 1e4;
 const sortKeys = <T>(o: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 
-/** Whether a catalog row is played in Act 1: its character's or case's act, or every bust, card, relic and district. */
-function inAct1(r: CatalogRow): boolean {
+/** Whether an art row is played in Act 1: its character's, case's or act's act, a bystander's cases, or every bust, card, relic and district. */
+function inAct1(r: ArtRow): boolean {
   if (r.kind === "char") return r.contentId === "augie" || (noir.content.enemies[r.contentId as keyof typeof noir.content.enemies]?.acts.includes(1) ?? false);
-  if (r.kind === "bgCase") return r.act === 1;
+  if (r.kind === "person") return PEOPLE[r.contentId]?.cases.some((c) => noir.content.cases[c as keyof typeof noir.content.cases]?.act === 1) ?? false;
+  if (r.kind === "bgCase" || r.kind === "bgAct") return r.act === 1;
   return r.kind !== "panel" || r.contentId === "room9";
 }
 
@@ -467,6 +505,7 @@ function main(argv: readonly string[]): number {
   console.log(`style ${style}: ${rep.written.length} finals from ${from} to ${out} in ${((Date.now() - t) / 1000).toFixed(0)} s (mattes: ${rep.mattes.existing} from the matte folder, ${rep.mattes.made} made now)`);
   for (const [kind, k] of byKind) console.log(`  ${kind.padEnd(11)} ${String(k.n).padStart(3)} files, ${kb(k.bytes).padStart(8)}, ${kb(k.bytes / k.n)} each, ${k.n - k.webp} PNG`);
   for (const [id, c] of Object.entries(rep.manifest.characters)) console.log(`  ${id.padEnd(15)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}  baseline ${c.baseline}  anchor ${c.anchor}${c.shows === undefined ? "" : `  (shows ${c.shows})`}`);
+  for (const [id, c] of Object.entries(rep.manifest.people)) console.log(`  person ${id.padEnd(8)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}  baseline ${c.baseline}  anchor ${c.anchor}  faces ${c.facing}`);
   const rain = Object.entries(rep.manifest.backgrounds).filter(([, b]) => b.raining).map(([k]) => k);
   console.log(`  raining: ${rain.length === 0 ? "none" : rain.join(", ")}${existsSync(join(out, RAINING_OVERRIDE)) ? ` (with ${RAINING_OVERRIDE})` : ""}`);
   if (rep.removed.length > 0) console.log(`  removed (no raw image now): ${rep.removed.join(", ")}`);

@@ -1,0 +1,578 @@
+[
+ {
+  "text": "Big Sal’s Back Office",
+  "words": 4,
+  "box": [
+   26,
+   8,
+   228,
+   41
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1241,
+   20,
+   10,
+   18
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "Past the door",
+  "words": 3,
+  "box": [
+   88,
+   73,
+   89,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   88,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Defeat Big Sal",
+  "words": 3,
+  "box": [
+   542,
+   73,
+   90,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "The ledger",
+  "words": 2,
+  "box": [
+   997,
+   73,
+   68,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   997,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Augie",
+  "words": 1,
+  "box": [
+   175,
+   587,
+   29,
+   20
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "61/70",
+  "words": 1,
+  "box": [
+   274,
+   590,
+   41,
+   16
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   249,
+   631,
+   9,
+   17
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "Big Sal",
+  "words": 2,
+  "box": [
+   774,
+   587,
+   38,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "56/56",
+  "words": 1,
+  "box": [
+   885,
+   590,
+   41,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1073,
+   254,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Goon 2",
+  "words": 2,
+  "box": [
+   998,
+   587,
+   36,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "4/14",
+  "words": 1,
+  "box": [
+   1100,
+   590,
+   33,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   1028,
+   631,
+   9,
+   17
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   1070,
+   631,
+   9,
+   17
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   1112,
+   631,
+   9,
+   17
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   1263,
+   248,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "+2",
+  "words": 1,
+  "box": [
+   1309,
+   252,
+   19,
+   18
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "Goon 3",
+  "words": 2,
+  "box": [
+   1214,
+   587,
+   36,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "14/14",
+  "words": 1,
+  "box": [
+   1308,
+   590,
+   41,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "3/3",
+  "words": 1,
+  "box": [
+   64,
+   696,
+   60,
+   62
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   75,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   128,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   74,
+   857,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   227,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Get Under His Skin",
+  "words": 4,
+  "box": [
+   250,
+   682,
+   105,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Apply 2 Exposed and 1 Shaken.",
+  "words": 6,
+  "box": [
+   233,
+   797,
+   140,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   416,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   439,
+   682,
+   18,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   444,
+   797,
+   95,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   605,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   628,
+   682,
+   28,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 5 Block.",
+  "words": 3,
+  "box": [
+   640,
+   797,
+   82,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   794,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Cheap Shot",
+  "words": 2,
+  "box": [
+   817,
+   682,
+   64,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 5 damage. Apply 2 Bleeding.",
+  "words": 6,
+  "box": [
+   797,
+   797,
+   145,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   983,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Mutual Friend",
+  "words": 2,
+  "box": [
+   1006,
+   682,
+   82,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Apply 1 Exposed, 1 Shaken and 1 Bleeding.",
+  "words": 8,
+  "box": [
+   987,
+   797,
+   143,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "Spend",
+  "words": 1,
+  "box": [
+   1200,
+   674,
+   40,
+   24
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   1383,
+   677,
+   31,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1227,
+   769,
+   10,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "End Turn",
+  "words": 2,
+  "box": [
+   1260,
+   807,
+   94,
+   40
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "−8",
+  "words": 1,
+  "box": [
+   1260,
+   863,
+   22,
+   20
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1314,
+   864,
+   10,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "+2",
+  "words": 1,
+  "box": [
+   1357,
+   864,
+   19,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ }
+]

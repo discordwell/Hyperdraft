@@ -1,8 +1,10 @@
 // The finals step's promises (finals.ts): a pose swap does not move a
 // character's feet, the cast keeps its relative heights, a bust or relic is
 // centred on its square, a card, plate or panel loses nothing, every
-// background key says whether it rains, and the files land under the names
-// sync-art.ts copies. The last group runs the whole command on small painted
+// background key says whether it rains, a bystander stands on its own canvas
+// at its height, and the files land under the names sync-art.ts copies,
+// including the art the client does not list yet (rows.ts: a bystander,
+// the detective's force pose, a case's own plate). The last group runs the whole command on small painted
 // images, so it needs python3 with Pillow, as codex_image.py does.
 //
 // Run: pnpm exec vitest run --config tools/art/vitest.config.ts (from yard/).
@@ -18,6 +20,8 @@ import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals } from "./finals.ts";
+import { PEOPLE } from "./people.ts";
+import { artRows } from "./rows.ts";
 import type { Scene } from "./scenes.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
@@ -87,10 +91,10 @@ describe("a character's poses share one canvas", () => {
   });
 
   it("lists, for each style, only poses with an image of their own, each with its raw image, ratio and reason", () => {
-    const poses = new Set(rows.filter((r) => r.kind === "char" && r.parent === null && r.pose !== "idle").map((r) => r.key));
+    const poses = new Set(artRows(rows, () => false).filter((r) => r.kind === "char" && r.parent === null && r.pose !== "idle").map((r) => r.key));
     for (const entries of Object.values(DRAWN_SCALE)) {
       for (const [key, d] of Object.entries(entries)) {
-        expect(poses.has(key)).toBe(true);
+        expect(poses.has(key), key).toBe(true);
         expect(d.raw).toMatch(/^[0-9a-f]{12,64}$/);
         expect(d.ratio).toBeGreaterThan(0.5);
         expect(d.ratio).toBeLessThan(2);
@@ -117,6 +121,15 @@ describe("the cast's heights", () => {
 
   it("stands the detective's idle from 40% to 82% of the background's height", () => {
     expect(DETECTIVE_HEIGHT).toBeCloseTo(0.42, 10);
+  });
+
+  it("gives every bystander a height near a standing adult's, a seated one lower, each with its reason", () => {
+    for (const [id, p] of Object.entries(PEOPLE)) {
+      expect(p.share, id).toBeGreaterThan(0.6);
+      expect(p.share, id).toBeLessThan(1.2);
+      expect(p.why.length, id).toBeGreaterThan(10);
+    }
+    expect(PEOPLE["june"]!.share).toBeLessThan(PEOPLE["bridget"]!.share);
   });
 });
 
@@ -201,11 +214,15 @@ def figure(name, size, x, y, w, h, feet):
     im.save(f"{raw}/{name}.png")
 figure("char.augie.idle", (300, 450), 100, 40, 80, 360, (20, 40))
 figure("char.augie.boot", (500, 400), 60, 100, 200, 240, (20, 70))
+figure("char.augie.force", (500, 400), 40, 60, 260, 300, (30, 230))
+figure("person.june", (500, 500), 80, 120, 300, 260, (40, 250))
 figure("char.sewer_rat.idle", (500, 300), 50, 100, 300, 120, (40, 260))
 figure("bust.dot", (400, 300), 20, 40, 300, 200, (100, 200))
 figure("relic.lead_pipe", (300, 300), 100, 120, 60, 40, (30,))
 Image.new("RGB", (600, 300), (90, 60, 40)).save(f"{raw}/card.jab.png")
 Image.new("RGB", (836, 470), (20, 20, 60)).save(f"{raw}/bg.case.night_court.png")
+Image.new("RGB", (836, 470), (40, 20, 60)).save(f"{raw}/bg.case.chalk_on_the_water_tower.png")
+Image.new("RGB", (836, 470), (60, 20, 40)).save(f"{raw}/bg.act.2.png")
 print(json.dumps("ok"))
 `;
 
@@ -244,7 +261,7 @@ describe("pnpm art:finals on painted images", () => {
   writeFileSync(join(out, RAINING_OVERRIDE), JSON.stringify({ "bg/case/night_court": true }));
   const rep = makeFinals({ style: "T", from: raw, out, j: 1 });
   const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
-  const files = ["char.augie.idle", "char.augie.boot", "char.sewer_rat.idle", "bust.dot", "relic.lead_pipe", "card.jab", "bg.case.night_court"];
+  const files = ["char.augie.idle", "char.augie.boot", "char.augie.force", "char.sewer_rat.idle", "person.june", "bust.dot", "relic.lead_pipe", "card.jab", "bg.case.night_court", "bg.case.chalk_on_the_water_tower", "bg.act.2"];
   const seen = py(READ, ...files.map((f) => join(out, `${f}.webp`))) as Record<string, { size: [number, number]; format: string; box: Box | null; feet: number | null; left: number[]; right: number[] }>;
   const at = (f: string) => seen[join(out, `${f}.webp`)]!;
 
@@ -260,8 +277,8 @@ describe("pnpm art:finals on painted images", () => {
     const c = manifest.characters["augie"]!;
     expect(c.height).toBeCloseTo(DETECTIVE_HEIGHT, 4);
     expect(c.facing).toBe("right");
-    expect([...c.poses].sort()).toEqual(["boot", "idle"]);
-    for (const pose of ["idle", "boot"]) {
+    expect([...c.poses].sort()).toEqual(["boot", "force", "idle"]);
+    for (const pose of ["idle", "boot", "force"]) {
       const s = at(`char.augie.${pose}`);
       expect(s.size).toEqual([...c.canvas]);
       expect(s.box![3]).toBe(c.baseline);
@@ -287,7 +304,20 @@ describe("pnpm art:finals on painted images", () => {
       expect(Math.abs(box![1] - (size[1] - box![3]))).toBeLessThanOrEqual(2);
     }
     expect(at("card.jab").size).toEqual([600, 300]);
-    expect(at("bg.case.night_court").size).toEqual([836, 470]);
+    for (const f of ["bg.case.night_court", "bg.case.chalk_on_the_water_tower", "bg.act.2"]) expect(at(f).size, f).toEqual([836, 470]);
+  });
+
+  it("stands a bystander on its own canvas at its share of the detective's height, its feet on its baseline and anchor, facing as its case stands it", () => {
+    const p = manifest.people["june"]!;
+    const s = at("person.june");
+    expect(p.height).toBeCloseTo(PEOPLE["june"]!.share * DETECTIVE_HEIGHT, 4);
+    expect(p.facing).toBe("left");
+    expect(s.size).toEqual([...p.canvas]);
+    expect(s.box![3]).toBe(p.baseline);
+    expect(Math.abs(s.feet! - p.anchor)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(s.box![3] - s.box![1] - PEOPLE["june"]!.share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT)).toBeLessThanOrEqual(1);
+    expect(s.left[0]).toBeGreaterThan(150);
+    expect(Object.keys(manifest.people)).toEqual(["june"]);
   });
 
   it("writes the manifest: the stage, each character's geometry, the Debtor on the Mugger's art only when it exists, every background's weather", () => {
@@ -295,6 +325,7 @@ describe("pnpm art:finals on painted images", () => {
     expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "sewer_rat"]);
     expect(manifest.backgrounds["bg/case/night_court"]).toEqual({ raining: true });
     expect(manifest.backgrounds["bg/case/wine_cellar"]).toEqual({ raining: false });
+    expect(manifest.backgrounds["bg/case/chalk_on_the_water_tower"]).toEqual({ raining: false });
   });
 });
 

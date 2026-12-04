@@ -41,9 +41,9 @@ Kept from cleared word for word: the figure closing (one sentence added after it
 - **A brief paints a cast member in its sheet's colours.** Three briefs still dressed the Yard Bull, the Mugger and the Pickpocket in their pre-sheet colours; the catalog's test now checks every brief that shows one.
 - **Hands alone in a card are named as hands.** "Two big hands" came back as a whole second man in a blue suit and fedora, who reads as a detective who is not Augie; the brief now says the fists reach in from the left edge, cut off by the frame at the wrists.
 
-**The touch-up (2026-12-03)** (`yard/notes/art-touchup.notes.md`). The finished set's contact sheets showed navy bands on 12 of the 27 plates, and two card pairs that look alike at hand size. The owner's changes:
+**The touch-up (2026-12-03)** (`yard/notes/art-touchup.notes.md`). The finished set's contact sheets showed navy bands on 12 of the 27 plates, and two card pairs that look alike at hand size. The maintainer's changes (not owner instructions):
 
-- **Four plates leave the navy band**, each keeping its ground, its named things and its layout: Ashworth's study takes an oxblood band (a leather-and-mahogany study, the owner's "deep oxblood / wine red") under its teal wall, with a fireplace that is never a pale mass in it; Big Sal's back office a deep teal under its plum wall, with no red in the band beside his wine-red suit; the Ragman's cart a deep bottle green, where the Ragpicker's blue coat and the Yard Bull's black one were hard to see on navy; and Fulton Street at Dawn the peacock blue this table always gave it, which came out navy while the band sentence called it "plainly blue". It now says "plainly blue-green". Oxblood (`#721C22`) is browner than the wine cellar's wine and measures ΔE 24.3 from the detective's oxblood-brown shoes, the tightest pairing.
+- **Four plates leave the navy band**, each keeping its ground, its named things and its layout: Ashworth's study takes an oxblood band (a leather-and-mahogany study, the maintainer's "deep oxblood / wine red") under its teal wall, with a fireplace that is never a pale mass in it; Big Sal's back office a deep teal under its plum wall, with no red in the band beside his wine-red suit; the Ragman's cart a deep bottle green, where the Ragpicker's blue coat and the Yard Bull's black one were hard to see on navy; and Fulton Street at Dawn the peacock blue this table always gave it, which came out navy while the band sentence called it "plainly blue". It now says "plainly blue-green". Oxblood (`#721C22`) is browner than the wine cellar's wine and measures ΔE 24.3 from the detective's oxblood-brown shoes, the tightest pairing.
 - **Walk It Off** moves from signal red, where it matched Dutch Courage (the detective three-quarter on in his tan coat with a hand at his face), to bottle green, and shows his back as he walks away with his collar up.
 - **The relic Calling Card**, near-blank cream paper like Blank Check that faded into the paper tile at 64 px, is now a small white card on a round silver salver.
 
@@ -74,12 +74,12 @@ What the probes found prompts could not fix:
 | Light | Warm white to pale cream | the covers' lightest 3%: L* 92, C* 17 |
 | Grounds | One strong colour per place | the table under Grounds and bands |
 | Band: Flats nights, Smoke, the coal cellar, the paddy wagon | Prussian blue | `#1C4470` |
-| Band: Fulton Street at Dawn | Peacock blue | `#0B5A6E` |
-| Band: the Narrows, the vault, the school, the pier, Big Sal | Deep teal | `#145A55` |
+| Band: Fulton Street at Dawn, the water tower, under the viaduct on payday | Peacock blue | `#0B5A6E` |
+| Band: the Narrows, the vault, the school, the pier, Big Sal, coffee in the jungle, Act 2's alley | Deep teal | `#145A55` |
 | Band: the night court, the Anchor and the street outside it, the pawnshop, the Ragman's cart | Bottle green | `#1D5A34` |
-| Band: the morgue | Sea green | `#1C5E48` |
+| Band: the morgue, Ninth Street | Sea green | `#1C5E48` |
 | Band: the Cut, the warehouse, the roofs, the corner | Indigo | `#2A2E78` |
-| Band: Dot's room, the ledger cage, the trolley stop | Plum | `#5A2453` |
+| Band: Dot's room, the ledger cage, the trolley stop, the jungle under the viaduct, Act 1's back street | Plum | `#5A2453` |
 | Band: Lantern Row, the wine cellar | Wine | `#6A1E33` |
 | Band: the study | Oxblood | `#721C22` |
 
@@ -256,6 +256,14 @@ Four plates rain: outdoor night places where rain suits the story (a chase over 
 | bg/case/the_paddy_wagon_act1 | 1 | cobalt tenement night | Prussian blue | `#1C4470` | raining |
 | bg/case/the_ragmans_cart_act1 | 1 | pale cream night sky over the pier | bottle green | `#1D5A34` | dry |
 | bg/case/dips_on_the_trolley_act1 | 1 | brick-red shop fronts | plum | `#5A2453` | dry |
+| bg/case/chalk_on_the_water_tower | 1 | lavender-violet night sky over the rail yards | peacock blue | `#0B5A6E` | dry |
+| bg/case/the_jungle_under_the_viaduct | 1 | pale cream dusk sky through the viaduct's arches | plum | `#5A2453` | dry |
+| bg/case/coffee_in_the_jungle_act1 | 1 | cerulean morning sky over the rail yards | teal | `#145A55` | dry |
+| bg/case/twelve_dollars_and_a_watch | 1 | spring-green night sky beyond the viaduct | peacock blue | `#0B5A6E` | dry |
+| bg/case/ninth_street_shakedown | 1 | sweet-pea pink evening sky over the street | sea green | `#1C5E48` | dry |
+| bg/act/1 | 1 | emerald night sky over a Flats back street | plum | `#5A2453` | dry |
+| bg/act/2 | 2 | electric-violet night sky over a Lantern Row alley | teal | `#145A55` | dry |
+| bg/act/3 | 3 | absinthe-seafoam dusk sky over a Crown Hill gate, pallid lilac stone | bruised plum | `#4B2C4E` | dry |
 
 ## Legs and shoes
 
@@ -279,6 +287,12 @@ A garment's colour in light and shade together, as the character's line under Ch
 | The Professor | dusty-violet gown to the ankle | `#6E5A80` | black shoes | `#171515` | violet |
 | The Ragman | patched light-grey trousers under the heap of coats | `#8E8B85` | black boots | `#1E1C1B` | patchwork |
 | Chorister | seafoam-green cassock to the floor | `#93D1B8` | the cassock's hem over his feet | `#93D1B8` | white |
+| Bridget | navy-blue dress to mid-calf over dark stockings | `#24305A` | plain black shoes | `#1A1818` | blue |
+| The landlady | thick grey stockings under a sage-green housedress | `#8A8A86` | black lace-up shoes | `#1C1A1A` | green |
+| Lottie Brandt | white cotton nightdress to mid-calf | `#E8E4DA` | grey felt slippers | `#8E8C88` | white |
+| June Lacey | the dark walnut bench she sits on | `#4A3226` | navy-blue shoes | `#1E2440` | blue |
+| Old Tuesday | the grey steel oil drum before him | `#7A7C80` | worn brown boots | `#4A3424` | olive |
+| Abe Sorkin | the dark walnut counter before him | `#4A3226` | hidden by the counter | `#4A3226` | blue |
 
 ## Character colours
 
