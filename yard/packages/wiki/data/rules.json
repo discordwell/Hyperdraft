@@ -384,13 +384,12 @@
     {
       "n": 13,
       "section": "2.2",
-      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read for your bill (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for Blur as it joins your hand (rule 166), you are rolled for Reeling (rule 169), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
+      "text": "Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for a miss and for dead symbols as it joins your hand (rule 166), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.",
       "order": true,
       "terms": [],
       "cites": [
         165,
-        166,
-        169
+        166
       ]
     },
     {
@@ -950,14 +949,14 @@
     {
       "n": 78,
       "section": "2.6",
-      "text": "The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72), Drunk (rule 80), Blurred (rule 166) and Reeling (rule 169) are not statuses.",
+      "text": "The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172), and a card's miss and dead symbols (rules 167, 168) are marks on the card.",
       "order": false,
       "terms": [],
       "cites": [
         72,
         80,
-        166,
-        169
+        167,
+        172
       ]
     },
     {
@@ -981,7 +980,7 @@
     {
       "n": 81,
       "section": "2.7",
-      "text": "You cannot play a Drink card that would take your Drunk above 4, so a Drink card that adds no Drunk, such as the one Hip Flask makes free, can be played at any Drunk.",
+      "text": "At 10 Drunk you refuse another drink: you cannot play a Drink card, even one that adds no Drunk, such as the one Hip Flask makes free, and your Drunk never goes above 10.",
       "order": false,
       "terms": [],
       "cites": []
@@ -989,7 +988,7 @@
     {
       "n": 82,
       "section": "2.7",
-      "text": "Your Drunk drops by 1 at the start of your turn, just after your bill has read it (rule 13).",
+      "text": "Your Drunk drops by 1 at the start of your turn, just after it is read (rules 13, 165).",
       "order": false,
       "terms": [],
       "cites": [
@@ -999,7 +998,7 @@
     {
       "n": 83,
       "section": "2.7",
-      "text": "Your Drunk resets to 0 when an encounter ends, so Drunk you have not paid for by then is never paid.",
+      "text": "Your Drunk resets to 0 when an encounter ends, so Drunk no turn has read by then costs nothing.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1402,7 +1401,7 @@
     {
       "n": 129,
       "section": "2.13",
-      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn, a wave's coin by encounter and wave), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.",
+      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a miss and dead symbols each by encounter, turn and place in rule 13's draw, a wave's coin by encounter and wave), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1521,7 +1520,7 @@
     {
       "n": 143,
       "section": "2.15",
-      "text": "Some enemy intents add Drunk to you, never taking it above 4, and your next bill reads it like any other Drunk.",
+      "text": "Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1711,10 +1710,11 @@
     {
       "n": 165,
       "section": "2.7",
-      "text": "**Bill:** your bill is your Drunk as your turn starts, read before it drops (rule 13), minus 2 and never below 0, so it is 1 at Drunk 3 and 2 at Drunk 4.",
+      "text": "As your turn starts your Drunk is read, before it drops (rule 13): up to 2 it does nothing, and from 3 it gives each Attack card of rule 13's draw a chance to **miss** and from 4 each card a chance that its symbols are **dead**, the two rising 20 points in turn, the miss first: 20% and 0% at 3, 20% and 20% at 4, 40% and 20% at 5, 40% and 40% at 6, and so on to 80% and 80% at 10.",
       "order": false,
       "terms": [
-        "Bill"
+        "miss",
+        "dead"
       ],
       "cites": [
         13
@@ -1723,19 +1723,58 @@
     {
       "n": 166,
       "section": "2.7",
-      "text": "**Blurred:** each card other than Junk that you draw in rule 13's draw comes up Blurred on a chance of 20% for each point of your bill, each card rolled on its own.",
+      "text": "Each card other than Junk that you draw in rule 13's draw is rolled as it joins your hand, an Attack card for a miss and every card for dead symbols, each by its own roll, before its pair is checked (rule 91).",
       "order": false,
-      "terms": [
-        "Blurred"
-      ],
+      "terms": [],
       "cites": [
-        13
+        13,
+        91
       ]
     },
     {
       "n": 167,
       "section": "2.7",
-      "text": "A Blurred card cannot be played or spent, and its Blur ends when your turn has ended (after rule 21) or when it leaves your hand.",
+      "text": "An Attack card marked to miss deals no damage when you play it, does the rest of its text and still counts as a played card, and it can still be spent.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 168,
+      "section": "2.7",
+      "text": "A card whose symbols are dead shows no symbols: it cannot be spent, it shares no symbol for a pair (rule 92) and adds no kind where symbols are counted, and a Both card played with dead symbols spends nothing at the end of the turn (rule 7); it can still be played, and an effect may give its symbols back.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        7,
+        92
+      ]
+    },
+    {
+      "n": 169,
+      "section": "2.7",
+      "text": "Only rule 13's draw is rolled, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn never miss and never have dead symbols.",
+      "order": false,
+      "terms": [],
+      "cites": [
+        13
+      ]
+    },
+    {
+      "n": 170,
+      "section": "2.7",
+      "text": "A card's two rolls are keyed by encounter, turn and its place in rule 13's draw (rule 129), made as it is drawn and never when it is played, and its marks show before you act: an Attack card that will miss says \"Miss\" where its damage would be, and a card with dead symbols shows none.",
+      "order": true,
+      "terms": [],
+      "cites": [
+        13,
+        129
+      ]
+    },
+    {
+      "n": 171,
+      "section": "2.7",
+      "text": "A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1743,48 +1782,9 @@
       ]
     },
     {
-      "n": 168,
-      "section": "2.7",
-      "text": "Only rule 13's draw is rolled for Blur, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn are never Blurred.",
-      "order": false,
-      "terms": [],
-      "cites": [
-        13
-      ]
-    },
-    {
-      "n": 169,
-      "section": "2.7",
-      "text": "**Reeling:** as your turn starts you are Reeling on a chance of 25% for each point of your bill, and while you are Reeling the first Attack card you play **misses**.",
-      "order": false,
-      "terms": [
-        "Reeling",
-        "misses"
-      ],
-      "cites": []
-    },
-    {
-      "n": 170,
-      "section": "2.7",
-      "text": "A card that misses deals no damage, does the rest of its text and still counts as a played card, and your Reeling ends once a card has missed, an effect ends it, or your turn has ended.",
-      "order": false,
-      "terms": [],
-      "cites": []
-    },
-    {
-      "n": 171,
-      "section": "2.7",
-      "text": "Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, and while you are Reeling each Attack card in your hand says it will miss.",
-      "order": true,
-      "terms": [],
-      "cites": [
-        129
-      ]
-    },
-    {
       "n": 172,
       "section": "2.7",
-      "text": "Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as \"Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1\", adding \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.",
+      "text": "While your Drunk gives either chance, the screen shows under you a debuff with your Drunk and both its chances, such as \"Drunk 5: 40% miss, 20% dead symbols\"; and through your turn and the enemy turn after it, it shows the Drunk your next turn will read if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that Drunk's chances and the Drunk of the turn after it if you drink no more, such as \"Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols\", adding \"if no enemy adds Drunk\" when an enemy can (rule 143), warns when hidden intents may add more, and shows nothing when the encounter will end before your next turn.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1796,7 +1796,7 @@
     {
       "n": 173,
       "section": "2.2",
-      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk and, while you are Reeling, misses before Hair of the Dog can end your Reeling.",
+      "text": "Effects that watch for a card you play, such as \"Whenever you play a Drink card\", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1806,12 +1806,10 @@
     {
       "n": 174,
       "section": "2.7",
-      "text": "A Blurred card is otherwise a card in your hand like any other: it keeps its symbols and its pair (rule 91), it counts wherever your hand is counted or read, such as by Theory, and an effect may move it out of your hand.",
+      "text": "A card marked to miss or with dead symbols is otherwise a card in your hand like any other: it counts wherever your hand's cards are counted, and an effect may move it out of your hand.",
       "order": false,
       "terms": [],
-      "cites": [
-        91
-      ]
+      "cites": []
     },
     {
       "n": 175,

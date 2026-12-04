@@ -178,12 +178,21 @@ export function wildSymbols(es: EncSim): Sym[] {
   return SYMBOLS.filter((s) => wild.has(s));
 }
 
-/** A card's symbols with wildSymbols applied (each listed symbol shows as "wild"), in rule 1 order. */
-export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
+/** A card's symbols before this turn's marks: as printed, with wildSymbols applied (each listed symbol shows as "wild"), in rule 1 order; Junk shows none (rule 9). */
+export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   const def = defOf(es.game, es.run, uid);
   if (def.type === "junk") return [];
   const wild = wildSymbols(es);
   return inSymbolOrder(def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
+}
+
+/**
+ * A card's symbols as they count now: its printed ones, except that a hand card whose symbols are dead this turn
+ * shows none (rule 168), so it is not spent, pairs with nothing (rule 92) and adds no kind where symbols are counted.
+ */
+export function effectiveSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
+  if (es.enc.piles.hand.some((h) => h.uid === uid && h.dead === true)) return [];
+  return baseSymbols(es, uid);
 }
 
 /** The triggers of everything now in play, in rule 13 order, with their sources. Exposed for observe and tests. */

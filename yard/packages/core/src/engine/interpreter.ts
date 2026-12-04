@@ -176,8 +176,6 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
-    case "reeling":
-      return es.enc.turnState.reeling;
   }
 }
 

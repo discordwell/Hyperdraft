@@ -47,6 +47,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   },
   shuffled: (e) => fixed(e.from === "deck" ? 300 : 400),
   paired: () => fixed(160),
+  marked: () => fixed(0),
   handFull: () => fixed(400),
   cardGained: () => fixed(350),
   cardRemoved: () => fixed(400),
@@ -142,13 +143,8 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   study: block(0, 0, 450, null),
 };
 
-/**
- * A mark of the bill plays with the event it follows: a Blur smears the card as it lands, REELING stamps as the turn
- * starts, a MISS stands where the hit would have landed before the card leaves the play point.
- */
+/** A MISS stands where the hit would have landed before the card leaves the play point (rule 167). */
 export const markTimings: { readonly [K in MarkKind]: Timing } = {
-  blurred: { dur: 400, gap: 0, attach: true },
-  reeling: fixed(450),
   missed: fixed(380),
 };
 

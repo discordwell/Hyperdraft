@@ -22,7 +22,7 @@ const SEEDS = 30;
 /** `run` on the reward screen of `day`. */
 function atReward(run: RunState, day: number): GameState {
   run.day = day;
-  return { schema: 7, contentHash: "test", run, screen: { screen: "reward", queue: [], later: [], followUps: [], bossClosed: false } };
+  return { schema: 8, contentHash: "test", run, screen: { screen: "reward", queue: [], later: [], followUps: [], bossClosed: false } };
 }
 
 const deal = (run: RunState) => rollShuffle(run, key, Object.values(run.deck).map((c) => c.uid));

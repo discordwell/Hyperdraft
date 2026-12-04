@@ -19,7 +19,7 @@ import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
 import type { Forecast } from "./forecast.ts";
 import { endTurnExtras, endTurnLine } from "./forecast.ts";
-import { nextBillShort } from "./bill.ts";
+import { nextDrunkShort } from "./bill.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -69,7 +69,7 @@ export function rowsTop(clip: Rect, slots: readonly Rect[]): number {
  * dotted.
  */
 function Glasses(props: { readonly n: number; readonly cap: number; readonly free: number; readonly after: number | null }) {
-  const label = `Drunk ${props.n} of ${props.cap}; up to ${props.free} is no bill${props.after !== null && props.after !== props.n ? `; ${props.after} after this card` : ""}`;
+  const label = `Drunk ${props.n} of ${props.cap}; up to ${props.free} does nothing${props.after !== null && props.after !== props.n ? `; ${props.after} after this card` : ""}`;
   return (
     <span data-region="drunk" data-drunk={props.n} data-drunk-free={props.free} className="enc-line" aria-label={label} title={label}>
       DRUNK
@@ -116,8 +116,8 @@ export function receiptRows(f: Forecast, enc: EncounterView, spends: readonly { 
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   rows.push(["YOU", `${f.hp === null ? `about ${enc.incoming.afterBlock} HP (shown threats only)` : `-${f.hp} HP`}${f.blocked > 0 ? `, ${f.blocked} into Block` : ""}${f.statuses.length > 0 ? `, ${f.statuses.join(", ")}` : ""}${f.added > 0 ? `, ${f.added} card${f.added === 1 ? "" : "s"} added to your piles` : ""}`]);
   if (f.hp === null && f.then !== null) rows.push(["AFTER", `then ${f.then}: what follows is not known yet`]);
-  // Rule 172: the bill the next turn starts with, in the observation's words.
-  if (enc.bill.next !== null) rows.push(["BILL", enc.bill.next.text]);
+  // Rule 172: the Drunk the next turn reads, in the observation's words.
+  if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
   return rows;
 }
 
@@ -174,9 +174,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
-  // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's bill from the sampled result.
+  // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's chances from the sampled result.
   // It stands on the glasses' row, which the clip always has room for.
-  const drinkLine = after === null || after.drunk === pv.drunk ? null : `→ ${after.drunk}${after.nextBill === "unknown" ? "" : ` · ${nextBillShort(after.nextBill) ?? "NO BILL"}`}`;
+  const drinkLine = after === null || after.drunk === pv.drunk ? null : `→ ${after.drunk}${after.next === "unknown" ? "" : ` · ${nextDrunkShort(after.next) ?? "NOTHING NEXT TURN"}`}`;
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
   const pennant = skin.parts.endTurn === "pennant";
@@ -249,7 +249,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         {enc.nextPlayHasBoth && <div className="enc-line">NEXT CARD PLAYED HAS BOTH</div>}
         <div className="enc-line" style={{ justifyContent: "space-between" }}>
           <span className="enc-line" style={{ gap: 6 }}>
-            <Glasses n={pv.drunk} cap={enc.bill.cap} free={enc.bill.free} after={after?.drunk ?? null} />
+            <Glasses n={pv.drunk} cap={enc.drinking.cap} free={enc.drinking.free} after={after?.drunk ?? null} />
             {drinkLine !== null && (
               <span data-preview="true" data-drink-preview="true" style={{ whiteSpace: "nowrap" }}>
                 {drinkLine}

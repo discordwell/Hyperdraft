@@ -27,7 +27,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
   const hp = snap.view?.hp ?? obs.run.hp;
   const max = obs.run.maxHp;
   const inc = enc.incoming;
-  const bill = enc.bill.next;
+  const next = enc.drinking.next;
   const narrow = layout.playerPlate.w < 450;
   // The plate's height follows the viewport's height and its width the width, so its two rows take the smaller size
   // on either: at 1280 by 720 the plate is 476 wide but 52 high, and 18 px rows cut "AUGIE HP 70/70" through its top.
@@ -36,14 +36,14 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
   const size = narrow || short ? "var(--fs-md)" : "var(--fs-lg)";
   return (
     <div data-region="player-plate" className="plate" style={at(layout.playerPlate, { padding: "4px 8px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 2 })}>
-      {(enc.nextTurn.length > 0 || bill !== null) && (
+      {(enc.nextTurn.length > 0 || next !== null) && (
         <div className="small" data-next-turn="true">
           <span className="display">NEXT TURN</span>
           {enc.nextTurn.map((l, i) => (
             <div key={i}>{l}</div>
           ))}
-          {/* Rule 172: the bill the next turn starts with if you end your turn now, in the observation's words. */}
-          {bill !== null && <div data-next-bill={bill.bill}>{bill.text}</div>}
+          {/* Rule 172: the Drunk the next turn reads if you end your turn now, in the observation's words. */}
+          {next !== null && <div data-next-drunk={next.drunk}>{next.text}</div>}
         </div>
       )}
       <div className="row display" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8, fontSize: size }}>
@@ -66,10 +66,10 @@ export function PlayerPlate(props: { readonly m: EncounterModel }) {
           {inc.total === 0 ? "NOTHING INCOMING" : inc.afterBlock === 0 ? `INCOMING ${inc.total} · ALL BLOCKED` : `INCOMING ${inc.total} · ${inc.afterBlock} PAST BLOCK`}
         </span>
         <Chips statuses={pv.statuses} />
-        {/* Rules 169-170: Reeling is no status (rule 78), so it stands beside them as a notice of its own. */}
-        {enc.bill.reeling && (
-          <span className="enc-badge" data-reeling="true" title="Reeling: the first Attack card you play this turn misses (rules 169, 170)." style={{ whiteSpace: "nowrap", background: "var(--hot)", color: "var(--on-hot)" }}>
-            REELING
+        {/* Rule 172: the Drunk debuff, in the observation's words, while either of its chances is above 0 (the redraw draws it as a chip, core2-client-asks.md). */}
+        {enc.drinking.debuff !== null && (
+          <span className="enc-badge" data-drunk-debuff={enc.drunk} style={{ whiteSpace: "nowrap", background: "var(--hot)", color: "var(--on-hot)" }}>
+            {enc.drinking.debuff}
           </span>
         )}
       </div>

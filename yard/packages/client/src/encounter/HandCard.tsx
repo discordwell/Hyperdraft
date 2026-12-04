@@ -21,7 +21,6 @@ import { ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
-import { blurSentence, blurWords } from "./bill.ts";
 import { at } from "./place.ts";
 import { playControl } from "./targeting.ts";
 
@@ -80,11 +79,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const ctlW = Math.max(cardW, 232);
   const ctlLeft = Math.min(Math.max(-(ctlW - cardW) / 2, m.layout.hand.x - r.x), m.layout.hand.x + m.layout.hand.w - r.x - ctlW);
   const stage = props.spendable && !choosing ? () => store.stage(uid as CardUid) : undefined;
-  // Rules 166-170: a Blurred card says what it can still do; while Reeling, an Attack card says it misses.
-  const bill = m.live ? m.enc.bill : null;
-  const blurred = face?.blurred === true && bill !== null ? blurWords(bill.blurred) : undefined;
-  // A Blurred Attack that cannot be played cannot miss; under Iron Liver it can, and its text says so.
-  const misses = bill !== null && bill.reeling && raw.type === "attack" && (blurred === undefined || bill.blurred.playExtra !== null);
+  // Rule 167: an Attack card this turn's draw marked to miss says so (the redraw adds the dead-symbols mark, core2-client-asks.md).
+  const misses = m.live && face?.miss === "misses";
   const chooseKey = choosing ? keyOf(m.obs, "chooseCard", (a) => a.card === uid) : null;
   return (
     <div
@@ -142,8 +138,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
         className="enc-lift"
         role="button"
         tabIndex={0}
-        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${blurred !== undefined && bill !== null ? ` ${blurSentence(bill.blurred)}` : ""}${misses ? " You are Reeling: played now, it misses (rule 170)." : ""}`}
-        data-blurred={blurred !== undefined ? "true" : undefined}
+        aria-label={`${slotKey(index)}: ${raw.name}${raw.upgraded ? "+" : ""}, ${raw.type}, cost ${raw.cost ?? "none"}. ${raw.text} Symbols: ${raw.symbols.join(" ") || "none"}.${slot.paired ? " Paired." : ""}${misses ? " Drunk: played now, it misses (rule 167)." : ""}${face !== undefined && face !== null && face.deadSymbols.length > 0 ? " Drunk: its symbols are dead this turn, so it cannot be spent (rule 168)." : ""}`}
         data-misses={misses ? "true" : undefined}
         data-select={uid}
         style={{ position: "relative", width: "100%", height: "100%", cursor: "grab", visibility: dragging ? "hidden" : "visible" }}
@@ -181,7 +176,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           store.inspect({ kind: "card", uid: uid as CardUid });
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} temporary={fx.seen.temporary.has(uid as CardUid)} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} blurred={blurred} misses={misses} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} temporary={fx.seen.temporary.has(uid as CardUid)} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} misses={misses} />
         <span className="enc-slot-no" aria-hidden="true">
           {slotKey(index)}
         </span>

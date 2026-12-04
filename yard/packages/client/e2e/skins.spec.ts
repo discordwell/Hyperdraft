@@ -64,26 +64,26 @@ async function play(page: Page, name: string): Promise<void> {
   }, name);
 }
 
-/** The drinking bill and the big enemies (SPEC §6.5; VERIFY-client-b defect 6), shot at every size. */
+/** Drinking (SPEC §6.5; rules 165-172, the third design of 2026-12-04) and the big enemies (VERIFY-client-b defect 6), shot at every size. */
 const BILL_AND_BIG: readonly { readonly name: string; readonly go: (page: Page, look: Look) => Promise<void> }[] = [
-  // Drunk 4 at the end of a turn: the next turn's bill on Augie's plate and END TURN's line, the glasses past the free line.
-  { name: "encounter-bill-next", go: (p, l) => example(p, l, "bill-paid", 2) },
-  // A Gin picked at Drunk 2: the preview of its Drunk and the next turn's bill.
+  // Drunk 5 at the end of a turn: the debuff, the next turn's Drunk on Augie's plate and END TURN's line, the glasses.
+  { name: "encounter-bill-next", go: (p, l) => example(p, l, "drunk-the-night-after", 3) },
+  // A Gin picked at Drunk 2: the preview of its Drunk and the next turn's chances.
   {
     name: "encounter-bill-drink",
     go: async (p, l) => {
-      await example(p, l, "bill-paid", 1);
+      await example(p, l, "drunk-the-night-after", 1);
       const gin = await hooks(p, (y) => (y.observation().screen as unknown as { hand: { name: string; uid: number }[] }).hand.find((h) => h.name === "Bathtub Gin")!.uid);
       await p.locator(`[data-select="${gin}"]`).click({ position: { x: 12, y: 60 } });
     },
   },
-  // The billed turn: Haymaker Blurred, the Reeling notice, the Attack cards that will miss.
-  { name: "encounter-bill-blurred", go: (p, l) => example(p, l, "bill-paid", 3) },
-  // Needle Beer at the Mugger while Reeling, held as the MISS lands.
+  // The turn after: Needle Beer marked to miss, Case File's symbols dead.
+  { name: "encounter-bill-blurred", go: (p, l) => example(p, l, "drunk-the-night-after", 4) },
+  // Needle Beer at the Mugger, marked to miss, held as the MISS lands.
   {
     name: "encounter-bill-miss",
     go: async (p, l) => {
-      await example(p, l, "bill-paid", 3);
+      await example(p, l, "drunk-the-night-after", 4);
       await hooks(p, (y) => y.setSpeed("normal"));
       await hooks(p, (y) => y.clock.freeze());
       await p.evaluate(() => {
@@ -99,8 +99,8 @@ const BILL_AND_BIG: readonly { readonly name: string; readonly go: (page: Page, 
       await expect(miss).toBeVisible();
     },
   },
-  { name: "encounter-bill-iron-liver", go: (p, l) => example(p, l, "client-bill-iron-liver", "end") },
-  { name: "encounter-bill-rosas-tab", go: (p, l) => example(p, l, "client-bill-rosas-tab", "end") },
+  { name: "encounter-bill-iron-liver", go: (p, l) => example(p, l, "client-drunk-iron-liver", "end") },
+  { name: "encounter-bill-rosas-tab", go: (p, l) => example(p, l, "client-drunk-rosas-tab", "end") },
   // Big Sal at 1.2 of Augie, his Goons' intents three lines long; and between two Goons (a fixture's order).
   { name: "encounter-big-sal", go: (p, l) => example(p, l, "client-marked-goon", "end") },
   { name: "encounter-big-sal-between", go: (p, l) => example(p, l, "client-marked-goon", "end", [1, 3, 2]) },

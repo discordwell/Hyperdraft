@@ -4,6 +4,7 @@
 // every preview from the core run on a public sample.
 
 import { useMemo, useState, useSyncExternalStore } from "react";
+import { drunkFree } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
@@ -82,7 +83,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
         firstRun: snap.profile.runsPlayed === 0,
         spend: spend === null ? null : { lost: spend.lost, floorWilds: spend.floorWilds },
         stagedKinds: kinds.size,
-        drinkPastFree: after !== null && after.drunk > m.pv.drunk && after.drunk > store.game.content.tuning.drunkFree,
+        drinkPastFree: after !== null && after.drunk > m.pv.drunk && after.drunk > drunkFree(store.game.content.tuning),
       }
     : null;
   return (

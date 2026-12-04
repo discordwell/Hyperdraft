@@ -45,8 +45,10 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("rotgut"), name: "Rotgut", rarity: "common", archetype: "drink", type: "skill", symbols: ["wild"],
-    base: face(0, [gainEnergy(per({ count: "drunk" }, 1, 1)), drink(2)]),
-    upgraded: face(0, [gainEnergy(per({ count: "drunk" }, 1, 2)), drink(2)]),
+    // 2026-12-04: the cap went from 4 to 10 (the owner: "You refuse to drink any more once you've hit ten"), so "plus 1
+    // for each Drunk you have" would have paid up to 10 energy; a flat 2 is its old average from Drunk 0 to 2.
+    base: face(0, [gainEnergy(2), drink(2)]),
+    upgraded: face(0, [gainEnergy(3), drink(2)]),
   },
   {
     id: cardId("black_coffee"), name: "Black Coffee", rarity: "common", archetype: "neutral", type: "skill", symbols: ["key"],

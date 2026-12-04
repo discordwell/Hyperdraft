@@ -133,11 +133,12 @@ describe("the fight log on whole T2 runs", () => {
   });
 });
 
-// Every point of Drunk is a bill and any bill makes the turn Reeling; a T2 that does not mind the bill drinks into it.
-describe("the fight log's bill", () => {
-  it("counts the Reeling turns, Blurred cards and misses the screen shows", () => {
-    const game = applyOverrides(noir, { tuning: [{ path: ["drunkFree"], value: 0 }, { path: ["blurPerPoint"], value: 3000 }, { path: ["reelPerPoint"], value: 10000 }], content: [] });
-    const seen = { reelingTurns: 0, blurred: 0, misses: 0 };
+// Every point of Drunk marks every Attack card to miss and half the cards dead; a T2 that does not mind the costs drinks into them.
+describe("the fight log's drinking", () => {
+  it("counts the turns by the Drunk they read, the cards with dead symbols and the misses the screen shows", () => {
+    const ones = (bps: number) => [0, ...Array<number>(10).fill(bps)];
+    const game = applyOverrides(noir, { tuning: [{ path: ["missByDrunk"], value: ones(10000) }, { path: ["deadByDrunk"], value: ones(5000) }], content: [] });
+    const seen = { turns: 0, read: 0, dead: 0, misses: 0 };
     let last = "";
     const watch = ({ before, action }: StepSeen) => {
       if (before.screen.screen !== "encounter") return;
@@ -146,20 +147,23 @@ describe("the fight log's bill", () => {
       const turn = `${before.screen.enc.key}/${before.screen.enc.turn}`;
       if (turn !== last) {
         last = turn;
-        if (obs.bill.reeling) seen.reelingTurns++;
-        seen.blurred += obs.hand.filter((h) => h.blurred).length;
+        seen.turns++;
+        if (obs.drinking.thisTurn.drunk > 0) seen.read++;
+        seen.dead += obs.hand.filter((h) => h.deadSymbols.length > 0).length;
       }
-      if (action.t === "play" && obs.hand.find((h) => h.uid === action.card)?.text.includes("Miss.") === true) seen.misses++;
+      if (action.t === "play" && obs.hand.find((h) => h.uid === action.card)?.miss === "misses") seen.misses++;
     };
-    const { rows } = logRuns(game, seedsOf("dev", 1), { bot: "t2", eval: { drunkOver: 0 } }, watch);
-    const bill = rows.flatMap((r) => r.fights).map((f) => f.bill);
-    expect(seen.reelingTurns).toBeGreaterThan(0);
-    expect(sumOf(bill.map((b) => b.reelingTurns))).toBe(seen.reelingTurns);
-    expect(sumOf(bill.map((b) => b.billTurns))).toBe(seen.reelingTurns);
-    expect(sumOf(bill.map((b) => b.blurred))).toBe(seen.blurred);
+    const { rows } = logRuns(game, seedsOf("dev", 1), { bot: "t2", eval: { missScale: 0, deadCard: 0 } }, watch);
+    const drink = rows.flatMap((r) => r.fights).map((f) => f.drink);
+    const byRead = (pick: (d: (typeof drink)[number]) => readonly number[], from = 0) => sumOf(drink.map((d) => sumOf(pick(d).slice(from))));
+    expect(seen.read).toBeGreaterThan(0);
+    expect(byRead((d) => d.turns)).toBe(seen.turns);
+    expect(byRead((d) => d.turns, 1)).toBe(seen.read);
+    expect(byRead((d) => d.deadCards)).toBe(seen.dead);
     expect(seen.misses).toBeGreaterThan(0);
-    expect(sumOf(bill.map((b) => b.misses))).toBe(seen.misses);
-    expect(sumOf(bill.map((b) => b.missLost))).toBeGreaterThan(0);
+    expect(byRead((d) => d.misses)).toBe(seen.misses);
+    expect(byRead((d) => d.missLost)).toBeGreaterThan(0);
+    expect(sumOf(drink.map((d) => d.drankPast))).toBeGreaterThan(0);
   }, 60_000);
 });
 
@@ -263,7 +267,8 @@ describe("a run's time and Habits", () => {
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
-    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
+    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0,
+    drink: { turns: [turns], deadCards: [0], deadSymbols: [0], misses: [0], missLost: [0], placed: [0], dealt: [0], drankPast: 0, burstWin: false, lastRead: 0 },
     waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
   });

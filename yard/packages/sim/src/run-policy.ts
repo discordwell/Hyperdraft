@@ -58,7 +58,7 @@ export const PRIOR_RATES: PlayRates = {
     differentStatusesOn: 1, statusStacks: 1, filledSteps: 1, enemies: 1.6, enemiesNamed: 1, energy: 1.5, playedThisTurn: 1, "playedThisTurn.drink": 0.1,
     pairedInHand: 1, exhausted: 0.5,
   },
-  cond: { paired: 0.35, targetDefeated: 0.3, reeling: 0.01, meter: 0.2 },
+  cond: { paired: 0.35, targetDefeated: 0.3, meter: 0.2 },
   reach: [1, 1, 0.95, 0.8, 0.6, 0.45, 0.35, 0.25, 0.2, 0.15, 0.1, 0.08, 0.05],
 };
 

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
@@ -619,7 +619,7 @@ describe("section 6.1 to 6.3 tables", () => {
   it("section 3.1: the economy", () => {
     const e = content.economy;
     const t = content.tuning;
-    expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, t.drunkFree, e.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 4]);
+    expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, drunkFree(t), t.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 10]);
     expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
     expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([

@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, billOf, blurPlayExtra, caseDef, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -43,24 +43,23 @@ export type EvalWeights = {
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
   /**
-   * Per point of the bill the next turn starts with (rule 165: Drunk above the
-   * free line, read before it drops), plus half a point per point of the bill
-   * of the turn after it, when Drunk has dropped once more: a night at Drunk 4
-   * is paid over two turns, and a one-turn search sees neither turn.
+   * Drunk's cost at a leaf (drunkCost; rules 165-168, the owner's third design, 2026-12-04). The Drunk at the leaf is
+   * read as the next turn starts and drops by 1 a turn, and each turn read above the free line costs what its
+   * chances take from the deck's draw: `missScale` times the enemy HP the Attack cards it marks to miss would have
+   * dealt, valued as enemyHp, while enemies stand; `deadCard` for each card whose symbols are dead, while a step
+   * takes symbols. Each later turn counts `drunkLater` of the one before, since a one-turn search sees none of them.
    */
-  readonly drunkOver: number;
+  readonly missScale: number;
+  readonly deadCard: number;
+  readonly drunkLater: number;
   /**
-   * The bill's upside (the maintainer's ruling item 9, 2026-12-03: relics that
-   * turn a cost into an upside, so "their finder wants more booze"), taken off
-   * drunkOver's cost per point of bill (billRelief): per Blurred card that a
-   * relic lets spend as a wild (Rosa's Tab, `blurWild`) or with its own symbols
-   * (Fork 3's `blurSpendable`, `blurSpend`), or play for more energy (Iron
-   * Liver, `blurPlay`), and per card that a relic draws when a card misses
-   * (Bootlegger's Truck, `missDraw`; its damage is valued as enemyHp).
+   * What the drinking relics give back (the owner, BRIEF 1.4: relics "boost the upside of being drunk and soften the
+   * downside, so a player who finds them wants more booze"): Rosa's Tab gives `deadWild` back for each card with dead
+   * symbols, spent as a wild; Iron Liver caps a miss at its extra energy, `drunkEnergy` each; a `cardMissed` trigger
+   * gives its damage, as enemyHp, and `missDraw` for each card it draws.
    */
-  readonly blurWild: number;
-  readonly blurSpend: number;
-  readonly blurPlay: number;
+  readonly deadWild: number;
+  readonly drunkEnergy: number;
   readonly missDraw: number;
   /** Per point of window value (windowValue). */
   readonly window: number;
@@ -105,20 +104,12 @@ export const EVAL_WEIGHTS: EvalWeights = {
   heldProgress: 0.25,
   optionalFilled: 6,
   meter: -8,
-  // The bill's term (2026-12-03), fitted with sim:ab on 300 dev pairs (HP as the boss starts: 0 -> -3 +0.40
-  // [-0.02, 0.82], -3 -> -6 +0.34 [0.01, 0.67]) and checked on 300 confirm pairs: -6 against 0 +0.76 [0.20, 1.31],
-  // wins +0.7 [-0.6, 2.0]. T2 wins 98% of runs, so the win rate barely moves.
-  drunkOver: -6,
-  // 2026-12-03, drunk verify finding 9: T2 held Rosa's Tab or the Truck and drank less than without (74 and 75 turns
-  // at Drunk 3+ against 87 on dev[0..100)), as the leaf charged the bill whatever was held. Held from run start, a
-  // leaf charging -3 a point in place of -6 drank to 3+ on 129 (Truck) and 121 (Rosa's) turns with HP as the boss
-  // starts +0.42 [-0.19, 1.03] and +0.32 [-0.19, 0.83]: these relieve about 3 a point. With these weights, held from
-  // run start: Truck 139 turns at 3+ (fires 15 -> 30), Rosa's 128 (Blurred spends 26 -> 49), Iron Liver 105 (Blurred
-  // plays 18 -> 26); HP as the boss starts +0.49, +0.32, +0.15, none past its interval. blurSpend and blurPlay are
-  // not fitted: no run sees `blurSpendable` (finding 16), and Iron Liver is valued below Rosa's Tab as it costs energy.
-  blurWild: 3,
-  blurSpend: 2,
-  blurPlay: 1.5,
+  // Drinking's third design (2026-12-04): starting values, guessed from the rules and fitted below.
+  missScale: 1,
+  deadCard: 2,
+  drunkLater: 0.7,
+  deadWild: 2.5,
+  drunkEnergy: 3,
   missDraw: 1.5,
   window: 0.175,
   kept: 0.3,
@@ -472,26 +463,73 @@ function stepGoalCount(def: StepDef): { symbols: number | null } {
   return { symbols };
 }
 
-/**
- * What the relics in force give back per point of bill (rules 166, 169; EvalWeights.blurWild): a point brings
- * `blurPerPoint` of each drawn card Blurred and `reelPerPoint` of a Reeling turn, whose miss fires `cardMissed`.
- */
-export function billRelief(es: EncSim, w: EvalWeights): number {
-  const t = es.game.content.tuning;
-  const blurred = (Math.max(0, t.draw + staticTotal(es, "drawPerTurn")) * t.blurPerPoint) / 10000;
-  const spend = hasStatic(es, "blurredSpendWild") ? w.blurWild : t.blurSpendable ? w.blurSpend : 0;
-  const perBlurred = spend + (blurPlayExtra(es) === null ? 0 : w.blurPlay);
-  let perMiss = 0;
+/** Whether a trigger in force gives dead symbols back when a Drink card is played (Hair of the Dog, V36). */
+function restoresOnDrink(es: EncSim): boolean {
+  return activeTriggers(es).some(({ trigger, source }) => source.src !== "enemy" && trigger.on === "drinkPlayed" && trigger.effect.some((op) => op.op === "restoreSymbols"));
+}
+
+/** What one Attack card that misses gives back through `cardMissed` triggers (Bootlegger's Truck): its damage as enemyHp, and its draws. */
+function missGain(es: EncSim, w: EvalWeights): number {
+  let gain = 0;
   for (const { trigger, source } of activeTriggers(es)) {
     if (trigger.on !== "cardMissed" || source.src === "enemy") continue;
     for (const op of trigger.effect) {
       if (op.op === "damage" && op.target.sel !== "player") {
         const each = amountOf(op.amount) * (typeof op.times === "number" ? op.times : amountOf(op.times)) * w.enemyHp;
-        perMiss += op.target.sel === "allEnemies" ? each * es.enc.enemies.length : each;
-      } else if (op.op === "draw") perMiss += amountOf(op.n) * w.missDraw;
+        gain += op.target.sel === "allEnemies" ? each * es.enc.enemies.length : each;
+      } else if (op.op === "draw") gain += amountOf(op.n) * w.missDraw;
     }
   }
-  return blurred * perBlurred + (t.reelPerPoint / 10000) * perMiss;
+  return gain;
+}
+
+/**
+ * Drunk's cost at a leaf (rules 165-168; EvalWeights.missScale): the Drunk here is read as the next turn starts, then
+ * drops by 1 a turn (Breath Mints' faster drop is left out), and each turn read above the free line costs its
+ * chances of the deck's draw, read from the deck's faces, which are public: the Attack cards a turn plays (the
+ * draw's share of Attack cards, times pacePlayed) times the miss chance times what a miss costs; and the draw times
+ * the dead chance, less what Hair of the Dog gives back (a drink a turn at the deck's share of drinks), times what a
+ * card with dead symbols costs. Positive; the leaf subtracts it.
+ */
+export function drunkCost(es: EncSim, w: EvalWeights): number {
+  const enc = es.enc;
+  const { content } = es.game;
+  const free = drunkFree(content.tuning);
+  if (enc.player.drunk <= free) return 0;
+  const draw = Math.max(0, content.tuning.draw + staticTotal(es, "drawPerTurn"));
+  let cards = 0;
+  let attacks = 0;
+  let attackDamage = 0;
+  let drinks = 0;
+  for (const c of Object.values(es.run.deck)) {
+    const def = content.cards[c.card];
+    if (def === undefined || def.type === "junk") continue;
+    const face = c.upgraded ? def.upgraded : def.base;
+    cards++;
+    if (def.type === "attack") {
+      attacks++;
+      attackDamage += damageOf(face.effect, enc.enemies.length);
+    }
+    if (face.effect.some((op) => op.op === "drink")) drinks++;
+  }
+  if (cards === 0) return 0;
+  const attacksPlayed = ((draw * attacks) / cards) * w.pacePlayed;
+  const perAttack = attacks === 0 ? 0 : (attackDamage / attacks) * w.enemyHp * w.missScale;
+  const paid = missPaidExtra(es);
+  const perMiss = paid === null ? perAttack - missGain(es, w) : Math.min(perAttack, paid * w.drunkEnergy);
+  const perDead = deadSpendable(es) ? w.deadCard - w.deadWild : w.deadCard;
+  const restored = restoresOnDrink(es) ? (draw * drinks) / cards : 0;
+  const fighting = enc.enemies.length > 0;
+  const symbolsWanted = progressSteps(enc.progress).some((s) => !s.filled && s.def.goals.some((g) => g.goal === "symbols"));
+  let cost = 0;
+  let k = 1;
+  for (let d = enc.player.drunk; d > free; d--, k *= w.drunkLater) {
+    const c = drunkChances(d, content.tuning);
+    const missCost = fighting ? (c.miss / 10000) * attacksPlayed * perMiss : 0;
+    const deadCost = symbolsWanted ? Math.max(0, (c.dead / 10000) * draw - restored) * perDead : 0;
+    cost += k * (missCost + deadCost);
+  }
+  return cost;
 }
 
 /**
@@ -561,11 +599,9 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
-  // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
-  // it 1 lower, discounted a turn. An encounter that has ended returned above, so its Drunk is never billed (rule 83).
-  const tuning = es.game.content.tuning;
-  const nights = billOf(enc.player.drunk, tuning) + 0.5 * billOf(enc.player.drunk - 1, tuning);
-  if (nights > 0) v += (w.drunkOver + billRelief(es, w)) * nights;
+  // 2026-12-04, drinking's third design: the next turn reads this Drunk before it drops (rules 13, 165), and each
+  // turn after reads it 1 lower. An encounter that has ended returned above, so its Drunk costs nothing (rule 83).
+  v -= drunkCost(es, w);
   const kept = enc.piles.hand;
   if (kept.length > 0) {
     const need = neededSymbols(es);

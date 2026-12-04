@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { cardUid } from "@yard/core";
-import { begin, block, choose, done, drunk, enc, end, energy, hand, hp, my, paired, placed, play, scry, scryAllBack, spendLimit, st, up, view, windowOf } from "./fixture.ts";
+import { begin, block, choose, done, drunk, edit, enc, end, energy, hand, hp, my, paired, placed, play, scry, scryAllBack, spendLimit, st, up, view, windowOf } from "./fixture.ts";
 
 const exhausted = (s: Parameters<typeof enc>[0]) => enc(s).piles.exhausted.map((u) => u as number);
 const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
@@ -443,13 +443,13 @@ describe("cards with part 4 vocabulary", () => {
   });
 
   // "Gain 1 energy, plus 1 for each Drunk you have. Drink 2."
-  it("Rotgut from Drunk 0: 1 energy, Drunk 2", () => {
+  it("Rotgut from Drunk 0: 2 energy, Drunk 2", () => {
     const s = play(begin("v4_post", ["rotgut"]), 1);
-    expect([energy(s), drunk(s)]).toEqual([4, 2]);
+    expect([energy(s), drunk(s)]).toEqual([5, 2]);
   });
-  it("Rotgut after a Shot of Rye (Drunk 1): 2 energy (read before its own Drunk)", () => {
+  it("Rotgut after a Shot of Rye (Drunk 1): 2 energy, whatever the Drunk", () => {
     const s = play(play(begin("v4_post", ["shot_of_rye", "rotgut"]), 1), 2);
-    expect([energy(s), drunk(s)]).toEqual([6, 3]);
+    expect([energy(s), drunk(s)]).toEqual([3 + 1 + 2, 3]);
   });
 
   // "Draw 1 card, plus 1 for each filled step."
@@ -468,9 +468,11 @@ describe("cards from the random third", () => {
     const t = play(begin("v4_post", [up("bathtub_gin")]), 1);
     expect(enc(t).piles.discard).toContain(cardUid(1));
   });
-  it("Bathtub Gin cannot be played from Drunk 3 (rule 81)", () => {
-    const s = play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye", "bathtub_gin"]), 1), 2);
-    expect(() => play(s, 3)).toThrow();
+  it("Bathtub Gin can be played from Drunk 3, and nothing past Drunk 10 (rule 81)", () => {
+    const s = play(play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye", "bathtub_gin"]), 1), 2), 3);
+    expect(drunk(s)).toBe(5);
+    const full = edit(begin("v4_post", ["bathtub_gin"]), (e) => void (e.player.drunk = 10));
+    expect(() => play(full, 1)).toThrow();
   });
   it("Bluff: the Biter hesitates this turn, bites next turn", () => {
     let s = end(play(begin("v4_biter", ["bluff"], { hp: 70 }), 1, 1));

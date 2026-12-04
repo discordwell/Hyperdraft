@@ -10,6 +10,7 @@ export const runCues: EventCueTable<RunCue | null> = {
   cardMoved: null,
   shuffled: null,
   paired: null,
+  marked: null,
   handFull: null,
   cardGained: () => ({ effect: "fly-to-deck", target: "[data-region=run-bar]" }),
   cardRemoved: () => ({ effect: "tear", target: "[data-region=run-bar]" }),

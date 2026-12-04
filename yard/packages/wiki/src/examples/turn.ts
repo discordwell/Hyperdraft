@@ -237,27 +237,44 @@ export const conArtist: RunExample = {
   ],
 };
 
-/** A Drink that would take Drunk above 4 cannot be played; one that adds no Drunk can. */
+/** At 10 Drunk he refuses another drink: no Drink card can be played, and what a drink adds past 10 is lost. */
 export const drunkCap: RunExample = {
   kind: "run",
   id: "drunk-cap",
-  title: "Drunk can go no higher than 4",
+  title: "At 10 drinks he refuses another",
   teaches: [81],
   setup: inCase(NINTH, {
-    relics: [relicId("gin_mill"), relicId("hip_flask")],
-    deck: [card("Gin", "bathtub_gin"), card("Absinthe", "absinthe"), card("Bourbon", "bourbon"), card("Jab", "jab"), card("Duck", "duck")],
-    shuffles: [["Gin", "Absinthe", "Bourbon", "Jab", "Duck"]],
+    relics: [relicId("gin_mill")],
+    deck: [
+      card("GinA", "bathtub_gin"),
+      card("GinB", "bathtub_gin"),
+      card("Bourbon", "bourbon"),
+      card("Absinthe", "absinthe"),
+      card("Jab", "jab"),
+      card("Shot", "shot_of_rye"),
+      card("Rotgut", "rotgut"),
+      card("Duck", "duck"),
+    ],
+    shuffles: [["GinA", "GinB", "Bourbon", "Absinthe", "Jab", "Shot", "Rotgut", "Duck"]],
     enemies: ninthFoes,
-    // Turn 1 reads Gin Mill's Drunk 4, a bill of 2 (rule 165); on this seed only Jab comes up Blurred, so the drinks are clear (2026-12-03).
-    seed: 4,
   }),
   script: [
-    // Gin Mill made Drunk 4 as the encounter started; turn 1 took it to 3 (rule 13). Whichever Drink is played first adds none (Hip Flask).
-    expect({ check: "drunk", is: 3 }, { check: "blurred", are: ["Jab"] }, { check: "canPlay", card: "Gin", is: true }, { check: "canPlay", card: "Absinthe", is: true }),
-    play("Gin"),
-    expect({ check: "drunk", is: 3 }, { check: "canPlay", card: "Absinthe", is: false }, { check: "canPlay", card: "Bourbon", is: true }),
-    play("Bourbon"),
+    // Gin Mill made Drunk 5 as the encounter started; turn 1 read it and dropped it to 4 (rule 13).
     expect({ check: "drunk", is: 4 }),
+    play("GinA"),
+    play("GinB"),
+    play("Bourbon"),
+    expect({ check: "drunk", is: 9 }, { check: "canPlay", card: "Absinthe", is: true }),
+    // Drink 2 at 9: Drunk stops at 10, and Absinthe still draws its 3 cards.
+    play("Absinthe"),
+    expect(
+      { check: "drunk", is: 10 },
+      { check: "hand", is: ["Jab", "Shot", "Rotgut", "Duck"] },
+      { check: "canPlay", card: "Shot", is: false },
+      { check: "canPlay", card: "Rotgut", is: false },
+      { check: "canPlay", card: "Duck", is: true },
+      { check: "debuff", is: "Drunk 10: 80% miss, 80% dead symbols" },
+    ),
   ],
 };
 

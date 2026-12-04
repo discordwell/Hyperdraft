@@ -86,8 +86,6 @@ export const ARMS = {
   fileRest: { id: "fileRest", label: "A's file-the-rest (spend limit 10)", tuning: [t("spendLimit", 10)] },
   hunch3: { id: "hunch3", label: "Hunch at 3", tuning: [t("hunch.threshold", 3)] },
   margin: { id: "margin", label: "C's margin (scry 1, draw 1 at 3 different symbols played; no Hunch)", tuning: [t("hunch.threshold", 6), t("margin", { kinds: 3, scry: 1, draw: 1 })] },
-  blurSpendable: { id: "blurSpendable", label: "a Blurred card can be spent", tuning: [t("blurSpendable", true)] },
-  chances1000x5000: { id: "chances1000x5000", label: "10% Blur and 50% Reeling a point", tuning: [t("blurPerPoint", 1000), t("reelPerPoint", 5000)] },
   floorOff: { id: "floorOff", label: "no Floor", tuning: [t("floor", null)] },
   substitution: { id: "substitution", label: "A's 3-for-1 (no Floor)", tuning: [t("floor", null), t("substitution", 3)] },
   floorEnergy: { id: "floorEnergy", label: "C's pay 2 energy (Floor at 1 spent card for 2 energy)", tuning: [t("floor", { minSpent: 1, wilds: 1, energy: 2 })] },
@@ -98,11 +96,6 @@ export const ARMS = {
   ebCase: { id: "ebCase", label: "elite and boss largest symbol step -1", content: eliteBossCaseSmaller },
   pairsOff: { id: "pairsOff", label: "pairs off", tuning: [t("pairs", false)] },
 } as const satisfies Record<string, Arm>;
-
-/** Fork 3's Omit/Prefer arms on Bourbon, beside each of the bill's arms. */
-function bourbon(base: Arm, how: "prefer" | "omit"): Arm {
-  return { ...base, id: `${base.id}+${how}Bourbon`, label: `${base.label}, ${how} Bourbon`, [how]: ["bourbon"] };
-}
 
 export type ForkDef = {
   readonly n: number;
@@ -116,14 +109,6 @@ const natural: readonly Deck[] = ["natural"];
 export const FORKS: readonly ForkDef[] = [
   { n: 1, title: "Spend limit", arms: [ARMS.default, ARMS.draw6, ARMS.spend3, ARMS.fileRest].map((arm) => ({ arm, decks: natural })) },
   { n: 2, title: "Variety trigger", arms: [ARMS.default, ARMS.hunch3, ARMS.margin].map((arm) => ({ arm, decks: ALL_DECKS })) },
-  {
-    n: 3,
-    title: "Drunk's bill",
-    arms: [
-      ...[ARMS.default, ARMS.blurSpendable, ARMS.chances1000x5000].map((arm) => ({ arm, decks: ALL_DECKS })),
-      ...[ARMS.default, ARMS.blurSpendable, ARMS.chances1000x5000].flatMap((a) => [bourbon(a, "prefer"), bourbon(a, "omit")]).map((arm) => ({ arm, decks: natural })),
-    ],
-  },
   { n: 4, title: "Floor", arms: [ARMS.default, ARMS.floorOff, ARMS.substitution, ARMS.floorEnergy, ARMS.printedWilds].map((arm) => ({ arm, decks: ALL_DECKS })) },
   { n: 6, title: "Extra spends, waves", arms: [ARMS.default, ARMS.spendsWeaker, ARMS.wavesLater].map((arm) => ({ arm, decks: natural })) },
   { n: 7, title: "Elite and boss length", arms: [ARMS.default, ARMS.ebHp, ARMS.ebCase].map((arm) => ({ arm, decks: natural })) },
@@ -435,87 +420,6 @@ function fork2(ctx: Ctx): ForkTable {
   ], criteria, winDiffs);
 }
 
-function fork3(ctx: Ctx): ForkTable {
-  const all = armsWith(ctx);
-  const arms = all.filter(({ arm }) => arm.prefer === undefined && arm.omit === undefined);
-  const criteria: Record<string, Record<string, Criterion[]>> = {};
-  const winDiffs: Record<string, Record<string, Est>> = {};
-  const drinkRows: string[][] = [];
-  const billRows: string[][] = [];
-  const pastRows: string[][] = [];
-  const typed = (k: string, s: StepType) => counter(`${k}.${s}`);
-  for (const { arm } of arms) {
-    for (const p of POLICIES) {
-      const isBase = arm.id === ctx.fork.arms[0]!.arm.id;
-      for (const d of ALL_DECKS) {
-        const r = rowsOf(ctx, arm, p, d)!;
-        const b = rowsOf(ctx, ctx.fork.arms[0]!.arm, p, d)!;
-        const drinks = STEP_TYPES.map((s) => rate(r, typed("drinks", s), typed("turns", s)));
-        const split = rateDiff(r, r, typed("drinks", "symbols"), typed("turns", "symbols"), typed("drinks", "defeat"), typed("turns", "defeat"));
-        drinkRows.push([arm.label, p.label, deckName(d), ...drinks.map((e) => numCi(e)), sgnCi(split), isBase ? "" : sgnCi(rateDiff(b, r, counter("drinks"), counter("turns")))]);
-        billRows.push([
-          arm.label, p.label, deckName(d), pcCi(rate(r, counter("billTurns"), counter("turns"))), numCi(rate(r, counter("blurred"), counter("turns")), 3),
-          pcCi(rate(r, counter("reelingTurns"), counter("turns"))), numCi(rate(r, counter("misses"), counter("turns")), 3), numCi(rate(r, counter("missLost"), counter("reelingTurns")), 1),
-        ]);
-        pastRows.push([arm.label, p.label, deckName(d), pcCi(rate(r, counter("drankPast"), counter("drinkInHand"))), pcCi(rate(r, counter("wonDrankPast"), counter("drankPast"))), pcCi(rate(r, counter("wonDrankPast"), counter("ended.victory")))]);
-      }
-      const boot = rowsOf(ctx, arm, p, "boot")!;
-      const nat = rowsOf(ctx, arm, p, "natural")!;
-      const fightPast = rate(boot, counter("wonDrankPast"), counter("drankPast"));
-      const past = rate(nat, counter("drankPast"), counter("drinkInHand"));
-      const lost = rate(boot, counter("missLost"), counter("reelingTurns"));
-      (criteria[arm.id] ??= {})[p.id] = [
-        { label: "the boot deck drinks past 2 mostly on a turn that wins the encounter", pass: fightPast.value > 0.5, detail: pcCi(fightPast) },
-        { label: "turns with a Drink card in hand that drink past 2, 2-40% (natural deck)", pass: within(past, 0.02, 0.4), detail: pcCi(past) },
-        { label: "the boot deck loses 6+ enemy HP a Reeling turn (under 6 flags Reeling as small, for the maintainer)", pass: Number.isFinite(lost.value) ? lost.value >= 6 : null, detail: numCi(lost, 1) },
-      ];
-    }
-  }
-  const bourbonRows: string[][] = [];
-  for (const { arm } of arms) {
-    for (const p of POLICIES) {
-      const base = rowsOf(ctx, arm, p, "natural")!;
-      const cells: string[] = [];
-      let preferGain: Est | null = null;
-      for (const how of ["prefer", "omit"] as const) {
-        const other = all.find((x) => x.arm.id === `${arm.id}+${how}Bourbon`);
-        const r = other === undefined ? null : rowsOf(ctx, other.arm, p, "natural");
-        if (r === null) {
-          cells.push("-", "-");
-          continue;
-        }
-        const w = rateDiff(base, r, WON, ONE);
-        if (how === "prefer") preferGain = w;
-        const b = bossHpDiff(base, r);
-        cells.push(ptCi(w), `${sgnCi(b, 1)} (${b.n})`);
-      }
-      bourbonRows.push([arm.label, p.label, ...cells]);
-      if (preferGain !== null) (criteria[arm.id] ??= {})[p.id] = [...(criteria[arm.id]?.[p.id] ?? []), { label: "Prefer Bourbon gains under +5 points (not an auto-pick)", pass: preferGain.value < 0.05, detail: ptCi(preferGain) }];
-    }
-  }
-  return forkTable(ctx, [
-    "Turns are split by the current step as the turn starts: Defeat (a kill or Survive step only, where a drink costs nothing), Either (a two-way step), Symbols. Drinks: Drink cards played per turn. The last drinks column is Defeat minus Symbols on the same runs. A turn drinks past 2 when Drunk rises above the free line in one of its plays or choices. A miss's cost is the enemy HP the same play takes on a copy that is not Reeling, minus what it took (Bootlegger's Truck's hits count against it), up to any choice the play pauses for. The thresholds read every run, drinking relics held or not.",
-    "",
-    "**Drinks per turn**",
-    "",
-    table(["Arm", "Policy", "Deck", "Defeat", "Either", "Symbols", "Defeat minus Symbols", "All turns, minus default"], drinkRows),
-    "",
-    "**The bill**: turns that started with a bill (rule 165), Blurred cards per turn, Reeling turns, misses per turn, and enemy HP the misses cost per Reeling turn.",
-    "",
-    table(["Arm", "Policy", "Deck", "Turns with a bill", "Blurred per turn", "Reeling turns", "Misses per turn", "HP lost per Reeling turn"], billRows),
-    "",
-    "**Drinking past 2**: share of turns with a Drink card in hand that drank past 2, share of those that won the encounter, and share of won encounters won on such a turn.",
-    "",
-    table(["Arm", "Policy", "Deck", "Drank past 2 (turns with a Drink in hand)", "Of them, won the encounter", "Encounters won on such a turn"], pastRows),
-    "",
-    "**Bourbon forced in and out (natural decks)**: win and HP as the boss starts, each minus the same arm without the force.",
-    "",
-    table(["Arm", "Policy", "Prefer: won (points)", "Prefer: boss HP", "Omit: won (points)", "Omit: boss HP"], bourbonRows),
-    "",
-    outcomeTable(ctx, arms, "natural", winDiffs),
-  ], criteria, winDiffs);
-}
-
 function fork4(ctx: Ctx): ForkTable {
   const arms = armsWith(ctx);
   const criteria: Record<string, Record<string, Criterion[]>> = {};
@@ -698,7 +602,8 @@ function fork8(ctx: Ctx): ForkTable {
   ], criteria, winDiffs);
 }
 
-const BUILDERS: Readonly<Record<number, (ctx: Ctx) => ForkTable>> = { 1: fork1, 2: fork2, 3: fork3, 4: fork4, 6: fork6, 7: fork7, 8: fork8 };
+// Fork 3 (Drunk's bill) is retired: the owner set drinking's numbers himself (BRIEF 5.3, 2026-12-04).
+const BUILDERS: Readonly<Record<number, (ctx: Ctx) => ForkTable>> = { 1: fork1, 2: fork2, 4: fork4, 6: fork6, 7: fork7, 8: fork8 };
 
 export function forkTableOf(fork: ForkDef, res: Results): ForkTable {
   return BUILDERS[fork.n]!({ fork, res });

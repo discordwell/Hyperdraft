@@ -15,7 +15,8 @@ import { deckCards, defOf, faceOf } from "./lookup.ts";
 import { fireHook, staticsOf } from "./triggers.ts";
 import { drive } from "./interpreter.ts";
 import { checkPairOnDraw } from "./pairs.ts";
-import { rollBlur } from "./bill.ts";
+import type { DrunkChances } from "./drunk.ts";
+import { rollMarks } from "./drunk.ts";
 
 /**
  * Rule 95's first step: every deck card into the draw pile by shuffle 1
@@ -37,9 +38,11 @@ export function formDrawPile(es: EncSim): void {
  * full hand ends the draw and leaves the card on top (rule 18). After each
  * card: pairs.checkPairOnDraw, then `cardDrawn` triggers. Returns cards drawn.
  *
- * `blurChance` is rule 13's draw only (rules 166, 168): each card that is not
- * Junk is rolled for Blur as it joins the hand, keyed by its place in this
- * draw. Every other draw passes nothing, so its cards are never Blurred.
+ * `chances` is rule 13's draw only (rules 166, 169): each card that is not
+ * Junk is rolled for a miss (an Attack card) and for dead symbols as it joins
+ * the hand, keyed by its place in this draw, before its pair is checked (rule
+ * 168: dead symbols pair with nothing). Every other draw passes none, so its
+ * cards never miss and never have dead symbols.
  *
  * Each card's triggers finish before the next card is drawn, on a stack of
  * their own, so Master Plan pairs a card before the next card is checked
@@ -47,7 +50,7 @@ export function formDrawPile(es: EncSim): void {
  * pause (DESIGN.md section 5, choice 8). A trigger that ends the encounter
  * ends the draw (rule 39).
  */
-export function drawCards(es: EncSim, n: number, blurChance = 0): number {
+export function drawCards(es: EncSim, n: number, chances: DrunkChances | null = null): number {
   const piles = es.enc.piles;
   const hooks: EncSim = { ...es, stack: [] };
   let drawn = 0;
@@ -65,10 +68,11 @@ export function drawCards(es: EncSim, n: number, blurChance = 0): number {
     const uid = fromWindow ? piles.window.shift() : piles.unseen.shift();
     if (uid === undefined) throw new Error("drawCards: draw pile emptied under us");
     const card: HandCard = { uid, paired: false };
-    if (blurChance > 0 && defOf(es.game, es.run, uid).type !== "junk" && rollBlur(es, drawn, blurChance)) card.blurred = true;
+    if (chances !== null) rollMarks(es, card, drawn, chances);
     piles.hand.push(card);
     const index = piles.hand.length - 1;
     es.log.emit({ e: "cardMoved", card: uid, from: fromWindow ? "window" : "unseen", to: "hand", index });
+    if (card.miss === true || card.dead === true) es.log.emit({ e: "marked", card: uid, miss: card.miss === true, dead: card.dead === true });
     drawn += 1;
     checkPairOnDraw(hooks, index);
     runHooks(hooks);

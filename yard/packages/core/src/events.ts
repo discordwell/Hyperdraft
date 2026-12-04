@@ -46,6 +46,12 @@ export type GameEvent =
   | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
   /** Rule 91. */
   | { readonly e: "paired"; readonly cards: readonly CardUid[] }
+  /**
+   * Rules 166-168: a hand card's marks as they now stand, after its `cardMoved` into the hand as rule 13's draw rolls
+   * them, or when an effect changes them (Hair of the Dog): whether it misses if played, and whether its symbols are
+   * dead. Marks end with the turn (rule 171) with no event.
+   */
+  | { readonly e: "marked"; readonly card: CardUid; readonly miss: boolean; readonly dead: boolean }
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */

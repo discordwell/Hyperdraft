@@ -227,12 +227,14 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return `${names(check.card)} ${check.is ? "can" : "cannot"} be spent.`;
     case "spendLimit":
       return `You may spend ${check.is} ${check.is === 1 ? "card" : "cards"} this turn.`;
-    case "blurred":
-      return check.are.length === 0 ? "No card in your hand is Blurred." : `${list(check.are.map(names))} ${check.are.length === 1 ? "is" : "are"} Blurred this turn.`;
-    case "reeling":
-      return check.is ? "You are Reeling: your first Attack card this turn misses." : "You are not Reeling.";
-    case "nextBill":
-      return check.is === null ? "The screen shows no bill for next turn." : `The screen shows “${check.is}”.`;
+    case "misses":
+      return check.are.length === 0 ? "No card in your hand will miss." : `${list(check.are.map(names))} ${check.are.length === 1 ? "misses" : "miss"} if played this turn.`;
+    case "dead":
+      return check.are.length === 0 ? "No card in your hand has dead symbols." : `${list(check.are.map(names))} ${check.are.length === 1 ? "has" : "have"} dead symbols this turn.`;
+    case "debuff":
+      return check.is === null ? "No Drunk debuff shows under you." : `Under you the debuff reads “${check.is}”.`;
+    case "nextDrunk":
+      return check.is === null ? "The screen says nothing of next turn's Drunk." : `The screen shows “${check.is}”.`;
     case "tell":
       return check.is === null ? "No wave comes in at the end of this enemy turn." : `The Scene's tell: “${check.is}” at the end of this enemy turn.`;
     case "line": {

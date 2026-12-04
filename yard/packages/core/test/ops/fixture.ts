@@ -104,12 +104,12 @@ const testCase: CaseDef = {
 
 export const relics: RelicDef[] = [];
 
-const economy = { handCap: 10, drunkCap: 4 } as Economy;
+const economy = { handCap: 10 } as Economy;
 
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
   cards: indexById(cards),
   relics: indexById(relics),
   enemies: indexById([enemy(RAT, "Sewer Rat", 5), enemy(GOON, "Goon", 14)]),
@@ -153,7 +153,7 @@ export const ops: OpRegistry = {
   drink: standIn<"drink">((op) => (op.n === 1 ? "drink" : `drink ${op.n}`)),
   setDrunk: standIn<"setDrunk">((op) => `your Drunk becomes ${op.n}`),
   addDrunk: standIn<"addDrunk">((op) => `adds ${op.n} Drunk`),
-  endReeling: standIn<"endReeling">(() => "you are no longer Reeling"),
+  restoreSymbols: standIn<"restoreSymbols">(() => "the leftmost card in your hand with dead symbols gets them back"),
 };
 
 const unused = () => {
@@ -249,7 +249,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 7,
+    schema: 8,
     contentHash: "test",
     run: {
       seed: seed(1),

@@ -36,7 +36,6 @@ div.enc-band { cursor: default; }
   border: var(--stroke-hair) solid var(--paper); box-shadow: var(--shadow-hard);
   line-height: 1.05; text-align: center; letter-spacing: var(--track-display); pointer-events: none;
 }
-.enc-card-stamp[data-blurred-stamp] { background: var(--ink); color: var(--paper); }
 .enc-card-stamp[data-misses-stamp] { background: var(--hot); color: var(--on-hot); border-color: var(--ink); }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 .enc-tip {

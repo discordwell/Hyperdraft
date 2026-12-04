@@ -164,8 +164,8 @@ const relics: RelicDef[] = [
   statics("x_typewriter", { mod: "spendLimitAlways", delta: 1, when: when({ count: "playedThisTurn" }, 1, true) }),
   statics("x_window", { mod: "spendFromWindow" }),
   statics("x_longcon", { mod: "enemyStatusesStay" }),
-  statics("x_rosa", { mod: "blurredSpendWild" }),
-  statics("x_liver", { mod: "blurPlayable", extraCost: 1 }),
+  statics("x_rosa", { mod: "deadSpendWild" }),
+  statics("x_liver", { mod: "missPaid", extraCost: 1 }),
   statics("x_thermos", { mod: "energyCarry", cap: 3 }),
   statics("x_glasses", { mod: "hideIntents" }),
 ];

@@ -26,6 +26,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardMoved: (e) => (e.from === "hand" && e.to === "resolving" ? (dir, t) => dir.playCard(e.card, t) : null),
   shuffled: null,
   paired: null,
+  marked: null,
   handFull: null,
   cardGained: null,
   cardRemoved: null,
@@ -95,9 +96,7 @@ export const stageBlockCues: BlockCueTable<StageCue | null> = {
   study: null,
 };
 
-/** The bill's moments (rules 166-170) are the interface's to show (encounter/cues.ts); a miss moves no figure: the hit never lands. */
+/** A miss (rule 167) is the interface's to show (encounter/cues.ts); it moves no figure: the hit never lands. */
 export const stageMarkCues: MarkCueTable<StageCue | null> = {
-  blurred: null,
-  reeling: null,
   missed: null,
 };

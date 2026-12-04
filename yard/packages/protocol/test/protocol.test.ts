@@ -142,7 +142,7 @@ describe("the text screen", () => {
       "  Jab #1 (1) [boot]: Deal 6 damage.",
       "  Snoop #2 (1) [lens]: Scry 3.",
       // A card that cannot be played says why (tier 2 pilot 1, wording 5).
-      "  Shot of Rye #3 (0) [lips]: Gain 1 energy. Drink. [Paired] [cannot play: it would take your Drunk above 4 (rule 81)]",
+      "  Shot of Rye #3 (0) [lips]: Gain 1 energy. Drink. [Paired] [cannot play: you refuse another drink at Drunk 10 (rule 81)]",
     ]);
   });
 

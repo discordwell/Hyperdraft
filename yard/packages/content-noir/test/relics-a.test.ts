@@ -35,15 +35,15 @@ const spendLimit = (s: GameState) => {
   return v.spendLimit;
 };
 const withDrunk = (s: GameState, drunk: number) => edit(s, (c) => void (enc(c).player.drunk = drunk));
-/** Rule 169 by hand: you are Reeling this turn. */
-const reeling = (s: GameState) => edit(s, (c) => void (enc(c).turnState.reeling = true));
-/** Rule 166 by hand: the first hand card came up Blurred. */
-const blurFirst = (s: GameState) => edit(s, (c) => void (enc(c).piles.hand[0]!.blurred = true));
-/** Rule 172: the next turn's bill and the one after it if you end your turn now (0 when none is shown). */
-const nextBill = (s: GameState) => {
+/** Rule 167 by hand: these hand cards (by place) are marked to miss this turn. */
+const missAt = (s: GameState, ...at: number[]) => edit(s, (c) => void at.forEach((i) => (enc(c).piles.hand[i]!.miss = true)));
+/** Rule 168 by hand: these hand cards (by place) have dead symbols this turn. */
+const deadAt = (s: GameState, ...at: number[]) => edit(s, (c) => void at.forEach((i) => (enc(c).piles.hand[i]!.dead = true)));
+/** Rule 172: the Drunk the next turn reads and the turn after it if you end your turn now (null when none is shown). */
+const nextDrunk = (s: GameState) => {
   const v = observe(G, s).screen;
   if (v.view !== "encounter") throw new Error("not in an encounter");
-  return { bill: v.bill.next?.bill ?? 0, then: v.bill.next?.then ?? 0 };
+  return { drunk: v.drinking.next?.drunk ?? null, then: v.drinking.next?.then.drunk ?? null };
 };
 const withWindow = (s: GameState, uids: number[]) =>
   edit(s, (c) => {
@@ -74,9 +74,9 @@ describe("text: each relic prints part 4's text", () => {
     swizzle_stick: "Whenever you play a Drink card, apply 1 Exposed to all enemies.",
     bar_tab: "Whenever you play a Drink card, draw 1 card.",
     breath_mints: "At the end of your turn, if you played no Drink card this turn, your Drunk drops by 1.",
-    hair_of_the_dog: "Whenever you play a Drink card, if you are Reeling, you are no longer Reeling and draw 1 card.",
-    rosas_tab: "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols.",
-    bootleggers_truck: "Whenever an Attack card misses, deal 10 damage to all enemies and draw 2 cards.",
+    hair_of_the_dog: "Whenever you play a Drink card, the leftmost card in your hand with dead symbols gets them back.",
+    rosas_tab: "Cards with dead symbols can be spent, and each shows 1 wild.",
+    bootleggers_truck: "Whenever an Attack card misses, deal 5 damage to all enemies.",
   };
 
   it("covers exactly the relics written", () => {
@@ -320,56 +320,53 @@ describe("drinking", () => {
     expect(handUids(play(G, begin("x_post", ["x_energy2"], ["bar_tab"]), 1))).toEqual([2, 3, 4, 5]);
   });
 
-  // 2026-12-03, the bill (part 4 §16): Breath Mints, Hair of the Dog, Rosa's Tab and Bootlegger's Truck were
-  // redesigned; each test plays its text against what it does. Iron Liver is part 1's sample (samples.test.ts).
-  it("Breath Mints: after a turn with no Drink card your Drunk drops by 1 more, so Drunk 3 starts the next turn at 2, no bill", () => {
+  // 2026-12-04, drinking's third design (part 4 §17): Hair of the Dog, Rosa's Tab and Bootlegger's Truck were
+  // redesigned and Breath Mints kept; each test plays its text against what it does. Iron Liver is part 1's sample
+  // (samples.test.ts).
+  it("Breath Mints: after a turn with no Drink card your Drunk drops by 1 more, so Drunk 3 has the next turn read 2, nothing", () => {
     const s = withDrunk(begin("x_post", ["x_boot", "x_lens"], ["breath_mints"]), 3);
     expect(accepted(G, s, { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(true);
-    expect(nextBill(s)).toEqual({ bill: 0, then: 0 });
+    expect(nextDrunk(s)).toEqual({ drunk: 2, then: 0 });
     expect(enc(end(G, s, [1])).player.drunk).toBe(1);
     expect(enc(end(G, withDrunk(begin("x_post", ["x_boot"]), 3))).player.drunk).toBe(2);
   });
 
   it("Breath Mints: a turn with a Drink card drops nothing more", () => {
     const s = play(G, withDrunk(begin("x_post", ["x_drink"], ["breath_mints"]), 2), 1);
-    expect(nextBill(s)).toEqual({ bill: 1, then: 0 });
+    expect(nextDrunk(s)).toEqual({ drunk: 3, then: 1 });
     expect(enc(end(G, s)).player.drunk).toBe(2);
   });
 
-  it("Hair of the Dog: a Drink card while Reeling ends the Reeling and draws 1 card, so the next Attack lands", () => {
-    const s = play(G, reeling(begin("x_post", ["x_drink", "x_throw"], ["hair_of_the_dog"])), 1);
-    expect([enc(s).turnState.reeling, handUids(s)]).toEqual([false, [2, 3, 4, 5, 6]]);
-    expect(hp(play(G, s, 2, 1))).toEqual([200 - 12]);
+  it("Hair of the Dog: a Drink card gives the leftmost card with dead symbols its symbols back, so it can be spent", () => {
+    const s = play(G, deadAt(begin("x_post", ["x_drink", "x_lens", "x_lips"], ["hair_of_the_dog"]), 1, 2), 1);
+    expect(enc(s).piles.hand.map((h) => h.dead === true)).toEqual([false, true, false, false]);
+    expect(accepted(G, s, { t: "endTurn", spend: [2].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(accepted(G, s, { t: "endTurn", spend: [3].map(cardUid), optionalFirst: false })).toBe(false);
   });
 
-  it("Hair of the Dog: without Reeling a Drink card draws nothing, and while Reeling it fires once a turn", () => {
+  it("Hair of the Dog: with no card whose symbols are dead a Drink card does nothing more, and a card that is not a Drink gives nothing back", () => {
     expect(handUids(play(G, begin("x_post", ["x_drink"], ["hair_of_the_dog"]), 1))).toEqual([2, 3, 4, 5]);
-    const twice = play(G, play(G, reeling(begin("x_post", ["x_drink", "x_drink"], ["hair_of_the_dog"])), 1), 2);
-    expect(handUids(twice)).toEqual([3, 4, 5, 6]);
+    const dry = play(G, deadAt(begin("x_post", ["x_energy2", "x_lens"], ["hair_of_the_dog"]), 1), 1);
+    expect(enc(dry).piles.hand[0]!.dead).toBe(true);
   });
 
-  it("Hair of the Dog: a Drink card that is an Attack misses first, ending the Reeling, so Hair draws nothing (rule 173)", () => {
-    const s = play(G, reeling(begin("x_post", ["x_beer"], ["hair_of_the_dog"])), 1, 1);
-    expect([hp(s), enc(s).turnState.reeling, handUids(s), enc(s).player.drunk]).toEqual([[200], false, [2, 3, 4, 5], 1]);
-  });
-
-  it("Rosa's Tab: a Blurred card can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
-    const blurred = (relics: string[]) => blurFirst(begin("x_post", ["x_lens", "x_lips", "x_key", "x_book", "x_boot"], relics));
-    expect(accepted(G, blurred([]), { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(false);
-    const r = endTurn(blurred(["rosas_tab"]), [1, 2]);
+  it("Rosa's Tab: a card with dead symbols can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
+    const deadOne = (relics: string[]) => deadAt(begin("x_post", ["x_lens", "x_lips", "x_key", "x_book", "x_boot"], relics), 0);
+    expect(accepted(G, deadOne([]), { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(false);
+    const r = endTurn(deadOne(["rosas_tab"]), [1, 2]);
     expect(flatEvents(r.events).find((e) => e.e === "spent")?.["symbols"]).toEqual(["lips", "wild"]);
     expect(caseShape(r.state)).toEqual(["2/40"]);
   });
 
-  it("Bootlegger's Truck: an Attack card that misses deals 10 damage to all enemies and draws 2 cards", () => {
-    const s = play(G, reeling(begin("x_three", ["x_throw"], ["bootleggers_truck"])), 1, 3);
-    expect([hp(s), handUids(s), enc(s).turnState.reeling]).toEqual([[200 - 10], [2, 3, 4, 5, 6, 7], false]);
+  it("Bootlegger's Truck: each Attack card that misses deals 5 damage to all enemies", () => {
+    const s = play(G, missAt(begin("x_three", ["x_throw"], ["bootleggers_truck"]), 0), 1, 3);
+    expect([hp(s), handUids(s)]).toEqual([[200 - 5], [2, 3, 4, 5]]);
   });
 
-  it("Bootlegger's Truck: an Attack card that lands fires nothing, nor does Reeling that Hair of the Dog ends", () => {
+  it("Bootlegger's Truck: an Attack card that lands fires nothing, nor does one Iron Liver pays to hit", () => {
     const landed = play(G, begin("x_three", ["x_throw"], ["bootleggers_truck"]), 1, 3);
-    expect([hp(landed), handUids(landed)]).toEqual([[5, 5, 200 - 12], [2, 3, 4, 5]]);
-    const cured = play(G, play(G, reeling(begin("x_three", ["x_drink", "x_throw"], ["bootleggers_truck", "hair_of_the_dog"])), 1), 2, 3);
-    expect(hp(cured)).toEqual([5, 5, 200 - 12]);
+    expect(hp(landed)).toEqual([5, 5, 200 - 12]);
+    const paid = play(G, missAt(begin("x_three", ["x_throw"], ["bootleggers_truck", "iron_liver"]), 0), 1, 3);
+    expect(hp(paid)).toEqual([5, 5, 200 - 12]);
   });
 });

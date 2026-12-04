@@ -243,8 +243,8 @@ describe("rule 95: an encounter starts in order", () => {
     const s = begin("v4_biter", [], { relics: ["blank_check"] });
     expect((await_obs(s)).enemies[0]!.intent).toMatchObject({ parts: [{ part: "hit", hits: 1, perHit: 4 }] });
   });
-  it("Drunk is cleared before start-of-encounter effects: Gin Mill's 4 survives, dropping to 3 as turn 1 starts", () => {
-    expect(enc(begin("v4_post", [], { relics: ["gin_mill"] })).player.drunk).toBe(3);
+  it("Drunk is cleared before start-of-encounter effects: Gin Mill's 5 survives, dropping to 4 as turn 1 starts", () => {
+    expect(enc(begin("v4_post", [], { relics: ["gin_mill"] })).player.drunk).toBe(4);
   });
 });
 

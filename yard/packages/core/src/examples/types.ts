@@ -58,7 +58,7 @@ export type ExampleAction =
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "blurred", "reeling", "nextBill", "tell", "line", "people"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "misses", "dead", "debuff", "nextDrunk", "tell", "line", "people"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
@@ -112,12 +112,14 @@ export type Check =
   | { readonly check: "nextTurn"; readonly are: readonly string[] }
   /** How many cards you may spend this turn (rules 23, 24). `expect` only. */
   | { readonly check: "spendLimit"; readonly is: number }
-  /** Exactly these hand cards are Blurred this turn (rules 166, 167), as the screen marks them. `expect` only. */
-  | { readonly check: "blurred"; readonly are: readonly CardLabel[] }
-  /** Whether you are Reeling now (rules 169, 170), as the screen says. `expect` only. */
-  | { readonly check: "reeling"; readonly is: boolean }
-  /** The screen's line for the next turn's bill, "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or null when it shows none (rule 172). `expect` only. */
-  | { readonly check: "nextBill"; readonly is: string | null }
+  /** Exactly these hand cards will miss if played now (rules 166, 167), as the screen marks them. `expect` only. */
+  | { readonly check: "misses"; readonly are: readonly CardLabel[] }
+  /** Exactly these hand cards have dead symbols this turn (rules 166, 168), as the screen marks them. `expect` only. */
+  | { readonly check: "dead"; readonly are: readonly CardLabel[] }
+  /** The Drunk debuff under you, "Drunk 5: 40% miss, 20% dead symbols", or null when it shows none (rule 172). `expect` only. */
+  | { readonly check: "debuff"; readonly is: string | null }
+  /** The screen's line for the next turn, "Next turn reads Drunk 4: 20% miss, 20% dead symbols; then Drunk 3: 20% miss, 0% dead symbols", or null when it shows none (rule 172). `expect` only. */
+  | { readonly check: "nextDrunk"; readonly is: string | null }
   /** The rival's meter: boxes filled (rules 60-61). */
   | { readonly check: "meter"; readonly is: number }
   /** The optional step: "done", or [placed, size] (rules 41-43). `expect` only. */

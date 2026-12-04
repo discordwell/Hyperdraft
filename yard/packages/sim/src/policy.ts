@@ -99,8 +99,6 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond["paired"] ?? 0.35;
     case "targetDefeated":
       return rates.cond["targetDefeated"] ?? 0.3;
-    case "reeling":
-      return rates.cond["reeling"] ?? 0.01;
     case "hasMeter":
       return rates.cond["meter"] ?? 0.2;
     case "turnIs":
@@ -239,8 +237,9 @@ function staticFeatures(s: StaticMod, perTurn: number, rates: PlayRates, x: Feat
       return add(x, "misc", -2 * perTurn);
     case "firstDrinkFree":
       return add(x, "drink", -Math.min(1, rates.hooks["drinkPlayed"] ?? 0) * perTurn / turns);
-    case "blurredSpendWild":
-    case "blurPlayable":
+    case "deadSpendWild":
+    case "missPaid":
+      // Guess: they act only on a turn read at Drunk 3 or more, as rare as the bill's turns were (drunk verify, 2.7%).
       return add(x, "misc", 0.1 * perTurn);
   }
 }

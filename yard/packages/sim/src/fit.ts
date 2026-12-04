@@ -259,7 +259,6 @@ function playCounts(game: Game, state: GameState, card: CardUid, target: EnemyUi
     mean(sums.counts, "statusStacks", stacks / 4);
   }
   mean(sums.cond, "paired", ctx.paired ? 1 : 0);
-  mean(sums.cond, "reeling", enc.turnState.reeling ? 1 : 0);
 }
 
 /** Plays whole runs with events and adds up what the census reads. */

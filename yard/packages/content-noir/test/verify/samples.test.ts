@@ -344,23 +344,21 @@ describe("section 6.3 relics", () => {
     s = play(g, s, 2);
     expect(enc(s).player.drunk).toBe(1);
   });
-  // Changed for the bill (2026-12-03): "You may play a Blurred card for 1 more energy."
-  it("Iron Liver: a Blurred Jab is played for 2 energy, not 1, and is still not spendable; without it, it cannot be played", () => {
-    const blurredJab = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.blurred = true; });
-    const keys = (s: GameState) => legalActions(g, s).map((a) => a.key);
-    const plain = blurredJab([]);
-    expect(keys(plain)).not.toContain("play:1:e1");
-    const v = observe(g, plain).screen;
-    expect(v.view === "encounter" && v.hand[0]!.why).toBe("it is Blurred this turn (rule 167)");
-    const liver = blurredJab(["iron_liver"]);
-    expect(keys(liver)).toContain("play:1:e1");
-    expect(keys(liver).some((k) => k.startsWith("endTurn:1"))).toBe(false);
+  // Changed for drinking's third design (2026-12-04): "Attack cards that will miss cost 1 more energy and hit."
+  it("Iron Liver: a Jab marked to miss is played for 2 energy, not 1, and hits; without it, it costs 1 and misses", () => {
+    const marked = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.miss = true; });
+    const plain = play(g, marked([]), 1, 1);
+    expect([enc(plain).player.energy, hp(plain, 1)]).toEqual([3 - 1, 200]);
+    const liver = marked(["iron_liver"]);
+    const v = observe(g, liver).screen;
+    expect(v.view === "encounter" && [v.hand[0]!.miss, v.hand[0]!.cost]).toEqual(["paid", 2]);
+    expect(legalActions(g, liver).some((a) => a.key.startsWith("endTurn:1"))).toBe(true);
     const s = play(g, liver, 1, 1);
     expect([enc(s).player.energy, hp(s, 1)]).toEqual([3 - 2, 194]);
   });
-  it("Gin Mill: 4 energy each turn, and Drunk 4 at the start of each encounter, 3 as turn 1 starts (part 4 section 0)", () => {
+  it("Gin Mill: 4 energy each turn, and Drunk 5 at the start of each encounter, 4 as turn 1 starts (part 4 section 0)", () => {
     const s = at(["gin_mill"]);
-    expect([enc(s).player.energy, enc(s).player.drunk]).toEqual([4, 3]);
+    expect([enc(s).player.energy, enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([4, 4, 5]);
   });
   it("Desk Sergeant's Ledger: spend limit 3, and 4 cards drawn each turn", () => {
     let s = at(["desk_sergeants_ledger"]);

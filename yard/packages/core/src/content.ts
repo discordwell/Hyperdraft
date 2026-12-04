@@ -415,12 +415,6 @@ export type Economy = {
   readonly handCap: number; // 10 (rule 18)
   /** Rule 160: cards you can play in one turn, and the play from which the screen shows the count. */
   readonly playsPerTurn: { readonly limit: number; readonly shownFrom: number }; // 30, 20
-  /**
-   * Retired: the engine reads `tuning.drunkCap` (rules 81, 143). Kept, equal
-   * to it, only because packages/client still reads this one; it goes when
-   * the client reads the tuning's (2026-12-03).
-   */
-  readonly drunkCap: number;
   readonly healAfterCase: { readonly regular: number; readonly hard: number }; // 5, 3 (rules 96, 133)
   readonly bossHealMissing: { readonly regular: Bps; readonly hard: Bps }; // 7500, 5000 (rules 101, 133)
   readonly restHeal: Bps; // 3000 of max HP (rule 110)
@@ -466,17 +460,16 @@ export type Tuning = {
    * much energy left as the turn ends, and takes it.
    */
   readonly floor: { readonly minSpent: number; readonly wilds: number; readonly energy?: number } | null;
-  // The bill (rules 165-172, Fork 3), the owner's "play now, pay later" (2026-12-03): starting values, measured by the bots.
-  /** Rule 165: the free line, 2. Each point of Drunk above it, read as your turn starts, is a point of bill. */
-  readonly drunkFree: number;
-  /** Rules 81, 143: the cap, 4. No Drink card takes Drunk above it, nor any enemy. */
+  // Drinking's third design (rules 81, 143, 165-174), the owner's numbers (BRIEF 5.3, 2026-12-04).
+  /** Rules 81, 143: at this Drunk you refuse another drink, and nothing takes Drunk above it: 10. */
   readonly drunkCap: number;
-  /** Rule 166: each card of rule 13's draw comes up Blurred on this chance (basis points) per point of bill, 2000; never above 10000. */
-  readonly blurPerPoint: Bps;
-  /** Rule 169: you are Reeling on this chance (basis points) per point of bill, 2500; never above 10000. */
-  readonly reelPerPoint: Bps;
-  /** Rule 167 (Fork 3's alternative): whether a Blurred card can still be spent, false. */
-  readonly blurSpendable: boolean;
+  /**
+   * Rule 165: the chance, in basis points, that each Attack card of rule 13's draw misses, by the Drunk read as
+   * the turn starts (index 0 to drunkCap); never above 10000.
+   */
+  readonly missByDrunk: readonly Bps[];
+  /** Rule 165: the chance, in basis points, that each card of rule 13's draw has dead symbols, by the Drunk read. */
+  readonly deadByDrunk: readonly Bps[];
   // The fork alternatives below (bible part 1 section 9) are off when absent, so a game that leaves
   // them out plays the rules as written. Noir's tuning states each one, which lets an override name it.
   /**

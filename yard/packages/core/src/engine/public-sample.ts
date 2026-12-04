@@ -3,8 +3,8 @@
 // nowhere: a bot that plans on samples (packages/sim) then cannot read it.
 //
 // Hidden: the run seed and forced rolls (rule 129), and with them the next
-// turn's Blur and Reeling (rules 166, 169), rolled from the seed only as that
-// turn starts, so a sample rolls its own; the order of the unseen
+// turn's misses and dead symbols (rules 166-168), rolled from the seed only as
+// that turn's cards are drawn, so a sample rolls its own; the order of the unseen
 // draw pile (rules 85-90), and every pick the screen does not show: each
 // enemy's intent under hideIntents (V34f), the pick under a Hesitate a card
 // made (rule 56), and a pick of an action that never does anything (a Scene's

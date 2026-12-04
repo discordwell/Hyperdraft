@@ -76,7 +76,7 @@ function payFloorEnergy(es: EncSim): boolean {
   return true;
 }
 
-type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly blurred: boolean };
+type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dead: boolean };
 
 /**
  * Rule 21 steps 2 to 6, the middle of the end of the turn:
@@ -99,9 +99,14 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly blu
  */
 export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
   const { enc, log } = es;
-  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, blurred: h.blurred === true }));
-  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, blurred: false }));
-  const both: SpentCard[] = enc.turnState.bothPlayed.map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), blurred: false }));
+  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, dead: h.dead === true }));
+  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, dead: false }));
+  // Rule 168: a Both card played with dead symbols spends nothing (it counts for neither Hunch nor the Floor), unless
+  // Rosa's Tab spends a card with dead symbols as 1 wild (V34c).
+  const deadWild = hasStatic(es, "deadSpendWild");
+  const both: SpentCard[] = enc.turnState.bothPlayed
+    .filter((uid) => deadWild || !enc.turnState.bothDead.includes(uid))
+    .map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), dead: enc.turnState.bothDead.includes(uid) }));
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
 
@@ -112,9 +117,8 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
 
   const block = cards.length > 0;
   if (block) log.open("spend", "spend");
-  // V34c (Rosa's Tab, 2026-12-03): from step 1 a spent Blurred card shows 1 wild in place of its symbols, so Hunch reads no kind from it.
-  const blurWild = hasStatic(es, "blurredSpendWild");
-  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (blurWild && c.blurred ? ["wild"] : effectiveSymbols(es, c.uid)));
+  // V34c (Rosa's Tab, 2026-12-04): from step 1 a spent card with dead symbols shows 1 wild, so Hunch reads no kind from it.
+  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? ["wild"] : effectiveSymbols(es, c.uid)));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) toDiscard(es, c.uid);

@@ -22,7 +22,8 @@ export type View = {
     readonly block: number;
     readonly drunk: number;
     readonly statuses: Statuses;
-    readonly hand: readonly { readonly uid: CardUid; readonly paired: boolean }[];
+    /** Rules 166-168: `miss` and `dead` are this turn's marks, present only when set. */
+    readonly hand: readonly { readonly uid: CardUid; readonly paired: boolean; readonly miss?: true; readonly dead?: true }[];
     readonly window: readonly CardUid[];
     readonly unseen: readonly CardUid[];
     readonly discard: readonly CardUid[];
@@ -69,7 +70,7 @@ export function projectView(state: GameState): View {
       block: enc.player.block,
       drunk: enc.player.drunk,
       statuses: { ...enc.player.statuses },
-      hand: p.hand.map((h) => ({ uid: h.uid, paired: h.paired })),
+      hand: p.hand.map((h) => ({ uid: h.uid, paired: h.paired, ...(h.miss === true ? { miss: true as const } : {}), ...(h.dead === true ? { dead: true as const } : {}) })),
       window: [...p.window],
       unseen: [...p.unseen],
       discard: [...p.discard],
@@ -95,7 +96,7 @@ type MEnc = {
   block: number;
   drunk: number;
   statuses: Statuses;
-  hand: { uid: CardUid; paired: boolean }[];
+  hand: { uid: CardUid; paired: boolean; miss?: true; dead?: true }[];
   window: CardUid[];
   unseen: CardUid[];
   discard: CardUid[];
@@ -202,6 +203,15 @@ function apply(v: MView, ev: GameEvent): void {
     case "paired":
       if (enc !== null) for (const h of enc.hand) if (ev.cards.includes(h.uid)) h.paired = true;
       return;
+    case "marked": {
+      const h = enc?.hand.find((x) => x.uid === ev.card);
+      if (h === undefined) return;
+      if (ev.miss) h.miss = true;
+      else delete h.miss;
+      if (ev.dead) h.dead = true;
+      else delete h.dead;
+      return;
+    }
     case "cardGained":
       insertSorted(v.deck, ev.card);
       return;

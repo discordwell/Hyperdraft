@@ -21,14 +21,21 @@ export type StepStat = {
   readonly span: number;
 };
 
-export type BillStat = {
-  /** Turns that started with a bill, Blurred cards and Reeling turns, each per turn played. */
-  readonly billTurns: number;
-  readonly blurred: number;
-  readonly reelingTurns: number;
-  readonly misses: number;
-  /** Enemy HP a miss cost, per miss; null with no miss. */
-  readonly lostPerMiss: number | null;
+/** Drinking over a set of fights (rules 165-172), each per-Drunk figure summed over the fights' turns that read that Drunk. */
+export type DrinkStat = {
+  /** Turns played, by the Drunk read as each started (0 to the cap). */
+  readonly turns: readonly number[];
+  readonly deadCards: readonly number[];
+  readonly deadSymbols: readonly number[];
+  readonly misses: readonly number[];
+  readonly missLost: readonly number[];
+  readonly placed: readonly number[];
+  readonly dealt: readonly number[];
+  /** Turns whose plays took Drunk above the free line, fights with a turn read at 3 or more, fights won with Drunk above the free line, and fights lost on a turn read at 3 or more. */
+  readonly drankPast: number;
+  readonly drunkFights: number;
+  readonly burstWins: number;
+  readonly drunkDeaths: number;
 };
 
 /** Rules 176-182 over a set of fights (encounter v2's A2). */
@@ -75,7 +82,7 @@ export type FightStat = {
   readonly healed: number;
   /** Per step in the case's order; empty for a kind. */
   readonly steps: readonly StepStat[];
-  readonly bill: BillStat;
+  readonly drink: DrinkStat;
   readonly waves: WaveStat;
 };
 
@@ -148,7 +155,6 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
       steps.push({ key: k, filled: turns.length, turn: turns.length === 0 ? Number.NaN : sum(turns) / turns.length, span: spans.length === 0 ? Number.NaN : sum(spans) / spans.length });
     }
   }
-  const misses = sum(fs.map((f) => f.bill.misses));
   const ends = sum(fs.map((f) => f.waves.turnEnds));
   const last = fs.flatMap((f) => (f.waves.lastWave === null ? [] : [f.waves.lastWave]));
   const lastWhy: Record<string, number> = {};
@@ -169,13 +175,7 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
     dmg: [...dmg.entries()].map(([k, v]) => [k, v / Math.max(1, n)] as const).sort((a, b) => b[1] - a[1]),
     healed: n === 0 ? 0 : sum(fs.map((f) => f.healed)) / n,
     steps,
-    bill: {
-      billTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.billTurns)) / turnsPlayed,
-      blurred: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.blurred)) / turnsPlayed,
-      reelingTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.reelingTurns)) / turnsPlayed,
-      misses,
-      lostPerMiss: misses === 0 ? null : sum(fs.map((f) => f.bill.missLost)) / misses,
-    },
+    drink: drinkStat(fs),
     waves: {
       won: fs.filter((f) => f.result === "won").length,
       passed: fs.filter((f) => f.waves.way === "passed").length,
@@ -402,9 +402,45 @@ function stepsLine(s: FightStat): string {
   return s.steps.map((st) => `${st.key} turn ${f1(st.turn)} (+${f1(st.span)})${st.filled < s.fights ? `, unfilled ${s.fights - st.filled}` : ""}`).join("; ");
 }
 
-function billLine(s: FightStat): string {
-  const b = s.bill;
-  return `bill turns ${pc(b.billTurns)}, Blurred ${b.blurred.toFixed(2)} a turn, Reeling ${pc(b.reelingTurns)} of turns, misses ${b.misses}${b.lostPerMiss === null ? "" : ` costing ${b.lostPerMiss.toFixed(1)} enemy HP each`}`;
+/** The free line the rows were read against: rule 165's 2 (the owner's numbers, BRIEF 5.3). */
+const FREE = 2;
+
+function drinkStat(fs: readonly FightRow[]): DrinkStat {
+  const add = (pick: (f: FightRow) => readonly number[]): number[] => {
+    const out: number[] = [];
+    for (const f of fs) pick(f).forEach((v, i) => (out[i] = (out[i] ?? 0) + v));
+    return out;
+  };
+  return {
+    turns: add((f) => f.drink.turns), deadCards: add((f) => f.drink.deadCards), deadSymbols: add((f) => f.drink.deadSymbols),
+    misses: add((f) => f.drink.misses), missLost: add((f) => f.drink.missLost), placed: add((f) => f.drink.placed), dealt: add((f) => f.drink.dealt),
+    drankPast: sum(fs.map((f) => f.drink.drankPast)),
+    drunkFights: fs.filter((f) => f.drink.turns.some((n, d) => d > FREE && n > 0)).length,
+    burstWins: fs.filter((f) => f.drink.burstWin).length,
+    drunkDeaths: fs.filter((f) => f.result === "lost" && f.drink.lastRead > FREE).length,
+  };
+}
+
+/** Rules 165-172: turns read above the free line, the count's spread, and what a turn at each read cost against a turn read at 2 or less. */
+function drinkLines(s: FightStat): string[] {
+  const d = s.drink;
+  const total = sum(d.turns);
+  const past = sum(d.turns.slice(FREE + 1));
+  const per = (xs: readonly number[], from: number, to: number) => {
+    const n = sum(d.turns.slice(from, to + 1));
+    return n === 0 ? Number.NaN : sum(xs.slice(from, to + 1)) / n;
+  };
+  const spreadOf = d.turns.map((n, i) => (n === 0 ? "" : `${i}: ${pc(n / Math.max(1, total))}`)).filter((x) => x !== "").join(", ");
+  const out = [
+    `  ${s.key}: turns read at 3+ ${pc(past / Math.max(1, total))} (${past} of ${total}); in ${s.fights === 0 ? "0%" : pc(d.drunkFights / s.fights)} of fights; turns that drank past 2 ${pc(d.drankPast / Math.max(1, total))}; won unpaid ${d.burstWins}; lost on a turn read at 3+ ${d.drunkDeaths}`,
+    `    Drunk read: ${spreadOf}`,
+    `    a turn read at 0-2: dealt ${f1(per(d.dealt, 0, FREE))}, placed ${f1(per(d.placed, 0, FREE))}`,
+  ];
+  for (let i = FREE + 1; i < d.turns.length; i++) {
+    if ((d.turns[i] ?? 0) === 0) continue;
+    out.push(`    at ${i} (${d.turns[i]} turns): dealt ${f1(per(d.dealt, i, i))}, placed ${f1(per(d.placed, i, i))}; misses ${f1(per(d.misses, i, i))} losing ${f1(per(d.missLost, i, i))} enemy HP; dead cards ${f1(per(d.deadCards, i, i))} with ${f1(per(d.deadSymbols, i, i))} symbols`);
+  }
+  return out;
 }
 
 function wavesLine(s: FightStat): string {
@@ -438,8 +474,8 @@ export function formatFightTable(t: FightTable, label: string): string {
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${damageLine(s)}${s.healed > 0.05 ? `; healed ${s.healed.toFixed(1)}` : ""}`);
   out.push("", "Steps, the mean turn each filled (+ mean turns since the step before it):");
   for (const s of t.cases) out.push(`  ${s.key}: ${stepsLine(s)}`);
-  out.push("", "The bill:");
-  for (const s of t.kinds) out.push(`  ${s.key}: ${billLine(s)}`);
+  out.push("", "Drinking (rules 165-172), per turn by the Drunk it read: enemy HP dealt and symbols placed, misses and the enemy HP they cost, cards with dead symbols as it started:");
+  for (const s of t.kinds) out.push(...drinkLines(s));
   out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing and those where the hand could have killed it (ruling 9: look again past 15%), HP to wave enemies, the last wave:");
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${wavesLine(s)}`);
   out.push("", "Habits, played of drawn (a card drawn again after a reshuffle counts again):");

@@ -1,6 +1,6 @@
 // Bible part 4 section 8.5: the 10 boss relics, in the section's table order.
 // Gin Mill and Desk Sergeant's Ledger are part 1 section 6.3's samples; Gin
-// Mill's Drunk 4 is part 4's.
+// Mill's Drunk 5 is part 4's.
 
 import type { RelicDef } from "@yard/core";
 import { relicId } from "@yard/core";
@@ -10,7 +10,9 @@ export const bossRelics: readonly RelicDef[] = [
   {
     id: relicId("gin_mill"), name: "Gin Mill", rarity: "boss",
     passives: {
-      triggers: [{ on: "encounterStart", when: null, effect: [{ op: "setDrunk", n: 4 }] }],
+      // 2026-12-04, drinking's third design: 5, read as turn 1 starts (40% miss, 20% dead symbols), then 4 and 3, so every
+      // deck pays three turns and the drinker more; at 4 it cost a turn of 20/20 and one of 20/0.
+      triggers: [{ on: "encounterStart", when: null, effect: [{ op: "setDrunk", n: 5 }] }],
       statics: [{ mod: "energyPerTurn", delta: 1 }],
     },
   },

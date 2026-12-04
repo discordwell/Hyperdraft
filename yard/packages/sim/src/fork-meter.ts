@@ -8,7 +8,7 @@
 // before it, as the harness counts zero-progress turns.
 
 import type { Action, CardUid, CaseTier, EncounterState, EventBlock, Game, GameEvent, GameState, LogEntry } from "@yard/core";
-import { billOf, cardText, cloneState, effectiveSymbols, faceOf, legalActions, openSteps, progressSteps, step } from "@yard/core";
+import { cardText, effectiveSymbols, faceOf, legalActions, openSteps, progressSteps } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import { newStats, turnClass } from "./metrics.ts";
 import type { TurnClass } from "./metrics.ts";
@@ -70,20 +70,6 @@ type Turn = {
   start: Start | null;
   cls: TurnClass | null;
   plays: CardUid[];
-  drinks: number;
-  /** Fork 3: the bill read as the turn started (rule 165). */
-  bill: number;
-  /** Fork 3, read at the turn's first decision: Blurred cards in hand, and whether you are Reeling. */
-  marked: boolean;
-  blurred: number;
-  reeling: boolean;
-  /** Fork 3: a Drink card was in hand at some decision of the turn. */
-  drinkInHand: boolean;
-  /** Fork 3: Drunk rose above the free line in a step of the turn's own (a play or a choice, not the end of the turn). */
-  drankPast: boolean;
-  /** Fork 3: Attack cards that missed (rule 170), and the enemy HP those misses cost (`missLost`). */
-  misses: number;
-  missLost: number;
   /** The end of turn's spend (Both cards not included), or null if the encounter ended first. */
   spend: readonly CardUid[] | null;
   spentCards: number;
@@ -144,12 +130,6 @@ export class ForkMeter {
   private encs: EncRow[] = [];
   private encKey: string | null = null;
   private turn: Turn | null = null;
-  /** Drunk now, from every `drunk` event of the encounter (each carries its value after), for the bill a turn reads. */
-  private drunk = 0;
-  /** The bill of an encounter's first turn, read in the step that started the encounter. */
-  private firstBill = 0;
-  /** The action of the step whose events are being read: a Drink card's Drunk comes in a step that is not an end of turn. */
-  private stepAction: Action["t"] | null = null;
   /** "Paired:" cards now Paired in the hand, by uid, each counted once when it leaves the hand (Fork 8). */
   private paired = new Map<CardUid, string>();
   /** Sees each turn Fork 1 compares, for debugging the heuristics. */
@@ -168,8 +148,6 @@ export class ForkMeter {
     this.encs = [];
     this.encKey = null;
     this.turn = null;
-    this.drunk = 0;
-    this.firstBill = 0;
     this.paired.clear();
   }
 
@@ -189,38 +167,23 @@ export class ForkMeter {
 
   readonly onStep = (s: StepSeen): void => {
     const { before, after, action } = s;
-    if (before.screen.screen !== "encounter") {
-      if (after.screen.screen === "encounter") this.firstBill = this.billAsFirstTurnStarts(s.events);
-      return;
-    }
+    if (before.screen.screen !== "encounter") return;
     const enc = before.screen.enc;
     if (this.encKey !== enc.key) {
       this.encKey = enc.key;
-      this.drunk = enc.player.drunk;
       this.turn = this.openTurn(enc.turn);
-      this.turn.bill = this.firstBill;
     }
     const turn = this.turn!;
     if (turn.type === null && enc.turn === turn.n) turn.type = stepType(enc);
     if (turn.start === null && enc.turn === turn.n && enc.pending === null && enc.turnState.played === 0) turn.start = this.startOf(before);
     const search = s.decision.search;
     if (search !== null && search.turnStart && turn.cls === null) turn.cls = turnClass(search.best, search.second, search.greedy);
-    if (!turn.marked && enc.turn === turn.n) {
-      turn.marked = true;
-      turn.blurred = enc.piles.hand.filter((h) => h.blurred === true).length;
-      turn.reeling = enc.turnState.reeling;
-    }
-    if (!turn.drinkInHand && enc.piles.hand.some((h) => this.isDrink(before, h.uid))) turn.drinkInHand = true;
     for (const h of enc.piles.hand) if (h.paired && this.pairedText.get(this.cardKey(before, h.uid)) === true) this.paired.set(h.uid, this.cardKey(before, h.uid).replace("+", ""));
-    if (action.t === "play") {
-      this.played(before, action.card, turn);
-      this.missed(s, action, turn);
-    }
+    if (action.t === "play") this.played(before, action.card, turn);
     if (action.t === "endTurn") this.ended(before, action.spend, turn);
     const margin = this.game.content.tuning.margin;
     const marks = (g: GameState) => (g.screen.screen === "encounter" && g.screen.enc.key === enc.key ? (g.screen.enc.turnState.margin?.length ?? 0) : 0);
     if (margin !== undefined && margin !== null && marks(before) < margin.kinds && marks(after) >= margin.kinds) turn.margin = true;
-    this.stepAction = action.t;
     this.walk(s.events, false);
     const still = after.screen.screen === "encounter" && after.screen.enc.key === enc.key;
     // A Paired card that left the hand without being played or spent was discarded; one still there when the encounter ended was neither.
@@ -240,7 +203,7 @@ export class ForkMeter {
 
   private openTurn(n: number): Turn {
     return {
-      n, type: null, start: null, cls: null, plays: [], drinks: 0, bill: 0, marked: false, blurred: 0, reeling: false, drinkInHand: false, drankPast: false, misses: 0, missLost: 0,
+      n, type: null, start: null, cls: null, plays: [],
       spend: null, spentCards: 0, printedWilds: 0, hunch: 0, floor: 0, margin: false, endPlaced: 0, fillPlaced: 0, progress: false,
     };
   }
@@ -263,13 +226,7 @@ export class ForkMeter {
         if (e.turn > turn.n) {
           this.closeTurn(turn, "endTurn");
           this.turn = this.openTurn(e.turn);
-          // Rules 13 and 165: the bill reads Drunk as the turn starts, before it drops.
-          this.turn.bill = billOf(this.drunk, this.game.content.tuning);
         }
-        return;
-      case "drunk":
-        this.drunk = e.after;
-        if (this.stepAction !== "endTurn" && e.delta > 0 && e.after > this.game.content.tuning.drunkFree) turn.drankPast = true;
         return;
       case "placed":
         if (inEnd) turn.endPlaced += e.n;
@@ -305,41 +262,9 @@ export class ForkMeter {
   private played(before: GameState, uid: CardUid, turn: Turn): void {
     this.leftPaired(uid, "played");
     turn.plays.push(uid);
-    if (this.isDrink(before, uid)) turn.drinks++;
     if (before.screen.screen !== "encounter") return;
     const h = before.screen.enc.piles.hand.find((x) => x.uid === uid);
     if (h !== undefined && this.pairedText.get(this.cardKey(before, uid)) === true) this.add(h.paired ? "pairedPlayed" : "unpairedPlayed");
-  }
-
-  /** Rule 95: Drunk is 0 as an encounter starts, and start-of-encounter effects (Gin Mill) may set it before the first turn reads it. */
-  private billAsFirstTurnStarts(entries: readonly LogEntry[]): number {
-    let drunk = 0;
-    for (const e of flat(entries)) {
-      if (e.e === "drunk") drunk = e.after;
-      if (e.e === "turnStarted") return billOf(drunk, this.game.content.tuning);
-    }
-    return 0;
-  }
-
-  private isDrink(state: GameState, uid: CardUid): boolean {
-    return faceOf(this.game, state.run, uid)?.effect.some((op) => op.op === "drink") === true;
-  }
-
-  /**
-   * Fork 3: an Attack card played while Reeling misses (rule 170). What the
-   * miss cost is the enemy HP the same play takes on a copy that is not
-   * Reeling, minus what it took, its `cardMissed` triggers included; a play
-   * that pauses for a choice is counted up to the pause.
-   */
-  private missed(s: StepSeen, action: Action, turn: Turn): void {
-    const { before } = s;
-    if (action.t !== "play" || before.screen.screen !== "encounter" || !before.screen.enc.turnState.reeling) return;
-    if (this.game.content.cards[before.run.deck[action.card]!.card]?.type !== "attack") return;
-    turn.misses++;
-    const steady = cloneState(before);
-    if (steady.screen.screen === "encounter") steady.screen.enc.turnState.reeling = false;
-    const r = step(this.game, steady, action, { events: true });
-    if (r.ok) turn.missLost += enemyHpLost(r.events) - enemyHpLost(s.events);
   }
 
   private ended(before: GameState, spend: readonly CardUid[], turn: Turn): void {
@@ -449,23 +374,10 @@ export class ForkMeter {
     this.add("hunchPlaced", Math.min(turn.hunch, turn.endPlaced));
     this.add("floorPlaced", Math.min(turn.floor, turn.endPlaced));
     if (!turn.progress && endedBy !== "victory") both("zero");
-    both("drinks", turn.drinks);
-    if (turn.bill > 0) this.add("billTurns");
-    this.add("blurred", turn.blurred);
-    if (turn.reeling) this.add("reelingTurns");
-    this.add("misses", turn.misses);
-    this.add("missLost", turn.missLost);
-    if (turn.drinkInHand) this.add("drinkInHand");
-    if (turn.drankPast) this.add("drankPast");
-    if (turn.drankPast && endedBy === "victory") this.add("wonDrankPast");
     if (endedBy !== "endTurn") this.add(`ended.${endedBy}`);
   }
 }
 
-/** Enemy HP lost to damage in a step's events. */
-function enemyHpLost(entries: readonly LogEntry[]): number {
-  return flat(entries).reduce((a, e) => a + (e.e === "hp" && e.unit.unit === "enemy" && e.delta < 0 ? -e.delta : 0), 0);
-}
 
 function keysOf(m: ForkMeter, state: GameState, uids: readonly CardUid[]): string {
   return uids.map((u) => m.cardKey(state, u)).join(",");

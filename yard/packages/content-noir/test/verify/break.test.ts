@@ -151,15 +151,15 @@ describe("the last step filling mid-effect", () => {
 });
 
 describe("Drunk at the cap", () => {
-  // 2026-12-03: the bill replaced the spend penalty, so the cap stops drinks and nothing else.
-  it("at Drunk 4 no Drink can be played, yet every card can still be spent and the turn ends", () => {
-    let s = edit(start(g, { case: "b_post", deck: deck("shot_of_rye", "bathtub_gin", "v_lips") }), (c) => { enc(c).player.drunk = 4; });
+  // 2026-12-04, the owner (BRIEF 5.3): "You refuse to drink any more once you've hit ten." The cap stops drinks and nothing else.
+  it("at Drunk 10 no Drink can be played, yet every card can still be spent and the turn ends", () => {
+    let s = edit(start(g, { case: "b_post", deck: deck("shot_of_rye", "bathtub_gin", "v_lips") }), (c) => { enc(c).player.drunk = 10; });
     const keys = legalActions(g, s).map((a) => a.key);
     expect(keys).not.toContain("play:1");
     expect(keys).not.toContain("play:2");
     expect(keys).toContain("endTurn:1,2");
     s = end(g, s, []);
-    expect(enc(s).player.drunk).toBe(3);
+    expect(enc(s).player.drunk).toBe(9);
   });
 });
 

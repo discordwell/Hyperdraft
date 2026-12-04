@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, OptionalStepView, StatusId, Statuses, StepView } from "@yard/core";
+import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, HandCardView, IntentView, Observation, RewardView, OptionalStepView, StatusId, Statuses, StepView } from "@yard/core";
 import { STATUSES, midSentence } from "@yard/core";
 import { actionNames } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -152,10 +152,26 @@ function stageLines(v: EncounterView): string[] {
   return out;
 }
 
+/** "40%": basis points as a whole percentage (the owner's numbers are whole). */
+function percent(bps: number): string {
+  return `${bps / 100}%`;
+}
+
+/** Rules 167, 168: a hand card's marks, as the screen stamps them. */
+function marks(h: HandCardView, v: EncounterView): string {
+  const out: string[] = [];
+  if (h.miss === "misses") out.push("[misses this turn]");
+  if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
+  if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
+  return out.length === 0 ? "" : ` ${out.join(" ")}`;
+}
+
 function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, string>>, known: ReadonlySet<string> | undefined): string[] {
   const card: CardLine = known === undefined ? fullCard : (c) => (known.has(cardTextKey(c)) ? cardHead(c) : fullCard(c));
   // Rule 13: the energy you have over the energy each turn starts with, as the screen's "3/3" shows it.
-  const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `Drunk ${v.drunk} (free to ${v.bill.free}, cap ${v.bill.cap})`, `Spend limit ${v.spendLimit}`];
+  // Rules 81, 165, 172: the drinks in you, the debuff while either chance is above 0, and the refusal at the cap.
+  const drunk = v.drinking.debuff ?? `Drunk ${v.drunk}`;
+  const you = [`Energy ${v.energy}/${v.energyPerTurn}`, `Block ${v.block}`, `${drunk}${v.drinking.refuses ? " (you refuse another drink, rule 81)" : ""}`, `Spend limit ${v.spendLimit}`];
   const st = statusText(v.statuses);
   if (st !== "") you.push(st);
   const lines = [`${v.case.name}, turn ${v.turn}`, `You: ${you.join(", ")}`, "Case:"];
@@ -186,11 +202,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
-  // Rules 166-171 (2026-12-03): this turn's bill, shown before you act.
-  if (v.bill.reeling) lines.push("Reeling: the first Attack card you play this turn misses: it deals no damage and does the rest of its text (rules 169, 170).");
+  // Rules 165-168 (2026-12-04): the Drunk this turn's draw was read at, when it marked anything, shown before you act.
+  const read = v.drinking.thisTurn;
+  if (v.hand.some((h) => h.miss !== null || h.deadSymbols.length > 0)) lines.push(`This turn's draw was read at Drunk ${read.drunk}: ${percent(read.miss)} miss, ${percent(read.dead)} dead symbols (rules 165-168).`);
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
-  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.blurred ? " [Blurred]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
+  for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${marks(h, v)}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
   lines.push(...cardList("Window", v.window, card));
   if (v.habits.length > 0) lines.push(...cardList("Habits in play", v.habits, card));
   lines.push(`Draw pile: ${v.window.length + v.unseenCount} (${v.unseenCount} unseen). Discard: ${v.discard.length}. Exhausted: ${v.exhausted.length}.`);
@@ -208,8 +225,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""} (rule 28).`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
-  // Rule 172: what the next turn pays if you end your turn now.
-  if (v.bill.next !== null) lines.push(`${v.bill.next.text} (rules 165-172).`);
+  // Rule 172: what the next turn reads if you end your turn now.
+  if (v.drinking.next !== null) lines.push(`${v.drinking.next.text} (rule 172).`);
   // Rule 160: shown once the count nears the limit.
   if (v.plays !== null) lines.push(`${v.plays.text}.`);
   const p = v.pending;

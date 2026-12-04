@@ -4,7 +4,7 @@
 // states every shuffle (a deck of 5 is drawn whole); a run example inside a
 // case (the wiki's `inCase`) states its first and rolls the rest from its seed.
 
-import type { Example, RunExample } from "@yard/core";
+import type { Check, Example, RunCheck, RunExample } from "@yard/core";
 import { cardId, caseId, relicId } from "@yard/core";
 // The wiki's shorthand for a run example inside a case, read by path as fixtures.ts reads its examples (request K9).
 import { endTurn, expect, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
@@ -133,12 +133,13 @@ const peacoat: RunExample = {
 };
 
 /**
- * The bill (SPEC §6.5; rules 165-172) under each relic that changes what a Blurred card may do: the wiki's "bill-paid"
- * night (two Bathtub Gins to Drunk 4, then a turn that comes up with Haymaker Blurred and Reeling, on the example's
- * fixed seed), with Iron Liver (a Blurred card plays for 1 more energy, V34d) or Rosa's Tab (it spends as 1 wild,
- * V34c) in place of Hair of the Dog. The wiki's own example is the plain bill.
+ * Drinking (SPEC §6.5; rules 165-172; the owner's third design, 2026-12-04) under each relic that changes what a
+ * marked card may do: the wiki's "drunk-the-night-after" night (two Bathtub Gins and a Shot of Rye to Drunk 5, then a
+ * turn whose draw marks Needle Beer to miss and Case File's symbols dead, on the example's seed), with Iron Liver (an
+ * Attack card marked to miss costs 1 more and hits, V34d) or Rosa's Tab (a card with dead symbols spends as 1 wild,
+ * V34c). The wiki's own example is the plain night.
  */
-function billNight(id: string, title: string, relic: string): RunExample {
+function drunkNight(id: string, title: string, relic: string, marks: readonly (Check | RunCheck)[]): RunExample {
   return {
     kind: "run",
     id,
@@ -149,31 +150,41 @@ function billNight(id: string, title: string, relic: string): RunExample {
       deck: [
         card("GinA", "bathtub_gin"),
         card("GinB", "bathtub_gin"),
+        card("Shot", "shot_of_rye"),
         card("DuckA", "duck"),
-        card("SnoopA", "snoop"),
         card("SweetTalk", "sweet_talk"),
         card("NeedleBeer", "needle_beer"),
-        card("CaseFile", "case_file"),
-        card("SnoopB", "snoop"),
-        card("Haymaker", "haymaker"),
         card("Jab", "jab"),
+        card("Snoop", "snoop"),
+        card("Haymaker", "haymaker"),
+        card("CaseFile", "case_file"),
         card("DuckB", "duck"),
         card("DuckC", "duck"),
       ],
-      shuffles: [["GinA", "GinB", "DuckA", "SnoopA", "SweetTalk", "NeedleBeer", "CaseFile", "SnoopB", "Haymaker", "Jab", "DuckB", "DuckC"]],
+      shuffles: [["GinA", "GinB", "Shot", "DuckA", "SweetTalk", "NeedleBeer", "Jab", "Snoop", "Haymaker", "CaseFile", "DuckB", "DuckC"]],
       enemies: { Mugger: 1, Pickpocket: 2 },
+      seed: 189,
     }),
     script: [
       play("GinA"),
       play("GinB"),
-      expect({ check: "drunk", is: 4 }, { check: "nextBill", is: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" }),
-      endTurn("SweetTalk"),
-      expect({ check: "blurred", are: ["Haymaker"] }, { check: "reeling", is: true }),
+      play("Shot"),
+      expect({ check: "drunk", is: 5 }, { check: "debuff", is: "Drunk 5: 40% miss, 20% dead symbols" }),
+      endTurn("SweetTalk", "DuckA"),
+      expect(...marks),
     ],
   };
 }
 
-const ironLiverNight = billNight("client-bill-iron-liver", "The bill under Iron Liver", "iron_liver");
-const rosasTabNight = billNight("client-bill-rosas-tab", "The bill under Rosa's Tab", "rosas_tab");
+const ironLiverNight = drunkNight("client-drunk-iron-liver", "Drunk 5 under Iron Liver", "iron_liver", [
+  { check: "misses", are: [] },
+  { check: "dead", are: ["CaseFile"] },
+  { check: "canSpend", card: "CaseFile", is: false },
+]);
+const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 5 under Rosa's Tab", "rosas_tab", [
+  { check: "misses", are: ["NeedleBeer"] },
+  { check: "dead", are: ["CaseFile"] },
+  { check: "canSpend", card: "CaseFile", is: true },
+]);
 
 export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, peacoat, ironLiverNight, rosasTabNight];

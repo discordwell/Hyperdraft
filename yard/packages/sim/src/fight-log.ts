@@ -26,10 +26,14 @@
 //   standing as the enemy turn began (ruling 8's gate on the keep-one habit),
 //   and of those the ones with a wave still to come; the HP lost to enemies a
 //   wave brought; and the turn the last wave first came in, and why.
-// - The bill (rules 165-172): turns that started with a bill, Blurred cards
-//   and Reeling as each turn started (read off the state, which the events do
-//   not carry), Attack cards that missed, and the enemy HP those misses cost:
-//   the same play on a copy that is not Reeling, as fork-meter.ts counts it.
+// - Drinking (rules 165-172, the owner's third design of 2026-12-04), each by
+//   the Drunk read as the turn started (read off the state at the turn's
+//   first decision): turns, cards with dead symbols and their symbols as the
+//   turn started, Attack cards that missed and the enemy HP those misses cost
+//   (the same play on a copy whose card is not marked to miss), the symbols
+//   placed and the enemy HP dealt in the turn; turns whose plays took Drunk
+//   above the free line; whether the fight was won with Drunk above it (never
+//   paid, rule 83); and the Drunk the last turn read.
 // - What the plays were (players.ts PlayCounts): cards played and spent,
 //   Habits and drink cards played, and the turn each enemy type was first
 //   killed.
@@ -40,7 +44,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { billOf, cloneState, legalActions, progressSteps, step } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, legalActions, progressSteps, step, willMiss } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -51,16 +55,27 @@ import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 
-export type BillCounts = {
-  /** Turns that started with a bill (rule 165). */
-  readonly billTurns: number;
-  /** Blurred cards as the turns started (rule 166). */
-  readonly blurred: number;
-  /** Turns that started Reeling (rule 169). */
-  readonly reelingTurns: number;
-  /** Attack cards that missed (rule 170), and the enemy HP those misses cost. */
-  readonly misses: number;
-  readonly missLost: number;
+/** Per Drunk read as a turn started (rule 165), index 0 to the cap. */
+export type ByDrunk = readonly number[];
+
+export type DrinkCounts = {
+  /** Turns played, by the Drunk read as each started. */
+  readonly turns: ByDrunk;
+  /** Cards with dead symbols as the turn started (rule 168), and the symbols on them. */
+  readonly deadCards: ByDrunk;
+  readonly deadSymbols: ByDrunk;
+  /** Attack cards played that missed (rule 167), and the enemy HP those misses cost. */
+  readonly misses: ByDrunk;
+  readonly missLost: ByDrunk;
+  /** Symbols placed on steps, and enemy HP lost, in the turn. */
+  readonly placed: ByDrunk;
+  readonly dealt: ByDrunk;
+  /** Turns whose plays took Drunk above the free line. */
+  readonly drankPast: number;
+  /** Won with Drunk above the free line as it ended, so never paid (rule 83). */
+  readonly burstWin: boolean;
+  /** The Drunk the fight's last turn read. */
+  readonly lastRead: number;
 };
 
 export type FightRow = {
@@ -93,7 +108,7 @@ export type FightRow = {
   readonly noSymbolTurns: number;
   /** Turns in which symbols you spent or placed were lost (rule 28): a spend, a Fill or the Floor that the case could not use. */
   readonly lostTurns: number;
-  readonly bill: BillCounts;
+  readonly drink: DrinkCounts;
   readonly waves: WaveCounts;
   readonly play: PlayCounts;
 };
@@ -167,18 +182,20 @@ type Fight = {
   /** Symbols were lost this turn (rule 28), so the turn is counted once. */
   lostThisTurn: boolean;
   progress: boolean;
-  /** The turn whose start the bill marks were read for. */
+  /** The turn whose start the drinking marks were read for. */
   marked: number;
   readonly units: Map<EnemyUid, Unit>;
   /** The board in order, for matching an `enemyAct` block to its enemy. */
   order: EnemyUid[];
   sceneIntent: string | null;
   drunk: number;
-  billTurns: number;
-  blurred: number;
-  reelingTurns: number;
-  misses: number;
-  missLost: number;
+  /** The Drunk this turn read as it started, and whether its plays took Drunk past the free line. */
+  read: number;
+  pastThisTurn: boolean;
+  /** Symbols placed and enemy HP lost so far this turn. */
+  turnPlaced: number;
+  turnDealt: number;
+  readonly drink: { turns: number[]; deadCards: number[]; deadSymbols: number[]; misses: number[]; missLost: number[]; placed: number[]; dealt: number[]; drankPast: number };
   /** The case's later waves (CaseDef.waves), the ones that have come in, and the wave whose `arrived` events follow now. */
   readonly waveCount: number;
   readonly wavesCame: Set<number>;
@@ -269,7 +286,7 @@ export class FightLog {
     if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
     if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) this.fight.lethalLeft++;
     this.walk(s.events, { source: null, actor: null, acting: false });
-    this.markBill(s.after);
+    this.markDrinking(s.after);
     for (const l of s.after.run.leads) if (!this.leadsSeen.includes(l.lead)) this.leadsSeen.push(l.lead);
   };
 
@@ -329,7 +346,10 @@ export class FightLog {
         this.day = e.day;
         return;
       case "hp":
-        if (e.unit.unit !== "player") return;
+        if (e.unit.unit !== "player") {
+          if (f !== null && e.delta < 0 && !ctx.acting) f.turnDealt -= e.delta;
+          return;
+        }
         if (f !== null) {
           if (e.delta > 0) f.healed += e.delta;
           else if (e.delta < 0) this.damage(f, -e.delta, e.cause, ctx);
@@ -355,11 +375,15 @@ export class FightLog {
         f.caseMoved = false;
         f.lostThisTurn = false;
         f.turn = e.turn;
-        // Rules 13 and 165: the bill reads Drunk as the turn starts, before it drops.
-        if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
+        f.pastThisTurn = false;
         return;
       case "drunk":
         f.drunk = e.after;
+        // A drink past the free line: a rise above it from a play or a choice of your own turn.
+        if (e.delta > 0 && !ctx.acting && e.after > drunkFree(this.game.content.tuning) && !f.pastThisTurn) {
+          f.pastThisTurn = true;
+          f.drink.drankPast++;
+        }
         return;
       case "symbolsLost":
         if (!f.lostThisTurn) f.lostTurns++;
@@ -369,6 +393,7 @@ export class FightLog {
       case "defeated":
         f.progress = true;
         if (e.e === "placed" && !e.optional) f.caseMoved = true;
+        if (e.e === "placed") f.turnPlaced += e.n;
         if (e.e === "defeated") {
           const u = f.units.get(e.enemy);
           if (e.how === "killed" && u !== undefined && f.play.kills[u.def] === undefined) f.play.kills[u.def] = f.turn;
@@ -437,8 +462,8 @@ export class FightLog {
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
       turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, lostThisTurn: false, progress: false, marked: 0,
-      units: new Map(), order: [], sceneIntent: null, drunk: 0,
-      billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
+      units: new Map(), order: [], sceneIntent: null, drunk: 0, read: 0, pastThisTurn: false, turnPlaced: 0, turnDealt: 0,
+      drink: { turns: byDrunk(this.game), deadCards: byDrunk(this.game), deadSymbols: byDrunk(this.game), misses: byDrunk(this.game), missLost: byDrunk(this.game), placed: byDrunk(this.game), dealt: byDrunk(this.game), drankPast: 0 },
       waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null,
       play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
     };
@@ -465,9 +490,8 @@ export class FightLog {
     }
     f.sceneIntent = enc.scene.intent?.action ?? null;
     if (enc.turn >= 1) {
-      if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
       this.classifyTurn();
-      this.markBill(state);
+      this.markDrinking(state);
     }
   }
 
@@ -479,6 +503,7 @@ export class FightLog {
     if (!f.caseMoved && result !== "victory") f.idleCase++;
     const hpEnd = result === "loss" ? 0 : this.hp;
     if (f.tier === "boss" && this.bossEndHp === null) this.bossEndHp = hpEnd;
+    this.flushTurn(f);
     this.fights.push(this.rowOf(f, result === "victory" ? "won" : "lost", turn, hpEnd, way));
     this.lastTier = f.tier;
     this.fight = null;
@@ -488,7 +513,11 @@ export class FightLog {
     return {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
       steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns, lostTurns: f.lostTurns,
-      bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
+      drink: {
+        turns: [...f.drink.turns], deadCards: [...f.drink.deadCards], deadSymbols: [...f.drink.deadSymbols], misses: [...f.drink.misses], missLost: [...f.drink.missLost],
+        placed: [...f.drink.placed], dealt: [...f.drink.dealt], drankPast: f.drink.drankPast,
+        burstWin: result === "won" && f.drunk > drunkFree(this.game.content.tuning), lastRead: f.read,
+      },
       waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, lethalLeft: f.lethalLeft, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
       play: { ...f.play, kills: { ...f.play.kills } },
     };
@@ -538,15 +567,32 @@ export class FightLog {
     return def?.scene.pattern?.actions.find((a) => a.id === f.sceneIntent)?.name ?? f.sceneIntent;
   }
 
-  /** Blur and Reeling are marks on the state, rolled as a turn starts (rule 171): read once per turn, at its first decision. */
-  private markBill(after: GameState): void {
+  /** A turn's marks are on the state, rolled as its draw came in (rule 166): read once per turn, at its first decision. */
+  private markDrinking(after: GameState): void {
     const f = this.fight;
     if (f === null || after.screen.screen !== "encounter" || after.screen.enc.caseId !== f.caseId) return;
     const enc = after.screen.enc;
     if (enc.turn !== f.turn || f.marked === f.turn) return;
+    this.flushTurn(f);
     f.marked = f.turn;
-    f.blurred += enc.piles.hand.filter((h) => h.blurred === true).length;
-    if (enc.turnState.reeling) f.reelingTurns++;
+    f.read = Math.min(enc.turnState.drunkRead, f.drink.turns.length - 1);
+    f.drink.turns[f.read]!++;
+    for (const h of enc.piles.hand) {
+      if (h.dead !== true) continue;
+      f.drink.deadCards[f.read]!++;
+      const def = this.game.content.cards[after.run.deck[h.uid]!.card];
+      f.drink.deadSymbols[f.read]! += def === undefined || def.type === "junk" ? 0 : def.symbols.length;
+    }
+  }
+
+  /** The turn's placed symbols and enemy HP dealt, booked under the Drunk it read. */
+  private flushTurn(f: Fight): void {
+    if (f.marked > 0) {
+      f.drink.placed[f.read]! += f.turnPlaced;
+      f.drink.dealt[f.read]! += f.turnDealt;
+    }
+    f.turnPlaced = 0;
+    f.turnDealt = 0;
   }
 
   /** A card played: counted, and as a Habit or a drink card by what its definition says it is. */
@@ -579,18 +625,25 @@ export class FightLog {
     if (action.t === "removeCard") this.visit.removed.push(before.run.deck[action.card]?.card ?? "?");
   }
 
-  /** Rule 170: an Attack card played while Reeling misses; what it cost is the same play on a copy that is not Reeling. */
+  /** Rule 167: an Attack card marked to miss misses; what it cost is the same play on a copy whose card is not marked. */
   private missed(s: StepSeen, action: Extract<Action, { t: "play" }>): void {
     const { before } = s;
-    if (before.screen.screen !== "encounter" || !before.screen.enc.turnState.reeling) return;
-    if (this.game.content.cards[before.run.deck[action.card]!.card]?.type !== "attack") return;
+    if (before.screen.screen !== "encounter" || !willMiss(encSim({ game: this.game, state: before, log: createLog(false) }), action.card)) return;
     const f = this.fight!;
-    f.misses++;
+    f.drink.misses[f.read]!++;
     const steady = cloneState(before);
-    if (steady.screen.screen === "encounter") steady.screen.enc.turnState.reeling = false;
+    if (steady.screen.screen === "encounter") {
+      const h = steady.screen.enc.piles.hand.find((x) => x.uid === action.card);
+      if (h !== undefined) delete h.miss;
+    }
     const r = step(this.game, steady, action, { events: true });
-    if (r.ok) f.missLost += enemyHpLost(r.events) - enemyHpLost(s.events);
+    if (r.ok) f.drink.missLost[f.read]! += enemyHpLost(r.events) - enemyHpLost(s.events);
   }
+}
+
+/** One count per Drunk read, 0 to the cap. */
+function byDrunk(game: Game): number[] {
+  return new Array<number>(game.content.tuning.drunkCap + 1).fill(0);
 }
 
 /** Enemy HP lost to damage in a step's events. */
