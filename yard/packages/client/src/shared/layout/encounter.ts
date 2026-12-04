@@ -185,7 +185,7 @@ const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
 export const HEAD = { ahead: 0.09, behind: 0.14, deep: 0.15 } as const;
 
 /** In a fight with a big enemy every figure is drawn at most this much of the ruling's height (an eighth shorter). */
-export const BIG_SHRINK = 0.875;
+const BIG_SHRINK = 0.875;
 
 /** The most of the picture's top that may stand above the screen (the maintainer's ruling, 2026-12-03). */
 export const MAX_TOP_CUT = 0.12;
@@ -203,7 +203,7 @@ const SPLIT_FLOOR = 0.4;
 export type BubbleTail = { readonly x: number; readonly y: number; readonly to: "down" | "left" | "right" };
 
 /** A figure as the intent lane lays its bubble: its feet's x, and its head's span where it rises into the lane, or null. */
-export type LaneFigure = { readonly x: number; readonly head: { readonly from: number; readonly to: number } | null };
+type LaneFigure = { readonly x: number; readonly head: { readonly from: number; readonly to: number } | null };
 
 type Span = { from: number; to: number };
 
@@ -215,7 +215,7 @@ type Span = { from: number; to: number };
  * each other between their enemies; a stretch of lane too crowded for that is shared out evenly, in order. No bubble
  * crosses a head, another bubble, `from` or `to`.
  */
-export function laneBubbles(from: number, to: number, w: number, figures: readonly LaneFigure[]): Span[] {
+function laneBubbles(from: number, to: number, w: number, figures: readonly LaneFigure[]): Span[] {
   // The heads in the lane, with room round them, merged where they touch; the stretches of lane between them.
   const blocks: Span[] = [];
   for (const h of figures.flatMap((f) => (f.head === null ? [] : [f.head])).sort((a, b) => a.from - b.from)) {

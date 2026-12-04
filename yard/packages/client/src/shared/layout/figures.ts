@@ -14,14 +14,14 @@ import { STAGE } from "./encounter.ts";
  * and everyone else stands as tall as the detective (the maintainer's ruling, 2026-12-03: "An enemy stands as tall as
  * the detective unless the story makes it small (a rat) or big").
  */
-export function heightShare(id: string, role: string): number {
+function heightShare(id: string, role: string): number {
   const h = artManifest()?.characters[id]?.height;
   if (h !== undefined) return h / (STAGE.feet - STAGE.head);
   return role === "swarm" ? 0.4 : 1;
 }
 
 /** An enemy kind's height share, its role read from content. */
-export function enemyShare(content: Content, id: string): number {
+function enemyShare(content: Content, id: string): number {
   return heightShare(id, content.enemies[id as EnemyId]?.role ?? "minion");
 }
 
@@ -35,7 +35,7 @@ export function figureCounts(content: Content, caseId: string, kinds: readonly (
  * a fight keeps one scale from its first turn: the Peacoat comes down at the end of enemy turn 1, and the stage is
  * already drawn for him.
  */
-export function tallestOfCase(content: Content, caseId: string): number {
+function tallestOfCase(content: Content, caseId: string): number {
   const def = content.cases[caseId as CaseId];
   if (def === undefined) return 1;
   let tallest = 1;
