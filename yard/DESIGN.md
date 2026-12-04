@@ -737,9 +737,15 @@ are now measured rather than guessed. Details and every run are in
   that `pnpm sim:fit` (`sim/bin/fit.ts`, `sim/src/fit.ts`) refits after any
   content change: a census of play rates, then lookahead labels (each option
   of a card reward, board day or Fence screen taken on the same public
-  samples and the act played out by T2; survival first, then act damage),
-  then ridge regression toward prior weights, read on held-out seeds.
-  `--policy PATH` plays by another table. Notes: `notes/bots-scorer.notes.md`.
+  samples and the act played out by T2; survival first, then act damage,
+  plus `--carry` acts' worth of the build the act leaves, valued by weights
+  fitted to the act alone: with Act 1 the last act, act damage alone teaches
+  the bot to skip both elites), then ridge regression toward prior weights
+  (lambda by the one-standard-error rule; a feature with too little support,
+  and the missing-HP terms T2's labels cannot read, keep their priors), read
+  on held-out seeds. `--policy PATH|NAME` plays by another table
+  (`policy/prior.json`, the priors, is the newcomer's until it is
+  recalibrated). Notes: `notes/bots-scorer.notes.md`.
 - **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
   `sim/bin/tune-eval.ts`): encounter starts harvested from whole runs and
   replayed by each candidate from the same state, which removes the run-level

@@ -9,7 +9,9 @@ import { observe } from "@yard/core";
 import { ForkMeter, applyOverrides, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { BotSpec, ForkRow, StepSeen, Stats } from "../src/index.ts";
 
-function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = { bot: "t2" }, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
+// The runs draft by the prior table (policy/prior.json), so the cards they hold (this file needs "Paired:" cards
+// in the deck) do not move each time `pnpm sim:fit` refits the run policy.
+function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = { bot: "t2", policy: "prior" }, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
   const meter = new ForkMeter(game);
   const stats = newStats();
   const bot = makeBot(game, spec);
@@ -76,7 +78,7 @@ describe("fork meter", () => {
   it("counts the turns with a bill, the Blurred cards and the misses the screen shows", () => {
     const game = withBill(0);
     const { watch, seen } = screenBill(game);
-    const { rows } = measure(game, seedsOf("dev", 1), { bot: "t2", eval: { drunkOver: 0 } }, watch);
+    const { rows } = measure(game, seedsOf("dev", 1), { bot: "t2", policy: "prior", eval: { drunkOver: 0 } }, watch);
     expect(seen.reelingTurns).toBeGreaterThan(0);
     expect(sum(rows, "billTurns")).toBe(seen.reelingTurns);
     expect(sum(rows, "reelingTurns")).toBe(seen.reelingTurns);
@@ -93,7 +95,7 @@ describe("fork meter", () => {
   it("counts no bill, Blur, Reeling or miss when Drunk never passes the free line", () => {
     const game = withBill(4);
     const { watch, seen } = screenBill(game);
-    const { rows } = measure(game, seedsOf("dev", 1), { bot: "t2", eval: { drunkOver: 0 } }, watch);
+    const { rows } = measure(game, seedsOf("dev", 1), { bot: "t2", policy: "prior", eval: { drunkOver: 0 } }, watch);
     expect(seen).toEqual({ reelingTurns: 0, blurred: 0, misses: 0 });
     for (const k of ["billTurns", "blurred", "reelingTurns", "misses", "missLost", "drankPast"]) expect(sum(rows, k), k).toBe(0);
     expect(sum(rows, "drinkInHand")).toBeGreaterThan(0);
