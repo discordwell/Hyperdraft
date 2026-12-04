@@ -405,8 +405,10 @@ describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
 
 describe("street cases", () => {
   it("The Shell Game: filling Watch the shells sends the shell man off and leaves his muscle", () => {
-    const s = end(game, start(game, { case: S.SHELL_GAME, deck: deckOf(plain("lens"), plain("key"), plain("boot"), plain("boot"), plain("boot")) }), [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "0/3"]);
+    // Batch B4 (2026-12-04): the street cases ask 7 symbols, so the shells ask 3; the spend limit is raised for the test.
+    const s0 = start(game, { case: S.SHELL_GAME, deck: deckOf(plain("lens"), plain("key"), plain("lens"), plain("boot"), plain("boot")) });
+    const s = end(game, edit(s0, (c) => { enc(c).turnState.spendDelta = 1; }), [1, 2, 3]);
+    expect(caseShape(s)).toEqual(["done", "0/4"]);
     expect(enemiesOf(s)).toEqual(["mugger"]);
   });
   // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal, fills the cellar up to 6.
@@ -421,12 +423,15 @@ describe("street cases", () => {
     expect(view(s0).optional?.reward).toBe("gain 10 gold");
   });
   // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.
-  it("Two Drunks Swinging: get between them, then break it up with 3 of boot or lips", () => {
+  it("Two Drunks Swinging: get between them with 3 of lips or key, then break it up with 4 of boot or lips", () => {
     let s = start(game, { case: S.TWO_DRUNKS, deck: Array<string>(15).fill(plain("lips")) });
     s = end(game, s, [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "0/3"]);
+    expect(caseShape(s)).toEqual(["2/3", "0/4"]);
     s = end(game, s, [6, 7]);
-    expect(caseShape(s)).toEqual(["done", "2/3"]);
+    // Rule 28: the lips the first step has no room for are held for the second.
+    expect(caseShape(s)).toEqual(["done", "1/4"]);
+    s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
+    expect(caseShape(s)).toEqual(["done", "3/4"]);
     s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
     expect(won(s)).toBe(true);
   });
@@ -443,10 +448,11 @@ describe("street cases", () => {
     // Encounter v2 6.6 (batch B4): the wagon's men, a cop and the driver.
     expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull", "mugger"]);
   });
-  it("The Ragman's Cart: defeating the Ragpicker fills the last step with the Yard Bull still standing", () => {
-    let s = start(game, { case: S.RAGMANS_CART, deck: deckOf(plain("lens"), plain("book"), plain("boot"), plain("boot"), plain("boot"), hit("boot"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
-    s = end(game, s, [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "0/3"]);
+  // Encounter v2 6.6 (batch B4, 2026-12-04): the yard bull waits on the wall; Which cart asks 5 and the coat 2.
+  it("The Ragman's Cart: defeating the Ragpicker fills the last step with the Debtor still standing and the bull on his wall", () => {
+    let s = start(game, { case: S.RAGMANS_CART, deck: deckOf(plain("lens"), plain("book"), plain("lens"), plain("book"), plain("lens"), hit("boot"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
+    s = end(game, edit(s, (c) => { enc(c).turnState.spendDelta = 3; }), [1, 2, 3, 4, 5]);
+    expect(caseShape(s)).toEqual(["done", "0/2"]);
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "ragpicker")!; e.hp = 6; e.block = 0; });
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "ragpicker")!.uid);
     expect(won(s)).toBe(true);
@@ -458,14 +464,14 @@ describe("street cases", () => {
     expect(end(game, s0, [1, 2], true).run.hp).toBe(60);
     expect(end(game, s0, [1, 2], false).run.hp).toBe(56);
   });
-  it("Dips on the Trolley: on turn 3 the car barn Rewrites step 2 to 4 of key or book, keeping its progress", () => {
-    let s = start(game, { case: S.TROLLEY_DIPS, deck: deckOf(plain("lens"), plain("lens"), plain("boot"), plain("boot"), plain("boot"), plain("key"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
-    s = end(game, s, [1, 2]);
+  it("Dips on the Trolley: on turn 3 the car barn Rewrites step 2 to 5 of key or book, keeping its progress", () => {
+    let s = start(game, { case: S.TROLLEY_DIPS, deck: deckOf(plain("lens"), plain("lens"), plain("lens"), plain("boot"), plain("boot"), plain("key"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
+    s = end(game, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), [1, 2, 3]);
     s = end(game, s, [6]);
-    expect(caseShape(s)).toEqual(["done", "1/3"]);
-    s = end(game, s, []);
     expect(caseShape(s)).toEqual(["done", "1/4"]);
-    expect(view(s).beats[1]!.steps[0]).toMatchObject({ name: "Off at the car barn", text: "4 of key or book" });
+    s = end(game, s, []);
+    expect(caseShape(s)).toEqual(["done", "1/5"]);
+    expect(view(s).beats[1]!.steps[0]).toMatchObject({ name: "Off at the car barn", text: "5 of key or book" });
   });
   it("every street case is a street case of Act 1 that sets no flag", () => {
     for (const c of S.streetCases) {
@@ -554,7 +560,7 @@ describe("engine text", () => {
   it("Scene intents", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 4 damage to you");
-    expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 4 of key or book");
+    expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 5 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("the shell man flees");

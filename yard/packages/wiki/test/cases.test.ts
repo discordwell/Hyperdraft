@@ -14,7 +14,7 @@ const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseI
 describe("Scene sentences", () => {
   // Encounter v2 batch B2 (2026-12-04) gave the Ashworth study's lights to the Butler; the trolley's car barn is a Scene's one turn now.
   it("say what the Scene does on which turn, and that it does nothing otherwise", () => {
-    expect(scene("dips_on_the_trolley_act1")).toEqual(["Turn 3: The car barn: Rewrite step 2 to 4 of key or book.", "On other turns it does nothing."]);
+    expect(scene("dips_on_the_trolley_act1")).toEqual(["Turn 3: The car barn: Rewrite step 2 to 5 of key or book.", "On other turns it does nothing."]);
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {

@@ -9,9 +9,13 @@
 //
 // Batch B4 staged all eight by hand (2026-12-04). A street lead comes up once the
 // act's pool leads are spent or collide (rule 149), and a free day with no lead
-// walks the beat (rule 111), so they are met late in the act: they are Act 1's
-// harder pool, as Slay the Spire's hallway fights after the first three are, and
-// their numbers are the retuning's later tier (encounter v2 2.4).
+// walks the beat (rule 111), so they are met late in the act (the expert's median
+// day 6 to 11): they are Act 1's harder pool, as Slay the Spire's hallway fights
+// after the first three are, and their numbers are the retuning's later tier
+// (encounter v2 2.4). Each asks 7 symbols: at encounter v2's 5 or 6 the
+// expert closed them in a median of 2 turns, the Ragman's Cart in 1 (measured,
+// game2-b3 notes), since a late deck spends about 4 symbols a turn and held
+// symbols (rule 28) lose none between steps in order.
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
@@ -60,9 +64,9 @@ export const shellGame: CaseDef = {
   // money back.
   beats: inOrder(
     // In the room: Augie watches the shells on the crate until he sees the pea palmed, and the shell man bolts.
-    step("watch_the_shells", "Watch the shells", [symbols(2, "lens", "key")], { at: 0.36, pose: "lens", onFill: [fleeCast(E.pickpocket, SHELL_MAN)] }),
+    step("watch_the_shells", "Watch the shells", [symbols(3, "lens", "key")], { at: 0.36, pose: "lens", onFill: [fleeCast(E.pickpocket, SHELL_MAN)] }),
     // In the room: the muscle sits on the cash box, the crowd behind Augie, the beat cop looking on from the lamp post.
-    step("the_crowds_money", "The crowd's money", [symbols(3, "lips", "key")], { at: 0.3, pose: "lips" }),
+    step("the_crowds_money", "The crowd's money", [symbols(4, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -95,9 +99,9 @@ export const coalCellar: CaseDef = {
   // In order: no more come up once the chute is blocked, and then the furnace can be lit with the rats that are left.
   beats: inOrder(
     // In the room: rats boil out of the chute while Augie shoulders the coal bin's boards across its mouth.
-    step("block_the_chute", "Block the chute", [symbols(3, "boot", "key")], { at: 0.1, pose: "force" }),
+    step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.1, pose: "force" }),
     // In the room: the chute boarded, Augie kicks the furnace's grate free and lights it among what is left of them.
-    step("the_furnace", "The furnace", [symbols(2, "boot", "key")], { at: 0.26, pose: "force" }),
+    step("the_furnace", "The furnace", [symbols(3, "boot", "key")], { at: 0.26, pose: "force" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -124,7 +128,7 @@ export const truckOffThePier: CaseDef = {
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water.
-    together(step("the_cab_door", "The cab door", [symbols(2, "boot", "key")], { at: 0.48, pose: "force" })),
+    together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.48, pose: "force" })),
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake.
     together(step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens" })),
     // In the room: the driver over his shoulder, up the pier's iron ladder at the lamp.
@@ -160,9 +164,9 @@ export const twoDrunks: CaseDef = {
   // In order: he has to be between them before either will listen.
   beats: inOrder(
     // In the room: Augie steps in between the two of them under the Anchor's sign, the crowd laying bets.
-    step("get_between_them", "Get between them", [symbols(2, "lips", "key")], { at: 0.44, pose: "lips" }),
+    step("get_between_them", "Get between them", [symbols(3, "lips", "key")], { at: 0.44, pose: "lips" }),
     // In the room: between them now, he talks them apart or knocks it out of them.
-    step("break_it_up", "Break it up", [symbols(3, "boot", "lips")], { at: 0.4, pose: "boot" }),
+    step("break_it_up", "Break it up", [symbols(4, "boot", "lips")], { at: 0.4, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -190,9 +194,9 @@ export const paddyWagon: CaseDef = {
   // In order: he is heard out before Augie vouches for him and takes him off.
   beats: [
     // In the room: Augie between the drifter and the bull, hearing who he is while the bull lanterns him.
-    together(step("the_drifters_story", "The drifter's story", [symbols(2, "lens", "lips")], { at: 0.22, pose: "lips" })),
+    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.22, pose: "lips" })),
     // In the room: Augie works the bull's cuffs off the drifter and gets him moving up the street.
-    { steps: [step("get_him_clear", "Get him clear", [symbols(3, "boot", "key")], { at: 0.16, pose: "key" })], people: [{ who: DRIFTER, at: 0.06 }] },
+    { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.16, pose: "key" })], people: [{ who: DRIFTER, at: 0.06 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -206,7 +210,8 @@ const pierNine: Place = { plate: "bg/case/the_ragmans_cart_act1", mirror: false,
  * leans on the warehouse wall, a waiting figure, the last wave on turn 4 or 5 or the moment the cart is clear ("the
  * yard bulls don't trouble him"). The good coat fills on the picker put down, before or after its beat opens (rules 35,
  * 37), so take the picker early and keep the Debtor standing, and the bull stays on his wall. Encounter v2 had the
- * picker alone, 5, 0, 5, under the band's bottom of 4 (lint 8); with the Debtor 8, 3, 8.
+ * picker alone, 5, 0, 5, under the band's bottom of 4 (lint 8); with the Debtor 8, 3, 8. Which cart asks 5 and
+ * the coat's symbol way 2: with the picker put down on turn 1, a 4 closed it in a median of 2 turns (measured).
  */
 export const ragmansCart: CaseDef = {
   id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
@@ -219,9 +224,9 @@ export const ragmansCart: CaseDef = {
   // In order: the right cart is found before the coat in it.
   beats: inOrder(
     // In the room: Augie goes through the cart's heap for the widow's description while the picker hooks at him.
-    step("which_cart", "Which cart", [symbols(2, "lens", "book")], { at: 0.28, pose: "lens" }),
+    step("which_cart", "Which cart", [symbols(5, "lens", "book")], { at: 0.28, pose: "lens" }),
     // In the room: the coat in his hands, Augie talks the picker out of it, or the picker is put down.
-    step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(3, "lips", "book")], { at: 0.34, pose: "lips" }),
+    step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(2, "lips", "book")], { at: 0.34, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -251,9 +256,9 @@ export const jungleCoffee: CaseDef = {
   // In order: Tuesday says which bindle is the new man's before Augie goes through it.
   beats: [
     // In the room: by Tuesday's fire, Augie asks after the new man while he and his kid square up.
-    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(2, "lips", "book")], { at: 0.16, pose: "lips" })),
+    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(3, "lips", "book")], { at: 0.16, pose: "lips" })),
     // In the room: the camera turns round to the lean-tos, and Augie goes through the new man's bindle for the coffee.
-    { steps: [step("off_his_bindle", "Off his bindle", [symbols(3, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
+    { steps: [step("off_his_bindle", "Off his bindle", [symbols(4, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 4 }] },
   rival: null, onClose: [], followUps: [],
@@ -279,14 +284,14 @@ export const trolleyDips: CaseDef = {
   waves: [wave([cast(GOON, "the motorman's friend")], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR })],
   scene: {
     name: "The Trolley",
-    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(4, "key", "book")]))])], [quiet]),
+    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(5, "key", "book")]))])], [quiet]),
   },
   // In order: the dips are spotted before Augie can go into the lifter's coat for what he took.
   beats: inOrder(
     // In the room: Augie watches the two of them work the car, the jostler and the lifter.
-    step("spot_the_dips", "Spot the dips", [symbols(2, "lens", "lips")], { at: 0.24, pose: "lens" }),
+    step("spot_the_dips", "Spot the dips", [symbols(3, "lens", "lips")], { at: 0.24, pose: "lens" }),
     // In the room: Augie goes into the lifter's coat for the wallets before the trolley stops.
-    step("before_the_next_stop", "Before the next stop", [symbols(3, "key", "book")], { at: 0.3, pose: "key" }),
+    step("before_the_next_stop", "Before the next stop", [symbols(4, "key", "book")], { at: 0.3, pose: "key" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };

@@ -14,17 +14,19 @@ export const defeatStep: RunExample = {
   id: "defeat-step",
   title: "A Defeat step, and what a defeat pays",
   teaches: [35, 58, 59],
+  // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
+  // Which cart asks 5, so Double Shift lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
-    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("Jab", "jab")],
-    shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "Jab"]],
-    // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart; the yard bull waits on the wall.
+    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file")],
+    shuffles: [["Haymaker", "CaseFile", "Snoop", "Shift", "CaseFileB"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
-    expect({ check: "case", steps: [[0, 2], "open"] }),
+    expect({ check: "case", steps: [[0, 5], "open"] }),
     play("Haymaker", "Ragpicker"),
-    expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 2], "open"] }),
-    endTurn("CaseFile", "Snoop"),
+    expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 5], "open"] }),
+    play("Shift"),
+    endTurn("CaseFile", "Snoop", "CaseFileB"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 114 }),
   ],
 };
@@ -37,16 +39,17 @@ export const lastHit: RunExample = {
   teaches: [67, 69],
   setup: inCase("the_ragmans_cart_act1", {
     deck: [
-      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("SweetTalk", "sweet_talk"),
+      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file"),
       card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
-    shuffles: [["JabA", "CaseFile", "Snoop", "Duck", "SweetTalk", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
+    shuffles: [["JabA", "CaseFile", "Snoop", "Shift", "CaseFileB", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
-    endTurn("CaseFile", "Snoop"),
-    after({ check: "case", steps: ["done", [1, 3]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
+    play("Shift"),
+    endTurn("CaseFile", "Snoop", "CaseFileB"),
+    after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
     play("JabB", "Ragpicker"),
     expect({ check: "enemyHp", enemy: "Ragpicker", is: 2 }),
     // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nothing is scried.
@@ -272,11 +275,11 @@ export const passedByFighting: RunExample = {
     enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 },
   }),
   script: [
-    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 3], [0, 2]] }),
+    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
     play("Shot"),
     // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more out of the coal, comes in at once (rule 180).
     play("BrawlA"),
-    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 3], [0, 2]] }),
+    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
     // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
     play("BrawlB"),
     expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }),
