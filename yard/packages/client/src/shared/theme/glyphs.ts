@@ -39,29 +39,11 @@ export const symbolGlyphs: { readonly [S in CardSymbol]: GlyphPath } = {
   wild: { d: "M12 5l7 7l-7 7l-7-7z M12 1v2 M12 21v2 M1 12h2 M21 12h2", solid: "M12 3.2L20.8 12L12 20.8L3.2 12z M12 7.6L7.6 12L12 16.4L16.4 12z M10.9 0h2.2v2.4h-2.2z M10.9 21.6h2.2V24h-2.2z M0 10.9h2.4v2.2H0z M21.6 10.9H24v2.2h-2.4z" },
 };
 
-export type IntentGlyph = "attack" | "block" | "buff" | "debuff" | "summon" | "flee" | "junk" | "rewrite" | "advance" | "hesitate" | "hidden";
-
-export const intentGlyphs: { readonly [I in IntentGlyph]: GlyphPath } = {
-  attack: { d: "M5 9h11v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z M5 9V6h3v3 M8 6h3v3 M11 6h3v3 M16 11h3v4h-3" },
-  block: { d: "M2 15c4-3 16-3 20 0 M6 14V9a6 6 0 0 1 12 0v5" },
-  buff: { d: "M12 4v16 M6 10l6-6l6 6" },
-  debuff: { d: "M12 4v16 M6 14l6 6l6-6" },
-  summon: { d: "M12 3v6 M9 6h6 M6 21v-4a6 6 0 0 1 12 0v4z" },
-  flee: { d: "M4 12h14 M13 7l5 5l-5 5 M20 5v14" },
-  junk: { d: "M5 5l14 14 M19 5L5 19 M4 4h16v16H4z" },
-  rewrite: { d: "M4 20l4-1l11-11l-3-3L5 16z M14 7l3 3" },
-  advance: { d: "M4 6h4v4H4z M10 6h4v4h-4z M16 6h4v4h-4z M4 14h16" },
-  hesitate: { d: "M8 5v14 M16 5v14" },
-  hidden: { d: "M9 9a3 3 0 1 1 4 3c-1 1-1 2-1 3 M12 18v1" },
-};
-
-export type UiGlyph = "energy" | "block" | "drunk" | "gold" | "hp" | "clip" | "lamp";
+export type UiGlyph = "energy" | "drunk" | "gold" | "hp" | "clip" | "lamp";
 
 export const uiGlyphs: { readonly [U in UiGlyph]: GlyphPath } = {
   // A struck match.
   energy: { d: "M6 20L16 8 M16 8c1-3 4-4 4-1c0 3-2 4-4 1z" },
-  // A hat brim.
-  block: { d: "M2 16c4-2 16-2 20 0 M7 15V9c0-3 10-3 10 0v6" },
   // A glass.
   drunk: { d: "M6 4h12l-2 16H8z M7 10h10" },
   // A coin.

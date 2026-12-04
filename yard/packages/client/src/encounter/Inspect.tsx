@@ -8,7 +8,6 @@ import type { CardFaceView, StatusId } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
-import { Chips } from "../shared/ui/Chip.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { Card } from "../shared/ui/card/Card.tsx";
 import type { Keyword } from "../shared/ui/card/keywords.ts";
@@ -16,6 +15,7 @@ import { keyword, keywordList, wikiSlug } from "../shared/ui/card/keywords.ts";
 import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
+import { StatusRow } from "./PlateParts.tsx";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
@@ -83,7 +83,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
         <div className="display" style={{ fontSize: "var(--fs-xl)" }}>
           {e.hp}/{e.maxHp}
         </div>
-        <Chips statuses={e.statuses} />
+        <StatusRow statuses={e.statuses} u={1} reduced />
         {i !== null && (
           <div style={{ marginTop: 6 }}>
             <div className="display">{i.name}</div>

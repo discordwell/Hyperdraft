@@ -1,6 +1,5 @@
 // How many times the page's fonts have finished loading. A face loads when text first uses it, after the first
-// paint, so a card face, an intent or a row of chips fitted before then is fitted again when this changes (Card, the
-// intent bubbles, an enemy's chips).
+// paint, so a card face, a step's words or the Scene plaque fitted before then is fitted again when this changes.
 
 import { useSyncExternalStore } from "react";
 

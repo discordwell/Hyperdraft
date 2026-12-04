@@ -94,6 +94,11 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   const wordsRef = useRef(words);
   wordsRef.current = words;
   const open = useSyncExternalStore(tips.subscribe, tips.get, tips.get);
+  // An open tooltip says what its anchor says now: a staged card moves the heart tag, a cue flips an intent.
+  useLayoutEffect(() => {
+    const o = tips.get();
+    if (o?.id === id.current && (o.words.title !== words.title || o.words.line !== words.line || o.words.math !== words.math)) tips.show(o.id, words, o.el, o.pinned);
+  });
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
@@ -159,7 +164,12 @@ export function TipLayer() {
   useLayoutEffect(() => {
     const tip = ref.current;
     const box = tip?.offsetParent as HTMLElement | null | undefined;
-    if (open === null || tip === null || box === null || box === undefined || !open.el.isConnected) return;
+    if (open !== null && !open.el.isConnected) {
+      // Its anchor is gone (an enemy fell, the screen changed): so is its tooltip.
+      tips.clear();
+      return;
+    }
+    if (open === null || tip === null || box === null || box === undefined) return;
     const b = box.getBoundingClientRect();
     const scale = box.offsetWidth === 0 ? 1 : b.width / box.offsetWidth;
     const a = open.el.getBoundingClientRect();
