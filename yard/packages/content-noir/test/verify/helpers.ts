@@ -199,8 +199,6 @@ export function caseShape(s: GameState): string[] {
     if (st.filled) return "done";
     const g = st.def.goals.find((x) => x.goal === "symbols");
     if (g !== undefined && g.goal === "symbols") return `${st.placed}/${g.count}`;
-    const sv = st.def.goals.find((x) => x.goal === "survive");
-    if (sv !== undefined && sv.goal === "survive") return `s${st.survived}/${sv.turns}`;
     return "open";
   });
 }

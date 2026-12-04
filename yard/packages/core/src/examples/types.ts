@@ -56,8 +56,6 @@ export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
-  /** Enemy turns survived on a Survive step, by its place in the case from 1 (rule 36). */
-  | { readonly check: "survived"; readonly step: number; readonly is: number }
   | { readonly check: "hp"; readonly is: number }
   | { readonly check: "block"; readonly is: number }
   | { readonly check: "drunk"; readonly is: number }

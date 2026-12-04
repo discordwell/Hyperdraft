@@ -108,7 +108,7 @@ function stepType(enc: EncounterState): StepType {
 function caseType(enc: EncounterState): CaseType {
   const ways = enc.progress.steps.map((s) => s.def.goals.map((g) => g.goal));
   const symbols = ways.some((w) => w.includes("symbols"));
-  const fight = ways.some((w) => w.includes("defeat") || w.includes("survive"));
+  const fight = ways.some((w) => w.includes("defeat"));
   return symbols && fight ? "mixed" : symbols ? "symbols" : "fight";
 }
 
@@ -278,7 +278,6 @@ export class ForkMeter {
         else turn.fillPlaced += e.n;
         turn.progress = true;
         return;
-      case "survived":
       case "defeated":
         turn.progress = true;
         return;

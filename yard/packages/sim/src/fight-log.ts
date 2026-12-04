@@ -271,7 +271,6 @@ export class FightLog {
         f.drunk = e.after;
         return;
       case "placed":
-      case "survived":
       case "defeated":
         f.progress = true;
         if (e.e === "defeated") this.remove(f, e.enemy);

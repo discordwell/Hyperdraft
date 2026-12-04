@@ -59,7 +59,7 @@ export function publicKey(state: GameState): number {
     for (const h of enc.piles.hand) parts.push(h.uid, h.paired ? 1 : 0);
     parts.push(-1, ...enc.piles.window, -2, ...enc.piles.discard, -3, ...enc.piles.exhausted);
     for (const e of enc.enemies) parts.push(e.uid, e.hp, e.block);
-    for (const st of enc.progress.steps) parts.push(st.placed, st.filled ? 1 : 0, st.survived);
+    for (const st of enc.progress.steps) parts.push(st.placed, st.filled ? 1 : 0);
     if (enc.pending !== null) parts.push(-4, enc.pending.choice.remaining, enc.pending.choice.choice === "scryPlace" ? enc.pending.choice.card : 0);
   } else {
     parts.push(mixString(s.screen));
@@ -157,7 +157,7 @@ export function nodeKey(es: EncSim): string {
     const s = e.statuses;
     k += `${e.uid}:${e.hp}:${e.block}:${s.grit},${s.exposed},${s.shaken},${s.bleeding}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")};`;
   }
-  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""}${st.survived}${st.def.name},`;
+  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""}${st.def.name},`;
   const o = enc.progress.optional;
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
@@ -214,7 +214,7 @@ export function outcomeKey(es: EncSim): string {
     .map((e) => `${e.enemy}:${e.hp}:${e.block}:${statusKey(e.statuses)}:${e.ownStep ?? ""}:${JSON.stringify(e.cursor)}:${e.intent === null ? "-" : e.intent.action + (e.intent.hesitate ? "h" : "")}`)
     .sort()
     .join(";");
-  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""}${st.survived},`;
+  for (const st of enc.progress.steps) k += `${st.placed}${st.filled ? "f" : ""},`;
   const o = enc.progress.optional;
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;

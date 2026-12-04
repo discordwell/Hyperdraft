@@ -60,7 +60,6 @@ const cases = [
   caseOf("o_frail", { enemies: [E("v_frail")], steps: [big] }),
   caseOf("o_hit9", { enemies: [E("v_hit9")], steps: [big] }),
   caseOf("o_caller", { enemies: [E("v_caller")], steps: [big] }),
-  caseOf("o_survive", { enemies: [E("v_hit3")], steps: [{ key: "s", goals: [{ goal: "survive", turns: 2 }] as never }] }),
   caseOf("o_defeat_two", { enemies: [DUMMY, POST], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: DUMMY }] as never }] }),
   caseOf("o_one_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }] }),
   caseOf("o_onfill_rewrite", {
@@ -234,17 +233,7 @@ describe("rule 54: an enemy that arrives joins the right end and first acts on t
   });
 });
 
-describe("rule 53: after the Scene, Survive gains 1, enemies' Exposed and Shaken drop, then next intents show", () => {
-  it("Survive 2 fills at the end of enemy turn 2, after the enemy has acted on that turn", () => {
-    let s = start(g, { case: "o_survive", deck: DUCKS });
-    s = end(g, s, []);
-    expect(caseShape(s)).toEqual(["s1/2"]);
-    expect(hp(s)).toBe(67);
-    s = end(g, s, []);
-    expect(s.screen.screen).toBe("reward");
-    expect(s.run.lastEncounter?.turns).toBe(2);
-    expect(hp(s)).toBe(69);
-  });
+describe("rule 53: after the Scene, enemies' Exposed and Shaken drop, then next intents show", () => {
   it("an enemy's Shaken drops by 1 after the enemy turn, not before it acts", () => {
     let s = start(g, { case: "o_hit9", deck: DUCKS });
     s = edit(s, (c) => { enc(c).enemies[0]!.statuses.shaken = 1; });

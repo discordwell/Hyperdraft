@@ -6,7 +6,7 @@ import { caseId, enemyId, hintSymbol, stepKey } from "../src/index.ts";
 import type { CaseDef, CaseStepDef, DefeatGoal, StepGoals, Sym, SymbolsGoal } from "../src/index.ts";
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
-const defeat = (enemy: string): DefeatGoal => ({ goal: "defeat", enemy: enemy === "all" ? "all" : enemyId(enemy) });
+const defeat = (enemy: string): DefeatGoal => ({ goal: "defeat", enemy: enemyId(enemy) });
 const stepOf = (goals: StepGoals, i: number): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals, onFill: [], startProgress: [] });
 
 function caseOf(steps: readonly [StepGoals, ...StepGoals[]], optional: SymbolsGoal | null = null): CaseDef {
@@ -24,8 +24,8 @@ describe("hintSymbol (rule 113)", () => {
     expect(hintSymbol(caseOf([[sym(1, "lips")], [sym(2, "lens", "book")], [sym(2, "key")], [sym(1, "boot", "lips")]]))).toBe("lips");
   });
 
-  it("Ninth Street Shakedown: boot, the Defeat way counting as boot once for its step", () => {
-    expect(hintSymbol(caseOf([[defeat("all"), sym(5, "boot", "lips")]]))).toBe("boot");
+  it("the Ragman's Cart's last step: boot, the Defeat way counting as boot once for its step", () => {
+    expect(hintSymbol(caseOf([[defeat("ragpicker"), sym(5, "boot", "lips")]]))).toBe("boot");
   });
 
   it("Smoke Over Tar Street: boot and key tie at 2, both first named by step 2, boot first in symbol order", () => {

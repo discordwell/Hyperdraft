@@ -436,7 +436,7 @@ describe("section 6.4 enemies", () => {
   });
   it("The Butler: 18 HP, advances its meter by 1 each turn and never attacks", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
-    const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: [{ actor: "enemy", enemy: "butler" as never }], result: [] });
+    const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: ["butler" as never], result: [] });
     expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
     expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);

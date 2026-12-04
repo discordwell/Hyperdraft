@@ -558,7 +558,7 @@
     {
       "n": 35,
       "section": "2.4",
-      "text": "A Defeat step fills whenever it is current and no enemy it names is on the board: no enemy at all for \"all enemies\", no enemy of that type for a type's name, and not the one enemy shown under a character's name for that name.",
+      "text": "A Defeat step fills whenever it is current and the enemy it names has been defeated, before or after the step became current: an enemy of that type for a type's name, and the one enemy shown under a character's name for that name.",
       "order": false,
       "terms": [],
       "cites": []
@@ -566,15 +566,17 @@
     {
       "n": 36,
       "section": "2.4",
-      "text": "A \"Survive N enemy turns\" step gains 1 at the end of each enemy turn during which it is the current step.",
+      "text": "(Retired: Survive steps are gone, and rule 35 holds a Defeat step until its enemy has been defeated.)",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        35
+      ]
     },
     {
       "n": 37,
       "section": "2.4",
-      "text": "A step with two ways, such as \"Defeat all enemies, or 5 of boot or lips\", fills when either way is complete.",
+      "text": "A step with two ways, a Defeat way beside a symbol way, such as \"Defeat the Ragpicker, or 3 of lips or book\", fills when either way is complete.",
       "order": false,
       "terms": [],
       "cites": []
@@ -714,7 +716,7 @@
     {
       "n": 53,
       "section": "2.5",
-      "text": "After Stalling is checked, Survive steps gain 1, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "text": "After Stalling is checked, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
       "order": true,
       "terms": [],
       "cites": []
@@ -774,7 +776,7 @@
     {
       "n": 60,
       "section": "2.5",
-      "text": "A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies or the Scene its case names fill those boxes.",
+      "text": "A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies its case names fill those boxes.",
       "order": false,
       "terms": [
         "rival"
@@ -1246,7 +1248,7 @@
     {
       "n": 113,
       "section": "2.11",
-      "text": "A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a case whose steps name nothing hints boot, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.",
+      "text": "A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1486,7 +1488,7 @@
     {
       "n": 141,
       "section": "2.15",
-      "text": "A step can start the encounter with progress, up to its size, for each named flag that is set, counted in symbols on a symbol step and in turns survived on a Survive step.",
+      "text": "A step can start the encounter with symbols on it, up to its size, for each named flag that is set.",
       "order": false,
       "terms": [],
       "cites": []

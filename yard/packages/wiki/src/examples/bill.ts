@@ -80,35 +80,35 @@ export const burstAndGone: RunExample = {
   id: "bill-never-paid",
   title: "Drinking on the turn that ends the fight",
   teaches: [83],
-  setup: inCase(NINTH, {
+  setup: inCase("the_ragmans_cart_act1", {
     deck: [
-      card("HaymakerA", "haymaker"),
       card("JabA", "jab"),
       card("Duck", "duck"),
       card("Snoop", "snoop"),
+      card("CaseFile", "case_file"),
       card("SweetTalk", "sweet_talk"),
       card("Gin", "bathtub_gin"),
       card("Bourbon", "bourbon"),
-      card("HaymakerB", "haymaker"),
+      card("Haymaker", "haymaker"),
       card("JabB", "jab"),
       card("JabC", "jab"),
     ],
-    shuffles: [["HaymakerA", "JabA", "Duck", "Snoop", "SweetTalk", "Gin", "Bourbon", "HaymakerB", "JabB", "JabC"]],
-    enemies: ninthFoes,
+    shuffles: [["JabA", "Duck", "Snoop", "CaseFile", "SweetTalk", "Gin", "Bourbon", "Haymaker", "JabB", "JabC"]],
+    enemies: { Ragpicker: 1, YardBull: 2 },
   }),
   script: [
-    play("HaymakerA", "Mugger"),
-    play("JabA", "Pickpocket"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 11 }, { check: "enemyHp", enemy: "Pickpocket", is: 8 }),
-    endTurn(),
+    play("JabA", "Ragpicker"),
+    play("Duck"),
+    endTurn("Snoop", "CaseFile"),
+    expect({ check: "case", steps: ["done", [1, 3]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
     // Two drinks pay for the burst: 8 energy, and Drunk 3, which the next turn would pay for.
     play("Gin"),
     play("Bourbon"),
     expect({ check: "energy", is: 8 }, { check: "drunk", is: 3 }, { check: "nextBill", is: "Next turn: bill 1, each drawn card 20% Blurred, 25% Reeling; then no bill" }),
-    play("HaymakerB", "Mugger"),
-    play("JabB", "Pickpocket"),
-    play("JabC", "Pickpocket"),
-    // The case closes on the drinking turn: Drunk clears with the encounter and the bill is never paid.
+    play("Haymaker", "YardBull"),
+    play("JabB", "Ragpicker"),
+    play("JabC", "Ragpicker"),
+    // The Ragpicker falls, so The good coat fills and the case closes on the drinking turn: Drunk clears with the encounter and the bill is never paid.
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
   ],
 };

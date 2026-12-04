@@ -31,7 +31,7 @@ const G = gameWith({
     caseOf("bg_dummy", { enemies: [DUMMY, POST], steps: [big] }),
     caseOf("bg_dummies", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
     caseOf("bg_grab", { enemies: [GRABBER], steps: [big] }),
-    caseOf("bg_rival", { enemies: [ADVANCER, POST], steps: [big], rival: { name: "R", meter: 4, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+    caseOf("bg_rival", { enemies: [ADVANCER, POST], steps: [big], rival: { name: "R", meter: 4, advancedBy: [ADVANCER], result: [] } }),
     caseOf("bg_biters", { enemies: [BITER, BITER], steps: [big], scene: { name: "Smoke", pattern: pattern("Smoke", [{ op: "damage", amount: 1, times: 1, target: { sel: "player" } }]) } }),
   ],
 });

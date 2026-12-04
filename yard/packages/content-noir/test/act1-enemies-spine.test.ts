@@ -410,10 +410,10 @@ const stepTexts = (id: CaseId) => {
 
 describe("the spine's steps as the player reads them (story section 5)", () => {
   it.each<[string, CaseId, string[]]>([
-    ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["The landlady: 1 of lips", "The loose floorboard: 2 of lens or book", "Down the stairs: Defeat all enemies, or 3 of boot or key"]],
-    ["Night Court", NIGHT_COURT, ["The desk sergeant: 2 of lips or key", "June's story: 2 of lens or lips", "Out before the Ragman's lawyer: Defeat all enemies, or 2 of boot or book"]],
-    ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot the crew: 2 of lens or lips", "Corner them: Defeat all enemies, or 3 of boot or key", "What Dot took: 2 of lips or book"]],
-    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book", "Out before dark: Defeat all enemies, or 3 of lips or key"]],
+    ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["The landlady: 1 of lips", "The loose floorboard: 2 of lens or book", "Down the stairs: 3 of boot or key"]],
+    ["Night Court", NIGHT_COURT, ["The desk sergeant: 2 of lips or key", "June's story: 2 of lens or lips", "Out before the Ragman's lawyer: 2 of boot or book"]],
+    ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot the crew: 2 of lens or lips", "Corner them: 3 of boot or key", "What Dot took: 2 of lips or book"]],
+    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book", "Out before dark: 3 of lips or key"]],
     ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman", "The loft stairs: 4 of boot or lips"]],
     ["The Roofs", THE_ROOFS, ["Up the fire escape: 3 of boot or key", "Across the pigeon lofts: 3 of boot", "Defeat the Ragman: Defeat the Ragman", "Read the debts: 3 of lips or book", "The ledger's last page: 3 of lens or book"]],
     ["The Ledger Cage", THE_LEDGER_CAGE, ["The wire cage: 3 of boot or key", "Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman", "Dot's page: 3 of lens or book", "Out the rag chute: 3 of boot or key"]],

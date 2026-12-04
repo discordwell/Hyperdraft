@@ -37,7 +37,7 @@ export const somebodysBeenInHerRoom: CaseDef = {
   steps: [
     step("the_landlady", "The landlady", [symbols(1, "lips")]),
     step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")]),
-    step("down_the_stairs", "Down the stairs", [defeat("all"), symbols(3, "boot", "key")]),
+    step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -51,7 +51,7 @@ export const nightCourt: CaseDef = {
   steps: [
     step("the_desk_sergeant", "The desk sergeant", [symbols(2, "lips", "key")]),
     step("junes_story", "June's story", [symbols(2, "lens", "lips")]),
-    step("out_before_the_ragmans_lawyer", "Out before the Ragman's lawyer", [defeat("all"), symbols(2, "boot", "book")]),
+    step("out_before_the_ragmans_lawyer", "Out before the Ragman's lawyer", [symbols(2, "boot", "book")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -64,7 +64,7 @@ export const fultonStreetAtDawn: CaseDef = {
   heatTurn: 5,
   steps: [
     step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
-    step("corner_them", "Corner them", [defeat("all"), symbols(3, "boot", "key")]),
+    step("corner_them", "Corner them", [symbols(3, "boot", "key")]),
     step("what_dot_took", "What Dot took", [symbols(2, "lips", "book")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
@@ -99,7 +99,7 @@ export const theJungleUnderTheViaduct: CaseDef = {
   steps: [
     step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] }),
     step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")]),
-    step("out_before_dark", "Out before dark", [defeat("all"), symbols(3, "lips", "key")]),
+    step("out_before_dark", "Out before dark", [symbols(3, "lips", "key")]),
   ],
   optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
   rival: null, onClose: [], followUps: [],

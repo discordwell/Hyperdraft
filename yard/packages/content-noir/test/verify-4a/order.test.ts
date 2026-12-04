@@ -40,9 +40,8 @@ const cases = [
   caseOf("o_empty", { enemies: [], steps: [big], heatTurn: 2, scene: { name: "Quiet", pattern: null } }),
   caseOf("o_bleeder", { enemies: [enemyId("o_bleeder")], steps: [big] }),
   caseOf("o_shaky", { enemies: [SHAKY], steps: [big] }),
-  caseOf("o_survive", { enemies: [POST], steps: [{ key: "sv", goals: [{ goal: "survive", turns: 2 }] as never }, big] }),
   caseOf("o_defeat_then", { enemies: [FRAIL, POST], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: FRAIL }] as never }, one("l", "lips"), big] }),
-  caseOf("o_defeat_all", { enemies: [FRAIL], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: "all" }] as never }] }),
+  caseOf("o_defeat_frail", { enemies: [FRAIL], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: FRAIL }] as never }] }),
   caseOf("o_rewrite", {
     enemies: [POST],
     steps: [one("a", "lips", 1, [{ op: "rewriteStep", step: { step: "key", key: stepKey("b") }, to: { name: "b2", goals: [symbolsGoal(1, "key")], onFill: [], startProgress: [] } }]), one("b", "boot", 2), big],
@@ -129,8 +128,8 @@ describe("rule 21: your turn ends in order", () => {
 });
 
 describe("rule 40: victory is checked after every hit, step and defeat", () => {
-  it("Flurry's first hit kills the last enemy of a Defeat-all case: the encounter ends, no later hit", () => {
-    const { events, state } = act(begin("o_defeat_all", ["flurry"]), { t: "play", card: cardUid(1), target: enemyUid(1) });
+  it("Flurry's first hit kills the enemy the last step names: the encounter ends, no later hit", () => {
+    const { events, state } = act(begin("o_defeat_frail", ["flurry"]), { t: "play", card: cardUid(1), target: enemyUid(1) });
     const ev = flat(events);
     const endAt = ev.findIndex((e) => e.e === "encounterEnded");
     expect(endAt).toBeGreaterThan(-1);
@@ -188,14 +187,7 @@ describe("rule 52: each enemy acts in order", () => {
   });
 });
 
-describe("rule 53: after Stalling, Survive steps, then enemy statuses drop, then intents", () => {
-  it("a Survive step gains 1 at the end of each enemy turn", () => {
-    let s = begin("o_survive", []);
-    s = end(s);
-    expect(enc(s).progress.steps[0]!.survived).toBe(1);
-    s = end(s);
-    expect(enc(s).progress.steps[0]!.filled).toBe(true);
-  });
+describe("rule 53: after Stalling, enemy statuses drop, then intents", () => {
   it("an enemy's Shaken lasts through its own act and then drops: 1 Shaken makes its 8 a 6, then it is gone", () => {
     let s = play(begin("o_shaky", ["sweet_talk"], { hp: 70 }), 1, 1);
     s = edit(s, (e) => { (e.enemies[0]!.statuses as Record<string, number>)["shaken"] = 1; });
@@ -241,7 +233,7 @@ describe("rule 69: after each hit, 0 HP, then defeats and Defeat steps, then vic
   });
   it("'first checks whether you are at 0 HP': at 0 HP, a hit that defeats the last enemy and so closes the case still loses", () => {
     const kill = (hp: number) => {
-      const s = JSON.parse(JSON.stringify(begin("o_defeat_all", ["jab"]))) as GameState;
+      const s = JSON.parse(JSON.stringify(begin("o_defeat_frail", ["jab"]))) as GameState;
       s.run.hp = hp;
       return act(s, { t: "play", card: cardUid(1), target: enemyUid(1) }).state.run.lastEncounter?.result;
     };

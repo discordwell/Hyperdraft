@@ -106,7 +106,7 @@ describe("wording 5: a card that cannot be played, and a refused command, say wh
 
 describe("wording 8: wilds lost are not called spent symbols, and a Fill says it happened", () => {
   const filler = skill("t2_filler", [], [{ op: "fill", n: 1 }]);
-  const game = gameWith({ cards: [filler], cases: [caseOf("t2_defeat", { enemies: [POST], steps: [{ key: "beat_it", goals: [{ goal: "defeat", enemy: "all" }] as never }] })] });
+  const game = gameWith({ cards: [filler], cases: [caseOf("t2_defeat", { enemies: [POST], steps: [{ key: "beat_it", goals: [{ goal: "defeat", enemy: POST }] as never }] })] });
   const s = start(game, { case: "t2_defeat", deck: ["t2_filler", "jab", "snoop", "duck", "jab"] });
 
   it("a Fill on a step that takes no symbols", () => {

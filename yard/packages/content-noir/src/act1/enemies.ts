@@ -1,5 +1,5 @@
 // Act 1's ten regular enemies, story part 2 section 10 ("Act 1, the street"),
-// in the section's order. Sewer Rat, Pickpocket, Mugger, Goon and The Butler
+// in the section's order, and Sorkin's runner (encounter v2, 2026-12-04). Sewer Rat, Pickpocket, Mugger, Goon and The Butler
 // are part 1 section 6.4's samples. The Debtor is the Ragman's and lives in
 // boss.ts. Cases meet lint 8 (part 1 section 3.3) by staging arrivals, so only
 // the Mack, which only Night Court uses, is tuned. Ids are the story names in
@@ -20,6 +20,7 @@ export const JUNGLE_BUZZARD = enemyId("jungle_buzzard");
 export const YARD_BULL = enemyId("yard_bull");
 export const RAGPICKER = enemyId("ragpicker");
 export const BUTLER = enemyId("butler");
+export const RUNNER = enemyId("runner");
 
 /** The Mack the Nightbird whistles up in Night Court (story section 5). */
 export const LEON_HATCH = "Leon Hatch";
@@ -112,6 +113,13 @@ export const act1Enemies: readonly EnemyDef[] = [
     // A rival: the Ashworth study's letter burns as he feeds the fire.
     id: BUTLER, name: "The Butler", acts: [1], role: "rival", hp: 18,
     pattern: always("feeds_the_fire", "Feeds the Fire", [advance(1)]),
+    triggers: [],
+  },
+  {
+    // A rival: the Ragman's runner in Sorkin's back room, a Pickpocket's build (encounter v2 4 and 6.6, 2026-12-04).
+    // He was the Scene filling a meter; a meter is filled only by enemies now, so he is someone you can stop.
+    id: RUNNER, name: "The Runner", acts: [1], role: "rival", hp: 14,
+    pattern: always("slips_for_the_door", "Slips for the Door", [advance(1)]),
     triggers: [],
   },
 ];

@@ -8,7 +8,7 @@ import { act, after, card, endTurn, endTurnOptionalFirst, expect, inCase, play }
 
 const punch = actionId("punch");
 
-/** A Defeat step fills the moment it is current with no enemy it names on the board; a defeated enemy gives nothing. */
+/** A Defeat way fills the moment its step is current once the enemy it names has been defeated, even before; a defeated enemy gives nothing. */
 export const defeatStep: RunExample = {
   kind: "run",
   id: "defeat-step",
@@ -28,47 +28,28 @@ export const defeatStep: RunExample = {
   ],
 };
 
-/** The hit that defeats the last enemy fills the Defeat step and closes the case at once; the rest of the card does nothing. */
+/** The hit that defeats the enemy the last step names fills it and closes the case at once; the rest of the card does nothing. */
 export const lastHit: RunExample = {
   kind: "run",
   id: "the-last-hit",
   title: "The hit that closes a case",
   teaches: [67, 69],
-  setup: inCase("rats_in_the_coal_cellar_act1", {
+  setup: inCase("the_ragmans_cart_act1", {
     deck: [
-      card("JabA", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("CaseFile", "case_file"),
-      card("KnuckleUp", "knuckle_up"), card("Dragnet", "dragnet"), card("Gumshoe", "gumshoe"), card("RoughUp", "rough_up"), card("JabB", "jab"),
+      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("SweetTalk", "sweet_talk"),
+      card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
-    shuffles: [["JabA", "Duck", "Snoop", "SweetTalk", "CaseFile", "KnuckleUp", "Dragnet", "Gumshoe", "RoughUp", "JabB"]],
-    enemies: { R1: 1, R2: 2, R3: 3, R4: 4 },
+    shuffles: [["JabA", "CaseFile", "Snoop", "Duck", "SweetTalk", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
+    enemies: { Ragpicker: 1, YardBull: 2 },
   }),
   script: [
-    endTurn("JabA", "Duck"),
-    after({ check: "case", steps: ["done", [0, 3]] }, { check: "enemies", are: ["R1", "R2", "R3", "R4"] }),
-    play("KnuckleUp"),
+    play("JabA", "Ragpicker"),
+    endTurn("CaseFile", "Snoop"),
+    after({ check: "case", steps: ["done", [1, 3]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
+    play("JabB", "Ragpicker"),
+    expect({ check: "enemyHp", enemy: "Ragpicker", is: 2 }),
+    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Yard Bull is never hit and nothing is scried.
     play("Dragnet"),
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
-  ],
-};
-
-/** A Survive step counts each enemy turn it is current for. */
-export const survive: RunExample = {
-  kind: "run",
-  id: "survive-step",
-  title: "Surviving enemy turns",
-  teaches: [36],
-  setup: inCase("two_drunks_swinging_act1", {
-    deck: [card("SweetTalk", "sweet_talk"), card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("Gumshoe", "gumshoe")],
-    shuffles: [
-      ["SweetTalk", "Duck", "Jab", "Snoop", "Gumshoe"],
-      ["SweetTalk", "Duck", "Jab", "Snoop", "Gumshoe"],
-    ],
-    enemies: { M1: 1, M2: 2 },
-  }),
-  script: [
-    endTurn("SweetTalk", "Duck"),
-    after({ check: "case", steps: ["done", "open"] }, { check: "survived", step: 2, is: 1 }),
-    endTurn(),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
   ],
 };
@@ -84,15 +65,20 @@ export const onFillAndSwap: RunExample = {
     shuffles: [
       ["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"],
       ["CaseFile", "Snoop", "SweetTalk", "Shot", "Duck"],
+      ["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"],
+      ["Duck", "SweetTalk", "Shot", "CaseFile", "Snoop"],
     ],
     enemies: { Buzzard: 1 },
   }),
   script: [
     expect({ check: "enemies", are: ["Buzzard"] }, { check: "intent", actor: "scene", is: "1 Jungle Buzzard arrives" }),
     endTurn("SweetTalk", "Shot"),
-    after({ check: "case", steps: ["done", [0, 2], "open"] }, { check: "enemies", are: [] }, { check: "hp", is: 70 }),
+    after({ check: "case", steps: ["done", [0, 2], [0, 3]] }, { check: "enemies", are: [] }, { check: "hp", is: 70 }),
     endTurnOptionalFirst("CaseFile", "Snoop"),
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    expect({ check: "case", steps: ["done", "done", [0, 3]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    endTurn("SweetTalk", "Shot"),
+    endTurn("Duck", "SweetTalk"),
+    expect({ check: "ended", result: "victory" }, { check: "turn", is: 4 }, { check: "hp", is: 70 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
@@ -311,4 +297,4 @@ export const longFight: RunExample = {
   ],
 };
 
-export const caseExamples: readonly RunExample[] = [stalling, longFight, defeatStep, lastHit, survive, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp];
+export const caseExamples: readonly RunExample[] = [stalling, longFight, defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp];

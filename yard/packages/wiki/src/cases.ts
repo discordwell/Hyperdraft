@@ -16,7 +16,7 @@ import { slugOf } from "./terms.ts";
 export type StepFacts = {
   readonly key: StepKey;
   readonly name: string;
-  /** "2 of lens or book", "Defeat all enemies, or 5 of boot or lips". */
+  /** "2 of lens or book", "Defeat the Ragpicker, or 3 of lips or book". */
   readonly text: string;
   /** Rule 138: what happens the moment it fills, as the screen prints it ("When it fills, every Debtor flees."), or null. */
   readonly onFill: string | null;
@@ -247,7 +247,7 @@ export function caseFacts(game: Game): CaseFacts[] {
           : {
               name: rival.name,
               meter: rival.meter,
-              advancedBy: rival.advancedBy.map((a) => (a.actor === "scene" ? "the Scene" : theName(enemyName(game, a.enemy)))).join(" and "),
+              advancedBy: rival.advancedBy.map((enemy) => theName(enemyName(game, enemy))).join(" and "),
               result: capitalize(clauses(you(game), rival.result, { orders: true })),
             },
       onClose: c.onClose.length === 0 ? null : capitalize(clauses(you(game), c.onClose, { orders: true })),

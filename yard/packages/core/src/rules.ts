@@ -105,15 +105,13 @@ export type CaseTrack = {
    * spend is legal and runs the rest of rule 21.
    */
   readonly endTurnSpend: (es: EncSim, spend: readonly CardUid[], optionalFirst: boolean) => void;
-  /** Rule 53: Survive steps gain 1. Called after the Scene acts. */
-  readonly afterEnemyTurn: (es: EncSim) => void;
   /**
    * Rules 35, 40, 69: called by the engine after defeated enemies are removed.
    * Fills Defeat steps they complete (and a current Defeat step already true),
    * then checks for victory.
    */
   readonly settle: (es: EncSim) => void;
-  /** "2 of lens or book", "Defeat Big Sal", "Defeat all enemies, or 5 of boot or lips". */
+  /** "2 of lens or book", "Defeat Big Sal", "Defeat the Ragpicker, or 3 of lips or book". */
   readonly describeStep: (game: Game, def: StepDef) => string;
   readonly describeGoal: (game: Game, goal: Goal) => string;
 };

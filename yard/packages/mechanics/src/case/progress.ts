@@ -11,12 +11,9 @@ export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress
     const stepDef: StepDef = { name: s.name, goals: s.goals, onFill: s.onFill, startProgress: s.startProgress };
     let start = 0;
     for (const sp of s.startProgress) if (run.flags.includes(sp.flag)) start += sp.amount;
-    const survive = surviveTurns(stepDef);
-    const size = stepSize(stepDef);
-    // Rule 141: progress means symbols on a symbol step, or enemy turns on a Survive step.
-    const placed = size === null ? 0 : Math.min(start, size);
-    const survived = size === null && survive !== null ? Math.min(start, survive) : 0;
-    return { key: s.key, def: stepDef, placed, survived, filled: false };
+    // Rule 141: symbols on a symbol step; a step with no symbol way starts with none.
+    const placed = Math.min(start, stepSize(stepDef) ?? 0);
+    return { key: s.key, def: stepDef, placed, filled: false };
   });
   return {
     steps,
@@ -30,33 +27,19 @@ export function currentStep(progress: CaseProgress): StepState | null {
   return progress.steps.find((s) => !s.filled) ?? null;
 }
 
-/** The Survive goal's turns, or null if the step has none. */
-export function surviveTurns(def: StepDef): number | null {
-  for (const goal of def.goals) if (goal.goal === "survive") return goal.turns;
-  return null;
-}
-
-/** Whether a Defeat goal is true now (rule 35): no enemy it names (by type or cast name), or none at all, on the board. */
+/**
+ * Whether a Defeat goal is true now (rule 35): the enemy it names, by type or
+ * by cast name, has been defeated, before or after the step became current.
+ */
 export function defeatDone(es: EncSim, goal: Goal): boolean {
   if (goal.goal !== "defeat") return false;
   const target = goal.enemy;
-  if (target === "all") return es.enc.enemies.length === 0;
-  if (typeof target === "object") return !es.enc.enemies.some((e) => e.cast === target.cast);
-  return !es.enc.enemies.some((e) => e.enemy === target);
+  return es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
 }
 
-/** Rule 37: a step is complete when any of its ways is (symbols placed, Defeat true, or turns survived). */
+/** Rule 37: a step is complete when either of its ways is (symbols placed, or Defeat true). */
 export function stepComplete(es: EncSim, s: StepState): boolean {
-  return s.def.goals.some((goal) => {
-    switch (goal.goal) {
-      case "symbols":
-        return s.placed >= goal.count;
-      case "defeat":
-        return defeatDone(es, goal);
-      case "survive":
-        return s.survived >= goal.turns;
-    }
-  });
+  return s.def.goals.some((goal) => (goal.goal === "symbols" ? s.placed >= goal.count : defeatDone(es, goal)));
 }
 
 /** Unfilled steps with a Defeat way that is already true: they fill at once when they become current (rule 35). */

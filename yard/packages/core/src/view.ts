@@ -40,7 +40,7 @@ export function stepSize(def: StepDef): number | null {
 }
 
 export function stepViews(progress: CaseProgress): TrackStep[] {
-  return progress.steps.map((s) => ({ key: s.key, placed: s.placed, size: stepSize(s.def), survived: s.survived, filled: s.filled }));
+  return progress.steps.map((s) => ({ key: s.key, placed: s.placed, size: stepSize(s.def), filled: s.filled }));
 }
 
 export function meterView(progress: CaseProgress): number | null {
@@ -80,7 +80,7 @@ export function projectView(state: GameState): View {
 // The fold works on a mutable copy.
 
 type MEnemy = { uid: EnemyUid; hp: number; block: number; statuses: Statuses };
-type MStep = { key: StepKey; placed: number; size: number | null; survived: number; filled: boolean };
+type MStep = { key: StepKey; placed: number; size: number | null; filled: boolean };
 type MEnc = {
   turn: number;
   energy: number;
@@ -231,12 +231,6 @@ function apply(v: MView, ev: GameEvent): void {
       if (enc !== null && !ev.optional) {
         const s = enc.steps.find((x) => x.key === ev.step);
         if (s !== undefined) s.placed = ev.after;
-      }
-      return;
-    case "survived":
-      if (enc !== null) {
-        const s = enc.steps.find((x) => x.key === ev.step);
-        if (s !== undefined) s.survived = ev.after;
       }
       return;
     case "stepFilled":

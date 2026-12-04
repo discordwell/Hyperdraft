@@ -259,9 +259,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "symbolsLost":
         lines.push(lostLine(e.n, inSpend ? pool : "fill"));
         break;
-      case "survived":
-        lines.push(`${n.step(e.step)}: ${e.after} survived.`);
-        break;
       case "stepFilled":
         lines.push(`${n.step(e.step)} is filled.`);
         break;

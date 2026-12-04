@@ -84,7 +84,7 @@ describe("the effects layer", () => {
   });
 
   it("reads which symbols a step takes from its words, and keeps a symbol a later step needs", () => {
-    expect([...acceptsOf("Defeat all enemies, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
+    expect([...acceptsOf("Defeat the Ragpicker, or 3 of boot or key")].sort()).toEqual(["boot", "key"]);
     // Step 2 takes lens or book; step 3 takes book only: step 2 gets the lens.
     expect(pickTokens(["book", "lens"], 1, new Set(["lens", "book"]), new Set(["book"]))).toEqual([1]);
     expect(pickTokens(["lips", "wild"], 1, new Set(["lens"]), new Set())).toEqual([1]);

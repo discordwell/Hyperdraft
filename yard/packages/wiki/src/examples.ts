@@ -186,10 +186,6 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       const parts = check.steps.map((c, i) => `${steps[i]?.name ?? `step ${i + 1}`} ${stepCheckText(c)}`);
       return `The case reads: ${parts.join("; ")}.`;
     }
-    case "survived": {
-      const name = caseId === null ? `step ${check.step}` : (caseDef(game.content, caseId).steps[check.step - 1]?.name ?? `step ${check.step}`);
-      return `${name} has counted ${check.is} enemy ${check.is === 1 ? "turn" : "turns"} survived.`;
-    }
     case "hp":
       return `You have ${check.is} HP.`;
     case "block":

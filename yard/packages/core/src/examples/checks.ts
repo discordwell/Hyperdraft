@@ -156,11 +156,6 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       const found = enc.steps.map((s, i) => (s.filled ? "done" : check.steps[i] === "open" ? "open" : `${s.placed}/${s.size ?? "-"}`)).join(", ");
       return differs(`case [${found}]`, `case [${check.steps.map(showStep).join(", ")}]`);
     }
-    case "survived": {
-      const s = enc.steps[check.step - 1];
-      if (s === undefined) return `the case has no step ${check.step}`;
-      return differs(`step ${check.step} survived ${s.survived}`, `step ${check.step} survived ${check.is}`);
-    }
     case "enemies": {
       const found = enc.enemies.map((e) => labels.enemyOf.get(e.uid) ?? `e${e.uid}`).join(", ");
       const want = check.are.map((l) => labels.enemyOf.get(enemyLabel(labels, l))).join(", ");

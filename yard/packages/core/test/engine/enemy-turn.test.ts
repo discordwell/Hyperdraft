@@ -15,7 +15,7 @@ vi.mock("../../src/run/difficulty.ts", async (orig) => ({ ...(await orig<object>
 beforeAll(() => setFinishCardPlay(finishCardPlay));
 
 describe("the enemy turn", () => {
-  it("rules 51, 52, 53 (order): Heat Grit; each enemy left to right loses Block, bleeds, acts; the Scene; then Survive, decay, next intents", () => {
+  it("rules 51, 52, 53 (order): Heat Grit; each enemy left to right loses Block, bleeds, acts; the Scene; then decay, next intents", () => {
     const es = sim({
       caseId: K.fight,
       turn: 5,
@@ -48,13 +48,11 @@ describe("the enemy turn", () => {
       // The Scene's damage is not an attack: no Exposed bonus (rules 64, 66).
       "hit:player:2",
       "hp:player:-2",
-      "survived",
       "status:e1:exposed:-1",
       "intent:1:guard",
       "intent:2:guard",
       "intent:scene:smoke",
     ]);
-    expect(calls.filter((c) => c === "afterEnemyTurn")).toHaveLength(1);
     // Rule 76: your own Exposed is untouched by the enemy turn.
     expect(es.enc.player.statuses.exposed).toBe(1);
   });
@@ -71,7 +69,7 @@ describe("the enemy turn", () => {
     const events = labels(capture(es, () => runEnemyTurn(es)));
     expect(events.filter((l) => l.startsWith("hit"))).toHaveLength(2);
     expect(events.filter((l) => l.startsWith("intent"))).toEqual(["intent:1:bite", "intent:2:bite", "intent:3:bite", "intent:scene:rats"]);
-    expect(events.indexOf("arrived:3")).toBeLessThan(events.indexOf("survived"));
+    expect(events.indexOf("arrived:3")).toBeLessThan(events.indexOf("intent:1:bite"));
     expect(es.enc.enemies.map((e) => e.uid)).toEqual([1, 2, 3].map(eid));
   });
 
@@ -105,7 +103,6 @@ describe("the enemy turn", () => {
     const events = labels(capture(es, () => runEnemyTurn(es)));
     expect(es.enc.outcome).toBe("loss");
     expect(events.filter((l) => l.startsWith("hit"))).toEqual(["hit:player:3"]);
-    expect(events).not.toContain("survived");
   });
 });
 

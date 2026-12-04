@@ -18,7 +18,7 @@ const cards = [
 ];
 const cases = [
   caseOf("b_post", { enemies: [POST], steps: [big] }),
-  caseOf("b_rats", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: "all" }] as never }] }),
+  caseOf("b_rats", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: DUMMY }] as never }] }),
   caseOf("b_dummy_post", { enemies: [DUMMY, POST], steps: [big] }),
   caseOf("b_last", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }] }),
   caseOf("b_empty", { enemies: [], steps: [big] }),

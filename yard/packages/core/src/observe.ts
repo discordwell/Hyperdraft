@@ -98,7 +98,6 @@ export type StepView = {
   readonly placed: number;
   /** The symbol goal's count, or null for a step without one. */
   readonly size: number | null;
-  readonly survived: number;
   readonly filled: boolean;
   readonly current: boolean;
   /** Rule 138: what happens the moment the step fills, as one sentence ("When it fills, every Debtor flees."), or null for none. */
@@ -496,7 +495,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     text: game.rules.caseTrack.describeStep(game, s.def),
     placed: s.placed,
     size: stepSize(s.def),
-    survived: s.survived,
     filled: s.filled,
     current: i === current,
     onFill: onFill(s.key, s.def.onFill),
@@ -518,7 +516,6 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           text: game.rules.caseTrack.describeGoal(game, opt.def.goal),
           placed: opt.placed,
           size: opt.def.goal.count,
-          survived: 0,
           filled: opt.filled,
           current: !opt.filled,
           // Its effect when it fills is its reward (rule 43).

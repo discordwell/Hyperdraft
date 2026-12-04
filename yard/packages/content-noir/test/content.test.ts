@@ -139,12 +139,10 @@ function flagWrites(): { flag: FlagId; where: string }[] {
   return out;
 }
 
-/** A step as the bible writes it: "Defeat all enemies, or 5 of boot or lips". */
+/** A step as the bible writes it: "Defeat the Ragpicker, or 3 of lips or book". */
 function goalsText(goals: StepGoals): string {
   const one = (g: Goal): string => {
     if (g.goal === "symbols") return `${g.count} of ${g.accepts.join(" or ")}`;
-    if (g.goal === "survive") return `Survive ${g.turns} enemy turns`;
-    if (g.enemy === "all") return "Defeat all enemies";
     return `Defeat ${typeof g.enemy === "object" ? g.enemy.cast : enemyOf(g.enemy).name.replace(/^The /, "the ")}`;
   };
   return goals.map(one).join(", or ");
@@ -192,9 +190,9 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
   for (const slot of c.enemies) arrive(enemyOf(slot.enemy));
   let exposed = 0;
   let meter = 0;
-  const advances = (actor: { actor: "scene" } | { actor: "enemy"; enemy: string }) =>
-    c.rival !== null && c.rival.advancedBy.some((a) => (a.actor === "scene" ? actor.actor === "scene" : actor.actor === "enemy" && a.enemy === actor.enemy));
-  const act = (effect: Effect, self: Unit | null, actor: Parameters<typeof advances>[0]) => {
+  // Rule 60: only the enemies a rival names fill its meter.
+  const advances = (enemy: string | null) => c.rival !== null && enemy !== null && c.rival.advancedBy.some((e) => e === enemy);
+  const act = (effect: Effect, self: Unit | null, enemy: string | null) => {
     for (const op of effect) {
       if (op.op === "if") throw new Error("conditional intents are not simulated");
       if (op.op === "applyStatus" && op.status === "grit") {
@@ -208,7 +206,7 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
         const room = op.upTo === null ? op.count : Math.max(0, Math.min(op.count, op.upTo - units.filter((u) => u.enemy.id === op.enemy).length));
         for (let i = 0; i < room; i++) arrive(enemyOf(op.enemy));
       }
-      if (op.op === "advance" && advances(actor)) meter += op.n;
+      if (op.op === "advance" && advances(enemy)) meter += op.n;
     }
   };
   for (let turn = 1; turn <= turns; turn++) {
@@ -233,10 +231,10 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
     if (sceneAction !== null) run.scene.push(sceneAction);
     // Enemy turn (rule 51): left to right, then the Scene.
     for (const { u, a } of shown) {
-      act(a.effect, u, { actor: "enemy", enemy: u.enemy.id });
+      act(a.effect, u, u.enemy.id);
       u.acted++;
     }
-    if (sceneAction !== null) act(sceneAction.effect, null, { actor: "scene" });
+    if (sceneAction !== null) act(sceneAction.effect, null, null);
     run.meter.push(meter);
   }
   run.enemies = units.map((u) => u.enemy.id);
@@ -375,7 +373,7 @@ describe("operations per slot (OPS_ALLOWED_IN)", () => {
 });
 
 describe("authoring lints (part 1 section 5)", () => {
-  it("lint 2: a case's last step asks for 2+ symbols or is a Defeat or Survive step, after any Rewrite too (the wine cellar excepted)", () => {
+  it("lint 2: a case's last step asks for 2+ symbols or is a Defeat step, after any Rewrite too (the wine cellar excepted)", () => {
     const fails = (goals: StepGoals) => goals.every((g) => g.goal === "symbols" && g.count < 2);
     const bad: string[] = [];
     for (const c of cases) {
@@ -654,7 +652,7 @@ describe("section 6.5: four encounters", () => {
   it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, Heat 5, one step", () => {
     const c = caseOf("ninth_street_shakedown");
     expect([c.tier, c.heatTurn, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", 5, null, ["mugger", "pickpocket"], 40]);
-    expect(steps(c.id)).toEqual(["Run them off: Defeat all enemies, or 5 of boot or lips"]);
+    expect(steps(c.id)).toEqual(["Run them off: 5 of boot or lips"]);
   });
 
   it("Smoke Over Tar Street: no enemies, the fire, Heat 5, three steps", () => {
@@ -684,7 +682,7 @@ describe("section 6.5: four encounters", () => {
   it("rule 61: the Ashworth Study's rival result Rewrites step 3 to 3 of book and sets letter_burned", () => {
     const rival = caseOf("ashworth_study").rival;
     expect(rival?.meter).toBe(4);
-    expect(rival?.advancedBy).toEqual([{ actor: "enemy", enemy: "butler" }]);
+    expect(rival?.advancedBy).toEqual(["butler"]);
     const [rw, flag] = rival?.result ?? [];
     expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_writing_desk" });
     expect(rw?.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("3 of book");

@@ -133,22 +133,20 @@ describe("foldEvents", () => {
     expect(foldEvents(projectView(before), events)).toEqual(projectView(after));
   });
 
-  it("case progress: placed, filled, survived, a Rewrite's new size, and the optional step stays out of the track", () => {
+  it("case progress: placed, filled, a Rewrite's new size, and the optional step stays out of the track", () => {
     const before = encounterState();
-    enc(before).progress.steps.push({ key: stepKey("the_locked_door"), def: symbolStep("The locked door", 2), placed: 1, survived: 0, filled: false });
+    enc(before).progress.steps.push({ key: stepKey("the_locked_door"), def: symbolStep("The locked door", 2), placed: 1, filled: false });
     const after = copy(before);
     const [, bottle, door] = enc(after).progress.steps;
     bottle!.placed = 2;
     bottle!.filled = true;
     door!.def = symbolStep("The locked door", 3);
-    door!.survived = 2;
     const events: EventBlock[] = [
       block("spend", [
         { e: "placed", step: stepKey("find_the_bottle"), optional: false, n: 1, after: 2 },
         { e: "stepFilled", step: stepKey("find_the_bottle"), optional: false },
         { e: "placed", step: stepKey("pocket"), optional: true, n: 1, after: 1 },
         { e: "rewritten", step: stepKey("the_locked_door"), to: symbolStep("The locked door", 3), placed: 1 },
-        { e: "survived", step: stepKey("the_locked_door"), after: 2 },
       ]),
     ];
     expect(foldEvents(projectView(before), events)).toEqual(projectView(after));

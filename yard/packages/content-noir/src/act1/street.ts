@@ -10,7 +10,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { action, advance, always, cycle, damage, defeat, fleeAll, player, rewrite, rewritten, step, summon, symbols } from "../dsl.ts";
+import { action, always, cycle, damage, defeat, fleeAll, player, rewrite, rewritten, step, summon, symbols } from "../dsl.ts";
 import { E } from "./cases.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -33,7 +33,7 @@ export const shellGame: CaseDef = {
   heatTurn: 5,
   steps: [
     step("watch_his_hands", "Watch his hands", [symbols(2, "lens", "key")], { onFill: [fleeAll(E.pickpocket)] }),
-    step("the_muscle", "The muscle", [defeat("all"), symbols(3, "lips", "key")]),
+    step("the_muscle", "The muscle", [symbols(3, "lips", "key")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -46,7 +46,7 @@ export const coalCellar: CaseDef = {
   heatTurn: 5,
   steps: [
     step("the_furnace", "The furnace", [symbols(2, "boot", "key")]),
-    step("clear_the_cellar", "Clear the cellar", [defeat("all"), symbols(3, "boot", "lips")]),
+    step("clear_the_cellar", "Clear the cellar", [symbols(3, "boot", "lips")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -66,7 +66,11 @@ export const truckOffThePier: CaseDef = {
   rival: null, onClose: [], followUps: [],
 };
 
-/** Outlast: the last step fills by beating both men or by standing between them for 2 enemy turns. Incoming 0, 8, 8. */
+/**
+ * Talk them apart. Its outlast way (Survive 2 enemy turns) went with Survive steps and its
+ * Defeat-all way with "all" (encounter v2, 2026-12-04); Break it up takes encounter-v2 6.6's 3 of
+ * lips or boot. Incoming 0, 8, 8.
+ */
 export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
   enemies: [slot(E.mugger), slot(E.mugger)],
@@ -74,24 +78,26 @@ export const twoDrunks: CaseDef = {
   heatTurn: 5,
   steps: [
     step("get_between_them", "Get between them", [symbols(2, "lips", "key")]),
-    step("break_it_up", "Break it up", [defeat("all"), { goal: "survive", turns: 2 }]),
+    step("break_it_up", "Break it up", [symbols(3, "boot", "lips")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-/** A race: the Scene fills the wagon's meter by 1 a turn, and when it fills another Yard Bull comes. Incoming 5, 8, 5. */
+/**
+ * A race: the wagon pulls up on enemy turn 3 and another Yard Bull comes. It was a rival meter of
+ * 3 the Scene filled by 1 a turn; a meter is filled only by enemies now (encounter v2, 2026-12-04),
+ * so the Scene brings the bull on the turn the meter filled. Incoming 5, 8, 5.
+ */
 export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   enemies: [slot(E.yardBull), slot(E.pickpocket)],
-  scene: { name: "The Wagon", pattern: always("the_wagon", "The wagon", [advance(1)]) },
+  scene: { name: "The Wagon", pattern: cycle([quiet, quiet, action("the_wagon_pulls_up", "The wagon pulls up", [summon(E.yardBull, 1)])], [quiet]) },
   heatTurn: 5,
   steps: [
     step("the_drifters_story", "The drifter's story", [symbols(2, "lens", "lips")]),
     step("out_past_the_boxcars", "Out past the boxcars", [symbols(3, "boot", "key")]),
   ],
-  optional: null,
-  rival: { name: "The wagon pulls up", meter: 3, advancedBy: [{ actor: "scene" }], result: [summon(E.yardBull, 1)] },
-  onClose: [], followUps: [],
+  optional: null, rival: null, onClose: [], followUps: [],
 };
 
 /** Pick the right enemy: the last step names the Ragpicker, so the Yard Bull can be left standing. Incoming 5, 8, 5. */
@@ -115,7 +121,7 @@ export const jungleCoffee: CaseDef = {
   heatTurn: 5,
   steps: [
     step("ask_after_the_new_man", "Ask after the new man", [symbols(2, "lips", "book")]),
-    step("off_his_bindle", "Off his bindle", [defeat("all"), symbols(3, "boot", "lens")]),
+    step("off_his_bindle", "Off his bindle", [symbols(3, "boot", "lens")]),
   ],
   optional: { key: stepKey("share_the_coffee"), name: "Share the coffee", goal: symbols(1, "lips"), reward: [{ op: "heal", amount: 4 }] },
   rival: null, onClose: [], followUps: [],
@@ -127,12 +133,12 @@ export const trolleyDips: CaseDef = {
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
   scene: {
     name: "The Trolley",
-    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [defeat("all"), symbols(4, "key", "book")]))])], [quiet]),
+    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(4, "key", "book")]))])], [quiet]),
   },
   heatTurn: 5,
   steps: [
     step("spot_the_dips", "Spot the dips", [symbols(2, "lens", "lips")]),
-    step("before_the_next_stop", "Before the next stop", [defeat("all"), symbols(3, "key", "book")]),
+    step("before_the_next_stop", "Before the next stop", [symbols(3, "key", "book")]),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

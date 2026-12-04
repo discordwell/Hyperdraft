@@ -1,6 +1,6 @@
 // The case track against small hand-built encounters: spending, the Floor,
 // Hunch, the spend limit, steps filling, on-fill order, optional steps,
-// Rewrites, Survive, rivals and Fill. Unit: case track (U3).
+// Rewrites, rivals and Fill. Unit: case track (U3).
 //
 // The engine functions the case track calls (the interpreter, triggers,
 // zones, grammar) belong to other units. They are replaced here by small
@@ -12,7 +12,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   CardDef,
   DefeatGoal,
-  SurviveGoal,
   SymbolsGoal,
   CardUid,
   CaseDef,
@@ -42,7 +41,7 @@ import type {
   Trigger,
 } from "@yard/core";
 import { actionId, cardId, cardUid, caseId, encounterKey, enemyId, enemyUid, flagId, noStatuses, relicId, seed, stepKey } from "@yard/core";
-import { caseOps, caseTrack, initCase, spendLimit, settle, checkVictory, afterEnemyTurn, fillStep, rewriteStep, advanceMeter, advancingActor, describeGoal, describeStep } from "../src/case/index.ts";
+import { caseOps, caseTrack, initCase, spendLimit, settle, checkVictory, fillStep, rewriteStep, advanceMeter, advancingActor, describeGoal, describeStep } from "../src/case/index.ts";
 import { fillWilds } from "../src/case/spend.ts";
 
 const fake = vi.hoisted(() => ({ trace: [] as string[] }));
@@ -127,8 +126,7 @@ const BUTLER = enemyId("butler");
 const CASE = caseId("test_case");
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
-const defeat = (enemy: EnemyId | "all"): DefeatGoal => ({ goal: "defeat", enemy });
-const survive = (turns: number): SurviveGoal => ({ goal: "survive", turns });
+const defeat = (enemy: EnemyId): DefeatGoal => ({ goal: "defeat", enemy });
 const setFlag = (name: string): Effect[number] => ({ op: "setFlag", flag: flagId(name) });
 
 function step(key: string, goals: StepGoals, extra: { onFill?: Effect; startProgress?: CaseStepDef["startProgress"] } = {}): CaseStepDef {
@@ -237,7 +235,10 @@ const OPS = {
   },
   flee: {
     execute: (op: { target: { sel: string; enemy?: EnemyId } }, _ctx: EffectCtx, es: EncSim) => {
-      es.enc.enemies = es.enc.enemies.filter((e) => op.target.sel !== "allEnemies" && e.enemy !== op.target.enemy);
+      const flees = (e: EnemyState) => op.target.sel === "allEnemies" || e.enemy === op.target.enemy;
+      // Rule 58: fleeing counts as defeated, as core's defeatEnemy records it.
+      for (const e of es.enc.enemies.filter(flees)) es.enc.defeated.push({ enemy: e.enemy, cast: e.cast });
+      es.enc.enemies = es.enc.enemies.filter((e) => !flees(e));
       es.game.rules.caseTrack.settle(es);
     },
     text: () => "flee",
@@ -369,6 +370,7 @@ function setup(spec: Spec) {
     },
     enemies,
     arrived: enemies.map((e) => e.origin),
+    defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: initCase(game, caseDef, run),
     swaps: [],
@@ -380,7 +382,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 2, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 3, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,
@@ -442,14 +444,16 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
   });
 
   it("rule 33: symbols stop at a Defeat step that is not yet true, and are lost", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat("all")]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "0", "0"]);
     expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
   });
 
-  it("rules 33, 35: a Defeat step already true fills at once and the symbols move past it", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(SAL)]), step("c", [sym(1, "key")]), step("d", [sym(1, "boot")])], hand: [["key"], ["key"]], enemies: [RAT] });
+  it("rules 33, 35: a Defeat step whose enemy was defeated before it became current fills at once and the symbols move past it", () => {
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(SAL)]), step("c", [sym(1, "key")]), step("d", [sym(1, "boot")])], hand: [["key"], ["key"]], enemies: [SAL, RAT] });
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: SAL } }, ctx(), t.es);
+    expect(t.progressOf()).toEqual(["0", "0", "0", "0"]);
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "done", "done", "0"]);
     expect(t.eventsOf("stepFilled").map((e) => e.step)).toEqual([k("a"), k("fight"), k("c")]);
@@ -525,7 +529,7 @@ describe("the Floor (rule 29)", () => {
   });
 
   it("rule 29: the Floor's wild is lost when the current step takes no symbols", () => {
-    const t = setup({ steps: [step("fight", [defeat("all")]), step("b", [sym(1, "key")])], hand: [["key"], ["lens"]], enemies: [RAT] });
+    const t = setup({ steps: [step("fight", [defeat(RAT)]), step("b", [sym(1, "key")])], hand: [["key"], ["lens"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
     expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }, { e: "symbolsLost", n: 1 }]);
@@ -632,12 +636,12 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
     expect(t.eventsOf("symbolsLost")).toEqual([]);
   });
 
-  it("rule 138 (order): an on-fill summon stops symbols at a Defeat step that was true before it", () => {
-    const onFill: Effect = [{ op: "summon", enemy: RAT, count: 1, upTo: null }];
-    const t = setup({ steps: [step("a", [sym(1, "key")], { onFill }), step("fight", [defeat("all")]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]] });
+  it("rule 138 (order): an on-fill that sends off the enemy the next Defeat step names lets the symbols move past it", () => {
+    const onFill: Effect = [{ op: "flee", target: { sel: "named", enemy: RAT } }];
+    const t = setup({ steps: [step("a", [sym(1, "key")], { onFill }), step("fight", [defeat(RAT)]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.progressOf()).toEqual(["done", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "done", "done"]);
+    expect(t.eventsOf("symbolsLost")).toEqual([]);
   });
 
   it("rules 138, 140 (order): stepFilled, then the step's on-fill, then 'when any step fills' reactions, then pattern swaps", () => {
@@ -664,33 +668,41 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
     expect(t.eventsOf("floor")).toEqual([]);
   });
 
-  it("rule 35: settle fills a current Defeat step once its named enemy is gone", () => {
+  it("rule 35: a current Defeat step fills once its named enemy has been defeated", () => {
     const t = setup({ steps: [step("sal", [defeat(SAL)]), step("ledger", [sym(3, "lens", "book")])], enemies: [SAL, RAT] });
     settle(t.es);
     expect(t.progressOf()).toEqual(["0", "0"]);
-    t.es.enc.enemies = t.es.enc.enemies.filter((e) => e.enemy !== SAL);
-    settle(t.es);
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: SAL } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
     expect(t.es.enc.outcome).toBe(null);
   });
 
-  it("rule 31: a later Defeat step does not fill while an earlier step is current, and fills at once when it becomes current (rule 35)", () => {
+  // Encounter v2's A1 (2026-12-04): with Survive steps gone, rule 35 is what keeps Twelve Dollars' Defeat the Peacoat open before he comes.
+  it("rule 35: a Defeat step whose enemy has not come yet does not fill, current or not", () => {
     const t = setup({ steps: [step("door", [sym(1, "key")]), step("sal", [defeat(SAL)]), step("ledger", [sym(1, "lens")])], enemies: [RAT] });
     settle(t.es);
+    expect(t.progressOf()).toEqual(["0", "0", "0"]);
+    fillStep(t.es, k("door"), false);
+    expect(t.progressOf()).toEqual(["done", "0", "0"]);
+  });
+
+  it("rule 31: a later Defeat step does not fill while an earlier step is current, and fills at once when it becomes current (rule 35)", () => {
+    const t = setup({ steps: [step("door", [sym(1, "key")]), step("sal", [defeat(SAL)]), step("ledger", [sym(1, "lens")])], enemies: [SAL, RAT] });
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: SAL } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["0", "0", "0"]);
     fillStep(t.es, k("door"), false);
     expect(t.progressOf()).toEqual(["done", "done", "0"]);
   });
 
   it("rule 37: a two-way step fills by its Defeat way", () => {
-    const t = setup({ steps: [step("run", [defeat("all"), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT] });
+    const t = setup({ steps: [step("run", [defeat(RAT), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT] });
     t.step("run").placed = 3;
     OPS.flee.execute({ op: "flee", target: { sel: "allEnemies" } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
   });
 
   it("rule 37: a two-way step fills by its symbol way", () => {
-    const t = setup({ steps: [step("run", [defeat("all"), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT], hand: [["boot", "lips"], ["boot", "lips"]] });
+    const t = setup({ steps: [step("run", [defeat(RAT), sym(5, "boot", "lips")]), step("b", [sym(1, "key")])], enemies: [RAT], hand: [["boot", "lips"], ["boot", "lips"]] });
     t.step("run").placed = 1;
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "0"]);
@@ -714,38 +726,6 @@ describe("steps filling and on-fill order (rules 35, 37, 39, 40, 138, 140)", () 
   });
 });
 
-describe("Survive (rules 36, 53)", () => {
-  it("rules 36, 53: the current Survive step gains 1 after each enemy turn and fills at its count", () => {
-    const t = setup({ steps: [step("hold", [survive(2)]), step("b", [sym(1, "key")])] });
-    afterEnemyTurn(t.es);
-    expect(t.step("hold").survived).toBe(1);
-    expect(t.step("hold").filled).toBe(false);
-    afterEnemyTurn(t.es);
-    expect(t.step("hold").filled).toBe(true);
-    expect(t.eventsOf("survived").map((e) => e.after)).toEqual([1, 2]);
-  });
-
-  it("rule 36: a Survive step that is not current gains nothing", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("hold", [survive(1)])] });
-    afterEnemyTurn(t.es);
-    expect(t.step("hold").survived).toBe(0);
-    expect(t.events).toEqual([]);
-  });
-
-  it("rule 39: a last Survive step that fills wins the encounter", () => {
-    const t = setup({ steps: [step("hold", [survive(1)])] });
-    afterEnemyTurn(t.es);
-    expect(t.es.enc.outcome).toBe("victory");
-  });
-
-  it("rule 33: symbols stop at a Survive step", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("hold", [survive(2)])], hand: [["key"], ["key"]] });
-    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.progressOf()).toEqual(["done", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
-  });
-});
-
 describe("the optional step (rules 41-43)", () => {
   const cufflink: OptionalStepDef = { key: k("cufflink"), name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [setFlag("cufflink")] };
 
@@ -761,7 +741,7 @@ describe("the optional step (rules 41-43)", () => {
 
   it("rules 28, 41: not chosen first, it takes nothing, and symbols the case cannot use are lost", () => {
     const t = setup({ steps: [step("desk", [sym(1, "key")])], optional: cufflink, hand: [["key"], ["key"]], enemies: [RAT] });
-    t.es.enc.progress.steps.push({ key: k("guard"), def: stepDef([defeat("all")]), placed: 0, survived: 0, filled: false });
+    t.es.enc.progress.steps.push({ key: k("guard"), def: stepDef([defeat(RAT)]), placed: 0, filled: false });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.es.enc.progress.optional).toMatchObject({ placed: 0, filled: false });
     expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
@@ -807,7 +787,7 @@ describe("Rewrites (rules 44, 45, 142)", () => {
     t.step("study").placed = 2;
     rewriteStep(t.es, { step: "key", key: k("study") }, stepDef([sym(1, "book")]), null);
     expect(t.step("study").placed).toBe(1);
-    rewriteStep(t.es, { step: "key", key: k("desk") }, stepDef([defeat("all")]), null);
+    rewriteStep(t.es, { step: "key", key: k("desk") }, stepDef([defeat(SAL)]), null);
     expect(t.step("desk").placed).toBe(0);
   });
 
@@ -851,7 +831,7 @@ describe("rivals (rules 60-62)", () => {
   const letterBurns: RivalDef = {
     name: "The Butler",
     meter: 4,
-    advancedBy: [{ actor: "enemy", enemy: BUTLER }],
+    advancedBy: [BUTLER],
     result: [{ op: "rewriteStep", step: { step: "key", key: k("desk") }, to: stepDef([sym(3, "book")]) }, setFlag("letter_burned")],
   };
   const ashworth = () => [step("past", [sym(1, "lips", "key")]), step("study", [sym(3, "lens", "book")]), step("desk", [sym(2, "key")])] as [CaseStepDef, ...CaseStepDef[]];
@@ -867,14 +847,14 @@ describe("rivals (rules 60-62)", () => {
   it("rule 60: an actor the rival does not name advances nothing", () => {
     const t = setup({ steps: ashworth(), rival: letterBurns, enemies: [BUTLER, RAT] });
     caseOps.advance.execute(advanceOp, ctx({ src: "enemy", enemy: enemyUid(2) }), t.es);
-    caseOps.advance.execute(advanceOp, ctx({ src: "scene" }), t.es);
     expect(t.es.enc.progress.meter?.filled).toBe(0);
   });
 
-  it("rule 60: the Scene advances a meter its case names", () => {
-    const t = setup({ steps: ashworth(), rival: { ...letterBurns, advancedBy: [{ actor: "scene" }] } });
+  // Encounter v2's A1 (2026-12-04): a meter the room fills is a fuse, so only enemies fill one (lint 18).
+  it("rule 60: the Scene advances no meter", () => {
+    const t = setup({ steps: ashworth(), rival: letterBurns, enemies: [BUTLER] });
     caseOps.advance.execute(advanceOp, ctx({ src: "scene" }), t.es);
-    expect(t.es.enc.progress.meter?.filled).toBe(1);
+    expect(t.es.enc.progress.meter?.filled).toBe(0);
   });
 
   it("rule 62: an enemy stops advancing when it is defeated", () => {
@@ -900,7 +880,7 @@ describe("rivals (rules 60-62)", () => {
 
   it("rule 60: a meter never goes past its size", () => {
     const t = setup({ steps: ashworth(), rival: letterBurns, enemies: [BUTLER] });
-    advanceMeter(t.es, { actor: "enemy", enemy: BUTLER }, 6);
+    advanceMeter(t.es, BUTLER, 6);
     expect(t.es.enc.progress.meter?.filled).toBe(4);
     expect(t.eventsOf("meter")).toEqual([{ e: "meter", delta: 4, after: 4 }]);
   });
@@ -914,7 +894,7 @@ describe("Fill (rule 38)", () => {
   });
 
   it("rule 38: wilds the case cannot use are lost", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat("all")])], enemies: [RAT] });
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)])], enemies: [RAT] });
     caseOps.fill.execute({ op: "fill", n: 2 }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
     expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
@@ -928,20 +908,20 @@ describe("initCase (rules 30, 41, 60, 141)", () => {
       steps: [
         step("a", [sym(3, "lens")], { startProgress: [sp("x", 1), sp("y", 1), sp("unset", 1)] }),
         step("b", [sym(2, "key")], { startProgress: [sp("x", 5)] }),
-        step("c", [survive(3)], { startProgress: [sp("x", 1)] }),
+        step("c", [defeat(SAL)], { startProgress: [sp("x", 1)] }),
       ],
       flags: ["x", "y"],
     });
-    expect(t.es.enc.progress.steps.map((s) => [s.placed, s.survived, s.filled])).toEqual([
-      [2, 0, false],
-      [2, 0, false],
-      [0, 1, false],
+    expect(t.es.enc.progress.steps.map((s) => [s.placed, s.filled])).toEqual([
+      [2, false],
+      [2, false],
+      [0, false],
     ]);
   });
 
   it("rules 41, 60: the optional step and the rival meter start empty", () => {
     const opt: OptionalStepDef = { key: k("o"), name: "o", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [] };
-    const rival: RivalDef = { name: "r", meter: 4, advancedBy: [{ actor: "scene" }], result: [] };
+    const rival: RivalDef = { name: "r", meter: 4, advancedBy: [BUTLER], result: [] };
     const t = setup({ steps: cellarSteps(), optional: opt, rival });
     expect(t.es.enc.progress.optional).toEqual({ def: opt, placed: 0, filled: false });
     expect(t.es.enc.progress.meter).toEqual({ size: 4, filled: 0, done: false });
@@ -957,15 +937,12 @@ describe("text (rule 32)", () => {
     [sym(2, "book", "lens"), "2 of lens or book"],
     [sym(1, "lips"), "1 of lips"],
     [defeat(SAL), "Defeat Big Sal"],
-    [defeat("all"), "Defeat all enemies"],
-    [survive(2), "Survive 2 enemy turns"],
-    [survive(1), "Survive 1 enemy turn"],
   ])("describeGoal(%j) is %s", (goal, text) => {
     expect(describeGoal(game(), goal)).toBe(text);
   });
 
   it("describeStep joins two ways with ', or '", () => {
-    expect(describeStep(game(), stepDef([defeat("all"), sym(5, "boot", "lips")]))).toBe("Defeat all enemies, or 5 of boot or lips");
+    expect(describeStep(game(), stepDef([defeat(SAL), sym(5, "boot", "lips")]))).toBe("Defeat Big Sal, or 5 of boot or lips");
   });
 
   it("operation clauses", () => {

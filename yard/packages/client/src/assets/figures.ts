@@ -428,6 +428,12 @@ const butler: Figure = (pose, k) => {
   return { w: 130, h: 200, body: legs(hip, [[52, 200], [76, 200]], 8, f, k) + lean(f, a ? 12 : h ? -12 : 2, hip, upper) };
 };
 
+/** The Ragman's runner in Sorkin's back room (encounter v2, 2026-12-04): a Pickpocket's build with the message he carries. */
+const runner: Figure = (pose, k) => {
+  const b = pickpocket(pose, k);
+  return { ...b, body: b.body + rect(96, 150, 14, 9, k.paper, ` stroke="${k.ink}" stroke-width="1" transform="rotate(12 103 154)"`) };
+};
+
 /** A gaunt, bareheaded man in a coat too big, shoving, a debt tag round his neck (story §10: Debtor). Accent: the tag. */
 const debtor: Figure = (pose, k) => {
   const f: Face = -1;
@@ -671,6 +677,7 @@ const FIGURES: Readonly<Record<string, Figure>> = {
   augie,
   sewer_rat: sewerRat,
   pickpocket,
+  runner,
   mugger,
   goon,
   nightbird,

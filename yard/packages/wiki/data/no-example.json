@@ -13,6 +13,10 @@
       "kind": "definition",
       "why": "It names the four card types."
     },
+    "36": {
+      "kind": "retired",
+      "why": "Survive steps went with encounter v2 on 2026-12-04, since a step that fills by waiting is a timer; the number stays so later numbers do not move."
+    },
     "84": {
       "kind": "retired",
       "why": "Drunk no longer lowers the spend limit: the bill (rules 165 to 172) replaced it on 2026-12-03, and the number stays so later numbers do not move."

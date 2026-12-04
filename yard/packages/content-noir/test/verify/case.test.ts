@@ -30,9 +30,8 @@ const cases = [
   caseOf("c_key", { enemies: [POST], steps: [{ key: "a", goals: S(3, "key") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_defeat_mid", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "d", goals: [defeat(DUMMY)] as never }, { key: "c", goals: S(2, "lens") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_pass", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: S(1, "lips", "lens") }, { key: "d", goals: [defeat(DUMMY)] as never }, { key: "c", goals: S(1, "lens") }, { key: "z", goals: S(9, "boot") }] }),
-  caseOf("c_survive", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "s", goals: [{ goal: "survive", turns: 2 }] as never }, { key: "z", goals: S(9, "boot") }] }),
-  caseOf("c_twoway", { enemies: [DUMMY], steps: [{ key: "a", goals: [defeat("all"), symbolsGoal(3, "boot", "lips")] as never }, { key: "z", goals: S(9, "book") }] }),
-  caseOf("c_last_defeat", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [defeat("all")] as never }] }),
+  caseOf("c_twoway", { enemies: [DUMMY], steps: [{ key: "a", goals: [defeat(DUMMY), symbolsGoal(3, "boot", "lips")] as never }, { key: "z", goals: S(9, "book") }] }),
+  caseOf("c_last_defeat", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [defeat(DUMMY)] as never }] }),
   caseOf("c_fill", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "b", goals: S(1, "key") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_last_fill", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }] }),
   caseOf("c_opt", {
@@ -53,12 +52,12 @@ const cases = [
   caseOf("c_rival", {
     enemies: [ADVANCER, POST],
     steps: [{ key: "a", goals: S(3, "lips") }, { key: "b", goals: S(2, "key") }, { key: "z", goals: S(9, "boot") }],
-    rival: { name: "r", meter: 2, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [rewriteTo("b", 4, "book"), { op: "setFlag", flag: flagId("letter_burned") }] },
+    rival: { name: "r", meter: 2, advancedBy: [ADVANCER], result: [rewriteTo("b", 4, "book"), { op: "setFlag", flag: flagId("letter_burned") }] },
   }),
   caseOf("c_rival_other", {
     enemies: [ADVANCER],
     steps: [{ key: "a", goals: S(3, "lips") }],
-    rival: { name: "r", meter: 1, advancedBy: [{ actor: "enemy", enemy: enemyId("butler") }], result: [{ op: "setFlag", flag: flagId("letter_burned") }] },
+    rival: { name: "r", meter: 1, advancedBy: [enemyId("butler")], result: [{ op: "setFlag", flag: flagId("letter_burned") }] },
   }),
 ];
 const g = gameWith({ cases, cards });
@@ -214,19 +213,6 @@ describe("rule 35: a Defeat step fills when its enemy is defeated", () => {
   });
 });
 
-describe("rule 36: Survive N gains 1 at the end of each enemy turn during which it is current", () => {
-  it("no gain while it is not current; then one per enemy turn", () => {
-    let s = start(g, { case: "c_survive", deck: deck("v_lips") });
-    s = end(g, s, []);
-    expect(caseShape(s)).toEqual(["0/1", "s0/2", "0/9"]);
-    let t = start(g, { case: "c_survive", deck: deck("v_lips") });
-    t = end(g, t, [1]);
-    expect(caseShape(t)).toEqual(["done", "s1/2", "0/9"]);
-    t = end(g, t, []);
-    expect(caseShape(t)).toEqual(["done", "done", "0/9"]);
-  });
-});
-
 describe("rule 37: a two-way step fills when either way is complete", () => {
   it("by symbols", () => {
     expect(caseShape(endEvents(start(g, { case: "c_twoway", deck: deck("v_boot", "v_lk", "v_lips") }), [1, 2]).state)).toEqual(["2/3", "0/9"]);
@@ -256,11 +242,11 @@ describe("rules 39 and 40: victory ends everything at once", () => {
     expect(r.state.run.lastEncounter?.result).toBe("victory");
     expect(flatEvents(r.events).some((e) => e.e === "block" && e["delta"] === 7)).toBe(false);
   });
-  it("Bar Brawl stops after the first pass once every enemy is defeated", () => {
+  it("Bar Brawl stops at the hit that defeats the Dummy the last step names", () => {
     const r = act(g, start(g, { case: "c_last_defeat", deck: deck("bar_brawl") }), { t: "play", card: cardUid(1), target: null });
-    // Each Dummy has 5 HP: 4 + 4 kills each on the second pass; the encounter ends on the last kill.
+    // Each Dummy has 5 HP: 4 + 4 kills the first on the second pass, which fills Defeat the Dummy, so the second is never hit again.
     const hits = flatEvents(r.events).filter((e) => e.e === "hit");
-    expect(hits.length).toBe(4);
+    expect(hits.length).toBe(3);
     expect(r.state.run.lastEncounter?.result).toBe("victory");
   });
   it("a Fill that fills the last step wins at once", () => {

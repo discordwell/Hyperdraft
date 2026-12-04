@@ -144,7 +144,6 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
             lit={lit}
             index={i}
             placed={p?.placed ?? s.placed}
-            survived={p?.survived ?? s.survived}
             filled={p?.filled ?? s.filled}
             ghostPlaced={ghost}
             ghostDone={props.preview?.filled.has(s.key) === true && !(p?.filled ?? s.filled)}

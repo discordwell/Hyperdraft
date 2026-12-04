@@ -51,7 +51,8 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
     enemies: [{ enemy, cast: null, ownStep: null }],
     scene: { name: "Arena", pattern: null },
     heatTurn: 99,
-    steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "survive", turns: TURN_CAP }], onFill: [], startProgress: [] }],
+    // More symbols than TURN_CAP turns can place, so the fight runs to the cap.
+    steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [] }],
     optional: null,
     rival: null,
     onClose: [],

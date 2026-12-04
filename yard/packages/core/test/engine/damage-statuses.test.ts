@@ -89,7 +89,7 @@ describe("settling after a hit (rules 58, 69)", () => {
     const es = sim({ caseId: K.fight, enemies: [{ enemy: E.dummy, hp: 5 }, { enemy: E.rat }] });
     es.enc.enemies[1]!.hp = 0;
     const events = labels(capture(es, () => dealHit(es, jabSource, player, e1, 6, true)));
-    // The case track saw an empty board, so "Defeat all enemies" filled and the case closed.
+    // The case track saw the dummy defeated, so its Defeat step filled and the case closed.
     expect(calls).toEqual(["settle:"]);
     expect(events).toEqual(["[play]", "hit:e1:6", "hp:e1:-5", "defeated:1", "defeated:2", "stepFilled"]);
     expect(es.enc.outcome).toBe("victory");

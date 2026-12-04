@@ -116,7 +116,7 @@ function intent(i: IntentView | null, idle: string | null, hidden: boolean): str
 
 function step(s: StepView, n: string): string {
   const mark = s.filled ? "[done]" : s.current ? "[now] " : "      ";
-  const progress = s.filled ? "" : s.size !== null ? `, ${s.placed} of ${s.size}` : s.survived > 0 ? `, survived ${s.survived}` : "";
+  const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.
   const onFill = s.filled || s.onFill === null ? "" : `. ${s.onFill}`;
   return `  ${mark} ${n}${s.name}: ${s.text}${progress}${onFill}`;

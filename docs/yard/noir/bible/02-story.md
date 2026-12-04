@@ -47,14 +47,14 @@ Steps use the mechanics bible's notation. Each lead gives kind, days open, cold 
 **Premise.** Ida Pruitt pays Augie four dollars from a knotted handkerchief to find her daughter Dot, 19, a pickpocket. She lifted a little black book from a gentleman slumming in the Flats, and every fence in Harrow wants it. **Faction:** pickpockets, muggers, hoodlums, women on corners and their men, hobos, railroad bulls. Over them sits **Silas Fenn, the Ragman**, who owns the Flats through debt.
 
 **Cold open (day 1), three variants, unseen first.**
-- *Somebody's Been in Her Room.* 2 Ragpickers. (1) *The landlady*: 1 of lips. (2) *The loose floorboard*: 2 of lens or book. (3) *Down the stairs*: Defeat all enemies, or 3 of boot or key.
-- *Night Court.* A Nightbird and a Pickpocket, come for June Lacey, who saw Dot run; the Nightbird's whistle brings a Mack shown as Leon Hatch. (1) *The desk sergeant*: 2 of key or lips. (2) *June's story*: 2 of lips or lens. (3) *Out before the Ragman's lawyer*: Defeat all enemies, or 2 of boot or book.
-- *Fulton Street at Dawn.* Pickpocket, Mugger: Dot's old crew. (1) *Spot the crew*: 2 of lens or lips. (2) *Corner them*: Defeat all enemies, or 3 of boot or key. (3) *What Dot took*: 2 of book or lips.
+- *Somebody's Been in Her Room.* 2 Ragpickers. (1) *The landlady*: 1 of lips. (2) *The loose floorboard*: 2 of lens or book. (3) *Down the stairs*: 3 of boot or key.
+- *Night Court.* A Nightbird and a Pickpocket, come for June Lacey, who saw Dot run; the Nightbird's whistle brings a Mack shown as Leon Hatch. (1) *The desk sergeant*: 2 of key or lips. (2) *June's story*: 2 of lips or lens. (3) *Out before the Ragman's lawyer*: 2 of boot or book.
+- *Fulton Street at Dawn.* Pickpocket, Mugger: Dot's old crew. (1) *Spot the crew*: 2 of lens or lips. (2) *Corner them*: 3 of boot or key. (3) *What Dot took*: 2 of book or lips.
 
 **Midpoint (day 4), The Jungle Under the Viaduct.** Never cold. Hint lips.
 > Old Tuesday keeps the chalk for the jungle under the Kessler Viaduct, and Tuesday says a red-haired girl slept there four nights running. The jungle doesn't like men who smell of the precinct. The yard bulls come through at dark.
 
-2 Jungle Buzzards. Scene: on turn 3, 2 Yard Bulls arrive. (1) *Not a bull*: 2 of lips; on fill, the Buzzards leave. (2) *Dot's bedroll*: 2 of lens or book. (3) *Out before dark*: Defeat all enemies, or 3 of key or lips. Optional: *Learn the marks*: 1 of book; sets *tuesday_taught*.
+2 Jungle Buzzards. Scene: on turn 3, 2 Yard Bulls arrive. (1) *Not a bull*: 2 of lips; on fill, the Buzzards leave. (2) *Dot's bedroll*: 2 of lens or book. (3) *Out before dark*: 3 of key or lips. Optional: *Learn the marks*: 1 of book; sets *tuesday_taught*.
 
 **Boss (day 12), The Ragman's Loft.** Clothes on lines like a forest of empty people. The Ragman hides behind Debtors wearing the faces of people this run met. On fill of *Read the debts*, every Debtor walks out and he calls no more. With *cufflink*, his first intent is Hesitate. Three cases, chosen by flags in this order (closing A1-8 always sets *sorkin_tickets*, so the Roofs comes first or no run could reach it):
 - *The Roofs* (*ragman_warned*): (1) *Up the fire escape*: 3 of boot or key. (2) *Across the pigeon lofts*: 3 of boot. (3) Defeat the Ragman. (4) *Read the debts*: 3 of lips or book. (5) *The ledger's last page*: 3 of lens or book.
@@ -146,7 +146,7 @@ The owner's encounter, exactly as mechanics §7 plays it: 3 Sewer Rats; Scene, 1
 **A1-3. Chalk on the Water Tower.** Chain 1 of 3, open 4, vanishes with the chain, hint lens.
 > Old Tuesday says somebody's been chalking marks on the water tower at the Kessler yards. Not hobo marks: he knows all those. Two men who bedded down under the tower this month were gone by morning, and they left their boots. The night brakeman saw something and keeps buying rounds to forget it. The railroad bulls have started sleeping in the yard office.
 
-2 Yard Bulls; Scene, turn 3, 1 more. (1) *The mark, by matchlight*: 2 of lens or book. (2) *The brakeman*: 1 of lips. (3) *Over the fence*: Defeat all enemies, or 3 of boot or key. Optional: *Copy it into the notebook*: 1 of book; sets *mark_copied*.
+2 Yard Bulls; Scene, turn 3, 1 more. (1) *The mark, by matchlight*: 2 of lens or book. (2) *The brakeman*: 1 of lips. (3) *Over the fence*: 3 of boot or key. Optional: *Copy it into the notebook*: 1 of book; sets *mark_copied*.
 
 **A1-4. The Gray Homburg.** Chain 2, open 4, vanishes, hint book.
 > The brakeman swears a gentleman's Packard idled by the water tower at two in the morning while a man in a gray homburg chalked its legs like a schoolteacher. The Packard wears a city plate and parks nights behind a Pier Nine warehouse with a new padlock on an old door.
@@ -161,7 +161,7 @@ The owner's encounter, exactly as mechanics §7 plays it: 3 Sewer Rats; Scene, 1
 **A1-6. Ninth Street Shakedown.** Normal, open 4, vanishes, hint boot.
 > Two hoods have been leaning on the newsstand on Ninth for protection the vendor never asked for. He pays them Fridays. Today is Friday, and he'd rather pay you.
 
-Mechanics §6.5: Mugger, Pickpocket. (1) *Run them off*: Defeat all enemies, or 5 of boot or lips.
+Mechanics §6.5: Mugger, Pickpocket. (1) *Run them off*: 5 of boot or lips.
 
 **A1-7. Smoke Over Tar Street.** Clock, open 2, hint boot. Cold: consequence, sets *fire_unanswered*.
 > Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to Dot's mother. The landlord's fire insurance was paid up Monday. The fire company is out front, arguing about who's paying them.
@@ -171,7 +171,7 @@ No enemies; Scene, "Fire: 2 damage to you", 2 more each turn (mechanics §6.5). 
 **A1-8. Sorkin Writes Everything Down.** Normal, open 4, vanishes, hint book. Closing sets *sorkin_tickets*.
 > Abe Sorkin has kept every pawn ticket he's written since 1903. The Ragman's people sell through him, which Sorkin will deny to your face. He denies it slower to men who know what they're talking about. Somebody has been in his back room twice this week, and not to pawn anything.
 
-2 Ragpickers, Pickpocket. Rival: the Ragman's runner, run by the Scene (Advance 1 each turn), meter 3, result sets *ragman_warned*. (1) *Past the denial*: 1 of lips or book. (2) *Twenty-eight years of tickets*: 2 of book. (3) *The silver buyer*: 2 of lens or book. "A charity. Melts it down for soup kitchens." A reader beats the runner by finishing by turn 3; a slower deck warns the Ragman and meets the boot-heavy Roofs.
+2 Ragpickers, Pickpocket. Rival: the Ragman's runner, an enemy who slips for the door (Advance 1 each turn) and never attacks, meter 3, result sets *ragman_warned*; the Scene ran him until encounter v2 (2026-12-04) made a meter something only enemies fill. (1) *Past the denial*: 1 of lips or book. (2) *Twenty-eight years of tickets*: 2 of book. (3) *The silver buyer*: 2 of lens or book. "A charity. Melts it down for soup kitchens." A reader beats the runner by finishing by turn 3; a slower deck warns the Ragman and meets the boot-heavy Roofs.
 
 **A1-9. Big Sal's Back Office.** Elite (early), open 4, sours, hint lips.
 > Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and two of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.

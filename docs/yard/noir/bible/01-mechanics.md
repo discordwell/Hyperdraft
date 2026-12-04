@@ -10,7 +10,7 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **The choice.** A card is played for its effect or spent for its symbols, never both, except a few premium cards marked Both. With 5 cards, 3 energy and 2 spends, a hand is usually used up exactly, so most turns ask which two cards the case needs more than the fight does.
 
-**The encounter.** Every encounter has a case: a row of steps filled left to right. A step asks for symbols ("2 of key"), a kill ("Defeat Big Sal") or survival ("Survive 2 enemy turns"). The encounter ends the moment the last step fills, and at no other time; a fight is a case whose step is "Defeat all enemies". The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten. From the Heat turn on, enemies grow stronger every turn, and with no enemy on the board you lose HP every enemy turn instead, so stalling never pays; a fight that runs to its 12th Heat turn costs HP every enemy turn, enemies or not, so every fight ends. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
+**The encounter.** Every encounter has a case: a row of steps filled left to right. A step asks for symbols ("2 of key") or a kill ("Defeat Big Sal"). The encounter ends the moment the last step fills, and at no other time. The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten. From the Heat turn on, enemies grow stronger every turn, and with no enemy on the board you lose HP every enemy turn instead, so stalling never pays; a fight that runs to its 12th Heat turn costs HP every enemy turn, enemies or not, so every fight ends. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
 
 **Drink.** Drinks are the energy cards, and they cost nothing on the turn you drink: you pay as your next turn starts **[owner, 2026-12-03]**. Your Drunk is read then, before it drops by 1, and each point above 2 gives each card you draw as the turn starts a 20% chance to come up Blurred (it cannot be played or spent that turn) and you a 25% chance to be Reeling (your first Attack misses). So a night at Drunk 4 is paid over two turns, a fight you end on the drinking turn is never paid for, and the bill is rolled and shown before you act, so you can plan round it.
 
@@ -73,9 +73,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 32. A symbol step asks for a number of symbols and lists the ones it accepts, such as "2 of lens or book".
 33. When a symbol step fills, your symbols left this turn move on to the next step, and they are lost if that step is not a symbol step and does not fill at once.
 34. Progress on a step stays until the encounter ends.
-35. A Defeat step fills whenever it is current and no enemy it names is on the board: no enemy at all for "all enemies", no enemy of that type for a type's name, and not the one enemy shown under a character's name for that name.
-36. A "Survive N enemy turns" step gains 1 at the end of each enemy turn during which it is the current step.
-37. A step with two ways, such as "Defeat all enemies, or 5 of boot or lips", fills when either way is complete.
+35. A Defeat step fills whenever it is current and the enemy it names has been defeated, before or after the step became current: an enemy of that type for a type's name, and the one enemy shown under a character's name for that name.
+36. (Retired: Survive steps are gone, and rule 35 holds a Defeat step until its enemy has been defeated.)
+37. A step with two ways, a Defeat way beside a symbol way, such as "Defeat the Ragpicker, or 3 of lips or book", fills when either way is complete.
 38. **Fill N** puts N wilds on the case at once, placed like spent symbols, except that a Fill as your turn ends and before your symbols are placed (rule 21) adds its wilds to them.
 39. **Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, and nothing else happens after that, not even a "when any step fills" reaction or the rest of the effect that filled it.
 40. **(order)** The game checks for victory after every hit, every step that fills and every enemy that is defeated.
@@ -94,14 +94,14 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 50. Every encounter shows its Heat turn.
 51. **(order)** The enemy turn goes in this order: from the Heat turn on, every enemy gains 1 Grit; each enemy acts, one at a time from left to right; the Scene acts; and then Stalling (rule 153) is checked.
 52. **(order)** Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.
-53. **(order)** After Stalling is checked, Survive steps gain 1, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.
+53. **(order)** After Stalling is checked, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.
 54. Enemies that arrive join the right end of the row; one that arrives during your turn shows its intent at once and acts in the enemy turn that follows, and one that arrives during the enemy turn shows its first intent with the others (rule 53) and first acts in the next enemy turn.
 55. An arrival that says "up to N" brings enemies only until N of that enemy are on the board.
 56. A card that changes an intent replaces only that one action, and the pattern then goes on as if the original action had happened.
 57. **Hesitate** is an intent that does nothing.
 58. An enemy at 0 HP is defeated and removed at once, and an enemy that flees is defeated too.
 59. Defeated enemies give no reward, because rewards come only from closing the case.
-60. A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies or the Scene its case names fill those boxes.
+60. A **rival** has a meter of boxes shown beside the case, and the Advance intents of the enemies its case names fill those boxes.
 61. When a rival's meter fills, its printed result, which may summon enemies, Rewrite steps and set flags, happens once, and the encounter still ends only when the case closes.
 62. An enemy stops advancing a meter when it is defeated.
 63. Some intents add a Junk card to your discard pile or to the top of your draw pile.
@@ -188,7 +188,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 110. The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).
 111. If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
-113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a case whose steps name nothing hints boot, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
+113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
 114. Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.
 115. **(order)** Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
@@ -231,7 +231,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 138. **(order)** A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, a later step is Rewritten, or an action in a pattern is swapped (rule 139).
 139. A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set as it starts, and a shown intent of the old action changes to the new one at once.
 140. **(order)** An enemy whose text says "when any step fills" does that after each step's own on-fill effect.
-141. A step can start the encounter with progress, up to its size, for each named flag that is set, counted in symbols on a symbol step and in turns survived on a Survive step.
+141. A step can start the encounter with symbols on it, up to its size, for each named flag that is set.
 142. An enemy's Rewrite aimed at "its case's step" aims at the step its case names for that enemy, and an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.
 143. Some enemy intents add Drunk to you, never taking it above 4, and your next bill reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
@@ -371,7 +371,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 
 **Authoring lints.** The build fails content that breaks these.
 1. Every case can be closed by a deck of one symbol, through the Floor or a Defeat route; a Tier 0 bot proves it per case.
-2. A case's last step asks for 2 or more symbols or is a Defeat or Survive step. The owner's wine cellar is the one exception.
+2. A case's last step asks for 2 or more symbols or has a Defeat way. The owner's wine cellar is the one exception.
 3. No card has Drink above 2, so every drink can be played at Drunk 2.
 4. Each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts.
 5. Hint symbols are computed by rule 113, never authored.
@@ -470,7 +470,7 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 
 **Ninth Street Shakedown** (Act 1, combat). Lead: story A1-6. Hint boot. Open 4 days. 15 gold and a card. Cold: vanishes.
 - Enemies: Mugger, Pickpocket (40 HP). Scene: does nothing. Heat turn 5. Incoming over turns 1 to 3: 4, 4, 8.
-- Case: (1) *Run them off*: Defeat all enemies, or 5 of boot or lips. A fighter kills, a talker spends, and most decks mix the two over about 3 turns.
+- Case: (1) *Run them off*: 5 of boot or lips. Every deck spends to close it, about 3 turns of boot and lips.
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
 - Enemies: none. Scene: "Fire: 2 damage to you" on turn 1, and 2 more each turn after. Heat turn 5: with no enemies to strengthen, Stalling costs 1 HP on turn 5, 2 on turn 6, and so on (rule 153). Incoming over turns 1 to 3: 2, 4, 6.
@@ -577,7 +577,7 @@ Every sample in section 6 is written with these, and its text is rendered from t
 
 **The bill's numbers** live in core's `tuning` as integers, so the playtest bots can move them (Fork 3): `drunkFree` 2 (the free line), `drunkCap` 4 (rules 81, 143), `blurPerPoint` 2000 and `reelPerPoint` 2500 (basis points per point of bill, a chance never above 10000), and `blurSpendable`, false (whether a Blurred card can still be spent). Each roll is compared with its chance, so more Drunk only adds Blurs and never clears one.
 
-**Data.** A step is `{ accepts: Symbol[], count }`, `{ defeat: EnemyId | 'all' }` or `{ survive: n }`, or two of these as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 138, 141). An encounter holds its steps, an optional step and reward, an optional rival meter with size, the enemies or Scene that advance it, and result, its Heat turn, its Scene and its enemies, each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
+**Data.** A step is `{ accepts: Symbol[], count }` or `{ defeat: EnemyId | { cast } }`, or one of each as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 138, 141). An encounter holds its steps, an optional step and reward, an optional rival meter with size, the enemies that advance it, and result, its Heat turn, its Scene and its enemies, each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
 
 ## 9. Forks to prototype
 

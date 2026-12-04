@@ -167,7 +167,6 @@ export function makeGame(overrides: Partial<OpRegistry> = {}): Game {
       spendLimit: unused,
       hasOpenOptional: unused,
       endTurnSpend: unused,
-      afterEnemyTurn: unused,
       settle: unused,
       describeStep: unused,
       describeGoal: unused,
@@ -231,9 +230,10 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies,
     arrived: enemies.map((e) => e.origin),
+    defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: {
-      steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, survived: 0, filled: false })),
+      steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })),
       optional: null,
       meter: null,
     },
@@ -246,7 +246,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 2,
+    schema: 3,
     contentHash: "test",
     run: {
       seed: seed(1),

@@ -113,6 +113,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     piles: { window: [], unseen: [], hand: [], discard: [], exhausted: [], habits: [], resolving: null },
     enemies: [],
     arrived: [],
+    defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
     progress: game.rules.caseTrack.init(game, def, run),
     swaps: flagSwaps(sim, start.caseId),
@@ -335,7 +336,8 @@ export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
 export function defeatEnemy(es: EncSim, uid: EnemyUid, how: "killed" | "fled"): void {
   const at = es.enc.enemies.findIndex((e) => e.uid === uid);
   if (at === -1) return;
-  es.enc.enemies.splice(at, 1);
+  const [gone] = es.enc.enemies.splice(at, 1);
+  es.enc.defeated.push({ enemy: gone!.enemy, cast: gone!.cast });
   es.log.emit({ e: "defeated", enemy: uid, how });
 }
 

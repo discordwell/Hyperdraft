@@ -13,8 +13,11 @@ import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 
-/** The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy origins (rule 129). */
-export const SCHEMA = 2;
+/**
+ * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
+ * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35).
+ */
+export const SCHEMA = 3;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -199,8 +202,6 @@ export type StepState = {
   def: StepDef;
   /** Symbols placed on its symbol goal (rule 34). */
   placed: number;
-  /** Enemy turns survived while current (rule 36). */
-  survived: number;
   filled: boolean;
 };
 
@@ -342,6 +343,8 @@ export type EncounterState = {
   enemies: EnemyState[];
   /** Every enemy's origin in the order they arrived, the defeated included: an enemy's uid is its place here, from 1. */
   arrived: EnemyOrigin[];
+  /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
+  defeated: { readonly enemy: EnemyId; readonly cast: string | null }[];
   scene: SceneState;
   progress: CaseProgress;
   swaps: ActiveSwap[];

@@ -3,7 +3,7 @@
 // state refers to it by id. Rule numbers are bible part 1.
 
 import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
-import type { ActorRef, Condition, Effect, Passives, Trigger } from "./ops.ts";
+import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
 
@@ -142,25 +142,18 @@ export type SceneDef = {
 
 export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
 /**
- * Rule 35: every enemy (`all`), every enemy of one type, or the one enemy shown
- * under a fixed cast name (rule 146), as "Defeat Haller" names one Goon of three.
+ * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
+ * name (rule 146), as "Defeat Haller" names one Goon of three.
  */
-export type DefeatTarget = EnemyId | "all" | { readonly cast: string };
+export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
-/** Rule 36. */
-export type SurviveGoal = { readonly goal: "survive"; readonly turns: number };
-export type Goal = SymbolsGoal | DefeatGoal | SurviveGoal;
+export type Goal = SymbolsGoal | DefeatGoal;
 
 /**
- * Rule 37: one goal, or two ways of which either fills the step. At most one
- * way takes symbols, so a step's symbol progress is one number.
+ * Rule 37: one goal, or a Defeat way beside a symbol way, either of which
+ * fills the step. So a step's symbol progress is one number.
  */
-export type StepGoals =
-  | readonly [Goal]
-  | readonly [SymbolsGoal, DefeatGoal | SurviveGoal]
-  | readonly [DefeatGoal | SurviveGoal, SymbolsGoal]
-  | readonly [DefeatGoal, SurviveGoal]
-  | readonly [SurviveGoal, DefeatGoal];
+export type StepGoals = readonly [Goal] | readonly [SymbolsGoal, DefeatGoal] | readonly [DefeatGoal, SymbolsGoal];
 
 export type StepDef = {
   readonly name: string;
@@ -185,7 +178,8 @@ export type OptionalStepDef = {
 export type RivalDef = {
   readonly name: string;
   readonly meter: number;
-  readonly advancedBy: NonEmpty<ActorRef>;
+  /** Rule 60: the enemies whose Advance intents fill it. */
+  readonly advancedBy: NonEmpty<EnemyId>;
   /** Happens once when the meter fills (rule 61). */
   readonly result: Effect;
 };

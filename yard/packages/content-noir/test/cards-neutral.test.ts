@@ -45,7 +45,7 @@ const game = gameWith({
       steps: [big],
       optional: { key: "o" as never, name: "o", goal: symbolsGoal(2, "book") as never, reward: [{ op: "setFlag", flag: "n_flag" as never }] },
     }),
-    caseOf("n_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 4, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+    caseOf("n_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 4, advancedBy: [ADVANCER], result: [] } }),
     caseOf("n_rags", { enemies: [RAGS], steps: [oneOf("a", "lips")] }),
     caseOf("n_chalk", { enemies: [CHALK], steps: [oneOf("a", "lips")] }),
   ],

@@ -32,10 +32,9 @@ const ARRIVAL_DAYS = [3, 4, 5, 6, 7, 8, 9, 10] as const;
 
 /**
  * Rule 113: the symbol named by the most steps (a Defeat step counts as boot,
- * a Survive step and the optional step count as nothing); ties go to the
- * symbol named earliest along the case, then rule 1's order. A step counts a
- * symbol once, even when its Defeat way and its symbol way both name boot.
- * A case whose steps name no symbol at all (only Survive steps) shows boot.
+ * the optional step as nothing); ties go to the symbol named earliest along
+ * the case, then rule 1's order. A step counts a symbol once, even when its
+ * Defeat way and its symbol way both name boot.
  */
 export function hintSymbol(def: CaseDef): Sym {
   const count: Record<Sym, number> = { boot: 0, lens: 0, lips: 0, key: 0, book: 0 };

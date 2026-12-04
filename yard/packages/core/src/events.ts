@@ -22,7 +22,7 @@ export type TriggerSource =
   | { readonly src: "enemy"; readonly enemy: EnemyUid };
 
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
-export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly survived: number; readonly filled: boolean };
+export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean };
 
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
@@ -67,7 +67,6 @@ export type GameEvent =
   | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
   /** Rule 28. */
   | { readonly e: "symbolsLost"; readonly n: number }
-  | { readonly e: "survived"; readonly step: StepKey; readonly after: number }
   | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
   | { readonly e: "meter"; readonly delta: number; readonly after: number }

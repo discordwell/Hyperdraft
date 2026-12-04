@@ -38,9 +38,8 @@ export const RUN_DEFAULTS: RunOptions = { difficulty: "regular", cap: 20_000, ti
 
 const now = (): number => Number(process.hrtime.bigint()) / 1000;
 
-function lastStepWay(def: StepDef): "symbols" | "kills" | "survive" {
-  const g = def.goals[0];
-  return g.goal === "symbols" ? "symbols" : g.goal === "defeat" ? "kills" : "survive";
+function lastStepWay(def: StepDef): "symbols" | "kills" {
+  return def.goals[0].goal === "symbols" ? "symbols" : "kills";
 }
 
 type EncounterTrack = {
@@ -228,7 +227,6 @@ export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: St
           }
           break;
         case "placed":
-        case "survived":
         case "defeated":
           if (enc !== null) enc.progressThisTurn = true;
           break;
@@ -290,7 +288,6 @@ function bookEncounter(stats: Stats, t: EncounterTrack, result: "victory" | "los
     for (const id of t.played) cardStat(stats, id).inLosses++;
   } else if (way === "symbols") es.closedBySymbols++;
   else if (way === "kills") es.closedByKills++;
-  else if (way === "survive") es.closedBySurvive++;
   else es.closedOther++;
   return end;
 }
@@ -305,12 +302,11 @@ export function hpAfterFight(events: readonly GameEvent[], hpBefore: number): nu
   return hp;
 }
 
-type ClosingWay = "symbols" | "kills" | "survive" | "other";
+type ClosingWay = "symbols" | "kills" | "other";
 
 /**
  * How the encounter `caseId` closed, from its own events in the step that
- * closed it: its last step filled by symbols placed on it, by a turn survived,
- * or by kills. `before` gives the case's steps when the step began inside it;
+ * closed it: its last step filled by symbols placed on it, or by kills. `before` gives the case's steps when the step began inside it;
  * an encounter that started and ended within one step reads "other".
  */
 function closingWay(before: GameState, caseId: CaseId, events: readonly GameEvent[]): ClosingWay {
@@ -319,7 +315,6 @@ function closingWay(before: GameState, caseId: CaseId, events: readonly GameEven
   const last = steps[steps.length - 1];
   if (last === undefined) return "other";
   if (events.some((e) => e.e === "placed" && e.step === last.key && !e.optional)) return "symbols";
-  if (events.some((e) => e.e === "survived" && e.step === last.key)) return "survive";
   if (events.some((e) => e.e === "defeated")) return "kills";
   return lastStepWay(last.def);
 }

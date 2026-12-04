@@ -24,8 +24,6 @@ export type EvalWeights = {
   readonly stepFilled: number;
   /** Times the share of the current symbol step's goal placed. */
   readonly stepProgress: number;
-  /** Times the share of a Survive step's turns survived. */
-  readonly survive: number;
   readonly optionalFilled: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
@@ -88,7 +86,6 @@ export const EVAL_WEIGHTS: EvalWeights = {
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
   stepFilled: 14,
   stepProgress: 10,
-  survive: 8,
   optionalFilled: 6,
   meter: -8,
   // The bill's term (2026-12-03), fitted with sim:ab on 300 dev pairs (HP as the boss starts: 0 -> -3 +0.40
@@ -323,7 +320,6 @@ function enemyLife(e: { readonly hp: number; readonly block: number }, pace: Pac
 
 /** Whether an enemy on the board is one a Defeat goal names (rule 35). */
 function defeats(target: DefeatTarget, e: { readonly enemy: string; readonly cast: string | null }): boolean {
-  if (target === "all") return true;
   if (typeof target === "string") return e.enemy === target;
   return e.cast === target.cast;
 }
@@ -351,7 +347,6 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     for (const g of s.def.goals) {
       let t: number;
       if (g.goal === "symbols") t = Math.max(0, g.count - s.placed) / pace.symbols;
-      else if (g.goal === "survive") t = Math.max(0, g.turns - s.survived);
       else {
         let hp = 0;
         for (const e of es.enc.enemies) if (defeats(g.enemy, e)) hp += e.hp + e.block;
@@ -427,14 +422,10 @@ function enemyStatusValue(e: { readonly hp: number; readonly block: number; read
   return s.grit * w.grit + Math.min(s.exposed, life) * w.exposed + Math.min(s.shaken, life) * w.shaken + Math.min(s.bleeding, life) * w.bleeding;
 }
 
-function stepGoalCount(def: StepDef): { symbols: number | null; survive: number | null } {
+function stepGoalCount(def: StepDef): { symbols: number | null } {
   let symbols: number | null = null;
-  let survive: number | null = null;
-  for (const g of def.goals) {
-    if (g.goal === "symbols") symbols = g.count;
-    if (g.goal === "survive") survive = g.turns;
-  }
-  return { symbols, survive };
+  for (const g of def.goals) if (g.goal === "symbols") symbols = g.count;
+  return { symbols };
 }
 
 /**
@@ -460,7 +451,7 @@ export function billRelief(es: EncSim, w: EvalWeights): number {
 }
 
 /**
- * The case's progress terms of a leaf: steps filled, the current step's symbols and turns survived, the optional
+ * The case's progress terms of a leaf: steps filled, the current step's symbols, the optional
  * step, the rival's meter. A Habit's worth in play reads these apart from the rest (turn-search.ts habitWorth).
  */
 export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
@@ -473,7 +464,6 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
     }
     const g = stepGoalCount(s.def);
     if (g.symbols !== null && g.symbols > 0) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
-    if (g.survive !== null && g.survive > 0) v += (w.survive * Math.min(s.survived, g.survive)) / g.survive;
     break;
   }
   const o = enc.progress.optional;

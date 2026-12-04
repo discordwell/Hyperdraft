@@ -236,7 +236,7 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     expect(v.steps.map((s) => `${s.name}: ${s.text}`)).toEqual([
       "The mark, by matchlight: 2 of lens or book",
       "The brakeman: 1 of lips",
-      "Over the fence: Defeat all enemies, or 3 of boot or key",
+      "Over the fence: 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
     expect(v.optional?.reward).toBe("sets *mark_copied*");
@@ -283,10 +283,11 @@ describe("A Clean Pair of Hands (story A1-5)", () => {
 });
 
 describe("Sorkin Writes Everything Down (story A1-8)", () => {
-  it("a Ragpicker starts, the Pickpocket comes in the back on turn 1 and a second Ragpicker on turn 3", () => {
-    expect(board(C.SORKIN, 3)).toEqual([["ragpicker", "pickpocket"], ["ragpicker", "pickpocket"], ["ragpicker", "pickpocket", "ragpicker"]]);
+  it("a Ragpicker and the runner start, the Pickpocket comes in the back on turn 1 and a second Ragpicker on turn 3", () => {
+    expect(board(C.SORKIN, 3)).toEqual([["ragpicker", "runner", "pickpocket"], ["ragpicker", "runner", "pickpocket"], ["ragpicker", "runner", "pickpocket", "ragpicker"]]);
   });
-  it("the Scene runs the runner: the meter gains 1 each enemy turn and, full on turn 3, sets ragman_warned", () => {
+  // Encounter v2's A1 (2026-12-04): the runner was the Scene filling the meter; now he is an enemy, and stopping him stops it.
+  it("the runner fills the meter by 1 each enemy turn and, full on turn 3, sets ragman_warned", () => {
     let s = begin(C.SORKIN, 1, STARTER);
     const meter: number[] = [];
     for (let t = 1; t <= 3; t++) {
@@ -357,21 +358,28 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     expect(enemiesOf(begin(C.TWELVE_DOLLARS, 1, STARTER))).toEqual(["pickpocket", "pickpocket"]);
     expect(board(C.TWELVE_DOLLARS, 3)).toEqual([["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"]]);
   });
-  it("turn 1's spends are lost on the Survive step, which fills at the end of enemy turn 1", () => {
-    const s0 = start(game, { case: C.TWELVE_DOLLARS, deck: deckOf(plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key"), plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key")) });
-    const s1 = end(game, s0, [1, 2]);
-    expect(caseShape(s1)).toEqual(["done", "0/3", "open", "0/3"]);
-  });
-  it("the Defeat step is never filled while the Peacoat stands: 3 symbols on turn 2 stop at it", () => {
+  // Regression (encounter v2's A1, 2026-12-04): the Survive step that held the Defeat step until the Peacoat came is gone.
+  // Rule 35 fills a Defeat step only once its enemy has been defeated, so the crowd filled on turn 1, before he comes, stops there.
+  it("the crowd filled on turn 1, before the Peacoat comes down, leaves Defeat the Peacoat open", () => {
     let s = start(game, { case: C.TWELVE_DOLLARS, deck: deckOf(plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key"), plain("lens"), plain("key"), plain("key"), plain("lens"), plain("lens")) });
-    s = end(game, s, []);
     s = edit(s, (c) => { enc(c).turnState.spendDelta = 1; });
+    expect(enemiesOf(s)).not.toContain("peacoat");
     s = end(game, s, enc(s).piles.hand.slice(0, 3).map((h) => h.uid));
-    expect(caseShape(s)).toEqual(["done", "done", "open", "0/3"]);
+    expect(caseShape(s)).toEqual(["done", "open", "0/3"]);
     expect(enemiesOf(s)).toContain("peacoat");
   });
-  it("its steps read as the story writes them, after the crowd", () => {
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).steps.map((s) => s.text)).toEqual(["Survive 1 enemy turn", "3 of lens or key", "Defeat the Peacoat", "3 of boot or lips"]);
+  it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35)", () => {
+    let s = start(game, { case: C.TWELVE_DOLLARS, deck: deckOf(plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key"), hit("boot"), plain("key"), plain("key"), plain("lens"), plain("lens")) });
+    s = end(game, s, []);
+    s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "peacoat")!; e.hp = 6; e.block = 0; enc(c).turnState.spendDelta = 1; });
+    s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "peacoat")!.uid);
+    expect(enemiesOf(s)).not.toContain("peacoat");
+    expect(caseShape(s)).toEqual(["0/3", "open", "0/3"]);
+    s = end(game, s, [7, 8, 9]);
+    expect(caseShape(s)).toEqual(["done", "done", "0/3"]);
+  });
+  it("its steps read as the story writes them", () => {
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).steps.map((s) => s.text)).toEqual(["3 of lens or key", "Defeat the Peacoat", "3 of boot or lips"]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });
@@ -408,21 +416,26 @@ describe("street cases", () => {
     expect(end(game, s0, [1, 2], false).run.gold).toBe(99);
     expect(view(s0).optional?.reward).toBe("gain 10 gold");
   });
-  it("Two Drunks Swinging: once between them, standing there 2 enemy turns breaks it up", () => {
-    let s = start(game, { case: S.TWO_DRUNKS, deck: Array<string>(10).fill(plain("lips")) });
+  // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.
+  it("Two Drunks Swinging: get between them, then break it up with 3 of boot or lips", () => {
+    let s = start(game, { case: S.TWO_DRUNKS, deck: Array<string>(15).fill(plain("lips")) });
     s = end(game, s, [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "s1/2"]);
-    s = end(game, s, []);
+    expect(caseShape(s)).toEqual(["done", "0/3"]);
+    s = end(game, s, [6, 7]);
+    expect(caseShape(s)).toEqual(["done", "2/3"]);
+    s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
     expect(won(s)).toBe(true);
   });
-  it("The Paddy Wagon: the Scene fills the meter 1 a turn, and when it fills a Yard Bull arrives", () => {
+  // Encounter v2's A1 (2026-12-04): the Scene fills no meter, so the wagon is the Scene's own arrival on the turn the meter filled.
+  it("The Paddy Wagon: the wagon pulls up on enemy turn 3 and a Yard Bull arrives; there is no meter", () => {
     let s = begin(S.PADDY_WAGON, 1, STARTER);
-    const seen: [number, number][] = [];
+    const seen: number[] = [];
     for (let t = 1; t <= 3; t++) {
       s = pass(s);
-      seen.push([view(s).meter!.filled, enemiesOf(s).length]);
+      seen.push(enemiesOf(s).length);
     }
-    expect(seen).toEqual([[1, 2], [2, 2], [3, 3]]);
+    expect(seen).toEqual([2, 2, 3]);
+    expect(view(s).meter).toBe(null);
     expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull"]);
   });
   it("The Ragman's Cart: defeating the Ragpicker fills the last step with the Yard Bull still standing", () => {
@@ -447,7 +460,7 @@ describe("street cases", () => {
     expect(caseShape(s)).toEqual(["done", "1/3"]);
     s = end(game, s, []);
     expect(caseShape(s)).toEqual(["done", "1/4"]);
-    expect(view(s).steps[1]).toMatchObject({ name: "Off at the car barn", text: "Defeat all enemies, or 4 of key or book" });
+    expect(view(s).steps[1]).toMatchObject({ name: "Off at the car barn", text: "4 of key or book" });
   });
   it("every street case is a street case of Act 1 that sets no flag", () => {
     for (const c of S.streetCases) {
@@ -536,11 +549,12 @@ describe("engine text", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
     expect(scene(C.waterTower, "bull_out")).toBe("1 Yard Bull arrives");
     expect(scene(C.cleanHands, "pickers")).toBe("1 Ragpicker arrives");
-    expect(scene(C.sorkin, "runner")).toBe("The runner: Advance 1");
-    expect(scene(C.sorkin, "in_the_back")).toBe("The runner: 1 Pickpocket arrives and Advance 1");
+    expect(scene(C.sorkin, "in_the_back")).toBe("1 Pickpocket arrives");
+    expect(scene(C.sorkin, "pickers_back")).toBe("1 Ragpicker arrives");
+    expect(scene(S.paddyWagon, "the_wagon_pulls_up")).toBe("1 Yard Bull arrives");
     expect(scene(C.twelveDollars, "the_peacoat")).toBe("The Peacoat arrives");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 4 damage to you");
-    expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to Defeat all enemies, or 4 of key or book");
+    expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 4 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.steps[0].onFill)).toBe("every Pickpocket flees");

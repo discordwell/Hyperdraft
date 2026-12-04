@@ -66,7 +66,7 @@ const cases = [
     steps: [big],
     optional: { key: stepKey("o"), name: "o", goal: symbolsGoal(2, "book") as never, reward: [{ op: "setFlag", flag: V_FLAG }] },
   }),
-  caseOf("x_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 4, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+  caseOf("x_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 4, advancedBy: [ADVANCER], result: [] } }),
   caseOf("x_defeat", { enemies: [DUMMY, POST], steps: [{ key: "d", goals: [{ goal: "defeat", enemy: DUMMY }] as never }, big] }),
   caseOf("x_flee", { enemies: [DUMMY, POST], steps: [{ ...oneOf("a", "lips"), onFill: [{ op: "flee", target: { sel: "named", enemy: DUMMY } }] }, big] }),
   caseOf("x_watch", { enemies: [POST, WATCHER], steps: [oneOf("a", "lips"), big] }),

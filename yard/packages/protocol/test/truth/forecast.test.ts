@@ -25,7 +25,7 @@ const g = gameWith({
     caseOf("truth_flee_at_end", { enemies: [BITER], steps: [boots("s1", 2, [{ op: "flee", target: { sel: "named", enemy: BITER } }]), big] }),
     caseOf("truth_fill_at_end", { enemies: [BITER], steps: [boots("s1", 2), big] }),
     caseOf("truth_biter", { enemies: [BITER], steps: [big] }),
-    caseOf("truth_meter", { enemies: [ADVANCER.id], steps: [big], rival: { name: "R", meter: 1, advancedBy: [{ actor: "enemy", enemy: ADVANCER.id }], result: [] } }),
+    caseOf("truth_meter", { enemies: [ADVANCER.id], steps: [big], rival: { name: "R", meter: 1, advancedBy: [ADVANCER.id], result: [] } }),
     caseOf("truth_rewrite", {
       enemies: [POST],
       steps: [boots("s1", 1), big],

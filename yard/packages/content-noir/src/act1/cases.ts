@@ -11,9 +11,9 @@
 
 import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { action, advance, always, cycle, damage, defeat, player, rewrite, rewritten, setFlag, step, summon, symbols } from "../dsl.ts";
+import { action, always, cycle, damage, defeat, player, rewrite, rewritten, setFlag, step, summon, symbols } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
-import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
+import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 
 /** Act 1's enemy ids by story name, for the cases here and in street.ts. */
@@ -56,7 +56,7 @@ export const ninthStreet: CaseDef = {
   enemies: [slot(MUGGER), slot(PICKPOCKET)],
   scene: { name: "Ninth Street", pattern: null },
   heatTurn: 5,
-  steps: [step("run_them_off", "Run them off", [defeat("all"), symbols(5, "boot", "lips")])],
+  steps: [step("run_them_off", "Run them off", [symbols(5, "boot", "lips")])],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -111,7 +111,7 @@ export const ashworthStudy: CaseDef = {
   rival: {
     name: "The letter burns",
     meter: 4,
-    advancedBy: [{ actor: "enemy", enemy: BUTLER }],
+    advancedBy: [BUTLER],
     result: [rewrite("the_writing_desk", rewritten("The writing desk", [symbols(3, "book")])), setFlag(LETTER_BURNED)],
   },
   onClose: [{ op: "if", cond: { cond: "flag", flag: LETTER_BURNED, set: false }, then: [setFlag(LETTER_FOUND)], else: [] }],
@@ -159,7 +159,7 @@ export const waterTower: CaseDef = {
   steps: [
     step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(2, "lens", "book")]),
     step("the_brakeman", "The brakeman", [symbols(1, "lips")]),
-    step("over_the_fence", "Over the fence", [defeat("all"), symbols(3, "boot", "key")]),
+    step("over_the_fence", "Over the fence", [symbols(3, "boot", "key")]),
   ],
   optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
@@ -199,25 +199,25 @@ export const cleanHands: CaseDef = {
   followUps: [],
 };
 
-const runner = action("runner", "The runner", [advance(1)]);
-
 /**
- * A1-8. The Scene runs the Ragman's runner (Advance 1 each turn, meter 3), so
- * a deck that closes by turn 3 beats him. Story: 2 Ragpickers and a
- * Pickpocket from the start (14, 0, 14); here a Ragpicker starts, the
- * Pickpocket comes in the back on turn 1 and the second Ragpicker on turn 3:
- * incoming 5, 4, 5.
+ * A1-8. Story: 2 Ragpickers and a Pickpocket from the start (14, 0, 14);
+ * here a Ragpicker starts, the Pickpocket comes in the back on turn 1 and
+ * the second Ragpicker on turn 3: incoming 5, 4, 5. The Ragman's runner
+ * (Advance 1 each turn, meter 3) was the Scene; a meter is filled only by
+ * enemies now (encounter v2, 2026-12-04), so he starts on the board as an
+ * enemy who never attacks: the meter still fills on enemy turn 3 unless he
+ * is stopped, and a deck that closes by turn 3 still beats him.
  */
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
-  enemies: [slot(E.ragpicker)],
+  enemies: [slot(E.ragpicker), slot(RUNNER)],
   scene: {
     name: "The Back Room",
     pattern: cycle([
-      action("in_the_back", "The runner", [summon(E.pickpocket, 1), advance(1)]),
-      runner,
-      action("pickers_back", "The runner", [summon(E.ragpicker, 1), advance(1)]),
-    ], [runner]),
+      action("in_the_back", "In the back", [summon(E.pickpocket, 1)]),
+      quiet,
+      action("pickers_back", "The pickers are back", [summon(E.ragpicker, 1)]),
+    ], [quiet]),
   },
   heatTurn: 5,
   steps: [
@@ -226,7 +226,7 @@ export const sorkin: CaseDef = {
     step("the_silver_buyer", "The silver buyer", [symbols(2, "lens", "book")]),
   ],
   optional: null,
-  rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [{ actor: "scene" }], result: [setFlag(RAGMAN_WARNED)] },
+  rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },
   onClose: [setFlag(SORKIN_TICKETS)],
   followUps: [],
 };
@@ -236,8 +236,9 @@ export const sorkin: CaseDef = {
  * against the elite top of 14. The Peacoat's Two Swings after Laugh It Off is
  * 18 alone, so he can act at most twice in the first three turns: he comes
  * down at the end of enemy turn 1, and the payday crowd is 2 Pickpockets
- * (8, 14, 8). A Defeat step current before he arrives would fill at once
- * (rule 35), so the case opens with the crowd as a Survive step.
+ * (8, 14, 8). The case opened with the crowd as a Survive step, so the Defeat
+ * step could not fill before he came; Survive steps are gone (encounter v2,
+ * 2026-12-04), and rule 35 now fills it only once he has been defeated.
  */
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
@@ -248,7 +249,6 @@ export const twelveDollars: CaseDef = {
   },
   heatTurn: 7,
   steps: [
-    step("the_payday_crowd", "The payday crowd", [{ goal: "survive", turns: 1 }]),
     step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")]),
     step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]),
     step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")]),

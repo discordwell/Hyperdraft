@@ -106,7 +106,8 @@ describe("fork meter", () => {
     expect(outcomes.reduce((a, o) => a + sum(off.rows, `pi.${o}`), 0)).toBe(0);
     expect(sum(rows, "pairedPlayed") + sum(rows, "pairedSpent") + sum(rows, "pairedHeld")).toBeGreaterThan(0);
     expect(outcomes.reduce((a, o) => a + sum(rows, `pi.${o}`), 0)).toBeGreaterThan(0);
-  });
+    // A whole run: 1.5 s alone, past 5 s when the shared machine is loaded (load 80, 2026-12-04), as its siblings allow for.
+  }, 60_000);
 
   it("ends each Paired instance once, and its cards add up to the whole", () => {
     for (const o of ["played", "spent", "discarded", "ended"]) {

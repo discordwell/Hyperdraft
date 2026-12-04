@@ -187,12 +187,12 @@ function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId
 }
 
 const symbolsStep = { key: stepKey("s1"), name: "Step one", goals: [{ goal: "symbols", accepts: ["lens"], count: 2 }], onFill: [], startProgress: [] } as const;
-const defeatAll = { key: stepKey("s1"), name: "Defeat all", goals: [{ goal: "defeat", enemy: "all" }], onFill: [], startProgress: [] } as const;
+const defeatDummy = { key: stepKey("s1"), name: "Defeat the dummy", goals: [{ goal: "defeat", enemy: E.dummy }], onFill: [], startProgress: [] } as const;
 
 const cases: CaseDef[] = [
   caseOf(K.plain, { name: "Quiet", pattern: null }, [E.dummy], [symbolsStep]),
   caseOf(K.rats, { name: "Cellar", pattern: cycle([act(A.rats, [{ op: "summon", enemy: E.rat, count: 1, upTo: 6 }])], [A.rats]) }, [E.rat, E.rat], [symbolsStep]),
-  caseOf(K.fight, { name: "Smoke", pattern: cycle([act(A.smoke, [{ op: "damage", amount: 2, times: 1, target: { sel: "player" } }])], [A.smoke]) }, [E.dummy], [defeatAll]),
+  caseOf(K.fight, { name: "Smoke", pattern: cycle([act(A.smoke, [{ op: "damage", amount: 2, times: 1, target: { sel: "player" } }])], [A.smoke]) }, [E.dummy], [defeatDummy]),
   caseOf(K.study, { name: "Study", pattern: null }, [E.butler], [symbolsStep]),
   {
     ...caseOf(K.cast, { name: "Back room", pattern: null }, [], [symbolsStep]),
@@ -302,7 +302,7 @@ export const calls: string[] = [];
 
 export const caseTrack: CaseTrack = {
   init: (_game, def) => ({
-    steps: def.steps.map((s) => ({ key: s.key, def: s, placed: 0, survived: 0, filled: false })),
+    steps: def.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })),
     optional: null,
     meter: null,
   }),
@@ -318,17 +318,12 @@ export const caseTrack: CaseTrack = {
       es.log.emit({ e: "cardMoved", card: uid, from: "hand", to: "discard", index: es.enc.piles.discard.length - 1 });
     }
   },
-  afterEnemyTurn: (es) => {
-    calls.push("afterEnemyTurn");
-    const step = es.enc.progress.steps[0]!;
-    step.survived += 1;
-    es.log.emit({ e: "survived", step: step.key, after: step.survived });
-  },
   settle: (es) => {
     calls.push(`settle:${es.enc.enemies.map((e) => e.uid).join(",")}`);
     const step = es.enc.progress.steps[0]!;
     const goal = step.def.goals[0];
-    if (!step.filled && goal.goal === "defeat" && es.enc.enemies.length === 0) {
+    // Rule 35, for the first step only: its enemy has been defeated.
+    if (!step.filled && goal.goal === "defeat" && es.enc.defeated.some((d) => d.enemy === goal.enemy)) {
       step.filled = true;
       es.log.emit({ e: "stepFilled", step: step.key, optional: false });
       es.enc.outcome = "victory";
@@ -421,7 +416,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
     turn: spec.turn ?? 1, phase: "player", outcome: null,
     player: { energy: spec.energy ?? 3, block: spec.block ?? 0, drunk: spec.drunk ?? 0, statuses: { ...noStatuses(), ...spec.statuses }, firstDrinkUsed: false },
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },
-    enemies: enemyList, arrived: enemyList.map((e) => e.origin),
+    enemies: enemyList, arrived: enemyList.map((e) => e.origin), defeated: [],
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     progress: caseTrack.init(game, def, runState(spec)),
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
@@ -429,7 +424,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 2, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 3, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

@@ -42,16 +42,6 @@ export function Rings(props: { readonly size: number | null; readonly placed: nu
   );
 }
 
-/** Clock ticks of a Survive step, one filled per survived turn (request K3 gives the total). */
-function Ticks(props: { readonly n: number }) {
-  return (
-    <span className="enc-line" aria-label={`survived ${props.n} enemy turn${props.n === 1 ? "" : "s"}`} style={{ fontSize: "var(--fs-xs)" }}>
-      <Glyph glyph={{ set: "ui", name: "clock" }} size={14} />
-      SURVIVED {props.n}
-    </span>
-  );
-}
-
 export function StepCard(props: {
   readonly step: StepView;
   /** The current step as presented (the observation's `current` runs ahead during a replay). */
@@ -59,7 +49,6 @@ export function StepCard(props: {
   readonly index: number;
   /** Presented progress, which can lag the observation during a replay. */
   readonly placed: number;
-  readonly survived: number;
   readonly filled: boolean;
   readonly ghostPlaced: number | null;
   readonly ghostDone: boolean;
@@ -119,7 +108,6 @@ export function StepCard(props: {
       </div>
       <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: props.narrow ? 16 : 20 }}>
         <Rings size={s.size} placed={placed} ghost={props.ghostPlaced ?? 0} px={props.narrow ? 13 : 15} />
-        {props.survived > 0 && <Ticks n={props.survived} />}
         {(props.filled || props.ghostDone) && (
           <span
             className="display"

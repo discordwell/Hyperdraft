@@ -122,7 +122,6 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
   placed: (e) => Array.from({ length: Math.min(e.n, 12) }, (_, i) => ({ id: "case.place" as const, delay: 60 * i, detune: ringCents(Math.max(0, e.after - e.n + i)) })),
   symbolsLost: () => one("case.lost"),
-  survived: () => one("clock.tick"),
   stepFilled: (e) => one("case.stamp", { duck: DUCK, ...(e.optional ? { gain: 0.7 } : {}) }),
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.

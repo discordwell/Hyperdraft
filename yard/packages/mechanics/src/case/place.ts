@@ -37,8 +37,7 @@ export type PlacementPlan = {
  * leaves the most progress on the step that ends up current. Order of cards
  * never matters. Only the current step takes progress (31); a filled step
  * passes the rest on (33), and a following non-symbol step stops them unless
- * it would fill at once (a Defeat already true, `defeatDoneKeys` lists those;
- * or a Survive goal whose turns are already met).
+ * it would fill at once (a Defeat already true, `defeatDoneKeys` lists those).
  * With `optionalFirst`, the optional step takes what it can first (42).
  */
 export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[]): Allocation {
@@ -120,9 +119,8 @@ function walkFrom(steps: readonly StepState[], i: number, bag: Bag, done: Readon
   if (s === undefined) return NO_WALK;
   const goal = symbolGoalOf(s.def);
   const left = goal === null ? 0 : goal.count - s.placed;
-  // Fills at once when it becomes current (rule 37): a Defeat already true (rule 35), a symbol goal already complete, or a Survive goal already met (rule 141).
-  const survived = s.def.goals.some((g) => g.goal === "survive" && s.survived >= g.turns);
-  if (done.has(s.key) || (goal !== null && left <= 0) || survived) {
+  // Fills at once when it becomes current (rule 37): a Defeat already true (rule 35), or a symbol goal already complete.
+  if (done.has(s.key) || (goal !== null && left <= 0)) {
     const r = walkFrom(steps, i + 1, bag, done);
     return { filled: r.filled + 1, progress: r.progress, steps: r.steps };
   }

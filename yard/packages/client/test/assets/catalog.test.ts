@@ -128,7 +128,8 @@ describe("the image jobs", () => {
       expect(new Set(all.map((j) => j.out)).size, skin).toBe(all.length);
       for (const j of all) expect(j.prompt, `${skin} ${j.key}`).toContain(marks[skin]);
       for (const def of Object.values(content.enemies)) {
-        if (def.id === "debtor") continue;
+        // A derived enemy wears another's art (the Debtor the Mugger's, the runner the Pickpocket's).
+        if (def.id === "debtor" || def.id === "runner") continue;
         const idle = cat.jobs.find((j) => j.key === `char/${def.id}/idle`);
         expect(idle, `${skin} ${def.id}`).toBeDefined();
         expect(idle!.prompt.toLowerCase()).toContain(story.enemyLook(def.name).toLowerCase());

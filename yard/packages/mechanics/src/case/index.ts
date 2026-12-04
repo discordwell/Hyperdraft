@@ -3,7 +3,7 @@
 import type { CaseTrack } from "@yard/core";
 import { initCase } from "./progress.ts";
 import { spendLimit, endTurnSpend } from "./spend.ts";
-import { settle, afterEnemyTurn } from "./steps.ts";
+import { settle } from "./steps.ts";
 import { describeGoal, describeStep } from "./text.ts";
 
 export const caseTrack: CaseTrack = {
@@ -11,7 +11,6 @@ export const caseTrack: CaseTrack = {
   spendLimit,
   hasOpenOptional: (es) => es.enc.progress.optional !== null && !es.enc.progress.optional.filled,
   endTurnSpend,
-  afterEnemyTurn,
   settle,
   describeStep,
   describeGoal,

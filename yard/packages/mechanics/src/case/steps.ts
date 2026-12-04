@@ -1,10 +1,10 @@
-// Steps filling, on-fill effects and victory (rules 35-40, 43, 53, 138, 140).
+// Steps filling, on-fill effects and victory (rules 35, 37-40, 43, 138, 140).
 // Unit: case track (U3).
 
 import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/core";
 import { drive, fireHook, refreshSwappedIntents, runEffect } from "@yard/core";
 import type { HookEvent } from "@yard/core";
-import { currentStep, stepComplete, surviveTurns } from "./progress.ts";
+import { currentStep, stepComplete } from "./progress.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -60,16 +60,6 @@ export function settle(es: EncSim): void {
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null) return;
   if (es.enc.progress.steps.every((s) => s.filled)) es.enc.outcome = "victory";
-}
-
-/** Rules 36, 53: the current Survive step gains 1, and fills when it reaches its turns. */
-export function afterEnemyTurn(es: EncSim): void {
-  if (es.enc.outcome !== null) return;
-  const cur = currentStep(es.enc.progress);
-  if (cur === null || surviveTurns(cur.def) === null) return;
-  cur.survived += 1;
-  es.log.emit({ e: "survived", step: cur.key, after: cur.survived });
-  settle(es);
 }
 
 // ---------------------------------------------------------------------------

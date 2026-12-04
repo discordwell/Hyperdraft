@@ -40,7 +40,7 @@ const cases = [
   caseOf("r_two", { enemies: [DUMMY, POST], steps: [big] }),
   caseOf("r_biter", { enemies: [BITER], steps: [big] }),
   caseOf("r_opt", { enemies: [POST], steps: [big], optional: { key: "o" as never, name: "o", goal: symbolsGoal(2, "book") as never, reward: [] } }),
-  caseOf("r_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [{ actor: "enemy", enemy: ADVANCER }], result: [] } }),
+  caseOf("r_rival", { enemies: [ADVANCER], steps: [big], rival: { name: "R", meter: 6, advancedBy: [ADVANCER], result: [] } }),
 ];
 
 /** This file's relics; part 1's samples are checked in content-plan.test.ts. */

@@ -2,19 +2,18 @@
 
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { stepKey } from "@yard/core";
+import { enemyId, stepKey } from "@yard/core";
 import type { CaseProgress, Goal, StepGoals, Sym, SymbolsGoal } from "@yard/core";
 import { hunchWilds, planPlacement } from "../src/case/index.ts";
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
 
-function progress(steps: { key: string; goals: StepGoals; placed?: number; survived?: number; filled?: boolean }[], optional: SymbolsGoal | null = null): CaseProgress {
+function progress(steps: { key: string; goals: StepGoals; placed?: number; filled?: boolean }[], optional: SymbolsGoal | null = null): CaseProgress {
   return {
     steps: steps.map((s) => ({
       key: stepKey(s.key),
       def: { name: s.key, goals: s.goals, onFill: [], startProgress: [] },
       placed: s.placed ?? 0,
-      survived: s.survived ?? 0,
       filled: s.filled ?? false,
     })),
     optional: optional === null ? null : { def: { key: stepKey("opt"), name: "opt", goal: optional, reward: [] }, placed: 0, filled: false },
@@ -76,7 +75,7 @@ describe("planPlacement (rule 27)", () => {
   });
 
   it("stops at a Defeat step that is not yet true (rule 33) and passes one that is", () => {
-    const defeat: Goal = { goal: "defeat", enemy: "all" };
+    const defeat: Goal = { goal: "defeat", enemy: enemyId("rat") };
     const p = progress([
       { key: "a", goals: [sym(1, "key")] },
       { key: "fight", goals: [defeat] },
@@ -88,21 +87,6 @@ describe("planPlacement (rule 27)", () => {
       steps: [{ key: k("a"), n: 1 }, { key: k("c"), n: 1 }],
       lost: 0,
     });
-  });
-
-  it("passes a later Survive step whose turns are already survived (rules 37, 141), so the key goes on A and the lens on C", () => {
-    const survive: Goal = { goal: "survive", turns: 1 };
-    const caseWith = (b: StepGoals) =>
-      progress([
-        { key: "a", goals: [sym(1, "lens", "key")] },
-        { key: "b", goals: b, survived: 1 },
-        { key: "c", goals: [sym(1, "lens")] },
-        { key: "d", goals: [sym(5, "boot")] },
-      ]);
-    const best = { optional: 0, steps: [{ key: k("a"), n: 1 }, { key: k("c"), n: 1 }], lost: 0 };
-    expect(planPlacement(caseWith([survive]), { symbols: ["lens", "key"], wilds: 0 }, false, [])).toEqual(best);
-    // A two-way step whose Survive way is met fills at once too, asking for no boot.
-    expect(planPlacement(caseWith([sym(1, "boot"), survive]), { symbols: ["lens", "key"], wilds: 0 }, false, [])).toEqual(best);
   });
 
   it("the optional step takes what it can first when chosen (rule 42)", () => {

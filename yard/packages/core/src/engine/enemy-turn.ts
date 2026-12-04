@@ -23,8 +23,8 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
  * 52: Block removed, Bleeding, then its intent, Hesitate doing nothing); then
  * the Scene acts. Then rule 153, Stalling: if no enemy was on the board at any
  * point of the turn, or (rule 159) from economy.stallingEveryTurnFrom Heat
- * turns on, you lose HP equal to the Heat turns so far. Then rule 53: caseTrack.afterEnemyTurn (Survive), every
- * enemy's Exposed and Shaken drop by 1, and every enemy and the Scene show
+ * turns on, you lose HP equal to the Heat turns so far. Then rule 53: every enemy's Exposed and
+ * Shaken drop by 1, and every enemy and the Scene show
  * their next intents. Stops at once if the encounter ends.
  */
 export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
@@ -94,8 +94,6 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
   }
 
   // Rule 53, in order.
-  es.game.rules.caseTrack.afterEnemyTurn(es);
-  if (enc.outcome !== null) return;
   decayStatuses(es, "enemies");
   showIntents(es, enc.turn + 1);
 }

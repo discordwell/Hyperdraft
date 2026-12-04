@@ -37,7 +37,6 @@ export type EncounterStat = {
   /** How the won encounters closed: the last step by symbols, by kills or by surviving. */
   closedBySymbols: number;
   closedByKills: number;
-  closedBySurvive: number;
   closedOther: number;
   /** Player turns in which the case took nothing (no symbol placed, no step filled, no enemy defeated, no turn survived). */
   zeroProgressTurns: number;
@@ -168,7 +167,7 @@ export function newStats(): Stats {
 export function encounterStat(s: Stats, id: string): EncounterStat {
   return (s.encounters[id] ??= {
     played: 0, deaths: 0, hpLost: 0, hpLostAll: [], noDamage: 0, turns: 0,
-    closedBySymbols: 0, closedByKills: 0, closedBySurvive: 0, closedOther: 0, zeroProgressTurns: 0, heatTurnsAll: [],
+    closedBySymbols: 0, closedByKills: 0, closedOther: 0, zeroProgressTurns: 0, heatTurnsAll: [],
   });
 }
 export function cardStat(s: Stats, id: string): CardStat {
@@ -303,12 +302,12 @@ export function formatStats(s: Stats, label: string): string {
     );
   }
   line();
-  line("   encounter                            played  death  HP lost (mean p90)  no-dmg  turns  by symbols/kills/survive  zero-progress turns");
+  line("   encounter                            played  death  HP lost (mean p90)  no-dmg  turns  by symbols/kills  zero-progress turns");
   for (const [id, e] of Object.entries(s.encounters).sort((a, b) => a[0].localeCompare(b[0]))) {
     line(
       `   ${id.padEnd(36)} ${String(e.played).padStart(6)}  ${pct(e.deaths, e.played)}  ${(e.hpLost / Math.max(1, e.played)).toFixed(1).padStart(6)} ${String(p90(e.hpLostAll)).padStart(4)}` +
         `        ${pct(e.noDamage, e.played)}  ${(e.turns / Math.max(1, e.played)).toFixed(1).padStart(5)}  ` +
-        `${String(e.closedBySymbols).padStart(5)}/${e.closedByKills}/${e.closedBySurvive}${e.closedOther > 0 ? `/${e.closedOther}?` : ""}`.padEnd(26) +
+        `${String(e.closedBySymbols).padStart(5)}/${e.closedByKills}${e.closedOther > 0 ? `/${e.closedOther}?` : ""}`.padEnd(26) +
         `  ${pct(e.zeroProgressTurns, e.turns)}`,
     );
   }
