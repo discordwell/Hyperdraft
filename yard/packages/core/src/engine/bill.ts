@@ -1,8 +1,6 @@
 // The bill (rules 165-174), the owner's "play now, pay later" (2026-12-03):
 // Drunk above the free line, read as your turn starts and before it drops,
-// rolls Blur for each card of rule 13's draw and Reeling once. Which Attack
-// cards a Reeling turn misses is Tuning.reelMisses (rule 170 as written by
-// default: the first). Nothing is
+// rolls Blur for each card of rule 13's draw and Reeling once. Nothing is
 // rolled on the turn you drink, and no Blur or Reeling when a card is played:
 // they are rolled as the turn starts and shown before you act (rule 171).
 //
@@ -10,7 +8,7 @@
 // the engine beside Paired (pairs.ts), not in mechanics/drink. Unit: engine.
 
 import type { CardUid } from "../ids.ts";
-import type { CardFace, ReelMisses, Tuning } from "../content.ts";
+import type { CardFace, Tuning } from "../content.ts";
 import type { Bps } from "../math.ts";
 import type { EncSim } from "../rules.ts";
 import { rngKeys } from "../rng-keys.ts";
@@ -45,58 +43,15 @@ export function rollBlur(es: EncSim, place: number, chance: Bps): boolean {
   return lands(es, rngKeys.blur(es.enc.key, es.enc.turn, place), chance);
 }
 
-/** Rule 170's reading in force: Tuning.reelMisses, "first" (the rule as written) when the tuning leaves it out. */
-export function reelMissesOf(tuning: Tuning): ReelMisses {
-  return tuning.reelMisses ?? "first";
-}
-
-/** Rule 169: rolled once as the turn starts, after the draw. Under reelMisses "bill" a Reeling turn misses `bill` Attack cards (`bill` is never 0 then: no bill, no chance). */
-export function rollReeling(es: EncSim, chance: Bps, bill: number): void {
-  const ts = es.enc.turnState;
-  ts.reeling = lands(es, rngKeys.reeling(es.enc.key, es.enc.turn), chance);
-  if (ts.reeling && reelMissesOf(es.game.content.tuning) === "bill") ts.missesLeft = bill;
-}
-
-/**
- * Rule 170 after an Attack card has missed, as Tuning.reelMisses reads it:
- * "first" ends the Reeling; "bill" ends it once the bill's count has missed;
- * "all" leaves it until the turn ends or an effect ends it.
- */
-export function afterMiss(es: EncSim): void {
-  const ts = es.enc.turnState;
-  switch (reelMissesOf(es.game.content.tuning)) {
-    case "first":
-      stopReeling(es);
-      return;
-    case "bill": {
-      const left = (ts.missesLeft ?? 1) - 1;
-      if (left > 0) ts.missesLeft = left;
-      else stopReeling(es);
-      return;
-    }
-    case "all":
-      return;
-  }
-}
-
-/** Rule 170: your Reeling ends (a miss under "first", an effect such as Hair of the Dog's, V36, or the end of your turn). */
-export function stopReeling(es: EncSim): void {
-  es.enc.turnState.reeling = false;
-  delete es.enc.turnState.missesLeft;
-}
-
-/** What the screen says of Reeling (rules 170, 171): how many more Attack cards miss this turn, 0 when you are not Reeling, "all" when every one does. */
-export function missesShown(es: EncSim): number | "all" {
-  const ts = es.enc.turnState;
-  if (!ts.reeling) return 0;
-  const reading = reelMissesOf(es.game.content.tuning);
-  return reading === "all" ? "all" : reading === "bill" ? (ts.missesLeft ?? 1) : 1;
+/** Rule 169: rolled once as the turn starts, after the draw. */
+export function rollReeling(es: EncSim, chance: Bps): void {
+  es.enc.turnState.reeling = lands(es, rngKeys.reeling(es.enc.key, es.enc.turn), chance);
 }
 
 /** Rules 167 and 170: once the turn has ended (after rule 21), Blur and Reeling end, so a card kept in hand is clear next turn. */
 export function endBillMarks(es: EncSim): void {
   for (const h of es.enc.piles.hand) delete h.blurred;
-  stopReeling(es);
+  es.enc.turnState.reeling = false;
 }
 
 export function isBlurred(es: EncSim, uid: CardUid): boolean {

@@ -248,13 +248,9 @@ export type TurnState = {
   /**
    * Rule 169: rolled as the turn starts; while true, the next Attack card
    * played misses. Ends when a card has missed, an effect ends it (V36), or
-   * the turn has ended (rule 170). Not a status (rule 78). Under
-   * Tuning.reelMisses "bill" it ends once `missesLeft` cards have missed, and
-   * under "all" only with the turn or an effect (engine/bill.ts).
+   * the turn has ended (rule 170). Not a status (rule 78).
    */
   reeling: boolean;
-  /** Under Tuning.reelMisses "bill" while Reeling: the Attack cards still to miss this turn. Absent otherwise. */
-  missesLeft?: number;
   /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
   margin?: readonly Sym[];
 };

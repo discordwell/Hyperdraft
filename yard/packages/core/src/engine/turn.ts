@@ -44,8 +44,7 @@ export function startPlayerTurn(es: EncSim): void {
   bleed(es, { unit: "player" });
   if (enc.outcome === null) {
     // 2026-12-03, the owner's "play now, pay later": the bill reads Drunk before it drops (rules 13, 165).
-    const bill = billOf(player.drunk, tuning);
-    const chances = billChances(bill, tuning);
+    const chances = billChances(billOf(player.drunk, tuning), tuning);
     es.game.rules.drink.turnStart(es);
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
@@ -58,7 +57,7 @@ export function startPlayerTurn(es: EncSim): void {
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
     // Rules 13 and 169: Reeling is rolled after the draw, before start-of-turn effects, so a relic sees it.
-    if (enc.outcome === null) rollReeling(es, chances.reel, bill);
+    if (enc.outcome === null) rollReeling(es, chances.reel);
   }
   if (enc.outcome === null) {
     fireHook(es, { on: "turnStart" });

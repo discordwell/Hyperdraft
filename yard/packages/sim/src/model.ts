@@ -164,7 +164,7 @@ export function nodeKey(es: EncSim): string {
   if (m !== null) k += `m${m.filled}`;
   k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
   // The bill's marks (2026-12-03): Reeling and the drinks played change what the rest of the turn does.
-  k += `|${ts.reeling ? `r${ts.missesLeft ?? ""}` : ""}${ts.drinksPlayed}`;
+  k += `|${ts.reeling ? "r" : ""}${ts.drinksPlayed}`;
   return k;
 }
 

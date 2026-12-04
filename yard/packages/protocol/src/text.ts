@@ -147,7 +147,7 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);
   if (known !== undefined) lines.push("(Brief: a card's text shown earlier this encounter is left out; `show` prints every text.)");
   // Rules 166-171 (2026-12-03): this turn's bill, shown before you act.
-  if (v.bill.reeling) lines.push(`Reeling: ${reelingMisses(v.bill)}: it deals no damage and does the rest of its text (rules 169, 170).`);
+  if (v.bill.reeling) lines.push("Reeling: the first Attack card you play this turn misses: it deals no damage and does the rest of its text (rules 169, 170).");
   lines.push("Hand:");
   if (v.hand.length === 0) lines.push("  empty");
   for (const h of v.hand) lines.push(`  ${card(h)}${h.paired ? " [Paired]" : ""}${h.blurred ? " [Blurred]" : ""}${h.why === null ? "" : ` [cannot play: ${h.why}]`}`);
@@ -306,11 +306,4 @@ function compactActions(named: readonly NamedAction[]): string[] {
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });
   return lines;
-}
-
-/** Rule 170 in words, as Tuning.reelMisses reads it: "the first Attack card you play this turn misses" as written. */
-export function reelingMisses(bill: { readonly misses: number | "all"; readonly reelMisses: "first" | "bill" | "all" }): string {
-  if (bill.misses === "all") return "every Attack card you play this turn misses";
-  if (bill.reelMisses !== "bill") return "the first Attack card you play this turn misses";
-  return bill.misses === 1 ? "the next Attack card you play this turn misses" : `the next ${bill.misses} Attack cards you play this turn miss`;
 }
