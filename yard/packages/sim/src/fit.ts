@@ -574,6 +574,8 @@ export type FitResult = {
   readonly heldOut: Readonly<Record<string, { readonly start: Agreement; readonly fitted: Agreement }>>;
   /** Lambdas tried, with the held-out value lost each gave. */
   readonly tried: readonly { readonly lambda: number; readonly lost: number; readonly r2: number }[];
+  /** With carry: the weights fitted to the act alone, which value the builds. */
+  readonly actWeights?: RunWeights;
 };
 
 /**
@@ -584,6 +586,10 @@ export type FitResult = {
  */
 export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPolicy, prior: RunWeights, heldOut: (seed: number) => boolean, opts: { lambdas: readonly number[]; passes: number; carry?: number }): FitResult {
   const carry = opts.carry ?? 0;
+  // The build is valued by weights fitted to the act alone, held fixed: valued by the weights being fitted, a
+  // card's label would hold its own weight, and with carry 1 the weights grow without end (w = e + w).
+  const act = carry === 0 ? null : fitWeights(game, labels, start, prior, heldOut, { ...opts, carry: 0 });
+  const target: RunPolicy | undefined = act === null ? undefined : { weights: act.weights, rates: start.rates };
   const names = Object.keys(prior).filter((k) => !UNFITTED.has(k));
   const train = labels.filter((l) => !heldOut(l.seed));
   const test = labels.filter((l) => heldOut(l.seed));
@@ -591,13 +597,14 @@ export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPo
     let w = start.weights;
     for (let pass = 0; pass < opts.passes; pass++) {
       const p = { weights: w, rates: start.rates };
-      w = ridge(decisionsOf(game, ls, p, carry), names, prior, lambda);
+      w = ridge(decisionsOf(game, ls, p, carry, target ?? p), names, prior, lambda);
     }
     return w;
   };
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
-    const a = agreement(decisionsOf(game, test, { weights: w, rates: start.rates }, carry), w);
+    const p = { weights: w, rates: start.rates };
+    const a = agreement(decisionsOf(game, test, p, carry, target ?? p), w);
     return { lambda, lost: a.lost, r2: a.r2, w };
   });
   const bestTry = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
@@ -605,14 +612,20 @@ export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPo
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
     if (ls.length === 0) continue;
-    // Both read against the values the fit's own weights give the builds, so they face the same targets.
+    // Both read against the same values: the builds valued by the act-only weights (or by the fit's own, with no carry).
     const fitted = { weights: bestTry.w, rates: start.rates };
     heldOutReport[kind] = {
-      start: agreement(decisionsOf(game, ls, start, carry, fitted), start.weights),
-      fitted: agreement(decisionsOf(game, ls, fitted, carry), bestTry.w),
+      start: agreement(decisionsOf(game, ls, start, carry, target ?? fitted), start.weights),
+      fitted: agreement(decisionsOf(game, ls, fitted, carry, target ?? fitted), bestTry.w),
     };
   }
-  return { weights: fitOn(labels, bestTry.lambda), lambda: bestTry.lambda, heldOut: heldOutReport, tried: tried.map(({ lambda, lost, r2 }) => ({ lambda, lost, r2 })) };
+  return {
+    weights: fitOn(labels, bestTry.lambda),
+    lambda: bestTry.lambda,
+    heldOut: heldOutReport,
+    tried: tried.map(({ lambda, lost, r2 }) => ({ lambda, lost, r2 })),
+    ...(act === null ? {} : { actWeights: act.weights }),
+  };
 }
 
 /** What the labels say of one reward card, and how often a policy takes it where it was offered. */
