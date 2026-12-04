@@ -5,7 +5,7 @@
 // to."
 //
 // A token is counted by where it stands:
-// - `rules`: a card's rules text (`[data-words=rules]`), reported beside the count;
+// - `rules`: a card's or a relic's rules text (`[data-words=rules]`), reported beside the count;
 // - `line`, `tooltip`, `prompt`: a line bubble, an open tooltip (`[role=tooltip]`
 //   too) and an action prompt (`[data-words=...]`), counted apart;
 // - `cards`: everything else on a card (`[data-card]`): its name, type word, tabs;
@@ -88,7 +88,8 @@ export function countWords(page: Page): Promise<WordCount> {
       if (t.length === 0 || node.parentElement === null || node.parentElement.closest("script, style, noscript") !== null || !visible(node)) continue;
       const kind = kindOf(node.parentElement);
       words[kind].push(...t);
-      if (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data)) clock.push(`"${node.data.trim()}"`);
+      // A card's or relic's rules text may name a turn ("if it is turn 1"): a rule, not a count of turns.
+      if (kind !== "rules" && (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data))) clock.push(`"${node.data.trim()}"`);
       if (kind === "screen" || kind === "cards") {
         const b = blockOf(node.parentElement);
         blocks.set(b, [...(blocks.get(b) ?? []), ...t]);

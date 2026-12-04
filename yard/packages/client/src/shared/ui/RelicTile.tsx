@@ -13,7 +13,9 @@ export function RelicTile(props: { readonly relic: string; readonly name: string
         <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
           {props.name}
         </span>
-        <span style={{ fontSize: "var(--fs-md)" }}>{props.text}</span>
+        <span data-words="rules" style={{ fontSize: "var(--fs-md)" }}>
+          {props.text}
+        </span>
         {props.children}
       </div>
     </div>

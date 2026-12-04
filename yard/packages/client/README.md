@@ -27,6 +27,9 @@ forces the DOM stage. Playwright uses the Chromium that `@playwright/test`
 1.65.0 installed in `~/Library/Caches/ms-playwright`; no browser download.
 `YARD_E2E_PORT=4531 pnpm --filter @yard/client e2e e2e/acceptance.spec.ts`
 runs one spec on its own port and results folder beside another run.
+`YARD_E2E_SKIN=A` opens every page in skin A (`e2e/serve.ts` adds `?skin=A` to a
+page opened without one), so a spec that reads the screen holds skin A to the
+same promises; the palette, contrast and pulp-part checks are skin B's.
 
 `__yard.gallery(sizes, leadSizes)` draws every card and lead over the page for measuring (`hooks/gallery.tsx`).
 

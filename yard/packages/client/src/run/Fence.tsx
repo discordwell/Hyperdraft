@@ -119,7 +119,7 @@ export function Fence(props: { readonly frame: Frame }) {
                       {r.name}
                     </div>
                   </div>
-                  <div className="tx" style={{ fontSize: "var(--fs-md)" }}>
+                  <div className="tx" data-words="rules" style={{ fontSize: "var(--fs-md)" }}>
                     {r.text}
                   </div>
                   <div className="row" style={{ alignItems: "center", flexWrap: "nowrap" }}>

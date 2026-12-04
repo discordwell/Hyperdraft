@@ -6,8 +6,6 @@
 import { expect, test } from "@playwright/test";
 import { perform, waitIdle } from "./drive.ts";
 import { hooks, shot, watchErrors } from "./helpers.ts";
-import { Mirror } from "./mirror.ts";
-import { GREEDY } from "./policy.ts";
 
 /** Every lead folder on screen shows its whole text: no lead text scrolls inside its folder. */
 async function leadTextsFit(page: import("@playwright/test").Page): Promise<string[]> {
@@ -79,16 +77,11 @@ test("at 1024 a board of five leads scrolls to the leads past its edge", async (
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  const mirror = Mirror.run(7, "regular", "somebodys_been_in_her_room", GREEDY);
-  await page.evaluate(() => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load({ newRun: { seed: 7, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
-  // The greedy bot's run reaches a board of five leads on day 10.
-  for (let i = 0; i < 300; i++) {
-    const o = mirror.obs();
-    if (o.screen.view === "board" && o.screen.leads.length >= 5) break;
-    const { key, action } = mirror.next();
-    await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), key);
-    mirror.apply(action);
-  }
+  // The wiki's a-full-board example opens on a board of five leads. This test used to play seed 7's greedy run to a board
+  // of five on day 10; the encounter v2 content (core2) changed that run, which then won Act 1 without one, so the test
+  // failed reaching its state, not on the board.
+  await page.evaluate(() => (window as unknown as { __yard: { load(s: unknown): Promise<void> } }).__yard.load({ example: "a-full-board", at: "start" }));
+  await hooks(page, (y) => y.settle());
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "board" || obs.screen.leads.length < 5) throw new Error("no board of five leads");
   const more = page.locator("[data-control=more-leads]");
@@ -140,7 +133,10 @@ test("a lost Hard run: Room 9, the account of it, and AGAIN on Hard", async ({ p
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
   const rows = page.locator("[data-region=account] tr");
   expect(await rows.count()).toBeGreaterThan(0);
-  await expect(page.locator("[data-region=account] tr[data-fatal=true]")).toContainText("went down on turn");
+  // The fatal row says where he went down, never on which turn (screen look 1, defect 8; the owner: "I don't want a timer").
+  const fatal = page.locator("[data-region=account] tr[data-fatal=true]");
+  await expect(fatal).toContainText("went down");
+  await expect(fatal).not.toContainText(/\bturn\b/i);
   await expect(page.locator("[data-region=fatal]")).toBeVisible();
   await shot(page, "run-over-lost");
   // A finished run offers its account on the title, never CONTINUE (owner: no continue after a loss).

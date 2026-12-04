@@ -92,7 +92,9 @@ export function Reward() {
                       <Art assetKey={`relic/${o.relic}`} act={act} fit="contain" />
                     </div>
                     <div className="nm">{o.name}</div>
-                    <div className="tx">{o.text}</div>
+                    <div className="tx" data-words="rules">
+                      {o.text}
+                    </div>
                     <ActionButton actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} className="btn-big">
                       TAKE
                     </ActionButton>

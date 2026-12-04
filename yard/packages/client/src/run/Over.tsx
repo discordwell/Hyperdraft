@@ -177,7 +177,7 @@ export function Over() {
                       <Art assetKey={`relic/${r.relic}`} act={run.act} fit="contain" />
                     </span>
                     <span className="serif" style={{ fontSize: "var(--fs-sm)" }}>
-                      <b>{r.name}.</b> {r.text}
+                      <b>{r.name}.</b> <span data-words="rules">{r.text}</span>
                     </span>
                   </div>
                 ))

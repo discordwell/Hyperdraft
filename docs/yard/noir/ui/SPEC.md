@@ -1412,89 +1412,91 @@ interface YardHooks {
 
 - `observation()` returns the public observation, so a model player that reads it learns nothing a person could not see. No hook returns `GameState` or the presented `View`, because both hold the true draw order.
 - `driveTo`'s policy plays the first playable card, ends the turn with the largest legal spend, takes the first reward, follows the first lead, and leaves the Fence and Study at once. It is for reaching a screen, not for playing well.
-- Screenshot fixtures (§15) use `load` with wiki examples once K9 lands. Until then a fixture that names an example falls back to `driveTo` and is marked so in `e2e/shots.ts`.
+- Screenshot fixtures (§15) use `load` with wiki examples, read by path (`hooks/fixtures.ts`) until K9 exports them; `e2e/acceptance.spec.ts` names each shot's fixture.
 
 ## 15. Acceptance list
 
-A verifier ticks each line from the named screenshot, with `__yard.observation()` beside it where a line says "equal to". Shots are taken with fonts loaded, at the named size, after `__yard.settle()`, and `e2e/shots.ts` records the exact fixture and step count for each.
+`e2e/acceptance.spec.ts` takes each shot from its named fixture with fonts loaded, at the named size, after `__yard.settle()`, into `shots/acceptance/`, checks every line a page or `__yard.observation()` can answer, and writes each line's result to `shots/acceptance.json`. A line marked (look) is ticked by reading the shot. The lines describe the combat screen of audit 5.3 (ui-v2; the owner, 2026-12-04, BRIEF 5.4: "there are way too many words ... I want the combat to be visual"), in skin B.
 
 **Every shot**
 - [ ] No horizontal or vertical scrollbar on the page.
-- [ ] No two regions overlap, and no text is clipped mid-glyph.
+- [ ] No two regions overlap, and no text is clipped mid-glyph (look).
 - [ ] No text is smaller than 11 px.
-- [ ] Only ink, paper and the act's spot colour appear, and blends between two of them on edges.
 - [ ] HYPERDRAFT, where it appears, is in capitals.
+- [ ] No turn number, Heat or timer (the owner: "I don't want a timer"); a card's or relic's rules text that names a turn is a rule, not a count.
+- [ ] On an encounter, with the pictures on grey, orange is under 3% of the interface's saturated pixels and near-black under 12% of its pixels (the owner, 2026-12-03: not "primarily orange/black"). Elsewhere the interface draws only in its skin's colours, over style B's picture (look).
+- [ ] On an encounter at rest (settled, nothing pointed at, no choice open) with a hand of five or fewer: at most 30 words, the screen's and the cards' names and types, with card rules text counted beside them; and no block of five words or more but a line, card rules text, a prompt or an open tooltip. (S6's and S9's ten cards put their names over 30 by themselves: card names and types stay, ui-v2 D19.)
 
-**S1 `encounter-first`**, 1440 by 900 and 1024 by 768. Fixture: `{ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }`.
+**S1 `encounter-first`**, 1440 by 900 and 1024 by 768. Fixture: `{ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }`, the first case as the content stages it.
 - [ ] The run bar reads ACT 1, THE PRUITT GIRL (1440 only), day 1 lit, GOLD and DECK equal to the observation's.
-- [ ] The case band's title reads SOMEBODY'S BEEN IN HER ROOM, with TURN 1 and the fuse's H on box 5.
-- [ ] Three step cards in order: "1 THE LANDLADY / 1 of [lips]" in paper with the lamp; "2 THE LOOSE FLOORBOARD / 2 of [lens] or [book]" in ink; "3 DOWN THE STAIRS / Defeat all enemies, or 3 of [boot] or [key]" in ink. They have 1, 2 and 3 empty rings.
-- [ ] Augie stands at the left facing right. One Ragpicker stands right of centre facing left, with the bubble "Hook 5" and the fist icon in the intent lane, and the plate "RAGPICKER 14/14".
-- [ ] The Scene plaque reads "DOT'S ROOM" and "1 Ragpicker arrives".
-- [ ] The player plate reads HP 70/70 and "INCOMING 5 · 5 PAST BLOCK".
-- [ ] The left column shows energy 3, an empty window, "DRAW 5 UNSEEN" and "DISCARD 0", and no EXHAUSTED line.
-- [ ] The hand holds Jab, Shot of Rye, Case File, Duck, Jab in that order, with costs 1, 0, 1, 1, 1 and spend bands [boot], [lips], [lens][book], [key], [boot].
-- [ ] The clip shows "SPEND AT END OF TURN", two empty slots, four empty glasses and END TURN.
+- [ ] The case band names SOMEBODY'S BEEN IN HER ROOM only in its tooltip and accessible name, and shows no turn and no Heat.
+- [ ] Two tiles open together, joined by +: WHO SENT YOU with 1 empty pip and THE LOOSE FLOORBOARD with 2, both lit and named; then a chevron and a slate tile with no name and 3.
+- [ ] Augie stands left of the one Ragpicker; the landlady stands left of Augie with no plate and no chip, "Not in the fight." on pointing, her line a bubble over her.
+- [ ] Augie faces the Ragpicker, and the Ragpicker faces Augie (look).
+- [ ] The Ragpicker's chip is the hook and 5, with no words; its plate reads 14/14 and no name.
+- [ ] The tell is the door chip with the Ragpicker's face and 1, with no words, where he comes in; its tooltip reads "1 Ragpicker comes in".
+- [ ] Augie's plate reads 70/70 and the heart tag −5 (`incoming.afterBlock`), with no words.
+- [ ] The left column shows the energy burst at 3, the draw pile 5 and the discard pile 0 as a glyph and a count, no window and no exhausted pile, and no words.
+- [ ] The hand holds Jab, Shot of Rye, Jab, Duck, Case File in that order, with costs 1, 0, 1, 1, 1 and spend bands [boot], [lips], [boot], [key], [lens][book].
+- [ ] The clip shows two empty spend slots and END TURN with nothing under it; no Drunk chip yet.
 
 **S2 `encounter-staged`**, 1440 by 900. S1 with `stage` of Shot of Rye and Case File.
-- [ ] The hand shows Jab, Duck, Jab. The clip's slots show SHOT OF RYE [lips] and CASE FILE [lens][book].
-- [ ] The Landlady and The Loose Floorboard show every ring dotted and a dotted DONE. Down the Stairs shows nothing dotted.
-- [ ] The HUNCH line names lens, lips and book, with no +1 WILD. No FLOOR line, no LOST.
-- [ ] END TURN's line reads "fills 2 steps · -5 HP".
+- [ ] The clip's slots show Shot of Rye and Case File as small cards with their symbols.
+- [ ] The hand shows Jab, Jab and Duck, and an empty dashed outline in each staged card's place.
+- [ ] WHO SENT YOU and THE LOOSE FLOORBOARD show every pip a ghost and are marked filled by the spend; the stairs' tile nothing.
+- [ ] No Hunch wild, no Floor, nothing held or lost.
+- [ ] The heart tag still reads −5: the spend leaves the case open and the hook still lands.
+- [ ] Nothing stands under END TURN; its forecast says what the end of the turn does to the hand.
+- [ ] The forecast's HAND row reads Jab, Jab, Duck to the discard pile.
 
 **S3 `encounter-aim`**, 1440 by 900. S1 with the first Jab selected and the pointer on the Ragpicker.
-- [ ] PLAY ON RAGPICKER and SPEND stand above the lifted Jab.
+- [ ] PLAY ON RAGPICKER and SPEND stand on the selected Jab.
 - [ ] The Ragpicker's HP bar shows a cut of 6, from 14 to 8.
+- [ ] A solid ring at the Ragpicker's feet and a dashed line from the Jab to him.
 
 **S4 `encounter-crowded`**, 1024 by 768 and 1440 by 900. Fixture: `{ cellar: { shuffles: 1, emptyTurns: 2 } }`.
-- [ ] Six Sewer Rats stand in one row, each with a plate "SEWER RAT 5/5" and a bubble "Bite 2", the six bubbles at one height, none touching another or the Scene plaque.
-- [ ] The Scene plaque reads "THE CELLAR" with no intent line.
-- [ ] The player plate reads HP 56/70 and "INCOMING 12 · 12 PAST BLOCK".
-- [ ] Four step cards, "1 CALM HER" lit. TURN 3.
+- [ ] Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene's chips.
+- [ ] The drain's arrival is its door chip dashed with 0, its door and the rat's face struck out, with no words.
+- [ ] Augie's plate reads 56/70 and the heart tag −12, with no words.
+- [ ] Four tiles one after another, CALM HER lit and the only name on the band.
 
-**S5 `encounter-scry`**, 1440 by 900. S4 after playing Snoop.
+**S5 `encounter-scry`**, 1440 by 900. The cellar's first turn (`{ cellar: { shuffles: 1, emptyTurns: 0 } }`, whose stated first shuffle deals Snoop) after playing Snoop.
 - [ ] The scry tray covers the left column and the hand, with the revealed card at reading size.
 - [ ] Its count equals the observation's `pending.remaining`.
-- [ ] Gaps sit before, between and after the window's cards, with a DISCARD bin at the end.
-- [ ] END TURN is disabled and reads "Finish the choice first."
+- [ ] Gaps before, between and after the window's cards, with a DISCARD bin at the end.
+- [ ] END TURN is disabled and its title says "Finish the choice first."
 
 **S6 `encounter-full-hand`**, both sizes. Example `full-hand`, at a moment with 10 cards in hand.
 - [ ] Ten overlapping cards each show their cost disc and their spend band's first glyph.
 - [ ] With the pointer on the fourth card, that card stands lifted and whole.
 
-**S7 `encounter-stalling`**, 1440 by 900. Example `stalling`, at a moment with `stalling.why` `"noEnemy"`.
-- [ ] No enemy stands on the stage.
-- [ ] The Scene plaque's second line shows the clock glyph and text equal to `stalling.text`.
-- [ ] INCOMING equals `incoming.total`.
-
-**S8 `encounter-long-fight`**, 1440 by 900. Example `stalling-in-a-long-fight`, at a moment with `stalling.why` `"longFight"`.
-- [ ] At least one enemy stands on the stage and the Scene plaque still shows the Stalling line.
+S7 `encounter-stalling` and S8 `encounter-long-fight` went with Stalling (encounter v2, 2026-12-04): no fight has a clock.
 
 **S9 `encounter-plays`**, 1440 by 900. Example `thirty-plays`, at a moment with `plays` not null.
-- [ ] A line under the energy disc reads exactly `plays.text`.
+- [ ] Beside the burst, the plays as played/limit, `plays.text` in its tooltip and accessible name.
 
 **S10 `encounter-side`**, both sizes. Example `optional-rival-rewrite`.
-- [ ] The side column shows the optional card (name, text, rings, "IF FILLED:" and the reward) above the rival strip (name, boxes, "WHEN FULL:" and the result).
-- [ ] With a card staged that a legal `optionalFirst` spend allows, the TAKE SYMBOLS FIRST toggle shows.
+- [ ] The band ends in the optional step's dashed tile (its pips, its name in its tooltip) with its reward after it as a glyph and a number, and the rival's meter (the face of whoever fills it, its boxes, the glyph of what a full meter does, its name in its tooltip).
+- [ ] With a card staged that a legal `optionalFirst` spend allows, the first toggle shows as its glyph with no words, "Fill this first" in its tooltip.
 
 **S11 `encounter-drunk`**, 1440 by 900. Example `drunk-cap`.
-- [ ] The glasses filled equal `drunk`, and the open slots equal `spendLimit`.
+- [ ] The Drunk chip's count equals `drunk`, and the open slots equal `spendLimit`.
 
 **S12 `encounter-hit`**, 1440 by 900. S1, END TURN with nothing staged, the clock frozen 40 ms after the Ragpicker's `hit` starts.
 - [ ] Augie shows a paper-filled silhouette or the hurt pose, and "-5" pops over him.
 - [ ] The Ragpicker shows its attack pose or the lunge offset.
 - [ ] `data-busy` is "true".
 
-**S13 `board`**, both sizes. Example `a-full-board`, or `driveTo("board")`.
+**S13 `board`**, both sizes. Example `a-full-board`.
 - [ ] The calendar shows 12 cells with today lit and day 12 reading BOSS.
 - [ ] Every lead card shows its letter, title, hint glyph, whole text, OPEN TO DAY, PAYS, IF COLD, and FOLLOW or one button per route.
 - [ ] A lead with `redPencil` shows the ring and ELITE.
 - [ ] The deck strip's counts equal the printed symbols of the observation's deck.
-- [ ] The REST tile's heal equals the first heal of a Rest step on that state.
+- [ ] The REST tile's heal equals the first heal of a Rest step on that state (look).
 - [ ] At 1024 with more than 4 leads, "+N LEADS" shows at the row's right edge.
 
 **S14 `reward`**, both sizes. S1 loaded with `{ save: true }`, then `driveTo("reward")`.
-- [ ] The receipt shows the case name, "CLOSED ON TURN n", the heal and the gold of the `encounterEnd` block.
+- [ ] The receipt shows the case name, how it ended (CASE CLOSED or CASE PASSED) and no turn, the heal and the gold of the `encounterEnd` block.
 - [ ] Each offered card shows its whole face and TAKE. SKIP shows.
 - [ ] After a reload of the page the receipt is still there.
 
@@ -1508,7 +1510,7 @@ A verifier ticks each line from the named screenshot, with `__yard.observation()
 **S17 `study`**, 1440 by 900. Example `study`.
 - [ ] Each pair shows the current face and the upgraded face with changed words underlined, and "UPGRADES LEFT" equals `left`.
 
-**S18 `room9`** and **S19 `over-lost`**, 1440 by 900. Example `run-lost`, or a run driven to a loss.
+**S18 `room9`** and **S19 `over-lost`**, 1440 by 900. A Hard run, seed 2, saved like a real one and driven to a loss (a fixture session keeps no profile, and S18 asks for a new profile's first death).
 - [ ] Room 9 shows no spot colour, Strand, and one line of the From the Top scene on a new profile.
 - [ ] The summary shows the act and day reached, the cases closed, the seed with COPY, and AGAIN, FROM THE FOUR DOLLARS.
 
@@ -1520,9 +1522,9 @@ A verifier ticks each line from the named screenshot, with `__yard.observation()
 - [ ] Shot of Rye and Snoop pulse with an arrow to the clip, and a caption from the example's checks shows.
 
 **S22 `inspect-enemy`**, 1440 by 900. S1 with a right-click on the Ragpicker.
-- [ ] The panel shows RAGPICKER, 14/14, the intent's name and text, "5 damage, 1 hit, before Block", and a wiki link.
+- [ ] The panel shows RAGPICKER, 14/14, what it does now as the hook and 5, its pattern as chips with the move shown now ringed, and a wiki link.
 
-**S23 `no-webgl`**, 1440 by 900. S1 in Chromium started with `--disable-webgl`.
+**S23 `no-webgl`**, 1440 by 900. S1 with `?nowebgl=1`, the DOM stage.
 - [ ] The plate, Augie and the Ragpicker still show, and every S1 line holds.
 
 ## 16. Checks the build runs

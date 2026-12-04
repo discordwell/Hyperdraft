@@ -18,6 +18,16 @@ import { hooks, shot, watchErrors } from "./helpers.ts";
 const audio = <T>(page: Page, fn: (a: AudioHooks) => T): Promise<T> => page.evaluate(`(${fn.toString()})(window.__yardAudio)`) as Promise<T>;
 const state = (page: Page): Promise<EngineState> => audio(page, (a) => a.state());
 
+/**
+ * How many effect files the build holds (every variant of every patch in audio/index.json): the first press decodes
+ * them all. This was the number 143, written when the sound set was built; Heat and Stalling took their sounds with
+ * them (9d7d68e0) and the count stood, so both tests below failed on a build whose every file loaded.
+ */
+async function effectFiles(page: Page): Promise<number> {
+  const index = await page.evaluate(() => fetch("audio/index.json").then((r) => r.json() as Promise<AudioIndex>));
+  return Object.values(index.sfx).reduce((n, v) => n + v, 0);
+}
+
 async function untilState(page: Page, ok: (s: EngineState) => boolean, what: string): Promise<EngineState> {
   let s = await state(page);
   for (let i = 0; i < 100 && !ok(s); i++) {
@@ -58,8 +68,9 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   expect((await state(page)).context).toBe("none");
   expect(audioRequests).toEqual([]);
   // Regression: the skeleton started audio on pointerdown only, so a keyboard player never heard anything.
+  const files = await effectFiles(page);
   await page.keyboard.press("Shift");
-  const title = await untilState(page, (s) => s.context === "running" && s.music.playing && s.ambience.playing && s.loaded >= 143, "title beds");
+  const title = await untilState(page, (s) => s.context === "running" && s.music.playing && s.ambience.playing && s.loaded >= files, `title beds and ${files} effect files`);
   expect([title.music.id, title.ambience.id]).toEqual(["once-in-a-while", "rain"]);
   expect(await listen(page, 1200), "the title's music and rain reach the output").toBeGreaterThan(-45);
 
@@ -141,8 +152,9 @@ test("a skip silences the replay's sounds", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
+  const files = await effectFiles(page);
   await page.mouse.click(5, 5);
-  await untilState(page, (s) => s.context === "running" && s.loaded >= 143, "unlocked");
+  await untilState(page, (s) => s.context === "running" && s.loaded >= files, `unlocked, ${files} effect files`);
   await hooks(page, (y) => y.load({ newRun: { seed: 7, difficulty: "regular" } }));
   await hooks(page, (y) => y.setSpeed("normal"));
   await hooks(page, (y) => y.settle());

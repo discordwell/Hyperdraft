@@ -29,6 +29,12 @@ const TYPES: Readonly<Record<string, string>> = {
   ".map": "application/json",
 };
 
+/**
+ * YARD_E2E_SKIN=A runs the specs in skin A (README "Skins": both skins draw the same screens through the same
+ * components): a page opened without `?skin=` is sent to the same address with it, so a spec's own `?skin=` still wins.
+ */
+const SKIN = process.env["YARD_E2E_SKIN"];
+
 createServer((req, res) => {
   const url = new URL(req.url ?? "/", "http://x");
   if (!url.pathname.startsWith(SUBPATH)) {
@@ -36,6 +42,11 @@ createServer((req, res) => {
     return;
   }
   const rel = decodeURIComponent(url.pathname.slice(SUBPATH.length)) || "index.html";
+  if (SKIN !== undefined && rel === "index.html" && !url.searchParams.has("skin")) {
+    url.searchParams.set("skin", SKIN);
+    res.writeHead(302, { location: `${url.pathname}${url.search}` }).end();
+    return;
+  }
   const file = normalize(join(root, rel));
   if (!file.startsWith(root)) {
     res.writeHead(403).end();
