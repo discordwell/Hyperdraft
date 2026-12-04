@@ -71,3 +71,112 @@ Probe content in packages/sim/test/probe-content.ts (new ids, built on noir; not
 - `vitest run packages/protocol/test/truth packages/sim/test/hidden.test.ts packages/sim/test/plan-cache.test.ts`: 15 files, 79 tests pass (9b858cb3).
 - hidden-twins.test.ts now takes `YARD_TWIN_SKILL` (decide with a named skill in place of greedy). Default size (6 runs, 23 encounters): greedy, expert and newcomer all pass, 0 differences.
 - Larger: expert, 30 dev runs: 4,121 seed twins, 2,875 unseen-order twins, 2 hidden-pick twins, 0 differences (encounters and newcomer below).
+
+## The baseline (measured, 03:08-03:26, `pnpm sim:fights --skill NAME --seeds dev --runs 500` and `--seeds confirm --runs 200`, --workers 4, code 83898b13 = 9b858cb3's bots; rows in scratch bc/base/)
+
+Runs are deterministic: expert dev[0..100) played again gave 100 of 100 identical rows (time a run aside), so later arms pair with these rows by seed.
+
+| | expert | mid | newcomer | careless | greedy |
+|---|---|---|---|---|---|
+| won, dev | 500/500 (100%) | 489/500 (97.8%) | 475/500 (95.0%) | 351/500 (70.2%) | 497/500 (99.4%) |
+| won, confirm | 200/200 (100%) | 198/200 (99.0%) | 186/200 (93.0%) | 126/200 (63.0%) | 199/200 (99.5%) |
+| act damage, dev (95%) | 21.8 [21.0, 22.6] | 45.6 [44.1, 47.1] | 70.1 [67.9, 72.3] | 86.5 [84.2, 88.9] | 40.0 [38.7, 41.3] |
+| act damage, confirm | 22.7 [21.3, 24.0] | 44.7 [42.5, 46.9] | 69.9 [66.8, 73.1] | 87.1 [83.6, 90.7] | 40.3 [38.3, 42.3] |
+| HP as the boss starts, dev / confirm | 68.9 / 68.8 | 59.6 / 59.8 | 59.4 / 58.1 | 53.2 / 52.6 | 61.2 / 60.9 |
+| HP after the boss fight (before its heal), dev / confirm | 63.6 / 63.3 | 49.1 / 49.4 | 46.1 / 45.6 | 35.1 / 35.1 | 53.3 / 53.1 |
+| Study / Rest / Fence a run, dev | 3.00 / 0.00 / 1.00 | 3.00 / 0.00 / 1.00 | 1.15 / 0.94 / 0.50 | 0.98 / 1.01 / 0.42 | 3.00 / 0.00 / 1.00 |
+| Study / Rest / Fence, confirm | 3.00 / 0.00 / 1.00 | 3.00 / 0.00 / 1.00 | 1.14 / 0.91 / 0.53 | 0.86 / 0.94 / 0.45 | 3.00 / 0.00 / 1.00 |
+| leads followed, fights a run (dev) | 6.00, 8.00 | 5.96, 7.94 | 7.19, 9.14 | 6.28, 8.01 | 5.98, 7.98 |
+| deaths by case, dev | none | Twelve 10, Vault 1 | Big Sal 10, Twelve 14, Vault 1 | Big Sal 80, Twelve 55, Vault 5, Roofs 5, Cage 4 | Twelve 3 |
+| deaths by case, confirm | none | Twelve 2 | Big Sal 5, Twelve 6, Roofs 2, Vault 1 | Big Sal 38, Twelve 27, Roofs 4, Cage 3, Vault 2 | Twelve 1 |
+| time a run on its thread, dev: mean / P90 / slowest / over 2.5 s | 0.75 / 1.49 / 5.06 / 14 | 0.67 / 1.17 / 3.88 / 5 | 1.14 / 2.01 / 9.08 / 31 | 1.08 / 1.82 / 14.28 / 21 | 0.06 / 0.11 / 0.32 / 0 |
+| time, confirm | 0.71 / 1.25 / 8.71 / 2 | 0.62 / 1.01 / 2.33 / 0 | 1.01 / 1.76 / 3.97 / 5 | 0.98 / 1.67 / 8.79 / 5 | 0.06 / 0.12 / 0.35 / 0 |
+
+Load during the baseline 7-69 on 16 cores (others' processes), 4 worker threads plus my test runs at times: the times are a loaded machine's; the slowest runs are replayed alone below.
+
+Per case, dev[0..500): HP lost a fight (a death counts the HP going in) / median turns / deaths of fights:
+
+| case | expert | mid | newcomer | careless | greedy |
+|---|---|---|---|---|---|
+| normal (all) | 0.4 / 2 / 0 of 2835 | 1.2 / 3 / 0 of 2821 | 1.2 / 2 / 0 of 3201 | 1.7 / 3 / 0 of 2864 | 0.9 / 3 / 0 of 2838 |
+| elite (all) | 10.7 / 6 / 0 of 665 | 21.7 / 7 / 10 of 659 | 27.8 / 6 / 24 of 895 | 40.8 / 8 / 135 of 777 | 20.8 / 6 / 3 of 654 |
+| boss (all) | 5.4 / 7 / 0 of 500 | 10.5 / 9 / 1 of 490 | 13.3 / 8 / 1 of 476 | 18.1 / 10 / 14 of 365 | 7.9 / 8 / 0 of 497 |
+| big_sals_back_office | 6.5 / 6 / 0 of 169 | 16.3 / 7 / 0 of 168 | 30.8 / 6 / 10 of 447 | 43.8 / 9 / 80 of 422 | 17.8 / 6 / 0 of 169 |
+| twelve_dollars_and_a_watch | 12.1 / 5 / 0 of 496 | 23.6 / 7 / 10 of 491 | 24.9 / 6 / 14 of 448 | 37.4 / 7 / 55 of 355 | 21.9 / 7 / 3 of 485 |
+| sorkins_vault | 5.5 / 7 / 0 of 297 | 10.3 / 9 / 1 of 260 | 13.1 / 8 / 1 of 250 | 16.0 / 10 / 5 of 156 | 8.2 / 8 / 0 of 295 |
+| the_ledger_cage | 5.4 / 7 / 0 of 125 | 10.1 / 9 / 0 of 118 | 11.7 / 8 / 0 of 170 | 17.4 / 10 / 4 of 141 | 7.6 / 8 / 0 of 125 |
+| the_roofs | 4.8 / 8 / 0 of 78 | 11.3 / 10 / 0 of 112 | 18.9 / 9 / 0 of 56 | 24.2 / 10 / 5 of 68 | 7.3 / 9 / 0 of 77 |
+| night_court | 2.0 / 2 / 0 of 174 | 2.1 / 3 / 0 of 174 | 2.3 / 2 / 0 of 174 | 1.9 / 3 / 0 of 174 | 2.4 / 2 / 0 of 174 |
+| fulton_street_at_dawn | 1.1 / 4 / 0 of 166 | 4.0 / 4 / 0 of 166 | 3.4 / 4 / 0 of 166 | 4.0 / 4 / 0 of 166 | 2.8 / 4 / 0 of 166 |
+| somebodys_been_in_her_room | 0.8 / 3 / 0 of 160 | 2.3 / 3 / 0 of 160 | 1.6 / 3 / 0 of 160 | 2.5 / 3 / 0 of 160 | 1.8 / 3 / 0 of 160 |
+| wine_cellar | 0.6 / 2 / 0 of 321 | 1.7 / 3 / 0 of 322 | 1.4 / 2 / 0 of 368 | 2.5 / 2 / 0 of 311 | 0.9 / 2 / 0 of 328 |
+| ninth_street_shakedown | 0.2 / 2 / 0 of 428 | 1.2 / 2 / 0 of 425 | 1.5 / 3 / 0 of 453 | 2.1 / 3 / 0 of 415 | 1.0 / 2 / 0 of 421 |
+| ashworth_study | 0.3 / 3 / 0 of 216 | 1.0 / 3 / 0 of 221 | 1.0 / 2 / 0 of 149 | 1.6 / 3 / 0 of 134 | 0.6 / 3 / 0 of 224 |
+| sorkin_writes_everything_down | 0.1 / 3 / 0 of 375 | 0.9 / 3 / 0 of 377 | 0.9 / 3 / 0 of 315 | 1.7 / 3 / 0 of 272 | 0.4 / 3 / 0 of 374 |
+| the_gray_homburg | 0.3 / 3 / 0 of 108 | 0.9 / 3 / 0 of 104 | 0.6 / 2 / 0 of 99 | 0.8 / 2 / 0 of 79 | 0.4 / 3 / 0 of 105 |
+| smoke_over_tar_street | 0.5 / 2 / 0 of 38 | 1.8 / 3 / 0 of 38 | 1.6 / 3 / 0 of 269 | 2.1 / 3 / 0 of 249 | 1.3 / 3 / 0 of 39 |
+| chalk_on_the_water_tower | 0.1 / 2 / 0 of 304 | 0.3 / 2 / 0 of 299 | 0.9 / 2 / 0 of 363 | 1.3 / 2 / 0 of 334 | 0.3 / 2 / 0 of 304 |
+| the_jungle_under_the_viaduct | 0.0 / 2 / 0 of 500 | 0.1 / 2 / 0 of 492 | 0.1 / 2 / 0 of 487 | 0.1 / 2 / 0 of 416 | 0.1 / 2 / 0 of 497 |
+| closing_time_at_the_anchor | - | - | 0.2 / 3 / 0 of 84 | 0.6 / 3 / 0 of 75 | - |
+
+Confirm[0..200) per case agrees within noise (rows in scratch bc/base/*-confirm.json; full tables in each run's .txt). Highlights: expert Big Sal 8.1 HP, Twelve 11.9; newcomer Big Sal 30.6 HP (5 of 178 die), Twelve 26.3 (6 of 178); careless Big Sal 44.3 (38 of 175), Twelve 37.9 (27 of 141).
+
+Habit play rates, played of drawn (a card drawn again after a reshuffle counts again), dev[0..500):
+- expert: Rainy Day Fund 61/228 (27%), Filing System 53/172 (31%), Mean Drunk 71/170 (42%), Long Way Round 1/57 (2%), Back Alley Rules 22/43 (51%), Train of Thought 6/26 (23%), Night Shift 7/17 (41%), The Long Con 4/15 (27%), Bad Temper 0/14, Con Artist 5/12, Eureka 0/3, Case Board 0/2.
+- mid: Rainy Day Fund 46%, Mean Drunk 48%, Filing System 47%, Long Way Round 21% (14/67), Back Alley Rules 51%, Train of Thought 32%, Night Shift 50%, The Long Con 22%, Con Artist 33%, Bad Temper 42% (5/12), Eureka 44% (4/9).
+- newcomer: Rainy Day Fund 50% (86/171), Filing System 55% (90/164), Long Way Round 19% (19/98), Mean Drunk 44%, Back Alley Rules 29%, Train of Thought 41%, Old Partner 12% (4/33), Mind Palace 31%, Double Dealing 48%, Bad Temper 29%, The Long Con 19%, Eureka 33%, Master Plan 13% (2/15), Case Board 0/11, Night Shift 30%, Ahead of the Story 44% (4/9), Con Artist 50%.
+- careless: most 21-64%; Old Partner 16%, Ahead of the Story 16%, Master Plan 28%.
+- The expert drafts few Habits (the run policy), so its counts are thin; the newcomer drafts by the players' table and meets 18 of them.
+
+## Check 1 in whole runs, and defect D3 (measured, 03:26-03:30)
+
+Probe content through the pool (scratch zz/probe-runs.ts; game module test/probe-content.ts), dev[0..200), each run paired by seed across the two Jungles:
+
+| | probeSwing expert | probeSwing newcomer | probeLook expert | probeLook newcomer |
+|---|---|---|---|---|
+| won | 200/200 | **147/200** | 200/200 | **160/200** |
+| the Jungle: deaths, HP lost a fight, Stalling a fight | 0 of 200, 5.3, 0.03 | **48 of 196, 17.2, 16.9** | 0 of 200, 0.6, 0.00 | **33 of 196, 16.1, 16.0** |
+| Dot's bedroll filled (mean turn) | 200/200 (2.5) | 150/196 (4.1) | 200/200 (2.0) | 164/196 (4.9) |
+| Old Grudge taken / played when drawn | 24 of 24 offers, 64/142 | 13 of 25, 45/78 | 24 of 24, 67/136 | 14 of 26, 46/79 |
+| Tire Iron taken (Fence bought) | 57 of 77 (17) | 32 of 85 (6) | 57 of 77 (17) | 32 of 87 (6) |
+| Case the Joint taken | **1 of 91** | 21 of 84 | 1 of 91 | 22 of 85 |
+| Brass Matchbook / Knuckles at the Fence: stocked (affordable), bought | 15 (0), 0 / 13 (0), 0 | 7 (3), 3 / 8 (5), 2 | same as Swing | same as Swing |
+
+- The expert reads every new thing: it fills the step whatever walks in (5.3 HP a fight against two swinging Enforcers), plays Old Grudge on 45-49% of draws, takes it every time and Tire Iron 74%, and skips Case the Joint (D1). It never meets an affordable relic at the Fence: it goes on day 2-4 with about 114 gold (mean over 501 baseline visits), and relics cost 150 or more, so "never buys a relic" is the Fence's timing, not the relic scores (newcomer: 3 of 3 Brass Matchbooks bought when affordable).
+- **Defect D3 (measured): the newcomer and careless presets bring blind spot 2 back.** The newcomer died in the Jungle in 48 (Enforcers) and 33 (harmless Lookouts) of 196 fights, every death Stalling (16-17 HP a fight), with Dot's bedroll left unfilled. Fixture (scratch zz/d3.ts, the refuter's ja content and the Lookouts): `--bot t2 --eval defeatTarget=0.6` never fills the bedroll and Stalling kills it from 70 HP; `--bot t2 --fallible 7` fills on turn 2; `--skill newcomer --eval defeatTarget=0` fills on turn 2. Cause (read in eval.ts): bots-calibrate's rush term adds defeatTarget for every HP on an enemy an unfilled Defeat way names, and "Out before dark" is "Defeat all, or 3 symbols", so every enemy on the board is named; but fillArrivals (bots-leaf) priced an arrival at enemyHp alone. So for the newcomer a fill that brings two 20 HP enemies read as a loss of 0.6 x 40 = 24 HP-equivalents, the exact mechanism the leaf fix removed for the expert. Today's content has no on-fill summons (its five on-fill effects are flees), so no baseline number moves; every on-fill wave the retuning tries (content proposal 3, the refuter's ja, jb, wav) would read as the newcomer stalling.
+- Fixed (26eb6463, one function): fillArrivals prices each arrival as evaluate's board loop prices the same enemy, defeatTarget included when an unfilled Defeat way names it. Regression tests: new-content.test.ts's two fill tests now run at `--skill newcomer` too; on the unfixed eval.ts both fail ("--skill newcomer: fills Dot's bedroll on turn 2 though two Lookouts walk in"), on the fix all pass, with leaf.test and search.test.
+- Why the leaf step's tests missed it: they ran T2 at expert weights; defeatTarget came later (bots-calibrate) and its own step tested only the run policy.
+
+## The refuter's arms under the fixed bots (measured, 03:30-03:38)
+
+Overrides exactly as the refuter ran them (its scratch m1/arms-b1.json and leaf/arms.json, saved to scratch bc/arms.json): **bcon140** = Count It Twice an attack of 7 twice, a third Ragman swap Foreclose -> Hooked Pole on "Read the debts", Ragman 140 HP; **elint** = Big Sal 36 HP, "Past the door" 2 symbols, the Peacoat 42 HP; **ja** = a Yard Bull and a Goon when Dot's bedroll fills, the Jungle Scene's turn-3 bulls removed; **wav** = the Water Tower's bull on its first step's fill, the Room's second Ragpicker on the floorboard's fill, the Anchor's two Goons on "Through his friends", each Scene's timed arrival removed. Pools as the refuter used them: bcon140 and elint on confirm[0..100), ja and wav on dev[0..100). Only the B side was played; A is the baseline's rows for the same seeds (the runs are deterministic, checked above). B - A, 95%. ja and wav at newcomer and careless ran on the D3 fix (26eb6463); every other cell is unaffected by it (no on-fill summons).
+
+| arm | skill | won A -> B (B - A, points) | act damage B - A | HP after the boss fight B - A | the arm's own cases, A -> B (deaths of fights; Stalling HP a fight) |
+|---|---|---|---|---|---|
+| bcon140 | expert | 100 -> 100 | +5.3 [3.9, 6.6] | -5.3 [-6.6, -3.9] | boss 5.7 -> 10.9 HP, 7 -> 8 turns, 0 -> 0 deaths |
+| bcon140 | mid | 98 -> 96 (-2.0 [-4.8, 0.8]) | +10.0 [8.1, 12.0] | -10.2 | boss 10.2 -> 20.4, 9 -> 10 turns, 0 -> 2 of 98 |
+| bcon140 | newcomer | 91 -> 89 (-2.0 [-5.9, 1.9]) | +13.5 [10.9, 16.0] | -14.5 | boss 13.2 -> 27.7, 9 -> 10 turns, 2 -> 4 of 93 |
+| bcon140 | careless | 65 -> 51 (-14.0 [-21.4, -6.6]) | +10.4 [7.7, 13.1] | -14.9 | boss 17.9 -> 32.7, 10 -> 11 turns, 5 -> 19 of 70 |
+| bcon140 | greedy | 100 -> 97 (-3.0 [-6.4, 0.4]) | +11.9 [10.0, 13.8] | -11.9 | boss 8.3 -> 20.2, 8 -> 9 turns, 0 -> 3 of 100 |
+| elint | expert | 100 -> 100 | -2.2 [-3.5, -0.9] | +0.9 | Big Sal 8.1 -> 6.1 (6 -> 5 turns); Twelve 11.8 -> 10.4 |
+| elint | mid | 98 -> 100 (+2.0 [-0.8, 4.8]) | -3.8 [-6.5, -1.0] | +2.3 | Big Sal 15.8 -> 10.4 (7 -> 4 turns); Twelve 22.3 -> 18.9, deaths 2 -> 0 |
+| elint | newcomer | 91 -> 98 (+7.0 [1.3, 12.7]) | -18.4 [-23.7, -13.1] | +4.0 | Big Sal 31.7 -> 17.9 (7 -> 4 turns), deaths 3/88 -> 0/73; Twelve 26.6 -> 19.9, 4/88 -> 1/94 |
+| elint | careless | 65 -> 85 (+20.0 [9.2, 30.8]) | -10.6 [-16.1, -5.1] | +8.1 | Big Sal 44.1 -> 26.2 (9 -> 6 turns), deaths 20/86 -> 2/71; Twelve 35.5 -> 32.7, 10/66 -> 10/85 |
+| elint | greedy | 100 -> 100 | -6.1 [-8.2, -4.0] | +3.8 | Big Sal 18.3 -> 10.0; Twelve 22.6 -> 18.9 |
+| ja | expert | 100 -> 100 | +1.0 [0.2, 1.8] | -0.3 | Jungle 0.0 -> 1.5 HP (paired +1.5 [1.0, 1.9]), 2 -> 3 turns, 0 deaths, Stalling 0.00 |
+| ja | mid | 98 -> 97 | +0.6 [-0.9, 2.2] | -0.3 | Jungle 0.0 -> 1.7, 0 deaths, Stalling 0.00 |
+| ja | newcomer | 95 -> 97 (+2.0 [-0.8, 4.8]) | -1.8 [-5.3, 1.6] | +2.7 | Jungle 0.2 -> 1.3, 0 deaths, Stalling 0.01 |
+| ja | careless | 74 -> 70 (-4.0 [-9.5, 1.5]) | +1.7 [-0.5, 3.9] | -0.6 | Jungle 0.2 -> 1.4, 0 deaths, Stalling 0.00 |
+| ja | greedy | 99 -> 99 | +1.9 [0.8, 2.9] | -1.2 | Jungle 0.2 -> 1.8, 0 deaths |
+| wav | expert | 100 -> 100 | +0.9 [0.3, 1.5] | -0.3 | Tower 0.0 -> 0.1; Room 0.7 -> 1.8; Stalling 0 |
+| wav | mid | 98 -> 98 | +0.3 [-1.3, 1.9] | -0.1 | Tower 0.5 -> 0.6; Room 2.2 -> 2.9 |
+| wav | newcomer | 95 -> 95 | -0.1 [-3.6, 3.5] | -1.6 | Tower 0.7 -> 1.1; Room 1.8 -> 3.3; Anchor 0.0 -> 4.0 (19-20 fights); Stalling 0 |
+| wav | careless | 74 -> 69 (-5.0 [-13.5, 3.5]) | +3.5 [-0.3, 7.4] | +0.3 | Tower 1.1 -> 3.0; Room 1.9 -> 3.2; Anchor 0.6 -> 5.1; Stalling 0 |
+| wav | greedy | 99 -> 99 | +0.5 [-0.2, 1.2] | +0.3 | Tower 0.3 -> 0.3; Room 1.6 -> 3.1 |
+
+Whether the diagnosis's reading holds (inferred from the table):
+- **bcon140 (do it): holds.** It puts the boss at the bottom of its band for the newcomer (27.7 HP over 10 turns; band 24-31 HP, 8-10 turns), costs the expert 5 HP and no run, and survival moves -2 points for the newcomer (refuter's N4 -1.5) and -14 for careless (refuter's f10 -12.0). Skill pays at the boss: deaths 0 / 2 / 4 / 19 at expert / mid / newcomer / careless. The newcomer now reaches the boss at 58 HP, so it still rarely dies there (the refuter's entry-HP point stands).
+- **elint: holds, and is larger at the fitted newcomer.** Big Sal 7 -> 4 turns and 31.7 -> 17.9 HP for the newcomer (refuter's N4: 10 -> 7 turns, 29.3 -> 19.8), deaths gone; survival +7.0 [1.3, 12.7] (refuter's N4 +5.0 +-5.8). It makes both elites easier for everyone (expert -2.2 HP), so it must be paired with something that puts risk back, as the refuter said. Big Sal at 4 turns is now under the elite band (5-6) for the newcomer, whose rush (defeatTarget) shortens Big Sal more than N4 did.
+- **ja: the reading flips at its premise.** The refuter found ja's cost (19-27 HP, 9-30% deaths) a Stalling artifact and concluded no wave can be sized "until the leaf sees Stalling coming". Under the fixed bots (and the D3 fix) nobody stalls: Stalling 0.00-0.01, no Jungle deaths at any skill, and the bull and Goon cost 1.1-1.8 HP a fight. So the waves can now be measured, and measured they make the midpoint cost about 1.5 HP: the refuter's verdict ("do not, as a way to make normal cases cost HP") holds, now on measurement instead of on the artifact.
+- **wav: same.** No Stalling anywhere; the arrivals cost 0.1-1.9 HP at the Tower and Room, 4.0-5.1 at the Anchor (newcomer, careless; 18-20 fights). Under the bible's 2-5.6 band except the Anchor; no deaths.
+- Without the D3 fix the newcomer and careless would stall again in ja and wav (the probe's 33-48 Jungle deaths in 196); those readings are being replayed on the unfixed leaf in a scratch copy (below).
