@@ -17,7 +17,8 @@
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
-//   --run name=N                a RUN_WEIGHTS override, repeatable (skipBelow=3)
+//   --run name=N                a run policy weight override, repeatable (study=4)
+//   --policy PATH               play by this run policy table (one `pnpm sim:fit` wrote) in place of policy/run-policy.json
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: cores - 1; 0 runs on this thread)
@@ -105,6 +106,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let rollouts: number | undefined;
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
+  let policy: string | undefined;
   const la: { samples?: number; horizon?: number; boss?: boolean; rollout?: { beam?: number; maxNodes?: number } } = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i]!;
@@ -201,6 +203,9 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         runW[k] = v;
         break;
       }
+      case "--policy":
+        policy = next();
+        break;
       case "--la-samples":
         la.samples = Math.max(1, int(flag, next()));
         break;
@@ -248,6 +253,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
     ...(Object.keys(runW).length === 0 ? {} : { run: runW }),
+    ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
   return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize, out, tier0, skill };
@@ -271,6 +277,7 @@ export function describeSpec(c: Config & { readonly skill?: SkillName | null }):
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);
   for (const [k, v] of Object.entries(s.run ?? {})) parts.push(`run.${k}=${v}`);
+  if (s.policy !== undefined) parts.push(`policy=${s.policy}`);
   if (s.lookahead !== undefined) parts.push(`lookahead=${JSON.stringify(s.lookahead)}`);
   for (const t of c.overrides.tuning) parts.push(`tuning.${t.path.join(".")}=${JSON.stringify(t.value)}`);
   for (const t of c.overrides.content) parts.push(`${t.path.join(".")}=${JSON.stringify(t.value)}`);

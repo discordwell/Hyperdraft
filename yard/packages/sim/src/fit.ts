@@ -1,0 +1,664 @@
+// The run policy's refit (blind spot 4, 2026-12-03), in three parts that
+// bin/fit.ts (`pnpm sim:fit`) runs on the worker pool and can run again after
+// any change to cards, cases or the economy:
+//
+// 1. The census: whole runs played with events, read for how often each hook
+//    fires an encounter, the mean of each count where a card is played, the
+//    share of plays each condition holds for, and how far encounters go. These
+//    are the table's play rates (policy.ts PlayRates).
+// 2. Labels by lookahead: runs played by the policy; at each card reward,
+//    board day and Fence screen, every option (the Fence's best few buys) is
+//    taken on the same public samples (common random numbers) and the act is
+//    played to its end by T2 with the policy. An option's value on a sample is
+//    minus the HP lost over the act's fights from the decision on (a death
+//    counting the HP going in) minus `death` for a death: survival first, then
+//    act damage.
+// 3. The fit: ridge regression of each option's mean value less its
+//    decision's mean on its features less the decision's mean, toward prior
+//    weights, so a feature no label moves keeps its prior. Study's and the
+//    Fence's features depend on the card weights, so it alternates.
+
+import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
+import { SYMBOLS, actionKey, defOf, evalCount, faceOf, newRun, observe, seed, step } from "@yard/core";
+import type { Bot, BotOptions } from "./bots.ts";
+import { SearchBot } from "./bots.ts";
+import { flat } from "./bot.ts";
+import { hpAfterFight } from "./harness.ts";
+import { publicModel, simIn } from "./model.ts";
+import type { Overrides } from "./overrides.ts";
+import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
+import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
+import { optionFeatures } from "./policy.ts";
+import { runChoice } from "./run-policy.ts";
+import type { BotSpec, GameRef } from "./task.ts";
+import { botOptions, loadGame, makeBot } from "./task.ts";
+import type { T2Params } from "./turn-search.ts";
+
+export type LabelKind = "card" | "board" | "fence";
+
+export type FitParams = {
+  /** Public samples per decision; every option plays each. */
+  readonly samples: number;
+  /** HP a death costs on top of the HP it ends. */
+  readonly death: number;
+  /** The rollouts' T2 numbers (its weights are the spec's). */
+  readonly rollout: Partial<Omit<T2Params, "weights">>;
+  /** Fence purchases labeled on a Fence screen: the policy's best this many, besides leaving. */
+  readonly fenceBuys: number;
+};
+
+export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4 };
+
+export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number };
+
+export type FitLabel = {
+  readonly seed: number;
+  readonly act: number;
+  readonly day: number;
+  readonly kind: LabelKind;
+  readonly obs: Observation;
+  readonly options: readonly LabelOption[];
+};
+
+export type GameSetup = { readonly game: GameRef; readonly overrides?: Overrides; readonly difficulty: Difficulty };
+
+export type FitLabelJob = GameSetup & {
+  /** The bot that plays the runs and the rollouts; its run policy is the one being labeled. */
+  readonly spec: BotSpec;
+  /** The policy the runs play by (rates included), in place of the spec's table. */
+  readonly policy: RunPolicy;
+  readonly seeds: readonly number[];
+  readonly params: FitParams;
+};
+
+const CAP = 20_000;
+
+async function gameOf(s: GameSetup): Promise<Game> {
+  return applyOverrides(await loadGame(s.game), s.overrides ?? NO_OVERRIDES);
+}
+
+function kindOf(obs: Observation): LabelKind | null {
+  const s = obs.screen;
+  if (s.view === "reward") return s.choice.choice === "card" ? "card" : null;
+  if (s.view === "board") return "board";
+  if (s.view === "fence") return "fence";
+  return null;
+}
+
+/** The options a label values: all of a board day's or a card reward's; at the Fence, leaving and the policy's best buys. */
+export function labelOptions(game: Game, obs: Observation, o: BotOptions, p: FitParams): Action[] {
+  if (obs.screen.view !== "fence") return obs.legal.map((l) => l.action);
+  const ranked = runChoice(game, obs, o.run, o.variant);
+  const leave = ranked.filter((s) => s.legal.action.t === "leaveFence");
+  const buys = ranked.filter((s) => s.legal.action.t !== "leaveFence" && s.score > -1000).slice(0, p.fenceBuys);
+  return [...leave, ...buys].map((s) => s.legal.action);
+}
+
+/**
+ * Takes `first` on `start` and plays the act out with `bot`: the HP lost over
+ * the act's fights from here (a death counting the HP going in), and whether
+ * the run died. Steps run without events; the step that ends a fight is run
+ * again with them for the HP before the case's heal.
+ */
+export function rollout(game: Game, start: GameState, first: Action, bot: Bot): { lost: number; died: boolean } {
+  const act = start.run.act;
+  let s = start;
+  let action: Action | null = first;
+  let lost = 0;
+  let hpStart: number | null = s.screen.screen === "encounter" ? s.run.hp : null;
+  bot.reset();
+  for (let i = 0; i < CAP; i++) {
+    if (action === null) {
+      const obs = observe(game, s);
+      const key = bot.decide(obs, publicModel(game, s)).key;
+      action = obs.legal.find((l) => l.key === key)?.action ?? null;
+      if (action === null) throw new Error(`rollout chose ${key}, which is not legal`);
+    }
+    const r = step(game, s, action, { events: false });
+    if (!r.ok) throw new Error(`rollout action ${action.t} was rejected`);
+    const t = r.state;
+    const lostRun = t.screen.screen === "over" && t.screen.result === "lost";
+    if (hpStart !== null && (t.run.closed.length > s.run.closed.length || lostRun)) {
+      const again = lostRun ? null : step(game, s, action, { events: true });
+      const end = again === null || !again.ok ? 0 : hpAfterFight(flat(again.events), s.run.hp);
+      lost += Math.max(0, hpStart - end);
+      hpStart = null;
+    }
+    if (hpStart === null && t.screen.screen === "encounter") hpStart = t.run.hp;
+    s = t;
+    action = null;
+    if (s.screen.screen === "over" || s.run.act !== act) break;
+  }
+  return { lost, died: s.screen.screen === "over" && s.screen.result === "lost" };
+}
+
+/** Labels for every decision of the runs on `seeds`. */
+export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
+  const o: BotOptions = { ...botOptions(job.spec), run: job.policy };
+  const player = new SearchBot(game, o);
+  const roller = new SearchBot(game, { ...o, t2: { ...o.t2, ...job.params.rollout }, fallible: null });
+  const out: FitLabel[] = [];
+  for (const sd of job.seeds) {
+    let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
+    player.reset();
+    for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
+      const obs = observe(game, state);
+      const model = publicModel(game, state);
+      const kind = kindOf(obs);
+      if (kind !== null) {
+        const options = labelOptions(game, obs, o, job.params);
+        if (options.length >= 2) {
+          const samples = Array.from({ length: job.params.samples }, (_, k) => model.sample(1000 + k));
+          const rows = options.map((action) => {
+            const runs = samples.map((smp) => rollout(game, smp, action, roller));
+            return { key: actionKey(action), values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)), deaths: runs.filter((r) => r.died).length };
+          });
+          // A choice with no consequence (every option alike on every sample) is no label.
+          if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) out.push({ seed: sd, act: state.run.act, day: state.run.day, kind, obs, options: rows });
+        }
+      }
+      const d = player.decide(obs, model);
+      const legal = obs.legal.find((l) => l.key === d.key);
+      if (legal === undefined) throw new Error(`labels: ${d.key} is not legal`);
+      const r = step(game, state, legal.action, { events: false });
+      if (!r.ok) throw new Error("labels: a legal action was rejected");
+      state = r.state;
+    }
+  }
+  return out;
+}
+
+export async function fitLabelJob(job: FitLabelJob): Promise<FitLabel[]> {
+  return labelRuns(await gameOf(job), job);
+}
+
+// ---------------------------------------------------------------------------
+// The census
+
+export type CensusJob = GameSetup & { readonly spec: BotSpec; readonly seeds: readonly number[] };
+
+/** Sums the census adds up across jobs; ratesOf turns them into PlayRates. */
+export type CensusSums = {
+  encounters: number;
+  turns: number;
+  plays: number;
+  hooks: Record<string, number>;
+  /** Per count: [sum, n]. */
+  counts: Record<string, [number, number]>;
+  cond: Record<string, [number, number]>;
+  /** reach[n]: encounters whose last turn was n or later. */
+  reach: number[];
+};
+
+function newSums(): CensusSums {
+  return { encounters: 0, turns: 0, plays: 0, hooks: {}, counts: {}, cond: {}, reach: [] };
+}
+
+const bump = (r: Record<string, number>, k: string, v = 1) => void (r[k] = (r[k] ?? 0) + v);
+const mean = (r: Record<string, [number, number]>, k: string, v: number) => {
+  const c = (r[k] ??= [0, 0]);
+  c[0] += v;
+  c[1]++;
+};
+
+function hasOp(effect: readonly { op: string; then?: unknown; else?: unknown; effect?: unknown }[], op: string): boolean {
+  return effect.some((o) => o.op === op || (Array.isArray(o.then) && hasOp(o.then, op)) || (Array.isArray(o.else) && hasOp(o.else, op)) || (Array.isArray(o.effect) && hasOp(o.effect, op)));
+}
+
+/** Every count a card can read, on the state a play is made from (the played card out of the hand, its energy paid). */
+function playCounts(game: Game, state: GameState, card: CardUid, target: EnemyUid | null, sums: CensusSums): void {
+  const es = simIn(game, state);
+  const enc = es.enc;
+  const face = faceOf(game, state.run, card);
+  const ctx = { source: { src: "card" as const, card, attack: false }, target, subject: null, paired: enc.piles.hand.find((h) => h.uid === card)?.paired ?? false };
+  const tgt = target === null ? ({ sel: "player" } as const) : ({ sel: "chosen" } as const);
+  mean(sums.counts, "windowSize", enc.piles.window.length);
+  mean(sums.counts, "drunk", enc.player.drunk);
+  mean(sums.counts, "turn", enc.turn);
+  mean(sums.counts, "enemies", enc.enemies.length);
+  mean(sums.counts, "enemiesNamed", 1);
+  mean(sums.counts, "energy", Math.max(0, enc.player.energy - (face?.cost ?? 0)));
+  mean(sums.counts, "playedThisTurn", enc.turnState.played);
+  mean(sums.counts, "playedThisTurn.drink", enc.turnState.drinksPlayed);
+  mean(sums.counts, "pairedInHand", enc.piles.hand.filter((h) => h.paired && h.uid !== card).length);
+  mean(sums.counts, "exhausted", enc.piles.exhausted.length);
+  mean(sums.counts, "filledSteps", enc.progress.steps.filter((s) => s.filled).length);
+  const others = enc.piles.hand.filter((h) => h.uid !== card).map((h) => h.uid);
+  const kinds = (uids: readonly CardUid[]) => {
+    const seen = new Set<string>();
+    for (const u of uids) {
+      const d = defOf(game, state.run, u);
+      if (d.type !== "junk") for (const s of d.symbols) if (s !== "wild") seen.add(s);
+    }
+    return SYMBOLS.filter((s) => seen.has(s)).length;
+  };
+  mean(sums.counts, "differentSymbols.otherCards", kinds(others));
+  mean(sums.counts, "differentSymbols.hand", kinds(enc.piles.hand.map((h) => h.uid)));
+  mean(sums.counts, "differentSymbols.window", kinds(enc.piles.window));
+  if (target !== null) {
+    mean(sums.counts, "differentStatusesOn", evalCount(es, { count: "differentStatusesOn", target: tgt }, ctx));
+    let stacks = 0;
+    for (const status of ["grit", "exposed", "shaken", "bleeding"] as const) stacks += evalCount(es, { count: "statusStacks", status, target: tgt }, ctx);
+    mean(sums.counts, "statusStacks", stacks / 4);
+  }
+  mean(sums.cond, "paired", ctx.paired ? 1 : 0);
+  mean(sums.cond, "reeling", enc.turnState.reeling ? 1 : 0);
+}
+
+/** Plays whole runs with events and adds up what the census reads. */
+export function censusRuns(game: Game, job: CensusJob): CensusSums {
+  const sums = newSums();
+  const bot = makeBot(game, job.spec);
+  for (const sd of job.seeds) {
+    let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
+    bot.reset();
+    let inEnc = state.screen.screen === "encounter";
+    if (inEnc) {
+      // The cold open starts inside newRun, whose events (its first turn's start) no step returns.
+      sums.encounters++;
+      sums.turns++;
+      bump(sums.hooks, "turnStart");
+      bump(sums.hooks, "turnEnd");
+      mean(sums.cond, "meter", state.screen.screen === "encounter" && state.screen.enc.progress.meter !== null ? 1 : 0);
+    }
+    for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
+      const obs = observe(game, state);
+      const d = bot.decide(obs, publicModel(game, state));
+      const action = obs.legal.find((l) => l.key === d.key)!.action;
+      if (action.t === "play" && state.screen.screen === "encounter") {
+        sums.plays++;
+        playCounts(game, state, action.card, action.target, sums);
+        const def = defOf(game, state.run, action.card);
+        if (def.type !== "junk") {
+          const face = faceOf(game, state.run, action.card);
+          if (face !== null && hasOp(face.effect, "drink")) bump(sums.hooks, "drinkPlayed");
+          if (face !== null && hasOp(face.effect, "scry")) bump(sums.hooks, "scried");
+        }
+      }
+      const r = step(game, state, action, { events: true });
+      if (!r.ok) throw new Error("census: a legal action was rejected");
+      const events: GameEvent[] = flat(r.events);
+      if (action.t === "play" && action.target !== null) mean(sums.cond, "targetDefeated", events.some((e) => e.e === "defeated" && e.enemy === action.target) ? 1 : 0);
+      for (const e of events) {
+        switch (e.e) {
+          case "encounterStarted":
+            inEnc = true;
+            sums.encounters++;
+            mean(sums.cond, "meter", e.meter !== null ? 1 : 0);
+            break;
+          case "turnStarted":
+            sums.turns++;
+            bump(sums.hooks, "turnStart");
+            bump(sums.hooks, "turnEnd");
+            break;
+          case "encounterEnded":
+            inEnc = false;
+            for (let n = 1; n <= e.turn; n++) sums.reach[n] = (sums.reach[n] ?? 0) + 1;
+            if (e.result === "victory") bump(sums.hooks, "caseClosed");
+            break;
+          case "cardMoved":
+            if (inEnc && e.to === "hand" && (e.from === "window" || e.from === "unseen")) bump(sums.hooks, "cardDrawn");
+            break;
+          case "paired":
+            if (inEnc) bump(sums.hooks, "cardDrawnPaired");
+            break;
+          case "spent":
+            bump(sums.hooks, "cardSpent", e.cards.length);
+            break;
+          case "status":
+            if (e.delta > 0) bump(sums.hooks, e.unit.unit === "enemy" ? "statusApplied.enemy" : "statusApplied.player");
+            break;
+          case "hunch":
+            bump(sums.hooks, "hunch");
+            break;
+          case "floor":
+            bump(sums.hooks, "floor");
+            break;
+          case "defeated":
+            bump(sums.hooks, "enemyDefeated");
+            break;
+          case "stepFilled":
+            bump(sums.hooks, e.optional ? "playerStepFilled.optional" : "playerStepFilled");
+            break;
+          case "meterFull":
+            bump(sums.hooks, "meterFull");
+            break;
+          default:
+        }
+      }
+      state = r.state;
+    }
+  }
+  return sums;
+}
+
+export async function censusJob(job: CensusJob): Promise<CensusSums> {
+  return censusRuns(await gameOf(job), job);
+}
+
+/** The play rates the census sums give, falling back to `prior` for anything it never saw. */
+export function ratesOf(parts: readonly CensusSums[], prior: PlayRates): PlayRates {
+  const s = newSums();
+  for (const p of parts) {
+    s.encounters += p.encounters;
+    s.turns += p.turns;
+    s.plays += p.plays;
+    for (const [k, v] of Object.entries(p.hooks)) bump(s.hooks, k, v);
+    for (const [k, [a, n]] of Object.entries(p.counts)) {
+      const c = (s.counts[k] ??= [0, 0]);
+      c[0] += a;
+      c[1] += n;
+    }
+    for (const [k, [a, n]] of Object.entries(p.cond)) {
+      const c = (s.cond[k] ??= [0, 0]);
+      c[0] += a;
+      c[1] += n;
+    }
+    p.reach.forEach((v, n) => void (s.reach[n] = (s.reach[n] ?? 0) + (v ?? 0)));
+  }
+  const enc = Math.max(1, s.encounters);
+  const r3 = (x: number) => Math.round(x * 1000) / 1000;
+  // A plain-object record: the table is JSON.
+  const hooks: Record<string, number> = { ...prior.hooks, encounterStart: 1 };
+  // The last step's fill closes the case and is not a playerStepFilled (V26), so each won encounter takes one off.
+  for (const [k, v] of Object.entries(s.hooks)) hooks[k] = r3(k === "playerStepFilled" ? Math.max(0, v - (s.hooks["caseClosed"] ?? 0)) / enc : v / enc);
+  const counts: Record<string, number> = { ...prior.counts };
+  for (const [k, [a, n]] of Object.entries(s.counts)) if (n > 0) counts[k] = r3(a / n);
+  const cond: Record<string, number> = { ...prior.cond };
+  for (const [k, [a, n]] of Object.entries(s.cond)) if (n > 0) cond[k] = r3(a / n);
+  const reach = [1];
+  for (let n = 1; n < Math.max(prior.reach.length, s.reach.length); n++) reach.push(r3((s.reach[n] ?? 0) / enc));
+  return { turns: r3(s.turns / enc), plays: r3(s.plays / enc), hooks, counts, cond, reach };
+}
+
+// ---------------------------------------------------------------------------
+// The fit
+
+/** Weights the fit leaves at their table value: the archetype preferences and the guards. */
+export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk"]);
+
+type Row = { readonly key: ActionKey; readonly x: Features; readonly y: number };
+type Decision = { readonly label: FitLabel; readonly rows: readonly Row[] };
+
+const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+
+/** Each label's options with their features under `p` (study's and the Fence's read p's weights) and mean values. */
+export function decisionsOf(game: Game, labels: readonly FitLabel[], p: RunPolicy): Decision[] {
+  const out: Decision[] = [];
+  for (const label of labels) {
+    const feats = new Map(optionFeatures(game, label.obs, p).map(({ legal, x }) => [legal.key, x]));
+    const rows = label.options.flatMap((o) => {
+      const x = feats.get(o.key);
+      return x === undefined ? [] : [{ key: o.key, x, y: avg(o.values) }];
+    });
+    if (rows.length >= 2) out.push({ label, rows });
+  }
+  return out;
+}
+
+/** Solves A w = b (A symmetric positive definite) by Gaussian elimination with partial pivoting. */
+function solve(A: number[][], b: number[]): number[] {
+  const n = b.length;
+  const M = A.map((row, i) => [...row, b[i]!]);
+  for (let c = 0; c < n; c++) {
+    let piv = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(M[r]![c]!) > Math.abs(M[piv]![c]!)) piv = r;
+    [M[c], M[piv]] = [M[piv]!, M[c]!];
+    const d = M[c]![c]!;
+    if (Math.abs(d) < 1e-12) continue;
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = M[r]![c]! / d;
+      if (f === 0) continue;
+      for (let k = c; k <= n; k++) M[r]![k]! -= f * M[c]![k]!;
+    }
+  }
+  return M.map((row, i) => (Math.abs(row[i]!) < 1e-12 ? 0 : row[n]! / row[i]!));
+}
+
+/**
+ * Ridge regression of centered values on centered features: minimises the
+ * squared error of each option's value less its decision's mean, plus
+ * `lambda` times each feature's spread squared times its distance from the
+ * prior (so `lambda` reads as that many pseudo-options at the prior).
+ */
+export function ridge(decisions: readonly Decision[], names: readonly string[], prior: RunWeights, lambda: number): RunWeights {
+  const n = names.length;
+  const index = new Map(names.map((k, i) => [k, i]));
+  const A = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  const b = new Array<number>(n).fill(0);
+  const spread = new Array<number>(n).fill(0);
+  let rows = 0;
+  for (const d of decisions) {
+    const my = avg(d.rows.map((r) => r.y));
+    const mx = new Array<number>(n).fill(0);
+    for (const r of d.rows) for (const k in r.x) {
+      const i = index.get(k);
+      if (i !== undefined) mx[i]! += r.x[k]! / d.rows.length;
+    }
+    for (const r of d.rows) {
+      const v = mx.map((m) => -m);
+      for (const k in r.x) {
+        const i = index.get(k);
+        if (i !== undefined) v[i]! += r.x[k]!;
+      }
+      // The prior's prediction is taken off the target, so the fit solves for the change from the prior.
+      let y = r.y - my;
+      for (let i = 0; i < n; i++) y -= v[i]! * (prior[names[i]!] ?? 0);
+      const nz: number[] = [];
+      for (let i = 0; i < n; i++) if (v[i] !== 0) nz.push(i);
+      for (const i of nz) {
+        b[i]! += v[i]! * y;
+        spread[i]! += v[i]! * v[i]!;
+        for (const j of nz) A[i]![j]! += v[i]! * v[j]!;
+      }
+      rows++;
+    }
+  }
+  for (let i = 0; i < n; i++) A[i]![i]! += lambda * Math.max(1e-6, spread[i]! / Math.max(1, rows));
+  const delta = solve(A, b);
+  const out: Record<string, number> = { ...prior };
+  names.forEach((k, i) => (out[k] = Math.round(((prior[k] ?? 0) + delta[i]!) * 10000) / 10000));
+  return out;
+}
+
+/** How a policy's picks fare against the labels. */
+export type Agreement = {
+  readonly n: number;
+  /** Mean value the pick loses against the label's best option. */
+  readonly lost: number;
+  /** The same for a pick at random among the options. */
+  readonly lostRandom: number;
+  /** The pick is the label's best. */
+  readonly strict: number;
+  /** The pick is within two paired standard errors of the label's best. */
+  readonly tied: number;
+  /** The label's own repeatability: its first half of samples picks the same best as its second. */
+  readonly splitHalf: number;
+  /** Share of the centered values' variance the scores' centered values explain (labels are noisy, so this is low). */
+  readonly r2: number;
+};
+
+function argmax(xs: readonly number[]): number {
+  let b = 0;
+  for (let i = 1; i < xs.length; i++) if (xs[i]! > xs[b]! + 1e-9) b = i;
+  return b;
+}
+
+/** Agreement of the policy with weights `w` on these decisions. */
+export function agreement(decisions: readonly Decision[], w: RunWeights): Agreement {
+  let lost = 0;
+  let lostRandom = 0;
+  let strict = 0;
+  let tied = 0;
+  let half = 0;
+  let halves = 0;
+  let sse = 0;
+  let sst = 0;
+  for (const d of decisions) {
+    const scores = d.rows.map((r) => {
+      let s = 0;
+      for (const k in r.x) s += (w[k] ?? 0) * r.x[k]!;
+      return s;
+    });
+    const ys = d.rows.map((r) => r.y);
+    const pick = argmax(scores);
+    const best = argmax(ys);
+    lost += ys[best]! - ys[pick]!;
+    lostRandom += ys[best]! - avg(ys);
+    if (pick === best) strict++;
+    const vb = d.label.options.find((o) => o.key === d.rows[best]!.key)!.values;
+    const vp = d.label.options.find((o) => o.key === d.rows[pick]!.key)!.values;
+    const diff = vb.map((v, k) => v - vp[k]!);
+    const md = avg(diff);
+    const sd = Math.sqrt(diff.reduce((a, x) => a + (x - md) ** 2, 0) / Math.max(1, diff.length - 1));
+    if (pick === best || md <= (2 * sd) / Math.sqrt(diff.length)) tied++;
+    const h = Math.floor(vb.length / 2);
+    if (h > 0) {
+      const vals = d.rows.map((r) => d.label.options.find((o) => o.key === r.key)!.values);
+      const first = vals.map((v) => avg(v.slice(0, h)));
+      const second = vals.map((v) => avg(v.slice(h)));
+      halves++;
+      if (argmax(first) === argmax(second)) half++;
+    }
+    const my = avg(ys);
+    const ms = avg(scores);
+    for (let i = 0; i < ys.length; i++) {
+      sse += (ys[i]! - my - (scores[i]! - ms)) ** 2;
+      sst += (ys[i]! - my) ** 2;
+    }
+  }
+  const n = Math.max(1, decisions.length);
+  return { n: decisions.length, lost: lost / n, lostRandom: lostRandom / n, strict: strict / n, tied: tied / n, splitHalf: half / Math.max(1, halves), r2: sst === 0 ? 0 : 1 - sse / sst };
+}
+
+export type FitResult = {
+  readonly weights: RunWeights;
+  readonly lambda: number;
+  /** Held-out agreement of the start weights and of the fitted weights (fitted on the rest), overall and by kind. */
+  readonly heldOut: Readonly<Record<string, { readonly start: Agreement; readonly fitted: Agreement }>>;
+  /** Lambdas tried, with the held-out value lost each gave. */
+  readonly tried: readonly { readonly lambda: number; readonly lost: number; readonly r2: number }[];
+};
+
+/**
+ * Fits the policy's weights to labels: on the training labels for each
+ * lambda, read on the held-out ones, then on every label with the lambda
+ * that lost the least held-out value. Study's and the Fence's features are
+ * recomputed from the weights between `passes`.
+ */
+export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPolicy, prior: RunWeights, heldOut: (seed: number) => boolean, opts: { lambdas: readonly number[]; passes: number }): FitResult {
+  const names = Object.keys(prior).filter((k) => !UNFITTED.has(k));
+  const train = labels.filter((l) => !heldOut(l.seed));
+  const test = labels.filter((l) => heldOut(l.seed));
+  const fitOn = (ls: readonly FitLabel[], lambda: number): RunWeights => {
+    let w = start.weights;
+    for (let pass = 0; pass < opts.passes; pass++) w = ridge(decisionsOf(game, ls, { weights: w, rates: start.rates }), names, prior, lambda);
+    return w;
+  };
+  const tried = opts.lambdas.map((lambda) => {
+    const w = fitOn(train, lambda);
+    const a = agreement(decisionsOf(game, test, { weights: w, rates: start.rates }), w);
+    return { lambda, lost: a.lost, r2: a.r2, w };
+  });
+  const bestTry = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
+  const heldOutReport: Record<string, { start: Agreement; fitted: Agreement }> = {};
+  for (const kind of ["all", "card", "board", "fence"] as const) {
+    const ls = test.filter((l) => kind === "all" || l.kind === kind);
+    if (ls.length === 0) continue;
+    heldOutReport[kind] = {
+      start: agreement(decisionsOf(game, ls, start), start.weights),
+      fitted: agreement(decisionsOf(game, ls, { weights: bestTry.w, rates: start.rates }), bestTry.w),
+    };
+  }
+  return { weights: fitOn(labels, bestTry.lambda), lambda: bestTry.lambda, heldOut: heldOutReport, tried: tried.map(({ lambda, lost, r2 }) => ({ lambda, lost, r2 })) };
+}
+
+/** What the labels say of one reward card, and how often a policy takes it where it was offered. */
+export type CardVerdict = {
+  readonly card: string;
+  /** Card reward labels that offered it. */
+  readonly offers: number;
+  /** Lookahead: taking it less skipping, over every sample of those offers (paired by sample), with its standard error. */
+  readonly takeLessSkip: number;
+  readonly se: number;
+  /** Lookahead: the share of those offers where taking it was the best option. */
+  readonly lookaheadBest: number;
+  /** The share of those offers each policy takes it. */
+  readonly picked: Readonly<Record<string, number>>;
+};
+
+/** Per reward card, the lookahead's verdict on taking it and how often each named policy takes it on the same offers. */
+export function cardVerdicts(game: Game, labels: readonly FitLabel[], policies: Readonly<Record<string, RunPolicy>>): CardVerdict[] {
+  const by = new Map<string, { diffs: number[]; best: number; offers: number; picked: Record<string, number> }>();
+  for (const l of labels) {
+    if (l.kind !== "card") continue;
+    const skip = l.options.find((o) => o.key === "skipCard");
+    const means = l.options.map((o) => avg(o.values));
+    const best = l.options[argmax(means)]!.key;
+    const picks = Object.fromEntries(Object.entries(policies).map(([name, p]) => [name, runChoice(game, l.obs, p)[0]!.legal.key]));
+    for (const o of l.options) {
+      const legal = l.obs.legal.find((x) => x.key === o.key);
+      if (legal?.action.t !== "takeCard") continue;
+      const e = by.get(legal.action.card) ?? { diffs: [], best: 0, offers: 0, picked: {} };
+      e.offers++;
+      if (skip !== undefined) o.values.forEach((v, k) => e.diffs.push(v - skip.values[k]!));
+      if (best === o.key) e.best++;
+      for (const [name, key] of Object.entries(picks)) if (key === o.key) e.picked[name] = (e.picked[name] ?? 0) + 1;
+      by.set(legal.action.card, e);
+    }
+  }
+  return [...by.entries()].map(([card, e]) => {
+    const m = avg(e.diffs);
+    const sd = Math.sqrt(e.diffs.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, e.diffs.length - 1));
+    return {
+      card,
+      offers: e.offers,
+      takeLessSkip: m,
+      se: sd / Math.sqrt(Math.max(1, e.diffs.length)),
+      lookaheadBest: e.best / e.offers,
+      picked: Object.fromEntries(Object.keys(policies).map((name) => [name, (e.picked[name] ?? 0) / e.offers])),
+    };
+  });
+}
+
+/** What the labels say of a board day's options against following the best lead, by when and how hurt. */
+export type BoardVerdict = { readonly option: string; readonly when: string; readonly n: number; readonly lessBestLead: number; readonly se: number; readonly best: number };
+
+/**
+ * For each off-duty option and for elite leads, its value less the best other
+ * lead's on the same samples, over board labels grouped by day (2-4, 5-8,
+ * 9-12) and HP (90% or more, 60-89%, under 60%).
+ */
+export function boardVerdicts(labels: readonly FitLabel[]): BoardVerdict[] {
+  const groups = new Map<string, { d: number[]; n: number; best: number }>();
+  for (const l of labels) {
+    if (l.kind !== "board" || l.obs.screen.view !== "board") continue;
+    const screen = l.obs.screen;
+    const isLead = (key: string) => key.startsWith("follow:");
+    const red = (key: string) => screen.leads.some((x) => x.redPencil && key.startsWith(`follow:${x.lead}`));
+    const leads = l.options.filter((o) => isLead(o.key) && !red(o.key));
+    if (leads.length === 0) continue;
+    const bestLead = leads.reduce((a, b) => (avg(b.values) > avg(a.values) ? b : a));
+    const bestAll = l.options.reduce((a, b) => (avg(b.values) > avg(a.values) ? b : a)).key;
+    const hp = l.obs.run.hp / Math.max(1, l.obs.run.maxHp);
+    const when = `day ${l.day <= 4 ? "2-4" : l.day <= 8 ? "5-8" : "9-12"}, HP ${hp >= 0.9 ? "90%+" : hp >= 0.6 ? "60-89%" : "<60%"}`;
+    for (const o of l.options) {
+      const name = o.key.startsWith("offDuty:") ? o.key.slice(8) : red(o.key) ? "elite lead" : null;
+      if (name === null) continue;
+      const g = groups.get(`${name}|${when}`) ?? { d: [], n: 0, best: 0 };
+      g.n++;
+      o.values.forEach((v, k) => g.d.push(v - bestLead.values[k]!));
+      if (bestAll === o.key) g.best++;
+      groups.set(`${name}|${when}`, g);
+    }
+  }
+  return [...groups.entries()]
+    .map(([k, g]) => {
+      const [option, when] = k.split("|") as [string, string];
+      const m = avg(g.d);
+      const sd = Math.sqrt(g.d.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, g.d.length - 1));
+      return { option, when, n: g.n, lessBestLead: m, se: sd / Math.sqrt(Math.max(1, g.d.length)), best: g.best / g.n };
+    })
+    .sort((a, b) => a.option.localeCompare(b.option) || a.when.localeCompare(b.when));
+}

@@ -19,6 +19,7 @@
     "sim:loops": "node packages/sim/bin/loops.ts",
     "sim:forks": "node packages/sim/bin/forks.ts",
     "sim:fights": "node packages/sim/bin/fights.ts",
+    "sim:fit": "node packages/sim/bin/fit.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
     "wiki:manual": "node packages/wiki/bin/manual.ts",

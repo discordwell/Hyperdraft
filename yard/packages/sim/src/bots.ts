@@ -7,8 +7,9 @@ import type { Action, ActionKey, Game, GameState, LegalAction, Observation } fro
 import { actionKey } from "@yard/core";
 import type { PublicModel } from "./model.ts";
 import { applyInPlace, mix, planKey, simIn, simOf, unit } from "./model.ts";
-import type { RunVariant, RunWeights, Scored } from "./run-policy.ts";
-import { NO_VARIANT, RUN_WEIGHTS, runChoice } from "./run-policy.ts";
+import type { RunPolicy } from "./policy.ts";
+import type { RunVariant, Scored } from "./run-policy.ts";
+import { NO_VARIANT, RUN_POLICY, runChoice } from "./run-policy.ts";
 import type { Plan, SearchCounter, SearchResult, T2Params } from "./turn-search.ts";
 import { T2_DEFAULTS, pendingChoice, resolvePending, searchTurn } from "./turn-search.ts";
 
@@ -49,12 +50,13 @@ export type Fallible = { readonly epsilon: number; readonly salt: number };
 
 export type BotOptions = {
   readonly t2: T2Params;
-  readonly run: RunWeights;
+  /** The run policy: its weights and play rates (run-policy.ts). */
+  readonly run: RunPolicy;
   readonly variant: RunVariant;
   readonly fallible: Fallible | null;
 };
 
-export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_WEIGHTS, variant: NO_VARIANT, fallible: null };
+export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null };
 
 function legalFor(obs: Observation, action: Action): LegalAction {
   const key = actionKey(action);

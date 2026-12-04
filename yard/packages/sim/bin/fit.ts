@@ -1,0 +1,166 @@
+// pnpm sim:fit: refits the run policy (src/fit.ts) and writes its table, so
+// the bots' card picks, relic buys and off-duty days follow the game as it is
+// now. Run it after any change to cards, relics, cases or the economy.
+//
+//   pnpm sim:fit [--runs 60] [--rounds 2] [--samples 4] [--workers 4] [--dir DIR] [--write PATH]
+//                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300] [--passes 2]
+//                [--death 100] [--la-beam N] [--la-nodes N] [--refit]
+//                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
+//
+// Stages, each saved under --dir and skipped when its file is there, so a
+// stopped fit carries on where it stopped (rerun the same command):
+//   census.json                the play rates: --census-runs whole runs played with events
+//   round-R/labels-I.json      labels: --runs runs of round R (seeds from --from + (R-1) x --runs), each
+//                              decision's options on --samples public samples, played to the act's end
+//   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
+// The last round's table is written to --write: by default policy/run-policy.json, which the bots load,
+// or, with any --content, --tuning or --hard, <dir>/table.json (load it with --policy).
+//
+// Held out: every --holdout-th seed's labels are left out of the fit that picks lambda, and the fit is
+// read on them against the start table. --refit drops the fitted tables and fits again from the labels.
+
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import type { Agreement, CensusSums, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
+import { FIT_DEFAULTS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, applyOverrides, boardVerdicts, cardVerdicts, chunk, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf } from "../src/index.ts";
+
+const argv = process.argv.slice(2);
+const own: Record<string, string> = {};
+const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death"];
+const rest: string[] = [];
+let refit = false;
+for (let i = 0; i < argv.length; i++) {
+  const f = argv[i]!;
+  if (OWN.includes(f)) own[f.slice(2)] = argv[++i] ?? "";
+  else if (f === "--refit") refit = true;
+  else rest.push(f);
+}
+// sim:runs's flags, with --runs and --samples read as the fit's (--samples is T2's own flag there).
+const samplesAt = rest.indexOf("--samples");
+const samples = samplesAt >= 0 ? Number(rest.splice(samplesAt, 2)[1]) : FIT_DEFAULTS.samples;
+const flags = parseFlags(rest.includes("--runs") ? rest : [...rest, "--runs", "60"]);
+const from = rest.includes("--from") ? flags.from : 5000;
+const rounds = Number(own["rounds"] ?? 2);
+const censusRuns = Number(own["census-runs"] ?? 40);
+const holdout = Number(own["holdout"] ?? 5);
+const lambdas = (own["lambdas"] ?? "3,10,30,100,300").split(",").map(Number);
+const passes = Number(own["passes"] ?? 2);
+const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
+const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
+const write = resolve(own["write"] ?? (overridden ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
+const la = flags.spec.lookahead?.rollout ?? {};
+const params: FitParams = { ...FIT_DEFAULTS, samples, death: Number(own["death"] ?? FIT_DEFAULTS.death), rollout: { ...(la.beam === undefined ? {} : { beam: la.beam }), ...(la.maxNodes === undefined ? {} : { maxNodes: la.maxNodes }) } };
+const workers = Math.max(1, flags.workers);
+const { lookahead: _la, ...spec } = flags.spec;
+
+// What the saved stages were made with: a resumed fit must match it, or its labels describe another game.
+const config = { spec, overrides: flags.overrides, difficulty: flags.difficulty, pool: flags.pool, from, runs: flags.runs, censusRuns, params };
+mkdirSync(dir, { recursive: true });
+const configPath = join(dir, "config.json");
+if (existsSync(configPath)) {
+  const saved = readFileSync(configPath, "utf8");
+  if (saved !== JSON.stringify(config)) throw new Error(`${dir} holds a fit made with other flags (${configPath}); give another --dir or remove it`);
+} else writeFileSync(configPath, JSON.stringify(config));
+if (refit) for (let r = 1; r <= rounds; r++) rmSync(join(dir, `round-${r}`, "table.json"), { force: true });
+
+const t0 = performance.now();
+const secs = () => ((performance.now() - t0) / 1000).toFixed(0);
+const log = (s: string) => console.log(`[${secs()} s] ${s}`);
+const setup = { game: NOIR, overrides: flags.overrides, difficulty: flags.difficulty };
+const game = applyOverrides(await loadGame(NOIR), flags.overrides);
+const start = tableOf(spec);
+log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty })}; ${rounds} round(s) of ${flags.runs} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
+
+/** Runs jobs of one kind, each result saved to its file; a file already there is read back instead. */
+async function staged(kind: JobKind, inputs: readonly unknown[], file: (i: number) => string): Promise<unknown[]> {
+  const todo = inputs.map((input, i) => ({ input, i })).filter(({ i }) => !existsSync(file(i)));
+  const done0 = inputs.length - todo.length;
+  if (done0 > 0) log(`${kind}: ${done0} of ${inputs.length} jobs already saved`);
+  const tk = performance.now();
+  let done = 0;
+  await runJobs(kind, todo.map((t) => t.input) as never, workers, (j, r) => {
+    const t = todo[j]!;
+    mkdirSync(dirname(file(t.i)), { recursive: true });
+    writeFileSync(file(t.i), JSON.stringify(r));
+    done++;
+    const per = (performance.now() - tk) / 1000 / done;
+    process.stderr.write(`\r${kind}: ${done0 + done}/${inputs.length} jobs; about ${((todo.length - done) * per).toFixed(0)} s left   `);
+  });
+  if (todo.length > 0) process.stderr.write("\n");
+  return inputs.map((_, i) => JSON.parse(readFileSync(file(i), "utf8")) as unknown);
+}
+
+// 1. The census.
+const censusSeeds = seedsOf(flags.pool, censusRuns, from + rounds * flags.runs);
+const sums = (await staged("census", chunk(censusSeeds, 2).map((seeds) => ({ ...setup, spec, seeds })), (i) => join(dir, "census", `${i}.json`))) as CensusSums[];
+const rates = ratesOf(sums, PRIOR_RATES);
+log(`census: ${censusRuns} runs; ${rates.turns} turns and ${rates.plays} plays an encounter; ${Object.keys(rates.hooks).length} hooks, ${Object.keys(rates.counts).length} counts`);
+
+// 2 and 3. Rounds of labels and fits.
+let policy: RunPolicy = { weights: start.weights, rates };
+const labels: FitLabel[] = [];
+let result: FitResult | null = null;
+for (let r = 1; r <= rounds; r++) {
+  const rdir = join(dir, `round-${r}`);
+  const seeds = seedsOf(flags.pool, flags.runs, from + (r - 1) * flags.runs);
+  const tl = performance.now();
+  const parts = (await staged("fitLabels", chunk(seeds, 2).map((s) => ({ ...setup, spec, policy, seeds: s, params })), (i) => join(rdir, `labels-${i}.json`))) as FitLabel[][];
+  const got = parts.flat();
+  labels.push(...got);
+  log(`round ${r}: ${got.length} labeled decisions from ${seeds.length} runs (${((performance.now() - tl) / 1000).toFixed(0)} s this session)`);
+  const tablePath = join(rdir, "table.json");
+  if (existsSync(tablePath)) {
+    const saved = JSON.parse(readFileSync(tablePath, "utf8")) as PolicyTable & { fit: FitResult };
+    policy = { weights: saved.weights, rates };
+    result = saved.fit;
+    log(`round ${r}: fitted table already saved`);
+    continue;
+  }
+  const holdSet = new Set([...new Set(labels.map((l) => l.seed))].sort((a, b) => a - b).filter((_, i) => i % holdout === 0));
+  result = fitWeights(game, labels, { weights: start.weights, rates }, PRIOR_WEIGHTS, (s) => holdSet.has(s), { lambdas, passes });
+  policy = { weights: result.weights, rates };
+  writeFileSync(tablePath, JSON.stringify({ version: 1, about: {}, weights: result.weights, rates, fit: result }));
+  log(`round ${r}: fitted (lambda ${result.lambda})`);
+}
+
+// The report.
+const pc = (x: number) => `${(100 * x).toFixed(1)}%`;
+const line = (name: string, a: Agreement) =>
+  `  ${name.padEnd(8)} n ${String(a.n).padStart(5)}  value lost ${a.lost.toFixed(2)} HP (random pick ${a.lostRandom.toFixed(2)})  strict ${pc(a.strict)}  within 2 SE ${pc(a.tied)}  r2 ${a.r2.toFixed(3)}  labels' split-half ${pc(a.splitHalf)}`;
+if (result !== null) {
+  console.log(`\nHeld-out decisions (every ${holdout}th seed), the start table against the fit on the rest:`);
+  for (const [kind, h] of Object.entries(result.heldOut)) {
+    console.log(line(`${kind} start`, h.start));
+    console.log(line(`${kind} fit`, h.fitted));
+  }
+  console.log(`lambdas tried (held-out value lost, r2): ${result.tried.map((t) => `${t.lambda}: ${t.lost.toFixed(2)}, ${t.r2.toFixed(3)}`).join("; ")}`);
+  const moved = Object.keys(result.weights)
+    .map((k) => ({ k, from: start.weights[k] ?? 0, to: result!.weights[k] ?? 0 }))
+    .filter((m) => Math.abs(m.to - m.from) > 1e-9)
+    .sort((a, b) => Math.abs(b.to - b.from) - Math.abs(a.to - a.from));
+  console.log(`weights moved from the start table: ${moved.map((m) => `${m.k} ${m.from} -> ${m.to}`).join(", ")}`);
+  const about = {
+    made: new Date().toISOString().slice(0, 10),
+    by: "pnpm sim:fit",
+    flags: describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty }),
+    labels: `${labels.length} decisions from ${rounds} x ${flags.runs} runs of ${flags.pool}[${from}..${from + rounds * flags.runs}), ${samples} samples each`,
+    census: `${censusRuns} runs of ${flags.pool}[${from + rounds * flags.runs}..${from + rounds * flags.runs + censusRuns})`,
+    lambda: result.lambda,
+    heldOut: Object.fromEntries(Object.entries(result.heldOut).map(([k, h]) => [k, { n: h.fitted.n, lostStart: +h.start.lost.toFixed(3), lostFit: +h.fitted.lost.toFixed(3), lostRandom: +h.fitted.lostRandom.toFixed(3), strictFit: +h.fitted.strict.toFixed(3), splitHalf: +h.fitted.splitHalf.toFixed(3) }])),
+  };
+  // What the labels say of each reward card and of each board option, beside what each table does on the same decisions.
+  const fitted: RunPolicy = { weights: result.weights, rates };
+  const cards = cardVerdicts(game, labels, { start: { weights: start.weights, rates }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
+  const tsv = ["card\toffers\tlookahead take-skip\tse\tlookahead best\tstart picks\tfit picks", ...cards.map((c) => `${c.card}\t${c.offers}\t${c.takeLessSkip.toFixed(2)}\t${c.se.toFixed(2)}\t${pc(c.lookaheadBest)}\t${pc(c.picked["start"] ?? 0)}\t${pc(c.picked["fit"] ?? 0)}`)];
+  writeFileSync(join(dir, "cards.tsv"), tsv.join("\n") + "\n");
+  const boardRows = boardVerdicts(labels);
+  writeFileSync(join(dir, "board.tsv"), ["option\twhen\tn\tless best lead\tse\tbest", ...boardRows.map((b) => `${b.option}\t${b.when}\t${b.n}\t${b.lessBestLead.toFixed(2)}\t${b.se.toFixed(2)}\t${pc(b.best)}`)].join("\n") + "\n");
+  console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage, + is better), by day and HP:`);
+  for (const b of boardRows) console.log(`  ${b.option.padEnd(10)} ${b.when.padEnd(22)} n ${String(b.n).padStart(4)}  ${b.lessBestLead >= 0 ? "+" : ""}${b.lessBestLead.toFixed(2)} +- ${(1.96 * b.se).toFixed(2)}  best ${pc(b.best)}`);
+  console.log(`Per-card lookahead verdicts and picks: ${join(dir, "cards.tsv")}`);
+  const table: PolicyTable = { version: 1, about, weights: result.weights, rates };
+  mkdirSync(dirname(write), { recursive: true });
+  writeFileSync(write, JSON.stringify(table, null, 1) + "\n");
+  log(`wrote ${write}`);
+}

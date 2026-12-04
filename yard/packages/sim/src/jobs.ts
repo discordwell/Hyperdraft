@@ -8,8 +8,8 @@ import type { FightLogResult } from "./fight-log.ts";
 import { fightLogJob } from "./fight-log.ts";
 import type { ForkArmResult } from "./fork-meter.ts";
 import { forkArmJob } from "./fork-meter.ts";
-import type { LabelJob, LabelRecord } from "./labels.ts";
-import { labelJob } from "./labels.ts";
+import type { CensusJob, CensusSums, FitLabel, FitLabelJob } from "./fit.ts";
+import { censusJob, fitLabelJob } from "./fit.ts";
 import type { Task, TaskResult } from "./task.ts";
 import { runTask } from "./task.ts";
 
@@ -18,7 +18,8 @@ export type JobMap = {
   runs: [Task, TaskResult];
   harvest: [HarvestJob, FightStart[]];
   fights: [FightJob, FightResult[]];
-  labels: [LabelJob, LabelRecord[]];
+  fitLabels: [FitLabelJob, FitLabel[]];
+  census: [CensusJob, CensusSums];
   forks: [ForkJob, ForkResult];
   forkArms: [Task, ForkArmResult];
   fightLog: [Task, FightLogResult];
@@ -36,8 +37,10 @@ export function runJob(job: Job): Promise<unknown> {
       return harvestJob(job.input);
     case "fights":
       return fightJob(job.input);
-    case "labels":
-      return labelJob(job.input);
+    case "fitLabels":
+      return fitLabelJob(job.input);
+    case "census":
+      return censusJob(job.input);
     case "forks":
       return forkJob(job.input);
     case "forkArms":

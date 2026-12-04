@@ -16,7 +16,8 @@ import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides, withNumbers } from "./overrides.ts";
 import type { T2Params } from "./turn-search.ts";
 import { EVAL_WEIGHTS } from "./eval.ts";
-import { RUN_WEIGHTS } from "./run-policy.ts";
+import type { PolicyTable } from "./policy.ts";
+import { RUN_TABLE, loadTable } from "./run-policy.ts";
 import type { LookaheadParams } from "./lookahead.ts";
 import { LOOKAHEAD_DEFAULTS, LookaheadBot } from "./lookahead.ts";
 
@@ -35,8 +36,10 @@ export type BotSpec = {
   readonly rollouts?: number;
   /** EVAL_WEIGHTS overrides by dotted path ("enemyHp", "enemyStatus.grit"). */
   readonly eval?: Readonly<Record<string, number>>;
-  /** RUN_WEIGHTS overrides by name. */
+  /** Run policy weight overrides by name (policy/run-policy.json's `weights`). */
   readonly run?: Readonly<Record<string, number>>;
+  /** A run policy table to play by in place of the default (a file `pnpm sim:fit` wrote). */
+  readonly policy?: string;
   /** P4's lookahead numbers. */
   readonly lookahead?: Partial<LookaheadParams>;
 };
@@ -64,12 +67,23 @@ export function isArchetype(s: string): s is Sym {
   return (SYMBOLS as readonly string[]).includes(s);
 }
 
+const tables = new Map<string, PolicyTable>();
+
+/** The run policy table a spec plays by: its `policy` file (read once per thread), or the default. */
+export function tableOf(spec: BotSpec): PolicyTable {
+  if (spec.policy === undefined) return RUN_TABLE;
+  let t = tables.get(spec.policy);
+  if (t === undefined) tables.set(spec.policy, (t = loadTable(spec.policy)));
+  return t;
+}
+
 /** The options a spec builds a bot with: its search numbers, weights, variant and fallibility. */
 export function botOptions(spec: BotSpec): BotOptions {
+  const table = tableOf(spec);
   return {
     ...BOT_DEFAULTS,
     t2: { ...BOT_DEFAULTS.t2, ...spec.t2, weights: withNumbers(EVAL_WEIGHTS, spec.eval) },
-    run: withNumbers(RUN_WEIGHTS, spec.run),
+    run: { weights: withNumbers(table.weights, spec.run), rates: table.rates },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []) },
     fallible: spec.fallible ?? null,
   };
