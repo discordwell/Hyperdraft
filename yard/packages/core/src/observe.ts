@@ -506,7 +506,7 @@ function stageView(es: EncSim): StageView {
 function lineView(game: Game, line: Line | null): StageView["line"] {
   if (line === null) return null;
   const who = line.who;
-  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : enemyDef(game.content, who.enemy).name;
+  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
   return { who, name, says: line.says };
 }
 
@@ -546,7 +546,9 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
   const kase = caseDef(es.game.content, enc.caseId);
   if (enc.tier !== "normal" || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
-  if (enc.waves.some((w) => w.came === 0)) return null;
+  // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
+  const brings = (i: number) => kase.waves[i]!.enemies.some((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag));
+  if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
   return { standing: enc.enemies.length };
 }
 

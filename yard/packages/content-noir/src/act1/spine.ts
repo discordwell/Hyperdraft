@@ -4,9 +4,9 @@
 
 import type { BeatDef, BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
-import { LANDLADY } from "../people.ts";
+import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
 import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
-import { LAST_WAVE_TURN, action, cycle, defeat, fleeAll, placeholderLastWave, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, defeat, fleeAll, placeholderLastWave, setFlag, inOrder, step, together, symbols, ownPlate, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
@@ -22,8 +22,6 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 
 // ---------------------------------------------------------------------------
 // Cold opens (day 1), rule 150 picks one, unseen first.
-
-const quiet = action("quiet", "Quiet", []);
 
 /** Dot's window onto the fire escape, at the right: the Ragman's people came in by it, and more come up it. */
 const WINDOW = wayId("window");
@@ -72,32 +70,68 @@ export const somebodysBeenInHerRoom: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-/** A Nightbird and a Pickpocket come for June Lacey; the Nightbird's whistle brings a Mack shown as Leon Hatch (enemies.ts). */
+/** The courtroom: the bench and its empty chair at the centre, a rail across the room, shuttered windows at the right. */
+const courtroom: Place = { plate: "bg/case/night_court", mirror: false, ways: [] };
+
+/**
+ * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): a cold open at the
+ * starter's numbers. The desk sergeant's step is the opening line, a voice with
+ * no figure: the owner, 2026-12-04 (BRIEF 5.4): "it might make sense to simply
+ * start the confrontation afterwards". June Lacey sits behind the rail, out of
+ * the fight (rule 184). A Nightbird and a Pickpocket have come for her; the
+ * Nightbird's whistle brings Leon Hatch, and she whistles again on her third
+ * action (enemies.ts), so silencing the caller first is this case's question.
+ * The Ragman's lawyer, whom the opening line sends for, arrives with his men as
+ * the last wave on turn 4 or 5: a Mugger shown as the lawyer's man and a
+ * Pickpocket (a Goon beside a Pickpocket reaches 13 after a Grab, over lint 8's
+ * 12 for a wave alone). The way through by fighting is everyone, the lawyer's
+ * men included.
+ */
 export const nightCourt: CaseDef = {
   id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
-  place: ownPlate(NIGHT_COURT), opening: null, people: [],
+  place: courtroom,
+  opening: { who: { by: "person", person: DESK_SERGEANT }, says: "Your witness is on the bench. Ragman's lawyer's on his way." },
+  people: [{ who: JUNE, at: 0.34 }],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
-  waves: [placeholderLastWave("normal", [slot(NIGHTBIRD), slot(PICKPOCKET)])],
+  waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the lawyer's man" }, ownStep: null }, slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
   scene: { name: "Night Court", pattern: null },
-  beats: inOrder(
-    step("the_desk_sergeant", "The desk sergeant", [symbols(2, "lips", "key")]),
-    step("junes_story", "June's story", [symbols(2, "lens", "lips")]),
-    step("out_before_the_ragmans_lawyer", "Out before the Ragman's lawyer", [symbols(2, "boot", "book")]),
-  ),
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: June tells what she saw before she goes anywhere with
+  // him, and the leaving comes last.
+  beats: [
+    // In the room: Augie leans on the rail and gets June talking while the Nightbird's people go for him.
+    together(step("junes_story", "June's story", [symbols(3, "lens", "lips")], { at: 0.26, pose: "lips" })),
+    // In the room: June slips out by the side door, and Augie shoulders it open after her before the lawyer comes.
+    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.1, pose: "force" })], people: [] },
+  ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-/** Pickpocket, Mugger: Dot's old crew. */
+/**
+ * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): a cold open at the
+ * starter's numbers on the shuttered street at sunrise, no one drawn but the
+ * fight. Spotting the crew happened before the scuffle, so it is Augie's
+ * opening line. Dot's old crew is a Pickpocket and a Mugger; the rest of the
+ * crew, two Muggers, come down the street as the last wave on turn 4 or 5,
+ * larger than the first. The way through by fighting is all four.
+ */
 export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
-  place: ownPlate(FULTON_STREET_AT_DAWN), opening: null, people: [],
+  place: { plate: "bg/case/fulton_street_at_dawn", mirror: false, ways: [] },
+  opening: { who: { by: "augie" }, says: "Dot's old crew. One of them is carrying something of hers." },
+  people: [],
   enemies: [slot(PICKPOCKET), slot(MUGGER)],
-  waves: [placeholderLastWave("normal", [slot(PICKPOCKET), slot(MUGGER)])],
+  waves: [wave([slot(MUGGER), slot(MUGGER)], LAST_WAVE_TURN.normal)],
   scene: { name: "Fulton Street", pattern: null },
+  // In order: you cannot corner the one who has it until you know which one it is, nor ask what Dot took until he is
+  // cornered (encounter v2 6.6).
   beats: inOrder(
-    step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
-    step("corner_them", "Corner them", [symbols(3, "boot", "key")]),
-    step("what_dot_took", "What Dot took", [symbols(2, "lips", "book")]),
+    // In the room: Augie watches the two of them to see whose coat sags.
+    step("which_one_has_it", "Which one has it", [symbols(2, "lens", "lips")], { at: 0.22, pose: "lens" }),
+    // In the room: Augie pins that one against the shutters, his mate swinging at him.
+    step("corner_him", "Corner him", [symbols(3, "boot", "key")], { at: 0.36, pose: "boot" }),
+    // In the room: with him pinned, Augie makes him say what Dot took and who has it now.
+    step("what_dot_took", "What Dot took", [symbols(2, "lips", "book")], { at: 0.3, pose: "lips" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -105,33 +139,53 @@ export const fultonStreetAtDawn: CaseDef = {
 // ---------------------------------------------------------------------------
 // The midpoint (day 4).
 
-const secondBuzzard = action("second_buzzard", "Another Buzzard", [summon(JUNGLE_BUZZARD, 1)]);
+/** The jungle under the Kessler Viaduct: bedrolls at the left, the pier at the centre, lean-tos at the right, and the far arch the yard bulls come through. */
+const ARCH = wayId("arch");
+const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [{ id: ARCH, at: { x: 0.8, lift: 0.35 } }] };
 
 /**
- * "2 Jungle Buzzards. Scene: on turn 3, 2 Yard Bulls arrive." The second
- * Buzzard comes out of the bedrolls at the end of enemy turn 1, so their
- * Bottles alternate: turns 1 to 3 are 0, 7, 7 (two in step make 0, 14, 0).
- * If Not a bull fills first, the second Buzzard stays away with the first
- * (rule 139), so it stays the Scene's, as encounter v2 6.6 keeps it. The yard
- * bulls are the last wave (they were the Scene's on enemy turn 3), so talking
- * the Buzzards off or killing them brings the bulls at once (rule 180).
- * fire_unanswered "adds a Goon to the Act 1 midpoint": the Goon comes through
- * with the yard bulls, so turns 1 to 3 stay in the band; a Goon on the board
- * from turn 1 put turn 2 at 12 or more.
+ * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): the act's midpoint and
+ * its set piece (act1-rulings item 8: "a threat the case cannot be closed before,
+ * inside the incoming bands"). Old Tuesday stands at his oil-drum fire, out of
+ * the fight, and his line opens it. A Jungle Buzzard and a road kid (a
+ * Pickpocket) square up to the stranger who smells of the precinct; the kid's
+ * Jostle is the first wave's act on enemy turn 1 (lint 16: the Buzzard opens
+ * with Swig, the bottle he passes you). Not a bull sends them both off, which
+ * clears the room, and the yard bulls come through at dark at once (rule 180);
+ * killing the two brings the bulls too, and a slow hand meets them on turn 4 or
+ * 5. Every line meets the bulls. The two bulls come one at a time, the first
+ * when the room clears and the second, the last wave, on turn 4 or 5: two bulls
+ * together club for 16, over lint 8's 12 for a wave alone. fire_unanswered
+ * "adds a Goon to the Act 1 midpoint": a wave of its own between the bulls,
+ * since beside a bull or in the first wave he puts a turn over the band. The way
+ * through by fighting is the Buzzard, the kid and both bulls (and the Goon).
  */
 export const theJungleUnderTheViaduct: CaseDef = {
   id: THE_JUNGLE_UNDER_THE_VIADUCT, name: "The Jungle Under the Viaduct", act: 1, tier: "normal", street: false,
-  place: ownPlate(THE_JUNGLE_UNDER_THE_VIADUCT), opening: null, people: [],
-  enemies: [slot(JUNGLE_BUZZARD)],
-  waves: [wave([slot(YARD_BULL), slot(YARD_BULL), { ...slot(GOON), ifFlag: FIRE_UNANSWERED }], LAST_WAVE_TURN.normal)],
-  scene: {
-    name: "The Jungle",
-    pattern: cycle([secondBuzzard], [quiet], [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: secondBuzzard, to: quiet }]),
-  },
-  // Rule 183: once you are in, the bedroll and getting out before dark are two jobs in one place (encounter v2 6.6).
+  place: jungle,
+  opening: { who: { by: "person", person: TUESDAY }, says: "They don't like your smell, Sloane. Precinct." },
+  // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
+  // animation ... while still being clear that they're not interactable with."
+  people: [{ who: TUESDAY, at: 0.06 }],
+  enemies: [slot(JUNGLE_BUZZARD), { enemy: PICKPOCKET, cast: { cast: "fixed", name: "the road kid" }, ownStep: null }],
+  waves: [
+    wave([slot(YARD_BULL)], null, undefined, { via: ARCH }),
+    wave([{ ...slot(GOON), ifFlag: FIRE_UNANSWERED }], null),
+    wave([slot(YARD_BULL)], LAST_WAVE_TURN.normal, undefined, { via: ARCH }),
+  ],
+  scene: { name: "The Jungle", pattern: null },
   beats: [
-    together(step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] })),
-    together(step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")]), step("out_before_dark", "Out before dark", [symbols(3, "lips", "key")])),
+    // In the room: the jungle squares up to a man who smells of the precinct, and Augie talks his way in.
+    together(step("not_a_bull", "Not a bull", [symbols(2, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(JUNGLE_BUZZARD), fleeAll(PICKPOCKET)] })),
+    // In the room: the jungle has scattered, a yard bull's lantern comes through the arch, and Tuesday points out Dot's
+    // roll. Together: searching the roll and getting past the bulls are two jobs in one place, done in either order.
+    {
+      steps: [
+        step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens" }),
+        step("out_past_the_bulls", "Out past the bulls", [symbols(3, "lips", "key")], { at: 0.36, pose: "lips" }),
+      ],
+      line: { who: { by: "person", person: TUESDAY }, says: "Hers is the third roll from the fire." },
+    },
   ],
   optional: { key: stepKey("learn_the_marks"), name: "Learn the marks", goal: symbols(1, "book"), reward: [setFlag(TUESDAY_TAUGHT)] },
   rival: null, onClose: [], followUps: [],

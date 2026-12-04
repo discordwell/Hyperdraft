@@ -69,6 +69,10 @@ describe("a Habit in play is worth what it does over the turns the case has left
   });
 });
 
+/** The Jungle as these arms were written on: one Buzzard opening, and the two yard bulls as one last wave on turn 4 or 5. */
+const BUZZARD_ALONE = '[{"enemy":"jungle_buzzard","cast":null,"ownStep":null}]';
+const TWO_BULLS_LAST = '[{"enemies":[{"enemy":"yard_bull","cast":null,"ownStep":null},{"enemy":"yard_bull","cast":null,"ownStep":null}],"turn":[4,5]}]';
+
 describe("filling a step is progress even when its fill brings enemies", () => {
   // The refuter's "ja" arm (act1-diagnosis.notes.md Batch 2): Dot's bedroll brings a Yard Bull and a Goon, and the
   // Scene's turn-3 bulls are gone. Under it T2 died in the Jungle in 30 of 100 runs, at full HP, to Stalling.
@@ -78,13 +82,17 @@ describe("filling a step is progress even when its fill brings enemies", () => {
   // Encounter v2's A3 (2026-12-04): the bedroll and "Out before dark" are open together now (rule 183), and with both
   // open T2 spreads a lens and a key across them rather than fill the bedroll, so the arm keeps the three steps in
   // order, one to a beat, to hold the bedroll as the only step that can take progress.
+  // Encounter v2 batch B2 (2026-12-04) staged the Jungle with a road kid beside the Buzzard and its bulls one at a time;
+  // the arm keeps the Jungle it was written on: one Buzzard, no Scene, and the two bulls as one last wave.
   const ja = applyOverrides(noir, {
     tuning: [],
     content: [
       parseOverride(
         `cases.the_jungle_under_the_viaduct.beats=[{"steps":[{"key":"not_a_bull","name":"Not a bull","goals":[{"goal":"symbols","accepts":["lips"],"count":2}],"onFill":[{"op":"flee","target":{"sel":"named","enemy":"jungle_buzzard"}}],"startProgress":[]}]},{"steps":[{"key":"dots_bedroll","name":"Dot's bedroll","goals":[{"goal":"symbols","accepts":["lens","book"],"count":2}],"onFill":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}],"startProgress":[]}]},{"steps":[{"key":"out_before_dark","name":"Out before dark","goals":[{"goal":"symbols","accepts":["lips","key"],"count":3}],"onFill":[],"startProgress":[]}]}]`,
       ),
-      parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+      parseOverride(`cases.the_jungle_under_the_viaduct.enemies=${BUZZARD_ALONE}`),
+      parseOverride(`cases.the_jungle_under_the_viaduct.waves=${TWO_BULLS_LAST}`),
+      parseOverride("cases.the_jungle_under_the_viaduct.scene.pattern=null"),
       parseOverride("cases.the_jungle_under_the_viaduct.optional=null"),
     ],
   });
@@ -110,9 +118,10 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
     tuning: [],
     content: [
       parseOverride('cases.the_jungle_under_the_viaduct.beats.1.steps.0.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"swapAction","actor":{"actor":"scene"},"from":"quiet","to":"bull_late"}]'),
-      parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+      parseOverride(`cases.the_jungle_under_the_viaduct.enemies=${BUZZARD_ALONE}`),
+      parseOverride(`cases.the_jungle_under_the_viaduct.waves=${TWO_BULLS_LAST}`),
       parseOverride(
-        'cases.the_jungle_under_the_viaduct.scene.pattern.actions=[{"id":"second_buzzard","name":"Another_Buzzard","effect":[{"op":"summon","enemy":"jungle_buzzard","count":1,"upTo":null}]},{"id":"quiet","name":"Quiet","effect":[]},{"id":"yard_bulls","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null}]},{"id":"yard_bulls_and_a_goon","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]},{"id":"bull_late","name":"Another_bull","effect":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":2}]}]',
+        'cases.the_jungle_under_the_viaduct.scene.pattern={"actions":[{"id":"quiet","name":"Quiet","effect":[]},{"id":"bull_late","name":"Another_bull","effect":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":2}]}],"opener":[],"then":{"kind":"cycle","order":["quiet"]},"swaps":[]}',
       ),
     ],
   });

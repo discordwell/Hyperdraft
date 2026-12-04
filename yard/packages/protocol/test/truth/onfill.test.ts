@@ -9,7 +9,9 @@ import { encounterOf, noir, screen, starter } from "./helpers.ts";
 describe("on-fill effects on the case track (rule 138)", () => {
   it.each([
     // A Scene's swap names what its intent shows, not action names no screen prints (tier 2 pilot 1, missing information 2).
-    ["the_jungle_under_the_viaduct", "Not a bull", "When it fills, every Jungle Buzzard flees and the Scene does nothing instead of “1 Jungle Buzzard arrives”."],
+    ["smoke_over_tar_street", "The jammed door", "When it fills, the Scene does “Fire: 6 damage to you” instead of “Fire: 4 damage to you”."],
+    // Encounter v2 6.6 (batch B2, 2026-12-04): the Buzzard and the road kid both back off.
+    ["the_jungle_under_the_viaduct", "Not a bull", "When it fills, every Jungle Buzzard flees and every Pickpocket flees."],
     ["shell_game_act1", "Watch his hands", "When it fills, every Pickpocket flees."],
     ["the_ledger_cage", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
     ["sorkins_vault", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],

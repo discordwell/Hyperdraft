@@ -23,8 +23,8 @@ import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
 import { BIG_SAL } from "../src/act1/elites.ts";
 import { BRIDGET } from "../src/people.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
-import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
-import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
+import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, WATER_TOWER } from "../src/act1/cases.ts";
+import { FULTON_STREET_AT_DAWN, NIGHT_COURT, SOMEBODYS_BEEN_IN_HER_ROOM, THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
 import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
@@ -69,8 +69,11 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
   });
 });
 
-/** The cases staged by hand (batch B1, 2026-12-04). Every other case runs in A4's mechanical conversion until its batch stages it. */
-const STAGED_BY_HAND: ReadonlySet<CaseId> = new Set([WINE_CELLAR, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET, BIG_SAL_OFFICE, THE_LEDGER_CAGE]);
+/** The cases staged by hand (batches B1 and B2, 2026-12-04). Every other case runs in A4's mechanical conversion until its batch stages it. */
+const STAGED_BY_HAND: ReadonlySet<CaseId> = new Set([
+  WINE_CELLAR, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET, BIG_SAL_OFFICE, THE_LEDGER_CAGE,
+  NIGHT_COURT, FULTON_STREET_AT_DAWN, THE_JUNGLE_UNDER_THE_VIADUCT, ANCHOR, ASHWORTH_STUDY, WATER_TOWER, GRAY_HOMBURG, CLEAN_HANDS, NINTH_STREET, SORKIN,
+]);
 
 /** Lint 8's ceiling for a wave on its own and for a wave brought early (encounter v2 3.4): half above the band's top. */
 const ceiling = (c: CaseDef) => BAND[c.tier].high * 1.5;
@@ -84,14 +87,7 @@ const ceiling = (c: CaseDef) => BAND[c.tier].high * 1.5;
  * its worst incoming; a case that joins or leaves the list fails the reading
  * until the list says so. No case staged by hand may be on it.
  */
-const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {
-  // Encounter v2's A2 (2026-12-04): Not a bull sends the Buzzards off on turn 1, which clears the room, so the yard bulls,
-  // the last wave, come in at once (rule 180) and club together on turn 2. Encounter v2 6.6 wants it ("every line meets
-  // the bulls"); the Jungle runs in the mechanical conversion until batch B2 stages it, and the bulls' numbers are the
-  // retuning's.
-  the_jungle_under_the_viaduct: 16,
-  "the_jungle_under_the_viaduct with fire_unanswered": 31,
-};
+const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {};
 
 describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {
   it("reads the starting deck's fast pace: Case File and Gumshoe spent; Shot of Rye, Rough Up and two Jabs played", () => {
@@ -338,22 +334,6 @@ function encounterFaults(): string[] {
  * belongs to every case it fights in.
  */
 const STILL_NEEDED: readonly string[] = [
-  // Night Court (B2): the desk sergeant's step becomes the opening line, a voice with no figure, and June Lacey sits
-  // behind the rail as a bystander (encounter v2 6.6).
-  "lint 20: night_court the_desk_sergeant: names The desk sergeant, who is not in the picture",
-  "lint 20: night_court junes_story: names June Lacey, who is not in the picture",
-  // The Jungle (B2): a Jungle Buzzard opens with Swig; the bulls on their own club for 16 (31 with fire_unanswered's Goon).
-  "lint 8: the_jungle_under_the_viaduct wave 2 shows 16 on its own, over 12",
-  "lint 8: the_jungle_under_the_viaduct wave 2 with fire_unanswered shows 31 on its own, over 12",
-  "lint 16: the_jungle_under_the_viaduct: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
-  // The Anchor (B2): Defeat Haller goes (passing is "beat it out of him"), and his two friends at closing time punch for 14.
-  "lint 8: closing_time_at_the_anchor wave 2 shows 14 on its own, over 12",
-  "lint 15: closing_time_at_the_anchor defeat_haller: an ordinary step with no symbol way",
-  // The Ashworth Study (B2): Past the housekeeper becomes the opening line, a voice.
-  "lint 20: ashworth_study past_the_housekeeper: names The housekeeper, who is not in the picture",
-  // Chalk on the Water Tower (B2): the brakeman becomes the opening voice; a Yard Bull opens with Lantern Up.
-  "lint 16: chalk_on_the_water_tower: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
-  "lint 20: chalk_on_the_water_tower the_brakeman: names The brakeman, who is not in the picture",
   // Two Drunks Swinging (B4): two Muggers who both open with Size Up.
   "lint 16: two_drunks_swinging_act1: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
   // The Professor (B3): Hold Forth gains 1 Grit (encounter v2 2.8).
@@ -419,11 +399,14 @@ describe("encounter v2's lints catch what they are for", () => {
   });
 
   it("lint 15: an ordinary Defeat-only step, a Defeat way on an enemy who comes twice, and an elite's Defeat step first or alone", () => {
-    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }] };
+    // The Anchor's Defeat Haller as it stood before batch B2 made it Corner Haller's second way.
+    const haller = { cast: "Fritz Haller" };
+    const onlyDefeat: CaseDef = { ...anchor, id: caseId("t_only_defeat"), beats: [anchor.beats[0], together(step("defeat_haller", "Defeat Haller", [defeat(haller)])), ...anchor.beats.slice(1)] as unknown as CaseDef["beats"] };
+    const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }], waves: [] };
     const first: CaseDef = { ...sal, id: caseId("t_first"), beats: [together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]), step("read", "Read", [symbols(2, "book")]))] };
     const alone: CaseDef = { ...sal, id: caseId("t_alone"), beats: [sal.beats[0], together(step("down", "Defeat Big Sal", [defeat(BIG_SAL)]))] };
-    expect([anchor, twice, first, alone].flatMap(stepShapeFaults)).toEqual([
-      "closing_time_at_the_anchor defeat_haller: an ordinary step with no symbol way",
+    expect([anchor, onlyDefeat, twice, first, alone].flatMap(stepShapeFaults)).toEqual([
+      "t_only_defeat defeat_haller: an ordinary step with no symbol way",
       "t_twice pick: its Defeat way names an enemy that comes 2 times in its case",
       "t_first down: a Defeat step in the first beat",
       "t_alone down: a Defeat step in a beat with no symbol step",

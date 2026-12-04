@@ -674,9 +674,15 @@ describe("section 6.4: seven enemies", () => {
     expect(actionOf("big_sal", "Count the Money").effect).toEqual([{ op: "gainBlock", amount: 10, target: { sel: "self" } }, { op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
   });
 
-  it("rule 60: the Butler Feeds the Fire (Advance 1) every turn and never attacks", () => {
-    expect(sequence("butler", 4)).toEqual(["Feeds the Fire", "Feeds the Fire", "Feeds the Fire", "Feeds the Fire"]);
-    expect(enemyOf("butler").pattern.actions.flatMap((a) => a.effect)).toEqual([{ op: "advance", n: 1 }]);
+  // Encounter v2 batch B2 (2026-12-04): the lights going out were the room's act on turn 2; the Butler turns the lamps down himself.
+  it("rule 60: the Butler Feeds the Fire (Advance 1), Turns Down the Lamps (Advance 1 and Rewrite Search the study to 4 of lens), then Feeds the Fire every turn, and never attacks", () => {
+    expect(sequence("butler", 5)).toEqual(["Feeds the Fire", "Turns Down the Lamps", "Feeds the Fire", "Feeds the Fire", "Feeds the Fire"]);
+    const [feeds, lamps] = enemyOf("butler").pattern.actions;
+    expect(feeds!.effect).toEqual([{ op: "advance", n: 1 }]);
+    expect(lamps!.effect[0]).toEqual({ op: "advance", n: 1 });
+    const rw = lamps!.effect[1]!;
+    expect(rw.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "search_the_study" });
+    expect(rw.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("4 of lens");
   });
 
   it("rule 48: the Chorister opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6) and Hold the Note", () => {
@@ -690,10 +696,13 @@ describe("section 6.5: four encounters", () => {
   const steps = (id: string) => caseSteps(caseOf(id)).map(stepText);
   const hpOnBoard = (id: string) => caseOf(id).enemies.reduce((n, s) => n + enemyOf(s.enemy).hp, 0);
 
-  it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, one step", () => {
+  // Encounter v2 6.6 (batch B2, 2026-12-04): two steps in order, and their collector waiting across the street.
+  it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, two steps in order, their collector and a Mugger last", () => {
     const c = caseOf("ninth_street_shakedown");
     expect([c.tier, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", null, ["mugger", "pickpocket"], 40]);
-    expect(steps(c.id)).toEqual(["Run them off: 5 of boot or lips"]);
+    expect(steps(c.id)).toEqual(["What they took: 2 of boot or lens", "Run them off: 4 of boot or lips"]);
+    expect(c.beats.map((b) => b.steps.length)).toEqual([1, 1]);
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.cast?.cast === "fixed" ? s.cast.name : s.enemy), w.turn, w.waits])).toEqual([[["their collector", "mugger"], [4, 5], 0.93]]);
   });
 
   it("Smoke Over Tar Street: no enemies, no waves, the fire 4 a turn and 6 once the door is open, three steps in order", () => {
@@ -722,19 +731,20 @@ describe("section 6.5: four encounters", () => {
     expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
 
-  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, three steps", () => {
+  it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; the housekeeper is the opening line", () => {
     const c = caseOf("ashworth_study");
     expect([c.tier, c.enemies.map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
-    expect(steps(c.id)).toEqual(["Past the housekeeper: 1 of lips or key", "Search the study: 3 of lens or book", "The writing desk: 2 of key"]);
+    expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
+    expect(c.opening).toEqual({ who: { by: "person", person: "housekeeper" }, says: "Mr. Ashworth dines out Thursdays. You were never here." });
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "setFlag", flag: "cufflink" }] });
   });
 
-  it("rule 61: the Ashworth Study's rival result Rewrites step 3 to 3 of book and sets letter_burned", () => {
+  it("rule 61: the Ashworth Study's rival result Rewrites step 2 to 3 of book and sets letter_burned", () => {
     const rival = caseOf("ashworth_study").rival;
     expect(rival?.meter).toBe(4);
     expect(rival?.advancedBy).toEqual(["butler"]);
     const [rw, flag] = rival?.result ?? [];
-    expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_writing_desk" });
+    expect(rw?.op === "rewriteStep" && rw.step).toEqual({ step: "key", key: "the_locked_cabinet" });
     expect(rw?.op === "rewriteStep" && goalsText(rw.to.goals)).toBe("3 of book");
     expect(flag).toEqual({ op: "setFlag", flag: "letter_burned" });
   });
@@ -745,15 +755,11 @@ describe("section 6.5: four encounters", () => {
     ]);
   });
 
-  it("rule 48: the Ashworth Study's lights go out on turn 2 (Rewrite step 2 to 3 of lens), and otherwise nothing", () => {
-    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "punch", "2/3": "punch", "2/4": "punch", "wave/0": "later" });
-    expect(run.scene.map((a) => a.effect.length)).toEqual([0, 1, 0, 0]);
-    const lights = run.scene[1]!.effect[0]!;
-    expect(lights.op === "rewriteStep" && lights.step).toEqual({ step: "key", key: "search_the_study" });
-    expect(lights.op === "rewriteStep" && goalsText(lights.to.goals)).toBe("3 of lens");
+  it("rule 48: the Ashworth Study's Scene does nothing; the lights go out as the Butler's second action", () => {
+    expect(caseOf("ashworth_study").scene.pattern).toBe(null);
   });
 
-  it("rule 60: the Butler's meter fills on enemy turn 4, so a 3-turn case wins the race", () => {
+  it("rule 60: the Butler's meter fills on enemy turn 4, his lamps feeding it too, so a 3-turn case wins the race", () => {
     const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "grab", "2/3": "punch", "2/4": "punch", "wave/0": "later" });
     expect(run.meter).toEqual([1, 2, 3, 4]);
     expect(run.meter.findIndex((m) => m >= 4) + 1).toBe(4);
@@ -808,12 +814,13 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     });
   });
 
-  it("rule 146: the docks route has 3 Goons, the first shown as Fritz Haller and named by its Defeat step (rule 35), and closing it sets letter_found", () => {
+  // Encounter v2 6.6 (batch B2, 2026-12-04): Defeat Haller is Corner Haller's second way (rule 37, lint 21), and his friends are stevedores.
+  it("rule 146: the docks route's Haller is a Goon shown as Fritz Haller, named by Corner Haller's Defeat way (rule 35), his two friends the last wave, and closing it sets letter_found", () => {
     const c = caseOf("closing_time_at_the_anchor");
     // Tuned for lint 8: Haller drinks alone, and his two friends come back at closing time, the last wave on turn 4 or 5.
     expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }]]);
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["goon", "goon"], [4, 5]]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Through his friends: 3 of boot", "Defeat Haller: Defeat Fritz Haller", "Who wants the letter: 2 of boot or lips"]);
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["mugger", "mugger"], [4, 5]]]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 3 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 
@@ -822,8 +829,8 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
     expect(lead(mid).reads).toEqual(["fire_unanswered"]);
     const target = lead(mid).target;
     const c = caseOf(target.kind === "case" ? target.case : "");
-    // The Goon comes in with the yard bulls, the last wave.
-    expect(c.waves.at(-1)?.enemies).toContainEqual({ enemy: "goon", cast: null, ownStep: null, ifFlag: "fire_unanswered" });
+    // The Goon is a wave of his own between the two yard bulls (encounter v2 batch B2: beside a bull he puts a turn over lint 8's 12).
+    expect(c.waves.map((w) => w.enemies.map((s) => [s.enemy, s.ifFlag ?? null]))).toEqual([[["yard_bull", null]], [["goon", "fire_unanswered"]], [["yard_bull", null]]]);
   });
 
   it("rule 139: with cufflink, the boss's first intent becomes Hesitate", () => {

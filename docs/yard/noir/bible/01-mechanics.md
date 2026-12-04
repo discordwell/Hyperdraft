@@ -482,7 +482,7 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Pickpocket | 1, skirmisher | 14 | Opens with Jostle (4 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 14 | Each turn it punches for 5 or grabs (2 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
 | Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
-| The Butler | 1, rival | 18 | Every turn: Feeds the Fire (Advance 1). Never attacks. |
+| The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
 The Goon applies 2 Exposed because Exposed on you loses a stack at the end of your turn (rule 76), so 1 stack would expire before the next enemy turn.
@@ -490,8 +490,8 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 ### 6.5 Four encounters
 
 **Ninth Street Shakedown** (Act 1, combat). Lead: story A1-6. Hint boot. Open 4 days. 15 gold and a card. Cold: vanishes.
-- Enemies: Mugger, Pickpocket (40 HP). The last wave, a Mugger and a Pickpocket, comes in on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
-- Case: (1) *Run them off*: 5 of boot or lips. Every deck can spend to close it, about 3 turns of boot and lips, or beat all four to pass it (rule 181).
+- Enemies: Mugger, Pickpocket (40 HP). Their collector, a Mack shown as their collector, waits across the street by the telephone pole with a Mugger (rule 184); they are the last wave, on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
+- Case, in order: (1) *What they took*: 2 of boot or lens. (2) *Run them off*: 4 of boot or lips. Every deck can spend to close it in about 3 turns, or beat all four to pass it (rule 181).
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
 - Enemies: none, and no waves. Scene: "Fire: 4 damage to you" every turn, and "Fire: 6 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 4, 4, 4.
@@ -504,12 +504,13 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
-- Enemies: The Butler (rival, meter of 4), Goon. The last wave, a Goon, comes in on turn 4 or 5, or at once when the room is cleared.
-- Scene: on turn 2, "The lights go out: Rewrite step 2 to 3 of lens"; otherwise nothing.
+- The housekeeper's warning is the opening line, a voice: "Mr. Ashworth dines out Thursdays. You were never here." (rule 175).
+- Enemies: The Butler (rival, meter of 4), a Goon shown as the footman. The last wave, a Mugger shown as the Alderman's driver, comes in on turn 4 or 5, or at once when the room is cleared.
+- Scene: does nothing. The Butler's second action turns the lamps down: Advance 1, and *Search the study* asks for 4 of lens, keeping what is on it **[owner, BRIEF 5.4: "I don't want a timer."]**.
 - Optional step: *Pocket the cufflink*: 1 of key. Reward: sets *cufflink*, which the Act 1 boss case reads.
-- Rival result: "The letter burns": Rewrite step 3 to 3 of book, and set *letter_burned*.
-- Case: (1) *Past the housekeeper*: 1 of lips or key. (2) *Search the study*: 3 of lens or book. (3) *The writing desk*: 2 of key.
-- The meter fills on enemy turn 4, so a 3-turn case wins the race, and Bluffing or killing the Butler buys turns. The cufflink's key competes with the desk's two keys.
+- Rival result: "The letter burns": Rewrite step 2 to 3 of book, and set *letter_burned*.
+- Case, in order: (1) *Search the study*: 4 of lens or key. (2) *The locked cabinet*: 2 of key, on the reverse shot of the study with the bookcase on Augie's side.
+- The meter fills on enemy turn 4, so a 3-turn case wins the race, and Bluffing or killing the Butler buys turns and keeps the lamps lit. The cufflink's key competes with the search and the cabinet's two keys.
 
 ## 7. Playtest: Down in the Wine Cellar
 
@@ -803,6 +804,15 @@ The owner at the review of 2026-12-04 (BRIEF §5.3): "alcohol takes a turn to st
   - *The forecast and the preview* (rule 172): the debuff shows the Drunk now and both its chances while either is above 0; the forecast shows the Drunk the next turn will read and the one after, with their chances; a hand card shows its own marks, and a drink's preview the Drunk after it and the chances it gives.
 - **Kept:** Drink 1 or 2 (lint 3), Drunk clearing between encounters (rules 95, 97), and the drop of 1 a turn.
 - Part 4 §17 lists the cards and relics it changed.
+
+### 11.18 Encounter v2, batch B2: ten cases staged by hand (2026-12-04)
+
+Night Court, Fulton Street at Dawn, the Jungle under the Viaduct, the Anchor, the Ashworth Study, the Water Tower, the Gray Homburg, A Clean Pair of Hands, Ninth Street and Sorkin, each from encounter v2 §6.6: an opening line where a talk came before the fight (the desk sergeant, the spotting, Old Tuesday, Haller, the housekeeper, the brakeman, Doc, Sorkin), June, Tuesday and Sorkin in the picture (rule 184), Augie's spot and pose for each step, beats in order or together with the reason, and a last wave of the case's own. Story part 2 §5 and §8 print each case.
+- **Lint 8 decided some last waves.** A Goon's Grab puts Exposed on you, so a Goon beside any hitter shows 13 or more on the turn after, over the 12 a wave alone may show; two Goons show 14 and two Yard Bulls 16. Encounter v2's Goon pairs became a Mugger pair or a Mack and a Mugger, and the Jungle's two bulls come one at a time.
+- **Lint 16 decided two first waves.** The Jungle Buzzard opens with Swig and the Yard Bull with Lantern Up, and both serve street cases whose bands a reorder would break, so a road kid (a Pickpocket) stands with the Buzzard and a Ragpicker with the gate bull.
+- **Turn counts that went.** The Ashworth lights were the room's act on turn 2; the Butler turns the lamps down himself now, as his second action, still feeding the fire, so killing him keeps them lit.
+- **A speaker under a cast name** (rule 175): a line can be said by the one enemy shown under a name, as Fritz Haller opens the Anchor, and it is not said once that one has left the fight.
+- **Steps moved or renamed so the scene makes sense:** the desk sergeant, the spotting, the housekeeper, the brakeman, the coal door and Sorkin's denial left the track for opening lines; *Out before dark* is *Out past the bulls*, since the bulls come at dark; the study's *writing desk* is *the locked cabinet*, since the plate's bookcase holds it; the Anchor's *Defeat Haller* is *Corner Haller*'s second way (lint 15, rule 37); Ninth Street has two steps; the Gray Homburg's bill of lading asks book alone, since nobody in the warehouse can be talked to.
 
 ## 12. Referee
 

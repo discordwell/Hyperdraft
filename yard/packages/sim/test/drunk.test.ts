@@ -7,21 +7,26 @@
 import { describe, expect, it } from "vitest";
 import type { ActionDef, EnemyDef, GameState } from "@yard/core";
 import { actionId, enemyId, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
 import { caseOf, edit, enc, flatEvents, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import { EVAL_WEIGHTS, T2_DEFAULTS, determinize, drunkCost, evaluate, searchTurn, simIn } from "../src/index.ts";
 
-/** Ninth Street (Mugger 26 HP, Pickpocket 14 HP) with this hand on top. */
+/**
+ * Ninth Street as these tests were written on it, before encounter v2's batch B2 (2026-12-04) gave it two steps: a
+ * Mugger (26 HP) and a Pickpocket (14 HP), and one step, 5 of boot or lips.
+ */
+const ninth = gameWith({ cases: [caseOf("t_ninth_street", { enemies: ["mugger", "pickpocket"] as never, steps: [{ key: "run_them_off", goals: [{ goal: "symbols", accepts: ["boot", "lips"], count: 5 }] as never }] })] });
+
+/** That Ninth Street with this hand on top. */
 const at = (hand: string[], relics: string[], drunk = 0): GameState =>
-  edit(start(noir, { case: "ninth_street_shakedown", deck: [...hand, "duck", "duck", "snoop", "snoop", "duck", "duck", "snoop"], relics }), (c) => void (enc(c).player.drunk = drunk));
+  edit(start(ninth, { case: "t_ninth_street", deck: [...hand, "duck", "duck", "snoop", "snoop", "duck", "duck", "snoop"], relics }), (c) => void (enc(c).player.drunk = drunk));
 const missAt = (s: GameState, ...places: number[]) => edit(s, (c) => void places.forEach((i) => (enc(c).piles.hand[i]!.miss = true)));
 const deadAt = (s: GameState, ...places: number[]) => edit(s, (c) => void places.forEach((i) => (enc(c).piles.hand[i]!.dead = true)));
 
 /** T2's first play from the state, made in the real game: the card it played and the relics whose triggers fired. */
 function firstPlay(s: GameState): { card: string; fired: string[] } {
-  const first = searchTurn(noir, determinize(noir, s, 7), T2_DEFAULTS, { steps: 0 }).plans[0]!.plays[0]!;
+  const first = searchTurn(ninth, determinize(ninth, s, 7), T2_DEFAULTS, { steps: 0 }).plans[0]!.plays[0]!;
   if (first.t !== "play") throw new Error(`T2 ended the turn: ${JSON.stringify(first)}`);
-  const r = step(noir, s, first);
+  const r = step(ninth, s, first);
   if (!r.ok) throw new Error("rejected");
   const fired = flatEvents(r.events).flatMap((e) => (e.e === "triggered" ? [(e["by"] as { relic?: string }).relic ?? ""] : []));
   return { card: s.run.deck[first.card]!.card, fired };
@@ -29,13 +34,13 @@ function firstPlay(s: GameState): { card: string; fired: string[] } {
 
 /** T2's plays for the whole turn, made in the real game: the cards it played and the relics whose triggers fired. */
 function wholeTurn(s: GameState): { cards: string[]; fired: string[] } {
-  const plan = searchTurn(noir, determinize(noir, s, 7), T2_DEFAULTS, { steps: 0 }).plans[0]!;
+  const plan = searchTurn(ninth, determinize(ninth, s, 7), T2_DEFAULTS, { steps: 0 }).plans[0]!;
   let state = s;
   const cards: string[] = [];
   const fired: string[] = [];
   for (const a of plan.plays) {
     if (a.t !== "play") break;
-    const r = step(noir, state, a);
+    const r = step(ninth, state, a);
     if (!r.ok) break;
     cards.push(state.run.deck[a.card]!.card);
     fired.push(...flatEvents(r.events).flatMap((e) => (e.e === "triggered" ? [(e["by"] as { relic?: string }).relic ?? ""] : [])));
@@ -60,7 +65,7 @@ describe("T2 fires the drinking relics when the marks give it the chance", () =>
 });
 
 describe("T2's leaf prices Drunk by what it costs the next turns", () => {
-  const sim = (relics: string[], drunk: number, hand = ["jab", "duck", "snoop", "duck", "jab", "duck"]) => simIn(noir, at(hand, relics, drunk));
+  const sim = (relics: string[], drunk: number, hand = ["jab", "duck", "snoop", "duck", "jab", "duck"]) => simIn(ninth, at(hand, relics, drunk));
   const cost = (relics: string[], drunk: number) => drunkCost(sim(relics, drunk), EVAL_WEIGHTS);
 
   it("costs nothing up to 2, and more at each Drunk above it", () => {

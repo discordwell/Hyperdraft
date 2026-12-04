@@ -33,4 +33,13 @@ export const CAST: Readonly<Record<string, PersonId | null>> = {
   "a yard man": null,
   // Somebody's Been in Her Room's last wave (encounter v2 6.2): a Mugger under the name, no portrait of his own.
   "the Ragman's yard man": null,
+  // Encounter v2 batch B2 (2026-12-04): the people the ten cases it staged name over an enemy, none with a portrait.
+  "the lawyer's man": null,
+  "the road kid": null,
+  "the footman": null,
+  "the Alderman's driver": null,
+  "the gate bull": null,
+  "the yard boss": null,
+  "the Packard's driver": null,
+  "their collector": null,
 };

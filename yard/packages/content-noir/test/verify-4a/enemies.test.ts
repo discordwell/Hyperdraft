@@ -50,6 +50,8 @@ const WANT: Record<string, Want> = {
   "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: null } },
   "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 } },
   Rags: { hits: [], card: "bruise" }, Leave: { hits: [], flee: true }, "Feeds the Fire": { hits: [], meter: 1 },
+  // Encounter v2 batch B2 (2026-12-04): the Butler's lamps (the Rewrite is the case track's, checked in content.test.ts) and the Nightbird's second whistle.
+  "Turns Down the Lamps": { hits: [], meter: 1 }, "Whistles Again": { hits: [], arrive: { enemy: "mack", upTo: 1 } },
 };
 
 /** Every executed action against its intent text; returns the mismatches. */
@@ -106,9 +108,9 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["mugger", "Always opens with Size Up: gains 1 Grit, then Swing 3 every turn.", ["Size Up"], ["Swing"], ["regular:26", "hard:26"]],
     ["pickpocket", "Always opens with Jostle 4, then alternates Duck Away: gains 6 Block and Jostle 4.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:14", "hard:14"]],
     ["ragpicker", "Alternates Hook 5 and Rags: adds a Bruise to your discard pile, starting with Hook 5.", [], ["Hook", "Rags"], ["regular:14", "hard:14"]],
-    ["butler", "Every turn: Feeds the Fire: Advance 1.", [], ["Feeds the Fire"], ["regular:18", "hard:18"]],
+    ["butler", "Always opens with Feeds the Fire: Advance 1, then Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feeds the Fire: Advance 1 every turn.", ["Feeds the Fire", "Turns Down the Lamps"], ["Feeds the Fire"], ["regular:18", "hard:18"]],
     ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 8 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:16", "hard:16"]],
-    ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, Distract: 2 Exposed on you then Distract, then Leave: flees.", ["Whistle", "Distract", "Distract", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
+    ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistles Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistles Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
     ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:36", "hard:40"]],
     ["peacoat", "Alternates Two Swings 7x2 and Laugh It Off: gains 12 Block and 2 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:52", "hard:58"]],
     ["professor", "Repeats in order: Class Is in Session, Rap the Knuckles, Hold Forth.", [], ["Class Is in Session", "Rap the Knuckles", "Hold Forth"], ["regular:44", "hard:49"]],

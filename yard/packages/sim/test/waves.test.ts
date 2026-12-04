@@ -205,11 +205,11 @@ describe("rule 178: the coin's result is not on the screen before its tell", () 
       expect(a.scene.tell).toBeNull();
     }
     // Turn 3: the coin was tossed as its intents showed. Heads (turn 4) tells; tails (turn 5) shows nothing.
-    expect(shown[2]![0].scene.tell?.text).toBe("2 Goons come in");
+    expect(shown[2]![0].scene.tell?.text).toBe("2 Muggers come in");
     expect(shown[2]![1].scene.tell).toBeNull();
     // Turn 4: heads is in the room; tails tells now.
     expect(shown[3]![0].enemies).toHaveLength(3);
-    expect(shown[3]![1].scene.tell?.text).toBe("2 Goons come in");
+    expect(shown[3]![1].scene.tell?.text).toBe("2 Muggers come in");
   });
 
   // Found by the check (core2-check.md): tossing the coin a turn early changed nothing a test read, since the screen

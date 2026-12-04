@@ -98,7 +98,7 @@ function said(line: Line, before: Observation, after: Observation): string {
     }
   }
   const who = line.who;
-  return `${name ?? (who.by === "augie" ? "Augie" : who.by === "person" ? who.person : who.enemy)}: “${line.says}”`;
+  return `${name ?? (who.by === "augie" ? "Augie" : who.by === "person" ? who.person : (who.cast ?? who.enemy))}: “${line.says}”`;
 }
 
 /** Rules 176, 180, 182: why a wave comes in, in a few words. */

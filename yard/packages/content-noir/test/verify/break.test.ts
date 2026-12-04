@@ -164,15 +164,16 @@ describe("Drunk at the cap", () => {
 });
 
 describe("a Rewrite on a filled step", () => {
-  it("the Ashworth Study's lights going out on turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
+  // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down on his second action (it was the room's, on turn 2).
+  it("the Butler's lamps going down on enemy turn 2 leave a filled 'Search the study' alone (rule 45)", () => {
     let s = start(noir, { case: "ashworth_study", deck: ["sweet_talk", "snoop", "case_file", "gumshoe", "duck", "duck", "duck", "duck", "duck", "duck"] });
     s = edit(s, (c) => { enc(c).encounterSpendDelta = 1; });
-    // Sweet Talk's lips fills step 1; Snoop's lens and Case File's book and lens fill step 2 (3 kinds: no Hunch).
-    s = end(noir, s, [1, 2, 3]);
-    expect(caseShape(s).slice(0, 2)).toEqual(["done", "done"]);
-    const def = JSON.stringify(progressSteps(enc(s).progress)[1]!.def);
+    // Snoop's lens, Case File's lens and Gumshoe's lens and key fill step 1's 4 of lens or key (3 kinds: no Hunch).
+    s = end(noir, s, [2, 3, 4]);
+    expect(caseShape(s)[0]).toBe("done");
+    const def = JSON.stringify(progressSteps(enc(s).progress)[0]!.def);
     s = end(noir, s, []);
-    expect(JSON.stringify(progressSteps(enc(s).progress)[1]!.def)).toBe(def);
+    expect(JSON.stringify(progressSteps(enc(s).progress)[0]!.def)).toBe(def);
   });
 });
 

@@ -189,7 +189,7 @@ describe("the Ashworth Study screen", () => {
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
     expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
-    expect(lines).toContain("  Rival: The letter burns: Rewrite step 3 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
+    expect(lines).toContain("  Rival: The letter burns: Rewrite step 2 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
   });
 
   it("shows the Scene doing nothing on turn 1", () => {

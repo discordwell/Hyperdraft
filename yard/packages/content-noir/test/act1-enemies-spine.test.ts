@@ -130,14 +130,28 @@ const first = (log: Seen[]) => log.map((l) => l.intents[0]);
 // ---------------------------------------------------------------------------
 
 describe("Act 1 enemies (story section 10)", () => {
-  it("Nightbird: 8 HP; Whistle (a Mack shown as Leon Hatch arrives, up to 1), Distract twice (2 Exposed on you), leaves on turn 4; never attacks", () => {
+  // Encounter v2 6.6 (batch B2, 2026-12-04): she whistles again on her third action, so a Nightbird whose Mack has
+  // fallen is never a free turn (lint 16); with Leon still standing the second whistle brings no one.
+  it("Nightbird: 8 HP; Whistle (a Mack shown as Leon Hatch arrives, up to 1), Distract (2 Exposed on you), Whistles Again (a Mack, up to 1), leaves on turn 4; never attacks", () => {
     const { log, s } = watch(begin("t_nightbird"), 5);
-    expect(first(log)).toEqual(["Whistle: 1 Mack arrives", "Distract: 2 Exposed on you", "Distract: 2 Exposed on you", "Leave: flees", "Patience: gains 8 Block"]);
+    expect(first(log)).toEqual(["Whistle: 1 Mack arrives", "Distract: 2 Exposed on you", "Whistles Again: 1 Mack arrives, up to 1 Mack (does nothing now)", "Leave: flees", "Patience: gains 8 Block"]);
     expect(col(log, "enemies")).toEqual([["Nightbird"], ["Nightbird", "Leon Hatch"], ["Nightbird", "Leon Hatch"], ["Nightbird", "Leon Hatch"], ["Leon Hatch"]]);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual([MACK]);
-    // Her Distract lands 2 Exposed; it drops 1 at the end of your turn (rule 76), so 3 is left after the second.
-    expect(enc(watch(begin("t_nightbird"), 3).s).player.statuses.exposed).toBe(3);
+    // Her Distract lands 2 Exposed; it drops 1 at the end of each of your turns (rule 76).
+    expect(enc(watch(begin("t_nightbird"), 3).s).player.statuses.exposed).toBe(1);
     expect(g.content.enemies[NIGHTBIRD]!.hp).toBe(8);
+  });
+
+  it("Nightbird: with her Mack put down, her second whistle brings another, shown as a plain Mack", () => {
+    let s = begin("t_nightbird");
+    s = endTurn(endTurn(s));
+    // Turn 3: Leon falls before her third action.
+    s = edit(s, (c) => {
+      enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== MACK);
+    });
+    const { log } = watch(s, 2);
+    expect(log[0]!.intents).toEqual(["Whistles Again: 1 Mack arrives"]);
+    expect(col(log, "enemies")).toEqual([["Nightbird"], ["Nightbird", "Mack"]]);
   });
 
   it("Nightbird: Whistle brings no Mack while one is on the board (up to 1), and she deals no damage", () => {
@@ -418,9 +432,10 @@ const stepTexts = (id: CaseId) => {
 describe("the spine's steps as the player reads them (story section 5)", () => {
   it.each<[string, CaseId, string[]]>([
     ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["Who sent you: 1 of boot or lips + The loose floorboard: 2 of lens or book", "Down the stairs: 3 of boot or key"]],
-    ["Night Court", NIGHT_COURT, ["The desk sergeant: 2 of lips or key", "June's story: 2 of lens or lips", "Out before the Ragman's lawyer: 2 of boot or book"]],
-    ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot the crew: 2 of lens or lips", "Corner them: 3 of boot or key", "What Dot took: 2 of lips or book"]],
-    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out before dark: 3 of lips or key"]],
+    // Encounter v2 6.6 (batch B2): the desk sergeant is the opening line, and the spotting is Augie's.
+    ["Night Court", NIGHT_COURT, ["June's story: 3 of lens or lips", "Out before the lawyer: 3 of boot or book"]],
+    ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Which one has it: 2 of lens or lips", "Corner him: 3 of boot or key", "What Dot took: 2 of lips or book"]],
+    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 3 of lips or key"]],
     ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 4 of boot or lips"]],
     ["The Roofs", THE_ROOFS, ["Up the fire escape: 3 of boot or key", "Across the pigeon lofts: 3 of boot", "Defeat the Ragman: Defeat the Ragman + Read the debts: 3 of lips or book", "The ledger's last page: 3 of lens or book"]],
     ["The Ledger Cage", THE_LEDGER_CAGE, ["Read the debts: 3 of lips or book", "The wire cage: 3 of boot or key", "Dot's page: 3 of lens or book + Defeat the Ragman: Defeat the Ragman", "Out the rag chute: 3 of boot or key"]],
@@ -452,36 +467,60 @@ describe("Night Court: the Nightbird's whistle brings a Mack shown as Leon Hatch
     expect(log[1]!.intents).toEqual(["Distract: 2 Exposed on you", "Duck Away: gains 6 Block", "Razor: 7 damage and 2 Bleeding on you"]);
   });
 
-  it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58), as the last wave (A2's placeholder, a Nightbird and a Pickpocket) comes in on its coin's turn 4", () => {
+  it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58), as the Ragman's lawyer's men, the last wave, come in on their coin's turn 4", () => {
     const { log, s } = watch(begin(NIGHT_COURT), 4);
-    expect(col(log, "tell")).toEqual([null, null, "1 Nightbird and 1 Pickpocket come in", null]);
-    expect(enc(s).enemies.map((e) => e.cast ?? e.enemy)).toEqual([PICKPOCKET, "Leon Hatch", NIGHTBIRD, PICKPOCKET]);
+    expect(col(log, "tell")).toEqual([null, null, "1 Mugger and 1 Pickpocket come in", null]);
+    expect(enc(s).enemies.map((e) => e.cast ?? e.enemy)).toEqual([PICKPOCKET, "Leon Hatch", "the lawyer's man", PICKPOCKET]);
   });
 });
 
 describe("The Jungle Under the Viaduct (the midpoint)", () => {
-  it("a second Buzzard comes at the end of enemy turn 1; the yard bulls are the last wave, told the turn before they come in on their coin's turn (5 on this seed)", () => {
+  // Encounter v2 6.6 (batch B2, 2026-12-04): a Jungle Buzzard and the road kid square up, the kid's Jostle the first
+  // wave's act on enemy turn 1 (lint 16); the bulls come one at a time, the second the last wave on turn 4 or 5.
+  it("a Buzzard and the road kid square up; the last wave, a yard bull, is told the turn before it comes in on its coin's turn (5 on this seed)", () => {
     const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT), 5);
-    expect(col(log, "scene")).toEqual(["1 Jungle Buzzard arrives", null, null, null, null]);
-    expect(col(log, "tell")).toEqual([null, null, null, "2 Yard Bulls come in", null]);
-    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Bottle 7", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 9"]]);
-    expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull"]);
+    expect(col(log, "scene")).toEqual([null, null, null, null, null]);
+    expect(col(log, "tell")).toEqual([null, null, null, "1 Yard Bull comes in", null]);
+    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 4"], ["Bottle 7", "Duck Away: gains 6 Block"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 4"], ["Bottle 9", "Duck Away: gains 6 Block"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Jostle 4"]]);
+    expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "the road kid", "Yard Bull"]);
   });
 
-  it("with fire_unanswered a Goon comes through with them", () => {
-    const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT, { flags: [FIRE_UNANSWERED] }), 5);
-    expect(col(log, "tell")).toEqual([null, null, null, "2 Yard Bulls and 1 Goon come in", null]);
-    expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull", "Goon"]);
-    expect(col(log, "enemies")[3]).toHaveLength(2);
+  it("with fire_unanswered a Goon comes between the bulls: each cleared room brings the next of them (rule 180)", () => {
+    const deck = ["t_lips", "t_lips", "duck", "duck", "duck", "jab", "jab", "jab", ...Array<string>(8).fill("duck")];
+    // The one standing is brought to 1 HP by hand and finished with a Jab.
+    const finish = (st: GameState): GameState => {
+      const down = edit(st, (c) => { enc(c).enemies[0]!.hp = 1; enc(c).enemies[0]!.block = 0; });
+      const jab = enc(down).piles.hand.find((h) => down.run.deck[h.uid]!.card === "jab")!;
+      const r = step(g, down, { t: "play", card: jab.uid, target: enc(down).enemies[0]!.uid });
+      if (!r.ok) throw new Error("rejected");
+      return r.state;
+    };
+    const onBoard = (st: GameState) => enc(st).enemies.map((e) => e.enemy as string);
+    // Turn 1 talks the two off, which brings the first bull; turn 2 holds the three Jabs.
+    let s = endTurn(start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck, flags: [FIRE_UNANSWERED] }), [1, 2]);
+    expect(onBoard(s)).toEqual([YARD_BULL]);
+    s = finish(s);
+    expect(onBoard(s)).toEqual(["goon"]);
+    s = finish(s);
+    expect(onBoard(s)).toEqual([YARD_BULL]);
+    // Without the flag the Goon's wave brings no one, and the second bull comes straight after the first.
+    const plain = finish(endTurn(start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), [1, 2]));
+    expect(onBoard(plain)).toEqual([YARD_BULL]);
   });
 
-  it("Not a bull: on fill, the Buzzards leave, which clears the room, so the yard bulls come in at once (rule 180) and the second Buzzard no longer comes", () => {
+  it("Not a bull: on fill, the Buzzard and the road kid leave, which clears the room, so the first yard bull comes through the arch at once (rule 180)", () => {
     const deck = ["t_lips", "t_lips", ...Array<string>(8).fill("duck")];
-    const s = endTurn(start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), [1, 2]);
-    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([YARD_BULL, YARD_BULL]);
+    const r = step(g, start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    if (!r.ok) throw new Error("rejected");
+    const s = r.state;
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([YARD_BULL]);
     expect(progressSteps(enc(s).progress)[0]!.filled).toBe(true);
-    // Nothing attacked in that enemy turn: the Buzzards left before it began, and the bulls came in on Lantern Up.
+    // Nothing attacked in that enemy turn: the two left before it began, and the bull came in on Lantern Up.
     expect(s.run.hp).toBe(70);
+    // Tuesday points out the roll as the beat opens (rule 175).
+    const o = observe(g, s);
+    if (o.screen.view !== "encounter") throw new Error("not in the case");
+    expect(o.screen.stage.line).toMatchObject({ name: "Old Tuesday", says: "Hers is the third roll from the fire." });
   });
 
   it("the optional step Learn the marks (1 of book) sets tuesday_taught", () => {
@@ -520,8 +559,8 @@ const lint8: [string, CaseId | string, FlagId[], number[]][] = [
   ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, [], [5, 5, 5]],
   ["Night Court", NIGHT_COURT, [], [4, 7, 6]],
   ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, [], [4, 4, 8]],
-  ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, [], [0, 7, 7]],
-  ["The Jungle Under the Viaduct, fire_unanswered", THE_JUNGLE_UNDER_THE_VIADUCT, [FIRE_UNANSWERED], [0, 7, 7]],
+  ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, [], [4, 7, 4]],
+  ["The Jungle Under the Viaduct, fire_unanswered", THE_JUNGLE_UNDER_THE_VIADUCT, [FIRE_UNANSWERED], [4, 7, 4]],
   ["Sorkin's Vault", SORKINS_VAULT, [], [3, 16, 14]],
   ["The Roofs", THE_ROOFS, [], [3, 16, 14]],
   ["The Ledger Cage", THE_LEDGER_CAGE, [], [3, 16, 14]],

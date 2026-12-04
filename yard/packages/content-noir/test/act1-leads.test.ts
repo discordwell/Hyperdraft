@@ -165,7 +165,7 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   const stated: [CaseId, number[]][] = [
-    [C.WATER_TOWER, [0, 8, 8]],
+    [C.WATER_TOWER, [5, 8, 5]],
     [C.GRAY_HOMBURG, [4, 6, 8]],
     [C.CLEAN_HANDS, [5, 5, 5]],
     [C.SORKIN, [5, 4, 5]],
@@ -227,16 +227,16 @@ function board(c: CaseId, n: number): string[][] {
 const deckOf = (...cards: string[]): string[] => cards;
 
 describe("Chalk on the Water Tower (story A1-3)", () => {
-  it("one Yard Bull starts; a second comes out as wave 2 on turn 2 and the third is the last wave, on turn 4 or 5 (4 on this seed)", () => {
-    expect(enemiesOf(begin(C.WATER_TOWER, 1, STARTER))).toEqual(["yard_bull"]);
-    expect(board(C.WATER_TOWER, 4).map((b) => b.length)).toEqual([2, 2, 3, 3]);
+  // Encounter v2 6.6 (batch B2, 2026-12-04): the gate bull and a Ragpicker at the tower; the bulls turn out of the yard office as the last wave.
+  it("the gate bull and a Ragpicker start; the last wave, a Yard Bull and the yard boss, comes on turn 4 or 5 (4 on this seed)", () => {
+    expect(enemiesOf(begin(C.WATER_TOWER, 1, STARTER))).toEqual(["yard_bull", "ragpicker"]);
+    expect(board(C.WATER_TOWER, 4).map((b) => b.length)).toEqual([2, 2, 4, 4]);
   });
-  it("its steps, optional step and hint read as the story writes them", () => {
+  it("its steps, optional step and hint: the brakeman is the opening voice, and the fence is through the gate bull or over it (rulings item 5)", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
     expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
-      "The mark, by matchlight: 2 of lens or book",
-      "The brakeman: 1 of lips",
-      "Over the fence: 3 of boot or key",
+      "The mark, by matchlight: 3 of lens or book",
+      "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
     expect(v.optional?.reward).toBe("sets *mark_copied*");
@@ -246,10 +246,10 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     const s0 = start(game, { case: C.WATER_TOWER, deck: deckOf(plain("book"), plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key")) });
     const withIt = end(game, s0, [1, 2], true);
     expect(withIt.run.flags).toContain(MARK_COPIED);
-    expect(caseShape(withIt)).toEqual(["1/2", "0/1", "0/3"]);
+    expect(caseShape(withIt)).toEqual(["1/3", "0/3"]);
     const without = end(game, s0, [1, 2], false);
     expect(without.run.flags).not.toContain(MARK_COPIED);
-    expect(caseShape(without)).toEqual(["done", "0/1", "0/3"]);
+    expect(caseShape(without)).toEqual(["2/3", "0/3"]);
   });
   it("closing it puts the chain's next link, The Gray Homburg, on the board", () => {
     const s = closeAndSkip(C.WATER_TOWER, "boot");
@@ -258,9 +258,9 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
 });
 
 describe("The Gray Homburg (story A1-4)", () => {
-  it("2 Sewer Rats start; 1 arrives each turn, up to 4", () => {
+  it("2 Sewer Rats start; 1 arrives each turn, up to 4; the Packard's driver is the last wave, on turn 4 or 5 (4 on this seed)", () => {
     expect(enemiesOf(begin(C.GRAY_HOMBURG, 1, STARTER))).toEqual(["sewer_rat", "sewer_rat"]);
-    expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 4, 4]);
+    expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 5, 5]);
   });
   it("the Scene's intent: the wiki prints the cap, the screen shows only what arrives (rule 155)", () => {
     expect(actionText({ game, combat: null }, C.grayHomburg.scene.pattern!.actions[0]!, "scene")).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats");
@@ -272,8 +272,8 @@ describe("The Gray Homburg (story A1-4)", () => {
 });
 
 describe("A Clean Pair of Hands (story A1-5)", () => {
-  it("one Ragpicker starts; another comes as wave 2 on turn 2 and a third is the last wave, on turn 4 or 5 (4 on this seed)", () => {
-    expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 3, 3]);
+  it("one Ragpicker starts; another comes as wave 2 on turn 2 and two more are the last wave, on turn 4 or 5 (4 on this seed)", () => {
+    expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 4, 4]);
   });
   it("closing it sets joe_named", () => {
     const s = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
@@ -283,9 +283,9 @@ describe("A Clean Pair of Hands (story A1-5)", () => {
 });
 
 describe("Sorkin Writes Everything Down (story A1-8)", () => {
-  it("a Ragpicker and the runner start, the Pickpocket comes in the back as wave 2 on turn 2 and a second Ragpicker is the last wave, on turn 4 or 5 (5 on this seed)", () => {
+  it("a Ragpicker and the runner start, the Pickpocket comes in the back as wave 2 on turn 2 and two Ragpickers back from their rounds are the last wave, on turn 4 or 5 (5 on this seed)", () => {
     const first = ["ragpicker", "runner", "pickpocket"];
-    expect(board(C.SORKIN, 4)).toEqual([first, first, first, [...first, "ragpicker"]]);
+    expect(board(C.SORKIN, 4)).toEqual([first, first, first, [...first, "ragpicker", "ragpicker"]]);
   });
   // Encounter v2's A1 (2026-12-04): the runner was the Scene filling the meter; now he is an enemy, and stopping him stops it.
   it("the runner fills the meter by 1 each enemy turn and, full on turn 3, sets ragman_warned", () => {
@@ -304,7 +304,7 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     let s = start(game, { case: C.SORKIN, deck: Array<string>(15).fill(plain("book")) });
     s = end(game, s, [1, 2]);
     s = end(game, s, [6, 7]);
-    expect(caseShape(s)).toEqual(["done", "done", "1/2"]);
+    expect(caseShape(s)).toEqual(["done", "1/3"]);
     s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
     expect(won(s)).toBe(true);
     expect(s.run.flags).toContain(SORKIN_TICKETS);
@@ -482,7 +482,8 @@ type Expect = { kind: LeadDef["kind"]; lifespan: number; cold: string; hints: Sy
 const leadsExpected: [LeadDef, Expect][] = [
   [L.act1Leads.find((l) => l.id === L.A1_3)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_4)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["key"], story: true }],
+  // Encounter v2 6.6 (batch B2): the coal door is Doc's opening line, so the coat's lens leads the track (rule 113).
+  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_8)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_10)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["boot"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_11)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["lips"], story: true }],
