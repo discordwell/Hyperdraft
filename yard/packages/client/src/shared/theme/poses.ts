@@ -5,7 +5,7 @@
 // owner 2026-12-02, BRIEF §1.6: playing a card shows the character acting;
 // enemies have a couple of attack frames.
 
-import type { AugiePose, CardDef, CardSymbol } from "@yard/core";
+import type { AugiePose, CardDef } from "@yard/core";
 
 export type { AugiePose };
 
@@ -25,10 +25,4 @@ export function playPose(def: CardDef, aimed: boolean): AugiePose {
   if (aimed) return "lips";
   if (ops[0]?.op === "scry") return "lens";
   return "book";
-}
-
-/** The pose a spent card shows as it lifts from the clip: its first symbol's, a wild's is book. */
-export function spendPose(first: CardSymbol | undefined): AugiePose {
-  if (first === undefined || first === "wild") return "book";
-  return first;
 }

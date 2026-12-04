@@ -8,7 +8,7 @@ import { Director, beat } from "../../src/stage/director.ts";
 import { SWAY, sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
 
-const env = { playPose: () => "book" as const, spendPose: () => "book" as const, attacks: () => true, playTarget: () => null, hasArt: () => false };
+const env = { playPose: () => "book" as const, attacks: () => true, playTarget: () => null, hasArt: () => false };
 
 function scene(uids: readonly number[]): StageScene {
   const w = 800 / Math.max(1, uids.length);

@@ -12,7 +12,7 @@ import type { Store } from "../shared/app/store.ts";
 import { useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
-import { playPose, spendPose } from "../shared/theme/poses.ts";
+import { playPose } from "../shared/theme/poses.ts";
 import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
@@ -38,9 +38,6 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
       if (def === undefined) return "book";
       const aimed = def.type !== "junk" && needsTarget(face?.upgraded === true ? def.upgraded : def.base);
       return playPose(def, aimed);
-    },
-    spendPose(card): AugiePose {
-      return spendPose(faceOf(store, card)?.symbols[0]);
     },
     playTarget(card): number | null {
       return store.replayTarget(card);

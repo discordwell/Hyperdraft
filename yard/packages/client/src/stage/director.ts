@@ -181,8 +181,6 @@ export type Fx =
 export type DirectorEnv = {
   /** The pose a played card shows (SPEC §8.2). */
   playPose(card: number): AugiePose;
-  /** The pose a spent card shows as it lifts from the clip (§8.2). */
-  spendPose(card: number): AugiePose;
   /** Whether the enemy's shown intent is an attack, read as its act starts; null when unknown. */
   attacks(uid: number): boolean | null;
   /** The enemy the play of `card` now replaying is aimed at, or null (a card that reaches every enemy, or none). */
@@ -558,15 +556,18 @@ export class Director {
     this.home(a, t);
   }
 
-  /** The spend: each spent card lifts from the clip and Augie takes its symbol's pose (§8.2, §8.4 `spend`). */
+  /**
+   * The spend (§8.4 `spend`): each spent card lifts from the clip and Augie works his step, a small lift a card, in the
+   * step's own pose: encounter v2 2.6 authors the pose per step, not from the symbol spent, so a boot spent on a door
+   * never shows a punch (the maintainer's ruling 4). A spend that lands on another step walks him there (`stepWorked`).
+   */
   spent(cards: readonly number[], t: number): void {
     const a = this.rigs.get("augie");
     if (a === undefined) return;
     this.light("augie", t);
     const step = Math.min(260, 1100 / Math.max(1, cards.length));
-    cards.forEach((c, i) => {
+    cards.forEach((_, i) => {
       const at = t + i * step;
-      a.pose.cut(at, this.env.spendPose(c));
       if (!this.reduced) a.lift.to(at, 70, -6, ease.out).to(at + 70, 120, 0, ease.in);
     });
   }
