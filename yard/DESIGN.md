@@ -562,8 +562,7 @@ the engine and its tests changed to match (marked **Ruled**).
   nothing"), except Hesitate (rule 57). "Does nothing" is read as the action
   would run when it acts: an attack or damage with 0 hits (Foreclose with no
   Debtor) or a summon that brings no one (Call the Boys with the Goons at
-  their cap) shows no intent. A turn-scaled amount reads by turns
-  ("2 damage to you on turn 1, and 2 more each turn after").
+  their cap) shows no intent.
 - **Rules 43 and 61, printed (presentation; the rules already say "printed").** The screen shows the optional step's reward
   about the step ("sets *cufflink*") and the rival's result as orders
   ("Rewrite step 3 to 3 of book, and set *letter_burned*"). A flag prints as

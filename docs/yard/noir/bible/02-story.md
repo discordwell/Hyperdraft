@@ -47,7 +47,7 @@ Steps use the mechanics bible's notation. Each lead gives kind, days open, cold 
 **Premise.** Ida Pruitt pays Augie four dollars from a knotted handkerchief to find her daughter Dot, 19, a pickpocket. She lifted a little black book from a gentleman slumming in the Flats, and every fence in Harrow wants it. **Faction:** pickpockets, muggers, hoodlums, women on corners and their men, hobos, railroad bulls. Over them sits **Silas Fenn, the Ragman**, who owns the Flats through debt.
 
 **Cold open (day 1), three variants, unseen first.**
-- *Somebody's Been in Her Room.* 2 Ragpickers. (1) *The landlady*: 1 of lips. (2) *The loose floorboard*: 2 of lens or book. (3) *Down the stairs*: 3 of boot or key.
+- *Somebody's Been in Her Room.* The landlady lets Augie in and stands in the doorway: "Two of them went up an hour ago. Said they were cousins." A Ragpicker at the bed, a second in at the window on turn 2, and a third with the Ragman's yard man (a Mugger) up the fire escape on turn 4 or 5. Together: (1) *Who sent you*: 1 of boot or lips, and (2) *The loose floorboard*: 2 of lens or book. Then (3) *Down the stairs*: 3 of boot or key, and the landlady goes down ahead.
 - *Night Court.* A Nightbird and a Pickpocket, come for June Lacey, who saw Dot run; the Nightbird's whistle brings a Mack shown as Leon Hatch. (1) *The desk sergeant*: 2 of key or lips. (2) *June's story*: 2 of lips or lens. (3) *Out before the Ragman's lawyer*: 2 of boot or book.
 - *Fulton Street at Dawn.* Pickpocket, Mugger: Dot's old crew. (1) *Spot the crew*: 2 of lens or lips. (2) *Corner them*: 3 of boot or key. (3) *What Dot took*: 2 of book or lips.
 
@@ -59,7 +59,7 @@ Steps use the mechanics bible's notation. Each lead gives kind, days open, cold 
 **Boss (day 12), The Ragman's Loft.** Clothes on lines like a forest of empty people. The Ragman hides behind Debtors wearing the faces of people this run met. On fill of *Read the debts*, every Debtor walks out and he calls no more. With *cufflink*, his first intent is Hesitate. Three cases, chosen by flags in this order (closing A1-8 always sets *sorkin_tickets*, so the Roofs comes first or no run could reach it):
 - *The Roofs* (*ragman_warned*): (1) *Up the fire escape*: 3 of boot or key. (2) *Across the pigeon lofts*: 3 of boot. (3) Defeat the Ragman. (4) *Read the debts*: 3 of lips or book. (5) *The ledger's last page*: 3 of lens or book.
 - *Sorkin's Vault* (*sorkin_tickets*): (1) *The vault door*: 2 of key. (2) *The tickets*: 3 of book or lens. (3) *Read the debts*: 3 of lips or book. (4) Defeat the Ragman. (5) *The loft stairs*: 4 of boot or lips.
-- *The Ledger Cage* (default): (1) *The wire cage*: 3 of key or boot. (2) *Read the debts*: 3 of lips or book. (3) Defeat the Ragman. (4) *Dot's page*: 3 of lens or book. (5) *Out the rag chute*: 3 of boot or key.
+- *The Ledger Cage* (default): "Come about a debt, Mr. Sloane?" (1) *Read the debts*: 3 of lips or book. (2) *The wire cage*: 3 of key or boot, the camera turned round so the cage is on Augie's side. Together: (3) *Dot's page*: 3 of lens or book, and Defeat the Ragman. (4) *Out the rag chute*: 3 of boot or key. His pickers, two Ragpickers, come up the moment his room is cleared, and again each time after.
 
 **Twist.** Dot traded the book to the Ragman for a train ticket she never used. He sold it to "the Dunne people" from the Cut and told them where Dot sleeps. Dying, Fenn laughs: "That book ain't worth what they paid. Somebody up the Hill wants it back bad."
 
@@ -135,7 +135,7 @@ Quoted text is exactly what the player reads. This section holds one text per ca
 **A1-1. Down in the Wine Cellar.** Normal, open 4, vanishes, hint lips. Follow-up: A1-2.
 > The Ashworths' maid, Bridget, went down for a bottle of the '09 an hour ago and hasn't come back up. Cook says the rats have been bad since the river rose, and that the cellar door sticks.
 
-The owner's encounter, exactly as mechanics §7 plays it: 3 Sewer Rats; Scene, 1 or 2 arrive each turn, up to 6. (1) *Calm her*: 1 of lips. (2) *Find the bottle*: 2 of lens or book. (3) *The locked door*: 2 of key. (4) *Get her out*: 1 of boot or lips.
+The owner's encounter, as mechanics §7 plays it: the door locks behind Augie, and Bridget, among the barrels, says so. 3 Sewer Rats; the drain brings 1 or 2 each turn, up to 6, and backs up with 3 more on turn 4 or 5. In order: (1) *Calm her*: 1 of lips. (2) *Find the bottle*: 3 of lens or book (the owner's 2, made 3 by the maintainer's ruling of 2026-12-04). (3) *The locked door*: 2 of key. (4) *Get her out*: 1 of boot or lips.
 
 **A1-2. Her Employer's Letter.** Split follow-up: one route closes the other. Open 2. Cold: consequence, sets *letter_burned*.
 > Bridget owes Fritz Haller eleven dollars, and Haller has stopped asking for money. He wants a letter out of Alderman Ashworth's study. Haller drinks at the Anchor on Pier Nine with two friends until they close the place around him. The Alderman dines at the Athenaeum on Thursdays, and his butler has orders to burn his papers tonight. Today is Thursday.
@@ -166,7 +166,7 @@ Mechanics §6.5: Mugger, Pickpocket. (1) *Run them off*: 5 of boot or lips.
 **A1-7. Smoke Over Tar Street.** Clock, open 2, hint boot. Cold: consequence, sets *fire_unanswered*.
 > Smoke over Tar Street. Number 112 is where Lottie Brandt boards, the last friend of Dot's who still speaks to Dot's mother. The landlord's fire insurance was paid up Monday. The fire company is out front, arguing about who's paying them.
 
-No enemies; Scene, "Fire: 2 damage to you", 2 more each turn (mechanics §6.5). (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 2 of key or boot. (3) *Out the window*: 2 of boot or key. Lottie says Dot feared "a gentleman, not the Ragman." *fire_unanswered* adds a Goon to the Act 1 midpoint and puts Lottie's name in A3-3.
+No enemies; Scene, "Fire: 4 damage to you", and 6 once the door is open (mechanics §6.5). In order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of key or boot. (3) *Out the window*: 2 of boot or key, Lottie in her doorway. Lottie says Dot feared "a gentleman, not the Ragman." *fire_unanswered* adds a Goon to the Act 1 midpoint and puts Lottie's name in A3-3.
 
 **A1-8. Sorkin Writes Everything Down.** Normal, open 4, vanishes, hint book. Closing sets *sorkin_tickets*.
 > Abe Sorkin has kept every pawn ticket he's written since 1903. The Ragman's people sell through him, which Sorkin will deny to your face. He denies it slower to men who know what they're talking about. Somebody has been in his back room twice this week, and not to pawn anything.
@@ -176,7 +176,7 @@ No enemies; Scene, "Fire: 2 damage to you", 2 more each turn (mechanics §6.5). 
 **A1-9. Big Sal's Back Office.** Elite (early), open 4, sours, hint lips.
 > Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and two of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.
 
-Mechanics §6.5: Big Sal, Goon. (1) *Past the door*: 3 of key or lips. (2) Defeat Big Sal. (3) *The ledger*: 3 of lens or book.
+Mechanics §6.5: two Goons; Big Sal waits behind his desk ("Sloane. You come to pay, or to borrow?") until the talk is done; his collectors, a Goon and a Mugger, come on turn 5 or 6. (1) *Talk terms*: 2 of lips or key; Sal stands. Together: (2) *The ledger*: 4 of lens or book, and (3) Defeat Big Sal.
 
 **A1-10. Twelve Dollars and a Watch.** Elite (late), open 4, sours, hint boot.
 > A night clerk from the *Harrow Ledger* got his head opened under the Kessler Viaduct for twelve dollars, a pocket watch, and his notes for a story about men who go missing from the jungle. The man who did it wears a sailor's peacoat and laughs the whole time. Sergeant Lusk would like it known that he'll be at the other end of his beat until eleven.
@@ -292,7 +292,7 @@ Act 1's spine now carries boot: every cold open has a Defeat-or-boot step, and t
 
 **Elites.** **Big Sal**, loan shark: huge, camel coat over his shoulders; mechanics §6.4. **The Peacoat**: a laughing sailor half again Augie's height; Two Swings (7 twice), Laugh It Off (12 Block, 2 Grit), repeating. **The Professor** (Hard): frail, in a mortarboard and moth-eaten gown, pointer raised; Class Is in Session (a Pickpocket arrives, up to 2), Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block).
 
-**Boss, the Ragman.** A coat of fifty coats, wider than tall, a ledger chained to his wrist. Open the Ledger (a Debtor arrives), then Call in a Debt (a Debtor, up to 2), Hooked Pole (12), Foreclose (4, once for each Debtor). After *Read the debts*, Call in a Debt becomes Count It Twice (12 Block, 1 Grit), and with *cufflink* Open the Ledger becomes Hesitate (rule 139).
+**Boss, the Ragman.** A coat of fifty coats, wider than tall, a ledger chained to his wrist. Open the Ledger (a Debtor arrives), then Call in a Debt (a Debtor, up to 2), Hooked Pole (12), Foreclose (4, once for each Debtor). After *Read the debts* he fights: Call in a Debt becomes Count It Twice (7 twice, 1 Grit) and Foreclose a second Hooked Pole, at 140 HP (the maintainer's ruling 1, 2026-12-04); with *cufflink* Open the Ledger becomes Hesitate (rule 139).
 
 ### Act 2, the mob
 

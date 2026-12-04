@@ -2,8 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { buildExampleState, cardId, caseId, leadId, observe, relicId } from "@yard/core";
-import { noir } from "@yard/content-noir";
+import { buildExampleState, cardId, caseId, leadId, observe, relicId, step } from "@yard/core";
+import { noir, wineCellarExample } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 import { encounterObservation, key, LEGAL, uid } from "./fixtures.ts";
 
@@ -205,5 +205,31 @@ describe("narration", () => {
       { block: "endTurn" as const, label: "", children: [{ e: "status" as const, unit: { unit: "player" as const }, status: "exposed" as const, delta: -2, after: 0 }] },
     ];
     expect(narrate(events, obs, obs)).toEqual(["Goon 2: you have 2 Exposed.", "You have no Exposed."]);
+  });
+});
+
+// Regression (B1, 2026-12-04, found playing the Ledger Cage in the text game): a spend that filled a beat's last step and
+// then the whole next beat, closing the case, narrated "Next: ." since the screen after it holds no case.
+describe("narrating a beat that opens and fills in the spend that closes the case", () => {
+  it("names the beat's steps", () => {
+    let state = buildExampleState(noir, wineCellarExample.setup);
+    const actions = wineCellarExample.script.flatMap((s) => ("act" in s ? [s.act] : []));
+    const labels = wineCellarExample.setup.deck.map((d) => d.label);
+    const uid = (label: string) => (labels.indexOf(label) + 1) as never;
+    for (const a of actions) {
+      const before = observe(noir, state);
+      const action =
+        a.do === "play" ? { t: "play" as const, card: uid(a.card), target: a.target === null ? null : (Number(a.target.slice(1)) as never) } : a.do === "endTurn" ? { t: "endTurn" as const, spend: a.spend.map(uid).sort((x, y) => x - y), optionalFirst: a.optionalFirst } : null;
+      if (action === null) throw new Error("the cellar's script holds no scry");
+      const r = step(noir, state, action);
+      if (!r.ok) throw new Error("rejected");
+      state = r.state;
+      if (a === actions.at(-1)) {
+        // The cellar's last spend: the key fills The locked door, and the boot moves on and fills Get her out.
+        const lines = narrate(r.events, before, observe(noir, state));
+        expect(lines).toContain("Next: Get her out.");
+        expect(lines).not.toContain("Next: .");
+      }
+    }
   });
 });

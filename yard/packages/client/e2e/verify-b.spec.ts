@@ -137,7 +137,7 @@ const BIG_FIGHTS = [
   // Big Sal first, as the case deals him, his Goons' intents three lines long ("Grab: ... / by then: your Exposed 1").
   { name: "Big Sal and his Goons, with three-line intents", spec: { example: "client-marked-goon", at: "end" }, big: "big_sal" },
   // An arrangement the content never deals (arrivals stand at the right), set by the fixture's `order`.
-  { name: "Big Sal between two Goons", spec: { example: "client-marked-goon", at: "end", order: [2, 1, 3] }, big: "big_sal" },
+  { name: "Big Sal between two Goons", spec: { example: "client-marked-goon", at: "end", order: [1, 3, 2] }, big: "big_sal" },
   { name: "the Peacoat's fight", spec: { example: "client-peacoat", at: "end" }, big: "peacoat" },
 ] as const;
 const AT_LEAST: Readonly<Record<string, Readonly<Record<number, number>>>> = {

@@ -66,14 +66,16 @@ const markedGoon: RunExample = {
   id: "client-marked-goon",
   title: "The Goon marked three ways in Big Sal's back office",
   teaches: [],
+  // Encounter v2 B1 (2026-12-04): two Goons, and Big Sal waits behind his desk until Talk terms calls him, so two Ducks'
+  // keys fill it at the end of the turn and he stands beside them (uids: the Goons 1 and 2, Sal 3).
   setup: inCase("big_sals_back_office", {
-    deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Jab", "jab")],
-    shuffles: [["Skin", "Cheap", "Friend", "Duck", "Jab"]],
-    enemies: { Sal: 1, Goon: 2 },
+    deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Duck2", "duck")],
+    shuffles: [["Skin", "Cheap", "Friend", "Duck", "Duck2"]],
+    enemies: { GoonA: 1, Goon: 2, Sal: 3 },
   }),
-  // After the plays the Goon carries all three; after the end of turn the new Goon's Grab counts "by then: your
-  // Exposed 1", three lines at 1280.
-  script: [play("Skin", "Goon"), play("Cheap", "Goon"), play("Friend", "Goon"), endTurn()],
+  // After the plays the Goon carries all three; after the end of turn Sal stands beside his two Goons, and a Goon's
+  // intent counts statuses "by then".
+  script: [play("Skin", "Goon"), play("Cheap", "Goon"), play("Friend", "Goon"), endTurn("Duck", "Duck2")],
 };
 
 /**

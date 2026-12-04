@@ -72,3 +72,18 @@ What the new screen must draw from the new fields (C1 to C4):
 - **The heart tag** from `incoming` with `bySource` in its tooltip and a "?" when `unknown`.
 - **Step tiles** from `goals` (symbols and pips, or the burst with the face of `defeat.enemy`), `at` for the hovered tile's spot, and the tab of glyphs from `onFillParts`.
 - **Ghost pips** from `spendLanding` (already wired through `previewSpend`).
+
+## B1, the five proof cases staged by hand (2026-12-04)
+
+Down in the Wine Cellar, Somebody's Been in Her Room, Smoke Over Tar Street, Big Sal's Back Office and the Ledger Cage are staged (`core2-b1.notes.md` lists each one's picture, spots, poses, people, lines and waves). Real staged content now exists for C3 to build against: an opening line from a person (Bridget, the landlady), from an enemy waiting where he stands (Big Sal) and from an enemy on the board (the Ragman); a beat's line from an enemy (Sal's "That's enough talk."); bystanders who move with a beat (Bridget at the stair foot, then on the stairs) or leave (the landlady) or appear (Lottie); a waiting figure behind a desk (Sal, `waits` {0.5, 0.1}) and one at a window (the second picker); ways in (the cellar's drain at 0.9, Dot's window); the reverse shot (Big Sal's beat 2, the cage from beat 2); the pose `force`. Big Sal no longer stands on the board from turn 1: the office opens on two Goons, and he comes in when Talk terms' on-fill calls him or the room is cleared. The fire's intent is 4, then 6 by a swap (no turn count).
+
+Browser tests changed or waiting for the new screen (not run here):
+
+| Test | Was | Now | The new screen must |
+|---|---|---|---|
+| `e2e/acceptance.spec.ts` S1 | First step card "THE LANDLADY" | Waiting: the first card is "WHO SENT YOU", lit together with "THE LOOSE FLOORBOARD" (rings still [1,2,3]); the landlady's line is on screen | Draw the opening bubble over the landlady in the doorway (0.04), the two open steps as one tray joined by "+", and the second picker dark at the window. |
+| `e2e/acceptance.spec.ts` S2 | "The Landlady and The Loose Floorboard show every ring dotted" | The ghost rings are the same ([1,2,0]) on Who sent you and the floorboard; only the check's words name the old step | Nothing new beyond S1. |
+| `e2e/acceptance.spec.ts` S4 encounter-crowded | The Scene plaque reads "THE CELLAR" | Waiting: the Scene is "The Drain" | Draw the drain's arrival at the press (0.9) and Bridget among the barrels (0.07). |
+| `e2e/skins.spec.ts` encounter-big-sal, encounter-big-sal-between; `e2e/verify-b.spec.ts` "Big Sal and his Goons", "Big Sal between two Goons" | `client-marked-goon` had Sal on the board from turn 1, uids Sal 1, Goon 2, the door Goon 3; "between" ordered [2, 1, 3] | The fixture (`src/shared/hooks/scenarios.ts`) now spends two Ducks to fill Talk terms so Sal stands beside the two Goons: uids Goon 1, Goon 2, Sal 3; "between" orders [1, 3, 2] | The same shots, on the reverse shot of the office (the talk's beat is done, so the picture is mirrored). |
+| `e2e/skins.spec.ts` boss-relic | The wiki's `the-boss` at 8 actions was the boss relic choice | `the-boss` is now three turns through the four beats; the relic choice is after 11 actions | Nothing new. |
+| `e2e/acceptance.spec.ts` (the-boss at its boss relic) | Reached by `exampleAt` | Unchanged (it finds the screen by what it shows) | Nothing new. |

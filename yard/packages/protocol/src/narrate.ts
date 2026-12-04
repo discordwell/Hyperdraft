@@ -265,7 +265,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "beatOpened": {
         // Rule 183: the next steps open; the picture or who is in it may change with them (encounter v2 2.6).
-        const opened = after.screen.view === "encounter" ? after.screen.beats[e.beat]?.steps.map((x) => x.name) ?? [] : [];
+        // A spend that opens the last beat can close the case in the same step, so the screen after it shows no beats: the
+        // names come from the screen before it then (a Rewrite in between would change only the steps' goals).
+        const shown = after.screen.view === "encounter" ? after.screen : before.screen.view === "encounter" ? before.screen : null;
+        const opened = shown?.beats[e.beat]?.steps.map((x) => x.name) ?? [];
         lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
         if (e.line !== null) lines.push(said(e.line, before, after));
         break;

@@ -103,7 +103,7 @@ const BILL_AND_BIG: readonly { readonly name: string; readonly go: (page: Page, 
   { name: "encounter-bill-rosas-tab", go: (p, l) => example(p, l, "client-bill-rosas-tab", "end") },
   // Big Sal at 1.2 of Augie, his Goons' intents three lines long; and between two Goons (a fixture's order).
   { name: "encounter-big-sal", go: (p, l) => example(p, l, "client-marked-goon", "end") },
-  { name: "encounter-big-sal-between", go: (p, l) => example(p, l, "client-marked-goon", "end", [2, 1, 3]) },
+  { name: "encounter-big-sal-between", go: (p, l) => example(p, l, "client-marked-goon", "end", [1, 3, 2]) },
   // The Peacoat come down beside two Pickpockets.
   { name: "encounter-peacoat", go: (p, l) => example(p, l, "client-peacoat", "end") },
 ];
@@ -221,7 +221,7 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
     },
   },
   { name: "reward", go: (p, l) => drive(p, l, 1, "reward") },
-  { name: "boss-relic", go: (p, l) => example(p, l, "the-boss", 8) },
+  { name: "boss-relic", go: (p, l) => example(p, l, "the-boss", 11) },
   { name: "fence", go: (p, l) => example(p, l, "the-fence", 1) },
   {
     name: "fence-remove",
