@@ -78,3 +78,14 @@ Probe only, the tough-C size (model-pace's: every regular Act 1 enemy's HP and h
 5. **Lethal left standing** is 45 to 60% of street turn ends, over ruling 9's 15% (13 to 30% under the probe): as core2-check and B2 found, it measures one-at-a-time staging and correct play.
 6. **Cable Street is long for a deck that only blocks** (one play 8 turns for 1 HP; over 200 the expert's median is 5 and its mean 10.7, in band).
 7. Narration quirks seen and not mine: an arriving enemy's first intent reads "changes its intent: now Lantern Up", and a status tick on an acting enemy names it twice ("The Peacoat: The Peacoat 3 has 2 Bleeding"). A bot habit: the expert shares the coffee at full HP.
+
+## Step 3: the fire census and the close
+
+**The fire census** (`pnpm sim:coverage --workers 4`, 3,000 encounters and 300 runs for each of random and greedy, 500 T2 runs, Tier 0 deep on every step; 279 s; measured): **0 problems**; 500 of 500 T2 runs won, 0 capped; every case started (the twelve included), every lead offered, every flag set, no counter at zero; **0 stalemates** (core2-check had 5); every Act 1 enemy action shown, the two never shown being the Chorister's (Act 3). Never fired in a whole run: 6 cards, 17 relics and 2 Habits, the rare buys and later-act pieces of core2-check's list.
+
+**When both batches are done** (the task's closing list): every Act 1 case is hand-written (27 of 27: B1's five, B2's ten, these twelve); no lint keeps a waiting list (STILL_NEEDED, STAGED_BY_HAND and OVER_WITH_FAST_FILLS deleted; lints 8, 14 to 22 hold for every case); the wiki's case and enemy pages are regenerated (`pnpm wiki:build`, 342 pages, every check ok); every recorded example that played an old case is re-recorded (defeat-step, the-last-hit, junk-from-an-intent, passed-by-fighting, drunk-never-read) and the seed 18 hand run re-recorded; the fire census shows every case met and every enemy action fired.
+
+Commits on `yard-core2`:
+- 3b1e6633 feat: the twelve cases staged by hand; one enemy flees by its cast; a step's swaps told for a wave still to come; the leaf prices a call's wave (the vault stall); every reader migrated; 21 behaviour tests (`content-noir/test/act1-b3-cases.test.ts`) and the leaf's regression test.
+- a16ea5e9 fix: the street cases ask 7 symbols (measured medians of 2 turns before); the notes, the plays, the three presets' numbers, the tough-C probe.
+- (this commit) docs: the census, the close, a client ask.
