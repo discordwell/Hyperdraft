@@ -16,6 +16,9 @@ import { referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
+import { frameAt } from "../encounter/helpers.ts";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { roomSlot } from "../../src/encounter/SceneChips.tsx";
 import { UPSTAGE, markLift, markX } from "../../src/shared/layout/stand.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { beat, walkMs } from "../../src/stage/director.ts";
@@ -128,6 +131,33 @@ describe("the stage's staging", () => {
     const landed = m.look(uid, m.now())!;
     expect(landed.value).toBe(1);
     expect(landed.y).toBeCloseTo(sceneNow(m.store)!.floor, 3);
+  });
+
+  // Regression (screen look 1, 2026-12-04, defect 9): the drain's trickle walked in from the right edge, so a player read
+  // the rat as coming through the door; `arrived.from` now says it comes up out of the drain (SceneDef.at).
+  it("walks the drain's rats in from the drain, and stands the room's chips over it", () => {
+    const m = at("v2-cellar-open");
+    const drain = enc(m.store.getSnapshot().obs).scene.at!;
+    expect(drain).toBe(0.9);
+    const pic = picture(m);
+    const end = legalOf(m.store.getSnapshot().obs, "endTurn").find((l) => l.action.spend.length === 0)!;
+    expect(m.store.press(end.key)).toBeNull();
+    let arrived: ReturnType<typeof cueAt> = undefined;
+    for (let i = 0; i < 1200 && arrived === undefined; i++) {
+      m.run(16);
+      arrived = m.cues.find((c) => c.d.cue.t === "event" && c.d.cue.event.e === "arrived" && c.d.cue.event.from === 0.9);
+    }
+    expect(arrived, "a rat the drain brings").toBeDefined();
+    const uid = (arrived!.d.cue as { event: { enemy: number } }).event.enemy;
+    // It starts at the drain, not past the right edge.
+    const start = m.look(uid, arrived!.t + 1)!;
+    expect(Math.abs(start.x - (pic.x + markX(drain) * pic.w))).toBeLessThan(4);
+    expect(start.x).toBeLessThan(sceneNow(m.store)!.width);
+    // The room's chips stand over the drain.
+    const model = encounterModel(m.store.getSnapshot(), frameAt(1440, 900), m.store.game.content)!;
+    const slot = roomSlot(model, drain);
+    expect(Math.abs(slot.over - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
+    expect(slot.foot).toBeLessThanOrEqual(model.layout.floor);
   });
 
   it("cuts to the reverse shot on the beat that moves the picture, restaging Augie in the dip's hold", () => {

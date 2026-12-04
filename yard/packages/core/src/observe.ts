@@ -140,8 +140,26 @@ export type StepView = {
   readonly onFillParts: readonly PartView[];
 };
 
-/** The optional step (rules 41-43): no spot of its own, since Augie works it where he stands. */
-export type OptionalStepView = Omit<StepView, "at" | "pose"> & { readonly reward: string };
+/**
+ * The optional step (rules 41-43): no spot of its own, since Augie works it where he stands. `reward` is its printed
+ * reward for the log; `rewardParts` the same as data, as it would be paid if it filled now (the coin and "+10", the
+ * clue): the glyph after its tile.
+ */
+export type OptionalStepView = Omit<StepView, "at" | "pose"> & { readonly reward: string; readonly rewardParts: readonly PartView[] };
+
+/**
+ * Rules 60-61: the rival's meter. `result` is its printed result for the log ("Rewrite step 3 to 3 of book, and set
+ * *letter_burned*"); `resultParts` the same as data (a flag part carries what the flag means in a player's words), for
+ * the glyph at the meter's end; `by` the enemies whose Advance fills it (the rival's face).
+ */
+export type MeterView = {
+  readonly name: string;
+  readonly result: string;
+  readonly resultParts: readonly PartView[];
+  readonly by: readonly EnemyId[];
+  readonly filled: number;
+  readonly size: number;
+};
 
 /** Rule 184: an enemy of a wave still to come, drawn where it waits. `due` while its wave's tell shows (rule 179). */
 export type WaitingView = { readonly wave: number; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly at: Mark; readonly due: boolean };
@@ -253,7 +271,8 @@ export type EncounterView = {
   readonly exhausted: readonly CardView[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null };
+  /** Rule 49: the room. `at`: where in the picture it acts (SceneDef.at), where its chips stand; null for nowhere in particular. */
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly tell: TellView | null; readonly at: Mark | null };
   /** Rules 175, 184: the picture and who is in it. */
   readonly stage: StageView;
   /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
@@ -271,10 +290,10 @@ export type EncounterView = {
    * next beat opens. They count toward no step's pips until then.
    */
   readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
-  /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
+  /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*") and the same as parts. */
   readonly optional: OptionalStepView | null;
-  /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
-  readonly meter: { readonly name: string; readonly result: string; readonly filled: number; readonly size: number } | null;
+  /** Rules 60-61: the rival's meter. */
+  readonly meter: MeterView | null;
   /** A paused effect's choice: a scried card to place (rule 86), or cards of the hand still to put on top (V12) or Exhaust (V13). */
   readonly pending:
     | { readonly choice: "scryPlace"; readonly card: CardView; readonly remaining: number }
@@ -678,6 +697,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           onFill: null,
           onFillParts: [],
           reward: printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
+          rewardParts: partsOf({ es, ctx: { source: { src: "optional", step: opt.def.key }, target: null, subject: null, paired: false }, how: null, now: null }, opt.def.reward),
         };
   const meter = enc.progress.meter;
   const pending = enc.pending;
@@ -714,14 +734,24 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     exhausted: enc.piles.exhausted.map(cview),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
-    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes) },
+    scene: { name: kase.scene.name, intent: scene, tell: tellView(es, fc.comes), at: kase.scene.at ?? null },
     stage: stageView(es),
     ifCleared: ifClearedView(es),
     fightThrough: fightThroughView(es),
     beats,
     held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
-    meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
+    meter:
+      meter === null || kase.rival === null
+        ? null
+        : {
+            name: kase.rival.name,
+            result: printed(kase.rival.result, { src: "rival" }, "you"),
+            resultParts: partsOf({ es, ctx: { source: { src: "rival" }, target: null, subject: null, paired: false }, how: null, now: null }, kase.rival.result),
+            by: [...kase.rival.advancedBy],
+            filled: meter.filled,
+            size: meter.size,
+          },
     pending:
       pending === null
         ? null

@@ -60,7 +60,7 @@ describe("the symbol table", () => {
       { part: "rewrite", step: "s" as never, name: "S", goals: [] },
       { part: "swap", actor: null, from: "a", to: "b" },
       { part: "call", arrivals: [] },
-      { part: "flag", flag: "f" as never },
+      { part: "flag", flag: "f" as never, meaning: "F." },
       { part: "reward", grant: { grant: "gold", amount: 10 } },
       { part: "reward", grant: { grant: "card", tier: "normal" } },
       { part: "heal", amount: 4 },

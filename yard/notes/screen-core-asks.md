@@ -48,3 +48,12 @@ The client draws a background's occluders when the finals' manifest gives them: 
 
 - The reference fixtures (`packages/client/src/shared/hooks/reference.ts`) lay encounter v2 section 6's staging over four Act 1 cases still in A4's mechanical conversion: the room (6.2), the cellar (6.1), Twelve Dollars (6.6) and the Ledger Cage (6.5). When the content batches stage those cases, each patch there goes and the fixture reads the case as it is; `test/shared/reference.test.ts` says which moment moved.
 - Drinking's third design (`drunk {count, next: {miss, dead}, refuses}`, ui-v2 7.6) is not in the observation yet; the symbol table carries its words (`drunk`, `miss`, `dead`, `refused`) for when it is.
+
+## Answered (screen T0, 2026-12-04)
+
+The maintainer's rulings on items 1 to 4, and what was built (core, content and client, notes/screen-t0.notes.md):
+
+- **Item 1, yes.** `EncounterView.meter` is a `MeterView`: `by` (the rival's `advancedBy`), `resultParts` (the result as parts), and a flag part carries what the flag means in a player's words (`PartView` `flag.meaning`, the content's `FlagDef.meaning`), so no reader parses "Set *ragman_warned*". The band draws the face and the end glyph.
+- **Item 2, yes.** One call, `endTurnPlan` (`core/src/plan.ts`): each actor's move as it lands after the staged spend (an arrival among them), none for one gone or a case that closes first, the total past Block, and named unknowns. `spendLanding` is folded into it. The observation's intents and `incoming` are the same plan with no spend.
+- **Item 3, yes.** `OptionalStepView.rewardParts`. The band draws the coin and "+10", the clue, the heart.
+- **Item 4, partly yes.** `SceneDef.at` (where the room itself acts), observed as `scene.at`, filled for every room that hurts you or brings someone in (the cellar's drain, Pier Nine's water, Tar Street's fire, the coal heap, the Gray Homburg's crates, the Jungle's shacks); `arrived.from` on every arrival (its wave's spot or way, the room's spot for one the Scene brings, null for the right edge). The way's opening as a polygon is a fact of the picture, not of the rules: it is asked of the art's manifest (`notes/screen-art-asks.md` item 1), and the client draws no figure at a way until it has the shape.

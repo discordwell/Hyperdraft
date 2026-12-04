@@ -45,7 +45,8 @@ export const coalCellar: CaseDef = {
   place: ownPlate(COAL_CELLAR), opening: null, people: [],
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
   waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)], 4)],
-  scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]) },
+  // The chute empties onto the coal heap in the middle of the cellar, and the rats come up out of the heap.
+  scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]), at: { x: 0.4, lift: 0.06 } },
   beats: inOrder(
     step("the_furnace", "The furnace", [symbols(2, "boot", "key")]),
     step("clear_the_cellar", "Clear the cellar", [symbols(3, "boot", "lips")]),
@@ -59,7 +60,8 @@ export const truckOffThePier: CaseDef = {
   place: ownPlate(TRUCK_OFF_THE_PIER), opening: null, people: [],
   enemies: [],
   waves: [],
-  scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })], "water") },
+  // The cold water of the harbour, at the waterline where the ship floats behind the quay wall (the mock r-rain).
+  scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })], "water"), at: { x: 0.56, lift: 0.36 } },
   beats: inOrder(
     step("the_cab_door", "The cab door", [symbols(2, "boot", "key")]),
     step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")]),

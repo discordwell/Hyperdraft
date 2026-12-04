@@ -72,7 +72,7 @@ describe("the enemy turn", () => {
 
   it("DESIGN 5.4: an enemy that arrives in your turn shows its intent at once and acts in this turn's enemy turn", () => {
     const es = sim({ caseId: K.rats, turn: 2, enemies: [{ enemy: E.rat, intent: A.bite }] });
-    const events = labels(capture(es, () => addEnemy(es, E.rat, { origin: arrivalOrigin(es, E.rat), cast: null, ownStep: null })));
+    const events = labels(capture(es, () => addEnemy(es, E.rat, { origin: arrivalOrigin(es, E.rat), cast: null, ownStep: null, from: null })));
     expect(events).toEqual(["[play]", "arrived:2", "intent:2:bite"]);
     const turn = labels(capture(es, () => runEnemyTurn(es)));
     expect(turn.filter((l) => l.startsWith("hit"))).toHaveLength(2);

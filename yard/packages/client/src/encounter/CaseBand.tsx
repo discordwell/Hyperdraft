@@ -99,13 +99,14 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           <div className="enc-beat" data-optional-beat="true">
             <TileView t={band.optional} m={m} reduced={reduced} stamp={fx.stampOf(band.optional.key)} rewritten={false} optional onInspect={() => inspect(band.optional!.key)} />
           </div>
+          {band.optional.reward !== null && band.optional.state !== "done" && <Reward reward={band.optional.reward} u={u} />}
           {toggle && <FirstToggle on={snap.staging.optionalFirst} u={u} reduced={reduced} onPress={() => store.toggleOptionalFirst()} />}
         </>
       )}
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
-          <Meter meter={band.meter} u={u} reduced={reduced} />
+          <Meter meter={band.meter} act={m.act} u={u} reduced={reduced} />
         </>
       )}
       {band.fist !== null && (
@@ -246,20 +247,35 @@ function FirstToggle(props: { readonly on: boolean; readonly u: number; readonly
   );
 }
 
-/** The rival's meter (ui-v2-additions section 3): its boxes, filled, open, and dashed for those the Advance shown now fills; a chevron to what a full meter does. */
-function Meter(props: { readonly meter: NonNullable<Band["meter"]>; readonly u: number; readonly reduced: boolean }) {
+/**
+ * The rival's meter (ui-v2-additions section 3): the face of whoever fills it (`meter.by`), its boxes, filled, open,
+ * and dashed for those the Advance shown now fills; a chevron to the glyph of what a full meter does (`resultParts`).
+ */
+function Meter(props: { readonly meter: NonNullable<Band["meter"]>; readonly act: number; readonly u: number; readonly reduced: boolean }) {
   const { meter: mt, u } = props;
   const tip = useTip(mt.tip, { reduced: props.reduced });
   return (
-    <div className="enc-meter" data-region="rival" data-meter={`${mt.filled}/${mt.size}`} data-meter-next={mt.next} role="group" aria-label={`${mt.tip.title}. ${mt.tip.line}`} {...tip}>
+    <div className="enc-meter" data-region="rival" data-meter={`${mt.filled}/${mt.size}`} data-meter-next={mt.next} data-meter-face={mt.face ?? undefined} data-meter-end={mt.end ?? undefined} role="group" aria-label={`${mt.tip.title}. ${mt.tip.line}`} {...tip}>
+      {mt.face !== null && <EnemyFace enemy={mt.face} act={props.act} size={30 * u} ring="var(--chip-case-rim)" />}
       <span className="enc-boxes">
         {Array.from({ length: mt.size }, (_, i) => (
           <span key={i} className="enc-box" data-box={i < mt.filled ? "filled" : i < mt.filled + mt.next ? "next" : "empty"} />
         ))}
       </span>
-      {/* Who fills it and what a full meter does wait on the core (notes/screen-core-asks.md item 1): until then, the chevron alone. */}
       <Sym name="chevron" size={16 * u} />
+      {mt.end !== null && <Sym name={mt.end} size={22 * u} />}
     </div>
+  );
+}
+
+/** The optional step's reward after its tile (ui-v2 D9, mock r-rain): the coin and "+10", the clue, the heart and "+4". */
+function Reward(props: { readonly reward: NonNullable<Tile["reward"]>; readonly u: number }) {
+  const { reward, u } = props;
+  return (
+    <span className="enc-reward" data-reward={reward.sym} data-reward-n={reward.n ?? undefined} aria-hidden="true">
+      <Sym name={reward.sym} size={20 * u} />
+      {reward.n !== null && <span className="display">{reward.n}</span>}
+    </span>
   );
 }
 

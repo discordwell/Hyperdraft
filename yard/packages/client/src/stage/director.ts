@@ -247,7 +247,7 @@ export class Director {
   /** Each enemy's kind from its arrival, which outlives the observation that named it. */
   private readonly kinds = new Map<number, string>();
   /** Arrivals whose cue landed before the scene placed the enemy (the cue runs before React renders). */
-  private readonly arrivals = new Map<number, number>();
+  private readonly arrivals = new Map<number, { readonly t: number; readonly from: Mark | null }>();
   /** Who holds the lamp: Augie on his turn, each enemy in its act, nobody while the Scene acts. */
   private lamp: Who | null = "augie";
   private readonly flashes: number[] = [];
@@ -379,7 +379,7 @@ export class Director {
       const arrival = typeof who === "number" ? this.arrivals.get(who) : undefined;
       if (arrival !== undefined) {
         this.arrivals.delete(who as number);
-        this.walkIn(r, x, arrival);
+        this.walkIn(r, x, arrival.t, arrival.from);
       }
     } else if (r.slot.final() !== x && r.leaveAt === null) {
       // The row changed: slide to the new slot (§8.5 `arrived`: the others slide left to make room); the row's
@@ -473,16 +473,17 @@ export class Director {
   }
 
   /**
-   * An enemy comes into the fight (§8.5 `arrived`; ui-v2 section 9): from where its wave waited or the way it comes in
-   * by, else the stage's right edge, walking to its slot at Augie's pace and brightening to full colour as it goes.
+   * An enemy comes into the fight (§8.5 `arrived`; ui-v2 section 9): from where its wave waited, else where it says it
+   * comes in (`arrived.from`: its wave's way in, or the room's own spot for one the Scene brings, the cellar's drain),
+   * else the stage's right edge, walking to its slot at Augie's pace and brightening to full colour as it goes.
    */
-  private walkIn(r: Rig, x: number, t: number): void {
+  private walkIn(r: Rig, x: number, t: number, mark: Mark | null): void {
     if (this.reduced) {
       r.slot.place(x);
       return;
     }
     const swarm = r.role === "swarm";
-    const from = this.entries.length > 1 ? this.entries.shift()! : (this.entries[0] ?? null);
+    const from = this.entries.length > 1 ? this.entries.shift()! : (this.entries[0] ?? (mark === null ? null : { ...standAt(this.picture, mark), height: null }));
     const start = from ?? { x: this.width + r.height * 0.6, y: r.feetY, scale: 1, height: null };
     const ms = from === null ? beat.walk : walkMs(x - start.x, this.width);
     r.slot.place(start.x);
@@ -615,7 +616,7 @@ export class Director {
   }
 
   sceneAct(t: number): void {
-    // The Scene's own arrivals (the drain's pick) are no wave's: they come from the right edge.
+    // The Scene's own arrivals (the drain's pick) are no wave's: they come from where the room acts (`arrived.from`).
     this.entries = [];
     this.light(null, t);
   }
@@ -813,15 +814,15 @@ export class Director {
     }
   }
 
-  /** An enemy walks in from the stage's right edge (§8.5 `arrived`). The cue lands before the scene places it. */
-  arrive(uid: number, kind: string, t: number): void {
+  /** An enemy walks in from where it comes in (§8.5 `arrived`, its `from`), else the right edge. The cue lands before the scene places it. */
+  arrive(uid: number, kind: string, from: Mark | null, t: number): void {
     this.kinds.set(uid, kind);
     const r = this.rigs.get(uid);
     if (r === undefined) {
-      this.arrivals.set(uid, t);
+      this.arrivals.set(uid, { t, from });
       return;
     }
-    this.walkIn(r, r.slot.final(), t);
+    this.walkIn(r, r.slot.final(), t, from);
   }
 
   /**

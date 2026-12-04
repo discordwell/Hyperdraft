@@ -127,6 +127,8 @@ export const theJungleUnderTheViaduct: CaseDef = {
   scene: {
     name: "The Jungle",
     pattern: cycle([secondBuzzard], [quiet], [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: secondBuzzard, to: quiet }]),
+    // The second Buzzard comes out of the lean-to shacks against the far wall.
+    at: { x: 0.74, lift: 0.08 },
   },
   // Rule 183: once you are in, the bedroll and getting out before dark are two jobs in one place (encounter v2 6.6).
   beats: [

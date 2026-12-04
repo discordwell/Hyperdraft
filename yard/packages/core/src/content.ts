@@ -145,6 +145,12 @@ export type EnemyDef = {
 export type SceneDef = {
   readonly name: string;
   readonly pattern: PatternDef | null;
+  /**
+   * Where in the picture the room itself acts (the cellar's drain, Pier Nine's cold water, Tar Street's fire), as a
+   * spot of the picture as shown: its chips stand there, and what it brings in comes from there. Absent, the room acts
+   * nowhere in particular (a Rewrite, a quiet room).
+   */
+  readonly at?: Mark;
 };
 
 // ---------------------------------------------------------------------------

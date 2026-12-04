@@ -184,7 +184,7 @@ export const K = { plain: caseId("plain"), rats: caseId("rats"), fight: caseId("
 function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId[], steps: NonEmpty<CaseStepDef>): CaseDef {
   return {
     id, name: id, act: 1, tier: "normal", street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
-    enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null })),
+    enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null, from: null })),
     waves: [],
     scene, beats: [{ steps: [steps[0]] }, ...steps.slice(1).map((s) => ({ steps: [s] as const }))], optional: null, rival: null, onClose: [], followUps: [],
   };
@@ -284,7 +284,7 @@ const testOps: Partial<Record<OpKind, { execute: (op: never, ctx: EffectCtx, es:
     execute(op: Op & { op: "summon" }, _ctx, es) {
       for (let i = 0; i < op.count; i++) {
         if (op.upTo !== null && es.enc.enemies.filter((e) => e.enemy === op.enemy).length >= op.upTo) break;
-        addEnemy(es, op.enemy, { origin: arrivalOrigin(es, op.enemy), cast: null, ownStep: null });
+        addEnemy(es, op.enemy, { origin: arrivalOrigin(es, op.enemy), cast: null, ownStep: null, from: null });
       }
     },
   },

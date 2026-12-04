@@ -91,6 +91,8 @@ button.enc-first[data-selected="true"] { background: var(--step-done); color: va
   border-radius: calc(7 * var(--u)); background: var(--chip-case); color: var(--on-chip-case); border: 2px solid var(--chip-case-rim); --cut: var(--chip-case);
 }
 .enc-boxes { display: flex; gap: calc(3 * var(--u)); }
+/* The optional step's reward after its dashed tile: the reward family's glyph and its number (mock r-rain). */
+.enc-reward { align-self: center; display: inline-flex; align-items: center; gap: calc(3 * var(--u)); color: var(--chip-case); font-size: calc(22 * var(--u)); line-height: 1; margin-left: calc(4 * var(--u)); }
 .enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
 .enc-box[data-box="filled"] { background: currentColor; }
 .enc-box[data-box="next"] { border-style: dashed; }

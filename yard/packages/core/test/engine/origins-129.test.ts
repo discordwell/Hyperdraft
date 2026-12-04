@@ -67,7 +67,7 @@ describe("F2: an enemy's picks", () => {
   function goonArrives(es: EncSim, turn: number): EnemyUid {
     es.enc.turn = turn;
     es.enc.phase = "enemy";
-    return addEnemy(es, E.goon, { origin: arrivalOrigin(es, E.goon), cast: null, ownStep: null });
+    return addEnemy(es, E.goon, { origin: arrivalOrigin(es, E.goon), cast: null, ownStep: null, from: null });
   }
   const fight = (s: number) => {
     const es = sim({ caseId: K.plain });

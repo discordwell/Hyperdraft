@@ -17,14 +17,17 @@ import { caseDef } from "../engine/lookup.ts";
 import { enemyCount, enemyNames } from "../text/grammar.ts";
 
 export const summon: OpModule<"summon"> = {
-  execute(op, _ctx, es) {
-    const slot = caseDef(es.game.content, es.enc.caseId).enemies.find((s) => s.enemy === op.enemy);
+  execute(op, ctx, es) {
+    const kase = caseDef(es.game.content, es.enc.caseId);
+    const slot = kase.enemies.find((s) => s.enemy === op.enemy);
     const ownStep = slot?.ownStep ?? null;
+    // What the room brings comes from where the room acts (the cellar's drain); an enemy's call comes in at the edge.
+    const from = ctx.source.src === "scene" ? (kase.scene.at ?? null) : null;
     for (let i = 0; i < op.count; i++) {
       if (arriving(es, op) === 0) return;
       const origin = arrivalOrigin(es, op.enemy);
       const cast = op.cast === undefined ? null : castName(es, rngKeys.arrivalCast(es.enc.key, origin), op.cast);
-      addEnemy(es, op.enemy, { origin, cast, ownStep });
+      addEnemy(es, op.enemy, { origin, cast, ownStep, from });
     }
   },
   text(op, tc) {

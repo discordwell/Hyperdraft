@@ -102,7 +102,7 @@ describe("the cue table's cases (SPEC §8.5)", () => {
     const swarm = enemies.find((e) => e.role === "swarm")!;
     const boss = enemies.find((e) => e.role === "boss")!;
     const other = enemies.find((e) => e.role === "bruiser")!;
-    const arrive = (def: string) => soundsFor({ e: "arrived", enemy: 1 as never, def: def as never, hp: 5, cast: null }, ctx());
+    const arrive = (def: string) => soundsFor({ e: "arrived", enemy: 1 as never, def: def as never, hp: 5, cast: null, from: null }, ctx());
     expect(ids(arrive(swarm.id))).toEqual(["step.scurry"]);
     expect(arrive(boss.id)[0]!.duck).toBe(-9);
     expect(arrive(other.id)[0]).toEqual({ id: "step.foot" });

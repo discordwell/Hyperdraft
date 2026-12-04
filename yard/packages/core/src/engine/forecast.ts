@@ -177,8 +177,6 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
     let enemyTurn = false;
     // Rule 179: a told wave's enemies are the `arrived` events right after its `waveIn`.
     let wave = false;
-    // Where the last wave to come in came from, for the enemies it brings.
-    let from: Mark | null = null;
     // The enemies the end of your turn brings in, by uid, before the enemy turn begins.
     const brought = new Map<EnemyUid, Mark | null>();
     const log: EventLog = {
@@ -198,8 +196,7 @@ export function forecastTurn(es: EncSim, opts: ForecastOpts = {}): TurnForecast 
           source.pastBlock += e.amount - e.absorbed;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
-        if (e.e === "waveIn") from = e.from;
-        if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, from);
+        if (e.e === "arrived" && !enemyTurn) brought.set(e.enemy, e.from);
         if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
         else wave = false;

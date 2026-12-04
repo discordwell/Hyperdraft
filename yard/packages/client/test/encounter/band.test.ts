@@ -239,14 +239,17 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tagsWith(band, { "data-tip": `${coat.name} · either way` })).toHaveLength(1);
   });
 
-  it("draws the rival's meter as its boxes, the one the runner's Advance fills dashed", async () => {
+  it("draws the rival's meter as the runner's face, its boxes (the one his Advance fills dashed) and a clue at its end", async () => {
     const { band, e } = await bandMarkup(exampleSession(noir, "client-sorkin-runner", "start"));
-    expect(e.meter).toMatchObject({ filled: 0, size: 3 });
-    expect(tagsWith(band, { "data-meter": "0/3", "data-meter-next": "1" })).toHaveLength(1);
+    expect(e.meter).toMatchObject({ filled: 0, size: 3, by: ["runner"] });
+    // The face and the end glyph come from the observation's data (meter.by, resultParts), never from its sentence.
+    expect(tagsWith(band, { "data-meter": "0/3", "data-meter-next": "1", "data-meter-face": "runner", "data-meter-end": "clue" })).toHaveLength(1);
+    expect(tagsWith(band, { "data-face": "runner" }).length).toBeGreaterThan(0);
     expect(tagsWith(band, { "data-box": "next" })).toHaveLength(1);
     expect(tagsWith(band, { "data-box": "empty" })).toHaveLength(2);
-    // Its words are its tooltip, the flag in a player's words.
+    // Its words are its tooltip: the flag in the content's own words, and that beating the runner stops it.
     expect(band).toContain("The runner reaches the Ragman · 0 of 3");
+    expect(band).toContain("Full: In the casebook: The Ragman&#x27;s runner got word to the Ragman first. Beat the Runner and it stops.");
     expect(band).not.toMatch(/\*\w+\*/);
   });
 
@@ -258,6 +261,9 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tile[0]).toContain('data-tone="optional"');
     expect(tile[0]).not.toContain("data-current");
     expect(tile[0]).toContain(`data-tip="${opt.name} · optional"`);
-    expect(tile[0]).toContain("If filled: gain 10 gold.");
+    expect(tile[0]).toContain("If filled: 10 gold.");
+    // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
+    expect(opt.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
+    expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
   });
 });

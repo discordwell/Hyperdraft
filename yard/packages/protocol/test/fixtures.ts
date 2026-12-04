@@ -198,6 +198,7 @@ export function encounterObservation(): Observation {
         name: "The Cellar",
         intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: RAT, name: "Sewer Rat", count: 1 }] }] },
         tell: null,
+        at: null,
       },
       stage: {
         place: { plate: "bg/case/wine_cellar", mirror: false, ways: [] },

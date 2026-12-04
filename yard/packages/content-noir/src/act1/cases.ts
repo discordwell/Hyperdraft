@@ -80,7 +80,8 @@ export const tarStreet: CaseDef = {
   people: [],
   enemies: [],
   waves: [],
-  scene: { name: "The Fire", pattern: cycle([], [fire], [{ when: { swap: "stepFilled", step: stepKey("the_jammed_door") }, from: fire, to: fireThroughTheDoor }]) },
+  // The fire burns through the ceiling at the left, over the stairs.
+  scene: { name: "The Fire", pattern: cycle([], [fire], [{ when: { swap: "stepFilled", step: stepKey("the_jammed_door") }, from: fire, to: fireThroughTheDoor }]), at: { x: 0.18, lift: 0.58 } },
   // In order: he must find her before the door, and get the door open before the window. With no enemies he uses the
   // whole hall.
   beats: [
@@ -216,7 +217,8 @@ export const grayHomburg: CaseDef = {
   place: ownPlate(GRAY_HOMBURG), opening: null, people: [],
   enemies: [slot(E.sewerRat), slot(E.sewerRat)],
   waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat)], 4)],
-  scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
+  // The rats come out from under the crates stacked along the back wall.
+  scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]), at: { x: 0.47, lift: 0.04 } },
   beats: inOrder(
     step("the_new_padlock", "The new padlock", [symbols(2, "key")]),
     step("the_crates", "The crates", [symbols(2, "lens", "book")]),

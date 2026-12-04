@@ -31,6 +31,7 @@ describe("flags in words", () => {
     const band = markup.slice(at);
     expect(band).not.toMatch(/\*\w+\*/);
     for (const id of Object.keys(noir.content.flags)) expect(markup).not.toContain(`>${id}<`);
-    expect(markup).toContain("in the casebook:");
+    // Each flag the band's tooltips name, in the content's words (the observation's flag parts, screen T0).
+    expect(markup.toLowerCase()).toContain("in the casebook:");
   });
 });

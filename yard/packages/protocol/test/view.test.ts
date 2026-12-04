@@ -124,7 +124,7 @@ describe("foldEvents", () => {
         { e: "status", unit: RAT1, status: "shaken", delta: 2, after: 2 },
         { e: "block", unit: PLAYER, delta: 5, after: 5 },
         { e: "hp", unit: PLAYER, delta: -1, after: 67, cause: "damage" },
-        block("sceneAct", [{ e: "arrived", enemy: euid(3), def: enemyId("sewer_rat"), hp: 5, cast: null }]),
+        block("sceneAct", [{ e: "arrived", enemy: euid(3), def: enemyId("sewer_rat"), hp: 5, cast: null, from: null }]),
       ]),
     ];
     expect(foldEvents(projectView(before), events)).toEqual(projectView(after));

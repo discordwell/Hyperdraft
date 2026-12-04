@@ -128,11 +128,12 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   if (w === undefined || def === undefined) throw new Error(`no wave ${i}`);
   const times = w.came;
   w.came += 1;
-  es.log.emit({ e: "waveIn", wave: i, why, from: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), i) });
+  const from = waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), i);
+  es.log.emit({ e: "waveIn", wave: i, why, from });
   def.enemies.forEach((slot, s) => {
     if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) return;
     if (def.upTo !== undefined && es.enc.enemies.filter((e) => e.enemy === slot.enemy).length >= def.upTo) return;
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
-    addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep: slot.ownStep });
+    addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep: slot.ownStep, from });
   });
 }

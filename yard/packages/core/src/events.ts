@@ -67,7 +67,11 @@ export type GameEvent =
   | { readonly e: "energy"; readonly delta: number; readonly after: number }
   | { readonly e: "drunk"; readonly delta: number; readonly after: number }
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
-  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null }
+  /**
+   * `from`: where it comes in, a spot of the picture: its wave's waiting spot or way in (core/src/stage.ts waveMark),
+   * the room's own spot for one the Scene brings (SceneDef.at), or null for the right edge.
+   */
+  | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null; readonly from: Mark | null }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
   /**
    * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a

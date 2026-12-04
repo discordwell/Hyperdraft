@@ -37,6 +37,8 @@ export type Tile = {
   readonly name: string | null;
   readonly ways: readonly Way[];
   readonly tab: readonly TabPart[];
+  /** The optional step's reward after its tile (ui-v2 D9, mock r-rain): its glyph and number ("coin", "+10"); null on a main step. */
+  readonly reward: { readonly sym: SymbolName; readonly n: string | null } | null;
   /** The staged spend fills it (its last pips are ghosts). */
   readonly ghostDone: boolean;
   readonly tip: TipWords;
@@ -52,8 +54,11 @@ export type Band = {
   readonly beats: readonly BandBeat[];
   /** Rules 41-43: never lit and never needed, so its state is only done or not (`locked`). */
   readonly optional: Tile | null;
-  /** Rule 60, ui-v2-additions section 3: the boxes, and the ones the Advance shown now would fill. */
-  readonly meter: { readonly filled: number; readonly size: number; readonly next: number; readonly tip: TipWords } | null;
+  /**
+   * Rule 60, ui-v2-additions section 3: the face of whoever fills it, the boxes, the ones the Advance shown now would
+   * fill, and the glyph of what a full meter does.
+   */
+  readonly meter: { readonly face: EnemyId | null; readonly filled: number; readonly size: number; readonly next: number; readonly end: SymbolName | null; readonly tip: TipWords } | null;
   /** Rule 181, ruling 5: null until the last wave is in. */
   readonly fist: { readonly standing: number; readonly tip: TipWords } | null;
   readonly tip: TipWords;
@@ -71,6 +76,30 @@ export type BandInputs = {
   readonly preview: SpendLanding | null;
   readonly meanings: Readonly<Record<string, string>>;
 };
+
+/** What a part of a result or a reward does, in a player's words, from its data: a flag in the content's own words. */
+export function partLine(p: PartView, stepName: (key: StepKey) => string): string | null {
+  switch (p.part) {
+    case "flag":
+      return `In the casebook: ${p.meaning}`;
+    case "reward":
+      return p.grant.grant === "gold" ? `${p.grant.amount} gold.` : p.grant.grant === "card" ? "A card." : "A relic.";
+    case "heal":
+      return words("heal", { n: p.amount }).line;
+    case "rewrite":
+      return words("rewrite", { step: stepName(p.step), to: p.name }).line;
+    default:
+      return null;
+  }
+}
+
+/** The glyph and number a reward is drawn with after its tile: the coin and "+10", the clue, the heart and "+4". */
+function rewardMark(parts: readonly PartView[]): Tile["reward"] {
+  const p = parts[0];
+  if (p === undefined) return null;
+  const n = p.part === "reward" && p.grant.grant === "gold" ? `+${p.grant.amount}` : p.part === "heal" ? `+${p.amount}` : null;
+  return { sym: partSymbol(p), n };
+}
 
 /** A step's count after the staged spend, or undefined when the spend puts nothing on it. */
 const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
@@ -168,6 +197,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
         ways: w,
         tab: tabOf(s.onFillParts),
+        reward: null,
         ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         tip: tileTip(enc, s, state, together, opensAfter, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
@@ -184,16 +214,18 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           const after = afterOf(inp.preview, o.key, true);
           const w = ways(o.goals, o.placed, after);
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
-          const reward = plainLine(o.reward, inp.meanings);
+          const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
+          const reward = o.rewardParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(o.reward);
           return {
             key: o.key,
             state: o.filled ? "done" : "locked",
             name: null,
             ways: w,
             tab: tabOf(o.onFillParts),
+            reward: rewardMark(o.rewardParts),
             ghostDone: !o.filled && fills(inp.preview, o.key, true),
-            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${sentence(reward)}` : `${sentence(o.text)} If it fills: ${sentence(reward)} The case never needs it.`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
-            label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}.`,
+            tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${reward}` : `${sentence(o.text)} If it fills: ${reward} The case never needs it.`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
+            label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}`,
           };
         })();
 
@@ -206,8 +238,14 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
           // The boxes the Advances shown now fill if you end your turn now (their parts are 0 when they will do nothing, rule 155).
           const adv = enc.enemies.reduce((n, e) => n + (e.intent?.parts ?? []).reduce((k, p) => k + (p.part === "advance" ? p.n : 0), 0), 0);
           const next = Math.max(0, Math.min(m.size - filled, adv));
-          const result = plainLine(m.result, inp.meanings);
-          return { filled, size: m.size, next, tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `Full: ${sentence(result)}${next > 0 ? ` ${next} more if you end your turn now.` : ""}` } };
+          const stepName = (k: StepKey) => enc.beats.flatMap((b) => b.steps).find((x) => x.key === k)?.name ?? k;
+          const result = m.resultParts.map((p) => partLine(p, stepName)).filter((x): x is string => x !== null).join(" ") || sentence(m.result);
+          // Rule 62: only an enemy it names fills it, so beating them stops it.
+          const face = m.by.find((e) => enc.enemies.some((x) => x.enemy === e)) ?? m.by[0] ?? null;
+          const who = face === null ? null : defeatWho(enc, face, null);
+          const stops = who === null ? "" : ` Beat ${who} and it stops.`;
+          const end = m.resultParts.find((p) => p.part === "flag") ?? m.resultParts[0];
+          return { face, filled, size: m.size, next, end: end === undefined ? null : partSymbol(end), tip: { title: `${m.name} · ${filled} of ${m.size}`, line: `Full: ${result}${stops}${next > 0 ? ` ${next} more if you end your turn now.` : ""}` } };
         })();
 
   const f = enc.fightThrough;

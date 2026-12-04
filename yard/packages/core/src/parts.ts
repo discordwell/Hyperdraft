@@ -68,8 +68,8 @@ export type PartView =
   | { readonly part: "swap"; readonly actor: EnemyId | null; readonly from: string; readonly to: string }
   /** Rules 138, 176: the next wave comes in now. */
   | { readonly part: "call"; readonly arrivals: readonly ArrivalView[] }
-  /** Rule 103: a flag the story remembers. */
-  | { readonly part: "flag"; readonly flag: FlagId }
+  /** Rule 103: a flag the story remembers, and what it means in a player's words (the content's `meaning`). */
+  | { readonly part: "flag"; readonly flag: FlagId; readonly meaning: string }
   /** Rule 43: a reward. */
   | { readonly part: "reward"; readonly grant: RewardGrant }
   | { readonly part: "heal"; readonly amount: number };
@@ -181,7 +181,7 @@ function partOf(at: PartsAt, op: Op): PartView | null {
     case "call":
       return { part: "call", arrivals: nextWave(es) };
     case "setFlag":
-      return { part: "flag", flag: op.flag };
+      return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
       return { part: "reward", grant: op.grant };
     case "heal":

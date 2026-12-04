@@ -24,7 +24,8 @@ const bridget = (at: Mark): Person => ({ who: BRIDGET, at });
 
 /** The drain under the wine press at the right, where the rats come up. */
 const DRAIN = wayId("drain");
-const cellar: Place = { plate: "bg/case/wine_cellar", mirror: false, ways: [{ id: DRAIN, at: 0.9 }] };
+const drain: Mark = 0.9;
+const cellar: Place = { plate: "bg/case/wine_cellar", mirror: false, ways: [{ id: DRAIN, at: drain }] };
 /** The green door at the top of the stairs, where the last two steps are worked. */
 const theDoor: Mark = { x: 0.53, lift: 0.34 };
 
@@ -48,7 +49,8 @@ export const wineCellar: CaseDef = {
   // The drain backs up: three rats at once, in the room on turn 4 or 5 (rule 178) or at once when the room is cleared
   // (rule 180), still under the owner's 6. The owner, 2026-12-04: "Maybe around turn 5, more or harder enemies show up."
   waves: [wave([rat, rat, rat], LAST_WAVE_TURN.normal, 6, { via: DRAIN })],
-  scene: { name: "The Drain", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]) },
+  // The room acts at the drain: its chips stand there and its rats come up out of it (screen T0, 2026-12-04).
+  scene: { name: "The Drain", pattern: pick([], [{ action: oneRat, weight: 1, notTwice: false }, { action: twoRats, weight: 1, notTwice: false }]), at: drain },
   // In order, as the owner wrote it: she has to be calm enough to say which bottle, and the door is at the top of the
   // stairs. The picture holds; only the people move, because they are leaving the room.
   beats: [
