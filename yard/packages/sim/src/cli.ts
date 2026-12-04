@@ -18,7 +18,7 @@
 //   --rollouts N                C3's skill dial
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a run policy weight override, repeatable (study=4)
-//   --policy PATH               play by this run policy table (one `pnpm sim:fit` wrote) in place of policy/run-policy.json
+//   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: cores - 1; 0 runs on this thread)
@@ -65,7 +65,11 @@ export const SKILLS = {
   mid: { flags: "--bot t2 --fallible 10", provisional: false },
   // The sim diagnosis's N4 (act1-diagnosis-sim.md section 1), calibrated before the plan cache made the
   // fallible dial stronger (fixes-check.md section 5) and missing the players' Big Sal turns and card picks.
-  newcomer: { flags: "--bot t2 --fallible 4 --run study=7.5 --run rest=20", provisional: true },
+  // It plays by the prior table (policy/prior.json, close to the scorer it was calibrated with), Study's term set
+  // so it Studies about twice a run as before (dev[0..100): won 97 against 95, Study 1.86 against 2.06, but
+  // Rest 0.02 and the Fence 0.05 against 0.45 and 0.95). On the refit table the same dial wins 100 of 100, so it
+  // waits for its recalibration there (bots-scorer notes, 2026-12-04).
+  newcomer: { flags: "--bot t2 --fallible 4 --policy prior --run study=0 --run rest=20", provisional: true },
   greedy: { flags: "--bot greedy", provisional: false },
 } as const satisfies Record<string, { readonly flags: string; readonly provisional: boolean }>;
 

@@ -17,8 +17,8 @@ describe("--skill", () => {
     }
   });
 
-  it("names the newcomer's flags: T2 at fallible 4 with the newcomer run policy", () => {
-    expect(parseFlags(["--skill", "newcomer"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 4, salt: 17 }, run: { study: 7.5, rest: 20 } });
+  it("names the newcomer's flags: T2 at fallible 4 with the newcomer run policy on the prior table", () => {
+    expect(parseFlags(["--skill", "newcomer"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 4, salt: 17 }, run: { study: 0, rest: 20 }, policy: "prior" });
     expect(parseFlags(["--skill", "mid"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 10, salt: 17 } });
     expect(parseFlags(["--skill", "expert"]).spec).toEqual({ bot: "t2" });
     expect(parseFlags(["--skill", "greedy"]).spec).toEqual({ bot: "greedy" });
@@ -26,14 +26,14 @@ describe("--skill", () => {
 
   it("lets a later flag change one part of the skill and keeps the rest", () => {
     const f = spelled("--skill newcomer --fallible 6 --archetype boot --tuning draw=6");
-    expect(f.spec).toEqual({ bot: "t2", archetype: "boot", fallible: { epsilon: 6, salt: 17 }, run: { study: 7.5, rest: 20 } });
+    expect(f.spec).toEqual({ bot: "t2", archetype: "boot", fallible: { epsilon: 6, salt: 17 }, run: { study: 0, rest: 20 }, policy: "prior" });
     expect(f.overrides.tuning).toEqual([{ path: ["draw"], value: 6 }]);
     // A flag before the skill is the skill's to change.
     expect(spelled("--fallible 6 --skill mid").spec.fallible?.epsilon).toBe(10);
   });
 
   it("says which skill ran, and that the newcomer is provisional", () => {
-    expect(describeSpec(parseFlags(["--skill", "newcomer"]))).toMatch(/^newcomer \(provisional\): t2 fallible=4 run\.study=7\.5 run\.rest=20$/);
+    expect(describeSpec(parseFlags(["--skill", "newcomer"]))).toMatch(/^newcomer \(provisional\): t2 fallible=4 run\.study=0 run\.rest=20 policy=prior$/);
     expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2");
   });
 

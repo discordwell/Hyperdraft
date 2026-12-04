@@ -189,6 +189,8 @@ describe("sim:fit", () => {
     writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000 }, rates: RUN_POLICY.rates }));
     const spec = parseFlags(["--bot", "greedy", "--policy", path]).spec;
     expect(botOptions(spec).run.weights["take"]).toBe(-1000);
+    // A name reads a table in policy/: the prior table the newcomer plays by.
+    expect(botOptions(parseFlags(["--policy", "prior"]).spec).run.weights).toEqual(PRIOR_WEIGHTS);
     let takes = 0;
     playMeasuredRun(noir, seedsOf("dev", 1, 4300)[0]!, makeBot(noir, spec), newStats(), {
       difficulty: "regular", cap: 20_000, tier0: "off", onStep: (st) => void (takes += st.action.t === "takeCard" ? 1 : 0),
