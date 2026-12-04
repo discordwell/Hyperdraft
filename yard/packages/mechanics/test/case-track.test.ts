@@ -671,10 +671,24 @@ describe("the spend limit (rules 23, 24, 84)", () => {
     expect(spendLimit(t.es)).toBe(expected);
   });
 
-  it("rule 23: never below 0", () => {
+  // Ruling 11 (2026-12-04): "Every fight can end, with no clock ... the spend limit is never below 1 and one spend
+  // always makes progress (the Floor)."
+  it("rule 23: never below 1", () => {
     const t = setup({ steps: cellarSteps(), drunk: 4 });
     caseOps.spendLimit.execute({ op: "spendLimit", delta: -3, lasts: "turn" }, ctx(), t.es);
-    expect(spendLimit(t.es)).toBe(0);
+    expect(spendLimit(t.es)).toBe(1);
+  });
+
+  it("rule 29: at a spend limit of 1, one spent card that puts nothing on the case earns the Floor's wild", () => {
+    const t = setup({ steps: [step("calm", [sym(1, "lips")])], hand: [["boot"], ["key"]] });
+    caseOps.spendLimit.execute({ op: "spendLimit", delta: -1, lasts: "turn" }, ctx(), t.es);
+    caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done"]);
+    // At the usual limit of 2, one card is not enough.
+    const u = setup({ steps: [step("calm", [sym(1, "lips")])], hand: [["boot"], ["key"]] });
+    caseTrack.endTurnSpend(u.es, [u.uid(1)], false);
+    expect(u.eventsOf("floor")).toEqual([]);
   });
 });
 

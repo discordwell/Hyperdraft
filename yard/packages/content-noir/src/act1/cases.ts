@@ -120,7 +120,9 @@ export const bigSalOffice: CaseDef = {
   ],
   scene: { name: "The Back Office", pattern: null },
   beats: [
-    together(step("talk_terms", "Talk terms", [symbols(2, "lips", "key")], { at: 0.24, pose: "lips", onFill: [call] })),
+    // The maintainer's ruling 12, 2026-12-04: "Talk terms, or put Sal down." A talk with Sal fills only while Sal is
+    // there, so the step also fills when he is defeated, and its call then brings his collectors.
+    together(step("talk_terms", "Talk terms", [defeat(BIG_SAL), symbols(2, "lips", "key")], { at: 0.24, pose: "lips", onFill: [call], names: BIG_SAL })),
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols." Together:
     // the ledger is read while Sal still swings, or Sal put down first.
     {
@@ -297,6 +299,8 @@ export const twelveDollars: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+const STANLEY = "Stanley Kowalczyk";
+
 /**
  * A1-11, the Hard-only elite. Story: the Professor and 2 Pickpockets, 8 a
  * turn against the elite bottom of 9. A Sewer Rat in the cellar adds 2 a
@@ -305,7 +309,8 @@ export const twelveDollars: CaseDef = {
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   place: ownPlate(CABLE_STREET_SCHOOL), opening: null, people: [],
-  enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
+  // One of the Pickpockets on watch is Stanley Kowalczyk, whom the case talks out (rule 146's fixed cast, encounter v2 6.6).
+  enemies: [slot(E.professor), { ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.sewerRat)],
   waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
   scene: { name: "The Cellar School", pattern: null },
   // Rule 183: the boy is talked out before the teacher is taken down, or after (encounter v2 6.6). The owner, 2026-12-02 (BRIEF 1.4):
@@ -313,7 +318,9 @@ export const cableStreetSchool: CaseDef = {
   beats: [
     together(step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")])),
     together(step("the_cellar_door", "The cellar door", [symbols(2, "key")])),
-    together(step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]), step("talk_stanley_out", "Talk Stanley out", [symbols(2, "lips")])),
+    // The maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there, or has
+    // a second way. Applies to Talk Stanley out." Put Stanley down and the talk is over too.
+    together(step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]), step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(2, "lips")], { names: { cast: STANLEY } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

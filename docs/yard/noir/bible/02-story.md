@@ -173,10 +173,10 @@ No enemies; Scene, "Fire: 4 damage to you", and 6 once the door is open (mechani
 
 2 Ragpickers, Pickpocket. Rival: the Ragman's runner, an enemy who slips for the door (Advance 1 each turn) and never attacks, meter 3, result sets *ragman_warned*; the Scene ran him until encounter v2 (2026-12-04) made a meter something only enemies fill. (1) *Past the denial*: 1 of lips or book. (2) *Twenty-eight years of tickets*: 2 of book. (3) *The silver buyer*: 2 of lens or book. "A charity. Melts it down for soup kitchens." A reader beats the runner by finishing by turn 3; a slower deck warns the Ragman and meets the boot-heavy Roofs.
 
-**A1-9. Big Sal's Back Office.** Elite (early), open 4, sours, hint lips.
+**A1-9. Big Sal's Back Office.** Elite (early), open 4, sours, hint boot.
 > Big Sal collects on Tar Street for the Ragman, and he keeps the books himself, behind a door and two of his boys. He'll see anybody who owes him money. Everybody on Tar Street owes him money.
 
-Mechanics §6.5: two Goons; Big Sal waits behind his desk ("Sloane. You come to pay, or to borrow?") until the talk is done; his collectors, a Goon and a Mugger, come on turn 5 or 6. (1) *Talk terms*: 2 of lips or key; Sal stands. Together: (2) *The ledger*: 4 of lens or book, and (3) Defeat Big Sal.
+Mechanics §6.5: two Goons; Big Sal waits behind his desk ("Sloane. You come to pay, or to borrow?") until the talk is done; his collectors, a Goon and a Mugger, come on turn 5 or 6. (1) *Talk terms*: 2 of lips or key, or Defeat Big Sal (the maintainer's ruling 12, 2026-12-04: "Talk terms, or put Sal down"); Sal stands. Together: (2) *The ledger*: 4 of lens or book, and (3) Defeat Big Sal. The hint is boot, which two steps name, since a Defeat way names boot (rule 113).
 
 **A1-10. Twelve Dollars and a Watch.** Elite (late), open 4, sours, hint boot.
 > A night clerk from the *Harrow Ledger* got his head opened under the Kessler Viaduct for twelve dollars, a pocket watch, and his notes for a story about men who go missing from the jungle. The man who did it wears a sailor's peacoat and laughs the whole time. Sergeant Lusk would like it known that he'll be at the other end of his beat until eleven.
@@ -186,7 +186,7 @@ The Peacoat, 2 Goons. (1) *Through the payday crowd*: 3 of lens or key. (2) Defe
 **A1-11. The School on Cable Street.** Elite (Hard), open 4, sours, hint lips.
 > Stanley Kowalczyk is nineteen, a bantamweight with a glass jaw, and he hasn't been home in nine days. His mother has seen him outside the fish market holding a man's wallet. A man called the Professor runs a school in a cellar on Cable Street, and the lessons aren't in reading.
 
-The Professor, 2 Pickpockets. (1) *Trail the pack*: 2 of lens or lips. (2) *The cellar door*: 2 of key. (3) Defeat the Professor. (4) *Talk Stanley out*: 2 of lips.
+The Professor, 2 Pickpockets, one of them Stanley (rule 146). (1) *Trail the pack*: 2 of lens or lips. (2) *The cellar door*: 2 of key. (3) Defeat the Professor. (4) *Talk Stanley out*: 2 of lips, or Defeat Stanley (the maintainer's ruling 12, 2026-12-04: a step that names a person fills only while that person is there, or has a second way).
 
 ### Act 2
 
@@ -264,9 +264,9 @@ Hint symbols by rule 113, spine leads included. Every archetype has a lead in ev
 
 | Hint | Act 1 | Act 2 | Act 3 |
 |---|---|---|---|
-| boot | Anchor route, Ninth Street, Tar Street, Peacoat | *Molly B.*, Pour Night | Lamplighters' Round, Athenaeum Choir |
+| boot | Anchor route, Ninth Street, Tar Street, Big Sal, Peacoat | *Molly B.*, Pour Night | Lamplighters' Round, Athenaeum Choir |
 | lens | Water Tower | Deacon's Furnace | Stop Press |
-| lips | Wine Cellar, Big Sal, the Jungle, Cable Street (Hard) | Rosa, Union Hall | Man in the Rain |
+| lips | Wine Cellar, the Jungle, Cable Street (Hard) | Rosa, Union Hall | Man in the Rain |
 | key | Ashworth Study, Clean Pair of Hands | Steward in the Footing, Benny (Hard) | Ashworth's Mirrors |
 | book | Gray Homburg, Sorkin | Hill Account | Reading Room, Every Death (Hard) |
 

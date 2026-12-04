@@ -13,17 +13,18 @@
 // A random deck that can neither close its case nor lose was ended by rule
 // 159, late Stalling, until encounter v2 deleted it with Heat (2026-12-04).
 // The model's replacements are an elite or boss that grows (its lint 17) and
-// waves that run out. Each seed is written as the check it must pass, and
-// those still open are marked as failing (it.fails): when a later step ends
-// them, the mark comes off. Step A2's waves ended the Night Shift seed: the
-// deck cannot spend, but it kills the coal cellar's rats, the cleared room
-// brings the last wave, and clearing it again passes the case by fighting
-// (rule 181) on turn 6. The three still open stall a step the deck cannot
-// fill, at full or steady HP (A5's reading, 2026-12-04): the Sorkin's Vault
-// deck has no Attack for Defeat the Ragman and blocks him through 219 Grit
-// with Talk Him Down; the Cable Street deck has none for the Professor; and
-// the Roofs' random deck never puts the last page together while one Debtor
-// comes back each time the room is cleared (rule 182).
+// waves that run out. Each seed is written as the check it must pass. Step
+// A2's waves ended the Night Shift seed: the deck cannot spend, but it kills
+// the coal cellar's rats, the cleared room brings the last wave, and clearing
+// it again passes the case by fighting (rule 181). The maintainer's rulings 10
+// and 11 (2026-12-04: "Every fight can end, with no clock") ended the rest,
+// each at its cause: held symbols (rule 28) put the Roofs' last page together;
+// a spend limit never below 1 (rule 23) and a Floor that one spend earns at a
+// limit of 1 (rule 29) end the two cases with no enemies, whose decks spend
+// at most one card; and the Fence never removes the last Attack card (rule
+// 126), so a deck can always hurt the enemy a Defeat step names: the Sorkin's
+// Vault and Cable Street decks, drawn with no Attack, are decks no run can
+// hold, and the census now draws them with the starter's Jab.
 
 import { describe, expect, it } from "vitest";
 import type { CardId, GameState, LegalAction } from "@yard/core";
@@ -37,19 +38,17 @@ import { encounterState, greedyPolicy, playEncounter, rand, randomEncounterSetup
  * that tool plays it. A seed is a stalemate when the fight is still going
  * after 3000 actions.
  */
-const STALEMATES: readonly { readonly seed: number; readonly policy: Policy; readonly what: string; readonly open: boolean }[] = [
-  { seed: 7_003_430, policy: greedyPolicy, what: "two Night Shifts leave no spends against the coal cellar's rats", open: false },
-  { seed: 7_000_651, policy: greedyPolicy, what: "a deck with no Attack card against the Defeat step of Sorkin's Vault", open: true },
-  { seed: 7_000_858, policy: greedyPolicy, what: "a deck with no Attack card against the Defeat step on Cable Street", open: true },
-  // Ended by ruling 10's held symbols (rule 28, 2026-12-04): what the open beat cannot take waits for the last page, which is
-  // cracked on turn 23.
-  { seed: 1_000_775, policy: randomPolicy, what: "a random deck that cannot finish the Roofs (found by pnpm sim after Stalling went)", open: false },
+const STALEMATES: readonly { readonly seed: number; readonly policy: Policy; readonly what: string }[] = [
+  { seed: 7_003_430, policy: greedyPolicy, what: "two Night Shifts leave no spends against the coal cellar's rats" },
+  { seed: 7_000_651, policy: greedyPolicy, what: "a deck with no Attack card but the Jab no run can lose, against the Defeat step of Sorkin's Vault" },
+  { seed: 7_000_858, policy: greedyPolicy, what: "a deck with no Attack card but the Jab no run can lose, against the Defeat step on Cable Street" },
+  { seed: 1_000_775, policy: randomPolicy, what: "a random deck that could not finish the Roofs (found by pnpm sim after Stalling went), until held symbols put its last page together" },
   // Found by the check's fire census (core2-check.md): a case with no enemies has no room to clear, and with Night Shift
-  // and Rainy Day Fund in play the spend limit is 0 or 1, never the two cards the Floor needs, so a deck that cannot fill
-  // a step and whose Block covers the room's damage sits there forever.
-  { seed: 7_000_974, policy: randomPolicy, what: "spend limit 0 and Block enough for the cold water: A Truck Off Pier Nine, its belt with no lens or lips in the deck", open: true },
-  { seed: 7_000_974, policy: greedyPolicy, what: "the same deck under the greedy policy: A Truck Off Pier Nine untouched", open: true },
-  { seed: 7_001_235, policy: greedyPolicy, what: "spend limit 1 and Block enough for the fire: Smoke Over Tar Street stops at its door", open: true },
+  // and Rainy Day Fund in play the spend limit was 0 or 1, never the two cards the Floor needed, so a deck that could not
+  // fill a step and whose Block covered the room's damage sat there forever.
+  { seed: 7_000_974, policy: randomPolicy, what: "spend limit 0 and Block enough for the cold water: A Truck Off Pier Nine, its belt with no lens or lips in the deck" },
+  { seed: 7_000_974, policy: greedyPolicy, what: "the same deck under the greedy policy" },
+  { seed: 7_001_235, policy: greedyPolicy, what: "spend limit 1 and Block enough for the fire: Smoke Over Tar Street stops at its door" },
 ];
 
 function play(seed: number, policy: Policy) {
@@ -58,9 +57,9 @@ function play(seed: number, policy: Policy) {
   return playEncounter(noir, encounterState(noir, setup, seed), r, { cap: 3000, deep: false, policy });
 }
 
-describe("a fight that can neither be closed nor lost still ends (open since Stalling went, 2026-12-04)", () => {
-  for (const { seed, policy, what, open } of STALEMATES) {
-    (open ? it.fails : it)(`seed ${seed}: ${what}`, () => {
+describe("a fight that can neither be closed nor lost still ends (open since Stalling went, ended by rulings 10 and 11, 2026-12-04)", () => {
+  for (const { seed, policy, what } of STALEMATES) {
+    it(`seed ${seed}: ${what}`, () => {
       expect(play(seed, policy).outcome).not.toBe("capped");
     });
   }

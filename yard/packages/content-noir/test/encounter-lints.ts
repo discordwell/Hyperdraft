@@ -3,7 +3,7 @@
 // each as a function that lists the faults it finds in any content, so a test
 // can hold the noir content to it and show that it catches each break.
 
-import type { ActionDef, ActionId, CaseDef, Content, Effect, EnemyDef, EnemySlot, Goal, Mark, PatternDef } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, Content, DefeatTarget, Effect, EnemyDef, EnemySlot, Goal, Mark, PatternDef } from "@yard/core";
 import { caseSlots, caseSteps, opsIn, peopleAt } from "@yard/core";
 
 // ---------------------------------------------------------------------------
@@ -195,6 +195,40 @@ export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
     }
   });
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Lint 21: a step worked with someone in the fight never waits on them once they are gone
+
+/**
+ * Lint 21's faults in one case (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while
+ * that person is there, or has a second way"). A step that names an enemy of its case, by the enemy's name or a fixed
+ * cast's (as lint 20 reads a person's), declares it in `names`; a step that names an enemy also fills when that enemy is
+ * defeated (rule 37); and that enemy is in the first wave or drawn waiting in the picture (rule 184), so the step is
+ * worked with someone who is there. A Defeat-only step names its enemy to defeat it and is left out.
+ */
+export function namedWithNoSecondWay(content: Content, c: CaseDef): string[] {
+  const out: string[] = [];
+  const slots = caseSlots(c);
+  const label = (who: DefeatTarget) => (typeof who === "object" ? who.cast : content.enemies[who]?.name ?? who);
+  const isWho = (who: DefeatTarget) => (slot: EnemySlot) => (typeof who === "object" ? slot.cast?.cast === "fixed" && slot.cast.name === who.cast : slot.enemy === who);
+  for (const s of caseSteps(c)) {
+    if (!symbolWay(s.goals)) continue;
+    const who = s.names;
+    if (who === undefined) {
+      for (const slot of slots) {
+        // A cast is a person's name, read as lint 20 reads one ("Stanley" or "Kowalczyk"); an enemy's own name only whole ("Big Sal", not "a bull" for the Yard Bull).
+        const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
+        const name = cast ?? content.enemies[slot.enemy]?.name;
+        const whole = name === undefined ? null : new RegExp(`\\b${name.replace(/^the /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (name !== undefined && (cast !== null ? namesOf(cast) : whole!).test(s.name)) out.push(`${c.id} ${s.key}: names ${name} but does not say so (names)`);
+      }
+      continue;
+    }
+    if (!s.goals.some((g) => g.goal === "defeat" && (typeof who === "object" ? typeof g.enemy === "object" && g.enemy.cast === who.cast : g.enemy === who))) out.push(`${c.id} ${s.key}: names ${label(who)} but does not also fill when they are defeated`);
+    if (!c.enemies.some(isWho(who)) && !c.waves.some((w) => w.waits !== undefined && w.enemies.some(isWho(who)))) out.push(`${c.id} ${s.key}: names ${label(who)}, who is neither in the first wave nor waiting in the picture`);
+  }
+  return [...new Set(out)];
 }
 
 /** Lint 20's clause on spots, given where the leftmost enemy of a row of `n` stands and Augie's width (shares of the picture). */

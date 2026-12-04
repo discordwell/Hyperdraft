@@ -209,24 +209,25 @@ describe("Big Sal's Back Office (encounter v2 6.4)", () => {
   // Found by the check (core2-check.md): a cleared room brings Sal before anyone talks terms, and a player can put him
   // down before the talk. Filling the talk then opened his beat with his "That's enough talk." from a dead man. The
   // owner, 2026-12-04: "it should still make sense."
-  it("Sal put down before the talk: the talk opens his beat with no line from him, and his Defeat step fills at once (rules 175, 35)", () => {
-    // Cards 1 to 3 Jabs, 4 and 5 Ducks [key]. Each Jab finishes an enemy brought to 1 HP by hand.
+  // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
+  // that person is there, or has a second way." Before it, the talk filled later with nobody to talk to.
+  it("Sal put down before the talk: the talk is over too, so it fills as he falls, its call brings his collectors, and his beat opens with no line from him and his Defeat filled (rules 37, 35, 175)", () => {
+    // Cards 1 to 3 Jabs. Each Jab finishes an enemy brought to 1 HP by hand.
     let s = office(["jab", "jab", "jab", ...ducks(7)]);
-    const knock = (st: GameState, card: number): GameState => {
-      const down = edit(st, (c) => {
+    const down = (st: GameState): GameState =>
+      edit(st, (c) => {
         for (const e of enc(c).enemies) e.hp = 1;
       });
-      return play(noir, down, card, enc(down).enemies[0]!.uid);
-    };
-    s = knock(knock(s, 1), 2);
+    s = play(noir, down(s), 1, enc(s).enemies[0]!.uid);
+    s = play(noir, down(s), 2, enc(s).enemies[0]!.uid);
+    // The Goons down, the room is cleared and Sal comes in (rule 180).
     expect(onBoard(s)).toEqual(["big_sal"]);
-    s = knock(s, 3);
-    // His fall clears the room again, so his collectors come in.
-    expect(onBoard(s)).toEqual(["goon", "mugger"]);
-    const r = act(noir, s, { t: "endTurn", spend: [4 as never, 5 as never], optionalFirst: false });
+    const r = act(noir, down(s), { t: "play", card: 3 as never, target: enc(s).enemies[0]!.uid });
     const ev = flatEvents(r.events);
     expect(ev.filter((e) => e.e === "stepFilled").map((e) => e["step"])).toEqual(["talk_terms", "defeat_big_sal"]);
+    expect(ev.find((e) => e.e === "waveIn")).toMatchObject({ wave: 1, why: "called" });
     expect(ev.find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, line: null });
+    expect(onBoard(r.state)).toEqual(["goon", "mugger"]);
     expect(screen(r.state).stage.line).toBeNull();
   });
 

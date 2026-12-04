@@ -112,7 +112,8 @@ export const morning: RunExample = {
     expect(
       { check: "board", leads: [L.midpoint, L.sal, L.sorkin] },
       { check: "flags", are: [flagId("fire_unanswered")] },
-      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["lips"] },
+      // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
+      { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["boot"] },
       { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
       { check: "lead", lead: L.midpoint, cold: "never goes cold", shows: "Nobody answered the fire on Tar Street." },
     ),

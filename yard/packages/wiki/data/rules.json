@@ -468,7 +468,7 @@
     {
       "n": 23,
       "section": "2.3",
-      "text": "Your spend limit is 2, plus any increases and minus any decreases, and never below 0.",
+      "text": "Your spend limit is 2, plus any increases and minus any decreases, and never below 1.",
       "order": false,
       "terms": [],
       "cites": []
@@ -518,7 +518,7 @@
     {
       "n": 29,
       "section": "2.3",
-      "text": "**Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.",
+      "text": "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.",
       "order": false,
       "terms": [
         "Floor"
@@ -1376,7 +1376,7 @@
     {
       "n": 126,
       "section": "2.12",
-      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, with new stock on every visit.",
+      "text": "The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.",
       "order": false,
       "terms": [],
       "cites": [

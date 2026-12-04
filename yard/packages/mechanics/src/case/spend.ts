@@ -10,12 +10,14 @@ import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
 /**
  * Rule 23: tuning.spendLimit + turn and encounter deltas + spendLimitAlways
- * statics (V33's read live), never below 0. Drunk no longer lowers it: the
- * owner's bill replaced the penalty (rule 84 retired, 2026-12-03).
+ * statics (V33's read live), never below 1, so every turn can spend (ruling
+ * 11, 2026-12-04: "Every fight can end, with no clock"). Drunk no longer
+ * lowers it: the owner's bill replaced the penalty (rule 84 retired,
+ * 2026-12-03).
  */
 export function spendLimit(es: EncSim): number {
   const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
-  return Math.max(0, limit);
+  return Math.max(1, limit);
 }
 
 /**
@@ -46,12 +48,15 @@ export function hunchRule(es: EncSim): Tuning["hunch"] {
  * gives, or 0 when it does not apply by count (it still needs nothing placed).
  * No Floor in the tuning, no Floor. floorRule statics (V30): the smallest
  * minSpent, and the largest wilds on a turn that spent the tuning's minimum.
+ * A spend limit under the minimum lowers it to the limit, so one spend at a
+ * limit of 1 makes progress (ruling 11, 2026-12-04: "the spend limit is never
+ * below 1 and one spend always makes progress (the Floor)").
  */
 export function floorWilds(es: EncSim, spent: number): number {
   const floor = es.game.content.tuning.floor;
   if (floor === null) return 0;
   const mods = staticsOf(es, "floorRule");
-  let minSpent = floor.minSpent;
+  let minSpent = Math.min(floor.minSpent, spendLimit(es));
   let wilds = floor.wilds;
   for (const m of mods) {
     if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);

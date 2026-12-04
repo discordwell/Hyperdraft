@@ -364,10 +364,19 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     for (const g of s.def.goals) {
       let t: number;
       if (g.goal === "symbols") t = Math.max(0, g.count - s.placed) / pace.symbols;
+      else if (es.enc.defeated.some((d) => defeats(g.enemy, d))) t = 0;
       else {
+        // Rule 35: a Defeat way fills only once its enemy is defeated. One not on the board yet (waiting behind his desk,
+        // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
+        // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
         let hp = 0;
-        for (const e of es.enc.enemies) if (defeats(g.enemy, e)) hp += e.hp + e.block;
-        t = hp / pace.damage;
+        let seen = false;
+        for (const e of es.enc.enemies) {
+          if (!defeats(g.enemy, e)) continue;
+          hp += e.hp + e.block;
+          seen = true;
+        }
+        t = (seen ? hp : comingHp(es, g.enemy)) / pace.damage;
       }
       if (t < best) {
         best = t;
@@ -379,6 +388,17 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     if (bySymbols) symbolTurns += best;
   }
   return { turns, symbolTurns };
+}
+
+/** The full HP of the enemy a Defeat way names that is not on the board yet: by type, or by the fixed cast of a slot in its case's waves; Infinity if none can come. */
+function comingHp(es: EncSim, target: DefeatTarget): number {
+  const { content } = es.game;
+  if (typeof target === "string") return enemyDef(content, target).hp;
+  const kase = caseDef(content, es.enc.caseId);
+  for (const slot of [...kase.enemies, ...kase.waves.flatMap((w) => w.enemies)]) {
+    if (slot.cast !== null && slot.cast.cast === "fixed" && slot.cast.name === target.cast) return enemyDef(content, slot.enemy).hp;
+  }
+  return Infinity;
 }
 
 /** Rule 55: how many of a summon would arrive on the board as it stands. */

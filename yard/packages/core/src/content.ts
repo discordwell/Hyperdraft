@@ -233,6 +233,12 @@ export type CaseStepDef = StepDef & {
   /** Where Augie works it, and how he stands there (encounter v2 2.6); a Rewrite keeps both, as it keeps the key. */
   readonly at: Mark;
   readonly pose: AugiePose;
+  /**
+   * Lint 21 (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there,
+   * or has a second way"): the enemy the step is worked with, such as Big Sal for "Talk terms". No rule reads it; the
+   * lint holds that the step also has a Defeat way naming that enemy, so it never waits on someone who is gone.
+   */
+  readonly names?: DefeatTarget;
 };
 
 /**

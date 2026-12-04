@@ -34,7 +34,7 @@ describe("rule 183: which steps are open", () => {
     // [lens, key] put 3 on the ledger, the key lost. Turn 3: Snoop [lens] fills it while Sal stands.
     let s = opened(["tip_off", "duck", "jab", "jab", "duck", "case_file", "gumshoe", "rough_up", "sweet_talk", "duck", "snoop", "duck", "duck", "duck", "duck"]);
     expect(beatsOf(s)).toEqual([["open", ["Talk terms"]], ["locked", ["The ledger", "Defeat Big Sal"]]]);
-    expect(lines(s)).toContain("  [now]  1. Talk terms: 2 of lips or key, 0 of 2. When it fills, the next wave comes in.");
+    expect(lines(s)).toContain("  [now]  1. Talk terms: Defeat Big Sal, or 2 of lips or key, 0 of 2. When it fills, the next wave comes in.");
     expect(lines(s)).toContain("  Together, in any order:");
     expect(lines(s)).toContain("           2. The ledger: 4 of lens or book, 0 of 4");
     s = end(noir, s, inHand(s, ["tip_off"]));
@@ -77,9 +77,9 @@ describe("rule 183: which steps are open", () => {
     expect(lines(s)).toContain("  [now]  5. Out the rag chute: 3 of boot or key, 2 of 3");
   });
 
-  it("rule 35: Sal defeated before his beat opened fills his step the moment it opens, and the spend's rest goes on the ledger", () => {
+  it("rule 35: Sal defeated before his beat opened fills his step the moment it opens; his talk fills as he falls (ruling 12), and the spend goes on the ledger", () => {
     let s = opened(["jab", "jab", "jab", "tip_off", "case_file", "duck", "duck", "duck", "duck", "duck"]);
-    // Both Goons down clears the room, so Sal comes in at once (rule 180); down too, his collectors come in.
+    // Both Goons down clears the room, so Sal comes in at once (rule 180).
     s = edit(s, (c) => {
       for (const e of enc(c).enemies) e.hp = 1;
     });
@@ -89,15 +89,16 @@ describe("rule 183: which steps are open", () => {
     s = edit(s, (c) => {
       enc(c).enemies[0]!.hp = 1;
     });
-    s = play(noir, s, 3, 3);
+    // Down too: "Talk terms, or put Sal down" fills by its second way, its call brings his collectors, his beat opens and
+    // his Defeat step, already true, fills with it (rules 35, 37).
+    const k = act(noir, s, { t: "play", card: 3 as never, target: 3 as never });
+    expect(flat(k.events).flatMap((e) => (e.e === "stepFilled" ? [e.step as string] : []))).toEqual(["talk_terms", "defeat_big_sal"]);
+    s = k.state;
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["goon", "mugger"]);
-    expect(beatsOf(s)).toEqual([["open", ["Talk terms"]], ["locked", ["The ledger", "Defeat Big Sal"]]]);
-    // Tip-Off [lips, key] and Case File [lens, book], a Hunch of 4 kinds adding a wild: the talk fills (its call brings
-    // no one, every wave has come), Sal's step fills as the beat opens, and the lens, the book and the wild go on the ledger.
+    expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal done"]]]);
+    // Tip-Off [lips, key] and Case File [lens, book], a Hunch of 4 kinds adding a wild: the lens, the book and the wild go
+    // on the ledger, and the lips and key, which no step left takes, are lost (rule 28).
     const r = act(noir, s, { t: "endTurn", spend: inHand(s, ["tip_off", "case_file"]), optionalFirst: false });
-    const filled = flat(r.events).flatMap((e) => (e.e === "stepFilled" ? [e.step as string] : []));
-    expect(filled).toEqual(["talk_terms", "defeat_big_sal"]);
-    expect(beatsOf(r.state)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger", "Defeat Big Sal done"]]]);
     expect(lines(r.state)).toContain("    [now]  2. The ledger: 4 of lens or book, 3 of 4");
   });
 });

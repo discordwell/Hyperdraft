@@ -297,7 +297,8 @@ export const eliteWaveAgain: RunExample = {
     play("DC2", "GoonB"),
     expect({ check: "enemies", are: ["Sal"] }),
     play("DC3", "Sal"),
-    // Sal down: cleared again, and the next wave, his collectors, the last, comes in before its own turn (rule 180).
+    // Sal down: "Talk terms, or put Sal down" fills as he falls, and its call brings the next wave, his collectors, the
+    // last, before its own turn (rules 37, 176); his Defeat step fills as his beat opens (rule 35).
     play("DC4", "Sal"),
     expect({ check: "enemies", are: ["Collector", "Mugger"] }),
     endTurn(),
@@ -306,7 +307,7 @@ export const eliteWaveAgain: RunExample = {
     play("DC2", "Mugger"),
     // Cleared with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
     play("DC3", "Mugger"),
-    expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: [[0, 2], [0, 4], "open"] }),
+    expect({ check: "enemies", are: ["AgainGoon", "AgainMugger"] }, { check: "screen", is: "encounter" }, { check: "case", steps: ["done", [0, 4], "done"] }),
   ],
 };
 

@@ -27,7 +27,7 @@ import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
-import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, quietFirstTurns, spotsInTheRow, stepShapeFaults } from "./encounter-lints.ts";
+import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -316,9 +316,9 @@ describe("lint 20, staging: the picture holds who it names, a line is short, eve
 });
 
 // ---------------------------------------------------------------------------
-// Encounter v2's lints 15 to 20 (encounter-lints.ts), and what the cases in the mechanical conversion still need
+// Encounter v2's lints 15 to 21 (encounter-lints.ts), and what the cases in the mechanical conversion still need
 
-/** Every fault lints 8 (a wave on its own), 15, 16, 17, 19 and 20 (who a step names) find in the noir content. */
+/** Every fault lints 8 (a wave on its own), 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
 function encounterFaults(): string[] {
   return [
     ...wavesOverTheCeiling(noir, SEEDS.slice(0, 40)),
@@ -328,6 +328,7 @@ function encounterFaults(): string[] {
     ...eliteNotGrowing(content).map((f) => `lint 17: ${f}`),
     ...emptyRoomsThatDoNotBurn(content).map((f) => `lint 19: ${f}`),
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
+    ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
   ];
 }
 
@@ -365,7 +366,7 @@ const STILL_NEEDED: readonly string[] = [
   // it yet; B4 adds him (the Jungle Buzzard's idle at bystander scale) and stands him by the boxcar.
 ];
 
-describe("encounter v2's lints 15 to 20: every case staged by hand passes, and the others fail only where they still need staging", () => {
+describe("encounter v2's lints 15 to 21: every case staged by hand passes, and the others fail only where they still need staging", () => {
   const faults = encounterFaults();
 
   it("finds in the cases staged by hand nothing at all", () => {
@@ -386,6 +387,20 @@ describe("encounter v2's lints catch what they are for", () => {
   const sal = content.cases[BIG_SAL_OFFICE]!;
   const fire = content.cases[TAR_STREET]!;
   const cellar = content.cases[WINE_CELLAR]!;
+
+  // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down. A step that names a person fills only while
+  // that person is there, or has a second way."
+  it("lint 21: a step that names an enemy without saying so, one with no Defeat way on them, and one worked with someone not there", () => {
+    const talk = caseSteps(sal)[0]!;
+    const unsaid: CaseDef = { ...sal, id: caseId("t_unsaid"), beats: [together(step("ask", "Ask Big Sal", [symbols(2, "lips")])), sal.beats[1]!] };
+    const oneWay: CaseDef = { ...sal, id: caseId("t_one_way"), beats: [together({ ...talk, goals: [symbols(2, "lips", "key")] }), sal.beats[1]!] };
+    const away: CaseDef = { ...sal, id: caseId("t_away"), waves: sal.waves.map((w) => ({ enemies: w.enemies, turn: w.turn })) };
+    expect([sal, unsaid, oneWay, away].flatMap((c) => namedWithNoSecondWay(content, c))).toEqual([
+      "t_unsaid ask: names Big Sal but does not say so (names)",
+      "t_one_way talk_terms: names Big Sal but does not also fill when they are defeated",
+      "t_away talk_terms: names Big Sal, who is neither in the first wave nor waiting in the picture",
+    ]);
+  });
 
   it("lint 15: an ordinary Defeat-only step, a Defeat way on an enemy who comes twice, and an elite's Defeat step first or alone", () => {
     const twice: CaseDef = { ...anchor, id: caseId("t_twice"), beats: [together(step("pick", "Pick", [defeat(MUGGER), symbols(2, "lens")]))], enemies: [{ enemy: MUGGER, cast: null, ownStep: null }, { enemy: MUGGER, cast: null, ownStep: null }] };

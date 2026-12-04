@@ -58,13 +58,13 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.3 Spending
 
 22. At the end of your turn you may spend cards from your hand, up to your spend limit.
-23. Your spend limit is 2, plus any increases and minus any decreases, and never below 0.
+23. Your spend limit is 2, plus any increases and minus any decreases, and never below 1.
 24. A change to your spend limit lasts only for the current turn unless it says otherwise.
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
 28. Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.
-29. **Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.
+29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.
 
 ### 2.4 The case
 
@@ -215,7 +215,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 123. A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.
 124. **Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.
 125. In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.
-126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, with new stock on every visit.
+126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.
 127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.
 128. You start each run with 99 gold.
 
@@ -400,8 +400,9 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 18. A rival's meter is filled only by enemies.
 19. A case with no enemies has no waves, and its Scene deals you damage every enemy turn.
 20. Every person a step names is in the picture while its beat is open, and every person a picture or a line names is one the game knows; a line has at most 12 words, and a beat says at most one; every spot is on the picture, and Augie's spots lie left of the leftmost enemy of the case's largest row by at least his width.
+21. A step that names an enemy of its case, by its name or a cast's, also fills when that enemy is defeated (rule 37), and that enemy is in the first wave or waiting in the picture, so a step that names a person fills only while that person is there **[maintainer, ruling 12, 2026-12-04: "Talk terms, or put Sal down. A step that names a person fills only while that person is there, or has a second way."]**.
 
-Lints 15 to 20 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today six rats stand from 0.48. **Standing constraint:** no card or relic heals you or grows you by the turn inside an encounter, so lingering earns nothing and no rule has to end a stall.
+Lints 15 to 21 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today six rats stand from 0.48. **Standing constraint:** no card or relic heals you or grows you by the turn inside an encounter, so lingering earns nothing and no rule has to end a stall.
 
 ## 6. Content samples
 
@@ -781,6 +782,8 @@ The owner (BRIEF §5.4): "it should still make sense." A check of the build agai
 
 The maintainer's rulings after the core build (`yard/notes/design-v2/rulings.md`, items 9 to 15) and the lead board (`yard/notes/act1-rulings.md` item 18), built in `yard/notes/game2-rules.notes.md`.
 - **Rule 28** (ruling 10: "Spends do not die on a kill ... symbols that no open step takes are held and placed when the next beat opens (they are lost only when the case has no later step that takes them)"): symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; only the rest are lost. Spends were lost on a quarter of elite turns and more of boss turns while a Defeat stood alone in the open beat. **Rule 33** says the held go to the next beat with the rest. **Rule 29:** held symbols went onto the case, so they stop the Floor as a placed symbol does; otherwise two cards that fit only a later step would earn a wild on top of being held. **§7:** lines A, A2 and B hold what they used to lose, and line A2 no longer earns the Floor; the line taken, C, is unchanged.
+- **Rules 23, 29 and 126** (ruling 11: "Every fight can end, with no clock ... the spend limit is never below 1 and one spend always makes progress (the Floor), and no beat asks only for a kill from a deck that may hold no Attack"): the spend limit is never below 1; at a limit of 1 the Floor needs only the one card; and the Fence never removes your last Attack card, so every deck can hurt the enemy a Defeat step names. The five stalemates the fire census found since Stalling went now end: two in cases with no enemies whose decks spent at most one card, two where a deck held no Attack against a boss's or the Professor's Defeat step, and the Roofs, which held symbols ended.
+- **Lint 21** (ruling 12): a step that names an enemy also fills when that enemy is defeated, and is worked with someone in the first wave or waiting in the picture. Big Sal's *Talk terms* becomes "Defeat Big Sal, or 2 of lips or key": put Sal down before the talk and it fills as he falls, its call bringing his collectors, where before it filled later with nobody to talk to. Cable Street's *Talk Stanley out* becomes "Defeat Stanley, or 2 of lips", one of the Pickpockets on watch shown as Stanley Kowalczyk. Big Sal's lead hint becomes boot by rule 113, which now two steps name.
 - **Rule 177** (ruling 14: "At most one wave comes in on a turn, in the engine and not only in the lint"): a wave due on an earlier wave's turn comes the turn after. Hard and a soured lead move every wave 1 earlier, never before turn 2, and could bring two in on one turn under one tell; the later now waits, and the tell names exactly who comes. **Lint 14** checks the written turns only.
 
 ## 12. Referee

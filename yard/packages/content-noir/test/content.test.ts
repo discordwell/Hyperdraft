@@ -709,14 +709,15 @@ describe("section 6.5: four encounters", () => {
     expect(c.scene.pattern?.swaps).toEqual([{ when: { swap: "stepFilled", step: "the_jammed_door" }, from: "fire", to: "fire_through_the_door" }]);
   });
 
-  it("Big Sal's Back Office: two Goons (28 HP), Big Sal (36) waiting behind his desk until the talk is done, his collectors last, elite", () => {
+  it("Big Sal's Back Office: two Goons (28 HP), Big Sal (36) waiting behind his desk until the talk is done or he is put down, his collectors last, elite", () => {
     const c = caseOf("big_sals_back_office");
     expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon", "goon"], 28]);
     // Wave 2 is Sal: no turn of his own, he comes when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
     expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], null], [["goon", "mugger"], [5, 6]]]);
     expect(c.waves[0]!.waits).toBeDefined();
     expect(c.scene.pattern).toBe(null);
-    expect(steps(c.id)).toEqual(["Talk terms: 2 of lips or key", "The ledger: 4 of lens or book", "Defeat Big Sal"]);
+    // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down."
+    expect(steps(c.id)).toEqual(["Talk terms: Defeat Big Sal, or 2 of lips or key", "The ledger: 4 of lens or book", "Defeat Big Sal"]);
     expect(c.beats.map((b) => b.steps.map((st) => st.key))).toEqual([["talk_terms"], ["the_ledger", "defeat_big_sal"]]);
     expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
