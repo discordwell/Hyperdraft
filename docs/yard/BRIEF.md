@@ -610,6 +610,29 @@ maintainer's):
   long or how much. Hovering gives a short tooltip. Sentences on the combat
   screen are the exception.
 
+### 5.5 The owner on whose game it is (2026-12-04)
+
+The maintainer had changed the owner's own example: the wine cellar's "find
+the bottle" asks for 3 symbols where the owner's example in 1.4 said two,
+because at 2 the case closed in a median of two turns. The owner's words:
+
+> Yes this is exactly the kind of thing that I want you to do. It's your
+> game. You can change things. The only time... When I gave the example of
+> the maid in the wine cellar, I was not saying that you should use these
+> exact numbers. Normally when I provide an instruction, there is some reason
+> to follow it, not in this case. I was simply spitballing.
+
+What follows (decision, the maintainer's reading):
+
+- **The owner's examples show a mechanism, not its numbers.** The numbers in
+  an example (symbol counts, arrivals a turn, the drinking table's steps) are
+  changed when play shows they are wrong, and the change is reported with
+  its reason.
+- **An instruction is still followed.** "No timer", "intents are a symbol and
+  a number" and the like are instructions with a reason. When it is unclear
+  whether something is an instruction or an example, the maintainer decides,
+  says which it took it for, and carries on.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
