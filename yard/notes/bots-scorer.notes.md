@@ -149,3 +149,16 @@ Value less the best normal lead on the same samples (95%), at 90%+ HP (T2's boar
 - One label is 4 samples: split-half agreement 38% (24% on board days), so a single decision is barely readable; the fit pools 1,072 of them and is read on 216 held-out ones (value lost 4.39 -> 3.42 HP against the label's best, random 7.36).
 - `carry 1` values the build for one more act with the act-only weights, fitted from an average decision day: an estimate, not a measurement of Act 2 (which does not exist). It is why elites are still fought; it also lets a card's feature reading (Theory, Con Artist, Mean Drunk) outweigh its thin act evidence.
 - Every comparison above is one realization per arm on dev[0..500) and confirm[0..200); win rates sit at the ceiling for the expert.
+
+## Checks on the command itself (measured)
+
+- Resumable: fit1 was stopped and its six finished label files carried into fit2; fit3 was stopped after round 1 and resumed (census and 20 label files read back, nothing replayed); `--refit` refits from saved labels in 1-2 s. A dir made with other flags is refused.
+- Overridden content: `pnpm sim:fit --runs 2 --census-runs 4 --samples 2 --content enemies.peacoat.hp=42 --dir fit-ov` labeled 36 decisions in 152 s and wrote `fit-ov/table.json` (about: "t2 enemies.peacoat.hp=42"); `pnpm sim:runs --policy fit-ov/table.json --content enemies.peacoat.hp=42` plays by it.
+- Suite: `pnpm typecheck` clean, `pnpm lint` 20 passed, `pnpm test` 2,725 passed and 2 expected fail (F1, F2). One test moved with the refit: fork-meter's "finds no Paired card with pairs off" needs a "Paired:" card in two runs' decks and the refit drafted none on dev seeds 0-1; its runs now draft by the prior table.
+
+## Summary
+
+- Built: the run policy as features of what things do (`src/policy.ts`), its weights and play rates in `policy/run-policy.json`; `pnpm sim:fit` (census, lookahead labels to the act's end with the build carried, ridge fit, held-out report, card and board verdicts), resumable, overridable, `--policy PATH|NAME`.
+- Found on the way: an Act-1-only objective makes the bot skip both elites (fixed with carry); a build valued by the weights being fitted diverges (fixed by act-only weights); a free gold weight and a handful of hurt labels can drive the fit (gold held, the one-SE rule, support by weight share, the HP terms held).
+- Against 764e0f72: expert unchanged in wins and act damage on dev and confirm, now Studies 3, goes to the Fence once and fights Big Sal in a third of runs; mid +6 win points and -10 to -14 act damage on both pools; the natural drafter is no longer beaten by any forced deck past its interval at either skill; T2 runs take half the time.
+- Open: Rest and HP-dependent elite terms need labels from a hurt player (`--skill mid`); the newcomer needs recalibrating on the refit table; Habits and `per` cards with few labels (Con Artist, Mean Drunk, Theory) are taken on their feature reading more than their measured worth.
