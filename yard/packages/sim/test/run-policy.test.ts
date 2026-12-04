@@ -14,7 +14,7 @@ import type { Action, Game, GameState, LegalAction, Observation, RelicId } from 
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
-  BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SearchBot, applyOverrides, botOptions, fitWeights, makeBot, newStats, parseFlags,
+  BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SearchBot, applyOverrides, botOptions, decisionsOf, fitWeights, makeBot, newStats, parseFlags,
   playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
 } from "../src/index.ts";
 
@@ -150,6 +150,21 @@ describe("sim:fit", () => {
     expect(fit.heldOut["all"]!.fitted.lost).toBeLessThan(fit.heldOut["all"]!.start.lost);
   });
 
+  it("counts what an act leaves: with carry, an option whose act ended holding a relic outranks one with the same act damage and none", () => {
+    // Act 1 is the run's last act, so a policy fitted to act damage alone left both elites to go cold (they cost HP and pay in relics).
+    const deck = boardObs.run.deck.map((c) => [c.card, c.upgraded] as const);
+    const ends = (relics: string[]) => [0, 1].map(() => ({ deck, relics, gold: 0 }));
+    const [a, b] = boardObs.legal;
+    const label: FitLabel = {
+      seed: 1, act: 1, day: boardObs.run.day, kind: "board", obs: boardObs,
+      options: [{ key: a!.key, values: [-5, -5], deaths: 0, ends: ends([]) }, { key: b!.key, values: [-5, -5], deaths: 0, ends: ends(["matchbook"]) }],
+    };
+    const [carried] = decisionsOf(noir, [label], RUN_POLICY, 1);
+    expect(carried!.rows[1]!.y).toBeGreaterThan(carried!.rows[0]!.y);
+    const [plain] = decisionsOf(noir, [label], RUN_POLICY, 0);
+    expect(plain!.rows[1]!.y).toBe(plain!.rows[0]!.y);
+  });
+
   it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {
     const game = noir;
     const s = seedsOf("dev", 1, 4200)[0]!;
@@ -164,6 +179,8 @@ describe("sim:fit", () => {
     const row = log.finish(playMeasuredRun(game, s, makeBot(game, spec), newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep }));
     expect(r.lost).toBe(row.fights.reduce((a, f) => a + Math.max(0, f.hpStart - f.hpEnd), 0));
     expect(r.died).toBe(row.result === "lost");
+    // And it keeps the build the act left, for the fit's carry.
+    expect(r.end === null).toBe(r.died);
   }, 30_000);
 
   it("plays by a table given with --policy", () => {
