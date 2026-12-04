@@ -49,9 +49,10 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
 
 /**
  * What lies under a point while dragging: a target enemy (its plate, sprite slot or the stretch its chips stand in, with
- * slop), someone in the picture who is not in the fight, the stage, or the case. A card dropped on a bystander or a
- * waiting figure goes back to where it came from (ui-v2 D15: "a card dropped on them springs back"), even when the
- * card has one target it would otherwise play on.
+ * slop), someone in the picture who is not in the fight, the stage, or the case. An aimed card dropped on a bystander
+ * or a waiting figure goes back to where it came from (ui-v2 D15: "a card dropped on them springs back"), even when it
+ * has one target it would otherwise play on. A card with no target plays wherever it is dropped on the stage, whoever
+ * stands under the pointer (screen look 1, defect 5: Case File dropped over waiting Big Sal sprang back).
  */
 export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
   const l = m.layout;
@@ -65,7 +66,7 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   }
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
   if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
-  if (m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
+  if (targets.size > 0 && m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
   if (inside(l.stage, x, y)) return { zone: "play", target: null };
   return { zone: null, target: null };
 }

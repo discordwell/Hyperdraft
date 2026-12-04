@@ -45,11 +45,6 @@ export type Parts = {
    */
   readonly backdrop: "drawn" | "whole";
   /**
-   * Block held on the stage: A's tall paper crescent with an ink seam, or B's shield, the mark B's screens give Block.
-   * Regression (2026-12-03, VERIFY-client-b defect 7): B drew A's crescent, a white blade on the painted stage.
-   */
-  readonly guard: "crescent" | "shield";
-  /**
    * The plates under the figures (ui-v2 D6 to D8): A's paper panel, or B's bare plate, the numbers and the bar on the
    * picture with no box, as ui-v2's mocks draw them.
    */
@@ -165,8 +160,6 @@ export type Skin = {
     readonly poolAlpha: number;
     /** The backing behind interface text that used to stand on flat ink (CSS colour; may carry alpha). */
     readonly panel: string;
-    /** The Block guard's face and its rim (`parts.guard`). */
-    readonly guard: { readonly fill: string; readonly rim: string };
     /**
      * How far a hit's flash turns a figure to paper, 0 to 1: A's flat paper silhouette at 1; below 1 the painting
      * shows through, lit (VERIFY-client-b: A's full flash made a painted figure a flat cream cut-out).

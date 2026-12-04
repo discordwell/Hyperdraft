@@ -33,7 +33,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   cardUpgraded: null,
   hit: (e, d) => (dir, t, dur) => dir.hit(unit(e.target), e.amount, e.absorbed, attackerOf(d), t, dur),
   hp: (e) => (dir, t) => dir.hp(unit(e.unit), e.cause, e.after, t),
-  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, e.after, t),
+  block: (e) => (dir, t) => dir.block(unit(e.unit), e.delta, t),
   status: (e) => (e.delta > 0 ? (dir, t) => dir.status(unit(e.unit), e.status, e.delta, t) : null),
   energy: null,
   drunk: null,

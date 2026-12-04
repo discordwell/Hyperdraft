@@ -65,18 +65,14 @@ describe("the director", () => {
     expect(look(d, 1, 1000 + beat.walk).x).toBeGreaterThan(1440);
   });
 
-  it("rings Block that takes a whole hit and cracks it when the hit empties it", () => {
+  it("takes a hit Block stops whole with no hurt pose, and one that gets through with it", () => {
     const d = new Director(env);
     d.place(scene([1]), 0);
     d.hit("augie", 4, 4, 1, 1000, 300);
-    d.block("augie", -4, 2, 1000);
-    const held = d.fx.find((f) => f.kind === "guard");
-    expect(held !== undefined && held.kind === "guard" && held.broke).toBe(false);
+    d.block("augie", -4, 1000);
+    expect(d.fx.some((f) => f.kind === "smear")).toBe(true);
     expect(look(d, "augie", 1000 + beat.strike + 10).pose).toBe("idle");
     d.hit("augie", 3, 2, 1, 2000, 300);
-    d.block("augie", -2, 0, 2000);
-    const broke = d.fx.filter((f) => f.kind === "guard").at(-1);
-    expect(broke !== undefined && broke.kind === "guard" && broke.broke).toBe(true);
     expect(look(d, "augie", 2000 + beat.strike + 10).pose).toBe("hurt");
   });
 

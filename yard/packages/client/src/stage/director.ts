@@ -52,7 +52,6 @@ export const beat = {
   /** §8.5 `hp`: a Bleeding drip 250, a heal 300; §8.5 `block`: a turn's-start drop 180. */
   drip: 250,
   heal: 300,
-  guardDrop: 180,
   /** Reduced motion: every move is a cut with this hold (§8.1). */
   reducedHold: 80,
   /** The ink iris that closes the stage on a loss (§8.5 1,600 ms for the whole beat). */
@@ -156,8 +155,6 @@ export type Rig = {
   /** The paper flash's window (§8.1: 48 ms, at most 3 a second). */
   flash: { readonly t0: number; readonly t1: number } | null;
   walk: Walk | null;
-  /** When its Block last went up, so the guard slams in. */
-  guardAt: number;
   /** When it leaves the stage (killed or fled), or null while it stays. */
   leaveAt: number | null;
   /** Hits thrown in this act, so a boss alternates its two attack frames. */
@@ -169,10 +166,6 @@ export type Rig = {
 /** Transient marks the stage draws over the figures, as data. */
 export type Fx =
   | { readonly kind: "smear"; readonly who: Who; readonly t0: number; readonly t1: number }
-  /** Block taking a hit: the guard rings, and cracks apart when the hit gets through or empties it. */
-  | { readonly kind: "guard"; readonly who: Who; readonly t0: number; readonly impact: number; readonly t1: number; broke: boolean }
-  /** Block emptied at a turn's start: the guard drops away. */
-  | { readonly kind: "guardDrop"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "stamp"; readonly who: Who; readonly glyph: StatusId; readonly t0: number; readonly t1: number }
   | { readonly kind: "drip"; readonly who: Who; readonly t0: number; readonly t1: number }
   | { readonly kind: "iris"; readonly who: Who; readonly t0: number; readonly t1: number };
@@ -227,7 +220,6 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     shake: null,
     flash: null,
     walk: null,
-    guardAt: Number.NEGATIVE_INFINITY,
     leaveAt: null,
     hits: 0,
     approach: 0,
@@ -251,8 +243,6 @@ export class Director {
   /** Who holds the lamp: Augie on his turn, each enemy in its act, nobody while the Scene acts. */
   private lamp: Who | null = "augie";
   private readonly flashes: number[] = [];
-  /** The last hit's target and start, so the Block loss that comes with it cracks its guard. */
-  private lastHit: { readonly who: Who; readonly t: number } | null = null;
   /** A snap landed since the scene was last placed, so the next placement lands without sliding. */
   private snapped = false;
   /** Whether a scene has been placed: figures in the first stand there, later ones come in. */
@@ -669,7 +659,6 @@ export class Director {
    */
   hit(target: Who, amount: number, absorbed: number, attacker: Who | null, t: number, dur: number): void {
     const v = this.rigs.get(target);
-    this.lastHit = { who: target, t };
     const hs = hitStop(amount);
     const impact = t + (this.reduced ? 0 : beat.strike);
     const a = attacker === null || attacker === target ? undefined : this.rigs.get(attacker);
@@ -691,7 +680,6 @@ export class Director {
     if (v === undefined) return;
     this.flinch(v, impact);
     const through = amount - absorbed > 0;
-    if (absorbed > 0) this.fx.push({ kind: "guard", who: target, t0: t, impact, t1: impact + hs + 260, broke: through });
     if (through) {
       v.pose.cut(impact, hurtPose(v)).cut(impact + Math.max(beat.reducedHold, hs + beat.hurtHold), v.rest);
       this.flashAt(v, impact);
@@ -722,22 +710,11 @@ export class Director {
     }
   }
 
-  /** Block: a gain slams the guard in; a loss after a hit cracks it (the hit's guard fx); a loss at a turn's start drops it. */
-  block(who: Who, delta: number, after: number, t: number): void {
+  /** Block: a gain braces the figure. Block itself is drawn on the plate (ui-v2 D6), never on the stage. */
+  block(who: Who, delta: number, t: number): void {
     const r = this.rigs.get(who);
-    if (r === undefined) return;
-    const afterHit = this.lastHit !== null && this.lastHit.who === who && this.lastHit.t === t;
-    if (delta > 0) {
-      r.guardAt = t;
-      if (!this.reduced && r.leaveAt === null) r.squash.to(t, 90, 0.03, ease.out).to(t + 90, 140, 0, ease.out);
-      return;
-    }
-    if (afterHit) {
-      const guard = this.fx.findLast((f) => f.kind === "guard" && f.who === who);
-      if (guard?.kind === "guard" && after === 0) guard.broke = true;
-      return;
-    }
-    if (after === 0) this.fx.push({ kind: "guardDrop", who, t0: t, t1: t + beat.guardDrop });
+    if (r === undefined || delta <= 0 || this.reduced || r.leaveAt !== null) return;
+    r.squash.to(t, 90, 0.03, ease.out).to(t + 90, 140, 0, ease.out);
   }
 
   /** A status lands (§8.5 `status`): its stamp slams onto the figure, which reacts as the status says. */

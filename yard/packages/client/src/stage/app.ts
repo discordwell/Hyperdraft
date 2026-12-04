@@ -61,6 +61,8 @@ export type StageProbe = {
     readonly head: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   }[];
   readonly fx: readonly string[];
+  /** Every mark the stage draws over the figures now, as boxes on the canvas: none at rest (screen look 1, defect 4). */
+  readonly marks: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[];
   /** How long each of the last 120 frames took to lay out, in ms of real time. */
   readonly frameMs: readonly number[];
   /** How long each of the last 120 frames took to lay out and hand to the GPU (the whole tick, render included). */
@@ -276,11 +278,6 @@ export class StageApp {
     // The lamp's pool: the stage's pool token (light, as the plates draw it).
     const light = pixiColor(skin.stage.pool);
     const spots = new Map<Who, Spot>();
-    const blocks = new Map<Who, number>();
-    if (enc !== null) {
-      blocks.set("augie", enc.block);
-      for (const e of enc.enemies) blocks.set(e.uid, e.block);
-    }
     for (const [who, v] of this.views) {
       if (d.rigs.has(who)) continue;
       v.destroy();
@@ -313,7 +310,7 @@ export class StageApp {
     const p = scene.picture;
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
     this.rain.draw(this.raining, now, scene.reducedMotion, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
-    this.fx.draw(t, d.fx, spots, d.rigs, blocks, scene, scene.reducedMotion);
+    this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
   }
 
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */
@@ -335,6 +332,7 @@ export class StageApp {
         return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
+      marks: this.fx.marks(),
       frameMs: [...this.frameMs],
       tickMs: [...this.tickMs],
       plate: this.plate.texture === Texture.EMPTY ? null : { key: this.plateKey, mirror: this.plateMirror, x: Math.round(this.plateMirror ? this.plate.x - this.plate.width : this.plate.x), y: Math.round(this.plate.y), w: Math.round(this.plate.width), h: Math.round(this.plate.height) },

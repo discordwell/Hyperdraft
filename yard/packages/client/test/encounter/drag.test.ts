@@ -51,4 +51,22 @@ describe("dragging a card", () => {
     store.timeline.finish();
     expect(enc(store).enemies.find((e) => e.uid === third)?.hp ?? 0).toBeLessThan(5);
   });
+
+  // Screen look 1, defect 5: Case File (no target) dropped over waiting Big Sal sprang back to the hand. Only an aimed
+  // card springs back off someone who is not in the fight (ui-v2 D15); a card with no target plays wherever it lands.
+  it("plays a card with no target dropped on a bystander or a waiting figure, and springs an aimed one back", () => {
+    const { store } = s1();
+    const m = encounterModel(store.getSnapshot(), frameAt(1440, 900), store.game.content)!;
+    expect(m.extras.length).toBeGreaterThan(0);
+    const free = enc(store).hand.find((h) => m.playsOf(h.uid).length > 0 && m.playsOf(h.uid).every((o) => o.target === null))!;
+    const jab = m.playsOf(uidOf(store, "Jab"));
+    for (const e of m.extras) {
+      const p = center(e.box);
+      expect(hitTest(m, m.playsOf(free.uid), p.x, p.y), `${free.name} over ${e.key}`).toEqual({ zone: "play", target: null });
+      expect(hitTest(m, jab, p.x, p.y), `Jab over ${e.key}`).toEqual({ zone: null, target: null });
+    }
+    const p = center(m.extras[0]!.box);
+    const s = { uid: free.uid, from: "hand" as const, x: p.x, y: p.y, grab: { x: 0, y: 0 }, ...hitTest(m, m.playsOf(free.uid), p.x, p.y) };
+    expect(drop(store, m, s)).toBe("played");
+  });
 });
