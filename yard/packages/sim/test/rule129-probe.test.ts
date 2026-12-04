@@ -141,12 +141,14 @@ type Trace = {
   forkedAt: string | null;
   forkStep: number;
   decisions: number;
+  /** The decisions whose step ended an encounter: an enemy that came in and left with it is never on the board after a step. */
+  ended: Set<number>;
 };
 
 function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean): Trace {
   const bot = new ForkBot(kind, at, skip);
   bot.reset();
-  const t: Trace = { rolls: [], cards: new Map(), enemies: new Map(), origins: new Map(), forkedAt: null, forkStep: -1, decisions: 0 };
+  const t: Trace = { rolls: [], cards: new Map(), enemies: new Map(), origins: new Map(), forkedAt: null, forkStep: -1, decisions: 0, ended: new Set() };
   // The names the engine could give each enemy on the board (its origin, or its uid as the keys once read it),
   // read after every step and tied to the probe's own name for it, so a key by either is matched.
   const seeOrigins = (s: GameState) => {
@@ -172,6 +174,8 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
   for (const c of Object.values(state.run.deck)) t.cards.set(c.uid, `start:${c.uid}`);
   let encCase: string | null = null;
   let turn = 0;
+  /** How many times each wave of each encounter has come in, keyed by case, day and wave. */
+  const waveCame = new Map<string, number>();
   if (state.screen.screen === "encounter") {
     encCase = state.screen.enc.caseId;
     for (const e of state.screen.enc.enemies) t.enemies.set(`${encCase}|${state.run.day}|${e.uid}`, name(`${encCase}:t0:${e.enemy}`));
@@ -194,9 +198,10 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
     if (!r.ok) throw new Error("rejected");
     for (const roll of cap.log) t.rolls.push({ ...roll, at: i });
     const where = before.screen.screen === "encounter" ? null : `a${before.run.act}d${before.run.day}:${before.screen.screen}`;
-    // A later wave's enemies (rule 176) are its `arrived` events right after its `waveIn`: named by the wave too, since
-    // a wave's Goon and a Goon a summon brings on the same turn are different enemies.
-    let wave: number | null = null;
+    // A later wave's enemies (rule 176) are its `arrived` events right after its `waveIn`, named by the wave and how many
+    // times it came before (an elite's or boss's last wave comes again, rule 182), not by the turn: that is what the
+    // engine names them by (engine/waves.ts), and a wave's Goon and a Goon a summon brings on one turn are different enemies.
+    let wave: string | null = null;
     for (const e of flat(r.events)) {
       if (e.e === "encounterStarted") {
         encCase = e.case;
@@ -204,9 +209,14 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
       }
       if (e.e === "turnStarted") turn = e.turn;
       if (e.e === "day") encCase = null;
-      if (e.e === "arrived" && encCase !== null) t.enemies.set(`${encCase}|${r.state.run.day}|${e.enemy}`, name(`${encCase}:t${turn}:${wave === null ? "" : `w${wave}:`}${e.def}`));
-      if (e.e === "waveIn") wave = e.wave;
-      else if (e.e !== "arrived") wave = null;
+      if (e.e === "arrived" && encCase !== null) t.enemies.set(`${encCase}|${r.state.run.day}|${e.enemy}`, name(wave === null ? `${encCase}:t${turn}:${e.def}` : `${encCase}:${wave}:${e.def}`));
+      // An arrival during your turn shows its intent between the wave's arrivals (rule 54).
+      if (e.e === "waveIn") {
+        const k = `${encCase}|${r.state.run.day}|${e.wave}`;
+        const came = waveCame.get(k) ?? 0;
+        waveCame.set(k, came + 1);
+        wave = `w${e.wave}.${came}`;
+      } else if (e.e !== "arrived" && e.e !== "intent") wave = null;
       if (e.e === "cardGained") {
         const ctx = encCase !== null && where === null ? `${encCase}:t${turn}` : (where ?? `${encCase}:t${turn}`);
         t.cards.set(e.card, name(`${ctx}:${e.def}${e.upgraded ? "+" : ""}`));
@@ -215,6 +225,7 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
     state = r.state;
     seeOrigins(state);
     t.decisions = i + 1;
+    if (flat(r.events).some((e) => e.e === "encounterEnded")) t.ended.add(i);
   }
   return t;
 }
@@ -252,6 +263,10 @@ function compare(runSeed: number, a: Trace, b: Trace): { findings: Finding[]; ch
     for (const r of t.rolls) {
       if (r.at < b.forkStep) continue;
       const k0 = semKey(t, r.key);
+      // A wave that comes in during your turn rolls its intent at once (rule 54); if the same step then closes the case (the
+      // rest of a spend filling the steps after the one whose on-fill cleared the room) or kills you, that enemy is never on
+      // the board after a step, and its roll decides nothing later.
+      if (k0 === null && t.ended.has(r.at)) continue;
       if (k0 === null) {
         checked["unmapped"]!++;
         continue;
