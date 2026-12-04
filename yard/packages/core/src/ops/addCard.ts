@@ -6,14 +6,14 @@
 // drawing). `cardGained` puts it in the deck; zones.toHandOrDiscard moves it.
 
 import type { OpModule } from "../rules.ts";
-import { cardDef, createCard } from "../engine/lookup.ts";
+import { cardDef, createCard, gainPlace } from "../engine/lookup.ts";
 import { toHandOrDiscard } from "../engine/zones.ts";
 import { article, voiceOf, words } from "../text/grammar.ts";
 
 export const addCard: OpModule<"addCard"> = {
   execute(op, _ctx, es) {
     const lifetime = op.temporary ? "encounter" : "run";
-    const uid = createCard(es.run, op.card, op.upgraded, lifetime);
+    const uid = createCard(es.run, op.card, op.upgraded, lifetime, gainPlace(es.state));
     es.log.emit({ e: "cardGained", card: uid, def: op.card, upgraded: op.upgraded, lifetime });
     toHandOrDiscard(es, uid);
   },

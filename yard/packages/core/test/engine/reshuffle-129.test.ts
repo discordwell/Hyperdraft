@@ -68,7 +68,7 @@ describe("rule 19's reshuffle under rule 129", () => {
     const first = new Map<CardUid, number>();
     const runs = 4000;
     for (let s = 1; s <= runs; s++) {
-      const top = rollShuffle({ ...runState(), seed: seed(s) }, key, uids)[0]!;
+      const top = rollShuffle({ ...runState({ deck }), seed: seed(s) }, key, uids)[0]!;
       first.set(top, (first.get(top) ?? 0) + 1);
     }
     // 1000 expected each; 4.5 standard deviations is about 125.

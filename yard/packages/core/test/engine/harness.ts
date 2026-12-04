@@ -17,7 +17,7 @@ import type {
   PatternDef,
   RelicDef,
 } from "../../src/content.ts";
-import type { ActionId, CardId, CardUid, EnemyId, EnemyUid, FlagId, RelicId } from "../../src/ids.ts";
+import type { ActionId, CardId, CardOrigin, CardUid, EnemyId, EnemyOrigin, EnemyUid, FlagId, RelicId } from "../../src/ids.ts";
 import { actionId, cardId, cardUid, caseId, enemyId, enemyUid, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
 import type { Effect, Op, OpKind, Passives } from "../../src/ops.ts";
 import type { CaseTrack, DrinkRules, EncSim, Game, OpRegistry, Sim } from "../../src/rules.ts";
@@ -30,7 +30,7 @@ import { encSim } from "../../src/engine/lookup.ts";
 import { createLog } from "../../src/engine/log.ts";
 import { addBlock, dealHit, isAttack } from "../../src/engine/damage.ts";
 import { applyStatus } from "../../src/engine/statuses.ts";
-import { addEnemy } from "../../src/engine/encounter.ts";
+import { addEnemy, arrivalOrigin } from "../../src/engine/encounter.ts";
 import { evalCondition, selectUnits } from "./fakes/interpreter.ts";
 
 // ---------------------------------------------------------------------------
@@ -278,7 +278,7 @@ const testOps: Partial<Record<OpKind, { execute: (op: never, ctx: EffectCtx, es:
     execute(op: Op & { op: "summon" }, _ctx, es) {
       for (let i = 0; i < op.count; i++) {
         if (op.upTo !== null && es.enc.enemies.filter((e) => e.enemy === op.enemy).length >= op.upTo) break;
-        addEnemy(es, op.enemy, { cast: null, ownStep: null });
+        addEnemy(es, op.enemy, { origin: arrivalOrigin(es, op.enemy), cast: null, ownStep: null });
       }
     },
   },
@@ -388,7 +388,8 @@ export function runState(spec: Spec = {}): RunState {
   (spec.deck ?? []).forEach((c, i) => {
     const uid = cardUid(i + 1);
     const def = content.cards[c];
-    deck[uid] = { uid, card: c, upgraded: false, lifetime: def?.type === "junk" ? "encounter" : "run" };
+    // A starting deck: each card is named by its place in it (lookup.ts createCard).
+    deck[uid] = { uid, card: c, upgraded: false, lifetime: def?.type === "junk" ? "encounter" : "run", origin: `${uid}` as CardOrigin };
   });
   return {
     seed: seed(11), forced: {}, difficulty: "regular", coldOpen: K.plain, act: 1, day: 1,
@@ -401,7 +402,8 @@ export function runState(spec: Spec = {}): RunState {
 export function enemyState(uid: number, spec: EnemySpec): EnemyState {
   const def = content.enemies[spec.enemy]!;
   return {
-    uid: enemyUid(uid), enemy: spec.enemy, cast: null, ownStep: null,
+    // A case's enemy, named by its slot (encounter.ts startEncounter).
+    uid: enemyUid(uid), origin: `s${uid - 1}` as EnemyOrigin, enemy: spec.enemy, cast: null, ownStep: null,
     hp: spec.hp ?? def.hp, maxHp: def.hp, block: spec.block ?? 0,
     statuses: { ...noStatuses(), ...spec.statuses },
     cursor: { taken: spec.taken ?? 1, lastPick: null, prevPick: null },
@@ -419,7 +421,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
     turn: spec.turn ?? 1, phase: "player", outcome: null,
     player: { energy: spec.energy ?? 3, block: spec.block ?? 0, drunk: spec.drunk ?? 0, statuses: { ...noStatuses(), ...spec.statuses }, firstDrinkUsed: false },
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },
-    enemies: enemyList, nextEnemyUid: enemyList.length + 1,
+    enemies: enemyList, arrived: enemyList.map((e) => e.origin),
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
     progress: caseTrack.init(game, def, runState(spec)),
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
@@ -427,7 +429,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 1, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 2, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

@@ -136,6 +136,8 @@ type Trace = {
   cards: Map<number, string>;
   /** `${case}|${day or ''}|${enemy uid}` to where the enemy came from. */
   enemies: Map<string, string>;
+  /** `${encounter key}|${a name the engine may give the enemy: its origin, or its uid}` to where the probe saw it come from. */
+  origins: Map<string, string>;
   forkedAt: string | null;
   forkStep: number;
   decisions: number;
@@ -144,7 +146,18 @@ type Trace = {
 function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean): Trace {
   const bot = new ForkBot(kind, at, skip);
   bot.reset();
-  const t: Trace = { rolls: [], cards: new Map(), enemies: new Map(), forkedAt: null, forkStep: -1, decisions: 0 };
+  const t: Trace = { rolls: [], cards: new Map(), enemies: new Map(), origins: new Map(), forkedAt: null, forkStep: -1, decisions: 0 };
+  // The names the engine could give each enemy on the board (its origin, or its uid as the keys once read it),
+  // read after every step and tied to the probe's own name for it, so a key by either is matched.
+  const seeOrigins = (s: GameState) => {
+    if (s.screen.screen !== "encounter") return;
+    const enc = s.screen.enc;
+    for (const e of enc.enemies) {
+      const name = t.enemies.get(`${enc.caseId}|${s.run.day}|${e.uid}`);
+      if (name === undefined) continue;
+      for (const engineName of [e.origin, `e${e.uid}`, `${e.uid}`]) t.origins.set(`${enc.key}|${engineName}`, name);
+    }
+  };
   const counts = new Map<string, number>();
   const name = (prefix: string): string => {
     const k = counts.get(prefix) ?? 0;
@@ -163,6 +176,7 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
     encCase = state.screen.enc.caseId;
     for (const e of state.screen.enc.enemies) t.enemies.set(`${encCase}|${state.run.day}|${e.uid}`, name(`${encCase}:t0:${e.enemy}`));
   }
+  seeOrigins(state);
   for (let i = 0; i < 20_000; i++) {
     if (state.screen.screen === "over") break;
     const obs = observe(noir, state);
@@ -194,26 +208,32 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
       }
     }
     state = r.state;
+    seeOrigins(state);
     t.decisions = i + 1;
   }
   return t;
 }
 
-const isStreet = (encKey: string) => encKey.includes("@");
-
-/** The roll's key with any enemy uid named by where the enemy came from. */
+/**
+ * The roll's key with the engine's name for an enemy (its origin, or a uid)
+ * replaced by the probe's own name for it, so two runs' rolls are matched by
+ * where the probe saw the enemy come from, whatever the engine calls it. Null
+ * for an enemy never seen on the board after a step.
+ */
 function semKey(t: Trace, key: string): string | null {
-  const m = /^(intent|cast)\/([^/]+)\/(?:e|arrival\/)(\d+)(.*)$/.exec(key);
-  if (m === null) return key;
-  const [, kind, enc, uid, rest] = m;
-  const caseId = enc!.split("@")[0]!;
-  const day = isStreet(enc!) ? /d(\d+)$/.exec(enc!)![1]! : null;
-  for (const [k, v] of t.enemies) {
-    const [c, d, u] = k.split("|");
-    if (c === caseId && u === uid && (day === null || d === day)) return `${kind}/${enc}/${v}${rest}`;
+  const intent = /^intent\/([^/]+)\/(.+)\/(\d+)$/.exec(key);
+  if (intent !== null) {
+    const [, enc, who, turn] = intent;
+    if (who === "scene") return key;
+    const name = t.origins.get(`${enc}|${who}`);
+    return name === undefined ? null : `intent/${enc}/${name}/${turn}`;
   }
-  // The arrival cast is rolled before the enemy arrives: its uid is the next one.
-  return null;
+  const cast = /^cast\/([^/]+)\/arrival\/(.+)$/.exec(key);
+  if (cast !== null) {
+    const name = t.origins.get(`${cast[1]}|${cast[2]}`);
+    return name === undefined ? null : `cast/${cast[1]}/arrival/${name}`;
+  }
+  return key;
 }
 
 type Finding = { seed: number; fork: string; kind: string; key: string; detail: string };
@@ -265,7 +285,7 @@ function compare(runSeed: number, a: Trace, b: Trace): { findings: Finding[]; ch
         } else if (f === "pick" || f === "index" || f === "below") {
           if (x.inp !== y.inp) continue;
           checked[f]!++;
-          if (x.out !== y.out) findings.push({ seed: runSeed, fork, kind: x.key !== y.key ? `${f}, an enemy's uid differs` : f, key: `${x.key} vs ${y.key}`, detail: `same inputs ${String(x.inp)}: ${String(x.out)} vs ${String(y.out)}` });
+          if (x.out !== y.out) findings.push({ seed: runSeed, fork, kind: x.key !== y.key ? `${f}, the engine names the enemy differently` : f, key: `${x.key} vs ${y.key}`, detail: `same inputs ${String(x.inp)}: ${String(x.out)} vs ${String(y.out)}` });
         } else {
           const pa = x.inp as string[];
           const pb = y.inp as string[];
@@ -332,27 +352,31 @@ let result: Result | null = null;
 const get = (): Result => (result ??= probe());
 
 describe("rule 129 on whole runs: a choice moves no unrelated roll", () => {
-  it(`greedy runs on ${SEEDS.length} dev seeds, each forked at a play, a target, a card reward and a board action: no roll moves but through a uid`, { timeout: 0 }, () => {
+  it(`greedy runs on ${SEEDS.length} dev seeds, each forked at a play, a target, a card reward and a board action: no pool draw, index or below roll moves`, { timeout: 0 }, () => {
     const r = get();
     expect(r.totals["shuffle"]).toBeGreaterThan(0);
     expect(r.totals["draw"]).toBeGreaterThan(0);
     expect(r.totals["pick"]).toBeGreaterThan(0);
-    expect(r.findings.filter((f) => !f.kind.includes("uid differs"))).toEqual([]);
+    expect(r.findings.filter((f) => !f.kind.startsWith("shuffle") && !f.kind.startsWith("pick"))).toEqual([]);
   });
 
-  // Check finding F1 (fixes-check.md): a card's roll in every shuffle is keyed
-  // by its uid, a run-wide counter that every card gained before it advances.
-  // Taking or skipping an earlier card, or an enemy adding Junk earlier, moves
-  // a later card in every later deal.
-  it.fails("a card's place in a shuffle does not depend on the cards gained before it", { timeout: 0 }, () => {
-    expect(get().findings.filter((f) => f.kind.startsWith("shuffle, a card's uid differs"))).toEqual([]);
+  // Check finding F1 (fixes-check.md): a card's roll in every shuffle was
+  // keyed by its uid, a run-wide counter that every card gained before it
+  // advances, so taking or skipping an earlier card, or an enemy adding Junk
+  // earlier, moved a later card in every later deal. A card's roll now reads
+  // its origin (engine/lookup.ts createCard).
+  it("a card's place in a shuffle does not depend on the cards gained before it", { timeout: 0 }, () => {
+    expect(get().findings.filter((f) => f.kind.startsWith("shuffle"))).toEqual([]);
   });
 
-  // Check finding F2 (fixes-check.md): an intent roll is keyed by the enemy's
+  // Check finding F2 (fixes-check.md): an intent roll was keyed by the enemy's
   // uid, the encounter's arrival counter. In Big Sal's back office, Call the
   // Boys brings a Goon only while fewer than 2 stand, so killing a Goon early
-  // gives every later Goon another uid and so other punches and grabs.
-  it.fails("an enemy's intents do not depend on how many enemies arrived before it", { timeout: 0 }, () => {
-    expect(get().findings.filter((f) => f.kind.startsWith("pick, an enemy's uid differs"))).toEqual([]);
+  // gave every later Goon another uid and so other punches and grabs. An
+  // enemy's rolls now read its origin (engine/encounter.ts arrivalOrigin).
+  it("an enemy's intents do not depend on how many enemies arrived before it", { timeout: 0 }, () => {
+    // Every enemy's roll is matched to an enemy the probe named, so none passes unchecked.
+    expect(get().totals["unmapped"]).toBe(0);
+    expect(get().findings.filter((f) => f.kind.startsWith("pick"))).toEqual([]);
   });
 });

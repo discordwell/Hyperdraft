@@ -55,6 +55,7 @@ export function encounterState(): GameState {
     },
     enemies: [1, 2].map((n) => ({
       uid: euid(n),
+      origin: `s${n - 1}` as never,
       enemy: RAT,
       cast: null,
       ownStep: null,
@@ -65,7 +66,7 @@ export function encounterState(): GameState {
       cursor: { taken: 1, lastPick: null, prevPick: null },
       intent: { action: actionId("bite"), hesitate: false },
     })),
-    nextEnemyUid: 3,
+    arrived: ["s0", "s1"] as never[],
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null },
     progress: {
       steps: [
@@ -86,10 +87,10 @@ export function encounterState(): GameState {
   const deck: GameState["run"]["deck"] = {};
   const cards = ["jab", "snoop", "shot_of_rye", "duck", "case_file", "gumshoe"];
   cards.forEach((c, i) => {
-    deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run" };
+    deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 1,
+    schema: 2,
     contentHash: "test",
     run: {
       seed: seed(0),

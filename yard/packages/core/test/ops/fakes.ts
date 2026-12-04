@@ -6,7 +6,7 @@
 // mock factories, before the real modules.
 // Unit: operations and text (U2).
 
-import type { CardUid, EffectCtx, EffectSource, EncSim, EnemyId, EnemyUid, FlagId, RunState, Sim, StatusId, UnitRef } from "../../src/index.ts";
+import type { CardUid, EffectCtx, EffectSource, EncSim, EnemyId, EnemyOrigin, EnemyUid, FlagId, RunState, Sim, StatusId, UnitRef } from "../../src/index.ts";
 
 export type Call =
   | { readonly fn: "hit"; readonly target: UnitRef; readonly base: number; readonly attack: boolean; readonly source: EffectSource["src"] }
@@ -141,12 +141,16 @@ export const encounterFakes = {
     calls.push({ fn: "settle" });
     check(es);
   },
-  addEnemy(es: EncSim, enemy: EnemyId, arrival: { readonly cast: string | null; readonly ownStep: string | null }): EnemyUid {
+  arrivalOrigin(es: EncSim, enemy: EnemyId): EnemyOrigin {
+    return `${enemy}#${es.enc.arrived.length}` as EnemyOrigin;
+  },
+  addEnemy(es: EncSim, enemy: EnemyId, arrival: { readonly origin: EnemyOrigin; readonly cast: string | null; readonly ownStep: string | null }): EnemyUid {
     calls.push({ fn: "addEnemy", enemy, ownStep: arrival.ownStep });
-    const uid = es.enc.nextEnemyUid as EnemyUid;
-    es.enc.nextEnemyUid += 1;
+    es.enc.arrived.push(arrival.origin);
+    const uid = es.enc.arrived.length as EnemyUid;
     es.enc.enemies.push({
       uid,
+      origin: arrival.origin,
       enemy,
       cast: arrival.cast,
       ownStep: null,
