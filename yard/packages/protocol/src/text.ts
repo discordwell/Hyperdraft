@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, StatusId, Statuses, StepView } from "@yard/core";
+import type { BoardView, CardFaceView, CardView, EncounterView, FenceView, IntentView, Observation, RewardView, OptionalStepView, StatusId, Statuses, StepView } from "@yard/core";
 import { STATUSES, midSentence } from "@yard/core";
 import { actionNames } from "./names.ts";
 import type { NamedAction } from "./names.ts";
@@ -114,7 +114,7 @@ function intent(i: IntentView | null, idle: string | null, hidden: boolean): str
   return `intends ${midSentence(i.text)}${counts}`;
 }
 
-function step(s: StepView, n: string, open: boolean): string {
+function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
   const mark = s.filled ? "[done]" : open ? "[now] " : "      ";
   const progress = s.filled || s.size === null ? "" : `, ${s.placed} of ${s.size}`;
   // Rule 138: a filled step's on-fill effect has happened, so only an open step says it.

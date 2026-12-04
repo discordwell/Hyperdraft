@@ -52,7 +52,7 @@ describe("rule 47: a shown intent is the hit as it will land", () => {
   it("counts your Exposed after it drops at the end of your turn: 1 stack is gone before the enemy acts", () => {
     const s = edit(start(g, { case: "f_biter", deck: DUCKS }), (x) => { enc(x).player.statuses.exposed = 1; });
     expect(intents(s)).toEqual(["Bite 3"]);
-    expect(screen(s).incoming).toEqual({ total: 3, afterBlock: 3 });
+    expect(screen(s).incoming).toMatchObject({ total: 3, afterBlock: 3 });
     expect(endTurn(s).hits).toEqual([3]);
   });
 
@@ -104,7 +104,7 @@ describe("no timer: nothing in an encounter counts turns toward a penalty", () =
   it("an empty board costs no HP and shows no Incoming, turn after turn", () => {
     let s = start(g, { case: "f_empty", deck: DUCKS });
     for (let t = 1; t <= 20; t++) {
-      expect(screen(s).incoming).toEqual({ total: 0, afterBlock: 0 });
+      expect(screen(s).incoming).toMatchObject({ total: 0, afterBlock: 0 });
       const r = endTurn(s);
       expect(r.lost).toBe(0);
       s = r.state;

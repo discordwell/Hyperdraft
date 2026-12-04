@@ -5,7 +5,7 @@
 import type { BeatDef, BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty } from "@yard/core";
 import { caseId, stepKey } from "@yard/core";
 import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
-import { LAST_WAVE_TURN, action, cycle, defeat, fleeAll, placeholderLastWave, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, cycle, defeat, fleeAll, placeholderLastWave, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
@@ -32,6 +32,7 @@ const quiet = action("quiet", "Quiet", []);
  */
 export const somebodysBeenInHerRoom: CaseDef = {
   id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
+  place: ownPlate(SOMEBODYS_BEEN_IN_HER_ROOM), opening: null, people: [],
   enemies: [slot(RAGPICKER)],
   waves: [wave([slot(RAGPICKER)], 2), placeholderLastWave("normal", [slot(RAGPICKER)])],
   scene: { name: "Dot's Room", pattern: null },
@@ -46,6 +47,7 @@ export const somebodysBeenInHerRoom: CaseDef = {
 /** A Nightbird and a Pickpocket come for June Lacey; the Nightbird's whistle brings a Mack shown as Leon Hatch (enemies.ts). */
 export const nightCourt: CaseDef = {
   id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
+  place: ownPlate(NIGHT_COURT), opening: null, people: [],
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
   waves: [placeholderLastWave("normal", [slot(NIGHTBIRD), slot(PICKPOCKET)])],
   scene: { name: "Night Court", pattern: null },
@@ -60,6 +62,7 @@ export const nightCourt: CaseDef = {
 /** Pickpocket, Mugger: Dot's old crew. */
 export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
+  place: ownPlate(FULTON_STREET_AT_DAWN), opening: null, people: [],
   enemies: [slot(PICKPOCKET), slot(MUGGER)],
   waves: [placeholderLastWave("normal", [slot(PICKPOCKET), slot(MUGGER)])],
   scene: { name: "Fulton Street", pattern: null },
@@ -90,6 +93,7 @@ const secondBuzzard = action("second_buzzard", "Another Buzzard", [summon(JUNGLE
  */
 export const theJungleUnderTheViaduct: CaseDef = {
   id: THE_JUNGLE_UNDER_THE_VIADUCT, name: "The Jungle Under the Viaduct", act: 1, tier: "normal", street: false,
+  place: ownPlate(THE_JUNGLE_UNDER_THE_VIADUCT), opening: null, people: [],
   enemies: [slot(JUNGLE_BUZZARD)],
   waves: [wave([slot(YARD_BULL), slot(YARD_BULL), { ...slot(GOON), ifFlag: FIRE_UNANSWERED }], LAST_WAVE_TURN.normal)],
   scene: {
@@ -120,6 +124,7 @@ const defeatTheRagman: CaseStepDef = step("defeat_the_ragman", "Defeat the Ragma
 function bossCase(id: CaseDef["id"], name: string, beats: NonEmpty<BeatDef>): CaseDef {
   return {
     id, name, act: 1, tier: "boss", street: false,
+    place: ownPlate(id), opening: null, people: [],
     enemies: ragmanEnemies,
     // A2's placeholder (dsl.ts): a Debtor, when his room is cleared and again each time after (rule 182).
     waves: [placeholderLastWave("boss", [debtor])],

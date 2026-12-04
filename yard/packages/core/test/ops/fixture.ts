@@ -85,7 +85,7 @@ const testCase: CaseDef = {
   name: "Test Case",
   act: 1,
   tier: "normal",
-  street: false,
+  street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
   enemies: [
     { enemy: RAT, cast: null, ownStep: null },
     { enemy: GOON, cast: { cast: "fixed", name: "Vinnie" }, ownStep: stepKey("second") },
@@ -93,8 +93,8 @@ const testCase: CaseDef = {
   waves: [],
   scene: { name: "The Room", pattern: null },
   beats: [
-    { steps: [{ key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [] }] },
-    { steps: [{ key: stepKey("second"), name: "Second", goals: [{ goal: "symbols", accepts: ["key"], count: 2 }], onFill: [], startProgress: [] }] },
+    { steps: [{ key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [], at: 0.17, pose: "boot" }] },
+    { steps: [{ key: stepKey("second"), name: "Second", goals: [{ goal: "symbols", accepts: ["key"], count: 2 }], onFill: [], startProgress: [], at: 0.17, pose: "boot" }] },
   ],
   optional: null,
   rival: null,
@@ -114,6 +114,7 @@ export const content: Content = {
   relics: indexById(relics),
   enemies: indexById([enemy(RAT, "Sewer Rat", 5), enemy(GOON, "Goon", 14)]),
   cases: indexById([testCase]),
+  people: {},
   leads: {},
   flags: indexById([{ id: "letter_burned" as never, meaning: "the letter burned" }]),
   acts: [

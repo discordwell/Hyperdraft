@@ -7,11 +7,11 @@ import type { CaseDef, CaseStepDef, DefeatGoal, StepGoals, Sym, SymbolsGoal } fr
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
 const defeat = (enemy: string): DefeatGoal => ({ goal: "defeat", enemy: enemyId(enemy) });
-const stepOf = (goals: StepGoals, i: number): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals, onFill: [], startProgress: [] });
+const stepOf = (goals: StepGoals, i: number): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals, onFill: [], startProgress: [], at: 0.17, pose: "boot" });
 
 function caseOf(steps: readonly [StepGoals, ...StepGoals[]], optional: SymbolsGoal | null = null): CaseDef {
   return {
-    id: caseId("probe"), name: "probe", act: 1, tier: "normal", street: false, enemies: [],
+    id: caseId("probe"), name: "probe", act: 1, tier: "normal", street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [], enemies: [],
     waves: [],
     scene: { name: "none", pattern: null },
     // Each step its own beat (rule 183).

@@ -86,6 +86,10 @@ export type TurnForecast = {
   readonly drunk: { readonly next: number; readonly then: number } | null;
   /** Rule 179: each enemy the waves due next turn bring in at the end of the enemy turn, in the order they come; empty when none is due. */
   readonly comes: readonly EnemyId[];
+  /** Rule 154 by source: each actor's hits on you (null: the Scene), in the order they first land, and what of them gets past your Block. */
+  readonly bySource: readonly { readonly actor: EnemyUid | null; readonly hits: number; readonly pastBlock: number }[];
+  /** The copy met a card the player has not seen (a draw or a shuffle at the end of the turn), so what lands may differ from it. */
+  readonly drew: boolean;
 };
 
 /** An intent's numbers as it would run at `at` (rule 47): its first attack, its hits on you, and whether any part does something. */
@@ -143,13 +147,16 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let pastBlock = 0;
   let drunk: TurnForecast["drunk"] = null;
   const comes: EnemyId[] = [];
+  const bySource: { actor: EnemyUid | null; hits: number; pastBlock: number }[] = [];
+  let drew = false;
+  let met = false;
   const told = new Set(toldWaves(es.enc));
 
   if (plays) {
     const state = cloneState(es.state);
     redrawPiles(state, SCREEN_SEED);
     state.run.hp = UNHURT;
-    let acting = false;
+    let acting: IntentActor | null = null;
     let events = 0;
     // Rule 179: a told wave's enemies are the `arrived` events right after its `waveIn`.
     let wave = false;
@@ -157,10 +164,16 @@ export function forecastTurn(es: EncSim): TurnForecast {
       enabled: true,
       emit(e) {
         events += 1;
-        if (e.e === "hit" && e.target.unit === "player" && acting) {
+        if (e.e === "hit" && e.target.unit === "player" && acting !== null) {
           hits += e.amount;
           pastBlock += e.amount - e.absorbed;
+          const who = acting.actor === "scene" ? null : acting.uid;
+          let source = bySource.find((x) => x.actor === who);
+          if (source === undefined) bySource.push((source = { actor: who, hits: 0, pastBlock: 0 }));
+          source.hits += e.amount;
+          source.pastBlock += e.amount - e.absorbed;
         }
+        if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
         if (e.e === "waveIn") wave = told.has(e.wave);
         else if (e.e === "arrived" && wave) comes.push(e.def);
         else wave = false;
@@ -182,10 +195,10 @@ export function forecastTurn(es: EncSim): TurnForecast {
         if (actor.actor === "scene") scene = snapshot;
         else if (entry !== undefined && !hidden) enemies.set(actor.uid, snapshot);
       } else if (moment === "runs") {
-        acting = true;
+        acting = actor;
         mark = { events, swaps: at.enc.swaps.length };
       } else {
-        acting = false;
+        acting = null;
         // Rule 155: it did nothing if it changed nothing the log records and added no swap.
         const didNothing = events === mark.events && at.enc.swaps.length === mark.swaps;
         if (entry !== undefined) {
@@ -195,6 +208,8 @@ export function forecastTurn(es: EncSim): TurnForecast {
         }
       }
     });
+    // What follows reads the next turn's Drunk, after every hit has landed.
+    met = drew;
     if (sim.enc.outcome === null) {
       const next = sim.enc.player.drunk;
       // Only a next turn that starts above the free line plus 1 can leave a bill for the turn after it.
@@ -218,6 +233,8 @@ export function forecastTurn(es: EncSim): TurnForecast {
     pastBlock,
     drunk,
     comes,
+    bySource,
+    drew: met,
   };
 }
 

@@ -44,20 +44,20 @@ function endTurn(s: GameState, spend: number[] = []): { state: GameState; hits: 
 describe("rules 47 and 154 count what ending the turn does", () => {
   it("a Both card that fills a step at the end of the turn makes the Biter flee: Incoming is 0, and nothing lands", () => {
     const s = play(g, start(g, { case: "truth_flee_at_end", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")] }), 1);
-    expect(screen(g, s).incoming).toEqual({ total: 0, afterBlock: 0 });
+    expect(screen(g, s).incoming).toMatchObject({ total: 0, afterBlock: 0 });
     expect(endTurn(s).hits).toEqual([]);
   });
 
   it("Getaway Car's Shaken, given when the Both card fills a step at the end of the turn, is in the Biter's shown hit", () => {
     const s = play(g, start(g, { case: "truth_fill_at_end", deck: ["truth_both", ...Array<string>(9).fill("truth_blank")], relics: ["getaway_car"] }), 1);
     expect(screen(g, s).enemies.map((e) => e.intent?.text)).toEqual(["Bite 2"]);
-    expect(screen(g, s).incoming).toEqual({ total: 2, afterBlock: 2 });
+    expect(screen(g, s).incoming).toMatchObject({ total: 2, afterBlock: 2 });
     expect(endTurn(s).hits).toEqual([2]);
   });
 
   it("Block that Rainy Day Fund gives at the end of the turn absorbs the hit in Incoming's after-Block number", () => {
     const s = play(g, start(g, { case: "truth_biter", deck: ["rainy_day_fund", ...Array<string>(9).fill("truth_blank")] }), 1);
-    expect(screen(g, s).incoming).toEqual({ total: 3, afterBlock: 0 });
+    expect(screen(g, s).incoming).toMatchObject({ total: 3, afterBlock: 0 });
     expect(endTurn(s)).toMatchObject({ hits: [3], pastBlock: 0 });
   });
 });

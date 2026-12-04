@@ -3,8 +3,8 @@
 // players see only this, never GameState. Plain JSON; protocol renders it as
 // text. Unit: protocol (U7).
 
-import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, CardType, Difficulty } from "./content.ts";
+import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Mark, Place, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
@@ -24,6 +24,7 @@ import { effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
+import { toldWaves } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -32,6 +33,9 @@ import { andList, capitalize, enemyCount, statusName, withVoice } from "./text/g
 import { leadInfo } from "./run/leads.ts";
 import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
+import type { ArrivalView, GoalView, PartView } from "./parts.ts";
+import { goalsOf, partsOf, waveArrivals } from "./parts.ts";
+import { beatStart, peopleAt, placeAt, stepStaging } from "./stage.ts";
 
 /** A card as printed: what an offer shows. */
 export type CardFaceView = {
@@ -60,12 +64,24 @@ export type HandCardView = CardView & {
   readonly why: string | null;
 };
 
+/**
+ * Rule 155: why an action would do nothing if you end your turn now: its enemy
+ * will not live to act (it falls or flees first), the case closes before it
+ * acts, or it acts and changes nothing (an arrival at its "up to N", a count
+ * of 0, a full meter).
+ */
+export type NothingWhy = "falls" | "closes" | "noEffect";
+
 export type IntentView = {
   readonly action: ActionId;
   readonly name: string;
-  /** "Bite 2"; the hit as it will land, before Block (rule 47). */
+  /** "Bite 2"; the hit as it will land, before Block (rule 47). For the log and the tooltip; the screen draws `parts`. */
   readonly text: string;
   readonly hesitate: boolean;
+  /** Rule 155: why it would do nothing now, its parts' numbers then all 0; null when it does something. */
+  readonly nothing: NothingWhy | null;
+  /** What it does in order (rule 68), each number as it lands if you end your turn now (rule 47). Empty for Hesitate. */
+  readonly parts: readonly PartView[];
   /** For an attack: damage per hit as it will land (rule 47), before Block, and hits. */
   readonly attack: { readonly perHit: number; readonly hits: number } | null;
   /**
@@ -76,9 +92,6 @@ export type IntentView = {
   readonly byThen: readonly string[];
 };
 
-/** Rule 179: enemies of one type a wave brings in, and how many. */
-export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
-
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
  * it brings at the end of the enemy turn and how many, if you end your turn
@@ -86,7 +99,14 @@ export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; read
  * turn. A wave due on "turn N or N+1" shows nothing until its coin is tossed
  * as the intents of turn N-1 are shown (rule 178), and then only if it fell on N.
  */
-export type TellView = { readonly arrivals: readonly ArrivalView[]; readonly text: string };
+export type TellView = {
+  /** The wave, by its place in the case's waves. */
+  readonly wave: number;
+  readonly arrivals: readonly ArrivalView[];
+  readonly text: string;
+  /** Where the tell stands: the way the wave comes in by, or where its figures wait; null for the right edge of the picture. */
+  readonly at: Mark | null;
+};
 
 export type EnemyView = {
   readonly uid: EnemyUid;
@@ -108,15 +128,52 @@ export type BeatView = { readonly state: "done" | "open" | "locked"; readonly st
 export type StepView = {
   readonly key: StepKey;
   readonly name: string;
-  /** "2 of lens or book". */
+  /** "2 of lens or book", for the log and the tooltip; the screen draws `goals`. */
   readonly text: string;
+  /** Rule 37: its ways, either of which fills it. */
+  readonly goals: readonly GoalView[];
+  /** Where Augie works it, and how he stands there (encounter v2 2.6). */
+  readonly at: Mark;
+  readonly pose: AugiePose;
   readonly placed: number;
   /** The symbol goal's count, or null for a step without one. */
   readonly size: number | null;
   readonly filled: boolean;
   /** Rule 138: what happens the moment the step fills, as one sentence ("When it fills, every Debtor flees."), or null for none. */
   readonly onFill: string | null;
+  /** The same as data, in order, its counts as if it filled now: the tab of glyphs under the step (ui-v2 D9). */
+  readonly onFillParts: readonly PartView[];
 };
+
+/** The optional step (rules 41-43): no spot of its own, since Augie works it where he stands. */
+export type OptionalStepView = Omit<StepView, "at" | "pose"> & { readonly reward: string };
+
+/** Rule 184: an enemy of a wave still to come, drawn where it waits. `due` while its wave's tell shows (rule 179). */
+export type WaitingView = { readonly wave: number; readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly at: Mark; readonly due: boolean };
+
+/**
+ * Where the picture puts everyone (rules 175, 184; encounter v2 2.6). Nothing
+ * here can be targeted: a legal action names an enemy on the board by its
+ * uid, and no person or waiting figure has one.
+ */
+export type StageView = {
+  /** The plate, mirrored for a reverse shot, and its ways in. */
+  readonly place: Place;
+  /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened since. */
+  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose };
+  /** Rule 184: the bystanders, with the name their hover shows. */
+  readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark }[];
+  readonly waiting: readonly WaitingView[];
+  /** Rule 175's opening line or the open beat's line, until your next action. */
+  readonly line: { readonly who: Speaker; readonly name: string; readonly says: string } | null;
+};
+
+/**
+ * Rules 180 to 182: what clearing the room now would do. `next`: the first
+ * wave still to come comes in, `comes` who; `again`: an elite's or boss's last
+ * wave comes in again; `passed`: an ordinary case is passed by fighting.
+ */
+export type IfClearedView = { readonly then: "next" | "again" | "passed"; readonly comes: readonly ArrivalView[] };
 
 /**
  * The bill on the screen (rules 165-172; the owner's "play now, pay later",
@@ -197,10 +254,20 @@ export type EncounterView = {
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
   readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly idle: string | null; readonly tell: TellView | null };
+  /** Rules 175, 184: the picture and who is in it. */
+  readonly stage: StageView;
+  /** Rules 180 to 182, for the aim preview: what a blow that clears the room brings; null in a case with no enemies (lint 19). */
+  readonly ifCleared: IfClearedView | null;
+  /**
+   * Rule 181, the fist: in an ordinary case once its last wave is in, how many
+   * stand to be beaten to pass it; null otherwise (decision 5, 2026-12-04: drawn
+   * only once the last wave is in). It shows state, never time.
+   */
+  readonly fightThrough: { readonly standing: number } | null;
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
-  readonly optional: (StepView & { readonly reward: string }) | null;
+  readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
   readonly meter: { readonly name: string; readonly result: string; readonly filled: number; readonly size: number } | null;
   /** A paused effect's choice: a scried card to place (rule 86), or cards of the hand still to put on top (V12) or Exhaust (V13). */
@@ -228,7 +295,14 @@ export type EncounterView = {
    * `afterBlock` lets your Block, as it stands when each hit lands, absorb the
    * hits (Block gained at the end of your turn or during the enemy turn counts).
    */
-  readonly incoming: { readonly total: number; readonly afterBlock: number };
+  readonly incoming: {
+    readonly total: number;
+    readonly afterBlock: number;
+    /** The same by who deals it (null: the Scene), in the order the hits land, so Block takes from the first. */
+    readonly bySource: readonly { readonly actor: EnemyUid | null; readonly total: number; readonly afterBlock: number }[];
+    /** A hidden intent (V34f) or a card you have not seen, met at the end of your turn, can change it. */
+    readonly unknown: boolean;
+  };
 };
 
 export type LeadView = {
@@ -375,7 +449,8 @@ function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   if (f.intent === null || !f.shown) return null;
   const n = intentNumbers(f.at, f.actor, f.intent);
   const text = actionText({ game: f.at.game, combat: { es: f.at, ctx: n.ctx } }, n.def, f.actor.actor);
-  return { action: n.def.id, name: n.def.name, text, hesitate: f.intent.hesitate, attack: n.attack, byThen: n.attack === null ? [] : statusesByThen(now, f) };
+  const parts = partsOf({ es: f.at, ctx: n.ctx, how: n.def.how ?? null, now }, n.def.effect);
+  return { action: n.def.id, name: n.def.name, text, hesitate: f.intent.hesitate, nothing: null, parts, attack: n.attack, byThen: n.attack === null ? [] : statusesByThen(now, f) };
 }
 
 /**
@@ -411,9 +486,10 @@ function statusesByThen(now: EncSim, f: ActorForecast): string[] {
   return out;
 }
 
-/** Rule 179: the told waves' enemies, by type in the order they first come. */
+/** Rule 179: the told waves' enemies, by type in the order they first come, and where they come in. */
 function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
-  if (comes.length === 0) return null;
+  const wave = toldWaves(es.enc)[0];
+  if (comes.length === 0 || wave === undefined) return null;
   const arrivals: ArrivalView[] = [];
   for (const enemy of comes) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
@@ -421,7 +497,79 @@ function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
     else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
   }
   const tc: TextCtx = { game: es.game, combat: null };
-  return { arrivals, text: capitalize(`${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${comes.length === 1 ? "comes" : "come"} in`) };
+  const text = capitalize(`${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${comes.length === 1 ? "comes" : "come"} in`);
+  return { wave, arrivals, text, at: waveMark(es, wave) };
+}
+
+/** Where a wave is seen coming: the way it comes in by, else where its figures wait; null for the right edge. */
+function waveMark(es: EncSim, wave: number): Mark | null {
+  const kase = caseDef(es.game.content, es.enc.caseId);
+  const def = kase.waves[wave];
+  if (def === undefined) return null;
+  const via = def.via === undefined ? undefined : placeAt(kase, openBeatIndex(es.enc.progress.beats)).ways.find((w) => w.id === def.via);
+  return via?.at ?? def.waits ?? null;
+}
+
+// ---------------------------------------------------------------------------
+// The stage (rules 175, 184) and the room (rules 180-182)
+
+function stageView(es: EncSim): StageView {
+  const { game, enc } = es;
+  const kase = caseDef(game.content, enc.caseId);
+  const open = openBeatIndex(enc.progress.beats);
+  const augie = beatStart(kase, open);
+  const spot = stepStaging(kase, augie);
+  const told = new Set(toldWaves(enc));
+  const waiting: WaitingView[] = [];
+  kase.waves.forEach((w, i) => {
+    const at = w.waits;
+    if (at === undefined || enc.waves[i]!.came > 0) return;
+    for (const slot of w.enemies) {
+      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+      // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in.
+      const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
+      waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told.has(i) });
+    }
+  });
+  return {
+    place: placeAt(kase, open),
+    augie: { step: augie, at: spot.at, pose: spot.pose },
+    people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at })),
+    waiting,
+    line: null,
+  };
+}
+
+function personName(game: Game, who: PersonId): string {
+  const def = game.content.people[who];
+  if (def === undefined) throw new Error(`unknown person ${who}`);
+  return def.name;
+}
+
+/** Rules 180 to 182: what clearing the room now brings, as engine/waves.ts checkCleared does it. */
+function ifClearedView(es: EncSim): IfClearedView | null {
+  const { enc } = es;
+  const kase = caseDef(es.game.content, enc.caseId);
+  if (kase.enemies.length === 0 && kase.waves.length === 0) return null;
+  for (let i = 0; i < kase.waves.length; i++) {
+    const w = kase.waves[i]!;
+    if (enc.waves[i]!.came > 0) continue;
+    // A wave that would bring no one leaves the room cleared, and the next is brought.
+    const comes = waveArrivals(es, w.enemies, w.upTo, true);
+    if (comes.length > 0) return { then: "next", comes };
+  }
+  const last = kase.waves[kase.waves.length - 1];
+  if (enc.tier === "normal" || last === undefined) return { then: "passed", comes: [] };
+  return { then: "again", comes: waveArrivals(es, last.enemies, last.upTo, true) };
+}
+
+/** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */
+function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
+  const { enc } = es;
+  const kase = caseDef(es.game.content, enc.caseId);
+  if (enc.tier !== "normal" || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
+  if (enc.waves.some((w) => w.came === 0)) return null;
+  return { standing: enc.enemies.length };
 }
 
 // ---------------------------------------------------------------------------
@@ -508,18 +656,27 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     const tc: TextCtx = { game, combat: { es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, countsUnknown: true }, voice: "you" };
     return `When it fills, ${clauses(tc, all)}.`;
   };
+  const onFillParts = (key: StepKey, effect: Effect): PartView[] =>
+    partsOf({ es, ctx: { source: { src: "step", step: key }, target: null, subject: null, paired: false }, how: null, now: null }, [...effect, ...swapsOn(key)]);
   const open = openBeatIndex(enc.progress.beats);
   const beats: BeatView[] = enc.progress.beats.map((b, i) => ({
     state: open === -1 || i < open ? "done" : i === open ? "open" : "locked",
-    steps: b.steps.map((s) => ({
-      key: s.key,
-      name: s.def.name,
-      text: game.rules.caseTrack.describeStep(game, s.def),
-      placed: s.placed,
-      size: stepSize(s.def),
-      filled: s.filled,
-      onFill: onFill(s.key, s.def.onFill),
-    })),
+    steps: b.steps.map((s) => {
+      const spot = stepStaging(kase, s.key);
+      return {
+        key: s.key,
+        name: s.def.name,
+        text: game.rules.caseTrack.describeStep(game, s.def),
+        goals: goalsOf(es, s.def),
+        at: spot.at,
+        pose: spot.pose,
+        placed: s.placed,
+        size: stepSize(s.def),
+        filled: s.filled,
+        onFill: onFill(s.key, s.def.onFill),
+        onFillParts: onFillParts(s.key, s.def.onFill),
+      };
+    }),
   }));
   // Printed effects outside any actor: the optional step's reward speaks about
   // the step ("sets *cufflink*"), the rival's result as an order ("Rewrite ...,
@@ -536,11 +693,13 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
           key: opt.def.key,
           name: opt.def.name,
           text: game.rules.caseTrack.describeGoal(game, opt.def.goal),
+          goals: goalsOf(es, { name: opt.def.name, goals: [opt.def.goal], onFill: [], startProgress: [] }),
           placed: opt.placed,
           size: opt.def.goal.count,
           filled: opt.filled,
           // Its effect when it fills is its reward (rule 43).
           onFill: null,
+          onFillParts: [],
           reward: printed(opt.def.reward, { src: "optional", step: opt.def.key }, "it"),
         };
   const meter = enc.progress.meter;
@@ -569,6 +728,9 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
     scene: { name: kase.scene.name, intent: scene, idle: idleAction(es, fc.scene, false), tell: tellView(es, fc.comes) },
+    stage: stageView(es),
+    ifCleared: ifClearedView(es),
+    fightThrough: fightThroughView(es),
     beats,
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
@@ -587,7 +749,12 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     plays: playsView(game, enc.turnState.played),
     energyCarry: hasStatic(es, "energyCarry") ? Math.min(enc.player.energy, energyCarryCap(es)) : null,
     // Each hit meets your Block as it stands then.
-    incoming: { total: fc.hits, afterBlock: fc.pastBlock },
+    incoming: {
+      total: fc.hits,
+      afterBlock: fc.pastBlock,
+      bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
+      unknown: (hidden && enc.enemies.length > 0) || fc.drew,
+    },
   };
 }
 

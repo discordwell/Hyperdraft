@@ -75,13 +75,13 @@ export type StepSpec = { key: string; goals: StepGoals; onFill?: Op[] };
 
 /** The steps in order, each its own beat, unless `beats` groups them (rule 183): `[[0], [1, 2]]`. */
 export function caseOf(id: string, opts: { enemies?: EnemyDef["id"][]; steps: StepSpec[]; beats?: number[][]; scene?: CaseDef["scene"]; rival?: CaseDef["rival"] }): CaseDef {
-  const step = (s: StepSpec) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: [] });
+  const step = (s: StepSpec) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: [], at: 0.17, pose: "boot" });
   return {
     id: caseId(id),
     name: id,
     act: 1,
     tier: "normal",
-    street: false,
+    street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
     waves: [],
     scene: opts.scene ?? { name: "Quiet", pattern: null },

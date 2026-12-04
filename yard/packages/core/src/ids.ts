@@ -15,6 +15,10 @@ export type FlagId = Brand<string, "FlagId">;
 export type StepKey = Brand<string, "StepKey">;
 /** An action in an enemy or Scene pattern, unique within the pattern. */
 export type ActionId = Brand<string, "ActionId">;
+/** A bystander or a voice (rule 184), such as `landlady`. */
+export type PersonId = Brand<string, "PersonId">;
+/** A way into a picture (a window, a door), unique within its place. */
+export type WayId = Brand<string, "WayId">;
 
 /** One card in the player's deck. Unique for the whole run. */
 export type CardUid = Brand<number, "CardUid">;
@@ -68,6 +72,8 @@ export const leadId = contentId("LeadId");
 export const flagId = contentId("FlagId");
 export const stepKey = contentId("StepKey");
 export const actionId = contentId("ActionId");
+export const personId = contentId("PersonId");
+export const wayId = contentId("WayId");
 
 export const cardUid = uint("CardUid", 1);
 export const enemyUid = uint("EnemyUid", 1);

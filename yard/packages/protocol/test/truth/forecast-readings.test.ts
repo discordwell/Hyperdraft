@@ -67,7 +67,7 @@ describe("rules 47 and 155 against an enemy that will not live to act", () => {
     const s = play(g, start(g, { case: "truth_close_at_end", deck: withBoth }), 1);
     const v = screen(g, s);
     expect(v.enemies.map((e) => e.intent)).toEqual([null, null]);
-    expect(v.incoming).toEqual({ total: 0, afterBlock: 0 });
+    expect(v.incoming).toMatchObject({ total: 0, afterBlock: 0 });
     expect(endTurn(s).hits).toEqual([]);
   });
 
@@ -89,7 +89,7 @@ describe("rule 154's Block, as it stands when each hit lands", () => {
     const s = start(g, { case: "truth_jabber", deck: Array<string>(10).fill("truth_blank"), relics: ["mouthguard"] });
     const v = screen(g, s);
     expect(v.block).toBe(0);
-    expect(v.incoming).toEqual({ total: 4, afterBlock: 1 });
+    expect(v.incoming).toMatchObject({ total: 4, afterBlock: 1 });
     expect(endTurn(s)).toEqual({ hits: [4], pastBlock: 1 });
   });
 });

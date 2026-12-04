@@ -10,7 +10,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, fleeAll, placeholderLastWave, player, rewrite, rewritten, inOrder, step, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, fleeAll, placeholderLastWave, player, rewrite, rewritten, inOrder, step, summon, symbols, ownPlate, wave } from "../dsl.ts";
 import { E } from "./cases.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -28,6 +28,7 @@ export const TROLLEY_DIPS = caseId("dips_on_the_trolley_act1");
 /** Talk one man away: filling step 1 sends the Pickpocket off, and the Mugger is left. Incoming 4, 4, 8. */
 export const shellGame: CaseDef = {
   id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
+  place: ownPlate(SHELL_GAME), opening: null, people: [],
   enemies: [slot(E.pickpocket), slot(E.mugger)],
   waves: [placeholderLastWave("normal", [slot(E.pickpocket), slot(E.mugger)])],
   scene: { name: "Cable and Ninth", pattern: null },
@@ -41,6 +42,7 @@ export const shellGame: CaseDef = {
 /** A swarm: a rat comes up the chute every turn while fewer than 4 are out, so killing them all at once is a race. Incoming 6, 8, 8. */
 export const coalCellar: CaseDef = {
   id: COAL_CELLAR, name: "Rats in the Coal Cellar", act: 1, tier: "normal", street: true,
+  place: ownPlate(COAL_CELLAR), opening: null, people: [],
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
   waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)], 4)],
   scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]) },
@@ -54,6 +56,7 @@ export const coalCellar: CaseDef = {
 /** A clock with no enemies: the cold water costs 4 a turn (rule 71: only untargeted cards play), and the glovebox pays. Incoming 4, 4, 4. */
 export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
+  place: ownPlate(TRUCK_OFF_THE_PIER), opening: null, people: [],
   enemies: [],
   waves: [],
   scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })]) },
@@ -73,6 +76,7 @@ export const truckOffThePier: CaseDef = {
  */
 export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
+  place: ownPlate(TWO_DRUNKS), opening: null, people: [],
   enemies: [slot(E.mugger), slot(E.mugger)],
   waves: [placeholderLastWave("normal", [slot(E.mugger), slot(E.mugger)])],
   scene: { name: "Outside the Anchor", pattern: null },
@@ -91,6 +95,7 @@ export const twoDrunks: CaseDef = {
  */
 export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
+  place: ownPlate(PADDY_WAGON), opening: null, people: [],
   enemies: [slot(E.yardBull), slot(E.pickpocket)],
   waves: [wave([slot(E.yardBull)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Wagon", pattern: null },
@@ -104,6 +109,7 @@ export const paddyWagon: CaseDef = {
 /** Pick the right enemy: the last step names the Ragpicker, so the Yard Bull can be left standing. Incoming 5, 8, 5. */
 export const ragmansCart: CaseDef = {
   id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
+  place: ownPlate(RAGMANS_CART), opening: null, people: [],
   enemies: [slot(E.ragpicker), slot(E.yardBull)],
   waves: [placeholderLastWave("normal", [slot(E.yardBull)])],
   scene: { name: "Pier Nine", pattern: null },
@@ -117,6 +123,7 @@ export const ragmansCart: CaseDef = {
 /** A heal on the side: the optional step shares the coffee. A rat gets into the bindles, wave 2 on turn 3 (it was the Scene's on enemy turn 2). Incoming 4, 7, 6. */
 export const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
+  place: ownPlate(JUNGLE_COFFEE), opening: null, people: [],
   enemies: [slot(E.jungleBuzzard), slot(E.pickpocket)],
   waves: [wave([slot(E.sewerRat)], 3), placeholderLastWave("normal", [slot(E.jungleBuzzard), slot(E.pickpocket)])],
   scene: { name: "The Jungle", pattern: null },
@@ -131,6 +138,7 @@ export const jungleCoffee: CaseDef = {
 /** A step that grows: on turn 3 the trolley reaches the car barn and step 2 asks for 4. Incoming 8, 0, 8. */
 export const trolleyDips: CaseDef = {
   id: TROLLEY_DIPS, name: "Dips on the Trolley", act: 1, tier: "normal", street: true,
+  place: ownPlate(TROLLEY_DIPS), opening: null, people: [],
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
   waves: [placeholderLastWave("normal", [slot(E.pickpocket), slot(E.pickpocket)])],
   scene: {

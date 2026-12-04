@@ -148,7 +148,8 @@ export const LEGAL: readonly LegalAction[] = [
 
 /** The observation of encounterState(), written out by hand. */
 export function encounterObservation(): Observation {
-  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, attack: { perHit: 2, hits: 1 }, byThen: [] };
+  const hit = (perHit: number) => ({ part: "hit", how: "bite", hits: 1, perHit, byThen: [] }) as const;
+  const bite = { action: actionId("bite"), name: "Bite", text: "Bite 2", hesitate: false, nothing: null, parts: [hit(2)], attack: { perHit: 2, hits: 1 }, byThen: [] };
   return {
     run: {
       act: 1,
@@ -190,13 +191,30 @@ export function encounterObservation(): Observation {
         maxHp: 5,
         block: 0,
         statuses: n === 2 ? { ...noStatuses(), shaken: 2 } : noStatuses(),
-        intent: n === 2 ? { ...bite, text: "Bite 1", attack: { perHit: 1, hits: 1 } } : bite,
+        intent: n === 2 ? { ...bite, text: "Bite 1", parts: [hit(1)], attack: { perHit: 1, hits: 1 } } : bite,
         idle: null,
       })),
-      scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null, byThen: [] }, idle: null, tell: null },
+      scene: {
+        name: "The Cellar",
+        intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, nothing: null, parts: [{ part: "arrives", arrivals: [{ enemy: RAT, name: "Sewer Rat", count: 1 }] }], attack: null, byThen: [] },
+        idle: null,
+        tell: null,
+      },
+      stage: {
+        place: { plate: "bg/case/wine_cellar", mirror: false, ways: [] },
+        augie: { step: stepKey("find_the_bottle"), at: 0.17, pose: "lens" },
+        people: [],
+        waiting: [],
+        line: null,
+      },
+      ifCleared: { then: "next", comes: [{ enemy: RAT, name: "Sewer Rat", count: 3 }] },
+      fightThrough: null,
       beats: [
-        { state: "done", steps: [{ key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", placed: 1, size: 1, filled: true, onFill: null }] },
-        { state: "open", steps: [{ key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", placed: 1, size: 2, filled: false, onFill: null }] },
+        { state: "done", steps: [{ key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], at: 0.17, pose: "lips", placed: 1, size: 1, filled: true, onFill: null, onFillParts: [] }] },
+        {
+          state: "open",
+          steps: [{ key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", goals: [{ goal: "symbols", accepts: ["lens", "book"], count: 2 }], at: 0.17, pose: "lens", placed: 1, size: 2, filled: false, onFill: null, onFillParts: [] }],
+        },
       ],
       optional: null,
       meter: null,
@@ -207,7 +225,7 @@ export function encounterObservation(): Observation {
       bothSpends: [],
       floorOff: false,
       energyCarry: null,
-      incoming: { total: 3, afterBlock: 3 },
+      incoming: { total: 3, afterBlock: 3, bySource: [{ actor: euid(1), total: 2, afterBlock: 2 }, { actor: euid(2), total: 1, afterBlock: 1 }], unknown: false },
     },
     legal: LEGAL,
   };

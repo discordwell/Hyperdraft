@@ -48,12 +48,15 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
     act,
     tier: "normal",
     street: false,
+    place: { plate: `bg/case/wiki_arena_${enemy}`, mirror: false, ways: [] },
+    opening: null,
+    people: [],
     enemies: [{ enemy, cast: null, ownStep: null }],
     // No later wave: an arena watches one enemy's pattern, and a fight that kills it is passed (rule 181).
     waves: [],
     scene: { name: "Arena", pattern: null },
     // More symbols than TURN_CAP turns can place, so the fight runs to the cap.
-    beats: [{ steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [] }] }],
+    beats: [{ steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [], at: 0.17, pose: "boot" }] }],
     optional: null,
     rival: null,
     onClose: [],

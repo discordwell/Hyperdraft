@@ -183,15 +183,15 @@ export const K = { plain: caseId("plain"), rats: caseId("rats"), fight: caseId("
 /** Each step its own beat (rule 183). */
 function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId[], steps: NonEmpty<CaseStepDef>): CaseDef {
   return {
-    id, name: id, act: 1, tier: "normal", street: false,
+    id, name: id, act: 1, tier: "normal", street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null })),
     waves: [],
     scene, beats: [{ steps: [steps[0]] }, ...steps.slice(1).map((s) => ({ steps: [s] as const }))], optional: null, rival: null, onClose: [], followUps: [],
   };
 }
 
-const symbolsStep = { key: stepKey("s1"), name: "Step one", goals: [{ goal: "symbols", accepts: ["lens"], count: 2 }], onFill: [], startProgress: [] } as const;
-const defeatDummy = { key: stepKey("s1"), name: "Defeat the dummy", goals: [{ goal: "defeat", enemy: E.dummy }], onFill: [], startProgress: [] } as const;
+const symbolsStep = { key: stepKey("s1"), name: "Step one", goals: [{ goal: "symbols", accepts: ["lens"], count: 2 }], onFill: [], startProgress: [], at: 0.17, pose: "boot" } as const;
+const defeatDummy = { key: stepKey("s1"), name: "Defeat the dummy", goals: [{ goal: "defeat", enemy: E.dummy }], onFill: [], startProgress: [], at: 0.17, pose: "boot" } as const;
 
 const cases: CaseDef[] = [
   // No enemy of its own, so a test's board may be empty without clearing a room (rules 180-181 read the case's enemies).
@@ -219,6 +219,7 @@ export const content: Content = {
   relics: index(relics),
   enemies: index(enemies),
   cases: index(cases),
+  people: {},
   leads: {},
   flags: {},
   acts: [{ act: 1, name: "Test", coldOpens: [K.plain], boss: { variants: [], fallback: K.plain }, midpoint: leadId("mid"), elites: [leadId("elite")], pool: [], street: [leadId("street")] }],

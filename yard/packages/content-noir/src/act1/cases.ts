@@ -12,7 +12,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -52,6 +52,7 @@ export const ANCHOR = caseId("closing_time_at_the_anchor");
 
 export const ninthStreet: CaseDef = {
   id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
+  place: ownPlate(NINTH_STREET), opening: null, people: [],
   enemies: [slot(MUGGER), slot(PICKPOCKET)],
   waves: [placeholderLastWave("normal", [slot(MUGGER), slot(PICKPOCKET)])],
   scene: { name: "Ninth Street", pattern: null },
@@ -62,6 +63,7 @@ export const ninthStreet: CaseDef = {
 /** "Fire: 2 damage to you" on turn 1, and 2 more each turn after: 2 × the turn number. */
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
+  place: ownPlate(TAR_STREET), opening: null, people: [],
   enemies: [],
   waves: [],
   scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
@@ -81,6 +83,7 @@ export const tarStreet: CaseDef = {
  */
 export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
+  place: ownPlate(BIG_SAL_OFFICE), opening: null, people: [],
   enemies: [slot(BIG_SAL), slot(GOON)],
   waves: [wave([slot(GOON)], 2), placeholderLastWave("elite", [slot(GOON)])],
   scene: { name: "The Back Office", pattern: null },
@@ -95,6 +98,7 @@ export const bigSalOffice: CaseDef = {
 
 export const ashworthStudy: CaseDef = {
   id: ASHWORTH_STUDY, name: "The Ashworth Study", act: 1, tier: "normal", street: false,
+  place: ownPlate(ASHWORTH_STUDY), opening: null, people: [],
   enemies: [slot(BUTLER), slot(GOON)],
   waves: [placeholderLastWave("normal", [slot(GOON)])],
   scene: {
@@ -129,6 +133,7 @@ const HALLER = "Fritz Haller";
  */
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
+  place: ownPlate(ANCHOR), opening: null, people: [],
   enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
   waves: [wave([slot(GOON), slot(GOON)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Anchor", pattern: null },
@@ -150,6 +155,7 @@ export const anchor: CaseDef = {
  */
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
+  place: ownPlate(WATER_TOWER), opening: null, people: [],
   enemies: [slot(E.yardBull)],
   waves: [wave([slot(E.yardBull)], 2), wave([slot(E.yardBull)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Yard Office", pattern: null },
@@ -165,6 +171,7 @@ export const waterTower: CaseDef = {
 /** A1-4, chain 2 of 3, as the story writes it: 2 Sewer Rats, and 1 a turn up to 4 (incoming 4, 6, 8). */
 export const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
+  place: ownPlate(GRAY_HOMBURG), opening: null, people: [],
   enemies: [slot(E.sewerRat), slot(E.sewerRat)],
   waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat)], 4)],
   scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
@@ -184,6 +191,7 @@ export const grayHomburg: CaseDef = {
  */
 export const cleanHands: CaseDef = {
   id: CLEAN_HANDS, name: "A Clean Pair of Hands", act: 1, tier: "normal", street: false,
+  place: ownPlate(CLEAN_HANDS), opening: null, people: [],
   enemies: [slot(E.ragpicker)],
   waves: [wave([slot(E.ragpicker)], 2), wave([slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Morgue", pattern: null },
@@ -209,6 +217,7 @@ export const cleanHands: CaseDef = {
  */
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
+  place: ownPlate(SORKIN), opening: null, people: [],
   enemies: [slot(E.ragpicker), slot(RUNNER)],
   waves: [wave([slot(E.pickpocket)], 2), wave([slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Back Room", pattern: null },
@@ -235,6 +244,7 @@ export const sorkin: CaseDef = {
  */
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
+  place: ownPlate(TWELVE_DOLLARS), opening: null, people: [],
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
   waves: [wave([slot(E.peacoat)], 2), placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket)])],
   scene: { name: "Under the Viaduct", pattern: null },
@@ -254,6 +264,7 @@ export const twelveDollars: CaseDef = {
  */
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
+  place: ownPlate(CABLE_STREET_SCHOOL), opening: null, people: [],
   enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
   waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
   scene: { name: "The Cellar School", pattern: null },

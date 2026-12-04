@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, BeatDef, CardFace, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
+import type { ActionDef, Amount, AugiePose, BeatDef, CardFace, CaseId, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, HowDone, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, Place, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
@@ -54,8 +54,35 @@ export function rewritten(name: string, goals: StepGoals): StepDef {
   return { name, goals, onFill: [], startProgress: [] };
 }
 
-export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress">> = {}): CaseStepDef {
-  return { key: stepKey(key), name, goals, onFill: extra.onFill ?? [], startProgress: extra.startProgress ?? [] };
+/** Where Augie stood before staging (the client's stage.detectiveX), the mechanical conversion's spot for every step. */
+export const MECHANICAL_SPOT = 0.17;
+
+/**
+ * A step's pose in the mechanical conversion (A4, 2026-12-04, until the
+ * content batches stage each case by hand): its symbol way's first symbol, or
+ * the jab for a Defeat step. Encounter v2 2.6 authors the pose per step, not
+ * read from the symbol spent, so a hand-staged step names its own.
+ */
+export function mechanicalPose(goals: StepGoals): AugiePose {
+  const way = goals.find((g): g is SymbolsGoal => g.goal === "symbols");
+  return way === undefined ? "boot" : way.accepts[0];
+}
+
+export function step(key: string, name: string, goals: StepGoals, extra: Partial<Pick<CaseStepDef, "onFill" | "startProgress" | "at" | "pose">> = {}): CaseStepDef {
+  return {
+    key: stepKey(key),
+    name,
+    goals,
+    onFill: extra.onFill ?? [],
+    startProgress: extra.startProgress ?? [],
+    at: extra.at ?? MECHANICAL_SPOT,
+    pose: extra.pose ?? mechanicalPose(goals),
+  };
+}
+
+/** A case's own picture (the catalog's `bg/case/<id>`), not mirrored, with no ways in: the mechanical conversion's place. */
+export function ownPlate(id: CaseId): Place {
+  return { plate: `bg/case/${id}`, mirror: false, ways: [] };
 }
 
 /** Rule 183: steps open together, in one beat. */
@@ -69,13 +96,13 @@ export function inOrder(first: CaseStepDef, ...rest: CaseStepDef[]): NonEmpty<Be
 }
 
 /** A pattern that does one action every turn. */
-export function always(id: string, name: string, effect: Effect): PatternDef {
-  const a = actionId(id);
-  return { actions: [{ id: a, name, effect }], opener: [], then: { kind: "cycle", order: [a] }, swaps: [] };
+export function always(id: string, name: string, effect: Effect, how?: HowDone): PatternDef {
+  const a = action(id, name, effect, how);
+  return { actions: [a], opener: [], then: { kind: "cycle", order: [a.id] }, swaps: [] };
 }
 
-export function action(id: string, name: string, effect: Effect): ActionDef {
-  return { id: actionId(id), name, effect };
+export function action(id: string, name: string, effect: Effect, how?: HowDone): ActionDef {
+  return how === undefined ? { id: actionId(id), name, effect } : { id: actionId(id), name, effect, how };
 }
 
 /** Every action a pattern names, each once, in first-use order. */
@@ -120,9 +147,13 @@ export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly 
   };
 }
 
-/** Rules 176-178: a later wave: its enemies, its turn (a set turn, [N, N + 1] by the coin, or null) and rule 55's cap. */
-export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number): WaveDef {
-  return upTo === undefined ? { enemies, turn } : { enemies, turn, upTo };
+/**
+ * Rules 176-178: a later wave: its enemies, its turn (a set turn, [N, N + 1] by the coin, or null) and rule 55's cap.
+ * Rule 184: where its figures wait in the picture (null: out of sight), and the way in it comes by (null: the right
+ * edge); the mechanical conversion (A4) waits out of sight and comes in at the edge.
+ */
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number, staging: Pick<WaveDef, "waits" | "via"> = {}): WaveDef {
+  return { enemies, turn, ...(upTo === undefined ? {} : { upTo }), ...staging };
 }
 
 /**

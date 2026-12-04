@@ -1,0 +1,47 @@
+// Staging (rules 175 and 184; encounter v2 2.6): where the picture puts the
+// people of an encounter, beat by beat. No rule reads it but those two; the
+// screen draws it. The owner, 2026-12-04: "the characters will need to change
+// their positions relative to what they're doing." Unit: protocol (U7).
+
+import type { CaseDef, CaseStepDef, Line, Person, Place } from "./content.ts";
+import type { StepKey } from "./ids.ts";
+import { caseSteps } from "./query.ts";
+
+/** The latest value a beat up to `beat` sets, or the case's own: a beat that leaves a field out keeps the one before. */
+function asOf<T>(def: CaseDef, beat: number, own: T, of: (b: CaseDef["beats"][number]) => T | undefined): T {
+  let value = own;
+  def.beats.forEach((b, i) => {
+    const v = of(b);
+    if (i <= beat && v !== undefined) value = v;
+  });
+  return value;
+}
+
+/** The picture while beat `beat` is open (or the last beat's, once every step has filled). */
+export function placeAt(def: CaseDef, beat: number): Place {
+  return asOf(def, beat < 0 ? def.beats.length - 1 : beat, def.place, (b) => b.place);
+}
+
+/** Rule 184: the bystanders while beat `beat` is open. */
+export function peopleAt(def: CaseDef, beat: number): readonly Person[] {
+  return asOf(def, beat < 0 ? def.beats.length - 1 : beat, def.people, (b) => b.people);
+}
+
+/** A beat's own line, said as it opens. */
+export function beatLine(def: CaseDef, beat: number): Line | null {
+  return def.beats[beat]?.line ?? null;
+}
+
+/** A step's spot and pose, from the case as written: a Rewrite changes the step's goals, never where Augie works it. */
+export function stepStaging(def: CaseDef, key: StepKey): CaseStepDef {
+  const s = caseSteps(def).find((x) => x.key === key);
+  if (s === undefined) throw new Error(`no step ${key} in ${def.id}`);
+  return s;
+}
+
+/** Where Augie stands as a beat opens: at its first step (encounter v2 2.6). */
+export function beatStart(def: CaseDef, beat: number): StepKey {
+  const b = def.beats[beat < 0 ? def.beats.length - 1 : beat];
+  if (b === undefined) throw new Error(`no beat ${beat} in ${def.id}`);
+  return b.steps[0].key;
+}

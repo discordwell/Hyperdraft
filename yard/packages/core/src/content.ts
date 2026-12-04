@@ -2,7 +2,7 @@
 // (content-noir) builds one `Content` value; the engine never mutates it and
 // state refers to it by id. Rule numbers are bible part 1.
 
-import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
+import type { ActionId, CardId, CaseId, EnemyId, FlagId, LeadId, PersonId, RelicId, StepKey, WayId } from "./ids.ts";
 import type { Condition, Effect, Passives, Trigger } from "./ops.ts";
 import type { NonEmpty, Sym, Symbols } from "./symbols.ts";
 import type { Bps } from "./math.ts";
@@ -84,11 +84,21 @@ export type RelicDef = {
 // ---------------------------------------------------------------------------
 // Enemies and Scenes (rules 46-63, 139)
 
+/**
+ * How a hit is done, drawn on its intent (ui-v2 D2): seven weapons and the
+ * room's two hazards. The owner, 2026-12-04: "Probably bullets, probably just a
+ * bullet and fist symbol, maybe a knife ... decide whether to make them unified
+ * or significant later." No rule reads it; the data keeps the kinds apart.
+ */
+export type HowDone = "fist" | "knife" | "club" | "hook" | "bite" | "bottle" | "gun" | "flame" | "water";
+
 /** One action of a pattern. Its text and its shown intent are rendered from `effect`. */
 export type ActionDef = {
   readonly id: ActionId;
   readonly name: string;
   readonly effect: Effect;
+  /** How its hits are done; every action that hits you has one, and no other (content lint). */
+  readonly how?: HowDone;
 };
 
 export type PickOption = {
@@ -164,7 +174,66 @@ export type StepDef = {
   readonly startProgress: readonly { readonly flag: FlagId; readonly amount: number }[];
 };
 
-export type CaseStepDef = StepDef & { readonly key: StepKey };
+// ---------------------------------------------------------------------------
+// Staging (rules 175, 184; encounter v2 2.6). The owner, 2026-12-04: "the
+// characters will need to change their positions relative to what they're
+// doing", and "it should still make sense". No rule reads staging but these
+// two: it says where the picture puts people, and the screen draws it.
+
+/**
+ * A spot on the picture: x as a share of the plate's width (Augie stood at
+ * 0.17 before staging); `lift` raises it, as a share of the plate's height,
+ * for stairs and sills.
+ */
+export type Mark = number | { readonly x: number; readonly lift: number };
+
+/** A plate in the art catalog: a case's own background or a district's. */
+export type PlateKey = `bg/case/${string}` | `bg/district/${string}`;
+
+/** A way into the picture (a window, a door, a drain): where a wave's tell stands and its enemies come in (rule 179). */
+export type Way = { readonly id: WayId; readonly at: Mark };
+
+/**
+ * The picture an encounter is played on. `mirror` is the reverse shot: the
+ * plate drawn flipped left to right, read as the camera turning round. The
+ * owner, 2026-12-04: "often this might mean changing the background."
+ */
+export type Place = { readonly plate: PlateKey; readonly mirror: boolean; readonly ways: readonly Way[] };
+
+/**
+ * Augie's poses as the art manifest lists them, and the ninth, `force`, his
+ * shoulder to a door, for a boot step on an object (the maintainer's ruling
+ * 4, 2026-12-04); the jab (`boot`) stays for a step on a person.
+ */
+export type AugiePose = "idle" | "boot" | "force" | "lens" | "lips" | "key" | "book" | "drink" | "hurt";
+
+/**
+ * Someone drawn in the picture who is never in the fight (rule 184): the
+ * landlady, Bridget, June Lacey; or a voice that speaks a line from out of
+ * the picture (the desk sergeant).
+ */
+export type PersonDef = { readonly id: PersonId; readonly name: string };
+
+/**
+ * A bystander where the picture puts them (rule 184). The owner, 2026-12-04:
+ * "If someone's mentioned in the background, like the maid or the landlady,
+ * they should have slight animation ... while still being clear that they're
+ * not interactable with."
+ */
+export type Person = { readonly who: PersonId; readonly at: Mark };
+
+/** Who says a line: Augie, a person, or an enemy (on the board or waiting where it stands). */
+export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId };
+
+/** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
+export type Line = { readonly who: Speaker; readonly says: string };
+
+export type CaseStepDef = StepDef & {
+  readonly key: StepKey;
+  /** Where Augie works it, and how he stands there (encounter v2 2.6); a Rewrite keeps both, as it keeps the key. */
+  readonly at: Mark;
+  readonly pose: AugiePose;
+};
 
 /**
  * Rule 183: steps open together. Every step of the open beat takes progress in
@@ -172,8 +241,17 @@ export type CaseStepDef = StepDef & { readonly key: StepKey };
  * whose steps go in order is one step per beat. The owner, 2026-12-04 (BRIEF
  * 5.4): "For each case you have to decide also whether the actions need to be
  * done concurrently or they can be done in parallel."
+ *
+ * A beat is also the unit of staging: as it opens it may change the picture,
+ * who stands where, and say a line. Each omitted field keeps the one before.
  */
-export type BeatDef = { readonly steps: NonEmpty<CaseStepDef> };
+export type BeatDef = {
+  readonly steps: NonEmpty<CaseStepDef>;
+  readonly place?: Place;
+  readonly people?: readonly Person[];
+  /** Said as the beat opens; play does not stop. */
+  readonly line?: Line;
+};
 
 /** Rules 41-43. Symbols only; its reward happens at once when it fills. */
 export type OptionalStepDef = {
@@ -223,6 +301,10 @@ export type WaveDef = {
   readonly turn: WaveTurn;
   /** Rule 55 for its enemies: none comes once this many of its type stand. */
   readonly upTo?: number;
+  /** Rule 184: where its enemies stand as waiting figures until it comes in (Sal behind his desk); absent, they wait out of sight. */
+  readonly waits?: Mark;
+  /** The way into the picture it comes in by, where its tell stands (rule 179); absent, they come in from the right edge. */
+  readonly via?: WayId;
 };
 
 export type CaseDef = {
@@ -233,6 +315,16 @@ export type CaseDef = {
   readonly tier: CaseTier;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
+  /** The picture as the encounter opens; a beat may change it. */
+  readonly place: Place;
+  /**
+   * Rule 175: the line said over the first picture before your first turn. The
+   * owner, 2026-12-04: "it might make sense to simply start the confrontation
+   * afterwards."
+   */
+  readonly opening: Line | null;
+  /** Rule 184: the bystanders as the encounter opens; a beat may move them. */
+  readonly people: readonly Person[];
   /** Rule 176: the first wave, on the board as your first turn starts. */
   readonly enemies: readonly EnemySlot[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
@@ -407,6 +499,8 @@ export type Content = {
   readonly relics: Readonly<Record<RelicId, RelicDef>>;
   readonly enemies: Readonly<Record<EnemyId, EnemyDef>>;
   readonly cases: Readonly<Record<CaseId, CaseDef>>;
+  /** Rule 184: the people a picture may show who are never in the fight. */
+  readonly people: Readonly<Record<PersonId, PersonDef>>;
   readonly leads: Readonly<Record<LeadId, LeadDef>>;
   readonly flags: Readonly<Record<FlagId, FlagDef>>;
   /** In order; the run is won by closing the last act's boss case (rule 102). */

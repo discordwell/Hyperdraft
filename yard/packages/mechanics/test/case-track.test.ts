@@ -130,7 +130,7 @@ const defeat = (enemy: EnemyId): DefeatGoal => ({ goal: "defeat", enemy });
 const setFlag = (name: string): Effect[number] => ({ op: "setFlag", flag: flagId(name) });
 
 function step(key: string, goals: StepGoals, extra: { onFill?: Effect; startProgress?: CaseStepDef["startProgress"] } = {}): CaseStepDef {
-  return { key: k(key), name: key, goals, onFill: extra.onFill ?? [], startProgress: extra.startProgress ?? [] };
+  return { key: k(key), name: key, goals, onFill: extra.onFill ?? [], startProgress: extra.startProgress ?? [], at: 0.17, pose: "boot" };
 }
 
 function stepDef(goals: StepGoals): StepDef {
@@ -300,7 +300,7 @@ function setup(spec: Spec) {
     name: "Test Case",
     act: 1,
     tier: "normal",
-    street: false,
+    street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: [],
     waves: [],
     scene: { name: "Scene", pattern: null },

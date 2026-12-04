@@ -89,7 +89,7 @@ export function caseOf(id: string, opts: {
     name: id,
     act: 1,
     tier: "normal",
-    street: false,
+    street: false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
     waves: opts.waves ?? [],
     scene: opts.scene ?? { name: "Quiet", pattern: null },

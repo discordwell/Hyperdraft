@@ -55,6 +55,8 @@ export * from "./run/flags.ts";
 export * from "./run/economy.ts";
 
 export * from "./observe.ts";
+export * from "./parts.ts";
+export * from "./stage.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";

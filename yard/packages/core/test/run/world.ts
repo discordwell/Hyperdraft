@@ -112,13 +112,13 @@ export type CaseOpts = {
 export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
   const goals = o.steps ?? [[sym(2, "boot")]];
   const startProgress = (o.reads ?? []).map((f) => ({ flag: flagId(f), amount: 1 }));
-  const steps = goals.map((g, i): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals: g, onFill: [], startProgress: i === 0 ? startProgress : [] }));
+  const steps = goals.map((g, i): CaseStepDef => ({ key: stepKey(`s${i}`), name: `s${i}`, goals: g, onFill: [], startProgress: i === 0 ? startProgress : [], at: 0.17, pose: "boot" }));
   return {
     id: caseId(id),
     name: id,
     act: o.act ?? 1,
     tier: o.tier ?? "normal",
-    street: o.street ?? false,
+    street: o.street ?? false, place: { plate: "bg/case/test", mirror: false, ways: [] }, opening: null, people: [],
     enemies: o.waves === undefined ? [] : [{ enemy: enemyId("goon"), cast: null, ownStep: null }],
     waves: (o.waves ?? []).map((turn) => ({ enemies: [{ enemy: enemyId("goon"), cast: null, ownStep: null }], turn })),
     scene: { name: "none", pattern: null },
