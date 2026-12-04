@@ -95,3 +95,9 @@ The same shape as the expert's: fewer idle and no-progress turns and shorter fig
 
 - Rule 129: `YARD_PROBE_SEEDS=40` and `YARD_PROBE_SEEDS=100 YARD_PROBE_FROM=40` pass (140 dev seeds); `YARD_TWIN_SEEDS=10 YARD_TWIN_ENCOUNTERS=200` hidden twins pass.
 - `pnpm sim 2000 400`: only the known open seed 1,000,775 (the Roofs, no end after 3,000 actions), with Tier 0's new open-beat check on every step.
+
+## Commits (each green on typecheck, test, lint, wiki:check and client:build before the next)
+
+- 6a9f8b68 feat: the fight log counts turns that spend a card and turns that put nothing on the case; the before-measure.
+- cfa0724e feat: A3, beats (rule 183; rules 27, 30, 31, 33, 35, 37, lint 2), the 27 cases converted, tests, bible, wiki.
+- 69ecc221 docs: the after-measure, the elite/boss Defeat-beside-symbols content test, dated owner quotes.
