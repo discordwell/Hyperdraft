@@ -89,3 +89,5 @@ Gates at the last commit (measured): typecheck clean; test 163 files, 2958 passe
 - (this commit) docs: these notes, `game2-b2.fights.txt`, a stale doc comment.
 
 Departures from encounter v2 6.6, each in the code's comments: the Goon pairs and the Jungle's two bulls at once (lint 8's 12 for a wave alone); the road kid and the Ragpicker in two first waves (lint 16); the Butler's lamps (no turn count); *Out past the bulls*, *the locked cabinet*, Ninth Street's lens or boot, the Gray Homburg's book-only bill (the scene, the hint); the mark at 4, Who wants the letter at 4, a Mugger driver (measured).
+
+Wider checks at bda3033d (measured): `pnpm sim 1500 100` 0 problems; rule 129's probe at `YARD_PROBE_SEEDS=40` and the hidden-information twins at `YARD_TWIN_SEEDS=10 YARD_TWIN_ENCOUNTERS=200` pass.
