@@ -40,10 +40,14 @@ describe("the fight log on whole T2 runs", () => {
   const boards: number[] = [];
   // Each fight's turns that ended with a card spent, as the actions sent them, by the encounter they were sent in.
   const spends = new Map<string, number>();
+  // Each fight's turns in which symbols were lost (rule 28), as the events said, each turn once.
+  const lost = new Map<string, Set<number>>();
   const { rows, stats, offDuty } = logRuns(noir, seedsOf("dev", 3), { bot: "t2" }, (s) => {
     if (s.before.screen.screen === "encounter") {
       const k = `${s.before.run.seed}/${s.before.screen.enc.key}`;
       spends.set(k, (spends.get(k) ?? 0) + (s.action.t === "endTurn" && s.action.spend.length > 0 ? 1 : 0));
+      if (!lost.has(k)) lost.set(k, new Set());
+      if (flat(s.events).some((e) => e.e === "symbolsLost")) lost.get(k)!.add(s.before.screen.enc.turn);
     }
     for (const e of flat(s.events)) if (e.e === "encounterEnded") ways.push(e.way);
     if (s.action.t !== "endTurn" || s.before.screen.screen !== "encounter") return;
@@ -91,6 +95,12 @@ describe("the fight log on whole T2 runs", () => {
       expect(f.idleCaseTurns, f.case).toBeLessThanOrEqual(Math.max(1, f.turns));
     }
     expect(sumOf(fights.map((f) => f.spendTurns))).toBeGreaterThan(0);
+  });
+
+  // Ruling 10's measure (2026-12-04): turns that lose a spend, before and after held symbols.
+  it("counts the turns in which symbols were lost as the events did", () => {
+    expect(fights.map((f) => f.lostTurns)).toEqual([...lost.values()].map((t) => t.size));
+    expect(sumOf(fights.map((f) => f.lostTurns))).toBeGreaterThan(0);
   });
 
   it("splits each fight's damage into sources that add up to the HP it cost", () => {
@@ -252,7 +262,7 @@ describe("a run's time and Habits", () => {
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
-    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
+    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
     waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
   });

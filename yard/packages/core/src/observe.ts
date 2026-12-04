@@ -252,6 +252,11 @@ export type EncounterView = {
   readonly fightThrough: { readonly standing: number } | null;
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): the symbols (rule 1's order) and wilds held for later steps, placed when the
+   * next beat opens. They count toward no step's pips until then.
+   */
+  readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
@@ -269,7 +274,7 @@ export type EncounterView = {
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
   readonly bothSpends: readonly CardView[];
-  /** Rule 29: something already went onto a step this turn, so the Floor cannot happen. */
+  /** Rule 29: something already went onto the case this turn (onto a step, or held, rule 28), so the Floor cannot happen. */
   readonly floorOff: boolean;
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
   readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
@@ -693,6 +698,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ifCleared: ifClearedView(es),
     fightThrough: fightThroughView(es),
     beats,
+    held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
     pending:

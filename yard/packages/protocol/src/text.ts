@@ -167,6 +167,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     if (together) lines.push("  Together, in any order:");
     for (const s of b.steps) lines.push(`${together ? "  " : ""}${step(s, `${++n}. `, b.state === "open")}`);
   }
+  // Rule 28 (ruling 10): what no open step took, held until the next beat opens.
+  if (v.held.symbols.length + v.held.wilds > 0) lines.push(`  Held for a later step: ${heldText(v.held.symbols, v.held.wilds)} (placed when the next beat opens, rule 28)`);
   if (v.optional !== null) lines.push(`${step(v.optional, "Optional: ", !v.optional.filled)}. Reward: ${sentence(withFlagMeanings(v.optional.reward, flagMeanings))}`);
   if (v.meter !== null) lines.push(`  Rival: ${v.meter.name}: ${sentence(withFlagMeanings(v.meter.result, flagMeanings))} Meter ${v.meter.filled} of ${v.meter.size}`);
   lines.push("Enemies:");
@@ -195,11 +197,15 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   for (const n of v.nextTurn) lines.push(n);
   if (v.nextPlayHasBoth) lines.push("Your next card has Both.");
   if (v.bothSpends.length > 0) lines.push(`Spent at the end of the turn (Both): ${v.bothSpends.map(cardHead).join(", ")}.`);
-  if (v.floorOff) lines.push("No Floor this turn: something already went onto a step (rule 29).");
-  const open = v.beats.find((b) => b.state === "open")?.steps.filter((s) => !s.filled) ?? [];
+  if (v.floorOff) lines.push("No Floor this turn: something already went onto the case (rule 29).");
+  const at = v.beats.findIndex((b) => b.state === "open");
+  const open = v.beats[at]?.steps.filter((s) => !s.filled) ?? [];
   if (open.length > 0 && open.every((s) => s.size === null)) {
     const optional = v.optional !== null && !v.optional.filled && v.optional.size !== null;
-    lines.push(`No open step takes symbols: symbols spent now are lost${optional ? " unless the optional step takes them" : ""} (rules 28, 33).`);
+    // Rule 28: a later step that still needs symbols holds what it takes; with none, a spend now is lost.
+    const later = v.beats.slice(at + 1).some((b) => b.steps.some((s) => !s.filled && s.size !== null && s.placed < s.size));
+    const fate = later ? "held for a later step that needs them, the rest lost" : "lost";
+    lines.push(`No open step takes symbols: symbols spent now are ${fate}${optional ? " unless the optional step takes them" : ""} (rule 28).`);
   }
   if (v.energyCarry !== null) lines.push(`Energy carried to next turn if you end now: ${v.energyCarry}`);
   // Rule 172: what the next turn pays if you end your turn now.
@@ -344,4 +350,10 @@ function compactActions(named: readonly NamedAction[]): string[] {
     lines.push(`  spend ${how} of: ${g.cards.join(", ")}${first} (ends the turn; type "${typed}${first}" with the cards' names)`);
   });
   return lines;
+}
+
+/** Held symbols in rule 1's order, then wilds: "lens, book, 1 wild" (rule 28). */
+export function heldText(symbols: readonly string[], wilds: number): string {
+  const parts = [...symbols, ...(wilds === 0 ? [] : [`${wilds} ${wilds === 1 ? "wild" : "wilds"}`])];
+  return parts.length === 0 ? "none" : parts.join(", ");
 }

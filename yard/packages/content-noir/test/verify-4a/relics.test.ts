@@ -332,7 +332,7 @@ describe("relics with part 4 vocabulary", () => {
 
   // "Whenever the Floor gives you a wild, next turn, draw 1 card."
   it("Fountain Pen: a Floor turn draws 6 next turn", () => {
-    const s = end(begin("v4_boot3", ["f_lens", "f_lips"], { relics: ["fountain_pen"] }), [1, 2]);
+    const s = end(begin("v4_boot3_floor", ["f_lens", "f_lips"], { relics: ["fountain_pen"] }), [1, 2]);
     expect(placed(s)).toEqual([1, 0]);
     expect(hand(s).length).toBe(6);
   });
@@ -471,11 +471,11 @@ describe("relics with part 4 vocabulary", () => {
 
   // "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards."
   it("Rubber Stamp: a two-card Floor places 2 wilds", () => {
-    const s = end(begin("v4_boot3", ["f_lens", "f_lips"], { relics: ["rubber_stamp"] }), [1, 2]);
+    const s = end(begin("v4_boot3_floor", ["f_lens", "f_lips"], { relics: ["rubber_stamp"] }), [1, 2]);
     expect(placed(s)).toEqual([2, 0]);
   });
   it("Rubber Stamp with Loaded Dice: a one-card Floor places 1 wild", () => {
-    const s = end(begin("v4_boot3", ["f_lens"], { relics: ["rubber_stamp", "loaded_dice"] }), [1]);
+    const s = end(begin("v4_boot3_floor", ["f_lens"], { relics: ["rubber_stamp", "loaded_dice"] }), [1]);
     expect(placed(s)).toEqual([1, 0]);
   });
 
@@ -499,7 +499,7 @@ describe("relics with part 4 vocabulary", () => {
 
   // "The Floor needs only 1 spent card."
   it("Loaded Dice: one wrong card places a wild", () => {
-    const s = end(begin("v4_boot3", ["f_lens"], { relics: ["loaded_dice"] }), [1]);
+    const s = end(begin("v4_boot3_floor", ["f_lens"], { relics: ["loaded_dice"] }), [1]);
     expect(placed(s)).toEqual([1, 0]);
   });
   it("Loaded Dice: spending nothing places nothing", () => {

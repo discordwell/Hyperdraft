@@ -293,8 +293,9 @@ export const boss: RunExample = {
     after({ check: "case", steps: ["done", "done", "done", "open", [0, 3]] }),
     play("DC1", "Ragman"),
     // He falls: his step fills, the chute's beat opens, and his room is cleared, so his pickers come up at once (rule 180).
+    // The key Cross-Reference left on turn 2 was held for the chute, and lands as its beat opens (rule 28).
     play("DC2", "Ragman"),
-    expect({ check: "case", steps: ["done", "done", "done", "done", [0, 3]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
+    expect({ check: "case", steps: ["done", "done", "done", "done", [1, 3]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
     // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then 75% of the 45 missing, 33 (rule 101).
     endTurn("IndexCards", "CrossRef"),
     expect({ check: "ended", result: "victory" }, { check: "hp", is: 58 }, { check: "relicOffer", relics: 3, rarity: "boss" }),

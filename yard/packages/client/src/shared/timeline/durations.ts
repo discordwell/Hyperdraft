@@ -75,6 +75,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   floor: () => fixed(350),
   placed: (e) => fixed(120 + 60 * Math.max(0, e.n - 1)),
   symbolsLost: () => fixed(300),
+  held: () => fixed(300),
   stepFilled: () => fixed(500),
   rewritten: () => fixed(600),
   meter: (e) => fixed(200 * Math.max(1, Math.abs(e.delta))),

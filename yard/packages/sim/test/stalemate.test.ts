@@ -41,7 +41,9 @@ const STALEMATES: readonly { readonly seed: number; readonly policy: Policy; rea
   { seed: 7_003_430, policy: greedyPolicy, what: "two Night Shifts leave no spends against the coal cellar's rats", open: false },
   { seed: 7_000_651, policy: greedyPolicy, what: "a deck with no Attack card against the Defeat step of Sorkin's Vault", open: true },
   { seed: 7_000_858, policy: greedyPolicy, what: "a deck with no Attack card against the Defeat step on Cable Street", open: true },
-  { seed: 1_000_775, policy: randomPolicy, what: "a random deck that cannot finish the Roofs (found by pnpm sim after Stalling went)", open: true },
+  // Ended by ruling 10's held symbols (rule 28, 2026-12-04): what the open beat cannot take waits for the last page, which is
+  // cracked on turn 23.
+  { seed: 1_000_775, policy: randomPolicy, what: "a random deck that cannot finish the Roofs (found by pnpm sim after Stalling went)", open: false },
   // Found by the check's fire census (core2-check.md): a case with no enemies has no room to clear, and with Night Shift
   // and Rainy Day Fund in play the spend limit is 0 or 1, never the two cards the Floor needs, so a deck that cannot fill
   // a step and whose Block covers the room's damage sits there forever.

@@ -3,7 +3,7 @@
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
 import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
-import { planPlacementDetail, takeSize } from "./place.ts";
+import { holdable, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
@@ -128,7 +128,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const wilds = all.length - symbols.length + hunch + pooled;
   if (enc.outcome === null && symbols.length + wilds > 0) placePool(es, { symbols, wilds }, optionalFirst);
 
-  // Step 5. "Nothing at all went onto a step this turn" includes a Fill played earlier this turn.
+  // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule 28).
   const floor = floorWilds(es, cards.length);
   if (enc.outcome === null && floor > 0 && !enc.turnState.placed && payFloorEnergy(es)) {
     log.emit({ e: "floor", wilds: floor });
@@ -181,11 +181,31 @@ function fillOptional(es: EncSim, n: number): void {
 }
 
 /**
+ * Rule 28 (ruling 10, 2026-12-04: "symbols that no open step takes are held
+ * and placed when the next beat opens"): as a beat opens, the held symbols are
+ * taken out and placed on it like a spend's, and what it does not take is held
+ * again or lost. They went onto the case when they were held, so placing them
+ * does not count again for the Floor (rule 29).
+ */
+export function placeHeld(es: EncSim): void {
+  const { progress, turnState } = es.enc;
+  const h = progress.held;
+  const n = h.symbols.length + h.wilds;
+  if (n === 0 || es.enc.outcome !== null) return;
+  progress.held = { symbols: [], wilds: 0 };
+  es.log.emit({ e: "held", added: -n, symbols: [], wilds: 0 });
+  const counted = turnState.placed;
+  placePool(es, { symbols: h.symbols, wilds: h.wilds }, false);
+  turnState.placed = counted;
+}
+
+/**
  * Places a pool (rules 27, 33, 42, 183): plan, then put the plan's placements
  * on the open beat's steps left to right until one fills a step; its on-fill
  * effect happens (it may Rewrite a step, bring enemies or call a wave, rule
  * 138), and the rest is planned again, the next beat once the open one has
- * filled. Emits `symbolsLost` for what is left (rule 28). Returns how many
+ * filled. What is left the later steps hold, as many as they still need, and
+ * the rest is lost (rule 28): `held` and `symbolsLost`. Returns how many
  * symbols went onto a step, the optional step included.
  */
 function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
@@ -239,8 +259,21 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     es.log.emit({ e: "floor", wilds: subs });
     return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
   }
-  const lost = rest.symbols.length + rest.wilds;
-  if (es.enc.outcome === null && lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
+  if (es.enc.outcome !== null) return placed;
+  // Rule 28: the held symbols and the rest together, as many as the later steps still need, are held; the rest is lost.
+  const progress = es.enc.progress;
+  const before = progress.held;
+  const all: Pool = { symbols: [...before.symbols, ...rest.symbols], wilds: before.wilds + rest.wilds };
+  const keep = holdable(progress, all, defeatDoneKeys(es));
+  const had = before.symbols.length + before.wilds;
+  const added = takeSize(keep) - had;
+  if (added !== 0 || keep.wilds !== before.wilds) {
+    progress.held = { symbols: [...keep.symbols], wilds: keep.wilds };
+    es.log.emit({ e: "held", added, symbols: [...keep.symbols], wilds: keep.wilds });
+  }
+  if (added > 0) es.enc.turnState.placed = true;
+  const lost = all.symbols.length + all.wilds - takeSize(keep);
+  if (lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
   return placed;
 }
 

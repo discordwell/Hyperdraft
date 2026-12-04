@@ -237,6 +237,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       beats: content.cases[CASE]!.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
       optional: null,
       meter: null,
+      held: { symbols: [], wilds: 0 },
     },
     stage: { augie: content.cases[CASE]!.beats[0].steps[0].key, line: null },
     swaps: [],
@@ -248,7 +249,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 6,
+    schema: 7,
     contentHash: "test",
     run: {
       seed: seed(1),

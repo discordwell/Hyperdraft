@@ -19,7 +19,7 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
  * stage, Augie's step and the line on screen (rules 175, 184).
  */
-export const SCHEMA = 6;
+export const SCHEMA = 7;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -230,7 +230,15 @@ export type CaseProgress = {
   beats: BeatState[];
   optional: OptionalState | null;
   meter: MeterState | null;
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): symbols and wilds no open step took that
+   * a later step still needs, held to be placed when the next beat opens.
+   */
+  held: HeldSymbols;
 };
+
+/** Held symbols (rule 28): the real symbols in rule 1's order, and wilds. */
+export type HeldSymbols = { symbols: Sym[]; wilds: number };
 
 /**
  * Rules 176-182: one of the case's later waves (CaseDef.waves, same index).

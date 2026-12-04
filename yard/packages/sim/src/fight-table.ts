@@ -66,6 +66,8 @@ export type FightStat = {
   readonly spendShare: number;
   readonly defeatShare: number;
   readonly noSymbolShare: number;
+  /** Turns in which symbols were lost (rule 28), over turns played. */
+  readonly lostShare: number;
   /** HP lost to each source per fight, largest first. */
   readonly dmg: readonly (readonly [string, number])[];
   readonly healed: number;
@@ -161,6 +163,7 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
     spendShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.spendTurns)) / turnsPlayed,
     defeatShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.defeatTurns)) / turnsPlayed,
     noSymbolShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.noSymbolTurns)) / turnsPlayed,
+    lostShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.lostTurns)) / turnsPlayed,
     dmg: [...dmg.entries()].map(([k, v]) => [k, v / Math.max(1, n)] as const).sort((a, b) => b[1] - a[1]),
     healed: n === 0 ? 0 : sum(fs.map((f) => f.healed)) / n,
     steps,
@@ -379,10 +382,10 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): s
   return [line(head), ...rows.map(line)];
 }
 
-const FIGHT_HEAD = ["", "fights", "deaths", "died on turn", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "case idle", "spent", "Defeat step", "no-symbol step"];
+const FIGHT_HEAD = ["", "fights", "deaths", "died on turn", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "case idle", "spent", "Defeat step", "no-symbol step", "spend lost"];
 
 function fightCells(s: FightStat): string[] {
-  return [s.key, String(s.fights), String(s.deaths), f1(s.deathTurn), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.idleCaseShare), pc(s.spendShare), pc(s.defeatShare), pc(s.noSymbolShare)];
+  return [s.key, String(s.fights), String(s.deaths), f1(s.deathTurn), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.idleCaseShare), pc(s.spendShare), pc(s.defeatShare), pc(s.noSymbolShare), pc(s.lostShare)];
 }
 
 function damageLine(s: FightStat, top = 8): string {

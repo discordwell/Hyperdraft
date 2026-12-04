@@ -11,7 +11,8 @@ const ALL = ["boot", "lens", "lips", "key", "book"] as const;
 const game = gameWith({
   cases: [
     caseOf("t_post", { enemies: [POST], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
-    caseOf("t_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] }),
+    // For the Floor: no step takes a boot, so spent boots are lost, not held for a later step (rule 28), and the Floor comes.
+    caseOf("t_lips", { enemies: [POST], steps: [{ key: "a", goals: [symbolsGoal(1, "lips")] as never }, { key: "big", goals: [symbolsGoal(40, "lens", "key", "book")] as never }] }),
   ],
   cards: [skill("t_scry2", ["lens"], [{ op: "scry", n: 2 }]), sym("t_boot", "boot"), sym("t_lens", "lens"), sym("t_lips", "lips"), sym("t_key", "key"), sym("t_book", "book"), sym("t_bootlens", "boot", "lens"), sym("t_lipskey", "lips", "key")],
 });

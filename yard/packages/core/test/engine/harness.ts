@@ -311,6 +311,7 @@ export const caseTrack: CaseTrack = {
     beats: def.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
     optional: null,
     meter: null,
+    held: { symbols: [], wilds: 0 },
   }),
   spendLimit: (es) => Math.max(0, es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta),
   hasOpenOptional: () => false,
@@ -431,7 +432,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 6, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 7, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

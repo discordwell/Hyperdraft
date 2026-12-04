@@ -393,7 +393,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 6, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 7, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,
@@ -447,18 +447,46 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     expect(t.es.enc.piles.discard).toEqual([t.uid(1), t.uid(2)]);
   });
 
-  it("rules 28, 31: cellar line A, a lens cannot go on the lips step and is lost", () => {
-    const t = setup({ steps: cellarSteps(), hand: [["lens"]] });
+  // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
+  // only when the case has no later step that takes them)".
+  it("rules 28, 31: cellar line A, a lens cannot go on the lips step and is held for the bottle, which takes it as its beat opens", () => {
+    const t = setup({ steps: cellarSteps(), hand: [["lens"], ["lips"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
     expect(t.progressOf()).toEqual(["0", "0", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([]);
+    expect(t.eventsOf("held")).toEqual([{ e: "held", added: 1, symbols: ["lens"], wilds: 0 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: ["lens"], wilds: 0 });
+    caseTrack.endTurnSpend(t.es, [t.uid(2)], false);
+    expect(t.progressOf()).toEqual(["done", "1", "0", "0"]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
   });
 
-  it("rule 33: symbols stop at a Defeat step that is not yet true, and are lost", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)]), step("c", [sym(1, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
+  it("rule 28: a symbol no step of the case takes is lost, and later steps hold no more than they still need", () => {
+    const t = setup({ steps: cellarSteps(), hand: [["lens", "book"], ["book", "lens"]] });
+    t.step("calm").filled = true;
+    t.step("calm").placed = 1;
+    t.step("bottle").filled = true;
+    t.step("bottle").placed = 2;
+    t.step("door").placed = 1;
+    // Three kinds, so no Hunch (rule 26): the bottle holds 3 of the 4, and the boot is lost with the fourth.
+    const u = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(3, "lens", "book")])], hand: [["boot"], ["lens", "lens"], ["book", "book"]] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 4 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+    caseTrack.endTurnSpend(u.es, [u.uid(1), u.uid(2), u.uid(3)], false);
+    expect(u.es.enc.progress.held).toEqual({ symbols: ["lens", "lens", "book"], wilds: 0 });
+    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }]);
+  });
+
+  it("rules 28, 33: symbols stop at a Defeat step that is not yet true; the step after it holds one, placed when the defeat opens its beat", () => {
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)]), step("c", [sym(2, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: ["key"], wilds: 0 });
+    OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: RAT } }, ctx(), t.es);
+    expect(t.progressOf()).toEqual(["done", "done", "1"]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
   });
 
   it("rules 33, 35: a Defeat step whose enemy was defeated before it became current fills at once and the symbols move past it", () => {
@@ -497,18 +525,27 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
 });
 
 describe("the Floor (rule 29)", () => {
-  it("rule 29: two spent cards that put nothing on the case give 1 wild, placed on the case (cellar turn 2, Duck B and Sweet Talk)", () => {
+  it("rule 29: two spent cards that put nothing on the case give 1 wild, placed on the case", () => {
+    const t = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(2, "lens", "book")])], hand: [["key"], ["boot"]] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("symbolsLost")[0]).toEqual({ e: "symbolsLost", n: 2 });
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "0"]);
+    // The Floor comes after placement: the lost symbols are reported before the Floor's wild.
+    const order = t.events.map((e) => e.e).filter((e) => e === "symbolsLost" || e === "floor" || e === "placed");
+    expect(order).toEqual(["symbolsLost", "floor", "placed"]);
+  });
+
+  it("rule 29: symbols held for a later step went onto the case, so no Floor (cellar turn 2, Duck B and Sweet Talk)", () => {
     const t = setup({ steps: cellarSteps(), hand: [["key"], ["lips"]] });
     t.step("calm").filled = true;
     t.step("calm").placed = 1;
     t.step("bottle").placed = 1;
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.eventsOf("symbolsLost")[0]).toEqual({ e: "symbolsLost", n: 2 });
-    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(t.progressOf()).toEqual(["done", "done", "0", "0"]);
-    // The Floor comes after placement: the lost symbols are reported before the Floor's wild.
-    const order = t.events.map((e) => e.e).filter((e) => e === "symbolsLost" || e === "floor" || e === "placed");
-    expect(order).toEqual(["symbolsLost", "floor", "placed"]);
+    expect(t.eventsOf("floor")).toEqual([]);
+    expect(t.eventsOf("symbolsLost")).toEqual([]);
+    expect(t.progressOf()).toEqual(["done", "1", "0", "0"]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: ["lips", "key"], wilds: 0 });
   });
 
   it("rule 29: one spent card never triggers the Floor (cellar line A)", () => {
@@ -518,10 +555,10 @@ describe("the Floor (rule 29)", () => {
   });
 
   it("rule 29: a Both card counts toward the 2 cards", () => {
-    const t = setup({ steps: cellarSteps(), hand: [["key"]], both: [["boot"]] });
+    const t = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(2, "lens", "book")])], hand: [["key"]], both: [["boot"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
+    expect(t.progressOf()).toEqual(["done", "0"]);
   });
 
   it("rule 29: no Floor when anything went onto a step", () => {
@@ -539,12 +576,16 @@ describe("the Floor (rule 29)", () => {
     expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
-  it("rule 29: the Floor's wild is lost when the current step takes no symbols", () => {
-    const t = setup({ steps: [step("fight", [defeat(RAT)]), step("b", [sym(1, "key")])], hand: [["key"], ["lens"]], enemies: [RAT] });
+  it("rules 28, 29: when the open beat takes no symbols the Floor's wild is held for a later step, and lost with none", () => {
+    const t = setup({ steps: [step("fight", [defeat(RAT)]), step("b", [sym(1, "key")])], hand: [["boot"], ["lens"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }, { e: "symbolsLost", n: 1 }]);
-    expect(t.progressOf()).toEqual(["0", "0"]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 1 });
+    const u = setup({ steps: [step("fight", [defeat(RAT)])], hand: [["boot"], ["lens"]], enemies: [RAT] });
+    caseTrack.endTurnSpend(u.es, [u.uid(1), u.uid(2)], false);
+    expect(u.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }, { e: "symbolsLost", n: 1 }]);
   });
 });
 

@@ -127,6 +127,26 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
   });
 });
 
+// Ruling 10 (game2-rules, 2026-12-04): "symbols that no open step takes are held and placed when the next beat opens".
+// With the leaf blind to held symbols, a spend that is only held read as nothing, so T2 had no reason to spend on a
+// turn whose open beat holds only a Defeat.
+describe("symbols held for a later step are progress", () => {
+  it("with Defeat the Ragman alone open and the rag chute to come, T2 spends the keys the chute takes", () => {
+    // Turn 1's hand: a Jab and four Ducks [key]; energy for three plays.
+    let s = start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
+    s = edit(s, (c) => {
+      for (const st of progressSteps(enc(c).progress).filter((x) => x.key !== "defeat_the_ragman" && x.key !== "out_the_rag_chute")) {
+        st.placed = 3;
+        st.filled = true;
+      }
+    });
+    const { actions, after } = t2Turn(noir, s);
+    const spent = actions.find((a) => a.startsWith("end "))!.slice(4).split("+").filter((x) => x !== "");
+    expect(spent.length).toBeGreaterThan(0);
+    expect(enc(after).progress.held.symbols.filter((x) => x === "key").length).toBe(spent.filter((x) => x === "duck").length);
+  });
+});
+
 describe("an enemy's statuses count only for the turns it has left", () => {
   // Sorkin's Vault on turn 12 (dev seed index 14 under T2, before this fix): the debts read, the Ragman at 6 HP with
   // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21.

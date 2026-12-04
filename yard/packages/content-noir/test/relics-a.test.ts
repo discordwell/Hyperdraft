@@ -265,13 +265,13 @@ describe("Scholar", () => {
   });
 
   it("Fountain Pen: the Floor's wild draws 1 more card next turn", () => {
-    const s = end(G, setHand(begin("x_lipsbig", ["x_boot", "x_boot"], ["fountain_pen"]), [1, 2]), [1, 2]);
+    const s = end(G, setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["fountain_pen"]), [1, 2]), [1, 2]);
     expect(caseShape(s)).toEqual(["done", "0/40"]);
     expect(handUids(s)).toHaveLength(6);
   });
 
   it("Fountain Pen: no Floor, no card", () => {
-    const s = end(G, setHand(begin("x_lipsbig", ["x_lips", "x_boot"], ["fountain_pen"]), [1, 2]), [1, 2]);
+    const s = end(G, setHand(begin("x_lipsfloor", ["x_lips", "x_boot"], ["fountain_pen"]), [1, 2]), [1, 2]);
     expect(handUids(s)).toHaveLength(5);
   });
 

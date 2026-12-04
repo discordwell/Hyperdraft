@@ -47,7 +47,34 @@ describe("rule 183: which steps are open", () => {
     // The ledger fills while Sal stands; the beat stays open on him alone.
     s = end(noir, s, inHand(s, ["snoop"]));
     expect(beatsOf(s)).toEqual([["done", ["Talk terms done"]], ["open", ["The ledger done", "Defeat Big Sal"]]]);
-    expect(lines(s)).toContain("No open step takes symbols: symbols spent now are lost (rules 28, 33).");
+    // Big Sal's beat is the case's last: no later step can hold a spend (rule 28).
+    expect(lines(s)).toContain("No open step takes symbols: symbols spent now are lost (rule 28).");
+  });
+
+  // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
+  // only when the case has no later step that takes them)".
+  it("rule 28 on the screen: with a later step to come, the screen says a spend is held, shows what is held, and the held symbols land as the beat opens", () => {
+    // The Ledger Cage's beat 3 is Defeat the Ragman beside Dot's page; the rag chute (3 of boot or key) comes after it.
+    // Turn 1's hand is five Ducks [key]; turn 2's starts with a Jab.
+    let s = start(noir, { case: "the_ledger_cage", deck: ["duck", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
+    s = edit(s, (c) => {
+      const steps = enc(c).progress.beats.flatMap((b) => b.steps);
+      for (const st of steps.filter((x) => x.key !== "defeat_the_ragman" && x.key !== "out_the_rag_chute")) {
+        st.placed = 3;
+        st.filled = true;
+      }
+    });
+    expect(lines(s)).toContain("No open step takes symbols: symbols spent now are held for a later step that needs them, the rest lost (rule 28).");
+    s = end(noir, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
+    expect(screen(noir, s).held).toEqual({ symbols: ["key", "key"], wilds: 0 });
+    expect(lines(s)).toContain("  Held for a later step: key, key (placed when the next beat opens, rule 28)");
+    // The Ragman falls: his Defeat fills, the chute's beat opens, and the two keys land on it.
+    s = edit(s, (c) => void (enc(c).enemies.find((e) => e.enemy === "ragman")!.hp = 1));
+    const ragman = enc(s).enemies.find((e) => e.enemy === "ragman")!.uid;
+    s = play(noir, s, inHand(s, ["jab"])[0]!, ragman);
+    expect(screen(noir, s).held).toEqual({ symbols: [], wilds: 0 });
+    expect(beatsOf(s).at(-1)).toEqual(["open", ["Out the rag chute"]]);
+    expect(lines(s)).toContain("  [now]  5. Out the rag chute: 3 of boot or key, 2 of 3");
   });
 
   it("rule 35: Sal defeated before his beat opened fills his step the moment it opens, and the spend's rest goes on the ledger", () => {

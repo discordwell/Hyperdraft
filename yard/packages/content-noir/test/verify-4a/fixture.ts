@@ -49,6 +49,8 @@ export const cases = [
   // The same as a boss case (rule 101's heal and choices).
   { ...caseOf("v4_boss_three_small", { enemies: [POST], steps: [one("a", "lips"), one("b", "key"), one("c", "book")] }), tier: "boss" as const },
   caseOf("v4_boot3", { enemies: [POST], steps: [one("a", "boot", 3), big] }),
+  // For the Floor: no step takes a lens or lips, so they are lost, not held for a later step (rule 28), and the Floor comes.
+  caseOf("v4_boot3_floor", { enemies: [POST], steps: [one("a", "boot", 3), { key: "big", goals: [symbolsGoal(40, "boot", "key", "book")] as never }] }),
   caseOf("v4_lens", { enemies: [POST], steps: [one("a", "lens", 4), big] }),
   caseOf("v4_opt", {
     enemies: [POST],

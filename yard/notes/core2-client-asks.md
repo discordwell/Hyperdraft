@@ -104,3 +104,14 @@ No browser test changed or waits on the check (`core2-check.md`). What the new s
 - **`turn` is still in `EncounterView`, and `shared/app/store.ts` reads it** to stage a turn change. Audit 5.6 test 2 asks that the client's view type omit it, so that drawing a turn number does not compile; the store can follow `turnStarted` instead.
 - **Two waves can be told for one turn** on Hard with a soured lead: `scene.tell.wave` and `at` name the first, `arrivals` count both.
 - **The fist's `standing` counts the Scene's arrivals** (the wine cellar's drain), so it can grow between turns.
+
+## game2-rules: rulings 14 and 10 (2026-12-04)
+
+- **One wave a turn (ruling 14, rule 177).** The check's "two waves can be told for one turn" is gone: a wave due on an earlier wave's turn comes the turn after, so `scene.tell` names one wave and its `arrivals` count only that wave. A waiting figure's `due` is true for that one wave only.
+- **Held symbols (ruling 10, rule 28).** Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; only the rest are lost. What the screen must draw:
+  - `EncounterView.held` (`symbols` in rule 1's order, `wilds`): a tray of held glyphs beside the case, between the open beat and the locked ones; they count toward no step's pips until their beat opens.
+  - The `held` event (`added`, and the held `symbols` and `wilds` after it): `added > 0` is glyphs flying from the spend into the tray (today's cue tables give it no fx and no sound, and 300 ms); `added < 0` is the tray emptying as a beat opens, followed by ordinary `placed` events for where they land. `symbolsLost` now means only what no step of the case can take.
+  - `spendLanding(...).held`: the tray's size once the staged spend is placed, for the ghost glyphs; `lost` excludes what is held.
+  - `floorOff` is now true when anything was held this turn as well as placed: held symbols went onto the case, so they stop the Floor (rule 29).
+  - The text game's line "No open step takes symbols: symbols spent now are held for a later step that needs them, the rest lost (rule 28)." is the screen's cue too: with a later step to come, a spend on a Defeat-only beat is not wasted, and the screen should say so by glyph (the tray lit), not by words.
+- **The client's preview stops at a reveal mid-spend.** A fill that clears the room, calls a wave or swaps an intent brings a reveal in the middle of the spend block; `previewSpend`'s events stop there, while `spendLanding` runs through. `test/shared/preview.test.ts` now checks the preview's case events are the real step's up to where it stopped. Draw the ghost pips and the tray from `spendLanding`, never from the cut events.

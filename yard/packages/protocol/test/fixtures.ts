@@ -76,6 +76,7 @@ export function encounterState(): GameState {
       ],
       optional: null,
       meter: null,
+      held: { symbols: [], wilds: 0 },
     },
     stage: { augie: stepKey("find_the_bottle"), line: null },
     swaps: [],
@@ -92,7 +93,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 6,
+    schema: 7,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -215,6 +216,7 @@ export function encounterObservation(): Observation {
           steps: [{ key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", goals: [{ goal: "symbols", accepts: ["lens", "book"], count: 2 }], at: 0.17, pose: "lens", placed: 1, size: 2, filled: false, onFill: null, onFillParts: [] }],
         },
       ],
+      held: { symbols: [], wilds: 0 },
       optional: null,
       meter: null,
       pending: null,

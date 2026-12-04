@@ -229,7 +229,7 @@ describe("Spent: text and its hook, V18-V19", () => {
 
   it("V18 (order): Spent: texts run after the Floor, so a Spent: Fill does not cancel it", () => {
     // Two boots on "1 of lips": nothing placed, the Floor's wild fills it, then the Spent: Fill goes on.
-    const s = end(G, setHand(begin("x_lipsbig", ["x_spentfill", "x_boot"]), [1, 2]), [1, 2]);
+    const s = end(G, setHand(begin("x_lipsfloor", ["x_spentfill", "x_boot"]), [1, 2]), [1, 2]);
     expect(caseShape(s)).toEqual(["done", "1/40"]);
   });
 
@@ -274,7 +274,7 @@ describe("hooks V20-V28", () => {
   });
 
   it("V22 (order): floor triggers run right after the Floor's wild is placed", () => {
-    const { events } = act(G, setHand(begin("x_lipsbig", ["x_boot", "x_boot"], ["x_rabbit"]), [1, 2]), {
+    const { events } = act(G, setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["x_rabbit"]), [1, 2]), {
       t: "endTurn",
       spend: [cardUid(1), cardUid(2)],
       optionalFirst: false,
@@ -395,9 +395,9 @@ describe("statics V29-V34", () => {
   });
 
   it("V30: the Floor needs only 1 spent card, and gives 2 wilds only when 2 or more were spent", () => {
-    expect(floor(spend(setHand(begin("x_lipsbig", ["x_boot"], ["x_dice"]), [1]), [1]))).toBe(1);
-    expect(floor(spend(setHand(begin("x_lipsbig", ["x_boot"], ["x_dice", "x_stamp"]), [1]), [1]))).toBe(1);
-    expect(floor(spend(setHand(begin("x_lipsbig", ["x_boot", "x_boot"], ["x_stamp"]), [1, 2]), [1, 2]))).toBe(2);
+    expect(floor(spend(setHand(begin("x_lipsfloor", ["x_boot"], ["x_dice"]), [1]), [1]))).toBe(1);
+    expect(floor(spend(setHand(begin("x_lipsfloor", ["x_boot"], ["x_dice", "x_stamp"]), [1]), [1]))).toBe(1);
+    expect(floor(spend(setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["x_stamp"]), [1, 2]), [1, 2]))).toBe(2);
   });
 
   it("V31: leftmost skips Junk and stays in place; Pocket cards are not candidates", () => {

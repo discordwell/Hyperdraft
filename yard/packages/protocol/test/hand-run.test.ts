@@ -75,7 +75,7 @@ describe("the seed 18 run, replayed", () => {
     expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {
-    expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Smoking Gun #15 (1) [boot, lens]."))).toBe(true);
+    expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Smoking Gun #17 (1) [boot, lens]."))).toBe(true);
   });
   it("an open beat whose steps take no symbols says spent symbols are lost (rules 28, 33, 183)", () => {
     expect(screens.some((s) => s.includes("No open step takes symbols: symbols spent now are lost"))).toBe(true);

@@ -63,8 +63,8 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
-28. Symbols the case cannot use this turn are lost.
-29. **Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step this turn, you get 1 wild, which is placed on the case.
+28. Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.
+29. **Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.
 
 ### 2.4 The case
 
@@ -72,7 +72,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 183. **Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.
 31. Only the steps of the open beat can take progress.
 32. A symbol step asks for a number of symbols and lists the ones it accepts, such as "2 of lens or book".
-33. When a beat's last step fills, your symbols left this turn move on to the next beat, and they are lost if no step there takes them.
+33. When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.
 34. Progress on a step stays until the encounter ends.
 35. A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.
 36. (Retired with Survive steps.)
@@ -529,19 +529,19 @@ The owner's encounter, played with the starter deck on Regular from 70 of 70 HP,
 
 | Line | Plays | Spends | Case after | Damage | Rats after |
 |---|---|---|---|---|---|
-| A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], and one card cannot trigger the Floor [29] | nothing | 0 | 2 |
-| A2, fight and Floor | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits, so the Floor's wild fills step 1 | step 1 | 2 | 2 |
-| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is lost [28] | step 1, step 2 at 1 of 3 | 0 | 3 |
+| A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], so it is held for step 2 [28] | lens held | 0 | 2 |
+| A2, fight and hold | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits step 1, so the lens is held for step 2 and the key for step 3, and with them held there is no Floor [28, 29] | lens and key held | 2 | 2 |
+| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is held for step 3 [28] | step 1, step 2 at 1 of 3, key held | 0 | 3 |
 | C, talk and kill | Jab A on R1, Rough Up on R2 | Shot, Snoop: lens moves on [33] | step 1, step 2 at 1 of 3 | 2 | 2 |
 
-A wastes the lens. C beats A2 by a lens at the same cost, with Drunk 0. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that finishes the bottle.
+No line wastes a symbol: what step 1 cannot take waits for the step that needs it [28]. A takes no damage, and on turn 2 its held lens with Sweet Talk and Case File still finishes the bottle, but the door then needs both its keys on turn 3. A2 reaches C's case by the end of turn 2 at the same cost, with Drunk 1. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that finishes the bottle and puts a key on the door, with Drunk 0.
 
 The line is gone at the first action [175]. Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]: Shot and Snoop show 2 different symbols, so no Hunch [26]. Lips fills step 1 and lens moves on to step 2 [27, 33], so no Floor. Duck A is discarded. Enemy turn 1 [51]: R3 bites for 2: HP 68 [65]. The Scene brings R4 to the right end [54]. After the Scene [53], R3 and R4 show "Bite 2" and the Scene shows "2 Sewer Rats arrive".
 
 **Turn 2.** Drunk stays 0, since Shot was spent, not played [10]. Energy 3. Drawn: Duck B [key], Case File [lens, book], Jab B [boot], Gumshoe [lens, key], Sweet Talk [lips]. Nothing is Paired. Incoming 4. No 2 spends close the case, and only Case File finishes the bottle:
 - Case File and Gumshoe: lens and book finish step 2, the second lens is lost, and the key moves on to step 3 [28, 33]. Best, with Duck B kept for Block.
 - Case File and Duck B: the same on the case, with Gumshoe's 4 Block in place of Duck B's 5.
-- Gumshoe and Duck B: step 2 reaches 2 of 3 and both keys are lost, since step 3's beat is not open [31].
+- Gumshoe and Duck B: step 2 reaches 2 of 3, and both keys are held for step 3, whose beat is not open [28, 31].
 
 Jab B kills R3. Duck B: 5 Block. Sweet Talk on R4: 2 Shaken. R4 is left standing: it is the last rat, and killing it would clear the room and bring the drain's backup in at once [180]. Energy 0.
 
@@ -780,6 +780,7 @@ The owner (BRIEF §5.4): "it should still make sense." A check of the build agai
 ### 11.16 The maintainer's rulings 9 to 15 and the lead board (2026-12-04)
 
 The maintainer's rulings after the core build (`yard/notes/design-v2/rulings.md`, items 9 to 15) and the lead board (`yard/notes/act1-rulings.md` item 18), built in `yard/notes/game2-rules.notes.md`.
+- **Rule 28** (ruling 10: "Spends do not die on a kill ... symbols that no open step takes are held and placed when the next beat opens (they are lost only when the case has no later step that takes them)"): symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; only the rest are lost. Spends were lost on a quarter of elite turns and more of boss turns while a Defeat stood alone in the open beat. **Rule 33** says the held go to the next beat with the rest. **Rule 29:** held symbols went onto the case, so they stop the Floor as a placed symbol does; otherwise two cards that fit only a later step would earn a wild on top of being held. **§7:** lines A, A2 and B hold what they used to lose, and line A2 no longer earns the Floor; the line taken, C, is unchanged.
 - **Rule 177** (ruling 14: "At most one wave comes in on a turn, in the engine and not only in the lint"): a wave due on an earlier wave's turn comes the turn after. Hard and a soured lead move every wave 1 earlier, never before turn 2, and could bring two in on one turn under one tell; the later now waits, and the tell names exactly who comes. **Lint 14** checks the written turns only.
 
 ## 12. Referee

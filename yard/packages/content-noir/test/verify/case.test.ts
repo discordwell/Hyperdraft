@@ -16,6 +16,7 @@ const cards = [
   sym("v_bl", "boot", "lens"), sym("v_lk", "lips", "key"), sym("v_kb", "key", "book"), sym("v_lb", "lips", "book"), sym("v_none"),
   sym("v_lens2", "lens", "lens"), sym("v_key2", "key", "key"),
   skill("v_both_bl", ["boot", "lens"], [], 0, ["both"]),
+  skill("v_both_lens", ["lens"], [], 0, ["both"]),
   skill("v_fill1", ["boot"], [{ op: "fill", n: 1 }]),
   skill("v_fill3", ["boot"], [{ op: "fill", n: 3 }]),
   skill("v_kill", ["boot"], [{ op: "damage", amount: 50, times: 1, target: { sel: "chosen" } }, { op: "block", amount: 7 }]),
@@ -129,23 +130,32 @@ describe("rule 27: placement finishes the most steps, then leaves the most progr
   });
 });
 
-describe("rule 28: symbols the case cannot use this turn are lost", () => {
-  it("a boot on a key step is lost, and progress does not carry it", () => {
+describe("rule 28: symbols no open step takes are held for a later step that takes them, and lost when none does", () => {
+  it("a boot on a key step is held for the boot step after it; a lens no step takes is lost", () => {
     const r = endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_key") }), [1, 2]);
     expect(caseShape(r.state)).toEqual(["1/3", "0/9"]);
-    expect(r.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
+    expect(r.ev.find((e) => e.e === "symbolsLost")).toBeUndefined();
+    expect(enc(r.state).progress.held).toEqual({ symbols: ["boot"], wilds: 0 });
+    const l = endEvents(start(g, { case: "c_key", deck: deck("v_lens", "v_key") }), [1, 2]);
+    expect(l.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
+    expect(enc(l.state).progress.held).toEqual({ symbols: [], wilds: 0 });
   });
 });
 
 describe("rule 29: the Floor", () => {
   it("two spent cards that place nothing earn 1 wild, placed on the case", () => {
-    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_lips") }), [1, 2]).state)).toEqual(["1/3", "0/9"]);
+    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_lens", "v_lips") }), [1, 2]).state)).toEqual(["1/3", "0/9"]);
+  });
+  it("two spent cards whose symbols are held for a later step earn no Floor: they went onto the case (rule 28)", () => {
+    const r = endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_lips") }), [1, 2]);
+    expect(caseShape(r.state)).toEqual(["0/3", "0/9"]);
+    expect(r.ev.some((e) => e.e === "floor")).toBe(false);
   });
   it("one spent card earns no Floor", () => {
-    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_boot") }), [1]).state)).toEqual(["0/3", "0/9"]);
+    expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_lens") }), [1]).state)).toEqual(["0/3", "0/9"]);
   });
   it("one spent card and one Both card make two", () => {
-    let s = start(g, { case: "c_key", deck: deck("v_both_bl", "v_lips") });
+    let s = start(g, { case: "c_key", deck: deck("v_both_lens", "v_lips") });
     s = play(g, s, 1);
     expect(caseShape(endEvents(s, [2]).state)).toEqual(["1/3", "0/9"]);
   });
@@ -160,9 +170,11 @@ describe("rule 29: the Floor", () => {
 });
 
 describe("rule 33: symbols left after a step fills move on, and stop at a step that is not a symbol step and does not fill at once", () => {
-  it("lips fills step 1; the lens is lost at the unfinished Defeat step", () => {
+  it("lips fills step 1; the lens stops at the unfinished Defeat step, held for the lens step after it (rule 28)", () => {
     const s = start(g, { case: "c_defeat_mid", deck: deck("v_lips", "v_lens") });
-    expect(caseShape(endEvents(s, [1, 2]).state)).toEqual(["done", "open", "0/2", "0/9"]);
+    const r = endEvents(s, [1, 2]);
+    expect(caseShape(r.state)).toEqual(["done", "open", "0/2", "0/9"]);
+    expect(enc(r.state).progress.held).toEqual({ symbols: ["lens"], wilds: 0 });
   });
   it("with the Defeat already true, it fills at once and the lens moves on to step 3 (rule 35)", () => {
     let s = start(g, { case: "c_defeat_mid", deck: deck("v_lips", "v_lens", "jab") });

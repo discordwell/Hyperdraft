@@ -12,7 +12,7 @@ import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { eventsOf, revealOf } from "../../src/shared/preview/preview.ts";
 
-const CASE_EVENTS: ReadonlySet<GameEvent["e"]> = new Set(["spent", "hunch", "floor", "placed", "symbolsLost", "stepFilled", "rewritten", "meter"]);
+const CASE_EVENTS: ReadonlySet<GameEvent["e"]> = new Set(["spent", "hunch", "floor", "placed", "symbolsLost", "held", "stepFilled", "rewritten", "meter"]);
 
 function caseEventsInSpend(events: Parameters<typeof eventsOf>[0]): GameEvent[] {
   return [...eventsOf(events)].filter((x) => x.within.includes("spend") && CASE_EVENTS.has(x.e.e)).map((x) => x.e);
@@ -40,8 +40,12 @@ describe("previews", () => {
         if (spend === null) continue;
         spends++;
         for (const { e } of eventsOf(spend.preview.events)) expect(revealOf(e)).toBeNull();
-        // The spend block runs before any reveal of the end of turn, so its case events are the real ones.
-        expect(caseEventsInSpend(spend.preview.events)).toEqual(caseEventsInSpend(c.replay.events));
+        // The spend block runs before any reveal of the end of turn, so its case events are the real ones, unless a fill
+        // in it brings enemies in or swaps an intent (a reveal), where the preview stops (game2-rules, 2026-12-04).
+        // Cut at a reveal, the preview's case events are the real step's up to where it stopped; uncut, all of them.
+        const mine = caseEventsInSpend(spend.preview.events);
+        const real = caseEventsInSpend(c.replay.events);
+        expect(mine).toEqual(spend.preview.cut === null ? real : real.slice(0, mine.length));
       }
     }
     expect(spends).toBeGreaterThan(30);

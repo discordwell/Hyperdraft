@@ -30,6 +30,15 @@ export type EvalWeights = {
   readonly stepFilled: number;
   /** Times the share of the current symbol step's goal placed. */
   readonly stepProgress: number;
+  /**
+   * Rule 28 (ruling 10, game2-rules 2026-12-04): the share of stepProgress a symbol held for a later step is worth.
+   * It pays only once its beat opens, and the cards that would supply it later are still to come, so it is worth less
+   * than a symbol on the open beat. The behaviour tests bracket it: at 0 T2 has no reason to spend what only a later
+   * step takes (leaf.test.ts, the rag chute); at 0.35 and above it spends Old Grudge, Con Artist or Filing System on
+   * turn 1 of a long elite fight to hold their symbols for the ledger (new-content.test.ts, leaf.test.ts). A modelling
+   * choice inside that bracket for the players' step to refit, not a measured weight.
+   */
+  readonly heldProgress: number;
   readonly optionalFilled: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
@@ -93,6 +102,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
   stepFilled: 14,
   stepProgress: 10,
+  heldProgress: 0.25,
   optionalFilled: 6,
   meter: -8,
   // The bill's term (2026-12-03), fitted with sim:ab on 300 dev pairs (HP as the boss starts: 0 -> -3 +0.40
@@ -465,13 +475,18 @@ export function billRelief(es: EncSim, w: EvalWeights): number {
 }
 
 /**
- * The case's progress terms of a leaf: steps filled, the symbols on the open beat's steps (rule 183), the optional
- * step, the rival's meter. A Habit's worth in play reads these apart from the rest (turn-search.ts habitWorth).
+ * The case's progress terms of a leaf: steps filled, the symbols on the open beat's steps (rule 183) and those held
+ * for later steps (rule 28), the optional step, the rival's meter. A Habit's worth in play reads these apart from the
+ * rest (turn-search.ts habitWorth).
  */
 export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const enc = es.enc;
   let v = 0;
   const open = openBeatIndex(enc.progress.beats);
+  // Rule 28 (ruling 10, game2-rules 2026-12-04): a held symbol is progress on the later step it waits for, valued as if
+  // placed there, the steps taken in the case's order and wilds last.
+  const held = [...enc.progress.held.symbols];
+  let wilds = enc.progress.held.wilds;
   enc.progress.beats.forEach((b, i) => {
     for (const s of b.steps) {
       if (s.filled) {
@@ -479,7 +494,21 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
         continue;
       }
       const g = stepGoalCount(s.def);
-      if (i === open && g.symbols !== null && g.symbols > 0) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
+      if (g.symbols === null || g.symbols <= 0) continue;
+      if (i === open) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
+      else if (i > open && (held.length > 0 || wilds > 0)) {
+        const accepts = s.def.goals.flatMap((x) => (x.goal === "symbols" ? x.accepts : []));
+        let room = g.symbols - s.placed;
+        for (let k = held.length - 1; k >= 0 && room > 0; k--) {
+          if (!accepts.includes(held[k]!)) continue;
+          held.splice(k, 1);
+          room--;
+        }
+        const fromWilds = Math.min(room, wilds);
+        wilds -= fromWilds;
+        room -= fromWilds;
+        v += (w.heldProgress * w.stepProgress * (g.symbols - s.placed - room)) / g.symbols;
+      }
     }
   });
   const o = enc.progress.optional;

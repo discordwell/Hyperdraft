@@ -91,6 +91,8 @@ export type FightRow = {
   readonly defeatTurns: number;
   /** Turns that started with no open step that takes symbols, where spends are lost (rules 28, 33, 183). */
   readonly noSymbolTurns: number;
+  /** Turns in which symbols you spent or placed were lost (rule 28): a spend, a Fill or the Floor that the case could not use. */
+  readonly lostTurns: number;
   readonly bill: BillCounts;
   readonly waves: WaveCounts;
   readonly play: PlayCounts;
@@ -154,6 +156,9 @@ type Fight = {
   spendTurns: number;
   defeatTurns: number;
   noSymbolTurns: number;
+  lostTurns: number;
+  /** Symbols were lost this turn (rule 28), so the turn is counted once. */
+  lostThisTurn: boolean;
   progress: boolean;
   /** The turn whose start the bill marks were read for. */
   marked: number;
@@ -336,12 +341,17 @@ export class FightLog {
         if (e.turn > 1 && !f.caseMoved) f.idleCase++;
         f.progress = false;
         f.caseMoved = false;
+        f.lostThisTurn = false;
         f.turn = e.turn;
         // Rules 13 and 165: the bill reads Drunk as the turn starts, before it drops.
         if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
         return;
       case "drunk":
         f.drunk = e.after;
+        return;
+      case "symbolsLost":
+        if (!f.lostThisTurn) f.lostTurns++;
+        f.lostThisTurn = true;
         return;
       case "placed":
       case "defeated":
@@ -414,7 +424,7 @@ export class FightLog {
     const steps = (def?.beats ?? []).flatMap((b, beat) => b.steps.map((s) => ({ key: s.key as string, beat, def: s as StepDef, filled: false })));
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
-      turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
+      turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, lostThisTurn: false, progress: false, marked: 0,
       units: new Map(), order: [], sceneIntent: null, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
       waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null,
@@ -465,7 +475,7 @@ export class FightLog {
   private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number, way: EncounterWay | null): FightRow {
     return {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
-      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
+      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns, lostTurns: f.lostTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
       waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
       play: { ...f.play, kills: { ...f.play.kills } },

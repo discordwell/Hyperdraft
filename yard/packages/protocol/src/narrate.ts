@@ -5,6 +5,7 @@
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy } from "@yard/core";
 import { playerEvents, statusName } from "@yard/core";
+import { heldText } from "./text.ts";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -294,6 +295,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "symbolsLost":
         lines.push(lostLine(e.n, inSpend ? pool : "fill"));
+        break;
+      case "held":
+        // Rule 28: what no open step took, held for a later step; taken out again as a beat opens, where its placings follow.
+        if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
         break;
       case "stepFilled":
         lines.push(`${n.step(e.step)} is filled.`);

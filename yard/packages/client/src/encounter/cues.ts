@@ -62,6 +62,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   floor: (e) => ({ fx: "wilds", label: `FLOOR +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
+  // Rule 28 (ruling 10): the screen's redraw draws held symbols (core2-client-asks); the observation's `held` says them.
+  held: null,
   // The step card draws its own DONE; this stamp only times its slam (fx.stampOf).
   stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
   rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),
