@@ -153,7 +153,8 @@ export type SceneDef = {
 export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
- * name (rule 146), as "Defeat Haller" names one Goon of three.
+ * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
+ * Bull of two.
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
