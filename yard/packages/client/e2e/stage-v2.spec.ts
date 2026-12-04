@@ -29,7 +29,7 @@ const SIZES = [
 type Size = (typeof SIZES)[number];
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean };
+type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean; readonly top: number };
 type Probe = { readonly t: number; readonly figures: readonly Figure[]; readonly plate: { readonly key: string; readonly mirror: boolean; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null; readonly dip: number };
 
 type Yard = { load(x: unknown): Promise<void>; stage(u: readonly number[]): void; act(k: string): Promise<{ ok: boolean }>; settle(): Promise<void>; setSpeed(s: string): void; clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void } };
@@ -220,6 +220,22 @@ test("a crowded row: every chip row over its own enemy's head, the line's tail a
       await snap(page, `crowd-${id}`, size);
       expect(errors).toEqual([]);
     }
+  }
+});
+
+// 2026-12-04 (the task after screen look 1): "a sewer rat stands as high as the detective's hip in the cellar ... a big
+// rat is knee-high at most". The manifest drew the rat at 0.4 of Augie; no test compared a figure's size with the room.
+test("a sewer rat stands knee-high to the detective, at three sizes", async ({ page }) => {
+  for (const size of SIZES) {
+    const errors = await open(page, "v2-cellar-open", size);
+    const p = (await probe(page))!;
+    const augie = p.figures.find((f) => f.who === "augie")!;
+    const rats = p.figures.filter((f) => f.id === "sewer_rat");
+    expect(rats.length).toBeGreaterThan(0);
+    // Augie's own height on the fight line (he stands raised in a pose, so his box is not his height): the layout's.
+    const tall = (f: (typeof p.figures)[number]) => f.y - f.top;
+    for (const r of rats) expect(tall(r) / tall(augie), `a rat at ${size.width}`).toBeLessThanOrEqual(0.28);
+    expect(errors).toEqual([]);
   }
 });
 

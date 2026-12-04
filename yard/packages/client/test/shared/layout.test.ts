@@ -10,6 +10,8 @@
 // C1: "Big enemies keep their size and their chips stay clear of every face").
 
 import { skin } from "../../src/shared/theme/skin.ts";
+import { noir } from "@yard/content-noir";
+import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
 import { CHIP_H, HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
@@ -326,6 +328,10 @@ describe("the whole-picture stage", () => {
         });
       }
     expect(problems).toEqual([]);
+  });
+
+  it("stands a sewer rat knee-high to the detective, whatever the art's own height says (the task, 2026-12-04)", () => {
+    expect(enemyShare(noir.content, "sewer_rat")).toBeLessThanOrEqual(0.28);
   });
 
   it("stands a rat's chips over the rat, under the lane", () => {

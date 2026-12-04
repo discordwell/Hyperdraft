@@ -10,14 +10,27 @@ import { artManifest } from "../assets/resolve.ts";
 import { STAGE } from "./encounter.ts";
 
 /**
- * A figure's idle height as a share of the detective's: the manifest's when the finals have one, else a rat is small
- * and everyone else stands as tall as the detective (the maintainer's ruling, 2026-12-03: "An enemy stands as tall as
- * the detective unless the story makes it small (a rat) or big").
+ * Story sizes the art's own height gets wrong, as a share of the detective's, over the manifest's. 2026-12-04 (the task
+ * after screen look 1): "a sewer rat stands as high as the detective's hip in the cellar. Give animals and small figures
+ * a story size that fits the room (a big rat is knee-high at most)". The manifest's 0.168 drew the rat at 0.4 of him;
+ * a knee is about a quarter of a man's height. Asked of the art run (notes/screen-art-asks.md item 3).
+ */
+const STORY: Readonly<Record<string, number>> = { sewer_rat: 0.25 };
+
+/** A small animal's size when the finals have no figure for it: knee-high, as `STORY`'s rat. */
+const SWARM = 0.25;
+
+/**
+ * A figure's idle height as a share of the detective's: its story size where the art's is wrong, else the manifest's
+ * when the finals have one, else a rat is small and everyone else stands as tall as the detective (the maintainer's
+ * ruling, 2026-12-03: "An enemy stands as tall as the detective unless the story makes it small (a rat) or big").
  */
 function heightShare(id: string, role: string): number {
+  const story = STORY[id];
+  if (story !== undefined) return story;
   const h = artManifest()?.characters[id]?.height;
   if (h !== undefined) return h / (STAGE.feet - STAGE.head);
-  return role === "swarm" ? 0.4 : 1;
+  return role === "swarm" ? SWARM : 1;
 }
 
 /** An enemy kind's height share, its role read from content. */
