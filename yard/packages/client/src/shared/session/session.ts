@@ -7,13 +7,13 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, CardUid, Difficulty, Game, GameState, LogEntry, Observation, View } from "@yard/core";
-import { actionKey, newRun, observe, playerEvents, playerView, seed, spendLanding, step } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, Game, GameState, LogEntry, Observation, View } from "@yard/core";
+import { actionKey, endTurnPlan, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
-import type { Preview, SpendSummary } from "../preview/preview.ts";
-import { previewAction, restHeal, summarizeSpend } from "../preview/preview.ts";
+import type { Preview } from "../preview/preview.ts";
+import { previewAction, restHeal } from "../preview/preview.ts";
 import type { JournalEntry } from "./journal.ts";
 import type { ClientProfile } from "./profile.ts";
 import { afterRunEnded } from "./profile.ts";
@@ -253,20 +253,15 @@ export class Session {
     return this.isLegal(key) ? key : null;
   }
 
-  previewSpend(spend: readonly CardUid[], optionalFirst: boolean): (SpendSummary & { readonly preview: Preview }) | null {
+  /**
+   * What ending the turn now with this spend does (core's endTurnPlan, run on a public sample): where its symbols land,
+   * whether the case closes first, each actor's move as it lands and the total past Block. The chips, the heart tag,
+   * the hatch, the ghost pips and END TURN all read this one call. Null when that end of turn is not legal.
+   */
+  plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
     const key = this.endTurnKey(spend, optionalFirst);
     if (key === null) return null;
-    const legal = this.observation.legal.find((l) => l.key === key)!;
-    const hidden = this.observation.screen.view === "encounter" && this.observation.screen.intentsHidden;
-    return this.cached(`spend|${key}`, () => {
-      const p = previewAction(this.game, this.state, legal.action);
-      if (p === null) return null;
-      // The ghost pips are the engine's placement (core's spendLanding), which a wave that comes in mid-spend does not cut short.
-      const landing = spendLanding(this.game, this.state, spend, optionalFirst);
-      const summary = summarizeSpend(p, hidden);
-      if (landing === null) return { ...summary, preview: p };
-      return { ...summary, placed: new Map(landing.steps.map((x) => [x.step, x.after])), filled: new Set(landing.filled.map((x) => x.step)), preview: p };
-    });
+    return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, spend, optionalFirst));
   }
 
   previewRest(): { readonly heal: number; readonly after: number } | null {

@@ -7,12 +7,12 @@
 // open together; a step is a tile of symbols and pips, named only while its
 // beat is open; a Defeat is the burst with its enemy's face; a filled step is
 // stamped; the fist shows only once the last wave is in (ruling 5). Every
-// count is the engine's (the pips are `placed`, the ghosts its own landing
-// call, `spendLanding`), and every sentence a step used to print is its
+// count is the engine's (the pips are `placed`, the ghosts its own landing,
+// endTurnPlan's `landing`), and every sentence a step used to print is its
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
 // on-fill line, "Open together with ...").
 
-import type { CardSymbol, EncounterView, EnemyId, PartView, StepKey, StepView, TrackBeat } from "@yard/core";
+import type { CardSymbol, EncounterView, EnemyId, PartView, SpendLanding, StepKey, StepView, TrackBeat } from "@yard/core";
 import { openBeatIndex } from "@yard/core";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
@@ -67,10 +67,16 @@ export type BandInputs = {
   readonly meter: number | null;
   /** Symbols still flying to a step: its pips stay empty until each lands (fx.ts `incoming`). */
   readonly landing: (key: StepKey) => number;
-  /** The staged spend's landing (core's `spendLanding`): each step's count after it, and the steps it fills. */
-  readonly preview: { readonly placed: ReadonlyMap<StepKey, number>; readonly filled: ReadonlySet<StepKey> } | null;
+  /** The staged spend's landing (core's endTurnPlan `landing`): each step's count after it, and the steps it fills. */
+  readonly preview: SpendLanding | null;
   readonly meanings: Readonly<Record<string, string>>;
 };
+
+/** A step's count after the staged spend, or undefined when the spend puts nothing on it. */
+const afterOf = (l: SpendLanding | null, key: StepKey, optional: boolean): number | undefined => l?.steps.find((x) => x.step === key && x.optional === optional)?.after;
+
+/** Whether the staged spend fills the step. */
+const fills = (l: SpendLanding | null, key: StepKey, optional: boolean): boolean => l?.filled.some((x) => x.step === key && x.optional === optional) === true;
 
 /** "A, B and C". */
 const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
@@ -151,7 +157,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
       const filled = p?.filled ?? s.filled;
       const placed = Math.max(0, (p?.placed ?? s.placed) - inp.landing(s.key));
       const state: TileState = filled || beatState === "done" ? "done" : beatState;
-      const after = inp.preview?.placed.get(s.key);
+      const after = afterOf(inp.preview, s.key, false);
       const w = ways(s.goals, placed, after);
       const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
       const together = b.steps.filter((o) => o.key !== s.key).map((o) => o.name);
@@ -162,7 +168,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
         name: state === "open" && !(s.goals.length === 1 && s.goals[0]!.goal === "defeat") ? s.name : null,
         ways: w,
         tab: tabOf(s.onFillParts),
-        ghostDone: state !== "done" && inp.preview?.filled.has(s.key) === true,
+        ghostDone: state !== "done" && fills(inp.preview, s.key, false),
         tip: tileTip(enc, s, state, together, opensAfter, ghost, inp.meanings),
         label: tileLabel(s, state, placed, inp.meanings),
       };
@@ -175,7 +181,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
     o === null
       ? null
       : (() => {
-          const after = inp.preview?.placed.get(o.key);
+          const after = afterOf(inp.preview, o.key, true);
           const w = ways(o.goals, o.placed, after);
           const ghost = w.reduce((n, x) => n + (x.way === "symbols" ? x.ghost : 0), 0);
           const reward = plainLine(o.reward, inp.meanings);
@@ -185,7 +191,7 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
             name: null,
             ways: w,
             tab: tabOf(o.onFillParts),
-            ghostDone: !o.filled && inp.preview?.filled.has(o.key) === true,
+            ghostDone: !o.filled && fills(inp.preview, o.key, true),
             tip: { title: `${o.name} · optional`, line: o.filled ? `Done: ${sentence(reward)}` : `${sentence(o.text)} If it fills: ${sentence(reward)} The case never needs it.`, math: ghost > 0 ? `Your staged spend puts ${ghost} here.` : null },
             label: `Optional step ${o.name}: ${o.text}. ${o.placed} of ${o.size ?? 0} placed. If filled: ${reward}.`,
           };

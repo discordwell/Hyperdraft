@@ -4,41 +4,36 @@
 // 154), and his status row with the Drunk chip and the next turn's marks. No
 // words: the old INCOMING sentence, "AUGIE", the NEXT TURN lines and the
 // Drunk debuff's sentence are each a chip's tooltip now (hover, long-press, focus),
-// in the observation's own words. The tag is the engine's number: rule 154's
-// `incoming` when nothing is staged, else the spend preview's, the core's own
-// step run on a public sample (a staged spend can close the case, or send
-// someone out before he acts).
+// in the observation's own words. The tag and the hatch are the plan's number
+// (plan.ts, core's endTurnPlan): what ending the turn now with the staged
+// spend takes, an arrival the spend brings in counted; where part of it cannot
+// be known, the tag shows the known part and each cause (the arriver's face,
+// the hidden glyph, the draw pile), and its tooltip says why.
 
-import type { CardUid } from "@yard/core";
-import { useSnap } from "../shared/app/context.tsx";
-import { HeartTag } from "../shared/ui/Sym.tsx";
-import type { TipWords } from "../shared/ui/Tip.tsx";
+import { EnemyFace } from "../shared/ui/Face.tsx";
+import { HeartTag, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import type { Forecast } from "./forecast.ts";
-import { heartOf } from "./chips.ts";
+import { useSnap } from "../shared/app/context.tsx";
+import type { Heart } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, RowChip, StatusRow, bare } from "./PlateParts.tsx";
 import type { PlayAfter } from "./targeting.ts";
 
-/** The heart tag's number and words: what ending the turn now costs, with the staged spend if there is one; null for nothing coming. */
-export type Heart = { readonly loss: number; readonly unknown: boolean; readonly tip: TipWords; readonly from: "incoming" | "forecast" };
-
-export function heartNow(m: Pick<EncounterModel, "enc" | "enemyName">, staged: readonly CardUid[], ahead: Forecast | null): Heart | null {
-  const base = heartOf(m.enc, m.enemyName);
-  if (staged.length === 0 || ahead === null) return base === null ? null : { ...base, from: "incoming" };
-  const s = ahead.summary;
-  // The spend closes the case: nothing acts after it (rule 39).
-  if (s.closes) return null;
-  if (s.hpLoss === null) return base === null ? null : { ...base, unknown: true, from: "incoming" };
-  const blocked = ahead.blocked > 0 ? `; your Block takes ${ahead.blocked}` : "";
-  if (s.hpLoss === 0) return base === null && ahead.blocked === 0 ? null : { loss: 0, unknown: false, tip: { title: "All blocked", line: `With what you staged${blocked}.` }, from: "forecast" };
-  return { loss: s.hpLoss, unknown: false, tip: { title: `−${s.hpLoss} if you end now`, line: `With what you staged${blocked}.` }, from: "forecast" };
-}
-
-function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduced: boolean }) {
-  const tip = useTip(props.heart.tip, { reduced: props.reduced });
-  return <HeartTag loss={props.heart.loss} unknown={props.heart.unknown} label={`${props.heart.tip.title}. ${props.heart.tip.line}`} scale={props.u} attrs={{ ...tip, "data-heart-from": props.heart.from }} />;
+function Tag(props: { readonly heart: Heart; readonly u: number; readonly act: number; readonly reduced: boolean }) {
+  const { heart, u } = props;
+  const tip = useTip(heart.tip, { reduced: props.reduced });
+  const causes =
+    heart.unknown.length === 0
+      ? undefined
+      : heart.unknown.map((x, i) =>
+          x.why === "hiddenPick" ? (
+            <EnemyFace key={i} enemy={x.enemy} act={props.act} size={22 * u} ring="var(--paper)" />
+          ) : (
+            <Sym key={i} name={x.why === "hiddenIntents" ? "hidden" : "deck"} size={17 * u} style={{ color: "var(--glyph)" }} />
+          ),
+        );
+  return <HeartTag loss={heart.loss} causes={causes} label={`${heart.tip.title}. ${heart.tip.line}`} scale={u} attrs={{ ...tip, "data-heart-unknown": heart.unknown.map((x) => x.why).join(" ") || undefined }} />;
 }
 
 export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart: Heart | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
@@ -81,7 +76,7 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
         {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
         <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
         <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
-        {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
+        {heart !== null && <Tag heart={heart} u={u} act={m.act} reduced={props.reduced} />}
       </span>
       <StatusRow statuses={pv.statuses} u={u} reduced={props.reduced} extra={extra} />
     </div>

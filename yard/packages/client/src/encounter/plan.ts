@@ -1,0 +1,183 @@
+// The plan the screen shows: what ending the turn now does with the staged
+// spend, read from core's one call (session.ts `plan`, core's endTurnPlan).
+// The chips over the heads, the arrival's chip over his waiting figure, the
+// heart tag, the hatch on Augie's bar, the ghost pips, END TURN's label and its
+// forecast all read it, so they cannot disagree, and nothing here re-derives a
+// rule: every number is the plan's. Regression (screen look 1, 2026-12-04,
+// defects 1 to 3): the screen read the intents with nothing spent and cut its
+// own forecast at the first arrival, so "Talk terms" staged showed −3 while Big
+// Sal, called in by it, hit for 12 more; a closing spend kept chips that never
+// land; and a "?" stood on numbers that were certain.
+
+import type { EncounterView, EndTurnPlan, EnemyId, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey } from "@yard/core";
+import { STATUSES } from "@yard/core";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { stepsOf } from "./beats.ts";
+
+/** The plan the screen draws, and whether a spend is staged: with one, only moves that land are drawn. */
+export type ScreenPlan = { readonly plan: EndTurnPlan; readonly staged: boolean };
+
+/**
+ * The move an actor's chips draw. With a spend staged, only one that lands: none for an actor gone first or a case
+ * that closes first (the task of 2026-12-04: "a closing spend clears every chip that will not land"). With nothing
+ * staged, rule 155's view: an action that would do nothing shows its glyph dashed with 0 and why.
+ */
+export function plannedIntent(sp: ScreenPlan, a: PlanActor): IntentView | null {
+  if (a.intent === null) return null;
+  return sp.staged && !a.acts ? null : a.intent;
+}
+
+/** The plan's actor for an enemy on the board now. */
+export function boardActor(plan: EndTurnPlan, uid: number): PlanActor | null {
+  return plan.actors.find((a) => a.uid === uid && a.arrival === null) ?? null;
+}
+
+/** The Scene's actor: the plan's last. */
+export function sceneActor(plan: EndTurnPlan): PlanActor {
+  return plan.actors[plan.actors.length - 1]!;
+}
+
+/** "A, B and C". */
+const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** What cannot be known, in words, for the heart tag's tooltip and the forecast. */
+export function unknownLine(u: PlanUnknown): string {
+  switch (u.why) {
+    case "hiddenPick":
+      return `${u.name} comes in and acts too, with a move picked as he comes in, so it is not counted.`;
+    case "hiddenIntents":
+      return "Your glasses hide the enemies' moves, so their hits are not counted.";
+    case "unseenCard":
+      return "A card you have not seen is drawn at the end of your turn, and it can change this.";
+  }
+}
+
+/** Who an actor is, in words: an arrival's cast or name, an enemy on the board as the log numbers it, the Scene by its name. */
+export function actorName(a: PlanActor, enc: EncounterView, enemyName: (uid: number) => string): string {
+  if (a.arrival !== null) return a.arrival.cast ?? a.arrival.name;
+  return a.uid === null ? enc.scene.name : enemyName(a.uid);
+}
+
+/** The heart tag's number and words (ui-v2 D7): what gets past your Block, the known part when something cannot be known, and why. */
+export type Heart = { readonly loss: number; readonly unknown: readonly PlanUnknown[]; readonly tip: TipWords };
+
+/**
+ * Rule 154 from the plan: each acting actor's hits as its chips show them, in the order they land, and what gets past
+ * your Block. Null when nothing is coming and nothing is unknown, and when the case closes first.
+ */
+export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: number) => string): Heart | null {
+  if (plan.closes) return null;
+  if (plan.total === 0 && plan.unknown.length === 0) return null;
+  const sources = plan.actors
+    .filter((a) => a.acts && a.hits > 0)
+    .map((a) => {
+      const parts = a.intent?.parts ?? [];
+      const hits = parts.flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => String(p.perHit)) : []));
+      const sum = parts.reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+      return `${actorName(a, enc, enemyName)}: ${sum === a.hits && hits.length > 0 ? and(hits) : a.hits}`;
+    });
+  const blocked = plan.total - plan.afterBlock;
+  const said = sources.length === 0 ? "Nothing you can see" : and(sources);
+  const why = plan.unknown.map(unknownLine).join(" ");
+  const floor = plan.unknown.length > 0;
+  const title = floor ? `At least −${plan.afterBlock} if you end now` : plan.afterBlock > 0 ? `−${plan.afterBlock} if you end now` : plan.total === 0 ? "Nothing you can see" : "All blocked";
+  const block = blocked > 0 ? `; your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}` : "";
+  return { loss: plan.afterBlock, unknown: plan.unknown, tip: { title, line: `${said}${block}.${why === "" ? "" : ` ${why}`}` } };
+}
+
+/**
+ * END TURN arms in two presses when ending the turn takes you to 0 HP (SPEC §6.8): the known part of the enemy turn
+ * already does, or your Bleeding as the next turn starts finishes it.
+ */
+export function kills(plan: EndTurnPlan, hp: number): boolean {
+  return !plan.closes && plan.afterBlock + plan.bleedNext >= hp;
+}
+
+/** A step's name as the forecast prints it ("2 THE LOOSE FLOORBOARD"), the optional step by its name. */
+function stepName(enc: EncounterView, key: StepKey): string {
+  const steps = stepsOf(enc.beats);
+  const i = steps.findIndex((s) => s.key === key);
+  if (i !== -1) return `${i + 1} ${steps[i]!.name}`;
+  return enc.optional?.key === key ? enc.optional.name : key;
+}
+
+/** What the moves that land put on you and in your piles: statuses by name ("SHAKEN +2"), and how many cards. */
+function onYou(plan: EndTurnPlan): { readonly statuses: readonly string[]; readonly added: number } {
+  const stacks = new Map<StatusId, number>();
+  let added = 0;
+  const parts: PartView[] = plan.actors.flatMap((a) => (a.acts && a.intent !== null ? a.intent.parts : []));
+  for (const p of parts) {
+    if (p.part === "status" && p.on === "you" && p.stacks > 0) stacks.set(p.status, (stacks.get(p.status) ?? 0) + p.stacks);
+    if (p.part === "junk") added++;
+  }
+  return { statuses: STATUSES.filter((s) => (stacks.get(s) ?? 0) > 0).map((s) => `${s.toUpperCase()} +${stacks.get(s)}`), added };
+}
+
+/** The hand cards the end of turn sends to the discard pile and those it keeps (rule 19), by name. */
+function hand(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]): { readonly discards: readonly string[]; readonly keeps: readonly string[] } {
+  if (plan.closes) return { discards: [], keeps: [] };
+  const rest = enc.hand.filter((h) => !staged.includes(h.uid));
+  return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map((h) => h.name), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map((h) => h.name) };
+}
+
+/** END TURN's line (SPEC §5.8): "fills 2 steps · -5 HP", or without the HP when the spend closes the case. */
+export function endTurnLine(plan: EndTurnPlan, enc: EncounterView): string {
+  const n = plan.landing.filled.filter((f) => !f.optional).length;
+  const fills = `fills ${n} step${n === 1 ? "" : "s"}`;
+  if (plan.closes) return fills;
+  const loss = plan.afterBlock;
+  const hp = plan.unknown.length > 0 ? `at least -${loss} HP` : loss === 0 ? "no HP lost" : `-${loss} HP`;
+  // SPEC §6.5: END TURN's line carries the next turn's chances while either is above 0 (rule 172).
+  const next = enc.drinking.next;
+  const drunk = next !== null && (next.miss > 0 || next.dead > 0) ? ` · DRUNK ${next.drunk}` : "";
+  return `${fills} · ${hp}${drunk}`;
+}
+
+/** The rest of what ending the turn does, as short badges: what lands on you, and what leaves your hand. */
+export function endTurnExtras(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]): string[] {
+  // Closing the case ends the encounter at once (rule 39): nothing lands and the hand does not matter.
+  if (plan.closes) return [];
+  const you = onYou(plan);
+  const h = hand(plan, enc, staged);
+  const out: string[] = [...you.statuses];
+  if (you.added > 0) out.push(`+${you.added} CARD${you.added === 1 ? "" : "S"} ADDED`);
+  if (h.discards.length > 0) out.push(`${h.discards.length} DISCARDED`);
+  if (h.keeps.length > 0) out.push(`${h.keeps.length} KEPT`);
+  return out;
+}
+
+/**
+ * The forecast's rows, head and words, in order, for END TURN's hover (SPEC §5.8; ui-v2 D19 keeps every row). Each
+ * head appears once: closing the case is said in the CASE row. Regression (2026-12-03, VERIFY-client-b): a closing
+ * turn labelled two rows CASE.
+ */
+export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[], spends: readonly { readonly name: string; readonly symbols: readonly string[] }[], enemyName: (uid: number) => string): (readonly [string, string])[] {
+  const l = plan.landing;
+  const placed = l.steps.length === 0 ? "nothing goes on the case" : l.steps.map((p) => `${p.adds} on ${stepName(enc, p.step)}${l.filled.some((f) => f.step === p.step) ? ", which fills" : ""}`).join("; ");
+  const rows: (readonly [string, string])[] = [
+    ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
+    ["CASE", plan.closes ? `${placed}. The case closes, and nothing acts after it.` : placed],
+  ];
+  if (l.hunch > 0) rows.push(["HUNCH", `+${l.hunch} wild`]);
+  if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
+  else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
+  if (l.lost > 0) rows.push(["LOST", `${l.lost} symbol${l.lost === 1 ? "" : "s"} no step can take`]);
+  if (plan.closes) return rows;
+  const h = hand(plan, enc, staged);
+  if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} to the discard pile`]);
+  if (h.keeps.length > 0) rows.push(["KEEP", h.keeps.join(", ")]);
+  const threats = plan.actors.filter((a) => a.acts && a.intent !== null).map((a) => `${actorName(a, enc, enemyName)}: ${a.intent!.text}`);
+  rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
+  const you = onYou(plan);
+  const blocked = plan.total - plan.afterBlock;
+  rows.push(["YOU", `${plan.unknown.length > 0 ? "at least " : ""}-${plan.afterBlock} HP${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}`]);
+  if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
+  // Rule 172: the Drunk the next turn reads, in the observation's words.
+  if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
+  return rows;
+}
+
+/** The faces a heart tag's unknown parts are drawn with: the arriver whose pick is not made, else none (a glyph). */
+export function unknownFace(u: PlanUnknown): EnemyId | null {
+  return u.why === "hiddenPick" ? u.enemy : null;
+}

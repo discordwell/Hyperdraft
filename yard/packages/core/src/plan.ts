@@ -1,0 +1,205 @@
+// What ending your turn with a spend will do, as the screen draws it: where
+// the spend's symbols land (rules 21 to 29, 33, 38, 183; the ghost pips, ui-v2
+// D9), whether the case closes first (rule 39), and each actor's move as it
+// lands after the spend, with the total past your Block (rules 47, 154, 155;
+// the chips, the heart tag and the hatch, ui-v2 D7 and D21). The owner will
+// not playtest (2026-12-04), so what the screen shows must be what the rules
+// do: one call answers for the chips and the tag alike, for no spend (the
+// observation's intents and Incoming are this with none) and for the staged
+// one. The staged spend is the client's, not the state's, so this is a call
+// beside `observe`, not a field of it. Unit: protocol (U7).
+//
+// It ends the turn on a copy whose hidden parts are drawn again from public
+// information (engine/forecast.ts, public-sample.ts). An enemy the spend
+// brings in (a step's call, a cleared room) acts in that enemy turn: its move
+// is shown when its pattern fixes it (an opener, a cycle); a pick it rolls as
+// it comes in (rule 48) is not rolled yet, so its hits are left out and the
+// plan says so. What cannot be known is named in `unknown`, never guessed:
+// then `total` and `afterBlock` are the part that is known, a floor.
+
+import type { CardUid, EnemyId, EnemyUid, StepKey } from "./ids.ts";
+import type { Mark } from "./content.ts";
+import type { Statuses } from "./statuses.ts";
+import type { EncSim, EventLog, Game } from "./rules.ts";
+import type { GameState } from "./state.ts";
+import type { IntentView } from "./observe.ts";
+import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
+import { forecastTurn, intentAction } from "./engine/forecast.ts";
+import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
+import { actionKey, legalActions } from "./engine/step.ts";
+import { hasStatic } from "./engine/triggers.ts";
+import { actionText } from "./text/render.ts";
+import { partsOf, zeroed } from "./parts.ts";
+import { waitingSlots } from "./stage.ts";
+
+/** One step the spend puts symbols or wilds on: how many, and its count after. */
+export type StepLanding = { readonly step: StepKey; readonly optional: boolean; readonly adds: number; readonly after: number };
+
+/** Where the spend's symbols go, read before the enemy turn: a step's call or a cleared room mid-spend leaves the rest of it to land as it would. */
+export type SpendLanding = {
+  /** Each step the spend reaches, in the order symbols first land on it, the optional step marked (rules 27, 33, 42, 183). */
+  readonly steps: readonly StepLanding[];
+  /** The steps it fills, in order: those it places on, and a Defeat step already true as its beat opens (rule 35). */
+  readonly filled: readonly { readonly step: StepKey; readonly optional: boolean }[];
+  /** Rule 26: Hunch's wilds. */
+  readonly hunch: number;
+  /** Rule 29: the Floor's wilds. */
+  readonly floor: number;
+  /** Rule 28: symbols and wilds no step took and no later step needs. */
+  readonly lost: number;
+  /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
+  readonly held: number;
+  /** False when a card you have not seen, drawn or shuffled at the end of your turn, decides some of it. */
+  readonly certain: boolean;
+};
+
+/** Why part of what ending the turn lands cannot be known to you. Each is drawn as its cause (ui-v2 D7: never a bare "?"). */
+export type PlanUnknown =
+  /** V34f (Smoked Glasses): the enemies' intents are hidden, so their hits are left out. */
+  | { readonly why: "hiddenIntents" }
+  /** An end-of-turn effect draws or shuffles cards you have not seen, so what follows may differ. */
+  | { readonly why: "unseenCard" }
+  /** An enemy the end of your turn brings in acts with a move it picks as it comes in (rule 48), not rolled yet; its hits are left out. */
+  | { readonly why: "hiddenPick"; readonly enemy: EnemyId; readonly name: string };
+
+/**
+ * An enemy the end of your turn brings in: the wave it comes with (null for a summon), where its figure waits now
+ * (an index of `stage.waiting`), else the way it comes in by (null: the right edge).
+ */
+export type PlanArrival = { readonly enemy: EnemyId; readonly name: string; readonly cast: string | null; readonly wave: number | null; readonly waiting: number | null; readonly from: Mark | null };
+
+export type PlanActor = {
+  /** The enemy (an arrival's uid is the one it will have), or null for the Scene. */
+  readonly uid: EnemyUid | null;
+  readonly arrival: PlanArrival | null;
+  /**
+   * Its move as it lands, each number what lands (rule 47); rule 155's view, its numbers 0 and `nothing` saying why,
+   * when it will not act. Null: no move shown (a Scene's Quiet, a hidden intent, a pick not yet rolled).
+   */
+  readonly intent: IntentView | null;
+  /** It comes to act and its move lands: false when it falls or flees first, or the case closes first. */
+  readonly acts: boolean;
+  /** Its move cannot be known (`unknown` names why). */
+  readonly unknown: boolean;
+  /** Its hits on you, before Block and past it, as they land in order. */
+  readonly hits: number;
+  readonly pastBlock: number;
+  /** The statuses its chips' arithmetic reads: as shown now for an enemy on the board, as it comes in for an arrival; null for the Scene. */
+  readonly statuses: Statuses | null;
+};
+
+export type EndTurnPlan = {
+  readonly landing: SpendLanding;
+  /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
+  readonly closes: boolean;
+  /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in, the Scene. */
+  readonly actors: readonly PlanActor[];
+  /** Rule 154: every hit that lands on you, before Block, and what gets past your Block as it stands when each lands; the known part when `unknown` is not empty. */
+  readonly total: number;
+  readonly afterBlock: number;
+  readonly unknown: readonly PlanUnknown[];
+  /** The hand cards that stay in your hand (rule 19's exceptions: Pocket, endOfTurnKeep). */
+  readonly kept: readonly CardUid[];
+  /** Rules 13, 77: the HP your Bleeding takes as your next turn starts, after the enemy turn; Block does not stop it. */
+  readonly bleedNext: number;
+};
+
+/**
+ * An intent as shown, its numbers read as the actor comes to act (rule 47):
+ * what it does part by part, and its sentence for the log. Rule 155 (the
+ * maintainer's decision 1, 2026-12-04): an action that would do nothing now
+ * shows its glyph with 0 and says why: an enemy that will not live to act, a
+ * case that closes first, the Ragman's Foreclose with no Debtor, Call in a
+ * Debt with both Debtors standing, an Advance on a full meter. Its sentence
+ * is then the action as written ("Call the Boys: 1 Goon arrives, up to 2
+ * Goons"), so its condition shows. No intent: none shown, hidden (V34f), or
+ * an action that never does anything (a Scene's Quiet).
+ */
+export function intentView(now: EncSim, f: ActorForecast): IntentView | null {
+  if (f.intent === null || !f.shown) return null;
+  const { def, ctx } = intentAction(f.at, f.actor, f.intent);
+  const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
+  const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
+  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
+}
+
+/** The wave and slot an enemy came in from, read from its origin (rule 129: `w{wave}s{slot}` the first time a wave comes). */
+function waveSlot(origin: string): { readonly wave: number; readonly slot: number } | null {
+  const digits = (x: string | undefined): number | null => (x === undefined || x === "" || [...x].some((c) => c < "0" || c > "9") ? null : Number(x));
+  const parts = origin.startsWith("w") ? origin.slice(1).split("s") : [];
+  const wave = digits(parts[0]);
+  const slot = digits(parts[1]);
+  return parts.length !== 2 || wave === null || slot === null ? null : { wave, slot };
+}
+
+/** The actors of a forecast as the screen draws them, and what of them cannot be known. `es` is the state now. */
+export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonly PlanActor[]; readonly unknown: readonly PlanUnknown[] } {
+  const kase = caseDef(es.game.content, es.enc.caseId);
+  const waiting = waitingSlots(
+    kase,
+    es.enc.waves.map((w) => w.came),
+    es.run.flags,
+  );
+  const acts = (f: ActorForecast): boolean => f.shown && f.nothing !== "falls" && f.nothing !== "closes";
+  const hidden = hasStatic(es, "hideIntents");
+  const board = es.enc.enemies.map((e): PlanActor => {
+    const f = fc.enemies.get(e.uid)!;
+    // A hidden intent (V34f) is not known, but whether its enemy is still there as its turn comes is.
+    return { uid: e.uid, arrival: null, intent: intentView(es, f), acts: hidden ? f.came : acts(f), unknown: hidden, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+  });
+  const arrivals = fc.arrivals.map((f): PlanActor => {
+    const uid = f.actor.actor === "enemy" ? f.actor.uid : null;
+    const e = uid === null ? null : enemyByUid(f.at, uid);
+    if (e === null || f.arrival === null) throw new Error("an arrival is not on the board as it comes to act");
+    const ws = waveSlot(f.arrival.origin);
+    const at = ws === null ? -1 : waiting.findIndex((w) => w.wave === ws.wave && w.slot === ws.slot);
+    const slot = ws === null ? undefined : kase.waves[ws.wave]?.enemies[ws.slot];
+    // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in, on the real seed.
+    const cast = slot?.cast?.cast === "fixed" ? slot.cast.name : null;
+    const arrival: PlanArrival = { enemy: e.enemy, name: enemyDef(es.game.content, e.enemy).name, cast, wave: ws?.wave ?? null, waiting: at === -1 ? null : at, from: f.arrival.from };
+    return { uid, arrival, intent: intentView(es, f), acts: !f.unknown && acts(f), unknown: f.unknown, hits: f.hits, pastBlock: f.pastBlock, statuses: { ...e.statuses } };
+  });
+  const scene: PlanActor = { uid: null, arrival: null, intent: intentView(es, fc.scene), acts: acts(fc.scene), unknown: false, hits: fc.scene.hits, pastBlock: fc.scene.pastBlock, statuses: null };
+  const unknown: PlanUnknown[] = [];
+  if (hidden && (board.length > 0 || arrivals.length > 0)) unknown.push({ why: "hiddenIntents" });
+  if (fc.drew) unknown.push({ why: "unseenCard" });
+  if (!hidden) for (const a of arrivals) if (a.unknown && a.arrival !== null) unknown.push({ why: "hiddenPick", enemy: a.arrival.enemy, name: a.arrival.name });
+  return { actors: [...board, ...arrivals, scene], unknown };
+}
+
+/** A log that records nothing. */
+const quiet: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
+
+/** What ending your turn now with this spend would do; null when that end of turn is not a legal action. */
+export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
+  const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
+  if (!legalActions(game, state).some((l) => l.key === key)) return null;
+  const es = encSim({ game, state, log: quiet });
+  const steps: { step: StepKey; optional: boolean; adds: number; after: number }[] = [];
+  const filled: { step: StepKey; optional: boolean }[] = [];
+  let hunch = 0;
+  let floor = 0;
+  let lost = 0;
+  let held = es.enc.progress.held.symbols.length + es.enc.progress.held.wilds;
+  let certain = true;
+  const fc = forecastTurn(es, {
+    spend,
+    optionalFirst,
+    listen(e, enemyTurn) {
+      if (enemyTurn) return;
+      if (e.e === "placed") {
+        let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
+        if (s === undefined) steps.push((s = { step: e.step, optional: e.optional, adds: 0, after: e.after }));
+        s.adds += e.n;
+        s.after = e.after;
+      } else if (e.e === "stepFilled") filled.push({ step: e.step, optional: e.optional });
+      else if (e.e === "hunch") hunch += e.wilds;
+      else if (e.e === "floor") floor += e.wilds;
+      else if (e.e === "symbolsLost") lost += e.n;
+      else if (e.e === "held") held = e.symbols.length + e.wilds;
+      else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
+    },
+  });
+  const { actors, unknown } = planOf(es, fc);
+  return { landing: { steps, filled, hunch, floor, lost, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+}

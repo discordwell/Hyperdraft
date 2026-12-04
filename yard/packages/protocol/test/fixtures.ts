@@ -225,7 +225,7 @@ export function encounterObservation(): Observation {
       bothSpends: [],
       floorOff: false,
       energyCarry: null,
-      incoming: { total: 3, afterBlock: 3, bySource: [{ actor: euid(1), total: 2, afterBlock: 2 }, { actor: euid(2), total: 1, afterBlock: 1 }], unknown: false },
+      incoming: { total: 3, afterBlock: 3, bySource: [{ actor: euid(1), total: 2, afterBlock: 2 }, { actor: euid(2), total: 1, afterBlock: 1 }], unknown: [] },
     },
     legal: LEGAL,
   };

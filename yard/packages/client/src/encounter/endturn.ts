@@ -9,6 +9,7 @@
 import type { CardUid, EncounterView } from "@yard/core";
 import type { EndGuard, Snapshot, Store } from "../shared/app/store.ts";
 import { openSteps } from "./beats.ts";
+import { kills } from "./plan.ts";
 
 /** SPEC §6.8's teaching prompt runs only in the player's first encounter of their first run. */
 export function firstEncounter(snap: Snapshot): boolean {
@@ -21,8 +22,8 @@ function oneCardWouldPlace(store: Store, enc: EncounterView): boolean {
   const session = store.currentSession();
   if (open.length === 0 || session === null) return false;
   return [...store.spendable()].some((u) => {
-    const placed = session.previewSpend([u as CardUid], false)?.placed;
-    return open.some((s) => (placed?.get(s.key) ?? s.placed) > s.placed);
+    const steps = session.plan([u as CardUid], false)?.landing.steps ?? [];
+    return open.some((s) => (steps.find((x) => x.step === s.key && !x.optional)?.after ?? s.placed) > s.placed);
   });
 }
 
@@ -33,8 +34,8 @@ export function endTurnGuard(store: Store, snap: Snapshot): EndGuard | null {
   const session = store.currentSession();
   const key = store.endTurnKey();
   if (session === null || key === null) return null;
-  const p = session.previewSpend(snap.staging.spend, snap.staging.optionalFirst);
-  if (p?.kills === true) return "kills";
+  const p = session.plan(snap.staging.spend, snap.staging.optionalFirst);
+  if (p !== null && kills(p, obs.run.hp)) return "kills";
   if (p !== null && snap.staging.spend.length === 0 && firstEncounter(snap) && oneCardWouldPlace(store, obs.screen)) return "ask";
   return null;
 }

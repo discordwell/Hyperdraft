@@ -154,9 +154,9 @@ function Sheet(props: { readonly u: number }) {
         </StatusChip>
       </Row>
       <Row label="HEART · PIPS · FIST">
-        <HeartTag loss={25} unknown={false} label="25 HP if you end now" scale={u} />
-        <HeartTag loss={9} unknown={true} label="9 HP if you end now, or more: a card you have not seen can change it" scale={u} />
-        <HeartTag loss={0} unknown={false} label="All blocked" scale={u} />
+        <HeartTag loss={25} label="25 HP if you end now" scale={u} />
+        <HeartTag loss={9} causes={<Sym name="deck" size={17 * u} />} label="At least 9 HP if you end now: a card you have not seen can change it" scale={u} />
+        <HeartTag loss={0} label="All blocked" scale={u} />
         <span style={{ display: "inline-flex", padding: 6 * u, background: "var(--chip-board)", color: "var(--chip-board-glyph)", borderRadius: 6 }}>
           <Pips count={3} placed={1} ghost={1} label="1 of 3, 1 more if you end now" scale={u} />
         </span>

@@ -1,9 +1,9 @@
 // Encounter v2's A3 (2026-12-04): a spend over a beat of steps open together
-// (rule 183) lands where the preview and END TURN's forecast say. Each position
+// (rule 183) lands where the plan and END TURN's forecast say. Each position
 // opens a together beat of an Act 1 case (Big Sal's ledger beside Defeat Big
 // Sal, the Jungle's bedroll beside Out before dark, the Peacoat, the boss
-// cases); every spend of up to two cards from a random hand is previewed as the
-// client previews it (the core's step on a public sample) and played for real.
+// cases); every spend of up to two cards from a random hand is planned as the
+// client plans it (core's endTurnPlan, the client's receipt) and played for real.
 
 import { describe, expect, it } from "vitest";
 import type { Action, CardUid, EncounterView, GameState, StepKey } from "@yard/core";
@@ -11,8 +11,9 @@ import { observe, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { rand } from "@yard/sim";
 import { edit, enc, start } from "../../../content-noir/test/verify/helpers.ts";
-import { eventsOf, previewAction, summarizeSpend } from "../../src/shared/preview/preview.ts";
-import { forecast } from "../../src/encounter/forecast.ts";
+import { endTurnPlan } from "@yard/core";
+import { eventsOf } from "../../src/shared/preview/preview.ts";
+import { receiptRows } from "../../src/encounter/plan.ts";
 
 /** Each case with the beats before its together beat filled. */
 const POSITIONS: readonly (readonly [string, number])[] = [
@@ -48,8 +49,8 @@ function spends(hand: readonly CardUid[]): CardUid[][] {
   return out;
 }
 
-describe("a spend over steps open together lands where the preview says (rules 27, 33, 183)", () => {
-  it("the preview's placed and filled steps, and END TURN's forecast of them, are the real step's", () => {
+describe("a spend over steps open together lands where the plan says (rules 27, 33, 183)", () => {
+  it("the plan's placed and filled steps, and END TURN's forecast of them, are the real step's", () => {
     const r = rand(183);
     let compared = 0;
     let together = 0;
@@ -68,19 +69,17 @@ describe("a spend over steps open together lands where the preview says (rules 2
         const beatOf = new Map(view.beats.flatMap((b, i) => b.steps.map((st) => [st.key, i] as const)));
         for (const spend of spends(enc(s).piles.hand.map((h) => h.uid))) {
           const action: Action = { t: "endTurn", spend, optionalFirst: false };
-          const p = previewAction(noir, s, action);
+          const p = endTurnPlan(noir, s, spend, false);
           const real = step(noir, s, action, { events: true });
           if (p === null || !real.ok) throw new Error(`${id}: a spend was refused`);
-          // A reveal inside the spend (an on-fill that brings enemies) ends what the preview can say.
-          if (p.cutWithin?.includes("spend") === true) continue;
-          const summary = summarizeSpend(p, false);
           const truth = landed(real.events);
-          expect([...summary.placed].sort(), id).toEqual([...truth.placed].sort());
-          expect([...summary.filled].sort(), id).toEqual([...truth.filled].sort());
-          const f = forecast({ ...summary, preview: p }, view, spend);
+          expect(p.landing.steps.map((x) => [x.step, x.after] as const).sort(), id).toEqual([...truth.placed].sort());
+          expect(p.landing.filled.map((x) => x.step).sort(), id).toEqual([...truth.filled].sort());
+          // END TURN's forecast names the steps that fill in its CASE row.
           const steps = view.beats.flatMap((b) => b.steps);
           const named = (k: StepKey) => `${steps.findIndex((st) => st.key === k) + 1} ${steps.find((st) => st.key === k)!.name}`;
-          expect(f.fills, id).toEqual(steps.filter((st) => truth.filled.has(st.key)).map((st) => named(st.key)));
+          const kase = new Map(receiptRows(p, view, spend, [], (u) => `Enemy ${u}`)).get("CASE")!;
+          for (const st of steps) expect(kase.includes(`${named(st.key)}, which fills`), `${id} ${st.key}`).toBe(truth.filled.has(st.key) && truth.placed.has(st.key));
           // The screen after the step shows the progress the preview promised on every step still open.
           if (real.state.screen.screen === "encounter") {
             const after = progressSteps(real.state.screen.enc.progress);

@@ -8,13 +8,14 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { endTurnPlan, observe } from "@yard/core";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Chip } from "../../src/encounter/chips.ts";
-import { heartOf, intentChips, statusChips } from "../../src/encounter/chips.ts";
+import { intentChips, statusChips } from "../../src/encounter/chips.ts";
+import { heartOf } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, render, tagsWith } from "./helpers.ts";
 
@@ -76,7 +77,7 @@ describe("an intent's chips", () => {
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
     for (let k = 0; k < 6; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
-    const heart = heartOf(e, (uid) => `Sewer Rat ${uid}`)!;
+    const heart = heartOf(endTurnPlan(stagedGame, referenceState("v2-cellar"), [], false)!, e, (uid) => `Sewer Rat ${uid}`)!;
     expect(heart.loss).toBe(12);
     expect(heart.tip.title).toBe("−12 if you end now");
     expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){4}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);

@@ -7,11 +7,14 @@
 // by-then mark when a status not yet shown changes the number, the door with
 // faces for who comes in, dashed with 0 when the action would do nothing now
 // (rule 155). Its words are a tooltip away (hover, long-press, focus), and the
-// row's accessible name is the engine's own sentence. Chips flip as `intent`
-// cues land. A row too wide for its stretch is drawn smaller, never over a
+// row's accessible name is the engine's own sentence. Once the screen is
+// settled the chips are the plan's (plan.ts, core's endTurnPlan): with a spend
+// staged, each move as it lands after the spend, and none for an enemy gone
+// first or a case that closes first; while a replay runs, the intents it has
+// presented. A row too wide for its stretch is drawn smaller, never over a
 // face (layout/encounter.ts `chips`).
 
-import type { IntentView } from "@yard/core";
+import type { IntentView, Statuses } from "@yard/core";
 import type { HTMLAttributes } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -25,6 +28,8 @@ import { HIDDEN_CHIP, intentChips } from "./chips.ts";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import type { Aim } from "./targeting.ts";
+import type { ScreenPlan } from "./plan.ts";
+import { boardActor, plannedIntent } from "./plan.ts";
 
 /** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
 const GAP = 6;
@@ -37,19 +42,28 @@ function shownIntent(m: EncounterModel, uid: number, presented: ReadonlyMap<stri
   return m.enc.enemies.find((x) => x.uid === uid)?.intent ?? null;
 }
 
-export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly reduced: boolean }) {
+/** What an enemy's row draws: the plan's move once settled, else the presented one; and the statuses its arithmetic reads. */
+function rowIntent(m: EncounterModel, uid: number, plan: ScreenPlan | null, presented: ReadonlyMap<string, IntentView | null>): { readonly intent: IntentView | null; readonly statuses: Statuses | null; readonly acts: boolean } {
+  const actor = plan === null ? null : boardActor(plan.plan, uid);
+  const statuses = m.pv.enemies.find((e) => e.uid === uid)?.statuses ?? m.enc.enemies.find((x) => x.uid === uid)?.statuses ?? null;
+  if (plan === null || actor === null) return { intent: shownIntent(m, uid, presented), statuses, acts: true };
+  return { intent: plannedIntent(plan, actor), statuses: actor.statuses ?? statuses, acts: !plan.staged || actor.acts };
+}
+
+export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
   const { m, uid, slot } = props;
-  const view = m.enc.enemies.find((x) => x.uid === uid) ?? null;
-  const intent = shownIntent(m, uid, snap.intents);
+  const { intent, statuses, acts } = rowIntent(m, uid, props.plan, snap.intents);
   const steps = stepsOf(m.enc.beats);
   const chips: readonly Chip[] = m.enc.intentsHidden
-    ? [HIDDEN_CHIP]
+    ? acts
+      ? [HIDDEN_CHIP]
+      : []
     : intent === null
       ? []
       : intentChips(intent, {
-          actor: m.pv.enemies.find((e) => e.uid === uid)?.statuses ?? view?.statuses ?? null,
+          actor: statuses,
           you: m.pv.statuses,
           meter: m.enc.meter,
           stepName: (key) => steps.find((s) => s.key === key)?.name ?? key,

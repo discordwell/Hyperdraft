@@ -22,6 +22,7 @@ import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
+import type { ScreenPlan } from "./plan.ts";
 
 type PlatesProps = {
   readonly m: EncounterModel;
@@ -30,6 +31,8 @@ type PlatesProps = {
   readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
   /** The aim preview (ui-v2 D13): the target whose blow clears the room, and what that brings. */
   readonly clears: ReadonlyMap<number, IfClearedView>;
+  /** The plan the chips draw once the screen is settled (plan.ts). */
+  readonly plan: ScreenPlan | null;
   readonly reduced: boolean;
 };
 
@@ -56,7 +59,7 @@ export function Enemies(props: PlatesProps) {
       {pv.enemies.map((e, i) => (
         <Fragment key={e.uid}>
           <EnemyPlate {...props} uid={e.uid} i={i} />
-          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} reduced={props.reduced} />}
+          {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
     </>

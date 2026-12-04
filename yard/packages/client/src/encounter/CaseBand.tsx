@@ -10,11 +10,10 @@
 // once the last wave is in. Every word a step used to print is its tooltip
 // (hover, long-press, focus) and its accessible name; a click opens its panel.
 
-import type { CardSymbol } from "@yard/core";
+import type { CardSymbol, SpendLanding } from "@yard/core";
 import type { CSSProperties, ReactNode } from "react";
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
-import type { SpendSummary } from "../shared/preview/preview.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { Fist, Pips, Sym } from "../shared/ui/Sym.tsx";
@@ -26,7 +25,7 @@ import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
-export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendSummary | null; readonly reduced?: boolean }) {
+export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);

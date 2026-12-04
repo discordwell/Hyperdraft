@@ -115,18 +115,23 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
 
 /**
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
- * shield, and `unknown` adds "?" when a hidden intent or an unseen card can change it.
+ * shield. When part of it cannot be known the number is the known part, a floor: a "+" follows it and then each
+ * cause (`causes`: the face of an arriver whose move is not picked yet, the hidden glyph, the draw pile's), never a
+ * bare "?"; the tooltip says what is not known and why.
  */
-export function HeartTag(props: { readonly loss: number; readonly unknown: boolean; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
+export function HeartTag(props: { readonly loss: number; readonly causes?: ReactNode; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
-  const blocked = props.loss === 0;
+  const floor = props.causes !== undefined && props.causes !== null && props.causes !== false;
+  const blocked = props.loss === 0 && !floor;
   return (
-    <span data-heart-tag={props.loss} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none" }}>
+    <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none" }}>
       <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
-      <span style={{ ...NUMBER, fontSize: 23 * u }}>
-        {blocked ? <Sym name="tick" size={15 * u} /> : `−${props.loss}`}
-        {props.unknown ? "?" : ""}
-      </span>
+      <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `−${props.loss}${floor ? "+" : ""}`}</span>
+      {floor && (
+        <span data-heart-causes="true" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
+          {props.causes}
+        </span>
+      )}
     </span>
   );
 }

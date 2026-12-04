@@ -16,9 +16,11 @@ import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
 import { cannotPlay } from "./engine/encounter.ts";
 import { legalActions } from "./engine/step.ts";
-import type { ActorForecast, NothingWhy } from "./engine/forecast.ts";
+import type { NothingWhy } from "./engine/forecast.ts";
 export type { NothingWhy };
-import { forecastTurn, intentAction } from "./engine/forecast.ts";
+import { forecastTurn } from "./engine/forecast.ts";
+import type { PlanUnknown } from "./plan.ts";
+import { planOf } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
@@ -26,15 +28,15 @@ import { openBeatIndex, opsIn } from "./query.ts";
 import { toldWave } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
-import { actionText, cardText, clauses, relicText } from "./text/render.ts";
+import { cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
-import { goalsOf, partsOf, waveArrivals, zeroed } from "./parts.ts";
-import { beatLine, peopleAt, placeAt, stepStaging, waveMark } from "./stage.ts";
+import { goalsOf, partsOf, waveArrivals } from "./parts.ts";
+import { beatLine, peopleAt, placeAt, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 
 /** A card as printed: what an offer shows. */
 export type CardFaceView = {
@@ -303,8 +305,8 @@ export type EncounterView = {
     readonly afterBlock: number;
     /** The same by who deals it (null: the Scene), in the order the hits land, so Block takes from the first. */
     readonly bySource: readonly { readonly actor: EnemyUid | null; readonly total: number; readonly afterBlock: number }[];
-    /** A hidden intent (V34f) or a card you have not seen, met at the end of your turn, can change it. */
-    readonly unknown: boolean;
+    /** What of it cannot be known, and why (plan.ts): a hidden intent (V34f), a card you have not seen met at the end of your turn, a pick not yet rolled. Empty: the numbers are what lands. */
+    readonly unknown: readonly PlanUnknown[];
   };
 };
 
@@ -440,25 +442,6 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
 // ---------------------------------------------------------------------------
 // Intents (rules 47 and 155: read from engine/forecast.ts, which ends the turn on a copy)
 
-/**
- * An intent as shown, its numbers read as the actor comes to act (rule 47):
- * what it does part by part, and its sentence for the log. Rule 155 (the
- * maintainer's decision 1, 2026-12-04): an action that would do nothing now
- * shows its glyph with 0 and says why: an enemy that will not live to act, a
- * case that closes first, the Ragman's Foreclose with no Debtor, Call in a
- * Debt with both Debtors standing, an Advance on a full meter. Its sentence
- * is then the action as written ("Call the Boys: 1 Goon arrives, up to 2
- * Goons"), so its condition shows. No intent: none shown, hidden (V34f), or
- * an action that never does anything (a Scene's Quiet).
- */
-function intentView(now: EncSim, f: ActorForecast): IntentView | null {
-  if (f.intent === null || !f.shown) return null;
-  const { def, ctx } = intentAction(f.at, f.actor, f.intent);
-  const parts = partsOf({ es: f.at, ctx, how: def.how ?? null, now }, def.effect);
-  const text = actionText({ game: f.at.game, combat: f.nothing === null ? { es: f.at, ctx } : null }, def, f.actor.actor);
-  return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
-}
-
 /** Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they come in. */
 function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
   const wave = toldWave(es.enc);
@@ -483,17 +466,11 @@ function stageView(es: EncSim): StageView {
   const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
   const told = toldWave(enc);
-  const waiting: WaitingView[] = [];
-  kase.waves.forEach((w, i) => {
-    const at = w.waits;
-    if (at === undefined || enc.waves[i]!.came > 0) return;
-    for (const slot of w.enemies) {
-      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
-      // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in.
-      const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
-      waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told === i });
-    }
-  });
+  const waiting: WaitingView[] = waitingSlots(
+    kase,
+    enc.waves.map((w) => w.came),
+    es.run.flags,
+  ).map((w) => ({ wave: w.wave, enemy: w.enemy, name: enemyDef(game.content, w.enemy).name, cast: w.cast, at: w.at, due: told === w.wave }));
   return {
     place: placeAt(kase, open),
     augie: { step: augie, at: spot.at, pose: spot.pose },
@@ -627,15 +604,16 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
 
   // Rules 47, 153-155: what ending the turn now leads to, read from a copy (engine/forecast.ts).
   const fc = forecastTurn(es);
+  // The plan with no spend (plan.ts): each actor's move and what of it cannot be known; the screen's staged plan is the same call.
+  const plan = planOf(es, fc);
   // V34f: hidden intents show nothing and count for nothing in incoming.
   const hidden = hasStatic(es, "hideIntents");
   const enemies: EnemyView[] = enc.enemies.map((e) => {
     const def = enemyDef(game.content, e.enemy);
-    const f = fc.enemies.get(e.uid)!;
-    const intent = intentView(es, f);
+    const intent = plan.actors.find((a) => a.uid === e.uid && a.arrival === null)?.intent ?? null;
     return { uid: e.uid, enemy: e.enemy, name: def.name, cast: e.cast, hp: e.hp, maxHp: e.maxHp, block: e.block, statuses: { ...e.statuses }, intent };
   });
-  const scene = intentView(es, fc.scene);
+  const scene = plan.actors[plan.actors.length - 1]!.intent;
 
   const kase = caseDef(game.content, enc.caseId);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
@@ -763,7 +741,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
       total: fc.hits,
       afterBlock: fc.pastBlock,
       bySource: fc.bySource.map((x) => ({ actor: x.actor, total: x.hits, afterBlock: x.pastBlock })),
-      unknown: (hidden && enc.enemies.length > 0) || fc.drew,
+      unknown: plan.unknown,
     },
   };
 }

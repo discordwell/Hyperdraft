@@ -110,7 +110,7 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
         const legal = obs.legal.find((l) => l.key === choice.key)!;
         if (legal.action.t === "endTurn" && obs.screen.view === "encounter" && legal.action.spend.length > 0) {
           const e: EncounterView = obs.screen;
-          const preview = session.previewSpend(legal.action.spend, legal.action.optionalFirst);
+          const preview = session.plan(legal.action.spend, legal.action.optionalFirst)?.landing ?? null;
           const band = bandOf(e, { shown: [], meter: null, landing: () => 0, preview, meanings: obs.run.flagMeanings });
           const r = step(noir, mirror, legal.action);
           if (!r.ok) throw new Error("mirror refused");

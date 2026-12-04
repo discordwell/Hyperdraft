@@ -441,7 +441,7 @@ is hidden there or nowhere. `PatternCursor.prevPick` lets a redrawn intent keep
 | 41-43 | `mechanics/case/place.ts`, `steps.ts` fillStep |
 | 44-45, 142 | `mechanics/case/progress.ts` rewriteStep; `case/ops/rewriteStep.ts` |
 | 46-48, 53, 56-57, 155 | `engine/intents.ts`; `ops/changeIntent.ts`; `text/render.ts` (155) |
-| 47, 154, 155 | `engine/forecast.ts` forecastTurn (ends the turn on a copy, watching each actor through `ActWatch`); `observe.ts` |
+| 47, 154, 155 | `engine/forecast.ts` forecastTurn (ends the turn on a copy with a spend, watching each actor through `ActWatch`); `plan.ts` planOf and endTurnPlan; `observe.ts` |
 | 49-52, 54-55 | `engine/enemy-turn.ts`; `engine/encounter.ts` addEnemy; `ops/summon.ts` |
 | 58-59 | `engine/encounter.ts` defeatEnemy; `ops/flee.ts` |
 | 60-62 | `mechanics/case/rival.ts`; `case/ops/advance.ts` |
@@ -897,8 +897,20 @@ rerun after any content change. The results and recommendations are in
   you cannot fall in it. Incoming's "after your current Block" is read as the
   Block each hit meets, Block gained at the end of the turn or during the
   enemy turn (Rainy Day Fund, Mouthguard) included. An enemy that arrives at
-  the end of your turn and acts that enemy turn adds its hits to Incoming,
-  though it has no row on the screen yet.
+  the end of your turn and acts that enemy turn adds its hits to Incoming.
+- **The plan after a staged spend (screen T0, 2026-12-04).** `endTurnPlan`
+  (`core/src/plan.ts`) runs the same forecast with the spend the screen has
+  staged and returns where its symbols land (the ghost pips), whether the case
+  closes first, each actor's move as it lands after the spend (an enemy the
+  spend brings in among them, with where its figure waits), the total past
+  Block, the hand cards kept, and the next turn's Bleeding. The observation's
+  intents and Incoming are this plan with no spend (`planOf`), so the chips,
+  the heart tag and the hatch read one call staged or not. An arrival's move
+  is shown when its pattern fixes it (an opener, a cycle); a pick it rolls as
+  it comes in (rule 48) is not rolled yet, so on the copy it does nothing, its
+  hits are left out, and the plan names it in `unknown` (`hiddenPick`, beside
+  `hiddenIntents` and `unseenCard`): the totals are then the known part, a
+  floor, and nothing is guessed.
 - **Rule 155: does nothing.** An action whose intent ran in the forecast
   with no event and no swap shows no intent: an Advance on a full meter, a
   Rewrite of a filled step. One that never comes to act is judged from its

@@ -3,8 +3,8 @@
 // red pencil ring on an elite lead.
 
 import { describe, expect, it } from "vitest";
-import type { Forecast } from "../../src/encounter/forecast.ts";
-import { receiptRows } from "../../src/encounter/SpendClip.tsx";
+import type { EndTurnPlan, StepKey } from "@yard/core";
+import { receiptRows } from "../../src/encounter/plan.ts";
 import { PENCIL_PAD, pencilPath } from "../../src/run/LeadCard.tsx";
 import { enc, s1 } from "./helpers.ts";
 
@@ -12,22 +12,32 @@ describe("the end-of-turn forecast", () => {
   // The verify's key-b/15 screen: S1 closing on turn 1 with Sweet Talk and Case File in the clip.
   it("says a closing case in its one CASE row", () => {
     const { store } = s1();
-    const f: Forecast = {
-      summary: { fills: 2, closes: true, hpLoss: 0, kills: false, placed: new Map(), filled: new Set(), hunchWilds: 0, floorWilds: 0, lost: 0 },
-      fills: ["1 The landlady", "2 The loose floorboard"],
-      placed: [
-        { name: "1 The landlady", n: 1, fills: true },
-        { name: "2 The loose floorboard", n: 2, fills: true },
-      ],
-      discards: ["Jab"],
-      keeps: [],
-      statuses: [],
-      added: 0,
-      hp: 0,
-      blocked: 0,
-      then: null,
+    const step = (s: string) => s as StepKey;
+    const plan: EndTurnPlan = {
+      landing: {
+        steps: [
+          { step: step("who_sent_you"), optional: false, adds: 1, after: 1 },
+          { step: step("the_loose_floorboard"), optional: false, adds: 2, after: 2 },
+        ],
+        filled: [
+          { step: step("who_sent_you"), optional: false },
+          { step: step("the_loose_floorboard"), optional: false },
+        ],
+        hunch: 0,
+        floor: 0,
+        lost: 0,
+        held: 0,
+        certain: true,
+      },
+      closes: true,
+      actors: [],
+      total: 0,
+      afterBlock: 0,
+      unknown: [],
+      kept: [],
+      bleedNext: 0,
     };
-    const rows = receiptRows(f, enc(store), []);
+    const rows = receiptRows(plan, enc(store), [], [], (u) => `Enemy ${u}`);
     const heads = rows.map(([h]) => h);
     expect(new Set(heads).size).toBe(heads.length);
     const kase = rows.find(([h]) => h === "CASE")![1];

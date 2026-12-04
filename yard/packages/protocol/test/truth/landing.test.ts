@@ -1,5 +1,5 @@
-// Where a staged spend lands (core's spendLanding; ui-v2 D9 and 7.5, A4
-// 2026-12-04): the screen's ghost pips are the engine's own placement, so
+// Where a staged spend lands (core's endTurnPlan, its `landing`; ui-v2 D9 and
+// 7.5, A4 2026-12-04): the screen's ghost pips are the engine's own placement, so
 // over random encounters every spend's landing is what ending the turn with
 // it puts on each step, the steps it fills, Hunch, the Floor and what is lost.
 // It does not stop at an arrival: a step's call that brings a wave mid-spend
@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EventBlock, GameEvent, GameState } from "@yard/core";
-import { legalActions, spendLanding, step } from "@yard/core";
+import { endTurnPlan, legalActions, step } from "@yard/core";
 import { encounterOf, noir, rand, randomAction, randomSetup, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 120);
@@ -57,8 +57,9 @@ describe("a staged spend lands where the engine says", () => {
         const legal = legalActions(noir, s);
         for (const l of legal.filter((x) => x.action.t === "endTurn").slice(0, 4)) {
           if (l.action.t !== "endTurn") continue;
-          const shown = spendLanding(noir, s, l.action.spend, l.action.optionalFirst);
-          if (shown === null) {
+          const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst);
+          const shown = plan?.landing ?? null;
+          if (plan === null || shown === null) {
             bad.push(`seed ${i}: a legal end of turn had no landing`);
             continue;
           }
@@ -72,7 +73,7 @@ describe("a staged spend lands where the engine says", () => {
           const want = { steps: shown.steps, filled: shown.filled, hunch: shown.hunch, floor: shown.floor, lost: shown.lost };
           if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`seed ${i}: ${l.key}: shown ${JSON.stringify(want)}, landed ${JSON.stringify(got)}`);
           const closed = real.state.screen.screen !== "encounter" && real.events.some((b) => JSON.stringify(b).includes('"result":"victory"'));
-          if (shown.closes && !closed) bad.push(`seed ${i}: ${l.key}: shown closing the case, and it did not`);
+          if (plan.closes && !closed) bad.push(`seed ${i}: ${l.key}: shown closing the case, and it did not`);
           checked++;
         }
         const res = step(noir, s, randomAction(r, legal).action, { events: false });
@@ -88,7 +89,7 @@ describe("a staged spend lands where the engine says", () => {
   it("is null for an end of turn that is not legal", () => {
     const s = start(noir, { case: "wine_cellar", deck: ["jab", "duck", "rough_up", "snoop", "shot_of_rye"] });
     // Three spends against a limit of 2 (rule 23).
-    expect(spendLanding(noir, s, [1, 2, 3] as never, false)).toBeNull();
-    expect(spendLanding(noir, s, [4, 5] as never, false)).toMatchObject({ steps: [{ step: "calm_her", adds: 1, after: 1 }, { step: "find_the_bottle", adds: 1, after: 1 }], certain: true });
+    expect(endTurnPlan(noir, s, [1, 2, 3] as never, false)).toBeNull();
+    expect(endTurnPlan(noir, s, [4, 5] as never, false)?.landing).toMatchObject({ steps: [{ step: "calm_her", adds: 1, after: 1 }, { step: "find_the_bottle", adds: 1, after: 1 }], certain: true });
   });
 });

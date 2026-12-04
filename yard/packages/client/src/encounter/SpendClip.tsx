@@ -5,10 +5,11 @@
 // would be lost follow; then UNDO and END TURN with the line the spend preview
 // gives it. Pointing at END TURN, or focusing it, opens the whole forecast
 // above the clip. END TURN sends the legal end of turn whose spend equals the
-// staging; when the preview kills, it arms in two presses (§6.8).
+// staging; when the plan kills, it arms in two presses (§6.8). Every number
+// is the plan's (plan.ts, core's endTurnPlan).
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { CardSymbol, CardUid, EncounterView } from "@yard/core";
+import type { CardSymbol, CardUid, EndTurnPlan } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { skin } from "../shared/theme/skin.ts";
@@ -17,8 +18,7 @@ import { Glyph, Symbols } from "../shared/ui/Glyph.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
-import type { Forecast } from "./forecast.ts";
-import { endTurnExtras, endTurnLine } from "./forecast.ts";
+import { endTurnExtras, endTurnLine, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -62,38 +62,9 @@ export function rowsTop(clip: Rect, slots: readonly Rect[]): number {
   return last === undefined ? clip.y + CLIP_HEADER : last.y + last.h + 6;
 }
 
-/**
- * The forecast's rows, head and words, in order. Each head appears once: closing the case is said in the CASE row.
- * Regression (2026-12-03, VERIFY-client-b): a closing turn labelled two rows CASE, the second "closes. Nothing acts
- * after it."
- */
-export function receiptRows(f: Forecast, enc: EncounterView, spends: readonly { readonly name: string; readonly symbols: readonly string[] }[]): (readonly [string, string])[] {
-  const s = f.summary;
-  const threats = enc.enemies.flatMap((e) => (e.intent === null ? [] : [`${e.cast ?? e.name}: ${e.intent.text}`]));
-  if (enc.scene.intent !== null) threats.push(`${enc.scene.name}: ${enc.scene.intent.text}`);
-  const placed = f.placed.length === 0 ? "nothing goes on the case" : f.placed.map((p) => `${p.n} on ${p.name}${p.fills ? ", which fills" : ""}`).join("; ");
-  const rows: (readonly [string, string])[] = [
-    ["SPEND", spends.length === 0 ? "nothing" : spends.map((c) => `${c.name} (${c.symbols.join(", ")})`).join("; ")],
-    ["CASE", s.closes ? `${placed}. The case closes, and nothing acts after it.` : placed],
-  ];
-  if (s.hunchWilds > 0) rows.push(["HUNCH", `+${s.hunchWilds} wild`]);
-  if (s.floorWilds > 0) rows.push(["FLOOR", `+${s.floorWilds} wild`]);
-  else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
-  if (s.lost > 0) rows.push(["LOST", `${s.lost} symbol${s.lost === 1 ? "" : "s"} no step can take`]);
-  if (s.closes) return rows;
-  if (f.discards.length > 0) rows.push(["HAND", `${f.discards.join(", ")} to the discard pile`]);
-  if (f.keeps.length > 0) rows.push(["KEEP", f.keeps.join(", ")]);
-  rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
-  rows.push(["YOU", `${f.hp === null ? `about ${enc.incoming.afterBlock} HP (shown threats only)` : `-${f.hp} HP`}${f.blocked > 0 ? `, ${f.blocked} into Block` : ""}${f.statuses.length > 0 ? `, ${f.statuses.join(", ")}` : ""}${f.added > 0 ? `, ${f.added} card${f.added === 1 ? "" : "s"} added to your piles` : ""}`]);
-  if (f.hp === null && f.then !== null) rows.push(["AFTER", `then ${f.then}: what follows is not known yet`]);
-  // Rule 172: the Drunk the next turn reads, in the observation's words.
-  if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
-  return rows;
-}
-
 /** The whole forecast, standing on the clip's top edge over the stage's lower right. */
-function Receipt(props: { readonly f: Forecast; readonly m: EncounterModel; readonly staged: readonly CardUid[] }) {
-  const { f, m } = props;
+function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonly staged: readonly CardUid[] }) {
+  const { plan, m } = props;
   const spends = [...props.staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
   return (
     <div
@@ -105,7 +76,7 @@ function Receipt(props: { readonly f: Forecast; readonly m: EncounterModel; read
       <div className="display" style={{ fontSize: "var(--fs-lg)" }}>
         AT THE END OF THIS TURN
       </div>
-      {receiptRows(f, m.enc, spends).map(([head, body]) => (
+      {receiptRows(plan, m.enc, props.staged, spends, m.enemyName).map(([head, body]) => (
         <div key={head} data-receipt-row={head} style={{ display: "flex", gap: 8 }}>
           <b style={{ width: 54, flex: "none" }}>{head}</b>
           <span>{body}</span>
@@ -115,13 +86,13 @@ function Receipt(props: { readonly f: Forecast; readonly m: EncounterModel; read
   );
 }
 
-export function SpendClip(props: { readonly m: EncounterModel; readonly forecast: Forecast | null; readonly after: PlayAfter | null }) {
+export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly after: PlayAfter | null }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const [open, setOpen] = useState(false);
-  const { m, forecast: f, after } = props;
+  const { m, plan: f, after } = props;
   const { enc, pv, layout } = m;
   const pending = m.live && enc.pending !== null;
   // The forecast is for the turn being planned: a press that ends the turn closes it, and it opens again
@@ -135,12 +106,12 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   for (const u of staged) for (const sym of m.faceOf(u)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
-  const s = f?.summary ?? null;
+  const s = f?.landing ?? null;
   // The same guard the E key meets (endturn.ts); the arm button carries the key it will send (SPEC §14.1).
   const guard = f === null || !m.live ? null : endTurnGuard(store, snap);
   const armed = guard === "kills" && snap.endArmed === "kills";
   const asking = guard === "ask" && snap.endArmed === "ask";
-  const closes = s?.closes === true;
+  const closes = f?.closes === true;
   // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
@@ -219,7 +190,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         <div className="enc-line" style={{ justifyContent: "space-between" }}>
           {/* Drunk and a drink's preview are Augie's Drunk chip and its ghost now (PlayerPlate.tsx, ui-v2 D18). */}
           <span />
-          {(kinds.size >= 3 || (s !== null && s.hunchWilds > 0)) && (
+          {(kinds.size >= 3 || (s !== null && s.hunch > 0)) && (
             <span className="enc-line" data-hunch={kinds.size} aria-label={`Hunch: ${kinds.size} kinds shown: ${[...kinds].join(" ")}`}>
               HUNCH
               {KINDS.map((k) =>
@@ -231,9 +202,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
                   </svg>
                 ),
               )}
-              {s !== null && s.hunchWilds > 0 && (
+              {s !== null && s.hunch > 0 && (
                 <span className="enc-badge" data-preview="true">
-                  +{s.hunchWilds} WILD
+                  +{s.hunch} WILD
                 </span>
               )}
             </span>
@@ -242,9 +213,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         <div className="enc-line" style={{ flexWrap: "wrap" }}>
           {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
             <span className="enc-badge">NO FLOOR THIS TURN</span>
-          ) : s !== null && s.floorWilds > 0 ? (
+          ) : s !== null && s.floor > 0 ? (
             <span className="enc-badge" data-preview="true" data-floor="true">
-              FLOOR +{s.floorWilds} WILD
+              FLOOR +{s.floor} WILD
             </span>
           ) : null}
           {s !== null && s.lost > 0 && (
@@ -253,10 +224,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
             </span>
           )}
         </div>
-        {f !== null && !pending && endTurnExtras(f).length > 0 && (
-          <div className="enc-line" data-end-turn-extras="true" style={{ flexWrap: "wrap", gap: 4, fontSize: "var(--fs-xs)" }} aria-label={`Ending the turn also: ${endTurnExtras(f).join(", ")}`}>
+        {f !== null && !pending && endTurnExtras(f, enc, staged).length > 0 && (
+          <div className="enc-line" data-end-turn-extras="true" style={{ flexWrap: "wrap", gap: 4, fontSize: "var(--fs-xs)" }} aria-label={`Ending the turn also: ${endTurnExtras(f, enc, staged).join(", ")}`}>
             THEN
-            {endTurnExtras(f).map((x) => (
+            {endTurnExtras(f, enc, staged).map((x) => (
               <span key={x} className="enc-badge" data-preview="true">
                 {x}
               </span>
@@ -331,7 +302,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
           <span data-end-turn-line="true">{endTurnLine(f, enc)}</span>
         )}
       </div>
-      {open && f !== null && !pending && <Receipt f={f} m={m} staged={staged} />}
+      {open && f !== null && !pending && <Receipt plan={f} m={m} staged={staged} />}
     </>
   );
 }

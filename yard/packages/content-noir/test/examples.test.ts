@@ -92,7 +92,7 @@ describe("observing the wine cellar", () => {
       [3, "Bite 2", bite(2)],
     ]);
     expect(v.scene.intent?.text).toBe("1 Sewer Rat arrives");
-    expect(v.incoming).toEqual({ total: 6, afterBlock: 6, bySource: [1, 2, 3].map((actor) => ({ actor, total: 2, afterBlock: 2 })), unknown: false });
+    expect(v.incoming).toEqual({ total: 6, afterBlock: 6, bySource: [1, 2, 3].map((actor) => ({ actor, total: 2, afterBlock: 2 })), unknown: [] });
   });
 
   it("rule 47: turn 2 starts with incoming 4; after Sweet Talk's 2 Shaken R4 shows Bite 1, and Duck's 5 Block stops it", () => {
@@ -104,7 +104,7 @@ describe("observing the wine cellar", () => {
     expect(intents(end)).toEqual([[4, "Bite 1", bite(1)]]);
     expect(end.block).toBe(5);
     // Duck's Block takes R4's one hit.
-    expect(end.incoming).toEqual({ total: 1, afterBlock: 0, bySource: [{ actor: 4, total: 1, afterBlock: 0 }], unknown: false });
+    expect(end.incoming).toEqual({ total: 1, afterBlock: 0, bySource: [{ actor: 4, total: 1, afterBlock: 0 }], unknown: [] });
   });
 
   it("rule 47: turn 3 shows R4 still Shaken (Bite 1) beside two fresh rats", () => {
@@ -115,7 +115,7 @@ describe("observing the wine cellar", () => {
       [5, "Bite 2", bite(2)],
       [6, "Bite 2", bite(2)],
     ]);
-    expect(v.incoming).toEqual({ total: 5, afterBlock: 5, bySource: [{ actor: 4, total: 1, afterBlock: 1 }, { actor: 5, total: 2, afterBlock: 2 }, { actor: 6, total: 2, afterBlock: 2 }], unknown: false });
+    expect(v.incoming).toEqual({ total: 5, afterBlock: 5, bySource: [{ actor: 4, total: 1, afterBlock: 1 }, { actor: 5, total: 2, afterBlock: 2 }, { actor: 6, total: 2, afterBlock: 2 }], unknown: [] });
   });
 
   it("rules 85-88: the window is on screen during and after a scry, and the draw takes its front (line B's Snoop)", () => {

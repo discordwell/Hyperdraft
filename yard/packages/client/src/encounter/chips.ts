@@ -238,29 +238,3 @@ export function statusChips(s: Statuses): { readonly status: StatusId; readonly 
 
 /** Block's shield (rule 78: not a status), at the bar's left. */
 export const blockTip = (n: number): TipWords => words("shield", { n });
-
-/**
- * The heart tag (ui-v2 D7; rule 154): what gets past your Block if you end now, and its tooltip, the hits by who
- * deals them in the order they land ("Pickpocket: 4, Goon 4: 2, The Peacoat: 10 and 10; your Block takes 8"). Null when
- * nothing is coming. Each source's hits are its intent's own numbers; one whose hits the parts cannot say (none in
- * Act 1) is named with the total the engine gives.
- */
-export function heartOf(enc: EncounterView, name: (uid: number) => string): { readonly loss: number; readonly unknown: boolean; readonly tip: TipWords } | null {
-  const inc = enc.incoming;
-  if (inc.total === 0 && !inc.unknown) return null;
-  const sources = inc.bySource
-    .filter((s) => s.total > 0)
-    .map((s) => {
-      const intent = s.actor === null ? enc.scene.intent : (enc.enemies.find((e) => e.uid === s.actor)?.intent ?? null);
-      const hits = (intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => String(p.perHit)) : []));
-      const sum = (intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
-      const who = s.actor === null ? enc.scene.name : name(s.actor);
-      return `${who}: ${sum === s.total && hits.length > 0 ? and(hits) : s.total}`;
-    });
-  const blocked = inc.total - inc.afterBlock;
-  const unknown = inc.unknown ? " A hidden intent or a card you have not seen can change it." : "";
-  const said = sources.length === 0 ? "Nothing you can see" : and(sources);
-  if (inc.afterBlock === 0)
-    return { loss: 0, unknown: inc.unknown, tip: { title: inc.total === 0 ? "Nothing you can see" : "All blocked", line: `${said}${blocked > 0 ? `; your Block takes all ${blocked}` : ""}.${unknown}` } };
-  return { loss: inc.afterBlock, unknown: inc.unknown, tip: { title: words("heart", { n: inc.afterBlock, sources: "", b: 0 }).title, line: `${said}${blocked > 0 ? `; your Block takes ${blocked}` : ""}.${unknown}` } };
-}

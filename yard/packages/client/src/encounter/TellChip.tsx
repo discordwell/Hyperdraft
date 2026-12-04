@@ -6,7 +6,7 @@
 // and no other chip. No words and no count of turns: who is coming, and how
 // many, read by eye; its tooltip and its accessible name say it.
 
-import type { TellView } from "@yard/core";
+import type { Mark, TellView } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { CHIP_H } from "../shared/layout/encounter.ts";
@@ -14,7 +14,8 @@ import { enemyShare } from "../shared/layout/figures.ts";
 import { standAt } from "../shared/layout/stand.ts";
 import { tellChip } from "./chips.ts";
 import { ChipRow } from "./IntentChips.tsx";
-import type { EncounterModel } from "./model.ts";
+import type { EncounterModel, Extra } from "./model.ts";
+import type { ScreenPlan } from "./plan.ts";
 
 /** About a door chip's width with one or two faces and a count, at u = 1: what it keeps clear of under it. */
 const CHIP_W = 120;
@@ -27,11 +28,23 @@ const GAP = 8;
  * case above every head and chip under it.
  */
 export function tellSlot(m: EncounterModel, tell: TellView, tallest: number): ChipSlot {
+  return standSlot(
+    m,
+    m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave),
+    tell.at,
+    tallest,
+  );
+}
+
+/**
+ * Where a row of chips stands for someone not on the fight line yet: over the given waiting figures, else over the
+ * heads of who would stand at `at`, else at the right edge; and above every head and chip under it.
+ */
+export function standSlot(m: EncounterModel, waiting: readonly Extra[], at: Mark | null, tallest: number): ChipSlot {
   const l = m.layout;
   const u = l.u;
   const half = (CHIP_W * u) / 2;
-  const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
-  const mark = tell.at === null ? null : standAt(l.picture, tell.at);
+  const mark = at === null ? null : standAt(l.picture, at);
   const x0 = waiting.length > 0 ? waiting.reduce((s, e) => s + e.feet.x, 0) / waiting.length : mark !== null ? mark.x : l.backdrop.w - 8 - half;
   const x = Math.max(8 + half, Math.min(l.backdrop.w - 8 - half, x0));
   let foot = waiting.length > 0 ? Math.min(...waiting.map((e) => e.box.y)) : mark !== null ? mark.y - l.figureH * tallest * mark.scale : l.floor - l.figureH;
@@ -49,12 +62,14 @@ export function tellSlot(m: EncounterModel, tell: TellView, tallest: number): Ch
   return { x: from, w: Math.min(l.backdrop.w - 4, x + 2 * half) - from, foot, over: x, align: "centre" };
 }
 
-export function TellChip(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+export function TellChip(props: { readonly m: EncounterModel; readonly plan: ScreenPlan | null; readonly reduced: boolean }) {
   const snap = useSnap();
   const store = useStore();
-  const { m } = props;
+  const { m, plan } = props;
   const tell = snap.stage !== null ? snap.stage.tell : m.enc.scene.tell;
   if (tell === null) return null;
+  // A staged spend that closes the case, or brings the told wave in now (its chips then stand over its figures), leaves no tell to show.
+  if (plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival?.wave === tell.wave))) return null;
   const tallest = Math.max(...tell.arrivals.map((a) => enemyShare(store.game.content, a.enemy)));
   return <ChipRow m={m} chips={[tellChip(tell)]} slot={tellSlot(m, tell, tallest)} reduced={props.reduced} row={{ "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave }} />;
 }

@@ -58,7 +58,7 @@ export * from "./run/economy.ts";
 export * from "./observe.ts";
 export * from "./parts.ts";
 export * from "./stage.ts";
-export * from "./landing.ts";
+export * from "./plan.ts";
 export * from "./view.ts";
 export * from "./examples/types.ts";
 export * from "./examples/run.ts";

@@ -19,7 +19,6 @@ import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { dragOf } from "./drag.ts";
 import { DragLayer } from "./DragLayer.tsx";
 import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
-import { forecast } from "./forecast.ts";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
 import { Hand } from "./Hand.tsx";
@@ -29,7 +28,10 @@ import { EncounterInspect } from "./Inspect.tsx";
 import { LeftColumn } from "./LeftColumn.tsx";
 import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
-import { PlayerPlate, heartNow } from "./PlayerPlate.tsx";
+import { PlayerPlate } from "./PlayerPlate.tsx";
+import { ArrivalChips } from "./ArrivalChips.tsx";
+import type { ScreenPlan } from "./plan.ts";
+import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryTray } from "./ScryTray.tsx";
 import { SpendClip } from "./SpendClip.tsx";
@@ -56,8 +58,11 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;
-  const spend = settled ? (session?.previewSpend(snap.staging.spend, snap.staging.optionalFirst) ?? null) : null;
-  const ahead = spend === null || m === null ? null : forecast(spend, m.enc, snap.staging.spend);
+  // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
+  // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
+  // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.
+  const ended = m !== null && m.live ? (session?.plan(snap.staging.spend, snap.staging.optionalFirst) ?? null) : null;
+  const plan: ScreenPlan | null = ended === null || !settled ? null : { plan: ended, staged: snap.staging.spend.length > 0 };
   // The card whose play the screen previews: the one being dragged, else the selected one.
   const previewUid = dragging?.uid ?? snap.selected;
   const options = m !== null && previewUid !== null && settled ? m.playsOf(previewUid) : [];
@@ -87,7 +92,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     ? {
         obs: m.obs,
         firstRun: snap.profile.runsPlayed === 0,
-        spend: spend === null ? null : { lost: spend.lost, floorWilds: spend.floorWilds },
+        spend: plan === null ? null : { lost: plan.plan.landing.lost, floorWilds: plan.plan.landing.floor },
         stagedKinds: kinds.size,
         drinkPastFree: after !== null && after.drunk > m.pv.drunk && after.drunk > drunkFree(store.game.content.tuning),
       }
@@ -99,19 +104,21 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       <RunBar hideHp style={at(m.layout.runBar)} />
-      <CaseBand m={m} preview={spend} reduced={reducedMotion} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} />
       <InPlayRail m={m} />
       <Standers m={m} reduced={reducedMotion} />
-      <SceneChips m={m} reduced={reducedMotion} />
-      <TellChip m={m} reduced={reducedMotion} />
+      <SceneChips m={m} plan={plan} reduced={reducedMotion} />
+      <TellChip m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} />
-      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} reduced={reducedMotion} />
-      <PlayerPlate m={m} heart={heartNow(m, snap.staging.spend, ahead)} after={after} reduced={reducedMotion} />
+      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
+      {/* After the enemies, so the page reads and Tab reaches them in the order they act. */}
+      <ArrivalChips m={m} plan={plan} reduced={reducedMotion} />
+      <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} />
       <Hand m={m} />
-      <SpendClip m={m} forecast={ahead} after={after} />
+      <SpendClip m={m} plan={plan?.plan ?? null} after={after} />
       <ScryTray m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
