@@ -2,7 +2,7 @@
 // HP cut a play would make on each target, and the energy, Drunk and spend
 // limit a play would leave, all read from a sampled step of the core.
 
-import type { BillView, Statuses } from "@yard/core";
+import type { BillView, IfClearedView, Statuses } from "@yard/core";
 import type { Session } from "../shared/session/session.ts";
 import { eventsOf } from "../shared/preview/preview.ts";
 import type { PlayOption } from "./model.ts";
@@ -36,6 +36,25 @@ export function statusGhosts(session: Session | null, options: readonly PlayOpti
       if (o.target !== null && e.unit.uid !== o.target) continue;
       out.set(e.unit.uid, { ...out.get(e.unit.uid), [e.status]: e.after });
     }
+  }
+  return out;
+}
+
+/**
+ * The aim preview's targets (ui-v2 D13; rules 180 to 182): each target whose play, as the core's own step on a public
+ * sample has it, leaves no enemy of the board standing, with what clearing the room brings. Nothing when the case has
+ * no `ifCleared` (no enemies) or the play leaves anyone up: a kill that is not the last brings no one.
+ */
+export function clearTags(session: Session | null, options: readonly PlayOption[], board: readonly { readonly uid: number }[], ifCleared: IfClearedView | null): Map<number, IfClearedView> {
+  const out = new Map<number, IfClearedView>();
+  if (session === null || ifCleared === null || board.length === 0) return out;
+  for (const o of options) {
+    if (o.target === null) continue;
+    const p = session.previewPlay(o.key);
+    if (p === null) continue;
+    const down = new Set<number>();
+    for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
+    if (board.every((x) => down.has(x.uid))) out.set(o.target, ifCleared);
   }
   return out;
 }

@@ -195,6 +195,12 @@ export type ArtManifest = {
   readonly people: Readonly<Record<string, ManifestPerson>>;
   /** Background key (`bg/case/<id>`, `bg/district/<id>`, `bg/act/<n>`) to whether it rains there. */
   readonly raining: Readonly<Record<string, boolean>>;
+  /**
+   * Background key to its occluders: the plate's own foreground cut as polygons (the bed, the barrels, the desk), each a
+   * list of [x, y] shares of the unmirrored plate, which bystanders and waiting figures stand behind (ui-v2 D15; audit
+   * 5.5's cuts). Empty until the art cuts them.
+   */
+  readonly occluders: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>>;
 };
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -227,6 +233,12 @@ export function parseManifest(data: unknown): ArtManifest | null {
     people[id] = m;
   }
   const raining: Record<string, boolean> = {};
-  for (const [k, b] of Object.entries(bgs)) raining[k] = b["raining"] === true;
-  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining };
+  const occluders: Record<string, (readonly (readonly [number, number])[])[]> = {};
+  for (const [k, b] of Object.entries(bgs)) {
+    raining[k] = b["raining"] === true;
+    const polys = Array.isArray(b["occluders"]) ? (b["occluders"] as unknown[]) : [];
+    const ok = polys.filter((p): p is [number, number][] => Array.isArray(p) && p.length >= 3 && p.every((q) => Array.isArray(q) && num(q[0]) && num(q[1])));
+    if (ok.length > 0) occluders[k] = ok.map((p) => p.map(([x, y]) => [x, y] as const));
+  }
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders };
 }

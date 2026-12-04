@@ -51,7 +51,7 @@ describe("the encounter layout", () => {
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 2, 3, 4, 5, 6])
             for (const hand of [1, 4, 5, 6, 10]) {
-                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2 });
+                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
                 const at = `${w}x${h} e${enemies} h${hand}`;
                 // The band's panel stands inside its strip, under the run bar, with its tabs' room under it.
                 if (l.band.y < l.caseBand.y || l.band.y + l.band.h > l.caseBand.y + l.caseBand.h || l.band.x + l.band.w > l.caseBand.w) problems.push(`${at}: the band's panel leaves its strip`);
@@ -97,7 +97,7 @@ const SIZES = [
 function layoutAt(w: number, h: number, enemies: number) {
   const f = frameFor({ w, h });
   if (!f.ok) throw new Error("frame");
-  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand: 5, spendSlots: 2 }) };
+  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX }) };
 }
 
 describe("the whole-picture stage", () => {
@@ -125,7 +125,7 @@ describe("the whole-picture stage", () => {
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 3, 6])
         for (const tallest of [1, 1.5]) {
-          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, hand: 10, spendSlots: 3 });
+          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, hand: 10, spendSlots: 3, augie: STAGE.detectiveX });
           const at = `${w}x${h} e${enemies} t${tallest}`;
           const cut = -l.picture.y / l.picture.h;
           cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
@@ -228,7 +228,7 @@ describe("the whole-picture stage", () => {
   const fight = (w: number, h: number, heights: readonly number[], tallest: number) => {
     const f = frameFor({ w, h });
     if (!f.ok) throw new Error("frame");
-    return encounterLayout(f.frame, { heights, tallest, hand: 5, spendSlots: 2 });
+    return encounterLayout(f.frame, { heights, tallest, hand: 5, spendSlots: 2, augie: STAGE.detectiveX });
   };
 
   it("stands Big Sal at 1.2 of the detective and the Peacoat at 1.3 or more, their heads under the case band", () => {

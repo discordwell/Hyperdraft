@@ -9,7 +9,7 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IntentView, PartView, StatusId, Statuses, TellView } from "@yard/core";
+import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, TellView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -213,6 +213,19 @@ export function tellChip(tell: TellView): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
   return { family: "board", sym: "arrive", times: null, n: String(count), byThen: null, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
+}
+
+/**
+ * The aim preview (ui-v2 D13; ui-v2-additions section 1; rules 180 to 182): what a blow that clears the room brings,
+ * the tag at the end of the target's bar. The door with the faces of who comes in and how many, the door with its
+ * loop for an elite's or boss's last wave coming back, or the case's folder for a case passed by fighting.
+ */
+export function aimChip(c: IfClearedView): Chip {
+  const title = `Clears the room · ${c.text}`;
+  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, riders: [], faces: [], tip: { title, line: words("folder").line }, hit: null };
+  const count = c.comes.reduce((n, a) => n + a.count, 0);
+  const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
+  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
 }
 
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */

@@ -8,7 +8,7 @@
 // marks the plate alone, the one element per enemy. The plate comes before its
 // chips, so Tab reaches an enemy and then what it will do (ui-v2 section 8).
 
-import type { Statuses } from "@yard/core";
+import type { IfClearedView, Statuses } from "@yard/core";
 import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -16,13 +16,36 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { PersonFace } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { guideMarks } from "./guide.ts";
-import { IntentRow } from "./IntentChips.tsx";
+import { aimChip } from "./chips.ts";
+import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 
-type PlatesProps = { readonly m: EncounterModel; readonly aim: Aim; readonly cut: ReadonlyMap<number, number>; readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>; readonly reduced: boolean };
+type PlatesProps = {
+  readonly m: EncounterModel;
+  readonly aim: Aim;
+  readonly cut: ReadonlyMap<number, number>;
+  readonly ghostChips: ReadonlyMap<number, Partial<Statuses>>;
+  /** The aim preview (ui-v2 D13): the target whose blow clears the room, and what that brings. */
+  readonly clears: ReadonlyMap<number, IfClearedView>;
+  readonly reduced: boolean;
+};
+
+/** The aim preview's tag at the end of the target's bar (ui-v2-additions section 1): who comes in, or "passed". */
+function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedView; readonly plate: { readonly x: number; readonly w: number }; readonly reduced: boolean }) {
+  const { m } = props;
+  const u = m.layout.u;
+  const w = 118 * u;
+  // At the bar's end, beside the plate; against the screen's right edge it hangs before the plate instead.
+  const right = props.plate.x + props.plate.w + 6 * u + w <= m.layout.backdrop.w - 8;
+  return (
+    <span data-clear-tag={props.then.then} style={{ position: "absolute", top: -2 * u, ...(right ? { left: props.plate.w + 6 * u } : { right: props.plate.w + 6 * u }), zIndex: 1 }}>
+      <IntentChip chip={aimChip(props.then)} u={u * 0.82} act={m.act} reduced={props.reduced} />
+    </span>
+  );
+}
 
 export function Enemies(props: PlatesProps) {
   const { pv, layout } = props.m;
@@ -93,6 +116,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} reduced={props.reduced} />
     </span>
   );
+  const clears = props.clears.get(uid);
   const intent = known !== null && "intent" in known ? (known.intent?.text ?? null) : null;
   return (
     <div
@@ -140,6 +164,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
       ) : (
         body
       )}
+      {clears !== undefined && <ClearTag m={m} then={clears} plate={r} reduced={props.reduced} />}
     </div>
   );
 }

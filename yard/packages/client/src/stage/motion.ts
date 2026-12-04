@@ -120,6 +120,11 @@ export class Steps<T> {
     if (last > 0) this.steps.splice(0, last);
   }
 
+  /** Stands at `v` with nothing queued: a snap, or a figure placed in a pose. */
+  place(v: T): void {
+    this.steps = [{ t: Number.NEGATIVE_INFINITY, v }];
+  }
+
   /** The time of the last queued cut, or -Infinity. */
   lastAt(): number {
     return this.steps.length === 0 ? Number.NEGATIVE_INFINITY : this.steps[this.steps.length - 1]!.t;

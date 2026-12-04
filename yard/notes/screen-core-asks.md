@@ -29,7 +29,22 @@ Written by the screen's builders (audit 5.3) for the run that owns `packages/cor
 
 **Asked.** `OptionalStepView.rewardParts: PartView[]` (a `reward` part with its `RewardGrant`, a `flag` part), the reward as it would be paid if the step filled now, so the tile can draw the coin and "+10" or the clue.
 
-## 4. Not asks, noted
+## 4. Where in the picture a way in and the room's hazard are (2026-12-04, screen C3)
+
+**Draws.** ui-v2 D12: a wave that comes in by a way in (the room's window, the cellar's drain) stands its figures at the way, "darkened to a fifth of their value with a thin yellow rim, clipped to the window or doorway", while its tell shows. ui-v2's element table: room chips (the fire, the cold water, the drain's trickle) "where the hazard is", in the picture. And the drain's rats coming up out of the drain.
+
+**Today.** `Place.ways` gives each way its `at` (a spot), and a tell stands there (`scene.tell.at`), so the screen draws the tell's door chip at the way, over the heads of who would stand there. Nothing says what part of the picture is the window's glass or the doorway, so the figures cannot stand in it without the client guessing a shape; the screen draws no figures at a way in (a wave's waiting figures, `stage.waiting`, are drawn). Nothing says where the Scene's actions happen, so its chips stand in the lane between Augie and the enemies, as before. A Scene's `arrived` events carry no `from` (only `waveIn` does), so the drain's trickle walks in from the right edge.
+
+**Asked.**
+- `Way.clip: [x, y][]`, the way's opening as a polygon in shares of the plate, so the figures of a wave due by it stand in it, clipped.
+- Where the Scene acts: `SceneDef.at: Mark` (or per action), observed as `scene.at`, so the room's chips stand on the hazard.
+- `arrived.from: Mark | null` for an arrival that is no wave's (the Scene's pick), so the trickle comes up the drain.
+
+## 5. Not core: the plates' occluders (2026-12-04, screen C3, for the art run)
+
+The client draws a background's occluders when the finals' manifest gives them: `backgrounds[key].occluders`, a list of polygons, each a list of `[x, y]` shares of the unmirrored plate (`shared/assets/catalog.ts` `ArtManifest.occluders`; drawn over every figure upstage of the fight line and under every fighter, flipped with a reverse shot). The manifest has none yet, so Big Sal, waiting, stands in front of his desk, and the landlady and Bridget stand in front of the bed and the barrels. Wanted: the desk of `bg/case/big_sals_back_office`, the bed of `bg/case/somebodys_been_in_her_room`, the barrels of `bg/case/wine_cellar` (audit 5.5's cuts).
+
+## 6. Not asks, noted
 
 - The reference fixtures (`packages/client/src/shared/hooks/reference.ts`) lay encounter v2 section 6's staging over four Act 1 cases still in A4's mechanical conversion: the room (6.2), the cellar (6.1), Twelve Dollars (6.6) and the Ledger Cage (6.5). When the content batches stage those cases, each patch there goes and the fixture reads the case as it is; `test/shared/reference.test.ts` says which moment moved.
 - Drinking's third design (`drunk {count, next: {miss, dead}, refuses}`, ui-v2 7.6) is not in the observation yet; the symbol table carries its words (`drunk`, `miss`, `dead`, `refused`) for when it is.

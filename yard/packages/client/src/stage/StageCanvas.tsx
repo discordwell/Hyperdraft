@@ -42,6 +42,9 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
     spendPose(card): AugiePose {
       return spendPose(faceOf(store, card)?.symbols[0]);
     },
+    playTarget(card): number | null {
+      return store.replayTarget(card);
+    },
     attacks(uid): boolean | null {
       const intent = store.getSnapshot().intents.get(`e${uid}`);
       if (intent === undefined || intent === null) return null;

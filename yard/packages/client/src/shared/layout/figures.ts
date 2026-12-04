@@ -21,8 +21,14 @@ function heightShare(id: string, role: string): number {
 }
 
 /** An enemy kind's height share, its role read from content. */
-function enemyShare(content: Content, id: string): number {
+export function enemyShare(content: Content, id: string): number {
   return heightShare(id, content.enemies[id as EnemyId]?.role ?? "minion");
+}
+
+/** A bystander's height share (rule 184): the manifest's figure where the finals have one, else a little under the detective. */
+export function personShare(who: string): number {
+  const h = artManifest()?.people[who]?.height;
+  return h === undefined ? 0.93 : h / (STAGE.feet - STAGE.head);
 }
 
 /** What the encounter layout reads of the figures: each enemy's share by its kind (null, unknown, stands as the detective), and the case's tallest. */

@@ -133,7 +133,8 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   );
 }
 
-function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean }) {
+/** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. */
+export function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean }) {
   const { chip: c, u } = props;
   const tip = useTip(c.tip, { reduced: props.reduced });
   const label = `${c.tip.title}. ${c.tip.line}${c.tip.math != null ? ` ${c.tip.math}` : ""}`;

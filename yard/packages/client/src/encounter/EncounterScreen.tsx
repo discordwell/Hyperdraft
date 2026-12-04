@@ -23,6 +23,7 @@ import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
 import { Hand } from "./Hand.tsx";
 import { InPlayRail } from "./InPlayRail.tsx";
+import { LineBubble } from "./LineBubble.tsx";
 import { EncounterInspect } from "./Inspect.tsx";
 import { LeftColumn } from "./LeftColumn.tsx";
 import { encounterModel, rememberModel } from "./model.ts";
@@ -31,8 +32,10 @@ import { PlayerPlate, heartNow } from "./PlayerPlate.tsx";
 import { SceneChips } from "./SceneChips.tsx";
 import { ScryTray } from "./ScryTray.tsx";
 import { SpendClip } from "./SpendClip.tsx";
+import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
-import { aimOf, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
+import { aimOf, clearTags, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
+import { TellChip } from "./TellChip.tsx";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -41,6 +44,8 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const drag = dragOf(store);
   const spendingKey = useSyncExternalStore(fx.subscribe, fx.getSpendingKey, fx.getSpendingKey);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
+  // A card springing back (DragLayer) hides its hand slot until it lands.
+  useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
   const [reduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
   const away = useMemo(() => new Set(spendingKey === "" ? [] : spendingKey.split(",").map(Number)), [spendingKey]);
   const m = encounterModel(snap, props.frame, store.game.content, away);
@@ -63,12 +68,13 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const cuts = hpCuts(settled ? session : null, shownOptions);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
+  const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? [], m?.enc.ifCleared ?? null);
   const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : snap.aiming !== null && aim.focus !== null ? (aim.keys.get(aim.focus) ?? null) : null;
   const after = settled ? playAfter(session, playKey) : null;
   const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf(m.layout, m.pv, m.enc, m.act, store.game.content, reducedMotion, m.kindOf)),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, reducedMotion],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, pose: m.augie.pose, stage: snap.stage })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion],
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
@@ -94,10 +100,13 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <RunBar hideHp style={at(m.layout.runBar)} />
       <CaseBand m={m} preview={spend} reduced={reducedMotion} />
       <InPlayRail m={m} />
+      <Standers m={m} reduced={reducedMotion} />
       <SceneChips m={m} reduced={reducedMotion} />
+      <TellChip m={m} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} />
-      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} reduced={reducedMotion} />
+      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={heartNow(m, snap.staging.spend, ahead)} after={after} reduced={reducedMotion} />
+      <LineBubble m={m} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} />
       <Hand m={m} />
@@ -105,7 +114,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <ScryTray m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
-      <DragLayer m={m} spendable={spendable} />
+      <DragLayer m={m} spendable={spendable} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} facts={facts} />
       <TipLayer />

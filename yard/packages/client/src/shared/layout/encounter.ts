@@ -27,8 +27,12 @@
 // bring an enemy taller than that room allows, every figure is drawn shorter
 // as one, by at most an eighth, so the big one stands nearer its story size.
 
+import type { Mark } from "@yard/core";
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
+import { STAGE, standAt } from "./stand.ts";
+
+export { STAGE } from "./stand.ts";
 
 export type EncounterCounts = {
   /**
@@ -40,6 +44,11 @@ export type EncounterCounts = {
   readonly tallest: number;
   readonly hand: number;
   readonly spendSlots: number;
+  /**
+   * Where Augie stands: the spot of the step he last worked (core's `stage.augie.at`; encounter v2 2.6, ui-v2 D14). The
+   * owner, 2026-12-04 (BRIEF 5.4): "the characters will need to change their positions relative to what they're doing."
+   */
+  readonly augie: Mark;
 };
 
 export type EncounterLayout = {
@@ -65,10 +74,17 @@ export type EncounterLayout = {
   /** The Scene's chips in the lane, between Augie's reach and the enemies' row: its intent and a wave's tell (rules 49, 179). */
   readonly scene: Rect;
   readonly intentLane: Rect;
-  /** Augie's feet, and the detective's idle height: the ruling's 40% to 82% of the picture, or less where the lane needs the room. */
+  /** Augie's feet at his spot, and his height there: the detective's (`figureH`), smaller on a raised spot (layout/stand.ts). */
   readonly augie: { readonly feet: Point; readonly height: number };
   /** Where Augie's back stands (his idle's reach left of his feet): what stands in the left margin stops short of it. */
   readonly augieBack: number;
+  /** The fight line: the y every enemy's feet, and Augie's on an unraised spot, stand on (the picture's 82%). */
+  readonly floor: number;
+  /**
+   * The detective's idle height on the fight line: the ruling's 40% to 82% of the picture, or less where the lane needs
+   * the room. Every figure's size is a share of it.
+   */
+  readonly figureH: number;
   readonly enemySlots: readonly Rect[];
   readonly enemyFeet: readonly Point[];
   /** Each enemy's idle height on screen, before a crowded row's fit (`rowFit`) shrinks the row. */
@@ -112,12 +128,6 @@ export function namedRegions(l: EncounterLayout): Record<string, Rect> {
   return out;
 }
 
-/**
- * The whole-picture stage as shares of the picture (tools/art/finals.ts `STAGE`, the maintainer's ruling 2026-12-03;
- * review.py stands the detective at 0.17 of the width and one to three enemies at 0.62, 0.77 and 0.92). A plate is
- * 1672 by 941.
- */
-export const STAGE = { head: 0.4, feet: 0.82, detectiveX: 0.17, enemyX: [0.62, 0.77, 0.92], aspect: 941 / 1672 } as const;
 
 /**
  * Four to six enemies (worked out 2026-12-03, notes/client-stage-b.notes.md): centres evenly from 0.48 to 0.92 of the
@@ -178,6 +188,9 @@ const BIG_SHRINK = 0.875;
 
 /** The most of the picture's top that may stand above the screen (the maintainer's ruling, 2026-12-03). */
 export const MAX_TOP_CUT = 0.12;
+
+/** The Scene's chips stand ahead of Augie unless that gap is narrower than this at u = 1 (one chip and its margin). */
+const SCENE_MIN = 120;
 
 /** The room between two chip stretches, and between a stretch and a head in the lane. */
 const BUBBLE_GAP = 4;
@@ -404,8 +417,10 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * ruling));
   const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
 
-  // Enemies across the right, Augie at the left.
-  const augieX = STAGE.detectiveX * W_;
+  // Enemies across the right; Augie at his spot, smaller where it stands raised.
+  const spot = standAt(picture, c.augie);
+  const augieX = spot.x;
+  const augieH = figureH * spot.scale;
   const shares = enemyCentres(c.heights.length);
   const slotW = slotShare(Math.max(1, c.heights.length)) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
@@ -419,15 +434,20 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
-  // The Scene's chips stand in the lane, in the gap between Augie's reach and the first enemy's slot.
+  // The Scene's chips stand in the lane, in the gap between Augie's reach and the first enemy's slot; when his spot
+  // leaves that gap too narrow for a chip (the cellar's door stands inside a crowd of rats), in the one behind him.
   const rowX = enemySlots[0]?.x ?? STAGE.enemyX[0] * W_;
   const rowRight = enemySlots.length > 0 ? right(enemySlots[enemySlots.length - 1]!) : W_ - 16;
-  const gapFrom = augieX + AUGIE_REACH.right * W_ + 8;
-  const gapTo = rowX - 8;
-  const sceneW = Math.min(x(N.scene.w, W.scene.w), gapTo - gapFrom);
+  const reach = augieH / ruling;
+  const augieBack = augieX - AUGIE_REACH.left * W_ * reach;
+  const ahead = { from: augieX + AUGIE_REACH.right * W_ * reach + 8, to: rowX - 8 };
+  const behind = { from: x(16, 16), to: augieBack - 8 };
+  const room = SCENE_MIN * u;
+  const gap = ahead.to - ahead.from >= room || behind.to - behind.from <= ahead.to - ahead.from ? ahead : behind;
+  const sceneW = Math.max(0, Math.min(x(N.scene.w, W.scene.w), gap.to - gap.from));
   // Centred in its gap; against Augie's side of it when a big head stands in the lane, so the lane has the room.
-  const scene = rect(heads.some((h) => h !== null) ? gapFrom : gapFrom + (gapTo - gapFrom - sceneW) / 2, laneY, sceneW, laneH);
-  const midStage = rect(gapFrom, below, gapTo - gapFrom, tableTop - below);
+  const scene = rect(heads.some((h) => h !== null) && gap === ahead ? gap.from : gap.from + (gap.to - gap.from - sceneW) / 2, laneY, sceneW, laneH);
+  const midStage = rect(gap.from, below, Math.max(0, gap.to - gap.from), tableTop - below);
 
   // The chips' stretches along the lane, from the Scene's chips to the screen's edge, laid round the heads in it. A
   // figure under the lane (the detective's height, or a rat) has its chips over its head; a big one's stand beside its
@@ -444,9 +464,11 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
 
-  // Augie's plate under his feet, a little more of it left of them than right (ui-v2's mocks).
+  // Augie's plate under his feet, a little more of it left of them than right (ui-v2's mocks), and never over the
+  // enemies' plates: on a spot inside their row it stands just left of them.
   const pw = AUGIE_PLATE.w * u;
-  const playerPlate = rect(Math.max(x(16, 16), augieX - AUGIE_PLATE.left * pw), plateY, pw, plateH);
+  const plateTo = (enemyPlates[0]?.x ?? W_) - 8 - pw;
+  const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const inPlay = rect(ip.x, below + 8, ip.w, playerPlate.y - 8 - (below + 8));
@@ -489,8 +511,10 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     midStage,
     scene,
     intentLane,
-    augie: { feet: { x: augieX, y: feetY }, height: figureH },
-    augieBack: augieX - AUGIE_REACH.left * W_ * (figureH / ((STAGE.feet - STAGE.head) * unit)),
+    augie: { feet: { x: augieX, y: spot.y }, height: augieH },
+    augieBack,
+    floor: feetY,
+    figureH,
     enemySlots,
     enemyFeet,
     enemyHeights,

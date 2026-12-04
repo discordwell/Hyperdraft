@@ -10,6 +10,7 @@ import { StoreContext, useSnap } from "../../shared/app/context.tsx";
 import { Store } from "../../shared/app/store.ts";
 import { initAssets } from "../../shared/assets/resolve.ts";
 import { installHooks } from "../../shared/hooks/test-hooks.ts";
+import { augieOf } from "../../encounter/model.ts";
 import { encounterLayout } from "../../shared/layout/encounter.ts";
 import { figureCounts } from "../../shared/layout/figures.ts";
 import { frameFor } from "../../shared/layout/screens.ts";
@@ -34,8 +35,9 @@ function Harness() {
   const f = fit.frame;
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
-  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2 });
-  const scene = sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced, kindOf);
+  const augie = augieOf(encounter, presented);
+  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at });
+  const scene = sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, pose: augie.pose, stage: snap.stage });
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>
       <StageCanvas rect={layout.backdrop} scale={f.scale} scene={scene} />

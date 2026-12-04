@@ -99,6 +99,7 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--stage-shade": skin.stage.shade,
     "--stage-shadow": skin.stage.shadow,
     "--stage-shadow-alpha": String(skin.stage.shadowAlpha),
+    "--stage-rim": skin.stage.rim,
     "--panel": skin.stage.panel,
     "--font-display": skin.font.display,
     "--font-body": skin.font.body,

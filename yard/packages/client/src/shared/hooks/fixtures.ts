@@ -14,7 +14,7 @@ import { exampleAction } from "../../run/teach/guided.ts";
 import { wikiExamples } from "../../../../wiki/src/examples/index.ts";
 import { clientExamples } from "./scenarios.ts";
 import type { ReferenceId } from "./reference.ts";
-import { referenceState, stagedGame } from "./reference.ts";
+import { referenceGame, referenceState } from "./reference.ts";
 
 export type FixtureSpec =
   | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
@@ -113,5 +113,5 @@ export function exampleSession(game: Game, id: string, at: "start" | "end" | num
 
 /** A reference state (reference.ts) as a fixture session, on the staged game, so the screen reads the staged cases. */
 export function referenceSession(id: ReferenceId): Session {
-  return new Session(stagedGame, referenceState(id), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+  return new Session(referenceGame(id), referenceState(id), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }

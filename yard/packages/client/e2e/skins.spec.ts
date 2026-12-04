@@ -123,7 +123,7 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
     go: async (p, l) => {
       await open(p, l, "", true);
       await p.locator("[data-control=new-run]").click();
-      // The intro card holds 900 ms (SPEC §7.2); the frozen clock holds it for the picture.
+      // The intro card holds 1.5 s (ui-v2 section 9; durations.ts TITLE_MS); the frozen clock holds it for the picture.
       await hooks(p, (y) => y.clock.freeze());
       await p.locator("[data-control=regular]").click();
       await hooks(p, (y) => y.clock.advance(300));

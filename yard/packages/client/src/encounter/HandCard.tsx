@@ -50,7 +50,8 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
   const pending = m.live ? m.enc.pending : null;
   const choosing = pending !== null && pending.choice !== "scryPlace";
   const selected = snap.selected === uid;
-  const dragging = drag.get()?.uid === uid;
+  // Hidden while it is carried, and while it springs back from a drop nothing took.
+  const dragging = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
   const marks = guideMarks(snap);
 
   if (slot.staged) {

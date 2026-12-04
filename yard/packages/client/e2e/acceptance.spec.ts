@@ -170,9 +170,10 @@ for (const size of [WIDE, NARROW]) {
       const plate = await text(page, "[data-enemy-uid]");
       check(id, 'The Ragpicker\'s chip is the hook and 5, with no words; its plate reads 14/14 and no name', hook === 1 && (await text(page, "[data-intent-of]")).trim() === "5" && plate.includes("14/14") && !/[A-Z]/i.test(plate), `${hook} hook chip | ${plate}`);
       // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2): the door chip
-      // with his face and 1, its words the tooltip (ui-v2 D12; audit 5.3 C2 deleted the Scene plaque).
-      const tell = page.locator('[data-scene-chips] [data-chip-sym=arrive][data-chip-n="1"]');
-      check(id, "The Scene's tell is the door chip with the Ragpicker's face and 1, with no words; its tooltip reads 1 Ragpicker comes in", (await tell.count()) === 1 && (await tell.locator("[data-face=ragpicker]").count()) === 1 && (await tell.getAttribute("data-tip")) === "1 Ragpicker comes in" && !/[A-Z]/i.test(await text(page, "[data-scene-chips]")), await text(page, "[data-scene-chips]"));
+      // with his face and 1, its words the tooltip (ui-v2 D12; audit 5.3 C2 deleted the Scene plaque), standing where he
+      // comes in (audit 5.3 C3: the picture's right edge, as this case has no way in yet).
+      const tell = page.locator('[data-tell] [data-chip-sym=arrive][data-chip-n="1"]');
+      check(id, "The tell is the door chip with the Ragpicker's face and 1, with no words, where he comes in; its tooltip reads 1 Ragpicker comes in", (await tell.count()) === 1 && (await tell.locator("[data-face=ragpicker]").count()) === 1 && (await tell.getAttribute("data-tip")) === "1 Ragpicker comes in" && !/[A-Z]/i.test(await text(page, "[data-tell]")), await text(page, "[data-tell]"));
       const pp = await text(page, "[data-region=player-plate]");
       check(id, "Augie's plate reads 70/70 and the heart tag −5, with no words", pp.includes("70/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const left = await text(page, "[data-region=left-column]");

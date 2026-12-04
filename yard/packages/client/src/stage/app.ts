@@ -6,8 +6,8 @@
 // each frame.
 
 import type { View } from "@yard/core";
-import { Application, Container, Sprite, Texture, UPDATE_PRIORITY } from "pixi.js";
-import { catalogRow } from "../shared/assets/resolve.ts";
+import { Application, Container, Graphics, Sprite, Texture, UPDATE_PRIORITY } from "pixi.js";
+import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
 import type { Timeline } from "../shared/timeline/timeline.ts";
@@ -37,6 +37,8 @@ export type StageProbe = {
   readonly lamp: Who | null;
   readonly figures: readonly {
     readonly who: Who;
+    /** A fighter, a bystander, or a waiting figure (rule 184). */
+    readonly kind: string;
     readonly id: string;
     readonly pose: string;
     readonly x: number;
@@ -47,6 +49,12 @@ export type StageProbe = {
     readonly drain: number;
     readonly pool: number;
     readonly leaving: boolean;
+    /** Its value (1 as painted), how much of it shows, and a waiting figure's rim (0 to 1). */
+    readonly value: number;
+    readonly alpha: number;
+    readonly rim: number;
+    /** The figure's box as drawn now, on the canvas; null until it loads. */
+    readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
     /** The top of the figure's idle as drawn now (its head), on the canvas. */
     readonly top: number;
     /** The idle's head at rest in its slot (the alpha of its top 15%), on the canvas; null until it loads. */
@@ -57,8 +65,10 @@ export type StageProbe = {
   readonly frameMs: readonly number[];
   /** How long each of the last 120 frames took to lay out and hand to the GPU (the whole tick, render included). */
   readonly tickMs: readonly number[];
-  /** The background picture's key and where it is drawn on the canvas. */
-  readonly plate: { readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
+  /** The background picture's key, whether it is the reverse shot, and where it is drawn on the canvas. */
+  readonly plate: { readonly key: string; readonly mirror: boolean; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
+  /** How dark a cut has the stage now, 0 to 1 (ui-v2 section 9). */
+  readonly dip: number;
   /** Whether the rain shows (the manifest says this background rains). */
   readonly raining: boolean;
   /** Where the near rain has scrolled to, or null with no rain: unchanged over time under reduced motion. */
@@ -77,6 +87,15 @@ export class StageApp {
   private readonly rain = new RainLayer();
   /** The shade the bottom band stands on: rising over the picture's foot, solid below its bottom edge. */
   private readonly shade = new Sprite();
+  /** The cut's dip over the whole stage when a beat moves the picture (ui-v2 section 9). */
+  private readonly dip = new Graphics();
+  /**
+   * The plate's foreground cut (the bed, the barrels, the desk; the manifest's `occluders`), drawn again over whoever
+   * stands upstage of the fight line and under every fighter (ui-v2 D15): a copy of the plate masked to the cut.
+   */
+  private readonly occluder = new Sprite();
+  private readonly occluderMask = new Graphics();
+  private occluderKey = "";
   private readonly fx = new FxLayer();
   private readonly views = new Map<Who, ActorView>();
   private readonly flash = paperFlash();
@@ -85,7 +104,10 @@ export class StageApp {
   private readonly tickMs: number[] = [];
   private tickStart = 0;
   private scene: StageScene | null = null;
+  /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
+  private plateMirror = false;
+  private plateLoading = "";
   private plateStatus: "real" | "standin" | "drawn" = "drawn";
   private raining = false;
   private destroyed = false;
@@ -96,7 +118,14 @@ export class StageApp {
     this.driver = new StageDriver(deps.clock, deps.timeline, { ...deps.env, hasArt: (pose) => this.views.get("augie")?.hasArt(pose) === true });
     this.sceneArt.visible = false;
     this.sceneArt.anchor.set(1, 0);
-    app.stage.addChild(this.plate, this.sceneArt, this.floor, this.figures, this.rain.root, this.shade, this.fx.root);
+    // Figures further back are drawn first: a bystander upstage, Augie up the stairs behind the rats.
+    this.figures.sortableChildren = true;
+    this.dip.rect(0, 0, 1, 1).fill({ color: pixiColor(skin.stage.dip) });
+    this.dip.visible = false;
+    this.occluder.mask = this.occluderMask;
+    this.occluder.visible = false;
+    this.figures.addChild(this.occluder, this.occluderMask);
+    app.stage.addChild(this.plate, this.sceneArt, this.floor, this.figures, this.rain.root, this.shade, this.fx.root, this.dip);
     app.ticker.add(() => (this.tickStart = performance.now()), undefined, UPDATE_PRIORITY.HIGH);
     app.ticker.add(() => this.frame());
     // After the application's own render (UPDATE_PRIORITY.LOW): the whole frame's cost on the main thread.
@@ -127,17 +156,12 @@ export class StageApp {
   }
 
   update(scene: StageScene): void {
+    const caseChanged = this.scene?.caseId !== scene.caseId;
     this.scene = scene;
-    const plateKey = scene.plateKey;
     this.raining = scene.raining;
-    if (plateKey !== this.plateKey) {
-      this.plateKey = plateKey;
-      void loadPlate(plateKey, scene.act).then((p) => {
-        if (p === null || this.destroyed) return;
-        this.plate.texture = p.texture;
-        this.plateStatus = p.status;
-        this.fitPlate();
-      });
+    // Fetched now, shown when the cut swaps it in (showPlate).
+    void loadPlate(scene.plateKey, scene.act);
+    if (caseChanged) {
       this.sceneArt.visible = false;
       if (catalogRow(`scene/${scene.caseId}`) !== null)
         void loadPlate(`scene/${scene.caseId}`, scene.act).then((p) => {
@@ -147,8 +171,30 @@ export class StageApp {
           this.fitPlate();
         });
     }
-    this.fitPlate();
     this.driver.place(scene);
+    this.showPlate(this.driver.time.now());
+    this.fitPlate();
+  }
+
+  /**
+   * The picture the stage shows at `t`: the scene's, except before a cut's swap, when it is still the one before (the
+   * owner, 2026-12-04, BRIEF 5.4: "often this might mean changing the background"; ui-v2 section 9's cut).
+   */
+  private showPlate(t: number): void {
+    const s = this.scene;
+    if (s === null || this.driver.director.beforeSwap(t)) return;
+    const want = `${s.plateKey}|${s.mirror}`;
+    if (want === `${this.plateKey}|${this.plateMirror}` || want === this.plateLoading) return;
+    this.plateLoading = want;
+    void loadPlate(s.plateKey, s.act).then((p) => {
+      if (p === null || this.destroyed || this.plateLoading !== want) return;
+      this.plateLoading = "";
+      this.plate.texture = p.texture;
+      this.plateStatus = p.status;
+      this.plateKey = s.plateKey;
+      this.plateMirror = s.mirror;
+      this.fitPlate();
+    });
   }
 
   private fitPlate(): void {
@@ -161,8 +207,13 @@ export class StageApp {
     const t = this.plate.texture;
     if (t === Texture.EMPTY || t.width === 0) return;
     const r = fitPlate({ w: t.width, h: t.height }, this.plateStatus, s.picture);
-    this.plate.position.set(r.x, r.y);
     this.plate.setSize(r.w, r.h);
+    // The reverse shot: the same plate flipped left to right, read as the camera turning round (encounter v2 2.6).
+    if (this.plateMirror) {
+      this.plate.scale.x = -Math.abs(this.plate.scale.x);
+      this.plate.position.set(r.x + r.w, r.y);
+    } else this.plate.position.set(r.x, r.y);
+    this.fitOccluder(r);
     const a = this.sceneArt.texture;
     if (this.sceneArt.visible && a.height > 0) {
       this.sceneArt.scale.set((s.picture.h * 0.3) / a.height);
@@ -170,6 +221,24 @@ export class StageApp {
     }
   }
 
+
+  /** The plate's occluders over the upstage figures, flipped with the plate; none when the manifest cuts none. */
+  private fitOccluder(r: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }): void {
+    const s = this.scene;
+    const polys = occludersOf(this.plateKey);
+    this.occluder.visible = polys.length > 0 && s !== null;
+    if (!this.occluder.visible || s === null) return;
+    this.occluder.texture = this.plate.texture;
+    this.occluder.scale.copyFrom(this.plate.scale);
+    this.occluder.position.copyFrom(this.plate.position);
+    // Just behind the fight line: bystanders and waiting figures stand behind it, every fighter in front.
+    this.occluder.zIndex = s.floor - 0.5;
+    const key = `${this.plateKey}|${this.plateMirror}|${r.x},${r.y},${r.w},${r.h}`;
+    if (key === this.occluderKey) return;
+    this.occluderKey = key;
+    this.occluderMask.clear();
+    for (const poly of polys) this.occluderMask.poly(poly.flatMap(([x, y]) => [r.x + (this.plateMirror ? 1 - x : x) * r.w, r.y + y * r.h])).fill({ color: 0xffffff });
+  }
 
   onCue(d: Delivered): void {
     this.driver.onCue(d);
@@ -217,11 +286,12 @@ export class StageApp {
       v.destroy();
       this.views.delete(who);
     }
+    this.showPlate(t);
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.load(r.id, r.role, scene.act);
-      const f = r.who === "augie" || r.leaveAt !== null ? null : v.rowFigure(r, t);
+      const f = r.who === "augie" || r.kind !== "fighter" || r.leaveAt !== null ? null : v.rowFigure(r, t);
       if (f !== null) row.push(f);
     }
     // The enemies' row shrinks as one until no two neighbours overlap by more than a fifth of the narrower.
@@ -229,9 +299,16 @@ export class StageApp {
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;
-      const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0 });
+      const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440 });
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
+      v.root.zIndex = s.ground;
       spots.set(r.who, v.spot(s, r));
+    }
+    const dip = d.dipAt(t);
+    this.dip.visible = dip > 0;
+    if (this.dip.visible) {
+      this.dip.alpha = dip;
+      this.dip.setSize(scene.width, scene.height);
     }
     const p = scene.picture;
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
@@ -251,14 +328,17 @@ export class StageApp {
       lamp: d.lampHolder(),
       figures: [...d.rigs.values()].map((r) => {
         const s = sample(r, t, { now, reduced, drunk });
-        const spot = this.views.get(r.who)?.spot(s, r);
-        const head = this.views.get(r.who)?.head(r, r.slot.final()) ?? null;
-        return { who: r.who, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
+        const view = this.views.get(r.who);
+        const spot = view?.spot(s, r);
+        const head = view?.head(r, r.slot.final()) ?? null;
+        const box = view?.box(s, r) ?? null;
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       frameMs: [...this.frameMs],
       tickMs: [...this.tickMs],
-      plate: this.plate.texture === Texture.EMPTY ? null : { key: this.plateKey, x: Math.round(this.plate.x), y: Math.round(this.plate.y), w: Math.round(this.plate.width), h: Math.round(this.plate.height) },
+      plate: this.plate.texture === Texture.EMPTY ? null : { key: this.plateKey, mirror: this.plateMirror, x: Math.round(this.plateMirror ? this.plate.x - this.plate.width : this.plate.x), y: Math.round(this.plate.y), w: Math.round(this.plate.width), h: Math.round(this.plate.height) },
+      dip: d.dipAt(t),
       raining: this.raining,
       rain: this.rain.offset(),
     };

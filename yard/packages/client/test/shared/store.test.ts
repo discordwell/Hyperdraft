@@ -5,6 +5,7 @@
 // the spend limit and clears on a new turn; a lost run shows Room 9 first.
 
 import { describe, expect, it } from "vitest";
+import { TITLE_MS } from "../../src/shared/timeline/durations.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { Store } from "../../src/shared/app/store.ts";
@@ -19,7 +20,10 @@ describe("the store", () => {
     store.newRun("regular", { seed: 1, mode: "fixture" });
     expect(store.getSnapshot().screen).toBe("intro");
     expect(store.getSnapshot().intro?.firstOfRun).toBe(true);
-    clock.advance(1000);
+    // The title card holds 1.5 s (ui-v2 section 9).
+    clock.advance(TITLE_MS - 100);
+    expect(store.getSnapshot().screen).toBe("intro");
+    clock.advance(200);
     expect(store.getSnapshot().screen).toBe("encounter");
     expect(store.getSnapshot().busy).toBe(false);
   });
@@ -28,7 +32,7 @@ describe("the store", () => {
     const { store, clock } = testStore();
     store.setSettings({ speed: "normal" });
     store.newRun("regular", { seed: 1, mode: "fixture", coldOpen: "somebodys_been_in_her_room" });
-    clock.advance(1000);
+    clock.advance(TITLE_MS + 100);
     // The intro card is a replay the player did not start, so commit buttons wait 300 ms after it too.
     expect(store.getSnapshot().inert).toBe(true);
     clock.advance(301);

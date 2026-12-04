@@ -47,7 +47,12 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
   return { x: (clientX - a.left) / scale, y: (clientY - a.top) / scale };
 }
 
-/** What lies under a point while dragging: a target enemy (its plate, sprite slot or the stretch its chips stand in, with slop), the stage, or the case. */
+/**
+ * What lies under a point while dragging: a target enemy (its plate, sprite slot or the stretch its chips stand in, with
+ * slop), someone in the picture who is not in the fight, the stage, or the case. A card dropped on a bystander or a
+ * waiting figure goes back to where it came from (ui-v2 D15: "a card dropped on them springs back"), even when the
+ * card has one target it would otherwise play on.
+ */
 export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
   const l = m.layout;
   const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
@@ -60,13 +65,22 @@ export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: nu
   }
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
   if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };
+  if (m.extras.some((e) => inside(e.box, x, y))) return { zone: null, target: null };
   if (inside(l.stage, x, y)) return { zone: "play", target: null };
   return { zone: null, target: null };
 }
 
+/** A card dropped where nothing takes it, flying back from where it was let go (ui-v2 D15: "a card dropped on them springs back"). */
+export type DragBack = { readonly uid: CardUid; readonly from: "hand" | "clip"; readonly x: number; readonly y: number; readonly id: number };
+
+/** How long a card takes to spring back. */
+export const BACK_MS = 180;
+
 /** The drag in progress, as a tiny store React reads. */
 export class DragStore {
   private state: DragState | null = null;
+  private back: DragBack | null = null;
+  private backs = 0;
   private readonly listeners = new Set<() => void>();
   /** The clock time of the last drop, for END TURN's quiet window. */
   lastDropAt = Number.NEGATIVE_INFINITY;
@@ -80,9 +94,23 @@ export class DragStore {
 
   get = (): DragState | null => this.state;
 
+  getBack = (): DragBack | null => this.back;
+
   set(s: DragState | null): void {
     this.state = s;
     for (const fn of this.listeners) fn();
+  }
+
+  /** The card let go at `s` springs back to its place, and is gone when it lands. */
+  springBack(s: DragState): void {
+    const back = { uid: s.uid, from: s.from, x: s.x - s.grab.x, y: s.y - s.grab.y, id: ++this.backs };
+    this.back = back;
+    for (const fn of this.listeners) fn();
+    setTimeout(() => {
+      if (this.back?.id !== back.id) return;
+      this.back = null;
+      for (const fn of this.listeners) fn();
+    }, BACK_MS + 40);
   }
 }
 
@@ -158,7 +186,7 @@ export function startPress(store: Store, model: () => EncounterModel | null, uid
     setTimeout(() => (dragStore.swallowClick = false), 0);
     dragStore.lastDropAt = store.clock.now();
     const m = model();
-    if (m !== null) drop(store, m, s);
+    if (m !== null && drop(store, m, s) === "none") dragStore.springBack(s);
   };
   const cancel = () => {
     window.removeEventListener("pointermove", move);

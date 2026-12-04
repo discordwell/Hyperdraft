@@ -43,7 +43,7 @@ describe("the stage", () => {
     expect(after.pose).toBe("idle");
     expect(Math.abs(after.x - slot)).toBeLessThan(1);
     expect(Math.abs(m.look("augie", end + 400)!.x - augieAt)).toBeLessThan(1);
-    expect(m.look("augie", end + 400)!.pose).toBe("idle");
+    expect(m.look("augie", end + 400)!.pose).toBe(m.driver()!.director.rigs.get("augie")!.rest);
   });
 
   // Regression (2026-12-03): the `arrived` cue runs before React places the new enemy, so the skeleton's arrive() found no figure and arrivals never moved.
@@ -57,7 +57,9 @@ describe("the stage", () => {
     const landed = m.look(uid, arrival!.t + beat.walk + 50)!;
     const walking = m.look(uid, arrival!.t + 60)!;
     expect(walking.x).toBeGreaterThan(landed.x + 100);
-    expect(walking.ink).toBe(true);
+    // ui-v2 section 9: it brightens to full colour as it walks in.
+    expect(walking.value).toBeLessThan(0.5);
+    expect(landed.value).toBe(1);
     expect(landed.ink).toBe(false);
     expect(m.driver()!.director.rigs.get(uid)!.id).toBe("ragpicker");
   });
@@ -77,7 +79,8 @@ describe("the stage", () => {
     const t = m.now();
     for (const [who, r] of m.driver()!.director.rigs) {
       const s = m.look(who, t)!;
-      expect(s.pose, String(who)).toBe("idle");
+      // At rest: an enemy idle, Augie in his step's pose (encounter v2 2.6).
+      expect(s.pose, String(who)).toBe(r.rest);
       expect(s.x, String(who)).toBeCloseTo(r.slot.final(), 5);
       expect(s.ink).toBe(false);
     }
@@ -141,12 +144,12 @@ describe("the stage", () => {
           const s = m.look(who, t)!;
           const at = `seed ${seed} step ${i} ${String(who)}`;
           expect(rig.leaveAt, at).toBeNull();
-          expect(s.pose, at).toBe("idle");
+          expect(s.pose, at).toBe(rig.rest);
           expect(s.x, at).toBeCloseTo(rig.slot.final(), 3);
           expect(s.y, at).toBeCloseTo(rig.feetY, 3);
           expect(s.ink, at).toBe(false);
           expect(s.drain, at).toBe(0);
-          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : 0.55, 3);
+          expect(s.pool, at).toBeCloseTo(who === "augie" ? 1 : rig.kind === "fighter" ? 0.55 : 0, 3);
         }
         expect(d.director.fx.filter((f) => f.t1 > t)).toEqual([]);
         checked++;

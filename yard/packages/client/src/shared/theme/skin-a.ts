@@ -88,6 +88,11 @@ export const skinA: Skin = {
     panel: `${INK}E6`,
     guard: { fill: PAPER, rim: INK },
     flash: 1,
+    bystander: 0.86,
+    waiting: 0.2,
+    // A's one spot colour stands where B's yellow does; the cut dips to A's ink.
+    rim: AMBER,
+    dip: INK,
   },
   font: {
     display: `"League Gothic", "Arial Narrow", system-ui, sans-serif`,

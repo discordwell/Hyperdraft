@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, Observation, ScreenView, View } from "@yard/core";
+import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, Observation, ScreenView, View } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
@@ -16,6 +16,8 @@ import { DEFAULT_SETTINGS, profileOf, readSave, readSettings, writeSettings } fr
 import type { Clock } from "../timeline/clock.ts";
 import type { Delivered } from "../timeline/cue.ts";
 import { Timeline } from "../timeline/timeline.ts";
+import type { PresentedStage } from "./stage.ts";
+import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -64,6 +66,8 @@ export type Snapshot = {
   readonly stillEncounter: NonNullable<View["encounter"]> | null;
   /** Each actor's intent as presented, by "e<uid>" or "scene"; flips as `intent` cues land. */
   readonly intents: ReadonlyMap<string, IntentView | null>;
+  /** The stage as presented (shared/app/stage.ts): its picture, people, waiting figures, tell and line move as their events land. */
+  readonly stage: PresentedStage | null;
   /** Every enemy this session has shown, by uid (a dying one is gone from the newest observation). */
   readonly knownEnemies: ReadonlyMap<number, KnownEnemy>;
   readonly busy: boolean;
@@ -151,6 +155,9 @@ export class Store {
   private lastEncounterObs: EncounterView | null = null;
   private still: NonNullable<View["encounter"]> | null = null;
   private intents = new Map<string, IntentView | null>();
+  private scenery: PresentedStage | null = null;
+  /** The action whose replay is running, or null: the stage reads an Attack's target from it. */
+  private replayAction: Action | null = null;
   private intro: Intro | null = null;
   private resting = false;
   private room9 = false;
@@ -235,6 +242,7 @@ export class Store {
       encounter,
       stillEncounter: presented?.encounter ?? this.still,
       intents: new Map(this.intents),
+      stage: this.scenery,
       knownEnemies: this.known,
       busy: this.timeline.busy(),
       replayKind: this.timeline.kind(),
@@ -275,6 +283,12 @@ export class Store {
 
   currentSession(): Session | null {
     return this.session;
+  }
+
+  /** The enemy the running replay's play of `card` is aimed at, or null: the stage walks Augie's Attack to it (ui-v2 section 9). */
+  replayTarget(card: number): number | null {
+    const a = this.replayAction;
+    return a !== null && a.t === "play" && a.card === card ? a.target : null;
   }
 
   /** An enemy as the log names it ("Sewer Rat 2"), one that has left the board included. */
@@ -328,6 +342,8 @@ export class Store {
     this.shownObs = session.obs();
     this.lastEncounterObs = session.obs().screen.view === "encounter" ? (session.obs().screen as EncounterView) : null;
     this.intents = intentsOf(session.obs());
+    this.scenery = stageOf(session.obs());
+    this.replayAction = null;
     this.presentedScreen = screenOf(session.obs().screen);
     this.timeline.reset(session.view());
     if (beats && session.obs().screen.view === "encounter") {
@@ -427,6 +443,8 @@ export class Store {
     this.lastEvents = r.replay.events;
     this.room9 = r.runEnded === "lost";
     this.intents = intentsOf(r.before);
+    this.scenery = stageAtReplay(r.before);
+    this.replayAction = r.action;
     this.presentedScreen = screenOf(r.before.screen);
     if (r.replay.beats?.includes("rest") === true) this.resting = true;
     this.selected = null;
@@ -466,6 +484,7 @@ export class Store {
         const now = e.actor === null ? obs.screen.scene.intent : (obs.screen.enemies.find((x) => x.uid === e.actor)?.intent ?? null);
         this.intents.set(key, now);
       }
+      this.scenery = stageOnEvent(this.scenery, e, obs, this.game.content);
     }
     // Keep the last presented encounter for the still picture after encounterEnded.
     if (d.view.encounter !== null) this.still = d.view.encounter;
@@ -479,6 +498,8 @@ export class Store {
     this.before = obs;
     this.shownObs = obs;
     this.intents = intentsOf(obs);
+    this.scenery = stageOf(obs) ?? this.scenery;
+    this.replayAction = null;
     this.intro = null;
     this.resting = false;
     this.presentedScreen = screenOf(obs.screen);
@@ -645,6 +666,7 @@ export class Store {
     this.shownObs = s.obs();
     this.timeline.reset(s.view());
     this.intents = intentsOf(s.obs());
+    this.scenery = stageOf(s.obs());
     this.presentedScreen = screenOf(s.obs().screen);
     this.selected = null;
     this.aiming = null;

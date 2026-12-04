@@ -38,8 +38,9 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   drunk: null,
   spendLimit: null,
   arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.def, t),
-  waveIn: null,
-  beatOpened: null,
+  // A wave walks in from where it waited or its way in (ui-v2 section 9); a beat that moves the picture cuts to it.
+  waveIn: (e) => (dir, t) => dir.waveIn(e.wave, e.from, t),
+  beatOpened: (e) => (dir, t) => dir.beatOpened(e.place, t),
   stepWorked: null,
   defeated: (e) => (dir, t) => dir.defeat(e.enemy, e.how, t),
   // A relic or Habit flashes on the shelf or the rail; an enemy's trigger twitches its figure.

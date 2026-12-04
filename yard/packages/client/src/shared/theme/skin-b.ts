@@ -118,6 +118,11 @@ export const skinB: Skin = {
     guard: { fill: SLATE, rim: CREAM },
     // A hit lights the painted figure toward the paper; it stays a painting, not a cut-out.
     flash: 0.5,
+    bystander: 0.86,
+    waiting: 0.2,
+    // ui-v2 D12: "a thin yellow rim"; the cut dips to the band's slate (ui-v2 section 9: "Dip to SLATE_DARK").
+    rim: YELLOW,
+    dip: SLATE_DARK,
   },
   radius: 6,
   cardRadius: 9,

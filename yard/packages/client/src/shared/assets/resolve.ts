@@ -82,6 +82,11 @@ export function rainsOn(key: string): boolean {
   return manifest?.raining[key] === true;
 }
 
+/** A background's occluders (the finals' manifest), as shares of the unmirrored plate; none until the art cuts them. */
+export function occludersOf(key: string): readonly (readonly (readonly [number, number])[])[] {
+  return manifest?.occluders[key] ?? [];
+}
+
 /** Where the real art came from (status.json `source`), for the test hooks. */
 export function artSource(): string | null {
   return status.source;

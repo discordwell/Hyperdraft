@@ -7,6 +7,7 @@ import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Store } from "../../src/shared/app/store.ts";
+import { augieOf } from "../../src/encounter/model.ts";
 import { encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { figureCounts } from "../../src/shared/layout/figures.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
@@ -31,8 +32,9 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   if (!fit.ok) return null;
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
-  const layout = encounterLayout(fit.frame, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2 });
-  return sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced, kindOf);
+  const augie = augieOf(encounter, presented);
+  const layout = encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at });
+  return sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, pose: augie.pose, stage: snap.stage });
 }
 
 export type Mounted = {

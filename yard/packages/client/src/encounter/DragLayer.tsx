@@ -3,19 +3,45 @@
 // the one under the card turns solid. A targeted card lights its legal
 // targets' plates instead of the whole stage. The card follows the pointer.
 
-import { useSyncExternalStore } from "react";
-import { useStore } from "../shared/app/context.tsx";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Rect } from "../shared/layout/screens.ts";
 import { Card } from "../shared/ui/card/Card.tsx";
-import { dragOf } from "./drag.ts";
+import type { DragBack } from "./drag.ts";
+import { BACK_MS, dragOf } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
-export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number> }) {
+/** A card springing back from where it was let go to its place in the hand or the clip. */
+function Back(props: { readonly m: EncounterModel; readonly back: DragBack; readonly home: Rect; readonly reduced: boolean }) {
+  const { m, back, home } = props;
+  const [landed, setLanded] = useState(props.reduced);
+  useLayoutEffect(() => {
+    const raf = requestAnimationFrame(() => setLanded(true));
+    return () => cancelAnimationFrame(raf);
+  }, [back.id]);
+  const face = m.faceOf(back.uid);
+  if (face === null) return null;
+  const p = landed ? { x: home.x, y: home.y } : { x: back.x, y: back.y };
+  return (
+    <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transform: `translate(${p.x}px, ${p.y}px)`, transition: props.reduced ? undefined : `transform ${BACK_MS}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
+      <Card face={face} act={m.act} w={home.w} h={home.h} />
+    </div>
+  );
+}
+
+export function DragLayer(props: { readonly m: EncounterModel; readonly spendable: ReadonlySet<number>; readonly reduced: boolean }) {
   const store = useStore();
+  const snap = useSnap();
   const drag = dragOf(store);
   const d = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
-  if (d === null) return null;
+  const back = useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
   const { m } = props;
+  if (d === null) {
+    if (back === null) return null;
+    const slot = back.from === "hand" ? m.layout.handCards[m.hand.findIndex((h) => h.uid === back.uid)] : m.layout.clipSlots[snap.staging.spend.indexOf(back.uid)];
+    return slot === undefined ? null : <Back m={m} back={back} home={back.from === "hand" ? slot : { ...slot, w: m.layout.card.w, h: m.layout.card.h }} reduced={props.reduced} />;
+  }
   const l = m.layout;
   const face = m.faceOf(d.uid);
   const options = m.playsOf(d.uid);

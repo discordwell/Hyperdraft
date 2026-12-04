@@ -172,6 +172,16 @@ export type Skin = {
      * shows through, lit (VERIFY-client-b: A's full flash made a painted figure a flat cream cut-out).
      */
     readonly flash: number;
+    /**
+     * Who is in the picture but not in the fight (rule 184; encounter v2 2.6; ui-v2 D12, D15): a bystander's value
+     * against the fighters' (D15: "14% darker"), a waiting figure's (D12: "darkened to a fifth of their value"), the
+     * thin rim a waiting figure's outline lights in when its wave's tell shows, and the colour a cut dips to when a beat
+     * moves the picture (ui-v2 section 9).
+     */
+    readonly bystander: number;
+    readonly waiting: number;
+    readonly rim: string;
+    readonly dip: string;
   };
   readonly font: { readonly display: string; readonly body: string; readonly type: string };
   readonly fontSize: {

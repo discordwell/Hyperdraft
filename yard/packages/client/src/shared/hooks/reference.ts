@@ -15,11 +15,11 @@
 
 import type { BeatDef, CaseDef, CaseStepDef, Content, EnemySlot, Example, Game, GameState, Place, RunExample } from "@yard/core";
 import { buildExampleState, caseId, cardId, newRun, observe, runRunExample, seed, step, wayId } from "@yard/core";
-import { BRIDGET, GOON, LANDLADY, MUGGER, PEACOAT, RAGMAN, RAGPICKER, SEWER_RAT, noir, wineCellarExample } from "@yard/content-noir";
+import { BIG_SAL, BRIDGET, GOON, LANDLADY, MUGGER, PEACOAT, RAGMAN, RAGPICKER, SEWER_RAT, TUESDAY, noir, wineCellarExample } from "@yard/content-noir";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
 // The content's own shorthand, read by path as scenarios.ts reads the wiki's (it is not exported).
-import { step as contentStep, symbols, wave } from "../../../../content-noir/src/dsl.ts";
+import { step as contentStep, defeat, symbols, wave } from "../../../../content-noir/src/dsl.ts";
 import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
 const slot = (enemy: EnemySlot["enemy"], cast: EnemySlot["cast"] = null): EnemySlot => ({ enemy, cast, ownStep: null });
@@ -114,16 +114,58 @@ const cageCase: CaseDef = {
   beats: cageBeats as CaseDef["beats"],
 };
 
-/** Noir with the four cases above staged; everything else is content's own. */
+// ---------------------------------------------------------------------------
+// Encounter v2 6.4: Big Sal's Back Office (screen C3, 2026-12-04, for the stage's pictures). The door is the opening,
+// Sal's own line from behind his desk; Sal waits there as wave 2 (the maintainer's ruling 2: standing behind the desk,
+// darkened) and stands when *Talk terms* fills or both Goons are down; the second beat is the reverse shot, the desk
+// and its ledger on Augie's side; the collectors are the last wave. Sal's numbers are content's (ruling 3's 36 HP and
+// Shakedown 8 are the content batches').
+
+const salId = caseId("big_sals_back_office");
+const salOffice: Place = { plate: "bg/case/big_sals_back_office", mirror: false, ways: [] };
+const salCase: CaseDef = {
+  ...cases[salId]!,
+  place: salOffice,
+  opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
+  enemies: [slot(GOON), slot(GOON)],
+  waves: [wave([slot(BIG_SAL)], null, undefined, { waits: { x: 0.49, lift: 0.05 } }), wave([slot(GOON), slot(MUGGER)], [5, 6])],
+  beats: [
+    { steps: [contentStep("talk_terms", "Talk terms", [symbols(2, "lips", "key")], { at: 0.24, pose: "lips", onFill: [{ op: "call" }] })] },
+    {
+      steps: [contentStep("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.33, pose: "book" }), contentStep("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book" })],
+      place: { ...salOffice, mirror: true },
+      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
+    },
+  ],
+};
+
+/** Noir with the five cases above staged; everything else is content's own. */
 export const stagedGame: Game = (() => {
-  const content: Content = { ...noir.content, cases: { ...cases, [roomId]: roomCase, [cellarId]: cellarCase, [twelveId]: twelveCase, [cageId]: cageCase } };
+  const content: Content = { ...noir.content, cases: { ...cases, [roomId]: roomCase, [cellarId]: cellarCase, [twelveId]: twelveCase, [cageId]: cageCase, [salId]: salCase } };
   return { content, rules: noir.rules };
+})();
+
+/**
+ * The stage's crowded picture (screen C3's geometry test, not a moment of play): Twelve Dollars with Old Tuesday at the
+ * lamp post as a bystander and the last wave's two Goons waiting under the arches beside the Peacoat on the steps, so a
+ * bystander and a waiting pair stand in one picture with the fight.
+ */
+const crowdGame: Game = (() => {
+  const crowd: CaseDef = {
+    ...twelveCase,
+    people: [{ who: TUESDAY, at: 0.07 }],
+    waves: [wave([slot(PEACOAT)], 2, undefined, { waits: { x: 0.86, lift: 0.22 } }), wave([slot(GOON), slot(GOON)], [5, 6], undefined, { waits: { x: 0.5, lift: 0.12 } })],
+  };
+  return { content: { ...stagedGame.content, cases: { ...stagedGame.content.cases, [twelveId]: crowd } }, rules: noir.rules };
 })();
 
 // ---------------------------------------------------------------------------
 // The states.
 
-export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar";
+export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar" | StageId;
+
+/** The stage's own states (screen C3), beside the six the word count measures: cases from their first turn, and the crowded picture. */
+export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim";
 
 /**
  * How a reference state is reached on the staged game: a seeded new run (its cold open) and the legal keys a player
@@ -134,7 +176,7 @@ export type ReferenceStart =
   | { readonly newRun: { readonly seed: number; readonly coldOpen: string }; readonly keys: readonly string[] }
   | { readonly example: Example | RunExample; readonly at: number };
 
-export type Reference = { readonly id: ReferenceId; readonly title: string; readonly mock: string; readonly start: ReferenceStart };
+export type Reference = { readonly id: ReferenceId; readonly title: string; readonly mock: string; readonly start: ReferenceStart; readonly game?: Game };
 
 const card = (label: string, id: string) => ({ label, card: cardId(id), upgraded: false });
 
@@ -208,12 +250,56 @@ export const REFERENCES: readonly Reference[] = [
   { id: "v2-cellar", title: "The crowded cellar", mock: "r-crowded", start: { example: cellar, at: cellar.script.length } },
 ];
 
+/** Big Sal's office on its first turn: two Goons, Sal behind his desk saying his line. */
+const sal: RunExample = {
+  kind: "run",
+  id: "v2-sal",
+  title: "Big Sal's Back Office, turn 1",
+  teaches: [],
+  setup: inCase("big_sals_back_office", {
+    day: 4,
+    hp: 62,
+    deck: [card("JabA", "jab"), card("JabB", "jab"), card("DuckA", "duck"), card("DuckB", "duck"), card("Rough", "rough_up"), card("Snoop", "snoop"), card("Sweet", "sweet_talk"), card("Rye", "shot_of_rye"), card("File", "case_file"), card("Gum", "gumshoe"), card("Hay", "haymaker"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend")],
+    shuffles: [["DuckA", "JabA", "Sweet", "Gum", "File", "Rye", "Hay", "Snoop", "DuckB", "Cheap", "JabB", "Rough", "Friend"]],
+    enemies: { GoonA: 1, GoonB: 2, Sal: 3 },
+  }),
+  script: [],
+};
+
+/** The first case's first turn with a Haymaker in hand, which kills the one picker standing (ui-v2-additions section 1's aim preview). */
+const aim: RunExample = {
+  kind: "run",
+  id: "v2-aim",
+  title: "Somebody's Been in Her Room, turn 1, a killing blow in hand",
+  teaches: [],
+  setup: inCase("somebodys_been_in_her_room", {
+    day: 2,
+    deck: [card("Hay", "haymaker"), card("JabA", "jab"), card("DuckA", "duck"), card("File", "case_file"), card("Rye", "shot_of_rye"), card("JabB", "jab"), card("DuckB", "duck"), card("Snoop", "snoop"), card("Sweet", "sweet_talk"), card("Gum", "gumshoe")],
+    shuffles: [["Hay", "JabA", "DuckA", "File", "Rye", "JabB", "DuckB", "Snoop", "Sweet", "Gum"]],
+    enemies: { Picker: 1 },
+  }),
+  script: [],
+};
+
+/** The stage's states: each case from its first turn, the crowded picture, and a killing blow in hand. */
+export const STAGE_STATES: readonly Reference[] = [
+  { id: "v2-sal", title: "Big Sal's office, turn 1: Sal waiting behind his desk", mock: "6-five-drinks", start: { example: sal, at: 0 } },
+  { id: "v2-cellar-open", title: "The wine cellar, turn 1: Bridget among the barrels", mock: "2-cellar-turn-1", start: { example: { ...wineCellarExample, id: "v2-cellar-open" }, at: 0 } },
+  { id: "v2-crowd", title: "A bystander and a waiting pair in one picture with the fight", mock: "4-elite-mid-fight", start: { example: { ...elite, id: "v2-crowd", script: [] }, at: 0 }, game: crowdGame },
+  { id: "v2-aim", title: "A killing blow aimed at the last one standing", mock: "a1-aim-next", start: { example: aim, at: 0 } },
+];
+
+/** The game a reference state is played on: the staged game, or its own. */
+export function referenceGame(id: ReferenceId): Game {
+  return [...REFERENCES, ...STAGE_STATES].find((r) => r.id === id)?.game ?? stagedGame;
+}
+
 /** The reference state, reached by the real `step` on the staged game. */
 export function referenceState(id: ReferenceId): GameState {
-  const ref = REFERENCES.find((r) => r.id === id);
+  const ref = [...REFERENCES, ...STAGE_STATES].find((r) => r.id === id);
   if (ref === undefined) throw new Error(`no reference ${id}`);
   const s = ref.start;
-  const g = stagedGame;
+  const g = ref.game ?? stagedGame;
   if ("newRun" in s) {
     let state = newRun(g, { seed: seed(s.newRun.seed), difficulty: "regular", profile: NEW_CLIENT_PROFILE, coldOpen: caseId(s.newRun.coldOpen) });
     for (const key of s.keys) {

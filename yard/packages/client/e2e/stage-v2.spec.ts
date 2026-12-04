@@ -1,0 +1,287 @@
+// The stage (audit 5.3 C3; ui-v2 D12 to D17; encounter v2 2.6) in the built
+// page. The owner, 2026-12-04 (BRIEF 5.4): the characters "change their
+// positions relative to what they're doing"; a person a step mentions is in
+// the picture "with slight animation" and plainly not interactable; "often
+// this might mean changing the background". Each state is photographed at the
+// three sizes into shots/v2/, and what the stage draws is read back from its
+// probe and held to the observation: Augie at his step's spot in its pose,
+// fighters' feet on the 82% line and everyone else's on their spot, no face
+// covered by a figure in front of it or by a chip, a plate, the tell or the
+// line; a bystander cannot be targeted (audit 5.6 item 3); the picture cuts on
+// the beat that moves it.
+
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { Mark, Observation } from "@yard/core";
+import type { ReferenceId } from "../src/shared/hooks/reference.ts";
+import { REFERENCES, STAGE_STATES } from "../src/shared/hooks/reference.ts";
+import { hooks, watchErrors } from "./helpers.ts";
+
+const OUT = new URL("../shots/v2/", import.meta.url).pathname;
+const SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+] as const;
+type Size = (typeof SIZES)[number];
+
+type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean };
+type Probe = { readonly t: number; readonly figures: readonly Figure[]; readonly plate: { readonly key: string; readonly mirror: boolean; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null; readonly dip: number };
+
+type Yard = { load(x: unknown): Promise<void>; stage(u: readonly number[]): void; act(k: string): Promise<{ ok: boolean }>; settle(): Promise<void>; setSpeed(s: string): void; clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void } };
+
+async function open(page: Page, id: ReferenceId, size: Size, opts: { readonly speed?: "instant" | "normal"; readonly freeze?: boolean } = {}): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.setViewportSize(size);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await page.evaluate((s) => (window as unknown as { __yard: Yard }).__yard.setSpeed(s), opts.speed ?? "instant");
+  await page.evaluate((r) => (window as unknown as { __yard: Yard }).__yard.load({ reference: r }), id);
+  await hooks(page, (y) => y.settle());
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.complete))).toBe(true);
+  // Every figure's art loaded: each has a box.
+  await expect.poll(async () => (await probe(page))?.figures.every((f) => f.box !== null) === true && (await probe(page))?.plate !== null).toBe(true);
+  if (opts.freeze !== false) {
+    await hooks(page, (y) => y.clock.freeze());
+    await page.waitForTimeout(150);
+  }
+  return errors;
+}
+
+const probe = (page: Page): Promise<Probe | null> => page.evaluate(() => ((window as unknown as { __yardStage?: { probe(): unknown } }).__yardStage?.probe() as Probe | undefined) ?? null);
+
+async function snap(page: Page, name: string, size: Size): Promise<void> {
+  mkdirSync(OUT, { recursive: true });
+  await page.screenshot({ path: `${OUT}stage-${name}-${size.width}x${size.height}.png` });
+}
+
+const encOf = (o: Observation) => {
+  if (o.screen.view !== "encounter") throw new Error("not an encounter");
+  return o.screen;
+};
+
+/** The design box's scale in the page (the app is scaled to the window). */
+const appScale = (page: Page) => page.locator("[data-region=app]").evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
+
+const markX = (m: Mark) => (typeof m === "number" ? m : m.x);
+const markLift = (m: Mark) => (typeof m === "number" ? 0 : m.lift);
+
+for (const ref of [...REFERENCES, ...STAGE_STATES]) {
+  test(`${ref.id}: the stage at three sizes (${ref.title})`, async ({ page }) => {
+    for (const size of SIZES) {
+      const errors = await open(page, ref.id, size);
+      await snap(page, ref.id, size);
+      expect(errors).toEqual([]);
+    }
+  });
+}
+
+/** The y a spot stands a figure's feet at on the plate: the fight line, raised by its lift and, for a bystander or a waiting figure, a step upstage (layout/stand.ts). */
+const feetAt = (plate: NonNullable<Probe["plate"]>, m: Mark, upstage: boolean) => plate.y + (0.82 - markLift(m) - (upstage ? 0.15 * 0.42 : 0)) * plate.h;
+
+/** Rects in the design box's pixels of everything the screen lays over the picture that must not cover a face. */
+async function overlays(page: Page): Promise<{ readonly what: string; readonly speaker: string | null; readonly r: Box }[]> {
+  const k = await appScale(page);
+  return page.evaluate(
+    (k) =>
+      [...document.querySelectorAll<HTMLElement>("[data-intent-of], [data-scene-chips], [data-tell], [data-enemy-uid], [data-region=player-plate], [data-line], [data-band]")].map((el) => {
+        const r = el.getBoundingClientRect();
+        const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+        return { what: el.getAttribute("data-tell") !== null ? "tell" : el.hasAttribute("data-line") ? "line" : el.hasAttribute("data-band") ? "band" : el.hasAttribute("data-enemy-uid") ? "plate" : el.dataset["region"] ?? "chips", speaker: el.dataset["speaker"] ?? null, r: { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k } };
+      }),
+    k,
+  );
+}
+
+const cross = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** A figure's face: the middle of the top 15% of its box. */
+const faceOf = (b: Box): Box => ({ x: b.x + 0.25 * b.w, y: b.y, w: 0.5 * b.w, h: 0.15 * b.h });
+
+for (const id of ["v2-crowd", "v2-first-turn", "v2-sal", "v2-cellar-open"] as const) {
+  test(`${id}: every figure's feet on its spot, Augie at his step's, and no face covered, at three sizes`, async ({ page }) => {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size);
+      const p = (await probe(page))!;
+      const plate = p.plate!;
+      const e = encOf(await hooks(page, (y) => y.observation()));
+      const at = `${id} at ${size.width}`;
+      for (const f of p.figures) {
+        if (f.kind !== "fighter" || f.who === "augie") continue;
+        expect(Math.abs(f.y - (plate.y + 0.82 * plate.h)), `${at}: ${f.id}'s feet on the 82% line`).toBeLessThanOrEqual(1);
+      }
+      const augie = p.figures.find((f) => f.who === "augie")!;
+      expect(Math.abs(augie.x - (plate.x + markX(e.stage.augie.at) * plate.w)), `${at}: Augie at his step's spot`).toBeLessThanOrEqual(1);
+      expect(Math.abs(augie.y - feetAt(plate, e.stage.augie.at, false)), `${at}: Augie's feet`).toBeLessThanOrEqual(1.5);
+      expect(augie.pose).toBe(e.stage.augie.pose);
+      const people = p.figures.filter((f) => f.kind === "person");
+      expect(people.map((f) => f.id)).toEqual(e.stage.people.map((x) => x.who));
+      e.stage.people.forEach((x, i) => {
+        // Within its slow sway (stage/rig.ts IDLE: 1.5 px either way).
+        expect(Math.abs(people[i]!.x - (plate.x + markX(x.at) * plate.w)), `${at}: ${x.who} at her spot`).toBeLessThanOrEqual(2.5);
+        expect(Math.abs(people[i]!.y - feetAt(plate, x.at, true)), `${at}: ${x.who}'s feet upstage`).toBeLessThanOrEqual(1.5);
+      });
+      const waiting = p.figures.filter((f) => f.kind === "waiting");
+      expect(waiting.map((f) => f.id).sort()).toEqual(e.stage.waiting.map((w) => w.enemy).sort());
+      for (const w of waiting) {
+        const mark = e.stage.waiting.find((x) => x.enemy === w.id)!.at;
+        expect(Math.abs(w.y - feetAt(plate, mark, true)), `${at}: ${w.id} waits on its spot`).toBeLessThanOrEqual(1.5);
+        expect(w.value, `${at}: ${w.id} is dark`).toBeLessThan(0.3);
+        expect(w.rim, `${at}: ${w.id}'s rim lit only with its tell`).toBe(e.stage.waiting.find((x) => x.enemy === w.id)!.due ? 1 : 0);
+      }
+      // (The probe and the plate are whole pixels, so a spot's y is good to a pixel and a half.)
+      // No face under a figure in front of it (one of the two a bystander, a waiting figure or Augie: the enemies' own
+      // row is fitted by rowFit), nor under a chip, a plate, the tell, the line or the band.
+      const over = await overlays(page);
+      const problems: string[] = [];
+      for (const f of p.figures) {
+        if (f.box === null || f.leaving) continue;
+        const face = faceOf(f.box);
+        for (const g of p.figures) {
+          if (g === f || g.box === null || g.y <= f.y || (f.kind === "fighter" && g.kind === "fighter" && f.who !== "augie" && g.who !== "augie")) continue;
+          if (cross(face, g.box)) problems.push(`${String(g.who)} covers ${String(f.who)}'s face`);
+        }
+        for (const o of over) {
+          // The line's tail points at its speaker's head: its bubble stands over the head, not on the face.
+          if (o.speaker !== null && o.speaker === f.id) {
+            if (o.r.y + o.r.h > f.box.y + 0.06 * f.box.h) problems.push(`the line stands on its speaker ${String(f.who)}'s face`);
+            continue;
+          }
+          if (cross(face, o.r)) problems.push(`${o.what} covers ${String(f.who)}'s face`);
+        }
+      }
+      expect(problems, at).toEqual([]);
+      expect(errors).toEqual([]);
+    }
+  });
+}
+
+test("a bystander and a waiting figure cannot be targeted: a card dropped on one springs back, and pointing says who and that they are not in the fight (audit 5.6 item 3)", async ({ page }) => {
+  for (const [id, kind, title, line] of [
+    ["v2-first-turn", "person", "The landlady", "Not in the fight."],
+    ["v2-sal", "waiting", "Big Sal", "Not in the fight yet."],
+  ] as const) {
+    const errors = await open(page, id, SIZES[0], { freeze: false });
+    const who = page.locator(`[data-stander=${kind}]`).first();
+    const box = (await who.boundingBox())!;
+    // Pointing: the name and that they are not in the fight.
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.3);
+    await expect(page.locator("[role=tooltip]")).toContainText(title);
+    await expect(page.locator("[role=tooltip]")).toContainText(line);
+    const before = encOf(await hooks(page, (y) => y.observation()));
+    const jab = before.hand.find((h) => h.card === "jab")!;
+    const card = (await page.locator(`[data-hand-uid="${jab.uid}"]`).boundingBox())!;
+    await page.mouse.move(card.x + card.width / 2, card.y + card.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(card.x + card.width / 2, card.y - 40, { steps: 4 });
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 8 });
+    // Over them: no target lights, and the stage does not take the card.
+    expect(await page.locator("[data-zone=target][data-hot=true]").count()).toBe(0);
+    expect(await page.locator("[data-zone=play][data-hot=true]").count()).toBe(0);
+    await page.mouse.up();
+    await expect(page.locator(`[data-springing="${jab.uid}"]`)).toHaveCount(1);
+    await expect(page.locator(`[data-springing="${jab.uid}"]`)).toHaveCount(0);
+    const after = encOf(await hooks(page, (y) => y.observation()));
+    expect(after.hand.map((h) => h.uid)).toEqual(before.hand.map((h) => h.uid));
+    expect(after.enemies.map((e) => e.hp)).toEqual(before.enemies.map((e) => e.hp));
+    expect(after.energy).toBe(before.energy);
+    // No legal action names them: every target is an enemy on the board.
+    const targets = (await hooks(page, (y) => y.observation())).legal.flatMap((l) => (l.action.t === "play" && l.action.target !== null ? [l.action.target] : []));
+    expect(targets.every((t) => after.enemies.some((e) => e.uid === t))).toBe(true);
+    expect(errors).toEqual([]);
+  }
+});
+
+test("Augie's spot follows the observation: he walks to the step he works and takes its pose", async ({ page }) => {
+  const errors = await open(page, "v2-first-turn", SIZES[0], { speed: "normal", freeze: false });
+  const e0 = encOf(await hooks(page, (y) => y.observation()));
+  const plate = (await probe(page))!.plate!;
+  const file = e0.hand.find((h) => h.card === "case_file")!;
+  const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 1 && l.action.spend[0] === file.uid)!.key;
+  // Where he stands on every frame while the end of turn plays, read in the page as it draws.
+  const xs = await page.evaluate(async (k) => {
+    const w = window as unknown as { __yard: Yard; __yardStage: { probe(): Probe } };
+    const seen: number[] = [];
+    let on = true;
+    const tick = () => {
+      const a = w.__yardStage.probe().figures.find((f) => f.who === "augie");
+      if (a !== undefined) seen.push(a.x);
+      if (on) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    await w.__yard.act(k);
+    await new Promise((r) => setTimeout(r, 1200));
+    on = false;
+    return seen;
+  }, key);
+  const from = plate.x + markX(e0.stage.augie.at) * plate.w;
+  const e1 = encOf(await hooks(page, (y) => y.observation()));
+  const to = plate.x + markX(e1.stage.augie.at) * plate.w;
+  expect(e1.stage.augie.step).toBe("the_loose_floorboard");
+  // On the way: frames between the two spots, neither of them.
+  expect(xs.some((x) => x > Math.min(from, to) + 2 && x < Math.max(from, to) - 2), `seen walking from ${from} to ${to}: ${[...new Set(xs)].join(" ")}`).toBe(true);
+  await hooks(page, (y) => y.settle());
+  await expect.poll(async () => (await probe(page))!.figures.find((f) => f.who === "augie")!.x).toBeCloseTo(to, 0);
+  expect((await probe(page))!.figures.find((f) => f.who === "augie")!.pose).toBe("lens");
+  expect(errors).toEqual([]);
+});
+
+test("the picture cuts to the reverse shot on the beat that moves it, through a dip, and not before", async ({ page }) => {
+  const errors = await open(page, "v2-sal", SIZES[0], { speed: "normal" });
+  const e0 = encOf(await hooks(page, (y) => y.observation()));
+  const spend = ["duck", "sweet_talk"].map((c) => e0.hand.find((h) => h.card === c)!.uid);
+  const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 2 && spend.every((u) => (l.action as { spend: readonly number[] }).spend.includes(u)))!.key;
+  expect((await probe(page))!.plate!.mirror).toBe(false);
+  // Pressed, not awaited: the clock is frozen, and the frames are stepped below.
+  await page.evaluate((k) => void (window as unknown as { __yard: Yard }).__yard.act(k), key);
+  expect(encOf(await hooks(page, (y) => y.observation())).stage.place.mirror).toBe(true);
+  const seen: { mirror: boolean; dip: number }[] = [];
+  let shotDip = false;
+  for (let i = 0; i < 600; i++) {
+    await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(16));
+    const p = (await probe(page))!;
+    seen.push({ mirror: p.plate!.mirror, dip: p.dip });
+    if (!shotDip && p.dip > 0.99) {
+      shotDip = true;
+      await snap(page, "cut-dip", SIZES[0]);
+    }
+    if (p.plate!.mirror && p.dip === 0 && i > 10) break;
+  }
+  const first = seen.findIndex((s) => s.mirror);
+  expect(first, "the picture turns").toBeGreaterThan(0);
+  // Not before the dip: every frame before it was the old picture, and the turn came while the stage was dark.
+  expect(seen.slice(0, seen.findIndex((s) => s.dip > 0)).every((s) => !s.mirror)).toBe(true);
+  expect(Math.max(seen[first]!.dip, seen[first - 1]!.dip)).toBeGreaterThan(0.9);
+  await hooks(page, (y) => y.clock.release());
+  await hooks(page, (y) => y.settle());
+  await page.waitForTimeout(400);
+  await snap(page, "cut-after", SIZES[0]);
+  expect((await probe(page))!.plate!.mirror).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a killing blow on the last one standing shows what it brings at the end of his bar, and a blow that leaves him up shows nothing (ui-v2 D13)", async ({ page }) => {
+  for (const size of SIZES) {
+    const errors = await open(page, "v2-aim", size, { freeze: false });
+    const e = encOf(await hooks(page, (y) => y.observation()));
+    const pick = (card: string) => page.evaluate((u) => (window as unknown as { __yard: { select(u: number | null): void } }).__yard.select(u), e.hand.find((h) => h.card === card)!.uid);
+    await pick("jab");
+    await expect(page.locator("[data-clear-tag]")).toHaveCount(0);
+    await pick("haymaker");
+    const tag = page.locator("[data-clear-tag=next]");
+    await expect(tag).toHaveCount(1);
+    await expect(tag.locator('[data-chip-sym=arrive][data-chip-n="1"] [data-face=ragpicker]')).toHaveCount(1);
+    expect(await tag.locator("[data-tip]").first().getAttribute("data-tip")).toBe(`Clears the room · ${e.ifCleared!.text}`);
+    // It hangs on the screen, beside the target's plate.
+    const t = (await tag.boundingBox())!;
+    const plate = (await page.locator("[data-enemy-uid]").boundingBox())!;
+    expect(t.x >= plate.x + plate.width - 1 || t.x + t.width <= plate.x + 1).toBe(true);
+    expect(t.x + t.width).toBeLessThanOrEqual(size.width);
+    await hooks(page, (y) => y.clock.freeze());
+    await page.waitForTimeout(150);
+    await snap(page, "aim-next", size);
+    expect(errors).toEqual([]);
+  }
+});

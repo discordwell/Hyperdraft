@@ -120,6 +120,9 @@ export type BlockTiming = { readonly lead: number; readonly tail: number; readon
 
 const block = (lead: number, tail: number, min: number, cap: number | null): BlockTiming => ({ lead, tail, min, cap });
 
+/** How long the case's title card stands as an encounter opens (ui-v2 section 9: 200 in, 1100, 200 out). */
+export const TITLE_MS = 1500;
+
 export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   play: block(0, 0, 500, null),
   trigger: block(0, 0, 0, null),
@@ -132,8 +135,9 @@ export const blockTimings: { readonly [B in BlockKind]: BlockTiming } = {
   sceneAct: block(200, 0, 400, null),
   deaths: block(0, 0, 0, null),
   caseStep: block(0, 0, 500, null),
-  // The intro card holds 900 ms before the case band deals in (SPEC §7.2).
-  encounterStart: block(900, 0, 1800, null),
+  // The intro card, the case's title card, holds 1.5 s before the case band deals in (ui-v2 section 9: "Case name fades
+  // in 200, holds 1100, out 200"; SPEC §7.2 had 900). Any press skips it.
+  encounterStart: block(TITLE_MS, 0, 1800, null),
   encounterEnd: block(0, 0, 0, null),
   day: block(0, 0, 600, null),
   reward: block(0, 0, 300, 600),
@@ -152,7 +156,7 @@ export const markTimings: { readonly [K in MarkKind]: Timing } = {
 };
 
 export const beatTimings: { readonly [B in BeatKind]: number } = {
-  intro: 900,
+  intro: TITLE_MS,
   actCard: 1200,
   rest: 1200,
 };

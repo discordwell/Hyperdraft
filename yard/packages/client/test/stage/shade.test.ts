@@ -5,7 +5,7 @@
 // the edge, so both sides of the edge are the same ink.
 
 import { describe, expect, it } from "vitest";
-import { encounterLayout } from "../../src/shared/layout/encounter.ts";
+import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { shadeAt, shadeStops } from "../../src/stage/shade.ts";
@@ -22,7 +22,7 @@ describe("the shade under the bottom band", () => {
     it(`is clear over the figures, at its strength under the band's top, and solid from the picture's edge down at ${w} by ${h}`, () => {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, hand: 5, spendSlots: 2 });
+      const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, hand: 5, spendSlots: 2, augie: STAGE.detectiveX });
       const st = shadeStops({ bandTop: l.bottom.y, unit: l.unit, picture: l.picture });
       expect(shadeAt(l.augie.feet.y, st)).toBe(0);
       for (const p of [l.playerPlate, ...l.enemyPlates]) expect(shadeAt(p.y, st)).toBe(0);

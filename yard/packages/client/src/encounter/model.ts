@@ -8,19 +8,40 @@
 // another card: hand order decides Pairs (rule 91), so it stays put and
 // readable.
 
-import type { CardUid, CardView, Content, EncounterView, EnemyUid, HandCardView, Observation, View } from "@yard/core";
+import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
 import type { Snapshot } from "../shared/app/store.ts";
 import { legalOf } from "../shared/app/legal.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
-import type { Frame, Rect } from "../shared/layout/screens.ts";
+import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
+import { figureBox } from "../shared/layout/stand.ts";
+import { artManifest } from "../shared/assets/resolve.ts";
+import { standersOf } from "../stage/scene.ts";
+import { stepsOf } from "./beats.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
 export type PlayOption = { readonly key: string; readonly target: EnemyUid | null };
 
 export type HandSlot = { readonly uid: CardUid; readonly paired: boolean; readonly staged: boolean };
+
+/**
+ * Someone in the picture who is not in the fight (rule 184): a bystander, or an enemy of a wave still to come where it
+ * waits. Where the stage draws it, for its tooltip, for a card dropped on it to go back, and for the tell and the line.
+ */
+export type Extra = {
+  readonly key: string;
+  readonly kind: "person" | "waiting";
+  /** A person id, or an enemy id. */
+  readonly id: string;
+  readonly name: string;
+  readonly wave: number | null;
+  /** A waiting figure whose wave's tell shows (rule 179). */
+  readonly due: boolean;
+  readonly feet: Point;
+  readonly box: Rect;
+};
 
 export type EncounterModel = {
   readonly obs: Observation;
@@ -43,6 +64,13 @@ export type EncounterModel = {
   readonly live: boolean;
   /** Where a played card hangs while it resolves: high between Augie's reach and the intents, at three quarters of hand size. */
   readonly playPoint: Rect;
+  /**
+   * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
+   * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
+   */
+  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose };
+  /** The bystanders and the waiting figures as presented, where the stage stands them. */
+  readonly extras: readonly Extra[];
 };
 
 /** `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. */
@@ -86,19 +114,22 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     const k = known(uid);
     return k === null ? null : k.enemy;
   };
+  const augie = augieOf(enc, pv);
   const layout = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, pv.enemies.map((e) => kindOf(e.uid))),
     hand: hand.length,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
+    augie: augie.at,
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
   // gap between Augie's reach and the first enemy's slot, under the Scene's chips and the intent lane, so it never
-  // covers the pose it causes or an intent.
+  // covers the pose it causes or an intent. On a spot that leaves no such gap, it hangs behind his back.
   const pw = layout.card.w * PLAY_SCALE;
   const ph = layout.card.h * PLAY_SCALE;
   const reach = layout.augie.feet.x + layout.augie.height * 0.55;
   const right = (layout.enemySlots[0]?.x ?? layout.intentLane.x) - 8 - pw;
-  const px = Math.max(layout.stage.x + 8, Math.min(right, (reach + right) / 2));
+  const behind = layout.augieBack - 8 - pw;
+  const px = right < reach && behind > layout.stage.x + 8 ? behind : Math.max(layout.stage.x + 8, Math.min(right, (reach + right) / 2));
   return {
     obs,
     enc,
@@ -113,7 +144,28 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
+    augie,
+    extras: extrasOf(layout, snap, enc, content),
   };
+}
+
+/**
+ * Augie's step as presented and its spot and pose. A Rewrite keeps a step's key, spot and pose (core/src/stage.ts
+ * `stepStaging`), so the presented key finds them among the newest observation's steps.
+ */
+export function augieOf(enc: EncounterView, pv: Presented): EncounterModel["augie"] {
+  const worked = stepsOf(enc.beats).find((s) => s.key === pv.augie);
+  return worked === undefined ? enc.stage.augie : { step: worked.key, at: worked.at, pose: worked.pose };
+}
+
+function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {
+  const st = standersOf(layout, snap.stage ?? enc.stage, content);
+  const m = artManifest();
+  const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined) => figureBox(feet, height, art?.canvas ?? null, art?.anchor ?? null);
+  return [
+    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, m?.people[p.who]) })),
+    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id]) })),
+  ];
 }
 
 /** The played card's size at the play point, against a hand card's. */
