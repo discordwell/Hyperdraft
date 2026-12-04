@@ -12,6 +12,8 @@
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            place scries by expectimax over the unseen pile (Fork 10's alternative)
+//   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
+//   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a RUN_WEIGHTS override, repeatable (skipBelow=3)
@@ -97,7 +99,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const prefer: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
-  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean } = {};
+  const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number } = {};
   let rollouts: number | undefined;
   const evalW: Record<string, number> = {};
   const runW: Record<string, number> = {};
@@ -171,6 +173,15 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--exact-scry":
         t2.exactScry = int(flag, next()) !== 0;
+        break;
+      case "--chance-shrink": {
+        const v = Number(next());
+        if (!Number.isFinite(v) || v < 0) throw new Error("--chance-shrink needs a number of 0 or more");
+        t2.chanceShrink = v;
+        break;
+      }
+      case "--habit-samples":
+        t2.habitSamples = int(flag, next());
         break;
       case "--rollouts":
         rollouts = int(flag, next());

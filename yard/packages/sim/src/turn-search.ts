@@ -40,11 +40,13 @@ export type T2Params = {
   readonly fullSpends?: boolean;
   /** Place a scry by expectimax at the bot's own decision (Fork 10's alternative); searches still place greedily. */
   readonly exactScry?: boolean;
-  /** Re-drawn samples on which a Habit in hand is tried for a turn to value it in play (habitPerTurn); 0 gives a Habit in play no value. */
+  /** Standard errors taken off a chance play's mean (chanceValue); 0 values it at the mean. */
+  readonly chanceShrink: number;
+  /** Re-drawn samples on which a Habit in hand is tried for a turn to value it in play (habitWorth); 0 gives a Habit in play no value. */
   readonly habitSamples: number;
 };
 
-export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, habitSamples: 3 };
+export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 0, habitSamples: 3 };
 
 /** Engine calls a search made: plays and choices applied, and ends of turn run. */
 export type SearchCounter = { steps: number };
@@ -296,13 +298,17 @@ function endPlan(node: Node): Plan {
 
 /**
  * The value of a chance play: the mean over re-drawn samples of a small search
- * from the state it leads to. Its kind is where it ends on every sample: one
+ * from the state it leads to, less `chanceShrink` standard errors of that mean.
+ * A plan that draws is valued on a few samples and wins against plans valued
+ * exactly whenever its samples come up lucky, so the search took draws for
+ * more than they delivered (bots-leaf, 2026-12-03: 7.9 HP-equivalents a turn
+ * at 3 samples, 3.7 at 8). Its kind is where it ends on every sample: one
  * outcomeKey if every sample ends the same way, else each sample's in turn, so
  * two chance plays that end the same way on every sample are one plan.
  */
 function chanceValue(game: Game, parent: GameState, play: Action, params: T2Params, counter: SearchCounter, salt: number, ctx: LeafContext): { value: number; kind: string } {
   const n = Math.max(1, params.chanceSamples);
-  let total = 0;
+  const values: number[] = [];
   const kinds: string[] = [];
   for (let k = 0; k < n; k++) {
     const sample = determinize(game, parent, mix(salt, k + 1));
@@ -311,15 +317,17 @@ function chanceValue(game: Game, parent: GameState, play: Action, params: T2Para
     counter.steps++;
     resolvePending(es, counter);
     if (es.enc.outcome !== null) {
-      total += evaluate(es, params.weights);
+      values.push(evaluate(es, params.weights));
       kinds.push(outcomeKey(es));
       continue;
     }
     const sub = searchTurn(game, sample, { ...params, beam: params.chanceBeam, maxNodes: params.chanceNodes, chanceSamples: 0 }, counter, ctx);
-    total += sub.plans[0]!.value;
+    values.push(sub.plans[0]!.value);
     kinds.push(sub.plans[0]!.kind);
   }
-  return { value: total / n, kind: kinds.every((k) => k === kinds[0]) ? kinds[0]! : `chance|${kinds.join("~")}` };
+  const mean = values.reduce((a, b) => a + b, 0) / n;
+  const spread = n < 2 ? 0 : Math.sqrt(values.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1) / n);
+  return { value: mean - params.chanceShrink * spread, kind: kinds.every((k) => k === kinds[0]) ? kinds[0]! : `chance|${kinds.join("~")}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -347,7 +355,6 @@ function greedyTurn(game: Game, state: GameState, params: T2Params, counter: Sea
   counter.steps++;
 }
 
-/** What a Habit does in a turn, in the leaf's units: on the case's progress terms (caseValue), and on everything else. */
 /** The turns after this one a Habit works in: all of them, and the ones where symbols still count (a Defeat step is not one). */
 export type HabitTurns = { readonly all: number; readonly symbols: number };
 
