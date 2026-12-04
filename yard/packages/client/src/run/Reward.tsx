@@ -20,13 +20,12 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
   const r = props.r;
   return (
     <div data-region="receipt" className="receipt">
-      <span className="stamp-big">CASE CLOSED</span>
+      {/* How the case ended, never when (screen look 1, defect 8; the owner: "I don't want a timer"). */}
+      <span className="stamp-big" data-way={r.way}>
+        {r.way === "passed" ? "CASE PASSED" : "CASE CLOSED"}
+      </span>
       <div className="display" style={{ fontSize: "var(--fs-xl)", lineHeight: 1.05 }}>
         {r.caseName}
-      </div>
-      <div className="line">
-        <span>CLOSED ON TURN</span>
-        <span>{r.turn}</span>
       </div>
       {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under Four Dollars). */}
       <div className="line">

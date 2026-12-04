@@ -184,8 +184,18 @@ function marksLines(screen: EncounterView, card: (uid: CardUid) => string): stri
   return out;
 }
 
+/**
+ * The line a screen's log draws as a rule between turns (`narrate`'s `turns: "rule"`): the owner, 2026-12-04, "I don't
+ * want a timer", so a log a player looks at says when a turn starts without its number. The text game keeps "Turn 6.".
+ */
+export const TURN_RULE = "\u2014";
+
+/** How a turn's start and an encounter's end are said: with the turn's number (the text game), or as a rule with none (a screen's log). */
+export type NarrateOpts = { readonly turns?: "number" | "rule" };
+
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
-export function narrate(events: readonly EventBlock[], before: Observation, after: Observation): string[] {
+export function narrate(events: readonly EventBlock[], before: Observation, after: Observation, opts: NarrateOpts = {}): string[] {
+  const numbered = opts.turns !== "rule";
   const n = namesOf(before, after);
   const lines: string[] = [];
   let drawn: string[] = [];
@@ -324,12 +334,14 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         triggeredThisTurnStart = false;
         marksDue = true;
         missing.clear();
-        lines.push(`Turn ${e.turn}.`);
+        lines.push(numbered ? `Turn ${e.turn}.` : TURN_RULE);
         break;
-      case "encounterEnded":
+      case "encounterEnded": {
         // Rule 181: a case passed by fighting closes too, for the same rewards.
-        lines.push(e.result === "loss" ? `You go down on turn ${e.turn}.` : e.way === "passed" ? `Case passed by fighting on turn ${e.turn}.` : `Case closed on turn ${e.turn}.`);
+        const when = numbered ? ` on turn ${e.turn}` : "";
+        lines.push(e.result === "loss" ? `You go down${when}.` : e.way === "passed" ? `Case passed by fighting${when}.` : `Case closed${when}.`);
         break;
+      }
       case "gold":
         lines.push(`${e.delta >= 0 ? "+" : ""}${e.delta} gold, ${e.after} in all.`);
         break;

@@ -176,7 +176,8 @@ export class Session {
     if (!r.ok) return { ok: false, reason: NO_LONGER_POSSIBLE };
     const after = observe(this.game, r.state);
     const events = playerEvents(r.events, before, after);
-    const lines = narrate(r.events, before, after);
+    // The log a player looks at says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
+    const lines = narrate(r.events, before, after, { turns: "rule" });
     const receipt = receiptOf(r.events, before, after);
     const entry: JournalEntry = {
       key,

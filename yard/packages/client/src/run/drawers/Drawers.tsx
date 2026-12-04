@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CardSymbol, CardType, CardView } from "@yard/core";
+import { TURN_RULE } from "@yard/protocol";
 import type { DrawerKind } from "../../shared/app/store.ts";
 import { plainLine } from "../../shared/ui/flags.ts";
 import { useSnap } from "../../shared/app/context.tsx";
@@ -122,7 +123,10 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
   }
 }
 
-/** The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. */
+/**
+ * The log (SPEC §7.10): the journal's narration, the last 200 lines, newest at the bottom, opened at the bottom. A turn
+ * starts at a rule, with no number (screen look 1, defect 8; the owner: "I don't want a timer").
+ */
 function Log() {
   const snap = useSnap();
   const meanings = snap.obs?.run.flagMeanings ?? {};
@@ -139,6 +143,8 @@ function Log() {
             <div key={l.k} className="display" style={{ marginTop: 8, fontSize: "var(--fs-md)" }}>
               {l.text}
             </div>
+          ) : l.text === TURN_RULE ? (
+            <hr key={l.k} data-log-turn="true" aria-label="A new turn" style={{ border: "none", borderTop: "var(--stroke-hair) solid currentColor", opacity: 0.5, margin: "6px 0" }} />
           ) : (
             <div key={l.k}>{l.text}</div>
           ),

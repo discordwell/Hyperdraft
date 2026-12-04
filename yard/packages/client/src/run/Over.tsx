@@ -29,9 +29,9 @@ function hpText(l: AccountLine): string {
 
 function whatText(l: AccountLine): { readonly name: string; readonly result: string } {
   if (l.kind === "case") {
-    const turn = l.turn === null ? "" : ` on turn ${l.turn}`;
+    // How each case ended, never on which turn (the owner, 2026-12-04: "I don't want a timer").
     const healed = l.healed > 0 ? `, healed ${l.healed}` : "";
-    return { name: `${l.beat ? "On the beat: " : ""}${l.name}`, result: l.result === "lost" ? `went down${turn}` : `closed${turn}${healed}` };
+    return { name: `${l.beat ? "On the beat: " : ""}${l.name}`, result: l.result === "lost" ? "went down" : `closed${healed}` };
   }
   const parts: string[] = [];
   if (l.upgraded > 0) parts.push(`${l.upgraded} ${l.upgraded === 1 ? "card" : "cards"} upgraded`);
@@ -87,8 +87,7 @@ export function Over() {
           </div>
           {fatal !== null && fatal.kind === "case" && (
             <p className="serif" data-region="fatal" style={{ margin: 0, fontSize: "var(--fs-lg)", lineHeight: 1.35 }}>
-              Augie went down in {fatal.name}
-              {fatal.turn === null ? "" : `, on turn ${fatal.turn}`}.
+              Augie went down in {fatal.name}.
             </p>
           )}
           {won && run.act === 1 && (

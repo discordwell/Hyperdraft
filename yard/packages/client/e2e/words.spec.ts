@@ -6,7 +6,8 @@
 // at most 30 at rest, a card's rules text reported beside the count, and no
 // block of five words or more but a line bubble, card rules text, a prompt or
 // an open tooltip. Then a whole scripted encounter is played, and on no turn
-// may an element carry `data-turn` or visible text read as a turn or "Heat".
+// may an element carry `data-turn` or visible text read as a turn or "Heat";
+// at its end neither the reward's receipt nor any drawer names a turn's number.
 //
 // Written at the screen's foundation (notes/screen-c0.notes.md) to fail on the
 // old screen; the redraw's steps drive it to green. The counts go to
@@ -90,5 +91,17 @@ test("no turn number, no Heat and no data-turn on any turn of a whole scripted e
     await hooks(page, (y) => y.settle());
   }
   expect(seen).toEqual([]);
+  // Screen look 1, defect 8: the LOG drawer and the reward's receipt said "Turn 6." and "CLOSED ON TURN 6". Searched as
+  // the counter searches the screen, each drawer a player can open and the receipt name no turn's number.
+  const TURN_NUMBER = /\bturns?\s*\d+\b/i;
+  await hooks(page, (y) => y.settle());
+  if ((await page.locator("[data-region=receipt]").count()) > 0) expect(await page.locator("[data-region=receipt]").innerText()).not.toMatch(TURN_NUMBER);
+  for (const key of ["l", "c", "k", "d", "x"]) {
+    await page.keyboard.press(key);
+    const open = page.locator("[role=dialog]");
+    if ((await open.count()) === 0) continue;
+    expect(await open.first().innerText(), `the drawer on ${key}`).not.toMatch(TURN_NUMBER);
+    await page.keyboard.press("Escape");
+  }
   expect(errors).toEqual([]);
 });
