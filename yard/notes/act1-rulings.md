@@ -46,7 +46,7 @@ So in length we are about one turn short for the expert, and four cases close in
 
 An act is not tuned alone (the owner: a build can be "great for Act One" and fail later; "Are you making a proper build or are you just scraping by"). So:
 
-- Act 1 should offer the choice between power now and power later, and a player should be able to see it: cards, upgrades and relics that pay in this act against ones that pay in Acts 2 and 3.
+- Act 1 should offer the choice between power now and power later, and a player should be able to see it: cards, upgrades and relics that pay in this act against ones that pay in Acts 2 and 3. It is a judgment and not a rule (the owner, BRIEF 5.3: "You kind of want to be as greedy as you can get away with", but a card taken for later "is often bad because sometimes that combo just never shows up and it's a dead card"). So a card that pays later is a real risk, the greediest picks should lose more often than they win, and the expert should be seen passing on them.
 - Every report on Act 1 gives, beside survival, the build each preset leaves with: health, deck size, upgrades, relics, gold, the sources of growth in it (Habits and engines), and its spread of symbols.
 - Until Acts 2 and 3 exist, a stand-in bench scores a leaving build: a fixed set of harder fights made from existing cases by overrides (more enemy HP, longer symbol steps, later Heat), marked as a stand-in everywhere it is printed. It answers one question only: does this build grow, or did it scrape by.
 - The run policy is fit to labels that look past the act (the bench now, the real later acts when they exist), so the expert drafts for the run and not for the Ragman.
@@ -70,9 +70,9 @@ An act is not tuned alone (the owner: a build can be "great for Act One" and fai
 | 12 | **Do it** after the five decks are measured under the new act: the Grifter gets damage through its own idea (statuses that pay in damage), not a plain Attack copied from the Bruiser. |
 | 13, 14 | **Do not.** |
 | 15 | **Do it, properly.** Every payoff card has a floor on both faces; the upgraded face is never worse at any state than the base. |
-| 16, 17 | **Do it, by the whole run.** This is the owner's standing complaint. Merge the same-template pairs and spend the freed slots on cards that change how a turn or a fight is played. A card that is weak in Act 1 and strong later stays in Act 1's rewards: taking it is the proper build, and its text must let a player see what it is for. A card that is strong in Act 1 and fades is welcome too, if nothing forces it. A card that is weak everywhere (by the bench now, by the real acts later) is reworked. Black Coffee gets a new job. A new or reworked card is done only when the bots play it in runs (the fire census) and its picture brief is written for the art top-up. |
+| 16, 17 | **Do it, by the whole run.** This is the owner's standing complaint. Merge the same-template pairs and spend the freed slots on cards that change how a turn or a fight is played. A card that is weak in Act 1 and strong later stays in Act 1's rewards, as a risk a player may take: its text must let a player see what it is for, and a combo piece has a floor so it is poor, not blank, when the other half never comes. A card that is strong in Act 1 and fades is welcome too, if nothing forces it. A card that is weak everywhere (by the bench now, by the real acts later) is reworked. Black Coffee gets a new job. A new or reworked card is done only when the bots play it in runs (the fire census) and its picture brief is written for the art top-up. |
 | 18 | **Do it.** Also make every Act 1 case reachable: no run starts the Ragman's Cart or the Paddy Wagon today. |
-| 19 | (a), (b) **do it**. (c) The size of Reeling is decided with pilot 2's players using the knob; the default stays "the first Attack misses". (d) **Do it**: one Act 1 enemy pours a drink, so the bill comes due often enough to be learned. |
+| 19 | **The owner has decided it** (BRIEF 5.3, 2026-12-04): drinking is rebuilt to the third design. Drinks consumed are counted; nothing up to 2; from 3 each Attack has a chance to miss and from 4 each card a chance that its symbols are dead, rising 20 points in turn (3: 20/0, 4: 20/20, 5: 40/20, and so on to 80/80 at 10); at 10 he refuses another drink. Blurred, Reeling and the Reeling knob go. Drink cards are made stronger than other cards of their cost by about what the bill costs; many give energy, not all. Every relic, card and rule that names Blurred or Reeling is reworded to the new costs. (d) stands: one Act 1 enemy pours a drink. |
 
 ## The levers for ordinary cases, in the order to try them
 
@@ -86,7 +86,7 @@ The incoming lint gains the on-fill reading the bots run adds, and every case pa
 
 ## Order of work
 
-1. Rules: item 18, item 11's prototype and choice, item 19(d)'s enemy if it needs a rule. The stand-in bench.
+1. Rules: item 18, item 11's prototype and choice, the stand-in bench. Then drinking's third design (item 19) and the enemy that pours.
 2. Ordinary cases: the spread, the midpoint, the Water Tower, reachability, new cases.
 3. Elites and the boss: items 1 to 3, resized to the expert.
 4. Economy, provisional: the heals and the valve (items 4 and 9).

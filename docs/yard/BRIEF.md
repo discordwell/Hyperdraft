@@ -453,6 +453,74 @@ What follows from them (decision, the maintainer's reading):
   the build a player leaves it with as well as by whether they left it, and
   its final numbers wait for Acts 2 and 3 to exist.
 
+### 5.3 The owner on greed and on drinking (2026-12-04)
+
+**(owner)**, in these words:
+
+> When I see Baylor Lord play Slay the Spire, he usually doesn't take the
+> Super Greed so there's a balance of greed. You kind of want to be as greedy
+> as you can get away with but often taking a card that will be useful later,
+> if it's not useful now (if you're waiting for a piece on a combo), that's
+> often bad because sometimes that combo just never shows up and it's a dead
+> card.
+
+> So drinks: the idea is that they're cards that don't always give you
+> energy. They often do. This is sort of a balance on free energy because
+> most of the drink mechanic is pay, play now, pay later so drink cards can
+> be more powerful than otherwise would be because of the drawback.
+
+> and alcohol takes a turn to start affecting you. I don't know. You can show
+> this as a drinks consumed thing but my thought is that it's something like
+> a percentage chance for any attack to miss and for symbols to be dead. A
+> card will just not have a symbol and you'll have a debuff. Maybe they
+> alternate, like a 20% chance to miss. At 3 drinks it's just a 20% chance to
+> miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a
+> symbol. At 5 drinks it's a 40/20, etc.
+
+> You refuse to drink any more once you've hit ten.
+
+("Baylor Lord" is the Slay the Spire streamer Baalorlord, by voice.)
+
+**Greed** (decision, the maintainer's reading). The choice between power now
+and power later is a judgment, not a rule: as greedy as you can get away
+with. A card that pays later is a risk, because the other half may never
+come, and the game should sometimes punish it. So 5.2's "a card weak in
+Act 1 and strong later stays in Act 1's rewards" stands, but taking it is
+not always the proper build, and the expert is expected to pass on the
+greediest picks.
+
+**Drinking, third design** (the owner's numbers; the rest is the
+maintainer's reading). It replaces 5.1's Blurred and Reeling.
+
+- The screen counts **drinks consumed** (Drunk). It drops by 1 each turn. A
+  drink does nothing to you on the turn you take it: the count is read as
+  your next turn starts.
+- Up to 2 drinks nothing happens. From 3 the two costs rise in turn, 20
+  points at a time, the miss first:
+
+  | Drinks | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+  |---|---|---|---|---|---|---|---|---|
+  | Each Attack misses | 20% | 20% | 40% | 40% | 60% | 60% | 80% | 80% |
+  | Each card's symbols are dead | 0 | 20% | 20% | 40% | 40% | 60% | 60% | 80% |
+
+- **A miss:** the Attack does no damage this turn. **Dead symbols:** the card
+  has no symbols this turn, so it cannot be spent. The two costs fall on the
+  two halves of a dual-use card: an Attack that will miss can still be spent,
+  and a card with dead symbols can still be played.
+- While either chance is above zero the detective carries a debuff that says
+  both numbers.
+- **At 10 drinks he refuses another:** a drink card cannot be played.
+- **Drink cards are stronger than other cards of their cost**, by about what
+  the bill costs. Many give energy, not all.
+- The maintainer's reading, kept from 5.1 and open to the owner's
+  correction: each card is rolled as it comes into the hand and the card
+  shows the result before the player acts (this Attack will miss this turn;
+  this card's symbols are dead this turn). The owner's "percentage chance
+  for any attack to miss" could also mean a roll when the card is played.
+  It is rolled on the draw because the game has a preview and an undo,
+  which would show a roll made on the play before it counted, and because
+  the screen promises the hit as it will land.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
