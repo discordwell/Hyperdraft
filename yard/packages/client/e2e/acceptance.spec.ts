@@ -512,7 +512,8 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     errors = await open(page, WIDE, S1);
     await page.locator("[data-enemy-uid]").first().click({ button: "right" });
     const panel = await text(page, "[data-region=inspect]");
-    check("S22 1440", 'The panel shows RAGPICKER, 14/14, the intent\'s name and text, "5 damage, 1 hit, before Block", and a wiki link', /RAGPICKER/.test(panel) && panel.includes("14/14") && panel.includes("Hook") && panel.includes("5 damage, 1 hit, before Block") && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
+    // Screen look 1, defect 7 (audit 5.3 C4): what it does now is its chip, count first, and its pattern follows as chips.
+    check("S22 1440", "The panel shows RAGPICKER, 14/14, what it does now as the hook and 5, its pattern as chips with the move shown now ringed, and a wiki link", /RAGPICKER/.test(panel) && panel.includes("14/14") && (await page.locator('[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="5"]').count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
     await shoot(page, "S22-inspect-enemy");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

@@ -447,8 +447,8 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   tile: ["boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
   /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
   card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
-  /** The table: the piles, the spend slots, undo. */
-  table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first"],
+  /** The table: the piles, the spend slots (an opened one's plus), what a spend holds (the chevron) or adds (the wild), a Both card's link, undo. */
+  table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
 };

@@ -71,6 +71,8 @@ export type EncounterLayout = {
   readonly inPlay: Rect;
   /** The stage between Augie's reach and the enemies' row, from the case band to the bottom band: the inspect panel's column. */
   readonly midStage: Rect;
+  /** The stage's two clear columns from the case band to the bottom band: between Augie's reach and the enemies' row, and behind him. */
+  readonly asides: { readonly ahead: Rect; readonly behind: Rect };
   /** The Scene's chips in the lane, between Augie's reach and the enemies' row: its intent and a wave's tell (rules 49, 179). */
   readonly scene: Rect;
   readonly intentLane: Rect;
@@ -521,6 +523,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     stage,
     inPlay,
     midStage,
+    asides: { ahead: rect(ahead.from, below, Math.max(0, ahead.to - ahead.from), tableTop - below), behind: rect(behind.from, below, Math.max(0, behind.to - behind.from), tableTop - below) },
     scene,
     intentLane,
     augie: { feet: { x: augieX, y: spot.y }, height: augieH },

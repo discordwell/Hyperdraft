@@ -115,7 +115,7 @@ describe("what the smoke playtest found hard to read", () => {
   });
 
   it("line 7: lost symbols say why", () => {
-    const events: EventBlock[] = [{ block: "endTurn", label: "", children: [{ block: "spend", label: "spend", children: [{ e: "spent", cards: [cardUid(2)], symbols: ["lens"] }, { e: "symbolsLost", n: 1 }] }] }];
+    const events: EventBlock[] = [{ block: "endTurn", label: "", children: [{ block: "spend", label: "spend", children: [{ e: "spent", cards: [cardUid(2)], symbols: ["lens"] }, { e: "symbolsLost", n: 1, symbols: ["lens"], wilds: 0 }] }] }];
     expect(narrate(events, obs, obs)).toEqual(["Spent Snoop: lens.", "1 spent symbol lost: no step could take it."]);
   });
 

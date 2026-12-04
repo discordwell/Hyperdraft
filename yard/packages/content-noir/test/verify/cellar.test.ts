@@ -80,7 +80,7 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(v.incoming.total).toBe(4);
   });
 
-  it("line C, turn 2: Jab B kills R3, Duck B blocks, Sweet Talk leaves R4 Shaken and standing; Case File and Gumshoe fill the bottle, a lens is lost and the key moves on", () => {
+  it("line C, turn 2: Jab B kills R3, Duck B blocks, Sweet Talk leaves R4 Shaken and standing; Case File and Gumshoe fill the bottle, a book is lost and the key moves on", () => {
     let s = cellar();
     s = play(noir, s, JabA, 1);
     s = play(noir, s, RoughUp, 2);
@@ -98,10 +98,10 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(view(s).ifCleared).toMatchObject({ then: "next", text: "3 Sewer Rats come in" });
     const r = act(noir, s, { t: "endTurn", spend: [CaseFile, Gumshoe] as never, optionalFirst: false });
     const ev = flatEvents(r.events);
-    // Lens, book, lens and key: no Hunch (3 kinds, rule 26). Two of lens and book fill step 2 (27); the other is lost (28)
+    // Lens, book, lens and key: no Hunch (3 kinds, rule 26). The two lenses fill step 2 (27); the book is lost (28)
     // and the key moves on to step 3 (33).
     expect(ev.some((e) => e.e === "hunch")).toBe(false);
-    expect(ev.filter((e) => e.e === "symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(ev.filter((e) => e.e === "symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["book"], wilds: 0 }]);
     // Rule 65: 2 x 0.75 = 1.5, rounded down to 1, all into Block (5 to 4).
     const hit = ev.find((e) => e.e === "hit");
     expect(hit).toMatchObject({ amount: 1, absorbed: 1 });

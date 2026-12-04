@@ -14,7 +14,7 @@
 // (plan.ts, core's endTurnPlan).
 
 import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -39,6 +39,9 @@ import type { PennantState } from "./pulp.tsx";
 import { PennantArt } from "./pulp.tsx";
 
 const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
+
+/** A finger held this long on END TURN opens its forecast instead of ending the turn (Tip.tsx's long-press). */
+const LONG_PRESS_MS = 400;
 
 /**
  * END TURN's face: skin A's ruled box prints the label alone; skin B paints its pennant behind the label (owner
@@ -102,7 +105,7 @@ function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; rea
   return (
     <>
       {all.map((s, i) => (
-        <span key={i} data-pool-symbol={s} style={{ position: "relative", display: "inline-flex", opacity: props.struck ? 0.55 : 1 }}>
+        <span key={i} data-pool-symbol={s} style={{ position: "relative", display: "inline-flex", opacity: props.struck ? 0.75 : 1 }}>
           <Sym name={CARD_SYMBOL[s]} size={props.size} />
           {props.struck && (
             <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
@@ -208,6 +211,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const [open, setOpen] = useState(false);
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressed = useRef(false);
+  const swallowUntil = useRef(0);
+  // A long-press's forecast stays until the next tap anywhere.
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") setOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [open]);
   const { m, plan: f, after, reduced } = props;
   const { enc, layout } = m;
   const u = layout.u;
@@ -267,7 +282,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (
-          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)} no open step takes ${held.symbols.length + held.wilds === 1 ? "is" : "are"} held, and go${held.symbols.length + held.wilds === 1 ? "es" : ""} on the case as the next beat opens (rule 28).` }} reduced={reduced} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dashed var(--paper)", borderRadius: 4 }}>
+          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)}: no open step takes ${held.symbols.length + held.wilds === 1 ? "it, so it goes" : "them, so they go"} on the case as the next beat opens (rule 28).` }} reduced={reduced} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dashed var(--paper)", borderRadius: 4 }}>
             <PoolSyms pool={held} size={sym} struck={false} />
             <Sym name="chevron" size={sym} />
           </Part>
@@ -315,13 +330,31 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
         data-region="end-turn"
         data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
         style={at(layout.endTurn, { display: "flex", flexDirection: "column", zIndex: 2 })}
-        onPointerEnter={() => setOpen(true)}
-        onPointerLeave={() => setOpen(false)}
+        onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+        onPointerDown={(e) => {
+          // A finger's long-press opens the forecast, END TURN's tooltip (ui-v2 section 8), and does not end the turn;
+          // the next tap anywhere closes it. A tap still ends the turn.
+          if (e.pointerType === "mouse") return;
+          if (press.current !== null) clearTimeout(press.current);
+          longPressed.current = false;
+          press.current = setTimeout(() => {
+            longPressed.current = true;
+            setOpen(true);
+          }, LONG_PRESS_MS);
+        }}
+        onPointerUp={() => {
+          if (press.current !== null) clearTimeout(press.current);
+          press.current = null;
+          // The click the long-press's release makes goes nowhere.
+          if (longPressed.current) swallowUntil.current = performance.now() + 600;
+          longPressed.current = false;
+        }}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onClickCapture={(e) => {
-          // SPEC §6.8: a press right after a drop never ends the turn.
-          if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS) {
+          // SPEC §6.8: a press right after a drop never ends the turn; nor does the release of a long-press.
+          if (store.clock.now() - drag.lastDropAt < DROP_QUIET_MS || performance.now() < swallowUntil.current) {
             e.preventDefault();
             e.stopPropagation();
           }

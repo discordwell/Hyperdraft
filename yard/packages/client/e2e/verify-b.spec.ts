@@ -199,7 +199,9 @@ for (const size of [SIZES[0]!, SIZES[2]!]) {
     const augie = figs.find((f) => f.id === "augie")!;
     const reach = (augie.y - augie.top) * 0.25;
     const first = figs.filter((f) => f.id !== "augie").sort((a, b) => a.x - b.x)[0]!;
-    expect(panel.x, "right of Augie").toBeGreaterThanOrEqual(augie.x + reach);
+    // In the wider clear column (screen T1, 2026-12-04): between Augie and the enemies, or behind Augie.
+    const behind = panel.x + panel.width <= augie.x - reach;
+    if (!behind) expect(panel.x, "right of Augie").toBeGreaterThanOrEqual(augie.x + reach);
     expect(panel.x + panel.width, "left of the first enemy").toBeLessThanOrEqual(first.x - reach);
     const scene = (await page.locator("[data-region=scene]").boundingBox())!;
     expect(panel.y, "under the Scene's chips").toBeGreaterThanOrEqual(scene.y + scene.height);

@@ -228,7 +228,7 @@ let lostSeen = 0;
 
 describe("the screen tells the truth (audit 5.6 item 7)", () => {
   for (const ref of REFERENCES) {
-    it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, and ending the turn costs the heart tag's HP`, async () => {
+    it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the heart tag's HP, and the symbols drawn held and lost are the ones held and lost`, async () => {
       await assets();
       const store = shown(referenceSession(ref.id));
       const o = store.getSnapshot().obs!;

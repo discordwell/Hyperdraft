@@ -14,11 +14,13 @@
 //   the hand, and what the plate's tooltip says the click shows.
 // Shots go to shots/v2/table-*.png.
 
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
+import type { Measure } from "./palette.ts";
+import { GREY_PICTURES, measure } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -254,4 +256,62 @@ test("the inspect panel: count first, the pattern, clear of Augie's plate and th
     await still(page, "inspect");
     expect(errors).toEqual([]);
   }
+});
+
+// The table's colours (the owner, 2026-12-03: "all of your designs are primarily orange/black. Go for authentic pupl
+// novel cover"): the left column and the clip with END TURN, the pictures on flat grey, by ui-v2 section 10's buckets
+// (e2e/palette.ts), at rest and with a spend staged; written to shots/v2/palette-table.json.
+test("the table stays in the skin's palette, not orange and black", async ({ page }) => {
+  const rows: { name: string; m: Measure }[] = [];
+  const states: readonly { readonly id: ReferenceId; readonly stage: readonly string[] }[] = [
+    { id: "v2-first-turn", stage: [] },
+    { id: "v2-first-turn", stage: ["Duck"] },
+    { id: "v2-tell", stage: ["Case File"] },
+    { id: "v2-elite", stage: [] },
+    { id: "v2-boss", stage: [] },
+    { id: "v2-drunk", stage: [] },
+    { id: "v2-refused", stage: [] },
+  ];
+  for (const st of states) {
+    const errors = await open(page, st.id, SIZES[0]);
+    if (st.stage.length > 0) await stage(page, st.stage);
+    await page.addStyleTag({ content: GREY_PICTURES });
+    await page.waitForTimeout(150);
+    for (const region of ["left-column", "clip"]) {
+      const b = (await page.locator(`[data-region=${region}]`).boundingBox())!;
+      const m = await measure(page, { x: b.x - 6, y: b.y - 6, width: b.width + 12, height: b.height + 12 });
+      rows.push({ name: `${st.id}${st.stage.length > 0 ? ` +${st.stage.join("+")}` : ""} ${region}`, m });
+      expect(m.byHue["orange"]!, `${st.id} ${region}: orange among the saturated`).toBeLessThan(3);
+      expect(m.nearBlack, `${st.id} ${region}: near-black`).toBeLessThan(12);
+    }
+    expect(errors).toEqual([]);
+  }
+  mkdirSync(OUT, { recursive: true });
+  writeFileSync(`${OUT}palette-table.json`, `${JSON.stringify(rows, null, 1)}\n`);
+});
+
+// Everything END TURN's line used to say is its forecast, which a finger reaches by a long-press (ui-v2 section 8)
+// without ending the turn; a tap still ends it.
+test.describe("by touch", () => {
+  test.use({ hasTouch: true });
+  test("a long-press on END TURN opens its forecast and does not end the turn; the next tap closes it", async ({ page }) => {
+    const errors = await open(page, "v2-first-turn", SIZES[2]);
+    const cdp = await page.context().newCDPSession(page);
+    const b = (await page.locator("[data-region=end-turn] button").boundingBox())!;
+    const at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+    const turn = () => page.evaluate(() => (window as unknown as { __yard: { observation(): { screen: { turn?: number } } } }).__yard.observation().screen.turn);
+    const before = await turn();
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+    await page.waitForTimeout(650);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await hooks(page, (h) => h.settle());
+    await expect(page.locator("[data-region=end-turn-forecast]")).toBeVisible();
+    await expect(page.locator("[data-receipt-row=HAND]")).toBeVisible();
+    expect(await turn()).toBe(before);
+    await still(page, "touch-forecast");
+    await page.touchscreen.tap(500, 300);
+    await expect(page.locator("[data-region=end-turn-forecast]")).toHaveCount(0);
+    expect(await turn()).toBe(before);
+    expect(errors).toEqual([]);
+  });
 });
