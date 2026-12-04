@@ -83,3 +83,86 @@ Labels: **measured** (run here), **inferred** (read from code or text), **guess*
   Bathtub Gin 58%, Bourbon 49%, Absinthe 44%, Applejack 43%, Mean Drunk 41%, Sacramental Wine 24%, Dutch Courage 17%,
   Coffee Royale 14%, Black Coffee 0%. Sneaky Pete played about 97 times in 200 Jungle fights.
 - Re-recorded the hand run (seed 18 still meets every check) after the content moved the deals.
+
+## Measures on the final content (2026-12-04)
+
+All measured, T2 presets of `packages/sim/src/cli.ts`, `--workers 4`, at load 15 to 35. Raw tables:
+`notes/game2-drink.final-expert-fights.txt` (dev[0..200)) and `notes/game2-drink.final-expert-confirm-fights.txt`
+(confirm[0..200)).
+
+**How often each preset starts a turn at Drunk 3 or more** (turns read at 3+, and the share of fights with such a turn):
+
+| Preset | Normal | Elite | Boss | Deaths on a turn read at 3+ |
+|---|---|---|---|---|
+| expert, dev | 1% (3% of fights) | 6% (15%) | 8% (27%) | 0 (it never dies) |
+| expert, confirm | 2% (4%) | 2% (9%) | 7% (21%) | 0 |
+| mid, dev | 6% (10%) | 9% (19%) | 10% (32%) | 3 of 10 elite deaths, 3 of 22 boss |
+| newcomer, dev | 3% (6%) | 5% (17%) | 10% (25%) | 3 of 15 elite, 1 of 17 boss |
+| careless, dev | 3% (6%) | 5% (16%) | 10% (27%) | 6 of 55 elite, 3 of 32 boss |
+
+Before this run (bill, BRIEF 5.1) the expert started 1 to 3% of turns at a bill (drunk verify, game2-rules).
+
+**The count's spread** (expert, dev, Drunk read as each turn started): normal 0: 77%, 1: 16%, 2: 6%, 3: 1%; elite 0: 58%,
+1: 27%, 2: 9%, 3: 3%, 4: 1%, a few at 5 to 10; boss 0: 50%, 1: 26%, 2: 15%, 3: 6%, 4: 1%, 5: 1%, up to 8.
+
+**What a turn at each count costs** (expert, dev; per turn read at that Drunk; enemy HP the misses cost is the same play
+on a copy whose card is not marked): at 3 a turn misses 0.1 Attack cards and loses 0.4 to 0.8 enemy HP and no symbols;
+at 4 about 1 card a turn has dead symbols (1.1 to 1.8 symbols); at 5, 0.1 to 0.2 misses (0.5 to 1.0 enemy HP) and 0.7
+to 0.8 dead cards; at 6, 0.3 misses losing 3.3 enemy HP (elite) and 2 to 2.3 dead cards; at 8 to 10, 3 to 4.5 dead
+cards. Placed symbols fall from 1.1 to 1.8 a turn at 0 to 2 to 0 to 0.4 at 4 to 10 on elite turns, where the
+expert drinks for the kill. Mid's turns at 6 to 8 miss 1 Attack a turn and lose 1 to 6 enemy HP to it.
+
+**The stated chances against 2,000 keyed rolls**: above (every Drunk 3 to 10 inside its interval).
+
+**Each drink card's pick and play rate** (expert, dev, `sim:runs`): Needle Beer 72% taken of 85 offers, played on 76% of
+draws; Rotgut 62% (38%); Bathtub Gin 58% (38%); Bourbon 49% (44%); Absinthe 44% (66%); Applejack 43% (47%); Mean Drunk
+41%; Sacramental Wine 24% (78%); Dutch Courage 17%; Coffee Royale 14% (86%); Black Coffee 0%; Shot of Rye (starter) 46%
+of draws; Sneaky Pete played about 97 times in 200 Jungle fights.
+
+**Forcing each drink in and out** (expert, dev[0..150), `--prefer` against `--omit`, act 1 damage B minus A with 95%
+intervals): Coffee Royale -2.9 [-4.5, -1.3]; Applejack -2.6 [-3.8, -1.3]; Rotgut -1.1 [-2.5, 0.2]; Bathtub Gin -0.7
+[-1.5, 0.1]; Absinthe -0.4 [-1.2, 0.5]; Bourbon -0.2 [-1.2, 0.8]; Needle Beer -0.1 [-1.5, 1.3]; Sacramental Wine +1.0
+[0.1, 2.0] (worse with it).
+
+**Does drinking past 2 pay when it is chosen?** Expert against the same expert whose leaf prices Drunk at 40 times
+(so it drinks past 2 only on a turn that ends the fight): dev act 1 damage +0.3 [-0.5, 1.0] for the sober arm; confirm
++0.7 [-0.0, 1.4], and HP as the boss fight ends -0.6 [-1.2, -0.0] for the sober arm. Fights with a turn read at 3+
+against the others (expert): boss 11.9 against 16.7 HP lost (dev), 13.6 against 15.8 (confirm); elite 13.9 against
+13.1 (dev, P90 28 against 26), 12.6 against 13.3 (confirm). Won with Drunk above 2, so never read: 16 normal, 26
+elite, 20 boss fights (dev).
+
+**Fire gate** (expert holding the relic from the run's start, 60 dev runs each, scratchpad `drink/firegate.ts`): Iron
+Liver paid for 9 hits; Hair of the Dog gave symbols back 5 times; Rosa's Tab spent 1 dead card; Bootlegger's Truck fired
+22 times (22 misses, against 12 with no relic: the expert drinks deeper with it). Every redesigned relic does what its
+words say when its turn comes; the expert seldom reaches Drunk 4, where dead symbols start, so Hair of the Dog and
+Rosa's Tab are seldom reached.
+
+## Against the bar
+
+- **A real share of the expert's fights:** 15% of elite and 27% of boss fights (dev), 9% and 21% (confirm); 3 to 4% of
+  ordinary fights, which the expert wins losing 0.8 HP and has no need to burst (act1-rulings: the game is easy for
+  its best player; that is the retuning's). Turns: 1 to 8% (it was 1 to 3%). Measured.
+- **Pays when chosen:** a little and in one direction on both pools: the boss fights it drinks in cost 2 to 5 HP less,
+  and forbidding it costs 0.3 to 0.7 HP an act (confirm's boss-end HP -0.6 [-1.2, -0.0]); not significant on dev.
+  Measured; the causal reading is inferred.
+- **Sometimes ends badly:** the weaker presets die on turns read at 3+ (mid 6, newcomer 4, careless 9 of their
+  deaths), and the expert's elite fights with a turn at 3+ have a heavier tail (P90 28 against 26, dev). Measured.
+
+## Open, for the maintainer and the players' step
+
+- **The run policy has not been refit** (`pnpm sim:fit`, 2 to 3 hours under today's load): Applejack and Coffee Royale
+  help the expert most when held (-2.6 and -2.9 HP an act) yet are taken on 43% and 14% of offers. A refit should take
+  them more, and may push Applejack toward an auto-pick; re-measure its pick rate after the refit (guess).
+- **Sacramental Wine hurts the expert when forced in** (+1.0 [0.1, 2.0] HP an act) while it is played on 78% of draws:
+  either Fill 2 at Drink 2 is a bad card or T2 plays it at bad moments (a Fill that completes a step can bring a wave
+  or open a Defeat beat early). Not investigated; named for the players' step (inferred).
+- **T2's leaf weights** `missScale` 1, `deadCard` 2, `drunkLater` 0.7, `deadWild` 2.5, `drunkEnergy` 3 are guesses read
+  from the rules, not fitted; the behaviour tests hold the calls that matter, and the sober A/B says they do no harm.
+- **Hair of the Dog's trigger fires on every drink**, and the text game says "Hair of the Dog triggers." though most
+  drinks find no dead card (682 triggers, 5 cures in 60 runs). A condition "if a card in your hand has dead symbols"
+  would need a new count; nit.
+- **Black Coffee is never taken** (0 of 83 offers): its reset matters only to a player who drinks deep, which the
+  expert seldom does. Kept as a niche card; watch after the refit.
+- The Buzzard's wiki sentence reads "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and
+  Bottle 5", whose two "and"s are the wiki sentence builder's.
+- `e2e/bill.spec.ts` was deleted and the browser suite was not run here (the redraw's).
