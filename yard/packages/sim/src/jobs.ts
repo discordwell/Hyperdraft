@@ -1,7 +1,7 @@
 // The kinds of job the worker pool runs (pool.ts), each plain JSON in and out.
 
-import type { FightJob, FightResult, FightStart, HarvestJob } from "./fights.ts";
-import { fightJob, harvestJob } from "./fights.ts";
+import type { FightJob, FightResult, FightStart, HarvestJob, SpreadJob, SpreadRow } from "./fights.ts";
+import { fightJob, harvestJob, spreadJob } from "./fights.ts";
 import type { ForkJob, ForkResult } from "./forks.ts";
 import { forkJob } from "./forks.ts";
 import type { FightLogResult } from "./fight-log.ts";
@@ -26,6 +26,7 @@ export type JobMap = {
   forkArms: [Task, ForkArmResult];
   fightLog: [Task, FightLogResult];
   bench: [BenchJob, BenchRow[]];
+  spread: [SpreadJob, SpreadRow[]];
 };
 
 export type JobKind = keyof JobMap;
@@ -52,5 +53,7 @@ export function runJob(job: Job): Promise<unknown> {
       return fightLogJob(job.input);
     case "bench":
       return benchJob(job.input);
+    case "spread":
+      return spreadJob(job.input);
   }
 }

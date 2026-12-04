@@ -111,7 +111,32 @@ export type FightRow = {
   readonly drink: DrinkCounts;
   readonly waves: WaveCounts;
   readonly play: PlayCounts;
+  /** The build the fight was met with (act1-rulings: ordinary cases split by how much the deck has grown by that day). */
+  readonly build: FightBuild;
 };
+
+/**
+ * A build as a fight meets it: the run's own cards, the upgraded ones among them, its relics, and its home symbol (the
+ * one most of its cards' printed symbols are, wilds aside; null on a tie): what the deck has grown by that day.
+ */
+export type FightBuild = { readonly cards: number; readonly upgraded: number; readonly relics: number; readonly home: string | null };
+
+/** The build `run` holds (FightBuild). */
+export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
+  const counts = new Map<string, number>();
+  let cards = 0;
+  let upgraded = 0;
+  for (const c of Object.values(run.deck)) {
+    const def = game.content.cards[c.card];
+    if (c.lifetime !== "run" || def === undefined || def.type === "junk") continue;
+    cards++;
+    if (c.upgraded) upgraded++;
+    for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  const home = ranked.length === 0 || (ranked.length > 1 && ranked[0]![1] === ranked[1]![1]) ? null : ranked[0]![0];
+  return { cards, upgraded, relics: run.relics.length, home };
+}
 
 /** Rules 176-182 in one fight. */
 export type WaveCounts = {
@@ -162,6 +187,7 @@ type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | nu
 type Fight = {
   readonly caseId: string;
   readonly tier: CaseTier;
+  readonly build: FightBuild;
   readonly act: number;
   readonly day: number;
   readonly hpStart: number;
@@ -219,6 +245,8 @@ export class FightLog {
   private hp = 0;
   private act = 1;
   private day = 0;
+  /** The run as the step being read began: the build a fight opened by it is met with. */
+  private run: GameState["run"] | null = null;
   private bossHp: number | null = null;
   private bossEndHp: number | null = null;
   private offDuty = { rest: 0, study: 0, fence: 0 };
@@ -274,6 +302,7 @@ export class FightLog {
     this.hp = before.run.hp;
     this.act = before.run.act;
     this.day = before.run.day;
+    this.run = before.run;
     if (action.t === "offDuty") this.offDuty[action.what]++;
     if (action.t === "follow") this.follows++;
     // The run's first encounter starts in newRun, with no step to carry its events: it is read off the state, as harness.ts opens it.
@@ -466,6 +495,7 @@ export class FightLog {
       drink: { turns: byDrunk(this.game), deadCards: byDrunk(this.game), deadSymbols: byDrunk(this.game), misses: byDrunk(this.game), missLost: byDrunk(this.game), placed: byDrunk(this.game), dealt: byDrunk(this.game), drankPast: 0 },
       waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null,
       play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
+      build: this.run === null ? { cards: 0, upgraded: 0, relics: 0, home: null } : fightBuild(this.game, this.run),
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
   }
@@ -511,7 +541,7 @@ export class FightLog {
 
   private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number, way: EncounterWay | null): FightRow {
     return {
-      case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
+      case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns, build: f.build,
       steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns, lostTurns: f.lostTurns,
       drink: {
         turns: [...f.drink.turns], deadCards: [...f.drink.deadCards], deadSymbols: [...f.drink.deadSymbols], misses: [...f.drink.misses], missLost: [...f.drink.missLost],
