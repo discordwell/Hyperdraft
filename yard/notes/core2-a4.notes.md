@@ -73,3 +73,4 @@ Every enemy and Scene action that hits has a `how` (content lint): bite (Sewer R
 - dd7e6580 feat: A4 types: staging in the content and the observation the new screen draws, the 27 cases in a mechanical conversion.
 - a0fb1328 feat: A4 events: a beat opening, a step being worked, where a wave walks in from, the opening line; SCHEMA 6; the fold follows Augie; narration.
 - e58d6e1a feat: A4 fill: rule 155 as decision 1, intent parts landing, every hitting action's how, spendLanding, rules 175 and 184; old fields gone.
+- 28b48b05 docs: core2-observation.md, the client asks, the bible's change log 11.12 and section 8, lint 20's staging clauses, these notes.
