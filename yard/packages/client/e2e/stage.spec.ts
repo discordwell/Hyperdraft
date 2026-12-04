@@ -17,7 +17,7 @@ import { hooks, watchErrors } from "./helpers.ts";
 type Probe = {
   readonly plate: { readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   readonly raining: boolean;
-  readonly figures: readonly { readonly id: string; readonly y: number }[];
+  readonly figures: readonly { readonly id: string; readonly kind: string; readonly y: number }[];
 };
 
 const S1 = { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } } as const;
@@ -71,7 +71,9 @@ for (const size of [
     expect(-plate.y / plate.h, "the picture's top cut").toBeLessThanOrEqual(0.12 + 0.5 / plate.h);
     expect(plate.y + plate.h, "the picture's foot on the screen").toBeLessThanOrEqual(box.h);
     const feet = plate.y + 0.82 * plate.h;
-    for (const f of p.figures) expect(Math.abs(f.y - feet), `${f.id}'s feet`).toBeLessThanOrEqual(1);
+    // Every fighter's; a bystander stands a step upstage (stage-v2.spec holds it to its spot). Since the content staged
+    // the cellar (B1), Bridget stands there, and this line held her to the fighters' line.
+    for (const f of p.figures.filter((x) => x.kind === "fighter")) expect(Math.abs(f.y - feet), `${f.id}'s feet`).toBeLessThanOrEqual(1);
     // The hand stands over the picture's bottom edge.
     const card = await page.locator("[data-hand-uid]").first().boundingBox();
     const scale = (await page.locator("[data-region=app]").boundingBox())!.width / box.w;
