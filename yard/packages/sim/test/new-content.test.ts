@@ -62,18 +62,22 @@ describe("a Habit no bot has seen", () => {
 describe("an enemy no bot has seen, walking in when a step fills", () => {
   // The Jungle as the refuter's "ja" arm, with two of a new enemy on Dot's bedroll: Lookouts, whose first turn does
   // nothing, or Enforcers, who swing for 7 at once. Turn 1 kills the Buzzard and fills "Not a bull"; turn 2's hand
-  // holds the lens and book the bedroll takes.
-  for (const [name, arrival] of [["two Lookouts", PROBE_ENEMY_SLOW], ["two Enforcers that swing at once", PROBE_ENEMY]] as const) {
-    it(`T2 fills Dot's bedroll on turn 2 though ${name} walk in`, () => {
-      const game = probeGame({ arrival });
-      let s = start(game, { case: "the_jungle_under_the_viaduct", deck: ["jab", "jab", "sweet_talk", "shot_of_rye", "duck", "snoop", "case_file", "duck", "jab", "gumshoe", "rough_up", "jab", "duck", "sweet_talk", "jab"] });
-      s = play(game, s, 1, 1);
-      s = play(game, s, 2, 1);
-      s = end(game, s, [3, 4]);
-      expect(enc(s).progress.steps[0]!.filled).toBe(true);
-      const { after } = turnOf(game, s, "--skill expert");
-      expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);
-    });
+  // holds the lens and book the bedroll takes. The newcomer counts each HP on an enemy a Defeat step names at twice the
+  // expert's rate (its rush, eval defeatTarget); with the arrivals priced at the expert's rate before they came, it
+  // never filled the bedroll and Stalling killed it at full HP in a quarter of these Jungles (bots-check, D3).
+  for (const flags of SKILLS) {
+    for (const [name, arrival] of [["two Lookouts", PROBE_ENEMY_SLOW], ["two Enforcers that swing at once", PROBE_ENEMY]] as const) {
+      it(`${flags}: fills Dot's bedroll on turn 2 though ${name} walk in`, () => {
+        const game = probeGame({ arrival });
+        let s = start(game, { case: "the_jungle_under_the_viaduct", deck: ["jab", "jab", "sweet_talk", "shot_of_rye", "duck", "snoop", "case_file", "duck", "jab", "gumshoe", "rough_up", "jab", "duck", "sweet_talk", "jab"] });
+        s = play(game, s, 1, 1);
+        s = play(game, s, 2, 1);
+        s = end(game, s, [3, 4]);
+        expect(enc(s).progress.steps[0]!.filled).toBe(true);
+        const { after } = turnOf(game, s, flags);
+        expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);
+      });
+    }
   }
 });
 

@@ -384,15 +384,22 @@ function arrivals(es: EncSim, op: SummonOp): number {
 }
 
 /**
- * The liability (enemyHp and enemyAlive) of the enemies a step's on-fill effect brings: its summons, and once
- * each the summons of an action it swaps in (rule 139) for an actor on the board, as a Scene that starts
- * calling bulls.
+ * The liability of the enemies a step's on-fill effect brings: its summons, and once each the summons of an action
+ * it swaps in (rule 139) for an actor on the board, as a Scene that starts calling bulls. Each is priced as the
+ * leaf prices the same enemy on the board (enemyHp, enemyAlive, and defeatTarget when an unfilled Defeat way names
+ * it), so a fill moves nothing but where the enemy stands: priced lower here, a fill read as a loss of the
+ * difference and the newcomer, whose defeatTarget is 0.6, left the step unfilled until Stalling killed it
+ * (bots-check, 2026-12-04).
  */
-function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights): number {
+function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonly DefeatTarget[]): number {
   const { content } = es.game;
   const liability = (effect: Effect): number => {
     let v = 0;
-    for (const op of effect) if (op.op === "summon") v += arrivals(es, op) * (w.enemyHp * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    for (const op of effect) {
+      if (op.op !== "summon") continue;
+      const target = named.some((t) => defeats(t, { enemy: op.enemy, cast: op.cast?.cast === "fixed" ? op.cast.name : null }));
+      v += arrivals(es, op) * ((w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    }
     return v;
   };
   let v = liability(onFill);
@@ -510,7 +517,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
-  for (const s of enc.progress.steps) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w);
+  for (const s of enc.progress.steps) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
