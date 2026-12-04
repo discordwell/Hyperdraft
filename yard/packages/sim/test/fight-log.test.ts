@@ -38,7 +38,13 @@ describe("the fight log on whole T2 runs", () => {
   // What the game said: each fight's way as its `encounterEnded` gave it, and each turn's board as its enemy turn began.
   const ways: (string | null)[] = [];
   const boards: number[] = [];
+  // Each fight's turns that ended with a card spent, as the actions sent them, by the encounter they were sent in.
+  const spends = new Map<string, number>();
   const { rows, stats, offDuty } = logRuns(noir, seedsOf("dev", 3), { bot: "t2" }, (s) => {
+    if (s.before.screen.screen === "encounter") {
+      const k = `${s.before.run.seed}/${s.before.screen.enc.key}`;
+      spends.set(k, (spends.get(k) ?? 0) + (s.action.t === "endTurn" && s.action.spend.length > 0 ? 1 : 0));
+    }
     for (const e of flat(s.events)) if (e.e === "encounterEnded") ways.push(e.way);
     if (s.action.t !== "endTurn" || s.before.screen.screen !== "encounter") return;
     let board = s.before.screen.enc.enemies.length;
@@ -75,6 +81,16 @@ describe("the fight log on whole T2 runs", () => {
       expect(sumOf(mine.map((f) => f.zeroTurns)), id).toBe(e.zeroProgressTurns);
     }
     expect(fights.length).toBe(sumOf(Object.values(stats.encounters).map((e) => e.played)));
+  });
+
+  // A3's measures: the play-or-spend choice, and turns that put nothing on the case (a turn with no progress at all is one of them).
+  it("counts the turns that spent a card as the actions did, and the turns that put nothing on the case", () => {
+    expect(fights.map((f) => f.spendTurns)).toEqual([...spends.values()]);
+    for (const f of fights) {
+      expect(f.idleCaseTurns, f.case).toBeGreaterThanOrEqual(f.zeroTurns);
+      expect(f.idleCaseTurns, f.case).toBeLessThanOrEqual(Math.max(1, f.turns));
+    }
+    expect(sumOf(fights.map((f) => f.spendTurns))).toBeGreaterThan(0);
   });
 
   it("splits each fight's damage into sources that add up to the HP it cost", () => {
@@ -207,7 +223,7 @@ describe("the fight log's sources, against the screen and the engine", () => {
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
-    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
+    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
     waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null },
   });
   const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights });

@@ -1,0 +1,114 @@
+
+> yard@ sim:fights /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard
+> node packages/sim/bin/fights.ts --skill expert --runs 400 --seeds dev --workers 4 --task-size 25 --case big_sals_back_office,twelve_dollars_and_a_watch,sorkins_vault,the_roofs,the_ledger_cage --out /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-expert.json
+
+
+expert: t2 on dev[0..400)
+runs 400: won 400 (100%); 8.00 fights a run
+act damage (HP lost over the act's fights, a death counting the HP going in): act 1 25.4 [24.2, 26.5]
+HP as the boss starts 68.1 (400 runs); as the boss fight ends, before its heal (0 if it killed) 63.5
+a run: leads followed 5.97; off duty: Study 4.00, Rest 0.00, Fence 0.00
+
+By kind (HP lost per fight; turns as played; shares of turns played):
+        fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  case idle  spent  Defeat step  no-symbol step
+normal    2146       0             -      1.0     0.0   4.0             3.0      6%           1%         6%    95%           1%              1%
+elite      654       0             -      9.3     8.0  19.0             6.0      0%          28%        47%    55%          62%             62%
+boss       400       0             -      4.6     4.0  10.0             7.0      0%          30%        32%    73%          44%             44%
+
+By case:
+                            fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  case idle  spent  Defeat step  no-symbol step
+twelve_dollars_and_a_watch     399       0             -     11.7    10.0  22.0             6.0      0%          31%        47%    56%          63%             63%
+big_sals_back_office           255       0             -      5.5     5.0  12.0             6.0      0%          23%        46%    54%          61%             61%
+sorkins_vault                  104       0             -      4.9     4.0  10.0             7.5      0%          29%        30%    75%          41%             41%
+the_ledger_cage                296       0             -      4.5     4.0  10.0             7.0      0%          31%        32%    72%          44%             44%
+
+Damage by source, HP per fight (self: your own cards):
+  normal: Yard Bull: Club 0.3, Pickpocket: Jostle 0.2, Ragpicker: Hook 0.1, Goon: Punch 0.1, Sewer Rat: Bite 0.1, Mugger: Swing 0.1, Scene: Fire 0.0, Goon: Grab 0.0
+  elite: The Peacoat: Two Swings 4.8, Pickpocket: Jostle 2.3, Big Sal: Shakedown 1.2, Goon: Punch 0.7, Goon: Grab 0.3
+  boss: The Ragman: Hooked Pole 3.8, Debtor: Shove 0.9, The Ragman: Foreclose 0.0
+  twelve_dollars_and_a_watch: The Peacoat: Two Swings 7.9, Pickpocket: Jostle 3.8
+  big_sals_back_office: Big Sal: Shakedown 3.0, Goon: Punch 1.9, Goon: Grab 0.7
+  sorkins_vault: The Ragman: Hooked Pole 4.2, Debtor: Shove 0.7
+  the_ledger_cage: The Ragman: Hooked Pole 3.6, Debtor: Shove 0.9, The Ragman: Foreclose 0.0
+
+Steps, the mean turn each filled (+ mean turns since the step before it):
+  twelve_dollars_and_a_watch: through_the_payday_crowd turn 1.4 (+1.4); defeat_the_peacoat turn 5.4 (+3.9); who_paid_him turn 6.3 (+0.9)
+  big_sals_back_office: past_the_door turn 1.9 (+1.9); defeat_big_sal turn 6.0 (+4.1); the_ledger turn 6.7 (+0.7)
+  sorkins_vault: the_vault_door turn 1.2 (+1.2); the_tickets turn 2.1 (+0.9); read_the_debts turn 3.4 (+1.3); defeat_the_ragman turn 6.5 (+3.1); the_loft_stairs turn 7.6 (+1.0)
+  the_ledger_cage: the_wire_cage turn 1.5 (+1.5); read_the_debts turn 2.6 (+1.2); defeat_the_ragman turn 5.9 (+3.3); dots_page turn 6.7 (+0.8); out_the_rag_chute turn 7.3 (+0.6)
+
+The bill:
+  normal: bill turns 0%, Blurred 0.00 a turn, Reeling 0% of turns, misses 1 costing 9.0 enemy HP each
+  elite: bill turns 2%, Blurred 0.02 a turn, Reeling 0% of turns, misses 12 costing 6.3 enemy HP each
+  boss: bill turns 3%, Blurred 0.04 a turn, Reeling 1% of turns, misses 14 costing 7.5 enemy HP each
+
+Waves (rules 176-182): cracked against passed, turns ending with one enemy standing (ruling 8's gate), HP to wave enemies, the last wave:
+  normal: passed 74 of 2146 won (3%); one enemy standing at 80% of 3769 turn ends (75% with a wave still to come); HP to wave enemies 0.6 a fight; last wave in 657 of 2146, first on turn 2.6 (turn 43, cleared 614)
+  elite: passed 0 of 654 won (0%); one enemy standing at 69% of 3560 turn ends (55% with a wave still to come); HP to wave enemies 6.6 a fight; last wave in 579 of 654, first on turn 4.4 (turn 377, cleared 202)
+  boss: passed 0 of 400 won (0%); one enemy standing at 96% of 2561 turn ends (76% with a wave still to come); HP to wave enemies 0.7 a fight; last wave in 400 of 400, first on turn 6.0 (cleared 400)
+  twelve_dollars_and_a_watch: passed 0 of 399 won (0%); one enemy standing at 63% of 2100 turn ends (55% with a wave still to come); HP to wave enemies 9.9 a fight; last wave in 367 of 399, first on turn 4.4 (turn 199, cleared 168)
+  big_sals_back_office: passed 0 of 255 won (0%); one enemy standing at 78% of 1460 turn ends (56% with a wave still to come); HP to wave enemies 1.4 a fight; last wave in 212 of 255, first on turn 4.5 (turn 178, cleared 34)
+  sorkins_vault: passed 0 of 104 won (0%); one enemy standing at 95% of 685 turn ends (79% with a wave still to come); HP to wave enemies 0.5 a fight; last wave in 104 of 104, first on turn 6.5 (cleared 104)
+  the_ledger_cage: passed 0 of 296 won (0%); one enemy standing at 97% of 1876 turn ends (75% with a wave still to come); HP to wave enemies 0.8 a fight; last wave in 296 of 296, first on turn 5.9 (cleared 296)
+
+wall 169.4 s on 4 threads; 1.69 s per run per thread
+JSON: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-expert.json
+
+> yard@ sim:fights /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard
+> node packages/sim/bin/fights.ts --skill mid --runs 400 --seeds dev --workers 4 --task-size 25 --case big_sals_back_office,twelve_dollars_and_a_watch,sorkins_vault,the_roofs,the_ledger_cage --out /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-mid.json
+
+
+mid: t2 fallible=10 on dev[0..400)
+runs 400: won 370 (93%); 7.71 fights a run
+act damage (HP lost over the act's fights, a death counting the HP going in): act 1 60.8 [59.0, 62.6]
+HP as the boss starts 51.2 (372 runs); as the boss fight ends, before its heal (0 if it killed) 41.1
+a run: leads followed 5.76; off duty: Study 3.98, Rest 0.01, Fence 0.00
+
+By kind (HP lost per fight; turns as played; shares of turns played):
+        fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  case idle  spent  Defeat step  no-symbol step
+normal    2146       0             -      2.2     0.0   6.0             3.0      5%           2%         8%    93%           1%              1%
+elite      566      28          12.0     27.8    24.0  56.0             8.0      0%          36%        58%    44%          68%             68%
+boss       372       2           6.5     10.1    10.0  19.0            10.0      0%          44%        45%    60%          53%             53%
+
+By case:
+                            fights  deaths  died on turn  HP lost  median   P90  turns (median)  1 turn  no progress  case idle  spent  Defeat step  no-symbol step
+twelve_dollars_and_a_watch     330      28          12.0     33.7    30.0  64.0             8.0      0%          41%        60%    43%          70%             70%
+big_sals_back_office           236       0             -     19.6    18.0  36.0             8.0      0%          28%        55%    45%          65%             65%
+the_roofs                        3       0             -     11.3    12.0  19.0            14.0      0%          31%        45%    55%          50%             50%
+sorkins_vault                   96       2           6.5     10.7    10.0  19.0            10.0      0%          43%        45%    63%          51%             51%
+the_ledger_cage                273       0             -      9.9     9.0  19.0            10.0      0%          44%        46%    59%          54%             54%
+
+Damage by source, HP per fight (self: your own cards):
+  normal: Yard Bull: Club 0.7, Pickpocket: Jostle 0.4, Mugger: Swing 0.2, Goon: Punch 0.2, Ragpicker: Hook 0.2, Sewer Rat: Bite 0.2, Scene: Fire 0.1, Jungle Buzzard: Bottle 0.1, others 0.1
+  elite: The Peacoat: Two Swings 15.0, Pickpocket: Jostle 4.7, Goon: Punch 3.9, Big Sal: Shakedown 3.3, Goon: Grab 0.9
+  boss: The Ragman: Hooked Pole 8.0, Debtor: Shove 2.0, The Ragman: Foreclose 0.1
+  twelve_dollars_and_a_watch: The Peacoat: Two Swings 25.7, Pickpocket: Jostle 8.0
+  big_sals_back_office: Goon: Punch 9.5, Big Sal: Shakedown 8.0, Goon: Grab 2.2
+  the_roofs: The Ragman: Hooked Pole 6.7, Debtor: Shove 3.7, The Ragman: Foreclose 1.0
+  sorkins_vault: The Ragman: Hooked Pole 8.7, Debtor: Shove 1.8, The Ragman: Foreclose 0.2
+  the_ledger_cage: The Ragman: Hooked Pole 7.8, Debtor: Shove 2.0, The Ragman: Foreclose 0.0
+
+Steps, the mean turn each filled (+ mean turns since the step before it):
+  twelve_dollars_and_a_watch: through_the_payday_crowd turn 1.7 (+1.7); defeat_the_peacoat turn 7.4 (+5.7), unfilled 26; who_paid_him turn 8.3 (+1.0), unfilled 28
+  big_sals_back_office: past_the_door turn 2.1 (+2.1); defeat_big_sal turn 7.7 (+5.5); the_ledger turn 8.5 (+0.8)
+  the_roofs: up_the_fire_escape turn 2.7 (+2.7); across_the_pigeon_lofts turn 4.3 (+1.7); defeat_the_ragman turn 11.3 (+7.0); read_the_debts turn 12.7 (+1.3); the_ledgers_last_page turn 14.0 (+1.3)
+  sorkins_vault: the_vault_door turn 1.4 (+1.4); the_tickets turn 2.6 (+1.3); read_the_debts turn 3.9 (+1.3); defeat_the_ragman turn 9.3 (+5.3), unfilled 2; the_loft_stairs turn 10.5 (+1.2), unfilled 2
+  the_ledger_cage: the_wire_cage turn 1.6 (+1.6); read_the_debts turn 2.9 (+1.2); defeat_the_ragman turn 8.2 (+5.3); dots_page turn 9.2 (+1.0); out_the_rag_chute turn 9.8 (+0.7)
+
+The bill:
+  normal: bill turns 1%, Blurred 0.01 a turn, Reeling 0% of turns, misses 14 costing 5.4 enemy HP each
+  elite: bill turns 2%, Blurred 0.03 a turn, Reeling 1% of turns, misses 23 costing 4.6 enemy HP each
+  boss: bill turns 5%, Blurred 0.06 a turn, Reeling 2% of turns, misses 42 costing 8.0 enemy HP each
+
+Waves (rules 176-182): cracked against passed, turns ending with one enemy standing (ruling 8's gate), HP to wave enemies, the last wave:
+  normal: passed 90 of 2146 won (4%); one enemy standing at 62% of 4284 turn ends (57% with a wave still to come); HP to wave enemies 1.1 a fight; last wave in 887 of 2146, first on turn 2.8 (turn 167, cleared 720)
+  elite: passed 0 of 538 won (0%); one enemy standing at 44% of 4328 turn ends (25% with a wave still to come); HP to wave enemies 20.1 a fight; last wave in 527 of 566, first on turn 4.5 (turn 466, cleared 61)
+  boss: passed 0 of 370 won (0%); one enemy standing at 92% of 3359 turn ends (76% with a wave still to come); HP to wave enemies 1.3 a fight; last wave in 370 of 372, first on turn 8.5 (cleared 370)
+  twelve_dollars_and_a_watch: passed 0 of 302 won (0%); one enemy standing at 43% of 2562 turn ends (27% with a wave still to come); HP to wave enemies 30.5 a fight; last wave in 314 of 330, first on turn 4.5 (turn 268, cleared 46)
+  big_sals_back_office: passed 0 of 236 won (0%); one enemy standing at 44% of 1766 turn ends (22% with a wave still to come); HP to wave enemies 5.5 a fight; last wave in 213 of 236, first on turn 4.5 (turn 198, cleared 15)
+  the_roofs: passed 0 of 3 won (0%); one enemy standing at 59% of 39 turn ends (46% with a wave still to come); HP to wave enemies 0.0 a fight; last wave in 3 of 3, first on turn 12.3 (cleared 3)
+  sorkins_vault: passed 0 of 94 won (0%); one enemy standing at 91% of 905 turn ends (79% with a wave still to come); HP to wave enemies 0.8 a fight; last wave in 94 of 96, first on turn 9.2 (cleared 94)
+  the_ledger_cage: passed 0 of 273 won (0%); one enemy standing at 93% of 2415 turn ends (75% with a wave still to come); HP to wave enemies 1.4 a fight; last wave in 273 of 273, first on turn 8.2 (cleared 273)
+
+wall 164.6 s on 4 threads; 1.65 s per run per thread
+JSON: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-mid.json

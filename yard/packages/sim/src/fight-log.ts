@@ -14,10 +14,12 @@
 //   ("self: Bathtub Gin") and triggers ("relic: ...", "Goon: trigger"), so the
 //   sources sum to the damage taken.
 // - Turns with no progress (nothing placed, no step filled, no enemy
-//   defeated), counted as harness.ts counts them; turns that started with a
-//   Defeat step current (a step with a Defeat way and no symbol way); and
-//   turns that started with any step that takes no symbols current (a Defeat
-//   step, where spends are lost: rules 28, 33).
+//   defeated), counted as harness.ts counts them; turns that put nothing on
+//   the case (nothing placed on a step, the optional one aside, and no step
+//   filled); turns that ended with a card spent (the play-or-spend choice);
+//   turns that started with a Defeat step current (a step with a Defeat way
+//   and no symbol way); and turns that started with any step that takes no
+//   symbols current (a Defeat step, where spends are lost: rules 28, 33).
 // - Waves (rules 176-182, encounter v2's A2): whether a won fight was cracked
 //   or passed by fighting; the turns that ended with exactly one enemy
 //   standing as the enemy turn began (ruling 8's gate on the keep-one habit),
@@ -72,6 +74,10 @@ export type FightRow = {
   readonly healed: number;
   /** Turns with no progress, as harness.ts counts them. */
   readonly zeroTurns: number;
+  /** Turns that put nothing on the case: nothing placed on a step (the optional step aside) and no step filled. */
+  readonly idleCaseTurns: number;
+  /** Turns that ended with at least one card spent (rule 22). */
+  readonly spendTurns: number;
   /** Turns that started with a Defeat step current: one with a Defeat way and no symbol way. */
   readonly defeatTurns: number;
   /** Turns that started with a step that takes no symbols current (Defeat or Survive), where spends are lost. */
@@ -124,6 +130,10 @@ type Fight = {
   healed: number;
   turn: number;
   zero: number;
+  /** The case moved this turn: a symbol placed on a step or a step filled. */
+  caseMoved: boolean;
+  idleCase: number;
+  spendTurns: number;
   defeatTurns: number;
   noSymbolTurns: number;
   progress: boolean;
@@ -200,6 +210,7 @@ export class FightLog {
     // The run's first encounter starts in newRun, with no step to carry its events: it is read off the state, as harness.ts opens it.
     if (this.fight === null && before.screen.screen === "encounter") this.adopt(before);
     if (action.t === "play" && this.fight !== null) this.missed(s, action);
+    if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
     this.walk(s.events, { source: null, actor: null, acting: false });
     this.markBill(s.after);
   };
@@ -281,7 +292,9 @@ export class FightLog {
         return;
       case "turnStarted":
         if (e.turn > 1 && !f.progress) f.zero++;
+        if (e.turn > 1 && !f.caseMoved) f.idleCase++;
         f.progress = false;
+        f.caseMoved = false;
         f.turn = e.turn;
         // Rules 13 and 165: the bill reads Drunk as the turn starts, before it drops.
         if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
@@ -292,11 +305,13 @@ export class FightLog {
       case "placed":
       case "defeated":
         f.progress = true;
+        if (e.e === "placed" && !e.optional) f.caseMoved = true;
         if (e.e === "defeated") this.remove(f, e.enemy);
         return;
       case "stepFilled": {
         if (e.optional) return;
         f.progress = true;
+        f.caseMoved = true;
         const st = f.steps.find((x) => x.key === e.step);
         if (st !== undefined) st.filled = true;
         if (f.filled[e.step] === undefined) f.filled[e.step] = f.turn;
@@ -351,7 +366,7 @@ export class FightLog {
     const steps = keys.map((key) => ({ key, def: def!.steps.find((s) => s.key === key)! as StepDef, filled: false }));
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
-      turn: 0, zero: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
+      turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
       units: new Map(), order: [], sceneIntent: null, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
       waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null,
@@ -390,6 +405,7 @@ export class FightLog {
     if (f === null) return;
     // As harness.ts books it: the turn the encounter ended on counts as played, and a won last turn is never zero.
     if (!f.progress && result !== "victory") f.zero++;
+    if (!f.caseMoved && result !== "victory") f.idleCase++;
     const hpEnd = result === "loss" ? 0 : this.hp;
     if (f.tier === "boss" && this.bossEndHp === null) this.bossEndHp = hpEnd;
     this.fights.push(this.rowOf(f, result === "victory" ? "won" : "lost", turn, hpEnd, way));
@@ -399,7 +415,7 @@ export class FightLog {
   private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number, way: EncounterWay | null): FightRow {
     return {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
-      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
+      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
       waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
     };

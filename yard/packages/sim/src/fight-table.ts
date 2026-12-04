@@ -60,8 +60,10 @@ export type FightStat = {
   readonly turns: Spread;
   /** Fights won on turn 1. */
   readonly oneTurn: number;
-  /** Turns with no progress, turns that started on a Defeat step, and on any step taking no symbols, each over turns played. */
+  /** Turns with no progress, turns that put nothing on the case, turns that spent a card, turns that started on a Defeat step, and on any step taking no symbols, each over turns played. */
   readonly zeroShare: number;
+  readonly idleCaseShare: number;
+  readonly spendShare: number;
   readonly defeatShare: number;
   readonly noSymbolShare: number;
   /** HP lost to each source per fight, largest first. */
@@ -148,6 +150,8 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
     turns: spread(fs.map((f) => f.turns)),
     oneTurn: n === 0 ? 0 : fs.filter((f) => f.result === "won" && f.turns <= 1).length / n,
     zeroShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.zeroTurns)) / turnsPlayed,
+    idleCaseShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.idleCaseTurns)) / turnsPlayed,
+    spendShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.spendTurns)) / turnsPlayed,
     defeatShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.defeatTurns)) / turnsPlayed,
     noSymbolShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.noSymbolTurns)) / turnsPlayed,
     dmg: [...dmg.entries()].map(([k, v]) => [k, v / Math.max(1, n)] as const).sort((a, b) => b[1] - a[1]),
@@ -349,10 +353,10 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): s
   return [line(head), ...rows.map(line)];
 }
 
-const FIGHT_HEAD = ["", "fights", "deaths", "died on turn", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "Defeat step", "no-symbol step"];
+const FIGHT_HEAD = ["", "fights", "deaths", "died on turn", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "case idle", "spent", "Defeat step", "no-symbol step"];
 
 function fightCells(s: FightStat): string[] {
-  return [s.key, String(s.fights), String(s.deaths), f1(s.deathTurn), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.defeatShare), pc(s.noSymbolShare)];
+  return [s.key, String(s.fights), String(s.deaths), f1(s.deathTurn), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.idleCaseShare), pc(s.spendShare), pc(s.defeatShare), pc(s.noSymbolShare)];
 }
 
 function damageLine(s: FightStat, top = 8): string {
