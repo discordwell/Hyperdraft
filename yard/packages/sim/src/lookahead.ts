@@ -49,8 +49,8 @@ export type LookaheadParams = {
 /**
  * Sized for a run under 6 s on one thread: P4 cost 5.9 times T2 with every
  * option rolled out, and board days, with up to 8 options, cost the most; the
- * best 4 by the cheap scorer now get rollouts. The labels behind RUN_WEIGHTS
- * used every option, 12 to 16 samples and a beam 3, 12-node rollout T2.
+ * best 4 by the cheap scorer now get rollouts. (The run policy is no longer
+ * fitted to these labels: `pnpm sim:fit` plays each option to the act's end.)
  */
 export const LOOKAHEAD_DEFAULTS: LookaheadParams = {
   samples: 3,

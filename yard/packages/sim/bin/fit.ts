@@ -2,16 +2,17 @@
 // the bots' card picks, relic buys and off-duty days follow the game as it is
 // now. Run it after any change to cards, relics, cases or the economy.
 //
-//   pnpm sim:fit [--runs 60] [--rounds 2] [--samples 4] [--workers 4] [--dir DIR] [--write PATH]
+//   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 4] [--workers 4] [--dir DIR] [--write PATH]
 //                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300] [--passes 2]
 //                [--death 100] [--la-beam N] [--la-nodes N] [--refit]
 //                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
 //
 // Stages, each saved under --dir and skipped when its file is there, so a
 // stopped fit carries on where it stopped (rerun the same command):
-//   census.json                the play rates: --census-runs whole runs played with events
-//   round-R/labels-I.json      labels: --runs runs of round R (seeds from --from + (R-1) x --runs), each
-//                              decision's options on --samples public samples, played to the act's end
+//   census/I.json              the play rates: --census-runs whole runs played with events (seeds from --from + 2000)
+//   round-R/labels-I.json      labels: round R's runs (--runs gives each round's count, the last repeating;
+//                              seeds follow on from --from), each decision's options on --samples public
+//                              samples, played to the act's end
 //   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
 // The last round's table is written to --write: by default policy/run-policy.json, which the bots load,
 // or, with any --content, --tuning or --hard, <dir>/table.json (load it with --policy).
@@ -39,9 +40,15 @@ for (let i = 0; i < argv.length; i++) {
 // sim:runs's flags, with --runs and --samples read as the fit's (--samples is T2's own flag there).
 const samplesAt = rest.indexOf("--samples");
 const samples = samplesAt >= 0 ? Number(rest.splice(samplesAt, 2)[1]) : FIT_DEFAULTS.samples;
-const flags = parseFlags(rest.includes("--runs") ? rest : [...rest, "--runs", "60"]);
+const runsAt = rest.indexOf("--runs");
+const runsText = runsAt >= 0 ? rest.splice(runsAt, 2)[1]! : "40,20";
+const sizes = runsText.split(",").map(Number);
+if (sizes.some((n) => !Number.isInteger(n) || n < 1)) throw new Error("--runs needs whole numbers, one a round (40,20)");
+const flags = parseFlags(rest);
 const from = rest.includes("--from") ? flags.from : 5000;
-const rounds = Number(own["rounds"] ?? 2);
+const rounds = Number(own["rounds"] ?? sizes.length);
+const roundRuns = (r: number) => sizes[Math.min(r, sizes.length) - 1]!;
+const roundFrom = (r: number) => from + Array.from({ length: r - 1 }, (_, q) => roundRuns(q + 1)).reduce((a, b) => a + b, 0);
 const censusRuns = Number(own["census-runs"] ?? 40);
 const holdout = Number(own["holdout"] ?? 5);
 const lambdas = (own["lambdas"] ?? "3,10,30,100,300").split(",").map(Number);
@@ -55,7 +62,7 @@ const workers = Math.max(1, flags.workers);
 const { lookahead: _la, ...spec } = flags.spec;
 
 // What the saved stages were made with: a resumed fit must match it, or its labels describe another game.
-const config = { spec, overrides: flags.overrides, difficulty: flags.difficulty, pool: flags.pool, from, runs: flags.runs, censusRuns, params };
+const config = { spec, overrides: flags.overrides, difficulty: flags.difficulty, pool: flags.pool, from, runs: runsText, censusRuns, params };
 mkdirSync(dir, { recursive: true });
 const configPath = join(dir, "config.json");
 if (existsSync(configPath)) {
@@ -70,7 +77,7 @@ const log = (s: string) => console.log(`[${secs()} s] ${s}`);
 const setup = { game: NOIR, overrides: flags.overrides, difficulty: flags.difficulty };
 const game = applyOverrides(await loadGame(NOIR), flags.overrides);
 const start = tableOf(spec);
-log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty })}; ${rounds} round(s) of ${flags.runs} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
+log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty })}; ${rounds} round(s) of ${Array.from({ length: rounds }, (_, r) => roundRuns(r + 1)).join(", ")} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
 
 /** Runs jobs of one kind, each result saved to its file; a file already there is read back instead. */
 async function staged(kind: JobKind, inputs: readonly unknown[], file: (i: number) => string): Promise<unknown[]> {
@@ -92,7 +99,7 @@ async function staged(kind: JobKind, inputs: readonly unknown[], file: (i: numbe
 }
 
 // 1. The census.
-const censusSeeds = seedsOf(flags.pool, censusRuns, from + rounds * flags.runs);
+const censusSeeds = seedsOf(flags.pool, censusRuns, from + 2000);
 const sums = (await staged("census", chunk(censusSeeds, 2).map((seeds) => ({ ...setup, spec, seeds })), (i) => join(dir, "census", `${i}.json`))) as CensusSums[];
 const rates = ratesOf(sums, PRIOR_RATES);
 log(`census: ${censusRuns} runs; ${rates.turns} turns and ${rates.plays} plays an encounter; ${Object.keys(rates.hooks).length} hooks, ${Object.keys(rates.counts).length} counts`);
@@ -103,7 +110,7 @@ const labels: FitLabel[] = [];
 let result: FitResult | null = null;
 for (let r = 1; r <= rounds; r++) {
   const rdir = join(dir, `round-${r}`);
-  const seeds = seedsOf(flags.pool, flags.runs, from + (r - 1) * flags.runs);
+  const seeds = seedsOf(flags.pool, roundRuns(r), roundFrom(r));
   const tl = performance.now();
   const parts = (await staged("fitLabels", chunk(seeds, 2).map((s) => ({ ...setup, spec, policy, seeds: s, params })), (i) => join(rdir, `labels-${i}.json`))) as FitLabel[][];
   const got = parts.flat();
@@ -144,8 +151,8 @@ if (result !== null) {
     made: new Date().toISOString().slice(0, 10),
     by: "pnpm sim:fit",
     flags: describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty }),
-    labels: `${labels.length} decisions from ${rounds} x ${flags.runs} runs of ${flags.pool}[${from}..${from + rounds * flags.runs}), ${samples} samples each`,
-    census: `${censusRuns} runs of ${flags.pool}[${from + rounds * flags.runs}..${from + rounds * flags.runs + censusRuns})`,
+    labels: `${labels.length} decisions from ${roundFrom(rounds + 1) - from} runs of ${flags.pool}[${from}..${roundFrom(rounds + 1)}) in ${rounds} round(s), ${samples} samples each`,
+    census: `${censusRuns} runs of ${flags.pool}[${from + 2000}..${from + 2000 + censusRuns})`,
     lambda: result.lambda,
     heldOut: Object.fromEntries(Object.entries(result.heldOut).map(([k, h]) => [k, { n: h.fitted.n, lostStart: +h.start.lost.toFixed(3), lostFit: +h.fitted.lost.toFixed(3), lostRandom: +h.fitted.lostRandom.toFixed(3), strictFit: +h.fitted.strict.toFixed(3), splitHalf: +h.fitted.splitHalf.toFixed(3) }])),
   };

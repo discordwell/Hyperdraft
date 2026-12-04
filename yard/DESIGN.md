@@ -726,11 +726,20 @@ are now measured rather than guessed. Details and every run are in
   Engine shuffles order the cards by their own keyed rolls (`rng.ts`, rule
   129), so a card added moves no other card's place among the rest in the
   encounter's first shuffle: rollouts of two options stay well paired.
-- **RUN_WEIGHTS** are fitted to P4's labels (`sim/bin/run-labels.ts`: label,
-  agree, fit), for the least value lost against the lookahead's best. A
-  choice whose options are equal on every sample (the reward after the act's
-  last boss) is no label. One label's repeatability, the agreement of its
-  first half of samples with its second, caps what any scorer can reach.
+- **The run policy** (`sim/src/policy.ts`, `run-policy.ts`) scores every
+  option outside an encounter as a weighted sum of features read from the
+  content's data and the observation, never from a name: a card is what it
+  does (damage, Block, draw, scry, energy, statuses, Fill, cost, symbols
+  against the deck), a Habit's passives and a relic's triggers and statics
+  map into the same features times how often their hooks fire, Study is the
+  value its best upgrades add, the Fence the expected best purchase the gold
+  buys. The weights and the play rates are a table, `sim/policy/run-policy.json`,
+  that `pnpm sim:fit` (`sim/bin/fit.ts`, `sim/src/fit.ts`) refits after any
+  content change: a census of play rates, then lookahead labels (each option
+  of a card reward, board day or Fence screen taken on the same public
+  samples and the act played out by T2; survival first, then act damage),
+  then ridge regression toward prior weights, read on held-out seeds.
+  `--policy PATH` plays by another table. Notes: `notes/bots-scorer.notes.md`.
 - **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
   `sim/bin/tune-eval.ts`): encounter starts harvested from whole runs and
   replayed by each candidate from the same state, which removes the run-level

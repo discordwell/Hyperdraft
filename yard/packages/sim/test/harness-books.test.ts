@@ -155,9 +155,10 @@ describe("the relic table", () => {
     for (const id of final) expect([stats.relics[id]?.held, stats.relics[id]?.wonHeld], id).toEqual([1, 1]);
   });
 
-  // R27: relicScore (run-policy.ts) gives every relic the same score, and the
-  // stable sort takes the first listed, so the table's relic "picked" column
-  // measures the order the offer was rolled in.
+  // R27: the run policy once gave every relic the same score, and the stable
+  // sort took the first listed, so the table's relic "picked" column measured
+  // the order the offer was rolled in. Relics that score alike still must not
+  // go by the order listed.
   it("R27: the run policy takes the same boss relic whatever order the offer lists them in", () => {
     const { steps } = playOne(1_000_003, greedy());
     const at = steps.find((s) => s.before.screen.screen === "reward" && s.action.t === "takeRelic")!.before;

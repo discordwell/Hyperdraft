@@ -185,6 +185,10 @@ export function effectFeatures(effect: Effect, mult: number, rates: PlayRates, x
       case "delay":
         effectFeatures(op.effect, mult * DELAY_SHARE, rates, x);
         break;
+      case "setPaired":
+        // Guess: a card made Paired is worth about a fifth of an unnamed effect (its Paired: text, rule 94, fires only on some cards).
+        add(x, "misc", 0.2 * mult);
+        break;
       default:
         add(x, "misc", mult);
     }

@@ -328,8 +328,8 @@ export function formatStats(s: Stats, label: string): string {
     line();
     line("   Relics. Offered and taken: at a relic choice. Stocked and bought: on the Fence's shelf. Held: runs that held it as an encounter");
     line("   started. Passed up: runs offered it with an encounter still to come that never held it as one started. A relic got only after");
-    line("   the last fight (a boss relic while Act 1 is the last act) is in neither. The run policy scores every relic alike (run-policy.ts");
-    line("   relicScore), so 'taken' reads its tie-break, not a judgement.");
+    line("   the last fight (a boss relic while Act 1 is the last act) is in neither. The run policy scores a relic by what it does (policy.ts");
+    line("   relicFeatures), so 'taken' and 'bought' read its judgement; two relics that score alike go by a hash of the offer.");
     line("   relic                       offered  taken  stocked  bought   held  won when held   passed up  won when passed up");
     for (const [id, r] of Object.entries(s.relics).sort((a, b) => a[0].localeCompare(b[0]))) {
       line(

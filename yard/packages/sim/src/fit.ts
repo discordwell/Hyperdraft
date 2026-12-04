@@ -418,9 +418,12 @@ function solve(A: number[][], b: number[]): number[] {
 
 /**
  * Ridge regression of centered values on centered features: minimises the
- * squared error of each option's value less its decision's mean, plus
- * `lambda` times each feature's spread squared times its distance from the
- * prior (so `lambda` reads as that many pseudo-options at the prior).
+ * squared error of each option's value less its decision's mean, plus, for
+ * each feature, `lambda` times its mean square where it is present times the
+ * squared distance from the prior. So `lambda` reads as that many
+ * pseudo-options at the prior for each feature: a feature the labels show
+ * thousands of times follows them, one they show a dozen times stays near
+ * its prior.
  */
 export function ridge(decisions: readonly Decision[], names: readonly string[], prior: RunWeights, lambda: number): RunWeights {
   const n = names.length;
@@ -428,7 +431,7 @@ export function ridge(decisions: readonly Decision[], names: readonly string[], 
   const A = Array.from({ length: n }, () => new Array<number>(n).fill(0));
   const b = new Array<number>(n).fill(0);
   const spread = new Array<number>(n).fill(0);
-  let rows = 0;
+  const present = new Array<number>(n).fill(0);
   for (const d of decisions) {
     const my = avg(d.rows.map((r) => r.y));
     const mx = new Array<number>(n).fill(0);
@@ -450,12 +453,13 @@ export function ridge(decisions: readonly Decision[], names: readonly string[], 
       for (const i of nz) {
         b[i]! += v[i]! * y;
         spread[i]! += v[i]! * v[i]!;
+        present[i]!++;
         for (const j of nz) A[i]![j]! += v[i]! * v[j]!;
       }
-      rows++;
     }
   }
-  for (let i = 0; i < n; i++) A[i]![i]! += lambda * Math.max(1e-6, spread[i]! / Math.max(1, rows));
+  // A feature never seen gets a unit penalty, so it stays exactly at its prior.
+  for (let i = 0; i < n; i++) A[i]![i]! += lambda * (present[i]! === 0 ? 1 : spread[i]! / present[i]!);
   const delta = solve(A, b);
   const out: Record<string, number> = { ...prior };
   names.forEach((k, i) => (out[k] = Math.round(((prior[k] ?? 0) + delta[i]!) * 10000) / 10000));
