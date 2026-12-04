@@ -57,3 +57,19 @@ describe("--relic", () => {
     expect(held[0]).toEqual(["rosas_tab"]);
   });
 });
+
+describe("--card", () => {
+  it("adds the card to the starting deck after the starter cards, and says so", () => {
+    const f = parseFlags(["--skill", "expert", "--card", "filing_system"]);
+    expect(describeSpec(f)).toBe("expert: t2 card=filing_system");
+    const decks: string[][] = [];
+    playMeasuredRun(noir, SEED_POOLS.dev[0]!, makeBot(noir, f.spec), newStats(), {
+      difficulty: "regular",
+      cap: 1,
+      tier0: "off",
+      cards: f.overrides.cards ?? [],
+      onStep: (s) => void decks.push(Object.values(s.before.run.deck).map((c) => c.card)),
+    });
+    expect(decks[0]).toEqual([...noir.content.starterDeck, "filing_system"]);
+  });
+});

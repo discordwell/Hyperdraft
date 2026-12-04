@@ -490,7 +490,7 @@ export async function forkArmJob(task: Task): Promise<ForkArmResult> {
   const rows: ForkRow[] = [];
   for (const s of task.seeds) {
     meter.begin();
-    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: meter.onStep, relics: task.overrides?.relics ?? [] });
+    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: meter.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
     rows.push(meter.finish(row));
   }
   return { rows };

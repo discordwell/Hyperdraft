@@ -2,7 +2,7 @@
 // the true state; the bot sees `observe` and a PublicModel only. Every
 // measurement is read from the actions taken and the events `step` returns.
 
-import type { Action, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
+import type { Action, CardId, CardUid, CaseId, Difficulty, EventBlock, Game, GameEvent, GameState, RelicId, StepDef } from "@yard/core";
 import { newRun, observe, seed, step } from "@yard/core";
 import type { Bot, Decision } from "./bots.ts";
 import { countEvents, flat, tier0Step } from "./bot.ts";
@@ -21,6 +21,8 @@ export type RunOptions = {
   readonly onStep?: (seen: StepSeen) => void;
   /** Relics the run holds from its start (Overrides.relics). */
   readonly relics?: readonly string[];
+  /** Cards added to the starting deck (Overrides.cards). */
+  readonly cards?: readonly string[];
 };
 
 /** One step as the harness took it: the state before and after, the action, its events, and the decision behind it. */
@@ -53,6 +55,14 @@ type EncounterTrack = {
   readonly played: string[];
 };
 
+/** newRun's deck with RunOptions.cards after the starter cards (and Hard's Junk, rule 135), or nothing to keep its default. */
+function startingDeck(game: Game, o: RunOptions): { deck?: { card: CardId; upgraded: boolean }[] } {
+  if (o.cards === undefined || o.cards.length === 0) return {};
+  const { content } = game;
+  const cards = [...content.starterDeck, ...(o.difficulty === "hard" ? [content.hardJunk] : []), ...(o.cards as readonly CardId[])];
+  return { deck: cards.map((card) => ({ card, upgraded: false })) };
+}
+
 /**
  * Plays one run to its end and adds it to `stats`. Encounters are booked by
  * their `encounterStarted` and `encounterEnded` events, never by the screen:
@@ -63,7 +73,7 @@ type EncounterTrack = {
 export function playMeasuredRun(game: Game, runSeed: number, bot: Bot, stats: Stats, o: RunOptions = RUN_DEFAULTS): RunRow {
   const t0 = now();
   let botMicros = 0;
-  let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: o.difficulty, relics: (o.relics ?? []) as readonly RelicId[] });
+  let state: GameState = newRun(game, { seed: seed(runSeed), difficulty: o.difficulty, relics: (o.relics ?? []) as readonly RelicId[], ...startingDeck(game, o) });
   bot.reset();
   const hpCurve: number[] = [state.run.hp];
   const fightHp: number[] = [];

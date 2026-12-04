@@ -515,7 +515,7 @@ export function fightLogRuns(game: Game, task: Task): FightRunRow[] {
   const rows: FightRunRow[] = [];
   for (const s of task.seeds) {
     log.begin();
-    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [] });
+    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
     rows.push(log.finish(row));
   }
   return rows;
