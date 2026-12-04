@@ -21,6 +21,7 @@ import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts
 import type { Box, Figure, Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals } from "./finals.ts";
 import { PEOPLE } from "./people.ts";
+import { artRows } from "./rows.ts";
 import type { Scene } from "./scenes.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 
@@ -90,10 +91,10 @@ describe("a character's poses share one canvas", () => {
   });
 
   it("lists, for each style, only poses with an image of their own, each with its raw image, ratio and reason", () => {
-    const poses = new Set(rows.filter((r) => r.kind === "char" && r.parent === null && r.pose !== "idle").map((r) => r.key));
+    const poses = new Set(artRows(rows, () => false).filter((r) => r.kind === "char" && r.parent === null && r.pose !== "idle").map((r) => r.key));
     for (const entries of Object.values(DRAWN_SCALE)) {
       for (const [key, d] of Object.entries(entries)) {
-        expect(poses.has(key)).toBe(true);
+        expect(poses.has(key), key).toBe(true);
         expect(d.raw).toMatch(/^[0-9a-f]{12,64}$/);
         expect(d.ratio).toBeGreaterThan(0.5);
         expect(d.ratio).toBeLessThan(2);

@@ -28,3 +28,33 @@ Not touched: yard/packages (read only), other worktrees. Image calls: codex_imag
 
 ## Progress
 - Baseline: art tests 62/62.
+- Tool (commit bf1b54bf): rows.ts (art rows: client rows + person/<id>, char/augie/force, a case's own plate once the
+  packet has a scene for it; finals un-parent by raw existence), people.ts (six bystanders: name, cases, facing,
+  height share, canvas, look in the bust's colours, pose; BYSTANDER sentence), jobs.ts person kind (bust passed by
+  path, BUST_REFERENCE first), bgAct painted when a cleared packet has its scene, finals.ts `people` in the manifest,
+  scenes.ts 8 scenes, packet B rows (8 plates, 6 bystanders' legs and shoes). Tests 68/68 (6 new); mutation: coffee on
+  plum fails "no two plates next to each other ... the same band" (the jungle beside coffee). `pnpm art:catalog B`:
+  jobs.json differs from before in exactly the 15 new keys; sheets.json identical.
+- Bands chosen (none navy, red or orange): chalk peacock (no Mack there: Mack's legs measure ΔE 19 on peacock),
+  jungle plum, coffee teal (a street case: every regular Act 1 enemy, Tuesday's olive ΔE 34), twelve peacock, ninth
+  sea green, act 1 plum (holds Big Sal: wine and oxblood fail his trousers at ΔE 8 and 7), act 2 teal, act 3 bruised
+  plum (Act 3's core). Set after: navy 8, green 7, teal 7, plum 7, red 3, peacock 3 (was 8/6/5/4/3/1).
+- topup1 (05:58:01Z-06:03:05Z, 5:04): 15 ok, 0 failed. Matte (matte_gate.py jobs.json): 7 new sprites real alpha,
+  RGBA, components 1, edge_px 1 (fringe 3 on the six people, the known gouache ring; packet B gates on edge_px).
+- Looks, alone and in place (scratch finals + sheets.py with SHEETS_FINAL/SHEETS_OUT; people rows at 1440 wide):
+  - PASS all six people: bridget (cap, navy dress, apron, hands at chest, eyes down; on the wine band among the casks),
+    landlady (hair net, sage print, apron, keys, hand at collar; plainly not Ida), lottie (kerchief, rose cardigan,
+    sooty nightdress, slippers, hand on a door post, coughing; by the plate's door), june (cloche, royal-blue coat,
+    handbag, on a walnut bench, looking left), tuesday (greatcoat, eyepatch, chalk, grey drum with small pale flames;
+    reads on both jungle plates), sorkin (eyeshade, spectacles, apron, loupe, hand on the ledger, behind a walnut
+    counter). Shares tuned by face size beside the detective and the Nightbird: lottie 1.08 -> 0.95 (her post only
+    reaches her kerchief), sorkin 0.95 -> 0.9 (face larger than the detective's).
+  - PASS char/augie/force: shoulder into screen-right, coat flaring, back leg braced; brass button top right front,
+    tape on the far left fist. Drawn a fifth small: finals.py drawn 0.800 (18 matches, range 0.79-0.82), hat to chin
+    78 px against 95: DRAWN_SCALE entry; re-measured 1.012 with it. Augie's canvas 487x815 -> 737x815 (anchor 360).
+  - PASS chalk_on_the_water_tower (band hue 195 as Fulton's peacock 193), the_jungle (plum hue 317 as Dot's room
+    327; cream sky behind heads as on the Flats), coffee_in_the_jungle (teal 183, morning sun, signal arms), act 1
+    (plum 323, gasholder).
+  - REJECT twelve_dollars (lit left wall behind the detective, lit lower railings, neon lime), ninth_street
+    (magazines mid-band, red brick and cerise sky, band hue 173), act 2 (violet floor), act 3 (pale gateposts
+    behind the detective and an enemy, p95 181-187). Scenes rewritten, reasons in amendments.json and rejected/B/log.md.

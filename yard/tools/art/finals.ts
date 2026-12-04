@@ -132,6 +132,8 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
     "char/augie/lens": { ratio: 1.34, raw: "cc11f6302054", why: "the crouch is drawn a third larger than the idle: hat brim 195 px against 145, hat to chin 175 against 130; fit 1.342 on 24 matches" },
     "char/ragpicker/attack": { ratio: 0.79, raw: "bafed40f88ad", why: "the lunge is drawn a fifth smaller: cap and face 90 px against 115, the sack narrower; fit 0.784 on 41 matches" },
     "char/jungle_buzzard/attack": { ratio: 0.78, raw: "e69c083dede9", why: "the lunge is drawn a fifth smaller: hair to beard 150 px against 190, bandaged feet 85 against 105; fit 0.779 on 34 matches" },
+    // Top-up (2026-12-03): measured on finals made without this entry.
+    "char/augie/force": { ratio: 0.8, raw: "30054efc5607", why: "the shoulder charge is drawn a fifth smaller: hat to chin 78 px against 95, hat brim 77 against 108; fit 0.800 on 18 matches, range 0.79 to 0.82" },
   },
 };
 

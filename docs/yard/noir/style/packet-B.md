@@ -259,8 +259,8 @@ Four plates rain: outdoor night places where rain suits the story (a chase over 
 | bg/case/chalk_on_the_water_tower | 1 | lavender-violet night sky over the rail yards | peacock blue | `#0B5A6E` | dry |
 | bg/case/the_jungle_under_the_viaduct | 1 | pale cream dusk sky through the viaduct's arches | plum | `#5A2453` | dry |
 | bg/case/coffee_in_the_jungle_act1 | 1 | cerulean morning sky over the rail yards | teal | `#145A55` | dry |
-| bg/case/twelve_dollars_and_a_watch | 1 | lime-green night sky beyond the viaduct | peacock blue | `#0B5A6E` | dry |
-| bg/case/ninth_street_shakedown | 1 | rose-pink evening sky over the street | sea green | `#1C5E48` | dry |
+| bg/case/twelve_dollars_and_a_watch | 1 | spring-green night sky beyond the viaduct | peacock blue | `#0B5A6E` | dry |
+| bg/case/ninth_street_shakedown | 1 | sweet-pea pink evening sky over the street | sea green | `#1C5E48` | dry |
 | bg/act/1 | 1 | emerald night sky over a Flats back street | plum | `#5A2453` | dry |
 | bg/act/2 | 2 | electric-violet night sky over a Lantern Row alley | teal | `#145A55` | dry |
 | bg/act/3 | 3 | absinthe-seafoam dusk sky over a Crown Hill gate, pallid lilac stone | bruised plum | `#4B2C4E` | dry |
