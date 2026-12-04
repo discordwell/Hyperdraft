@@ -42,4 +42,21 @@ export const CAST: Readonly<Record<string, PersonId | null>> = {
   "the yard boss": null,
   "the Packard's driver": null,
   "their collector": null,
+  // Encounter v2 batches B3 and B4 (2026-12-04): the names the elites and the street cases give their enemies, none
+  // with a portrait (Stanley Kowalczyk, above, has his).
+  "the shell man": null,
+  "the muscle": null,
+  "the beat cop": null,
+  "the big one": null,
+  "the little one": null,
+  "the crowd's champion": null,
+  "the stoolie": null,
+  "the wagon cop": null,
+  "the wagon driver": null,
+  "the yard bull": null,
+  "the new man": null,
+  "the new man's partner": null,
+  "the jostler": null,
+  "the lifter": null,
+  "the motorman's friend": null,
 };

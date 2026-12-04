@@ -19,9 +19,11 @@ const POSITIONS: readonly (readonly [string, number])[] = [
   ["big_sals_back_office", 1],
   ["twelve_dollars_and_a_watch", 1],
   ["the_jungle_under_the_viaduct", 1],
-  ["the_school_on_cable_street", 2],
+  // Batch B3 (2026-12-04): the boy and the teacher together after the one step outside, and on the roofs the debts
+  // beside the Ragman after the chase.
+  ["the_school_on_cable_street", 1],
   ["sorkins_vault", 2],
-  ["the_roofs", 2],
+  ["the_roofs", 1],
   ["the_ledger_cage", 2],
 ];
 

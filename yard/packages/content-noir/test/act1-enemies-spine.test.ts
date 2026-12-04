@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardDef, CardFace, CaseId, Content, Effect, EnemyDef, EventLog, FlagId, Game, GameState, Op, PatternDef, Sym } from "@yard/core";
-import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSteps, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
+import { OPS_ALLOWED_IN, SCHEMA, actionText, bossCase, caseSlots, caseSteps, cardId, cardUid, contentHash, enemyUid, hintSymbol, indexById, initialRun, observe, progressSteps, seed, startEncounter, step } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { CUFFLINK, FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../src/flags.ts";
 import { act1Enemies, JUNGLE_BUZZARD, MACK, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -211,55 +211,60 @@ describe("Act 1 enemies (story section 10)", () => {
     expect(text(RAGPICKER, "rags")).toBe("Rags: adds a Bruise to your discard pile");
     expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets");
     expect(text(RAGMAN, "foreclose")).toBe("Foreclose: 4 damage once for each Debtor on the board");
-    expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors");
+    expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors and gains 1 Grit");
+    expect(text(RAGMAN, "open_the_ledger")).toBe("Open the Ledger: 1 Debtor arrives, up to 3 Debtors");
     expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 1 Grit");
   });
 });
 
 describe("Act 1 elites (story section 10)", () => {
-  it("The Peacoat: 52 HP; Two Swings (7 twice), then Laugh It Off (12 Block, 2 Grit), repeating", () => {
+  // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP".
+  it("The Peacoat: 42 HP; Two Swings (7 twice), then Laugh It Off (12 Block, 2 Grit), repeating", () => {
     const { log, s } = watch(begin("t_peacoat"), 5);
     expect(first(log)).toEqual(["Two Swings 7x2", "Laugh It Off: gains 12 Block and 2 Grit", "Two Swings 9x2", "Laugh It Off: gains 12 Block and 2 Grit", "Two Swings 11x2"]);
     expect(col(log, "hp")).toEqual([70, 56, 56, 38, 38]);
     expect(enc(watch(begin("t_peacoat"), 2).s).enemies[0]!.block).toBe(12);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(4);
-    expect(enc(s).enemies[0]!.maxHp).toBe(52);
+    expect(enc(s).enemies[0]!.maxHp).toBe(42);
   });
 
-  it("The Professor: 44 HP; Class Is in Session (a Pickpocket, up to 2), Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block)", () => {
-    const { log, s } = watch(begin("t_professor"), 4);
-    expect(first(log)).toEqual(["Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block", "Class Is in Session: 1 Pickpocket arrives"]);
-    expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
-    // Turn 2: Rap 8 and the new Pickpocket's Jostle 4.
-    expect(col(log, "hp")).toEqual([70, 70, 58, 58]);
-    expect(enc(watch(begin("t_professor"), 2).s).player.statuses.shaken).toBe(2);
-    expect(enc(watch(begin("t_professor"), 3).s).enemies[0]!.block).toBe(12);
+  // Encounter v2 2.8 (batch B3, 2026-12-04): Hold Forth gains 1 Grit (lint 17); the cycle starts at Rap the Knuckles.
+  it("The Professor: 44 HP; Rap the Knuckles (8, 2 Shaken on you), Hold Forth (12 Block, 1 Grit), Class Is in Session (a Pickpocket, up to 2)", () => {
+    const { log, s } = watch(begin("t_professor"), 5);
+    expect(first(log)).toEqual(["Rap the Knuckles: 8 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit", "Class Is in Session: 1 Pickpocket arrives", "Rap the Knuckles: 9 damage and 2 Shaken on you", "Hold Forth: gains 12 Block and 1 Grit"]);
+    expect(col(log, "enemies")).toEqual([["The Professor"], ["The Professor"], ["The Professor"], ["The Professor", "Pickpocket"], ["The Professor", "Pickpocket"]]);
+    // Turn 4: Rap 9 with his Grit, and the new Pickpocket's Jostle 4.
+    expect(col(log, "hp")).toEqual([70, 62, 62, 62, 49]);
+    expect(enc(watch(begin("t_professor"), 1).s).player.statuses.shaken).toBe(2);
+    expect(enc(watch(begin("t_professor"), 2).s).enemies[0]!.block).toBe(12);
+    expect(enc(s).enemies[0]!.statuses.grit).toBe(2);
     expect(enc(s).enemies[0]!.maxHp).toBe(44);
   });
 
   it("The Professor: the class holds 2 Pickpockets at most", () => {
-    const { log } = watch(begin("t_class_full"), 5);
-    expect(col(log, "enemies").map((e) => e.length)).toEqual([3, 3, 3, 3, 3]);
+    const { log } = watch(begin("t_class_full"), 6);
+    expect(col(log, "enemies").map((e) => e.length)).toEqual([3, 3, 3, 3, 3, 3]);
     // Rule 155: a full class makes Class Is in Session do nothing, so it shows with 0, as written.
-    expect([first(log)[0], first(log)[3]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)"]);
+    expect([first(log)[2], first(log)[5]]).toEqual(["Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)", "Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets (does nothing now)"]);
   });
 });
 
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
-  it("the Ragman: 140 HP; Open the Ledger (a Debtor arrives), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2), repeating", () => {
+  // Batch B3 (2026-12-04): Call in a Debt also gains him 1 Grit, so his first pattern grows (lint 17), and Open the Ledger
+  // brings a Debtor only while fewer than 3 stand.
+  it("the Ragman: 140 HP; Open the Ledger (a Debtor, up to 3), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2, and 1 Grit), repeating", () => {
     const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
-    // Rule 155: Call in a Debt with both Debtors standing brings no one, so it shows with 0, as written.
+    // With both Debtors standing Call in a Debt brings no one, but its Grit still lands, so the hits after it grow.
     expect(log.map((l) => l.intents)).toEqual([
       ["Shove 3", "Open the Ledger: 1 Debtor arrives"],
       ["Shove 3", "Hooked Pole 10", "Shove 3"],
       ["Shove 3", "Foreclose 4x2", "Shove 3"],
-      ["Shove 3", "Call in a Debt: 1 Debtor arrives, up to 2 Debtors (does nothing now)", "Shove 3"],
-      ["Shove 3", "Hooked Pole 10", "Shove 3"],
-      ["Shove 3", "Foreclose 4x2", "Shove 3"],
-      ["Shove 3", "Call in a Debt: 1 Debtor arrives, up to 2 Debtors (does nothing now)", "Shove 3"],
+      ["Shove 3", "Call in a Debt: no Debtors arrive and gains 1 Grit", "Shove 3"],
+      ["Shove 3", "Hooked Pole 11", "Shove 3"],
+      ["Shove 3", "Foreclose 5x2", "Shove 3"],
     ]);
-    expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 16, 14, 6]);
-    // A player who does nothing falls on the enemy turn 7 (70 HP against 75).
+    expect(col(log, "incoming")).toEqual([3, 16, 14, 6, 17, 16]);
+    // A player who does nothing falls on the enemy turn 6 (70 HP against 72).
     expect(s.screen.screen).toBe("over");
     const board = enc(watch(begin(THE_LEDGER_CAGE), 2).s).enemies;
     expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 140], [DEBTOR, 8]]);
@@ -272,7 +277,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     s = edit(s, (x) => { enc(x).enemies = enc(x).enemies.filter((e) => e.uid !== enemyUid(1)); });
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    expect(o.screen.enemies.map((e) => e.intent?.text)).toEqual(["Call in a Debt: 1 Debtor arrives", "Shove 3"]);
+    expect(o.screen.enemies.map((e) => e.intent?.text)).toEqual(["Call in a Debt: 1 Debtor arrives and gains 1 Grit", "Shove 3"]);
     s = endTurn(s);
     expect(enc(s).enemies.filter((e) => e.enemy === DEBTOR)).toHaveLength(2);
   });
@@ -291,8 +296,8 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     let o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the fight");
-    // Rule 155: a Call in a Debt that brings no one does nothing, so it shows with 0.
-    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 3", null], ["Call in a Debt: 1 Debtor arrives, up to 2 Debtors", "noEffect"], ["Shove 3", null]]);
+    // A Call in a Debt that brings no one still gains him 1 Grit, so it is not an action that does nothing (rule 155).
+    expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 3", null], ["Call in a Debt: no Debtors arrive and gains 1 Grit", null], ["Shove 3", null]]);
     s = endTurn(s, [16]);
     const ragman = enc(s).enemies;
     // Turn 4's Call in a Debt was swapped as it acted: he counts it twice, 7 twice, and gains 1 Grit.
@@ -383,7 +388,8 @@ describe("this unit's data", () => {
   it("rule 139: the Ragman's Read the debts swap names a step of every case he appears in", () => {
     const swaps = g.content.enemies[RAGMAN]!.pattern.swaps.flatMap((sw) => (sw.when.swap === "stepFilled" ? [sw.when.step] : []));
     expect([...new Set(swaps)]).toEqual([READ_THE_DEBTS]);
-    const his = act1SpineCases.filter((x) => x.enemies.some((sl) => sl.enemy === RAGMAN));
+    // In Sorkin's Vault he is a later wave, down the loft ladder (batch B3).
+    const his = act1SpineCases.filter((x) => caseSlots(x).some((sl) => sl.enemy === RAGMAN));
     expect(his.map((c) => c.id)).toEqual([SORKINS_VAULT, THE_ROOFS, THE_LEDGER_CAGE]);
     for (const c of his) expect(caseSteps(c).map((st) => st.key), c.id).toContain(READ_THE_DEBTS);
   });
@@ -436,8 +442,10 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     ["Night Court", NIGHT_COURT, ["June's story: 3 of lens or lips", "Out before the lawyer: 3 of boot or book"]],
     ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Which one has it: 2 of lens or lips", "Corner him: 3 of boot or key", "What Dot took: 2 of lips or book"]],
     ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 3 of lips or key"]],
-    ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 4 of boot or lips"]],
-    ["The Roofs", THE_ROOFS, ["Up the fire escape: 3 of boot or key", "Across the pigeon lofts: 3 of boot", "Defeat the Ragman: Defeat the Ragman + Read the debts: 3 of lips or book", "The ledger's last page: 3 of lens or book"]],
+    // Encounter v2 6.6, staged by hand (batch B3): the vault is a heist, the tickets bring him down; on the roofs the climb
+    // is his opening line, and the page and the way down are read together.
+    ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 4 of lens or book", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 3 of boot or lips"]],
+    ["The Roofs", THE_ROOFS, ["Across the pigeon lofts: 4 of boot or key", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The ledger's last page: 3 of lens or book + Down the fire escape: 2 of boot or key"]],
     ["The Ledger Cage", THE_LEDGER_CAGE, ["Read the debts: 3 of lips or book", "The wire cage: 3 of boot or key", "Dot's page: 3 of lens or book + Defeat the Ragman: Defeat the Ragman", "Out the rag chute: 3 of boot or key"]],
   ])("%s", (_, id, texts) => {
     expect(stepTexts(id)).toEqual(texts);
@@ -561,7 +569,8 @@ const lint8: [string, CaseId | string, FlagId[], number[]][] = [
   ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, [], [4, 4, 8]],
   ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, [], [4, 7, 4]],
   ["The Jungle Under the Viaduct, fire_unanswered", THE_JUNGLE_UNDER_THE_VIADUCT, [FIRE_UNANSWERED], [4, 7, 4]],
-  ["Sorkin's Vault", SORKINS_VAULT, [], [3, 16, 14]],
+  // Three Debtors and a rat mind the vault; the Ragman is out of sight until the tickets are read (batch B3).
+  ["Sorkin's Vault", SORKINS_VAULT, [], [11, 11, 11]],
   ["The Roofs", THE_ROOFS, [], [3, 16, 14]],
   ["The Ledger Cage", THE_LEDGER_CAGE, [], [3, 16, 14]],
 ];

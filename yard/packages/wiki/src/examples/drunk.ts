@@ -94,7 +94,7 @@ export const burstAndGone: RunExample = {
       card("JabC", "jab"),
     ],
     shuffles: [["JabA", "Duck", "Snoop", "CaseFile", "SweetTalk", "Gin", "Bourbon", "Haymaker", "JabB", "JabC"]],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
@@ -105,7 +105,7 @@ export const burstAndGone: RunExample = {
     play("Gin"),
     play("Bourbon"),
     expect({ check: "energy", is: 8 }, { check: "drunk", is: 3 }, { check: "nextDrunk", is: "Next turn reads Drunk 3: 20% miss, 0% dead symbols; then Drunk 2: nothing" }),
-    play("Haymaker", "YardBull"),
+    play("Haymaker", "Debtor"),
     play("JabB", "Ragpicker"),
     play("JabC", "Ragpicker"),
     // The Ragpicker falls, so The good coat fills and the case closes on the drinking turn: Drunk clears with the encounter and is never read.

@@ -78,7 +78,12 @@ describe("on-fill sentences", () => {
   it("are printed word for word on the text screen of each case's first turn", () => {
     const deck = noir.content.starterDeck.map((card) => ({ card, upgraded: false }));
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
-    expect(withOnFill.map((c) => c.def.id).sort()).toEqual(["big_sals_back_office", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault", "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs"]);
+    // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
+    // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
+    expect(withOnFill.map((c) => c.def.id).sort()).toEqual([
+      "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
+      "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
+    ]);
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 7))).split("\n");
       for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));

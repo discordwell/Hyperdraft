@@ -37,6 +37,8 @@ export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, tar
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });
 export const fleeAll = (enemy: EnemyId): Op => ({ op: "flee", target: { sel: "named", enemy } });
+/** The one enemy shown under a fixed cast name flees (rule 146): Stanley Kowalczyk, talked out, walks; the other Pickpockets stay. */
+export const fleeCast = (enemy: EnemyId, cast: string): Op => ({ op: "flee", target: { sel: "named", enemy, cast } });
 /** Rules 138 and 176: a step's on-fill effect brings the next wave in now (nothing when none is left). */
 export const call: Op = { op: "call" };
 export function rewrite(key: string, to: StepDef): Op {

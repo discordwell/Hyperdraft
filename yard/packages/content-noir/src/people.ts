@@ -18,6 +18,10 @@ export const DOC = personId("doc");
 export const DESK_SERGEANT = personId("desk_sergeant");
 export const HOUSEKEEPER = personId("housekeeper");
 export const BRAKEMAN = personId("brakeman");
+export const DRIFTER = personId("drifter");
+export const DRIVER = personId("driver");
+export const SUPER = personId("super");
+export const MOTORMAN = personId("motorman");
 
 /** Story section 7 and the leads' text name them; the voices with no figure are named by what they are. */
 export const people: readonly PersonDef[] = [
@@ -31,4 +35,8 @@ export const people: readonly PersonDef[] = [
   { id: DESK_SERGEANT, name: "The desk sergeant" },
   { id: HOUSEKEEPER, name: "The housekeeper" },
   { id: BRAKEMAN, name: "The brakeman" },
+  { id: DRIFTER, name: "The drifter" },
+  { id: DRIVER, name: "The driver" },
+  { id: SUPER, name: "The super" },
+  { id: MOTORMAN, name: "The motorman" },
 ];

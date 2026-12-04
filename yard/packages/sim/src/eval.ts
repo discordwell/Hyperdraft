@@ -400,7 +400,7 @@ function arrivals(es: EncSim, op: SummonOp): number {
 }
 
 /**
- * The liability of the enemies a step's on-fill effect brings: its summons, and once each the summons of an action
+ * The liability of the enemies a step's on-fill effect brings: its summons, the wave its call brings, and once each the summons of an action
  * it swaps in (rule 139) for an actor on the board, as a Scene that starts calling bulls. Each is priced as the
  * leaf prices the same enemy on the board (enemyHp, enemyAlive, and defeatTarget when an unfilled Defeat way names
  * it), so a fill moves nothing but where the enemy stands: priced lower here, a fill read as a loss of the
@@ -420,6 +420,19 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
   };
   let v = liability(onFill);
   for (const op of onFill) {
+    if (op.op === "call") {
+      // Rules 138 and 176: the call brings the first wave still to come, so its enemies are on the track as a summon's
+      // are. Left out, a fill that called the Ragman down to Sorkin's Vault read as 140 HP lost, and the expert kept
+      // one shaken rat alive for a hundred turns rather than read the last ticket (game2-b3, 2026-12-04).
+      const next = es.enc.waves.findIndex((x) => x.came === 0);
+      const wave = next === -1 ? undefined : caseDef(content, es.enc.caseId).waves[next];
+      for (const slot of wave?.enemies ?? []) {
+        if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+        const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
+        v += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+      }
+      continue;
+    }
     if (op.op !== "swapAction") continue;
     const actor = op.actor;
     const pattern =

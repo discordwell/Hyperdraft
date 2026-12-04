@@ -156,11 +156,36 @@ describe("symbols held for a later step are progress", () => {
   });
 });
 
+// Encounter v2 section 8 item 4 ("A step that brings an enemy is still progress"). The leaf priced a summon on a
+// step's fill as on the track but not a call (rules 138, 176), so filling a step that calls the next wave read as that
+// wave's whole HP lost. In Sorkin's Vault (batch B3, 2026-12-04) the expert killed three Debtors, left one shaken rat
+// biting for 1, and never read the last ticket that brings the Ragman down: a hundred turns, then the step cap.
+describe("a step whose fill calls the next wave is still progress", () => {
+  it("in Sorkin's Vault, the tickets a lens short and nothing to play, T2 spends the lens and the Ragman comes down", () => {
+    let s = start(noir, { case: "sorkins_vault", deck: ["snoop", "duck", "duck", "duck", "duck", ...STARTER] });
+    s = edit(s, (c) => {
+      const e = enc(c);
+      const [door, tickets] = progressSteps(e.progress);
+      door!.placed = 2;
+      door!.filled = true;
+      tickets!.placed = 3;
+      // Nothing to play: the turn's one choice is what to spend. His three Debtors stand, so he brings none (rule 55).
+      e.player.energy = 0;
+    });
+    const { actions, after } = t2Turn(noir, s);
+    expect(actions.find((a) => a.startsWith("end "))).toContain("snoop");
+    expect(progressSteps(enc(after).progress)[1]!.filled).toBe(true);
+    expect(enc(after).enemies.some((e) => e.enemy === "ragman")).toBe(true);
+  }, 60_000);
+});
+
 describe("an enemy's statuses count only for the turns it has left", () => {
   // Sorkin's Vault on turn 12 (dev seed index 14 under T2, before this fix): the debts read, the Ragman at 6 HP with
-  // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21.
+  // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21. Played
+  // in the Ledger Cage since batch B3 (2026-12-04) brought him into the vault as a later wave; its first three steps
+  // fill and its Defeat step is the fourth, as the vault's were.
   const vault = (): GameState =>
-    edit(start(noir, { case: "sorkins_vault", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
+    edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);
       for (const i of [0, 1, 2]) progressSteps(e.progress)[i]!.filled = true;
       e.enemies = e.enemies.filter((x) => x.enemy === "ragman");

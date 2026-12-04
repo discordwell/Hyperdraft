@@ -14,7 +14,7 @@ describe("enemiesOfCase", () => {
   it("follows an enemy's own summons and every wave: Big Sal calls Goons and his collectors bring a Mugger, the Nightbird whistles up a Mack and the lawyer's man is a Mugger, the Professor calls Pickpockets", () => {
     expect(brings(BIG_SAL_OFFICE)).toEqual(["big_sal", "goon", "mugger"]);
     expect(brings(NIGHT_COURT)).toEqual(["mack", "mugger", "nightbird", "pickpocket"]);
-    expect(brings(CABLE_STREET_SCHOOL)).toEqual(["pickpocket", "professor", "sewer_rat"]);
+    expect(brings(CABLE_STREET_SCHOOL)).toEqual(["pickpocket", "professor"]);
   });
   it("follows the Scene's arrivals, the boss's Debtors and his pickers", () => {
     // The Gray Homburg's rats come up from under the pier (its Scene), and the Packard's driver is a Mugger.

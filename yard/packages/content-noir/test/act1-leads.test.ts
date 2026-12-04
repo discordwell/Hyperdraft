@@ -170,13 +170,13 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
     [C.CLEAN_HANDS, [5, 5, 5]],
     [C.SORKIN, [5, 4, 5]],
     [C.TWELVE_DOLLARS, [8, 14, 8]],
-    [C.CABLE_STREET_SCHOOL, [10, 10, 10]],
+    [C.CABLE_STREET_SCHOOL, [12, 8, 12]],
     [S.SHELL_GAME, [4, 4, 8]],
     [S.COAL_CELLAR, [6, 8, 8]],
     [S.TRUCK_OFF_THE_PIER, [4, 4, 4]],
-    [S.TWO_DRUNKS, [0, 8, 8]],
+    [S.TWO_DRUNKS, [4, 4, 8]],
     [S.PADDY_WAGON, [4, 8, 4]],
-    [S.RAGMANS_CART, [5, 8, 5]],
+    [S.RAGMANS_CART, [8, 3, 8]],
     [S.JUNGLE_COFFEE, [4, 7, 6]],
     [S.TROLLEY_DIPS, [8, 0, 8]],
   ];
@@ -366,7 +366,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { enc(c).turnState.spendDelta = 1; });
     expect(enemiesOf(s)).not.toContain("peacoat");
     s = end(game, s, enc(s).piles.hand.slice(0, 3).map((h) => h.uid));
-    expect(caseShape(s)).toEqual(["done", "open", "0/3"]);
+    expect(caseShape(s)).toEqual(["done", "0/3", "open"]);
     expect(enemiesOf(s)).toContain("peacoat");
   });
   it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35)", () => {
@@ -375,41 +375,43 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "peacoat")!; e.hp = 6; e.block = 0; enc(c).turnState.spendDelta = 1; });
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "peacoat")!.uid);
     expect(enemiesOf(s)).not.toContain("peacoat");
-    expect(caseShape(s)).toEqual(["0/3", "open", "0/3"]);
+    expect(caseShape(s)).toEqual(["0/3", "0/3", "open"]);
     s = end(game, s, [7, 8, 9]);
-    expect(caseShape(s)).toEqual(["done", "done", "0/3"]);
+    expect(caseShape(s)).toEqual(["done", "0/3", "done"]);
   });
   it("its steps read as the story writes them", () => {
     // Rule 183: the Peacoat and who paid him are open together (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["Defeat the Peacoat", "3 of boot or lips"]]);
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["3 of boot or lips", "Defeat the Peacoat"]]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });
 
+// Encounter v2 6.6, staged by hand (batch B3, 2026-12-04): three lookouts on Cable Street, the Professor up the area steps.
 describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
-  it("the Professor, 2 Pickpockets and a cellar rat; Class Is in Session brings none while 2 Pickpockets stand", () => {
-    expect(board(C.CABLE_STREET_SCHOOL, 1)).toEqual([["professor", "pickpocket", "pickpocket", "sewer_rat"]]);
+  it("three of the pack keep watch; the Professor comes up the area steps as wave 2 on turn 2, once", () => {
+    expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
+    expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
   });
-  it("Class Is in Session replaces a Pickpocket killed before it acts", () => {
+  it("Class Is in Session replaces a Pickpocket killed before it acts, up to 2", () => {
     let s = begin(C.CABLE_STREET_SCHOOL, 1, Array<string>(10).fill(hit("boot")));
-    s = edit(s, (c) => { enc(c).enemies[1]!.hp = 6; });
-    const victim = enc(s).enemies[1]!.uid;
-    const card = enc(s).piles.hand[0]!.uid;
-    s = play(game, s, card, victim);
-    expect(enemiesOf(s)).toEqual(["professor", "pickpocket", "sewer_rat"]);
+    for (let t = 1; t <= 3; t++) s = pass(s);
+    // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts.
+    s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
+    expect(enemiesOf(s)).toEqual(["pickpocket", "professor"]);
     s = pass(s);
     expect(enemiesOf(s).filter((e) => e === "pickpocket")).toHaveLength(2);
   });
 });
 
 describe("street cases", () => {
-  it("The Shell Game: filling Watch his hands sends the Pickpocket off and leaves the Mugger", () => {
+  it("The Shell Game: filling Watch the shells sends the shell man off and leaves his muscle", () => {
     const s = end(game, start(game, { case: S.SHELL_GAME, deck: deckOf(plain("lens"), plain("key"), plain("boot"), plain("boot"), plain("boot")) }), [1, 2]);
     expect(caseShape(s)).toEqual(["done", "0/3"]);
     expect(enemiesOf(s)).toEqual(["mugger"]);
   });
-  it("Rats in the Coal Cellar: a rat each turn, never more than 4", () => {
-    expect(board(S.COAL_CELLAR, 3).map((b) => b.length)).toEqual([4, 4, 4]);
+  // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal, fills the cellar up to 6.
+  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings it to 6 (turn 4 on this seed)", () => {
+    expect(board(S.COAL_CELLAR, 3).map((b) => b.length)).toEqual([4, 4, 6]);
   });
   it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold", () => {
     const s0 = start(game, { case: S.TRUCK_OFF_THE_PIER, deck: deckOf(plain("book"), plain("boot"), hit("boot"), plain("boot"), plain("boot")) });
@@ -429,16 +431,17 @@ describe("street cases", () => {
     expect(won(s)).toBe(true);
   });
   // Encounter v2's A1 (2026-12-04): the Scene fills no meter, so the wagon is the Scene's own arrival on the turn the meter filled.
-  it("The Paddy Wagon: the wagon is the last wave, a Yard Bull on turn 4 or 5 (5 on this seed); there is no meter", () => {
+  it("The Paddy Wagon: the wagon's men are the last wave, a Yard Bull and a Mugger on turn 4 or 5 (5 on this seed); there is no meter", () => {
     let s = begin(S.PADDY_WAGON, 1, STARTER);
     const seen: number[] = [];
     for (let t = 1; t <= 4; t++) {
       s = pass(s);
       seen.push(enemiesOf(s).length);
     }
-    expect(seen).toEqual([2, 2, 2, 3]);
+    expect(seen).toEqual([2, 2, 2, 4]);
     expect(view(s).meter).toBe(null);
-    expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull"]);
+    // Encounter v2 6.6 (batch B4): the wagon's men, a cop and the driver.
+    expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull", "mugger"]);
   });
   it("The Ragman's Cart: defeating the Ragpicker fills the last step with the Yard Bull still standing", () => {
     let s = start(game, { case: S.RAGMANS_CART, deck: deckOf(plain("lens"), plain("book"), plain("boot"), plain("boot"), plain("boot"), hit("boot"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
@@ -449,7 +452,7 @@ describe("street cases", () => {
     expect(won(s)).toBe(true);
   });
   it("Coffee in the Jungle: a rat gets in as wave 2 on turn 3, and the last wave comes on turn 4 or 5 (4 on this seed); sharing the coffee heals 4", () => {
-    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 5]);
+    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 4]);
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
     // Turn 1's Jostle lands 4 after the heal.
     expect(end(game, s0, [1, 2], true).run.hp).toBe(60);
@@ -554,7 +557,7 @@ describe("engine text", () => {
     expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 4 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
-    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("every Pickpocket flees");
+    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("the shell man flees");
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
     expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets*");
     expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heal 4");

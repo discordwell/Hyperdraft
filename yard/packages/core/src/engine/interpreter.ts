@@ -205,7 +205,7 @@ export function selectEnemies(es: EncSim, sel: Sel, ctx: EffectCtx): EnemyUid[] 
     case "subject":
       return ctx.subject !== null && ctx.subject.subj === "enemy" ? onBoard(es, ctx.subject.uid) : [];
     case "named":
-      return row.filter((e) => e.enemy === sel.enemy).map((e) => e.uid);
+      return row.filter((e) => e.enemy === sel.enemy && (sel.cast === undefined || e.cast === sel.cast)).map((e) => e.uid);
   }
 }
 

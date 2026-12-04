@@ -32,8 +32,11 @@ export const DEBTOR_FACES: CastRef = {
   fallback: "a yard man",
 };
 
-const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: null, cast: DEBTOR_FACES }]);
-const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
+// Batch B3 (2026-12-04): Open the Ledger brings a Debtor only while fewer than 3 stand, so in Sorkin's Vault, where
+// three wait for him at the vault, he comes down to them and adds none; Call in a Debt also gains him 1 Grit, so his
+// first pattern grows as his second does (lint 17, encounter v2 6.5).
+const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 3, cast: DEBTOR_FACES }]);
+const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }, apply("grit", 1, self)]);
 
 const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
 const foreclose = action("foreclose", "Foreclose", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");

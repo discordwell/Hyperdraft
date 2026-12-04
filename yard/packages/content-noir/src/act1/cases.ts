@@ -13,7 +13,7 @@
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
-import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -404,53 +404,105 @@ export const sorkin: CaseDef = {
   followUps: [],
 };
 
+/** Under the Kessler Viaduct: the lamp at the left, shuttered arches, and the iron steps up to the viaduct at the right. */
+const viaduct: Place = { plate: "bg/case/twelve_dollars_and_a_watch", mirror: false, ways: [] };
+/** Where the Peacoat laughs on the viaduct steps until he comes down (rule 184). */
+const ON_THE_STEPS = { x: 0.76, lift: 0.2 };
+
 /**
- * A1-10, the late elite. Story: the Peacoat and 2 Goons, whose turn 1 is 24
- * against the elite top of 14. The Peacoat's Two Swings after Laugh It Off is
- * 18 alone, so he can act at most twice in the first three turns: he comes
- * down laughing as wave 2, on turn 2 (he was the Scene's on enemy turn 1),
- * and the payday crowd is 2 Pickpockets (8, 14, 8). The case opened with the
- * crowd as a Survive step, so the Defeat step could not fill before he came;
- * Survive steps are gone (encounter v2, 2026-12-04), and rule 35 now fills it
- * only once he has been defeated.
+ * A1-10, the late elite. Encounter v2 6.6, staged by hand (batch B3,
+ * 2026-12-04). Payday under the viaduct: two dips work the payday crowd, and
+ * the Peacoat, who opened the Harrow Ledger's night clerk for twelve dollars and
+ * a watch, laughs on the viaduct steps, a waiting figure (rule 184), and says the
+ * opening line from there. He comes down on turn 2, told on turn 1, or at once if
+ * the crowd is cleared (rule 180); called by the crowd step on turn 1 his Two
+ * Swings would land beside both Jostles, over the elite band. The Peacoat is the
+ * fight's question: he swings twice and then laughs it off, each laugh 2 Grit, so
+ * his swings grow every other turn and his Block comes on the turns he does not
+ * swing. His shipmates off the boat, two Goons, are the last wave on turn 5 or 6,
+ * and they come back each time the room is cleared until who paid him is out
+ * (rule 182): an elite is never passed.
  */
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
-  place: ownPlate(TWELVE_DOLLARS), opening: null, people: [],
+  place: viaduct,
+  opening: { who: { by: "enemy", enemy: PEACOAT }, says: "Twelve bucks and a watch, flatfoot. Want the time?" },
+  people: [],
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
-  waves: [wave([slot(E.peacoat)], 2), placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket)])],
+  waves: [wave([slot(E.peacoat)], 2, undefined, { waits: ON_THE_STEPS }), wave([goon, goon], LAST_WAVE_TURN.elite)],
   scene: { name: "Under the Viaduct", pattern: null },
-  // Rule 183: who paid him is got out of him before he is put down, or after (encounter v2 6.6). The owner, 2026-12-02 (BRIEF 1.4):
-  // "Elite encounters: defeat the elite and also resolve the symbols."
   beats: [
-    together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")])),
-    together(step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]), step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")])),
+    // In the room: the payday crowd presses round the steps, two dips working it, and Augie shoves through toward the
+    // Peacoat. In order: he has to be through the crowd before he can get at the man on the steps.
+    together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")], { at: 0.24, pose: "lens" })),
+    // In the room: Augie and the Peacoat at the foot of the steps, the dips still working the crowd. Together, the
+    // owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols." Who paid him is
+    // beaten or talked out of him while he swings, or, once he is down, out of the shipmates who come back each time the
+    // room is cleared (rule 182), so the question always has someone to be put to.
+    {
+      steps: [
+        step("who_paid_him", "Who paid him", [symbols(3, "boot", "lips")], { at: 0.34, pose: "boot" }),
+        // 0.38: clear of the five the viaduct can hold by Augie's width (lint 20).
+        step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)], { at: 0.38, pose: "boot" }),
+      ],
+    },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+/** Stanley Kowalczyk, the Pickpocket the School on Cable Street's step names (rule 146's fixed cast). */
 const STANLEY = "Stanley Kowalczyk";
+/** Cable Street in the Flats: the area steps down to the school's cellar door at the foot of the brick front at the left. */
+const CELLAR_DOOR = wayId("cellar_door");
+const cableStreet: Place = { plate: "bg/district/flats", mirror: false, ways: [{ id: CELLAR_DOOR, at: 0.08 }] };
+/** The school: the barred window and the lamp at the left, the coat hung with bells over the bench, the blackboard at the right. */
+const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: false, ways: [] };
 
 /**
- * A1-11, the Hard-only elite. Story: the Professor and 2 Pickpockets, 8 a
- * turn against the elite bottom of 9. A Sewer Rat in the cellar adds 2 a
- * turn: incoming 10, 10, 10.
+ * A1-11, the Hard-only elite. Encounter v2 6.6, staged by hand (batch B3,
+ * 2026-12-04). Augie has trailed the pack from the fish market to Cable
+ * Street; the trailing happened before the confrontation, so it is his opening
+ * line, and the fight starts at the area steps (the owner, 2026-12-04: "it might
+ * make sense to simply start the confrontation afterwards"). Three of the
+ * Professor's pack keep watch, one of them Stanley Kowalczyk; the Professor
+ * comes up the area steps on turn 2, told on turn 1, or at once if his lookouts
+ * are down (rule 180), and he rotates his class (Class Is in Session brings a
+ * Pickpocket while fewer than 2 stand), so a dip put down is a dip replaced.
+ * Through the cellar door the picture changes to the school, and the boy and the
+ * teacher are done together. The class letting in, two Pickpockets up to 3, are
+ * the last wave on turn 5 or 6, back each time the room is cleared (rule 182).
+ * Encounter v2's Trail the pack (2 of lens or lips) and The cellar door (2 of key)
+ * are the opening and one step, Past the lookouts, 3 of lips or key, so the lead's
+ * hint stays lips (rule 113); Talk Stanley out asks 3, not 2, so the case keeps
+ * section 3.3's 6 to 8 symbols. Encounter v2 had the Professor wait below until the
+ * door opened; three lookouts alone show 12, 0, 12, under the elite band's
+ * average of 9, and with him up the steps on turn 2 they show 12, 8, 12.
  */
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
-  place: ownPlate(CABLE_STREET_SCHOOL), opening: null, people: [],
-  // One of the Pickpockets on watch is Stanley Kowalczyk, whom the case talks out (rule 146's fixed cast, encounter v2 6.6).
-  enemies: [slot(E.professor), { ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.sewerRat)],
-  waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
+  place: cableStreet,
+  opening: { who: { by: "augie" }, says: "Bantamweight, glass jaw. That's Stanley, keeping the Professor's door." },
+  people: [],
+  enemies: [{ ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.pickpocket)],
+  waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
   scene: { name: "The Cellar School", pattern: null },
-  // Rule 183: the boy is talked out before the teacher is taken down, or after (encounter v2 6.6). The owner, 2026-12-02 (BRIEF 1.4):
-  // "Elite encounters: defeat the elite and also resolve the symbols."
   beats: [
-    together(step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")])),
-    together(step("the_cellar_door", "The cellar door", [symbols(2, "key")])),
-    // The maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there, or has
-    // a second way. Applies to Talk Stanley out." Put Stanley down and the talk is over too.
-    together(step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]), step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(2, "lips")], { names: { cast: STANLEY } })),
+    // In the room: the lookouts go for Augie at the top of the area steps, and he talks his way past them or slips the
+    // cellar door's lock. In order: the boy and the teacher are below, through that door.
+    together(step("past_the_lookouts", "Past the lookouts", [symbols(3, "lips", "key")], { at: 0.2, pose: "lips" })),
+    // In the room: the cellar school, the coat hung with bells over the bench, the Professor at his blackboard and the
+    // boy among his class. Together, the owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also
+    // resolve the symbols." The maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that
+    // person is there, or has a second way. Applies to Talk Stanley out." Talked out, the boy walks; put down, the talk is
+    // over too.
+    {
+      steps: [
+        step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(3, "lips")], { at: 0.3, pose: "lips", names: { cast: STANLEY }, onFill: [fleeCast(E.pickpocket, STANLEY)] }),
+        step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)], { at: 0.36, pose: "boot" }),
+      ],
+      place: school,
+      line: { who: { by: "enemy", enemy: E.professor }, says: "Class, we have a visitor. Pockets, please." },
+    },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

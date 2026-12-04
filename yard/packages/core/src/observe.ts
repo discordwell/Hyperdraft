@@ -641,14 +641,17 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
 
   const kase = caseDef(game.content, enc.caseId);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
-  // enemies on the board), happens later, when the step fills, so a count in it prints as its rule.
+  // enemies on the board or in a wave still to come), happens later, when the step fills, so a count in it prints as
+  // its rule. A wave's enemies are told too: in Sorkin's Vault the Ragman is in the loft until the tickets bring him
+  // down, and his read swaps hold from the moment the step fills (batch B3, 2026-12-04).
   const swapsOn = (key: StepKey): Op[] => {
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
       for (const sw of pattern?.swaps ?? []) if (sw.when.swap === "stepFilled" && sw.when.step === key) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
-    for (const type of new Set(enc.enemies.map((e) => e.enemy))) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
+    const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));
+    for (const type of new Set([...enc.enemies.map((e) => e.enemy), ...coming])) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
     return out;
   };
   const onFill = (key: StepKey, effect: Effect): string | null => {

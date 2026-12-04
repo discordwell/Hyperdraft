@@ -7,11 +7,9 @@
 // (packages/wiki, `pnpm wiki:check`).
 //
 // Encounter v2's lints ask for things only a case staged by hand can have (an
-// opening line, a bystander, a last wave that is harder). Five cases are staged
-// so far (batch B1, 2026-12-04); the other 22 run in A4's mechanical
-// conversion. A lint fails a staged case, and for the others it reports: what
-// each still needs is written below, and a batch that stages a case strikes
-// its lines.
+// opening line, a bystander, a last wave that is harder). Batches B1 to B4
+// (2026-12-04) staged every Act 1 case by hand, so no lint keeps a waiting
+// list: each holds for every case.
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -23,8 +21,8 @@ import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
 import { BIG_SAL } from "../src/act1/elites.ts";
 import { BRIDGET } from "../src/people.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
-import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, WATER_TOWER } from "../src/act1/cases.ts";
-import { FULTON_STREET_AT_DAWN, NIGHT_COURT, SOMEBODYS_BEEN_IN_HER_ROOM, THE_JUNGLE_UNDER_THE_VIADUCT, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
+import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
+import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
 import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
@@ -69,12 +67,6 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
   });
 });
 
-/** The cases staged by hand (batches B1 and B2, 2026-12-04). Every other case runs in A4's mechanical conversion until its batch stages it. */
-const STAGED_BY_HAND: ReadonlySet<CaseId> = new Set([
-  WINE_CELLAR, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET, BIG_SAL_OFFICE, THE_LEDGER_CAGE,
-  NIGHT_COURT, FULTON_STREET_AT_DAWN, THE_JUNGLE_UNDER_THE_VIADUCT, ANCHOR, ASHWORTH_STUDY, WATER_TOWER, GRAY_HOMBURG, CLEAN_HANDS, NINTH_STREET, SORKIN,
-]);
-
 /** Lint 8's ceiling for a wave on its own and for a wave brought early (encounter v2 3.4): half above the band's top. */
 const ceiling = (c: CaseDef) => BAND[c.tier].high * 1.5;
 
@@ -83,12 +75,8 @@ const ceiling = (c: CaseDef) => BAND[c.tier].high * 1.5;
  * Act 1 retuning): incoming over the first 3 turns when every step fills at
  * the earliest turn a player could fill it, which brings every wave a step
  * calls, as early as it can come. Encounter v2's lint 8 lets that sit at most
- * half above the band's top. The case versions over it are listed, each with
- * its worst incoming; a case that joins or leaves the list fails the reading
- * until the list says so. No case staged by hand may be on it.
+ * half above the band's top, in every case.
  */
-const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {};
-
 describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {
   it("reads the starting deck's fast pace: Case File and Gumshoe spent; Shot of Rye, Rough Up and two Jabs played", () => {
     expect(fastPace(content)).toEqual({ wilds: 4, kill: 27 });
@@ -104,15 +92,14 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     expect(row!.fast).toBeGreaterThan(BAND.normal.high);
   });
 
-  it("finds more than half above its band only the cases it names, none of them staged by hand", () => {
+  it("finds no case more than half above its band", () => {
     const rows = incomingTable(noir, caseVersions(content).filter(([c]) => c.id !== OWNERS_ENCOUNTER));
     // YARD_LINT_REPORT=path writes the table as JSON, one row per case version.
     const report = process.env["YARD_LINT_REPORT"];
     if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
     // Encounter v2 6.4 (B1): Talk terms filled on turn 1 calls Sal beside the Goons (2 + 7 + 12 after a grab), at the ceiling.
     expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(21);
-    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual(OVER_WITH_FAST_FILLS);
-    expect(Object.keys(OVER_WITH_FAST_FILLS).filter((v) => STAGED_BY_HAND.has(v.split(" ")[0] as CaseId))).toEqual([]);
+    expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({});
   }, 300_000);
 });
 
@@ -312,7 +299,7 @@ describe("lint 20, staging: the picture holds who it names, a line is short, eve
 });
 
 // ---------------------------------------------------------------------------
-// Encounter v2's lints 15 to 21 (encounter-lints.ts), and what the cases in the mechanical conversion still need
+// Encounter v2's lints 15 to 21 (encounter-lints.ts)
 
 /** Every fault lints 8 (a wave on its own), 15, 16, 17, 19, 20 (who a step names) and 21 (a step worked with an enemy) find in the noir content. */
 function encounterFaults(): string[] {
@@ -328,34 +315,10 @@ function encounterFaults(): string[] {
   ];
 }
 
-/**
- * What the cases in A4's mechanical conversion still need before encounter v2's lints pass them, as the lints find it
- * (2026-12-04), with the batch of audit 5.2 that stages each. Enemies are listed by their own id, since a pattern
- * belongs to every case it fights in.
- */
-const STILL_NEEDED: readonly string[] = [
-  // Two Drunks Swinging (B4): two Muggers who both open with Size Up.
-  "lint 16: two_drunks_swinging_act1: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1",
-  // The Professor (B3): Hold Forth gains 1 Grit (encounter v2 2.8).
-  "lint 17: professor: can show four actions in a row without gaining Grit",
-  // The Ragman (B3, which stages Sorkin's Vault and the Roofs, or the retuning): his first pattern, before Read the
-  // debts, never gains Grit, so it fails the lint in the Ledger Cage's first beat too; core2-b1.notes.md item 4 asks
-  // the retuning to make that pattern hit on its own.
-  "lint 17: ragman: can show four actions in a row without gaining Grit",
-  // The Paddy Wagon (B4): lint 20 knows a person by the people table, and the drifter of "The drifter's story" is not in
-  // it yet; B4 adds him (the Jungle Buzzard's idle at bystander scale) and stands him by the boxcar.
-];
-
-describe("encounter v2's lints 15 to 21: every case staged by hand passes, and the others fail only where they still need staging", () => {
-  const faults = encounterFaults();
-
-  it("finds in the cases staged by hand nothing at all", () => {
-    expect(faults.filter((f) => [...STAGED_BY_HAND].some((id) => f.includes(` ${id} `) || f.includes(` ${id}:`)))).toEqual([]);
-  });
-
-  it("finds in the others exactly what they still need, listed above", () => {
-    expect([...faults].sort()).toEqual([...STILL_NEEDED].sort());
-  });
+describe("encounter v2's lints 15 to 21: every case passes", () => {
+  it("lints 8 (a wave on its own), 15, 16, 17, 19, 20 and 21 find nothing in the noir content", () => {
+    expect(encounterFaults()).toEqual([]);
+  }, 120_000);
 
   it("lint 18: a meter is filled only by enemies, in every case", () => {
     expect(metersNotByEnemies(content)).toEqual([]);

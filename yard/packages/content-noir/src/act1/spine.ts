@@ -2,12 +2,12 @@
 // opens, the midpoint and the Ragman's three boss cases, chosen by flags.
 // Ids are the story names in snake case.
 
-import type { BeatDef, BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
+import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
 import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
-import { LAST_WAVE_TURN, defeat, fleeAll, placeholderLastWave, setFlag, inOrder, step, together, symbols, ownPlate, wave } from "../dsl.ts";
-import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "./enemies.ts";
+import { LAST_WAVE_TURN, call, defeat, fleeAll, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
+import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
 export { NIGHT_COURT };
@@ -198,38 +198,106 @@ export const theJungleUnderTheViaduct: CaseDef = {
 const debtor: EnemySlot = { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null };
 const ragmanEnemies: readonly EnemySlot[] = [debtor, slot(RAGMAN)];
 const loft = { name: "The Ragman's Loft", pattern: null };
+const ragpicker = slot(RAGPICKER);
+/** His pickers: every boss case's last wave, when his room is cleared and again each time after (rules 180, 182). */
+const hisPickers = wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss);
 
 /** "On fill of Read the debts, every Debtor walks out and he calls no more" (the swap is the Ragman's own, boss.ts). */
-const readTheDebts: CaseStepDef = step(READ_THE_DEBTS, "Read the debts", [symbols(3, "lips", "book")], { onFill: [fleeAll(DEBTOR)] });
-const defeatTheRagman: CaseStepDef = step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)]);
+const readTheDebts = (at: number): CaseStepDef => step(READ_THE_DEBTS, "Read the debts", [symbols(3, "lips", "book")], { at, pose: "lips", onFill: [fleeAll(DEBTOR)] });
+const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)], { at, pose: "boot" });
 
-function bossCase(id: CaseDef["id"], name: string, beats: NonEmpty<BeatDef>): CaseDef {
-  return {
-    id, name, act: 1, tier: "boss", street: false,
-    place: ownPlate(id), opening: null, people: [],
-    enemies: ragmanEnemies,
-    // A2's placeholder (dsl.ts): a Debtor, when his room is cleared and again each time after (rule 182).
-    waves: [placeholderLastWave("boss", [debtor])],
-    scene: loft, beats,
-    optional: null, rival: null, onClose: [], followUps: [],
-  };
-}
+/** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
+const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };
 
-// Rule 183: each boss case puts Defeat the Ragman in a beat beside a symbol step, as encounter v2 6.5 and 6.6 pair
-// them, so spends still count while he swings. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and also resolve the symbols".
-export const sorkinsVault = bossCase(SORKINS_VAULT, "Sorkin's Vault", [
-  together(step("the_vault_door", "The vault door", [symbols(2, "key")])),
-  together(step("the_tickets", "The tickets", [symbols(3, "lens", "book")])),
-  together(readTheDebts, defeatTheRagman),
-  together(step("the_loft_stairs", "The loft stairs", [symbols(4, "boot", "lips")])),
-]);
+/**
+ * The boss with sorkin_tickets. Encounter v2 6.6, staged by hand (batch B3,
+ * 2026-12-04). Sorkin's tickets told Augie where the Ragman keeps his vault, so
+ * he comes in before the Ragman knows: a heist. Three Debtors mind the vault,
+ * and a rat is out of the rag bales; the Ragman is in the loft above, out of
+ * sight, and comes down when the tickets are read (the call, rule 176), the
+ * moment his guards are down (rule 180), or on turn 4 or 5 when the noise
+ * reaches him (rule 178). Read the tickets first and he comes down
+ * to his shields standing, three of them, so his Foreclose counts three; put the
+ * guards down first and he comes down to none, and his Open the Ledger brings
+ * one. Then the debts and the Ragman together, and out by the loft stairs against
+ * his pickers. Encounter v2 mirrored the plate so the door would be on Augie's
+ * side; the door is painted at the centre, its wheel left of the fight line
+ * either way, and unmirrored its swinging edge faces him. Measured against lints
+ * 1 and 8 (game2-b3 notes): encounter v2's two Debtors with no Ragman show 6 a
+ * turn, under the boss band's 10; three Debtors and the rat show 11 a turn; with
+ * a picker in place of the rat (14, 9, 14), or the loft stairs at encounter v2's
+ * 4, a deck of only book closed it on fewer than half its seeds.
+ */
+export const sorkinsVault: CaseDef = {
+  id: SORKINS_VAULT, name: "Sorkin's Vault", act: 1, tier: "boss", street: false,
+  place: vaultRoom,
+  opening: { who: { by: "augie" }, says: "Sorkin's tickets said under the loft. There's his vault." },
+  people: [],
+  enemies: [debtor, debtor, debtor, slot(SEWER_RAT)],
+  // He comes down on turn 4 or 5 if nothing has brought him sooner: the noise of the heist reaches the loft. With no
+  // turn of his own a player could keep one guard standing and never read the last ticket (the expert did, for a
+  // hundred turns, game2-b3 notes).
+  waves: [wave([slot(RAGMAN)], [4, 5]), hisPickers],
+  scene: loft,
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." In order: the door before the tickets behind it, and the tickets
+  // bring him down; then the debts and the man together; then out.
+  beats: [
+    // In the room: his guards shove Augie off the vault door while he works its wheel.
+    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.36, pose: "key" })),
+    // In the room: the vault open, Augie leafs through the Ragman's pawn tickets, every debt in the Flats, and the noise
+    // brings the Ragman down the loft ladder.
+    together(step("the_tickets", "The tickets", [symbols(4, "lens", "book")], { at: 0.3, pose: "book", onFill: [call] })),
+    // In the room: the Ragman among his Debtors. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and also resolve
+    // the symbols." Together: the debts are read to the faces in front of him while he swings, or he is put down first.
+    { steps: [readTheDebts(0.3), defeatTheRagman(0.36)], line: { who: { by: "enemy", enemy: RAGMAN }, says: "Reading my tickets, Mr. Sloane? Every one's a debt." } },
+    // In the room: up the loft stairs and out, his pickers in the way, by fist or by talk.
+    together(step("the_loft_stairs", "The loft stairs", [symbols(3, "boot", "lips")], { at: 0.14, pose: "boot" })),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
 
-export const theRoofs = bossCase(THE_ROOFS, "The Roofs", [
-  together(step("up_the_fire_escape", "Up the fire escape", [symbols(3, "boot", "key")])),
-  together(step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(3, "boot")])),
-  together(defeatTheRagman, readTheDebts),
-  together(step("the_ledgers_last_page", "The ledger's last page", [symbols(3, "lens", "book")])),
-]);
+/** The roofs in the rain: the lamp at the left, the pigeon loft on its legs at the centre, chimneys at the right. */
+const roofs: Place = { plate: "bg/case/the_roofs", mirror: false, ways: [] };
+
+/**
+ * The boss with ragman_warned. Encounter v2 6.6, staged by hand (batch B3,
+ * 2026-12-04). The runner warned him, so he meets Augie on the roofs in the
+ * rain with a Debtor in front of him; the climb up the fire escape happened
+ * before the confrontation, so his line opens it. The chase across the pigeon
+ * lofts comes first, with him in the fight, his Debtors standing and his Foreclose
+ * counting them; across the lofts the camera turns round (the reverse shot), and
+ * the debts and the Ragman are done together; then the ledger's last page, which
+ * he carries, read together with the way down the fire escape, against his
+ * pickers. The lofts ask encounter v2 6.6's 4 of boot or key; its last page of 5
+ * is a page of 3 and the fire escape down of 2, so the case keeps section 3.3's
+ * five steps and 12 symbols with the climb up as the opening.
+ */
+export const theRoofs: CaseDef = {
+  id: THE_ROOFS, name: "The Roofs", act: 1, tier: "boss", street: false,
+  place: roofs,
+  opening: { who: { by: "enemy", enemy: RAGMAN }, says: "Heard you were coming, Mr. Sloane." },
+  people: [],
+  enemies: ragmanEnemies,
+  waves: [hisPickers],
+  scene: loft,
+  // In order: he is caught across the lofts before anything is read to him, and his ledger is read once he is down or
+  // talked bare.
+  beats: [
+    // In the room: over the pigeon loft after him in the rain, his Debtor in the way.
+    together(step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(4, "boot", "key")], { at: 0.3, pose: "force" })),
+    // In the room: across the lofts, cornered by the chimneys. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and
+    // also resolve the symbols." Together: talk his Debtors away first, or put him down first.
+    { steps: [readTheDebts(0.3), defeatTheRagman(0.36)], place: { ...roofs, mirror: true } },
+    // In the room: the ledger off his wrist, read in the rain, and down the fire escape with it while his pickers come
+    // over the roofs. Together: two jobs in one place, done in either order.
+    together(
+      step("the_ledgers_last_page", "The ledger's last page", [symbols(3, "lens", "book")], { at: 0.2, pose: "book" }),
+      step("down_the_fire_escape", "Down the fire escape", [symbols(2, "boot", "key")], { at: 0.08, pose: "force" }),
+    ),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
 
 /**
  * The Act 1 boss's default case, staged by hand under encounter v2 6.5 (2026-12-04): four beats in the Ragman's loft.
@@ -241,7 +309,6 @@ export const theRoofs = bossCase(THE_ROOFS, "The Roofs", [
  * wave, which comes the moment his room is cleared and again each time after (rules 180, 182).
  */
 const loftReversed: Place = { plate: "bg/case/the_ledger_cage", mirror: true, ways: [] };
-const ragpicker = slot(RAGPICKER);
 
 export const theLedgerCage: CaseDef = {
   id: THE_LEDGER_CAGE, name: "The Ledger Cage", act: 1, tier: "boss", street: false,
@@ -249,15 +316,15 @@ export const theLedgerCage: CaseDef = {
   opening: { who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane?" },
   people: [],
   enemies: ragmanEnemies,
-  waves: [wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss)],
+  waves: [hisPickers],
   scene: loft,
   beats: [
-    together(step(READ_THE_DEBTS, "Read the debts", [symbols(3, "lips", "book")], { at: 0.22, pose: "lips", onFill: [fleeAll(DEBTOR)] })),
+    together(readTheDebts(0.22)),
     { steps: [step("the_wire_cage", "The wire cage", [symbols(3, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed },
     // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
     together(
       step("dots_page", "Dot's page", [symbols(3, "lens", "book")], { at: 0.12, pose: "book" }),
-      step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)], { at: 0.3, pose: "boot" }),
+      defeatTheRagman(0.3),
     ),
     // A kick at the hatch in the cage floor: a boot step on an object (the maintainer's ruling 4).
     together(step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")], { at: 0.16, pose: "force" })),

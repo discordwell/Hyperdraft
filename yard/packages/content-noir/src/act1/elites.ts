@@ -27,8 +27,9 @@ export const act1Elites: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // "Two Swings (7 twice), Laugh It Off (12 Block, 2 Grit), repeating."
-    id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 52,
+    // "Two Swings (7 twice), Laugh It Off (12 Block, 2 Grit), repeating." He grows by Laugh It Off's Grit (lint 17).
+    // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP, then resize to the expert's elite."
+    id: PEACOAT, name: "The Peacoat", acts: [1], role: "elite", hp: 42,
     pattern: cycle([], [
       action("two_swings", "Two Swings", [attack(7, 2)], "fist"),
       action("laugh_it_off", "Laugh It Off", [gainBlock(12), apply("grit", 2, self)]),
@@ -37,12 +38,15 @@ export const act1Elites: readonly EnemyDef[] = [
   },
   {
     // "Class Is in Session (a Pickpocket arrives, up to 2), Rap the Knuckles
-    // (8, 2 Shaken on you), Hold Forth (12 Block)."
+    // (8, 2 Shaken on you), Hold Forth (12 Block)." Encounter v2 2.8 (batch B3,
+    // 2026-12-04): Hold Forth gains 1 Grit, so he grows (lint 17). The same
+    // cycle, begun at Rap the Knuckles: he comes up the area steps of the School
+    // on Cable Street with his ruler, while his lookouts duck away (cases.ts).
     id: PROFESSOR, name: "The Professor", acts: [1], role: "elite", hp: 44,
     pattern: cycle([], [
-      action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 2)]),
       action("rap_the_knuckles", "Rap the Knuckles", [attack(8), apply("shaken", 2, player)], "club"),
-      action("hold_forth", "Hold Forth", [gainBlock(12)]),
+      action("hold_forth", "Hold Forth", [gainBlock(12), apply("grit", 1, self)]),
+      action("class_is_in_session", "Class Is in Session", [summon(PICKPOCKET, 1, 2)]),
     ]),
     triggers: [],
   },

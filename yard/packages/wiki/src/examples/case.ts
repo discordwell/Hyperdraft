@@ -17,12 +17,13 @@ export const defeatStep: RunExample = {
   setup: inCase("the_ragmans_cart_act1", {
     deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("Jab", "jab")],
     shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "Jab"]],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart; the yard bull waits on the wall.
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     expect({ check: "case", steps: [[0, 2], "open"] }),
     play("Haymaker", "Ragpicker"),
-    expect({ check: "enemies", are: ["YardBull"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 2], "open"] }),
+    expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 2], "open"] }),
     endTurn("CaseFile", "Snoop"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 114 }),
   ],
@@ -40,7 +41,7 @@ export const lastHit: RunExample = {
       card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
     shuffles: [["JabA", "CaseFile", "Snoop", "Duck", "SweetTalk", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
@@ -48,7 +49,7 @@ export const lastHit: RunExample = {
     after({ check: "case", steps: ["done", [1, 3]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
     play("JabB", "Ragpicker"),
     expect({ check: "enemyHp", enemy: "Ragpicker", is: 2 }),
-    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Yard Bull is never hit and nothing is scried.
+    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nothing is scried.
     play("Dragnet"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
   ],
@@ -223,7 +224,7 @@ export const rags: RunExample = {
       ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
       ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
     ],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     endTurn(),
@@ -271,11 +272,11 @@ export const passedByFighting: RunExample = {
     enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 },
   }),
   script: [
-    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 2], [0, 3]] }),
+    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 3], [0, 2]] }),
     play("Shot"),
-    // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more, comes in at once (rule 180).
+    // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more out of the coal, comes in at once (rule 180).
     play("BrawlA"),
-    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 2], [0, 3]] }),
+    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 3], [0, 2]] }),
     // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
     play("BrawlB"),
     expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }),

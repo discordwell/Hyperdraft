@@ -71,19 +71,20 @@ play Low Blow+ #12 -> The Peacoat 3
 play Sweet Talk+ #7 -> The Peacoat 3
 end turn
 play Duck #4
+play Jab+ #1 -> The Peacoat 3
+play Marked Bill #13
 play Case File #9
 play Duck #3
-spend Marked Bill #13
+end turn
 play Sucker Punch #11 -> The Peacoat 3
-play Jab+ #1 -> The Peacoat 3
-play Shot of Rye #8
 play Snoop #6
 scry: discard
+scry: discard
 scry: window 0
-scry: window 0
-play Cheap Shot #14 -> The Peacoat 3
-end turn
+play Shot of Rye #8
 play Rough Up+ #5 -> The Peacoat 3
+end turn
+play Gumshoe+ #10 -> The Peacoat 3
 play Low Blow+ #12 -> The Peacoat 3
 take Smoking Gun
 follow Down in the Wine Cellar
@@ -104,29 +105,35 @@ spend Duck #4 + Low Blow+ #12
 spend Duck #3 + Shot of Rye #8
 take Rumor Mill
 play Smoking Gun #17 -> June Lacey 1
-play Rough Up+ #5 -> The Ragman 2
+play Rough Up+ #5 -> Leon Hatch 2
 spend Duck #3 + Low Blow+ #12
+play Get Under His Skin #18 -> Sewer Rat 4
 play Snoop #6
 scry: window 0
 scry: window 0
 scry: window 0
-play Bluff #16 -> The Ragman 2
-play Get Under His Skin #18 -> The Ragman 2
 spend Case File #9 + Index Cards #15
-play Gumshoe+ #10 -> The Ragman 2
-play Jab+ #2 -> The Ragman 2
-play Sucker Punch #11 -> The Ragman 2
+play Gumshoe+ #10 -> Sewer Rat 4
+play Cheap Shot #14 -> Leon Hatch 6
+play Sucker Punch #11 -> The Ragman 5
 end turn
-play Jab+ #1 -> The Ragman 2
-play Smoking Gun #17 -> The Ragman 2
-play Shot of Rye #8
 play Rumor Mill #19
+play Jab+ #1 -> The Ragman 5
+play Shot of Rye #8
+play Smoking Gun #17 -> The Ragman 5
 spend Marked Bill #13
-play Gumshoe+ #10 -> The Ragman 2
-play Jab+ #2 -> The Ragman 2
-play Low Blow+ #12 -> The Ragman 2
+play Gumshoe+ #10 -> The Ragman 5
+play Jab+ #2 -> The Ragman 5
+play Low Blow+ #12 -> The Ragman 5
 spend Index Cards #15
-play Rough Up+ #5 -> The Ragman 2
-play Cheap Shot #14 -> The Ragman 2
+play Bluff #16 -> The Ragman 5
+play Sucker Punch #11 -> The Ragman 5
+play Cheap Shot #14 -> The Ragman 5
+end turn
+play Rough Up+ #5 -> The Ragman 5
+play Sweet Talk+ #7 -> The Ragman 5
+end turn
+play Smoking Gun #17 -> The Ragman 5
+play Low Blow+ #12 -> The Ragman 5
 take Late Hours
 take Dutch Courage
