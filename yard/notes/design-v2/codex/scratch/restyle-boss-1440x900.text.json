@@ -1,0 +1,542 @@
+[
+ {
+  "text": "The Ledger Cage",
+  "words": 3,
+  "box": [
+   26,
+   8,
+   176,
+   41
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "10",
+  "words": 1,
+  "box": [
+   1232,
+   20,
+   19,
+   18
+  ],
+  "region": "header",
+  "rules": false
+ },
+ {
+  "text": "The wire cage",
+  "words": 3,
+  "box": [
+   88,
+   73,
+   88,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   88,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Read the debts",
+  "words": 3,
+  "box": [
+   361,
+   73,
+   96,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   361,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Defeat the Ragman",
+  "words": 3,
+  "box": [
+   633,
+   73,
+   121,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Dot’s page",
+  "words": 2,
+  "box": [
+   906,
+   73,
+   66,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   906,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Out the rag chute",
+  "words": 4,
+  "box": [
+   1178,
+   73,
+   115,
+   24
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "0/3",
+  "words": 1,
+  "box": [
+   1178,
+   102,
+   29,
+   18
+  ],
+  "region": "case",
+  "rules": false
+ },
+ {
+  "text": "Augie",
+  "words": 1,
+  "box": [
+   175,
+   587,
+   29,
+   20
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "30/70",
+  "words": 1,
+  "box": [
+   274,
+   590,
+   41,
+   16
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   249,
+   631,
+   9,
+   17
+  ],
+  "region": "augie",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   943,
+   244,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "A yard man",
+  "words": 3,
+  "box": [
+   869,
+   587,
+   61,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "8/8",
+  "words": 1,
+  "box": [
+   979,
+   590,
+   25,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   1217,
+   228,
+   13,
+   25
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "The Ragman",
+  "words": 2,
+  "box": [
+   1134,
+   587,
+   64,
+   20
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "110/110",
+  "words": 1,
+  "box": [
+   1228,
+   590,
+   57,
+   16
+  ],
+  "region": "enemy",
+  "rules": false
+ },
+ {
+  "text": "3/3",
+  "words": 1,
+  "box": [
+   64,
+   696,
+   60,
+   62
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   75,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   128,
+   813,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   74,
+   857,
+   10,
+   18
+  ],
+  "region": "gear",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   227,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Knuckle Up+",
+  "words": 2,
+  "box": [
+   250,
+   682,
+   74,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 3 Grit. Exhaust.",
+  "words": 4,
+  "box": [
+   238,
+   797,
+   130,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   416,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Double Cross+",
+  "words": 2,
+  "box": [
+   439,
+   682,
+   86,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 10 damage. Paired: deal 10 damage again.",
+  "words": 8,
+  "box": [
+   417,
+   797,
+   150,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   605,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Double Cross+",
+  "words": 2,
+  "box": [
+   628,
+   682,
+   86,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Deal 10 damage. Paired: deal 10 damage again.",
+  "words": 8,
+  "box": [
+   606,
+   797,
+   150,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   794,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Index Cards",
+  "words": 2,
+  "box": [
+   817,
+   682,
+   69,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Gain 6 Block. Spent: gain 2 Block.",
+  "words": 7,
+  "box": [
+   792,
+   797,
+   156,
+   33
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   983,
+   684,
+   10,
+   18
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Cross-Reference",
+  "words": 1,
+  "box": [
+   1006,
+   682,
+   96,
+   22
+  ],
+  "region": "hand",
+  "rules": false
+ },
+ {
+  "text": "Draw 2 cards.",
+  "words": 3,
+  "box": [
+   1016,
+   797,
+   85,
+   16
+  ],
+  "region": "hand",
+  "rules": true
+ },
+ {
+  "text": "Spend",
+  "words": 1,
+  "box": [
+   1200,
+   674,
+   40,
+   24
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0/2",
+  "words": 1,
+  "box": [
+   1383,
+   677,
+   31,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1227,
+   769,
+   10,
+   18
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "End Turn",
+  "words": 2,
+  "box": [
+   1260,
+   807,
+   94,
+   40
+  ],
+  "region": "turn-controls",
+  "rules": false
+ },
+ {
+  "text": "−3",
+  "words": 1,
+  "box": [
+   1286,
+   863,
+   22,
+   20
+  ],
+  "region": "forecast",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1341,
+   864,
+   10,
+   18
+  ],
+  "region": "forecast",
+  "rules": false
+ }
+]

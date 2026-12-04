@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<script>
+try { history.replaceState(null, "", location.pathname + "?hooks=1&skin=B"); }
+catch (e) { console.error(String(e)); }
+</script>
+<base href="../../../../packages/client/dist/">
+<link rel="stylesheet" href="./assets/index-DBiCN_Ya.css">
+<body data-screen="title" data-busy="false">
+<div id="root"></div>
+<script type="module">
+import "./assets/index-_SW6wnut.js";
+const y = window.__yard;
+await y.ready();
+await y.setSpeed("instant");
+await y.load({"example": "client-marked-goon", "at": "end"});
+await y.settle();
+
+const watch=new MutationObserver(mark);
+function mark() { document.querySelectorAll(".enc-text").forEach(el=>el.setAttribute("data-rules","")); }
+watch.observe(document.body,{childList:true,subtree:true});
+mark();
+
+</script></body></html>

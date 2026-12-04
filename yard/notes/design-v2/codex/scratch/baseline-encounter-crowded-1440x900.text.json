@@ -1,0 +1,1586 @@
+[
+ {
+  "text": "ACT",
+  "words": 1,
+  "box": [
+   12,
+   9,
+   18,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   30,
+   9,
+   4,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "THE PRUITT GIRL",
+  "words": 3,
+  "box": [
+   36,
+   9,
+   67,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DAY",
+  "words": 1,
+  "box": [
+   116,
+   9,
+   16,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "GOLD",
+  "words": 1,
+  "box": [
+   336,
+   9,
+   23,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "99",
+  "words": 1,
+  "box": [
+   359,
+   9,
+   10,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "DECK",
+  "words": 1,
+  "box": [
+   1202,
+   9,
+   24,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "10",
+  "words": 1,
+  "box": [
+   1226,
+   9,
+   9,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "CASEBOOK",
+  "words": 1,
+  "box": [
+   1265,
+   9,
+   42,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "LOG",
+  "words": 1,
+  "box": [
+   1342,
+   9,
+   15,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "≡",
+  "words": 0,
+  "box": [
+   1403,
+   9,
+   7,
+   17
+  ],
+  "region": "run-bar",
+  "rules": false
+ },
+ {
+  "text": "Down in the Wine Cellar",
+  "words": 5,
+  "box": [
+   16,
+   41,
+   187,
+   29
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "TURN 3",
+  "words": 2,
+  "box": [
+   16,
+   126,
+   54,
+   29
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "·",
+  "words": 0,
+  "box": [
+   70,
+   137,
+   4,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "HEAT ON",
+  "words": 2,
+  "box": [
+   74,
+   137,
+   33,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   107,
+   137,
+   5,
+   15
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   25,
+   156,
+   3,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   53,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   81,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   109,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "H",
+  "words": 1,
+  "box": [
+   148,
+   156,
+   5,
+   16
+  ],
+  "region": "title",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   251,
+   51,
+   5,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Calm her",
+  "words": 2,
+  "box": [
+   259,
+   51,
+   52,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1 of",
+  "words": 2,
+  "box": [
+   251,
+   74,
+   25,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   501,
+   51,
+   7,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Find the bottle",
+  "words": 3,
+  "box": [
+   511,
+   51,
+   88,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2 of",
+  "words": 2,
+  "box": [
+   501,
+   74,
+   25,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   543,
+   74,
+   20,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   751,
+   51,
+   7,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The locked door",
+  "words": 3,
+  "box": [
+   761,
+   51,
+   93,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "2 of",
+  "words": 2,
+  "box": [
+   751,
+   74,
+   25,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   1001,
+   51,
+   7,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Get her out",
+  "words": 3,
+  "box": [
+   1011,
+   51,
+   66,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1 of",
+  "words": 2,
+  "box": [
+   1001,
+   74,
+   25,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "or",
+  "words": 1,
+  "box": [
+   1043,
+   74,
+   20,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "The Cellar",
+  "words": 2,
+  "box": [
+   344,
+   196,
+   48,
+   17
+  ],
+  "region": "scene",
+  "rules": false
+ },
+ {
+  "text": "Bite 2",
+  "words": 2,
+  "box": [
+   654,
+   227,
+   32,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Bite 2",
+  "words": 2,
+  "box": [
+   781,
+   227,
+   32,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Bite 2",
+  "words": 2,
+  "box": [
+   907,
+   227,
+   32,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Bite 2",
+  "words": 2,
+  "box": [
+   1034,
+   227,
+   32,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Bite 2",
+  "words": 2,
+  "box": [
+   1161,
+   227,
+   32,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Bite 2",
+  "words": 2,
+  "box": [
+   1287,
+   227,
+   32,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "AUGIE",
+  "words": 1,
+  "box": [
+   43,
+   608,
+   31,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "HP",
+  "words": 1,
+  "box": [
+   82,
+   608,
+   17,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "56",
+  "words": 1,
+  "box": [
+   99,
+   608,
+   13,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   112,
+   608,
+   7,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "70",
+  "words": 1,
+  "box": [
+   119,
+   608,
+   13,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "INCOMING 12 · 12 PAST BLOCK",
+  "words": 5,
+  "box": [
+   43,
+   633,
+   153,
+   21
+  ],
+  "region": "player-plate",
+  "rules": false
+ },
+ {
+  "text": "Sewer Rat 1",
+  "words": 3,
+  "box": [
+   638,
+   598,
+   51,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   730,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   735,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   740,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Sewer Rat 2",
+  "words": 3,
+  "box": [
+   765,
+   598,
+   53,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   857,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   862,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   867,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Sewer Rat 3",
+  "words": 3,
+  "box": [
+   891,
+   598,
+   53,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   984,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   988,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   993,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Sewer Rat 4",
+  "words": 3,
+  "box": [
+   1018,
+   598,
+   53,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1110,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   1115,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1120,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Sewer Rat 5",
+  "words": 3,
+  "box": [
+   1145,
+   598,
+   53,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1237,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   1242,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1247,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Sewer Rat 6",
+  "words": 3,
+  "box": [
+   1271,
+   598,
+   53,
+   17
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1364,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "/",
+  "words": 0,
+  "box": [
+   1369,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   1373,
+   599,
+   5,
+   16
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   40,
+   674,
+   16,
+   56
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   37,
+   671,
+   16,
+   56
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   63,
+   703,
+   21,
+   35
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "/3",
+  "words": 1,
+  "box": [
+   60,
+   700,
+   21,
+   35
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "ENERGY",
+  "words": 1,
+  "box": [
+   114,
+   699,
+   29,
+   16
+  ],
+  "region": "left-column",
+  "rules": false
+ },
+ {
+  "text": "WINDOW",
+  "words": 1,
+  "box": [
+   16,
+   753,
+   32,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "nothing seen",
+  "words": 2,
+  "box": [
+   16,
+   767,
+   74,
+   16
+  ],
+  "region": "window",
+  "rules": false
+ },
+ {
+  "text": "DRAW",
+  "words": 1,
+  "box": [
+   53,
+   838,
+   26,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   79,
+   838,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "UNSEEN",
+  "words": 1,
+  "box": [
+   84,
+   838,
+   34,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "D",
+  "words": 1,
+  "box": [
+   226,
+   839,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "DISCARD",
+  "words": 1,
+  "box": [
+   53,
+   870,
+   38,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   91,
+   870,
+   5,
+   17
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "X",
+  "words": 1,
+  "box": [
+   226,
+   871,
+   5,
+   15
+  ],
+  "region": "piles",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   277,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Jab",
+  "words": 1,
+  "box": [
+   298,
+   685,
+   18,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "attack",
+  "words": 1,
+  "box": [
+   324,
+   774,
+   24,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Deal 6 damage.",
+  "words": 3,
+  "box": [
+   290,
+   789,
+   93,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   261,
+   670,
+   3,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   441,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Sweet Talk",
+  "words": 2,
+  "box": [
+   462,
+   685,
+   64,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   491,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Apply 2",
+  "words": 2,
+  "box": [
+   453,
+   789,
+   49,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Shaken",
+  "words": 1,
+  "box": [
+   503,
+   789,
+   40,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   543,
+   789,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   424,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   605,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Snoop",
+  "words": 1,
+  "box": [
+   626,
+   685,
+   34,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   655,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Scry",
+  "words": 1,
+  "box": [
+   605,
+   789,
+   24,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "3. Draw 1 card.",
+  "words": 4,
+  "box": [
+   629,
+   789,
+   94,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "3",
+  "words": 1,
+  "box": [
+   588,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   768,
+   684,
+   7,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Shot of Rye",
+  "words": 3,
+  "box": [
+   790,
+   685,
+   65,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   819,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Gain 1 energy.",
+  "words": 3,
+  "box": [
+   765,
+   789,
+   91,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Drink",
+  "words": 1,
+  "box": [
+   856,
+   789,
+   31,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   887,
+   789,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "4",
+  "words": 1,
+  "box": [
+   752,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "1",
+  "words": 1,
+  "box": [
+   933,
+   684,
+   5,
+   24
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Duck",
+  "words": 1,
+  "box": [
+   954,
+   685,
+   28,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "skill",
+  "words": 1,
+  "box": [
+   983,
+   774,
+   18,
+   14
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "Gain 5",
+  "words": 2,
+  "box": [
+   953,
+   789,
+   42,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "Block",
+  "words": 1,
+  "box": [
+   995,
+   789,
+   32,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": ".",
+  "words": 0,
+  "box": [
+   1027,
+   789,
+   4,
+   17
+  ],
+  "region": "encounter",
+  "rules": true
+ },
+ {
+  "text": "5",
+  "words": 1,
+  "box": [
+   916,
+   670,
+   4,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND AT END OF TURN",
+  "words": 5,
+  "box": [
+   1096,
+   670,
+   87,
+   16
+  ],
+  "region": "clip",
+  "rules": false
+ },
+ {
+  "text": "0",
+  "words": 1,
+  "box": [
+   1355,
+   670,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "OF",
+  "words": 1,
+  "box": [
+   1360,
+   670,
+   14,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "2",
+  "words": 1,
+  "box": [
+   1374,
+   670,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND",
+  "words": 1,
+  "box": [
+   1379,
+   670,
+   27,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "S",
+  "words": 1,
+  "box": [
+   1405,
+   670,
+   5,
+   16
+  ],
+  "region": "spend-limit",
+  "rules": false
+ },
+ {
+  "text": "SPEND 1",
+  "words": 2,
+  "box": [
+   1160,
+   715,
+   28,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "SPEND 2",
+  "words": 2,
+  "box": [
+   1323,
+   715,
+   29,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "DRUNK",
+  "words": 1,
+  "box": [
+   1096,
+   758,
+   26,
+   16
+  ],
+  "region": "drunk",
+  "rules": false
+ },
+ {
+  "text": "THEN",
+  "words": 1,
+  "box": [
+   1096,
+   783,
+   18,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "5 DISCARDED",
+  "words": 2,
+  "box": [
+   1124,
+   783,
+   45,
+   15
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "UNDO",
+  "words": 1,
+  "box": [
+   1109,
+   832,
+   28,
+   21
+  ],
+  "region": "encounter",
+  "rules": false
+ },
+ {
+  "text": "END TURN",
+  "words": 2,
+  "box": [
+   1281,
+   825,
+   70,
+   33
+  ],
+  "region": "end-turn",
+  "rules": false
+ },
+ {
+  "text": "fills 0 steps · -12 HP",
+  "words": 5,
+  "box": [
+   1308,
+   871,
+   108,
+   16
+  ],
+  "region": "end-turn-line",
+  "rules": false
+ }
+]
