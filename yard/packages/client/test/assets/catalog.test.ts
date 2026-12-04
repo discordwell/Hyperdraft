@@ -138,8 +138,11 @@ describe("the image jobs", () => {
       // A packet may give its own words for one of the detective's poses (B stands him upright for idle); the story's hold otherwise.
       for (const pose of Object.keys(story.augiePoses)) expect(cat.jobs.find((j) => j.key === `char/augie/${pose}`)!.prompt).toContain(recipe.pose(`detective ${pose}`) ?? story.augiePoses[pose]!);
       for (const j of cat.jobs.filter((x) => x.kind === "bgCase" || x.kind === "bgDistrict")) expect([j.size, j.transparent]).toEqual([[1672, 941], false]);
-      // Made rows and skipped rows together are the whole catalog, once each.
-      expect(cat.jobs.length + cat.skipped.length).toBe(rows.length);
+      // Made rows and skipped rows together hold the whole client catalog, once each. The art may paint ahead of the client
+      // (tools/art/rows.ts: bystanders, the detective's force pose), so the art catalog can be longer, never shorter.
+      const artKeys = [...cat.jobs, ...cat.skipped].map((j) => j.key);
+      expect(new Set(artKeys).size, skin).toBe(artKeys.length);
+      for (const r of rows) expect(artKeys.includes(r.key), `${skin} ${r.key}`).toBe(true);
     }
   });
 
