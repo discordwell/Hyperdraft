@@ -384,6 +384,28 @@ What the drinking answer changes **(decision)**:
 - No relic may erase the bill for nothing, and none may lock the player out
   for the rest of an encounter (pilot 1's Hair of the Dog death).
 
+### 5.2 The owner on ordinary fights (2026-12-04)
+
+The maintainer had ruled that every ordinary case must cost a newcomer 2 to
+5.6 HP. **(owner)** corrected it, in these words:
+
+> Ordinary cases do not need to cost health. They should always have the
+> potential. If your build is strong for where in the game you are, then you
+> can get by but if you get a good draw you can get by, but with randomness.
+> Ordinary hallway fights should cost health and often can cost a lot of
+> health.
+
+What follows from it (decision, the maintainer's reading):
+
+- An ordinary case is judged by the spread of what it costs, not by a median
+  band. A clean fight is a real outcome, a costly one is common, and a very
+  costly one happens.
+- What decides which one a player gets is the build against the day (a deck
+  that is strong for where the run is gets by) and the draw (a good hand gets
+  by). So ordinary cases get harder as the act goes on, and a deck that has
+  not grown pays for it.
+- No fixed tax: no case is built so that everyone loses about the same HP.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
