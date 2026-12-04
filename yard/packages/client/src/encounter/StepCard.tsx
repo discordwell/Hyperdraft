@@ -44,7 +44,7 @@ export function Rings(props: { readonly size: number | null; readonly placed: nu
 
 export function StepCard(props: {
   readonly step: StepView;
-  /** The current step as presented (the observation's `current` runs ahead during a replay). */
+  /** A step of the open beat as presented (the observation's beats run ahead during a replay; rule 183). */
   readonly lit: boolean;
   readonly index: number;
   /** Presented progress, which can lag the observation during a replay. */

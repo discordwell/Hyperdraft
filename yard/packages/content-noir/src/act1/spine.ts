@@ -129,7 +129,7 @@ function bossCase(id: CaseDef["id"], name: string, beats: NonEmpty<BeatDef>): Ca
 }
 
 // Rule 183: each boss case puts Defeat the Ragman in a beat beside a symbol step, as encounter v2 6.5 and 6.6 pair
-// them, so spends still count while he swings. The owner, BRIEF 1.4: "defeat the elite and also resolve the symbols".
+// them, so spends still count while he swings. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and also resolve the symbols".
 export const sorkinsVault = bossCase(SORKINS_VAULT, "Sorkin's Vault", [
   together(step("the_vault_door", "The vault door", [symbols(2, "key")])),
   together(step("the_tickets", "The tickets", [symbols(3, "lens", "book")])),

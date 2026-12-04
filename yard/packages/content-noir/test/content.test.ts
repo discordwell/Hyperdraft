@@ -343,6 +343,19 @@ describe("noir content integrity", () => {
     expect(bad).toEqual([]);
   });
 
+  // Rule 183 (encounter v2's A3, 2026-12-04): the owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve
+  // the symbols." A Defeat step of an elite or boss stands in a beat with a symbol step, so a spend counts during the fight.
+  it("rule 183: an elite's or boss's Defeat step stands in a beat beside a symbol step", () => {
+    const bad: string[] = [];
+    for (const c of cases.filter((x) => x.tier !== "normal")) {
+      for (const b of c.beats) {
+        const defeatOnly = b.steps.filter((st) => st.goals.every((g) => g.goal === "defeat"));
+        if (defeatOnly.length > 0 && !b.steps.some((st) => st.goals.some((g) => g.goal === "symbols"))) bad.push(`${c.id}: ${defeatOnly.map((st) => st.key).join(", ")}`);
+      }
+    }
+    expect(bad).toEqual([]);
+  });
+
   it("rule 139: a swap on a filled step names a step of every case the actor appears in", () => {
     const bad: string[] = [];
     for (const c of cases) {

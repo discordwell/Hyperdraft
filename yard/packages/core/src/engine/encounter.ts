@@ -138,8 +138,8 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
   formDrawPile(es);
   fireHook(es, { on: "encounterStart" });
   drive(es);
-  // Rules 35 and 141: a current step that is already complete at the start (a
-  // Defeat with no such enemy, or starting progress that fills it) fills now.
+  // Rules 35 and 141: a step of the open beat that is already complete at the
+  // start (starting progress that fills it) fills now.
   settle(es);
   if (enc.outcome === null) showIntents(es, 1);
   log.close();

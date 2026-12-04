@@ -169,7 +169,9 @@ export type CaseStepDef = StepDef & { readonly key: StepKey };
 /**
  * Rule 183: steps open together. Every step of the open beat takes progress in
  * any order, and the next beat opens when all of them have filled, so a case
- * whose steps go in order is one step per beat.
+ * whose steps go in order is one step per beat. The owner, 2026-12-04 (BRIEF
+ * 5.4): "For each case you have to decide also whether the actions need to be
+ * done concurrently or they can be done in parallel."
  */
 export type BeatDef = { readonly steps: NonEmpty<CaseStepDef> };
 

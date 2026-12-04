@@ -1,6 +1,6 @@
 
 > yard@ sim:fights /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard
-> node packages/sim/bin/fights.ts --skill expert --runs 400 --seeds dev --workers 4 --task-size 25 --case big_sals_back_office,twelve_dollars_and_a_watch,sorkins_vault,the_roofs,the_ledger_cage --out /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-expert.json
+> node packages/sim/bin/fights.ts --skill expert --runs 400 --seeds dev --workers 4 --task-size 25 --case big_sals_back_office,twelve_dollars_and_a_watch,sorkins_vault,the_roofs,the_ledger_cage --out <scratch>/before-expert.json
 
 
 expert: t2 on dev[0..400)
@@ -52,10 +52,10 @@ Waves (rules 176-182): cracked against passed, turns ending with one enemy stand
   the_ledger_cage: passed 0 of 296 won (0%); one enemy standing at 97% of 1876 turn ends (75% with a wave still to come); HP to wave enemies 0.8 a fight; last wave in 296 of 296, first on turn 5.9 (cleared 296)
 
 wall 169.4 s on 4 threads; 1.69 s per run per thread
-JSON: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-expert.json
+JSON: <scratch>/before-expert.json
 
 > yard@ sim:fights /Users/discordwell/.paradev/worktrees/HYPERDRAFT/yard-core2/yard
-> node packages/sim/bin/fights.ts --skill mid --runs 400 --seeds dev --workers 4 --task-size 25 --case big_sals_back_office,twelve_dollars_and_a_watch,sorkins_vault,the_roofs,the_ledger_cage --out /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-mid.json
+> node packages/sim/bin/fights.ts --skill mid --runs 400 --seeds dev --workers 4 --task-size 25 --case big_sals_back_office,twelve_dollars_and_a_watch,sorkins_vault,the_roofs,the_ledger_cage --out <scratch>/before-mid.json
 
 
 mid: t2 fallible=10 on dev[0..400)
@@ -111,4 +111,4 @@ Waves (rules 176-182): cracked against passed, turns ending with one enemy stand
   the_ledger_cage: passed 0 of 273 won (0%); one enemy standing at 93% of 2415 turn ends (75% with a wave still to come); HP to wave enemies 1.4 a fight; last wave in 273 of 273, first on turn 8.2 (cleared 273)
 
 wall 164.6 s on 4 threads; 1.65 s per run per thread
-JSON: /private/tmp/claude-501/-Users-discordwell--paradev-worktrees-HYPERDRAFT-big-fluffy-claude-going-64a80661/a84d12b8-345a-48b5-b6c9-d4133a9b0dfb/scratchpad/before-mid.json
+JSON: <scratch>/before-mid.json

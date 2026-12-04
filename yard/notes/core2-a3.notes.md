@@ -11,7 +11,7 @@ Task: step A3 of audit.md 5.1, beats (rule 183; rules 27, 30, 31, 33, 35 and 37 
 - [x] content: the 27 cases, mechanically
 - [x] tests: placement properties, forecast/preview truth, observation's open steps, Tier 0's open-beat check
 - [x] bible text, wiki regenerated, worked example for rule 183
-- [ ] measure Big Sal, Twelve Dollars, the boss after beats
+- [x] measure Big Sal, Twelve Dollars, the boss after beats (expert; mid below)
 
 ## Decisions (before building)
 
@@ -59,3 +59,39 @@ Full tables, expert then mid: `notes/core2-a3.before.txt`.
 
 - The leaf's case value now counts progress on every open step (eval.ts caseValue) and `neededSymbols` is the open beat's symbols and the next beat's; nothing else learned beats. T2 holds symbols off a step whose fill brings enemies when its partner in the beat can take them: in the leaf test's "ja" arm (Dot's bedroll brings a bull and a Goon) it spread a lens and a key across the bedroll and Out before dark rather than fill the bedroll (measured once; the test now keeps that arm in order).
 - caseTurnsLeft sums every unfilled step's turns, which still holds for a beat (one pool of symbols a turn), but a Defeat step beside a symbol step is counted as turns of damage on top of the symbol turns, though they run at once.
+
+## Measured after beats (expert = T2, the same 400 dev seeds and `--case`; measured, 684 s wall at load 20 to 60)
+
+| | fights | turns/fight | no progress | case idle | spent | Defeat step open | no-symbol step | turns (median) | HP mean |
+|---|---|---|---|---|---|---|---|---|---|
+| elite before | 654 | 6.44 | 28.0% | 46.9% | 55.2% | 62% | 61.9% | 6 | 9.27 |
+| elite after | 655 | 5.90 | 22.2% | 36.8% | 50.7% | 73% | 51.2% | 6 | 8.66 |
+| boss before | 400 | 7.40 | 30.2% | 31.8% | 73.0% | 44% | 43.5% | 7 | 4.63 |
+| boss after | 400 | 6.88 | 23.6% | 24.4% | 78.8% | 52% | 34.8% | 7 | 4.76 |
+| Twelve Dollars after | 399 | | 24% | 36% | 51% | 76% | 52% | 5 | 10.9 (11.7 before) |
+| Big Sal after | 256 | | 20% | 37% | 51% | 68% | 50% | 6 | 5.2 (5.5 before) |
+| Sorkin's Vault after | 103 | | 29% | 29% | 76% | 57% | 40% | 7 | 4.8 (4.9 before) |
+| the Ledger Cage after | 297 | | 22% | 22% | 80% | 50% | 33% | 7 | 4.8 (4.5 before) |
+
+Shares are of turns played ("Defeat step open" counts turns that start with a Defeat step in the open beat, so it rises when the Defeat step opens earlier, beside its partner; "no-symbol step" counts turns whose open beat takes no symbols, where spends are lost). Full tables: `notes/core2-a3.after.txt`.
+
+What it says (inferred from the step-fill turns in the same tables):
+- **Turns with nothing on the case fall** for elites from 47% to 37% and for the boss from 32% to 24%, and turns with no progress at all from 28% to 22% and 30% to 24%. Elite fights are half a turn shorter (6.44 to 5.90 turns) and the boss's too (7.40 to 6.88), with HP about the same.
+- **The share of turns that spend does not rise for elites (55% to 51%); it rises for the boss (73% to 79%).** T2 fills the symbol step beside the Defeat early: the ledger on turn 3.1 with Sal down on 6.1, *Who paid him* on 2.7 with the Peacoat down on 5.7, *Dot's page* on 3.9 with the Ragman down on 6.0 (before: the ledger 6.7, *Who paid him* 6.3, *Dot's page* 6.7, each after the kill). After that the open beat is the Defeat step alone, and a spend is lost again until the elite falls (no-symbol turns still 51% for elites). The beat keeps the play-or-spend choice alive only as long as its symbol step lasts, and at today's 3 symbols that is about a turn. The model's own numbers would change this: encounter v2 6.4 sizes the ledger at 4 and brings Sal in only when the talk fills (B1); whether a symbol step beside a Defeat should be sized to the fight, or the bot taught to hold it, is the content batches' and the bots run's question.
+- **T2's search costs the same** (measured: 5,242 step calls a search with the seven paired cases as built, 5,300 with them put back in order by `--content` overrides, same 40 dev seeds), so the after run's wall time was the machine's load, not the search.
+
+The mid skill (T2, fallible 10), the same seeds (measured, 285 s wall):
+
+| | fights | deaths | turns/fight | no progress | case idle | spent | no-symbol step | HP mean |
+|---|---|---|---|---|---|---|---|---|
+| elite before | 566 | 28 | 8.60 | 35.5% | 57.9% | 44.0% | 68.0% | 27.8 |
+| elite after | 585 | 22 | 7.75 | 29.2% | 48.5% | 43.3% | 58.0% | 26.6 |
+| boss before | 372 | 2 | 10.02 | 43.7% | 45.4% | 60.0% | 52.9% | 10.1 |
+| boss after | 378 | 2 | 9.17 | 36.2% | 37.7% | 66.5% | 44.2% | 8.6 |
+
+The same shape as the expert's: fewer idle and no-progress turns and shorter fights, the boss spends more, the elites spend no more, because the symbol step beside the Defeat fills by turn 3 or 4 (the ledger 3.4 and Sal 7.7; *Who paid him* 3.2 and the Peacoat 7.5).
+
+## Wider checks (measured)
+
+- Rule 129: `YARD_PROBE_SEEDS=40` and `YARD_PROBE_SEEDS=100 YARD_PROBE_FROM=40` pass (140 dev seeds); `YARD_TWIN_SEEDS=10 YARD_TWIN_ENCOUNTERS=200` hidden twins pass.
+- `pnpm sim 2000 400`: only the known open seed 1,000,775 (the Roofs, no end after 3,000 actions), with Tier 0's new open-beat check on every step.

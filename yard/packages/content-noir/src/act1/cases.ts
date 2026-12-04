@@ -84,7 +84,7 @@ export const bigSalOffice: CaseDef = {
   enemies: [slot(BIG_SAL), slot(GOON)],
   waves: [wave([slot(GOON)], 2), placeholderLastWave("elite", [slot(GOON)])],
   scene: { name: "The Back Office", pattern: null },
-  // Rule 183: the ledger is read while Sal still swings, or Sal put down first (encounter v2 6.4). The owner, BRIEF 1.4:
+  // Rule 183: the ledger is read while Sal still swings, or Sal put down first (encounter v2 6.4). The owner, 2026-12-02 (BRIEF 1.4):
   // "Elite encounters: defeat the elite and also resolve the symbols."
   beats: [
     together(step("past_the_door", "Past the door", [symbols(3, "lips", "key")])),
@@ -238,7 +238,7 @@ export const twelveDollars: CaseDef = {
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
   waves: [wave([slot(E.peacoat)], 2), placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket)])],
   scene: { name: "Under the Viaduct", pattern: null },
-  // Rule 183: who paid him is got out of him before he is put down, or after (encounter v2 6.6). The owner, BRIEF 1.4:
+  // Rule 183: who paid him is got out of him before he is put down, or after (encounter v2 6.6). The owner, 2026-12-02 (BRIEF 1.4):
   // "Elite encounters: defeat the elite and also resolve the symbols."
   beats: [
     together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")])),
@@ -257,7 +257,7 @@ export const cableStreetSchool: CaseDef = {
   enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
   waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
   scene: { name: "The Cellar School", pattern: null },
-  // Rule 183: the boy is talked out before the teacher is taken down, or after (encounter v2 6.6). The owner, BRIEF 1.4:
+  // Rule 183: the boy is talked out before the teacher is taken down, or after (encounter v2 6.6). The owner, 2026-12-02 (BRIEF 1.4):
   // "Elite encounters: defeat the elite and also resolve the symbols."
   beats: [
     together(step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")])),
