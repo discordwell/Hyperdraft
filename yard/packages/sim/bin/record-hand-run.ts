@@ -22,7 +22,9 @@ import { BOT_DEFAULTS, SearchBot, publicModel } from "../src/index.ts";
 const [fromS = "1", countS = "1", outArg] = process.argv.slice(2);
 const SORKIN = "a1_8_sorkin_writes_everything_down";
 const WEDDING = "a1_8b_a_wedding_band";
-const ELITES = ["a1_9_big_sal", "a1_10_twelve_dollars_and_a_watch"];
+// Big Sal's lead is left out (encounter v2 B1, 2026-12-04): today's T2 will not fill Talk terms, whose on-fill calls Sal,
+// and stalls in his office until it dies, so a run steered there is never won. Put it back once the bots learn the model.
+const ELITES = ["a1_10_twelve_dollars_and_a_watch"];
 const BOTH_SOURCES = ["inside_job", "smoking_gun"];
 
 type Steer = { studied: boolean; bothPlayed: boolean };

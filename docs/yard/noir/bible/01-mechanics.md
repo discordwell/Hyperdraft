@@ -471,7 +471,7 @@ Gin Mill's 4 is read as turn 1 starts, a bill of 2, before it drops to 3 (rules 
 | Mugger | 1, bruiser | 26 | Always opens with Size Up (gains 1 Grit). Then swings for 3 every turn. |
 | Pickpocket | 1, skirmisher | 14 | Opens with Jostle (4 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 14 | Each turn it punches for 5 or grabs (2 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
-| Big Sal, Loan Shark | 1, elite | 56 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
+| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Every turn: Feeds the Fire (Advance 1). Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
@@ -484,14 +484,14 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - Case: (1) *Run them off*: 5 of boot or lips. Every deck spends to close it, about 3 turns of boot and lips.
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
-- Enemies: none. Scene: "Fire: 2 damage to you" on turn 1, and 2 more each turn after. Incoming over turns 1 to 3: 2, 4, 6.
-- Case: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 2 of boot or key. (3) *Out the window*: 2 of boot or key.
-- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3, it costs 6 HP before Block.
+- Enemies: none, and no waves. Scene: "Fire: 4 damage to you" every turn, and "Fire: 6 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 4, 4, 4.
+- Case, in order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of boot or key. (3) *Out the window*: 2 of boot or key. Lottie Brandt stands in her doorway once the door is open (rule 184).
+- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 10 HP before Block.
 
-**Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Hint lips. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: Big Sal, Goon (70 HP, 84 once the second Goon is in). Wave 2: a second Goon comes in from the door on turn 2 (rule 177). The last wave is a Goon on turn 5 or 6 (rule 178), again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3, as the screen shows it: 13, 10, 10 when the Goons punch, and from 5 to 14 as they grab (on average 11.5, 9.8, 10.8 over 400 seeds); Call the Boys brings a Goon only after one has fallen.
-- Case: (1) *Past the door*: 3 of lips or key. Then together (rule 183): (2) *Defeat Big Sal*, and (3) *The ledger*: 3 of lens or book.
-- Once the door is open the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
+**Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
+- Enemies: two Goons (28 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 10 a turn when they punch, and 14 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
+- Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
+- Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
 - Enemies: The Butler (rival, meter of 4), Goon.
@@ -503,65 +503,65 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 
 ## 7. Playtest: Down in the Wine Cellar
 
-The owner's encounter, played with the starter deck on Regular from 70 of 70 HP. Every random result is stated, so the replay can run as an executable example. Rule numbers are in brackets.
+The owner's encounter, played with the starter deck on Regular from 70 of 70 HP, as encounter v2 stages it (2026-12-04). Every random result is stated, so the replay can run as an executable example. Rule numbers are in brackets.
 
 ### 7.1 Setup
 
 - Lead: story A1-1. Hint lips: lips is named by 2 steps, every other symbol by 1 [113]. Open 4 days. 15 gold and a card. Cold: vanishes. Follow-up: the split lead "Her Employer's Letter" (story A1-2), with a docks route and a house route, the Ashworth Study [147].
-- Enemies: Sewer Rats R1, R2, R3, and a last wave of 3 more on turn 4 or 5, up to 6 rats (rules 55, 176, 178). Scene: each turn, 1 or 2 Sewer Rats arrive (about even odds), up to 6 rats.
-- Case: (1) *Calm her*: 1 of lips. (2) *Find the bottle*: 2 of lens or book. (3) *The locked door*: 2 of key. (4) *Get her out*: 1 of boot or lips.
-- **Stated randomness.** Starting shuffle, top first: Jab A, Duck A, Rough Up, Snoop, Shot of Rye, Duck B, Case File, Jab B, Gumshoe, Sweet Talk. Arrivals: 1, 2, 1. The last wave's coin: turn 5, so no tell shows on turn 3 (rules 178, 179). Shuffle during turn 2: Shot of Rye, Duck A, Snoop, Jab A, Rough Up. Shuffle at turn 3: Sweet Talk, Duck B, Case File, Gumshoe, Jab B, Shot of Rye, Duck A.
+- The picture: the Ashworths' cellar, barrels at the left, racks, stairs up the middle to a green door, the wine press over the drain at the right. Bridget, the maid, stands among the barrels, out of the fight [184]. The door swings shut behind Augie and locks, and she says: "It locks behind you, mister." [175]
+- Enemies: Sewer Rats R1, R2, R3, and a last wave of 3 more, the drain backing up, on turn 4 or 5, or at once if the room is cleared, up to 6 rats (rules 55, 176, 178, 180). Scene, the drain: each turn, 1 or 2 Sewer Rats arrive (about even odds), up to 6 rats.
+- Case, in order, as the owner wrote it: (1) *Calm her*: 1 of lips. (2) *Find the bottle*: 3 of lens or book **[owner, BRIEF 1.4: "Then two Investigation or Knowledge (either works) to find the wine."; made 3 by the maintainer's ruling 3 of 2026-12-04, after the owner, BRIEF 5.2: "it's way too easy to just blitz through resolving fights"]**. (3) *The locked door*: 2 of key; Bridget follows to the stair foot. (4) *Get her out*: 1 of boot or lips; she climbs behind him.
+- **Stated randomness.** Starting shuffle, top first: Jab A, Duck A, Rough Up, Snoop, Shot of Rye, Duck B, Case File, Jab B, Gumshoe, Sweet Talk. Arrivals: 1, 2, 1. The last wave's coin: turn 5, so no tell shows on turn 3 (rules 178, 179). Shuffle at turn 3: Snoop, Duck A, Duck B, Jab A, Rough Up, Shot of Rye, Case File, Gumshoe, Sweet Talk, Jab B.
 
 ### 7.2 The replay
 
-**Start [95].** The draw pile forms in the stated order. R1 to R3 show "Bite 2". The Scene shows "1 Sewer Rat arrives".
+**Start [95].** Bridget says her line, which stays on the screen until your first action [175]. The draw pile forms in the stated order. R1 to R3 show "Bite 2". The Scene shows "1 Sewer Rat arrives".
 
-**Turn 1 [13].** Energy 3, Drunk 0. Drawn left to right: Jab A [boot], Duck A [key], Rough Up [boot], Snoop [lens], Shot of Rye [lips]. No card shares a symbol with its left neighbour, so nothing is Paired [91]. Incoming 6. The deck has 10 cards, so the player can name the 5 unseen ones: Duck B, Case File, Jab B, Gumshoe, Sweet Talk. They will be turn 2's whole hand, and Gumshoe [lens, key] plus Duck B [key] will fill steps 2 and 3.
+**Turn 1 [13].** Energy 3, Drunk 0. Drawn left to right: Jab A [boot], Duck A [key], Rough Up [boot], Snoop [lens], Shot of Rye [lips]. No card shares a symbol with its left neighbour, so nothing is Paired [91]. Incoming 6. The deck has 10 cards, so the player can name the 5 unseen ones: Duck B, Case File, Jab B, Gumshoe, Sweet Talk. They will be turn 2's whole hand, and Case File [lens, book] plus Gumshoe [lens, key] will finish step 2 and put a key on step 3.
 
 | Line | Plays | Spends | Case after | Damage | Rats after |
 |---|---|---|---|---|---|
 | A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], and one card cannot trigger the Floor [29] | nothing | 0 | 2 |
 | A2, fight and Floor | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits, so the Floor's wild fills step 1 | step 1 | 2 | 2 |
-| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is lost [28] | step 1, step 2 at 1 of 2 | 0 | 3 |
-| C, talk and kill | Jab A on R1, Rough Up on R2 | Shot, Snoop: lens moves on [33] | step 1, step 2 at 1 of 2 | 2 | 2 |
+| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is lost [28] | step 1, step 2 at 1 of 3 | 0 | 3 |
+| C, talk and kill | Jab A on R1, Rough Up on R2 | Shot, Snoop: lens moves on [33] | step 1, step 2 at 1 of 3 | 2 | 2 |
 
-A wastes the lens. C beats A2 by a lens at the same cost, with Drunk 0. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that fills two steps.
+A wastes the lens. C beats A2 by a lens at the same cost, with Drunk 0. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that finishes the bottle.
 
-Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]: Shot and Snoop show 2 different symbols, so no Hunch [26]. Lips fills step 1 and lens moves on to step 2 [27, 33], so no Floor. Duck A is discarded. Enemy turn 1 [51]: R3 bites for 2: HP 68 [65]. The Scene brings R4 to the right end [54]. After the Scene [53], R3 and R4 show "Bite 2" and the Scene shows "2 Sewer Rats arrive".
+The line is gone at the first action [175]. Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]: Shot and Snoop show 2 different symbols, so no Hunch [26]. Lips fills step 1 and lens moves on to step 2 [27, 33], so no Floor. Duck A is discarded. Enemy turn 1 [51]: R3 bites for 2: HP 68 [65]. The Scene brings R4 to the right end [54]. After the Scene [53], R3 and R4 show "Bite 2" and the Scene shows "2 Sewer Rats arrive".
 
-**Turn 2.** Drunk stays 0, since Shot was spent, not played [10]. Energy 3. Drawn: Duck B [key], Case File [lens, book], Jab B [boot], Gumshoe [lens, key], Sweet Talk [lips]. Nothing is Paired. Incoming 4. No 2 spends close the case:
-- Gumshoe and Duck B: lens fills step 2 and both keys fill step 3. Best.
-- Case File and Gumshoe, or Gumshoe and Sweet Talk: step 2 fills and step 3 reaches 1 of 2.
-- Duck B and Sweet Talk: nothing fits step 2, so the Floor's wild fills it, and the key is already lost [21, 28].
+**Turn 2.** Drunk stays 0, since Shot was spent, not played [10]. Energy 3. Drawn: Duck B [key], Case File [lens, book], Jab B [boot], Gumshoe [lens, key], Sweet Talk [lips]. Nothing is Paired. Incoming 4. No 2 spends close the case, and only Case File finishes the bottle:
+- Case File and Gumshoe: lens and book finish step 2, the second lens is lost, and the key moves on to step 3 [28, 33]. Best, with Duck B kept for Block.
+- Case File and Duck B: the same on the case, with Gumshoe's 4 Block in place of Duck B's 5.
+- Gumshoe and Duck B: step 2 reaches 2 of 3 and both keys are lost, since step 3's beat is not open [31].
 
-Case File first. It has left the hand and is not in the discard pile [16]. The draw pile is empty, so the discard pile (Jab A, Rough Up, Snoop, Shot, Duck A) is shuffled [19, 25]. Shot lands right of Sweet Talk, and both show lips, so both become Paired [91], which no starter text uses. Duck A follows, not Paired. Energy 2. Shot: energy 3, Drunk 1, which is not above 2, so it will be no bill [165]. Jab B kills R3. Duck A: 5 Block. Sweet Talk on R4: 2 Shaken. Energy 0.
+Jab B kills R3. Duck B: 5 Block. Sweet Talk on R4: 2 Shaken. R4 is left standing: it is the last rat, and killing it would clear the room and bring the drain's backup in at once [180]. Energy 0.
 
-End of turn: Gumshoe and Duck B, lens and key, no Hunch. Lens fills step 2 and the keys fill step 3. Enemy turn 2: R4 bites for 2 × 0.75 = 1.5, rounded down to 1 [65], into Block (5 to 4). The Scene brings R5 and R6. After the Scene, R4's Shaken drops to 1 [76], and it shows "Bite 1" [47]. R5 and R6 show "Bite 2", and the Scene "1 Sewer Rat arrives". HP 68.
+End of turn: Case File and Gumshoe, lens, book and key, no Hunch. Step 2 fills and the key goes on step 3. Bridget follows Augie to the stair foot. Enemy turn 2: R4 bites for 2 × 0.75 = 1.5, rounded down to 1 [65], into Block (5 to 4). The Scene brings R5 and R6. After the Scene, R4's Shaken drops to 1 [76], and it shows "Bite 1" [47]. R5 and R6 show "Bite 2", and the Scene "1 Sewer Rat arrives". HP 68.
 
-**Turn 3.** Block is removed, the bill reads Drunk 1, which is no bill, so nothing is rolled [165, 166, 169], and Drunk drops to 0 [13]. Snoop, Jab A and Rough Up are drawn, the discard pile (Case File, Shot, Jab B, Duck A, Sweet Talk, Duck B, Gumshoe) is shuffled, and Sweet Talk and Duck B are drawn. Rough Up shares boot with Jab A, so both are Paired. Spend Sweet Talk, the weakest play: lips fills step 4, the last step, and the encounter ends at once [39, 40], before the rats act.
+**Turn 3.** Block is removed, and Drunk is 0. The draw pile is empty, so all ten cards are shuffled [19] and Snoop, Duck A, Duck B, Jab A and Rough Up are drawn. The Ducks share key and Jab A and Rough Up share boot, so all four are Paired [91]. The last wave's coin came up turn 5, so the drain shows no tell [178, 179]. Spend Duck A and Jab A: the key fills step 3, and the boot moves on and fills step 4, the last step [33], so the encounter ends at once [39, 40], before the rats act.
 
 **Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 5, capped at 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
 
 ### 7.3 What it shows
 
-Turns 1 and 2 held real choices, and on turn 1 knowing the deck beat taking no damage, a skill an expert learns. Turn 3 was a closing turn; if Tier 2 calls such turns dull, add a relic that pays for closing with energy unspent.
+Turns 1 and 2 held real choices: on turn 1 knowing the deck beat taking no damage, a skill an expert learns, and on turn 2 the last rat was left standing so the drain would not back up early. Turn 3 was a closing turn; if Tier 2 calls such turns dull, add a relic that pays for closing with energy unspent.
 
 ### 7.4 As an executable example
 
 ```
 encounter: wine_cellar   difficulty: regular   hp: 70/70   gold: 99
 rng.shuffle[cellar,1] = JabA DuckA RoughUp Snoop Shot DuckB CaseFile JabB Gumshoe SweetTalk
-rng.shuffle[cellar,2] = Shot DuckA Snoop JabA RoughUp
-rng.shuffle[cellar,3] = SweetTalk DuckB CaseFile Gumshoe JabB Shot DuckA
+rng.shuffle[cellar,2] = Snoop DuckA DuckB JabA RoughUp Shot CaseFile Gumshoe SweetTalk JabB
 rng.arrival[cellar,1..3] = 1, 2, 1
 rng.coin[cellar,wave 2] = turn 5
-T1: play JabA->R1; play RoughUp->R2; spend Shot, Snoop
-    expect case=[done, 1/2, 0/2, 0/1] hp=68 rats=[R3,R4]
-T2: play CaseFile  expect paired={SweetTalk,Shot}
-    play Shot; play JabB->R3; play DuckA; play SweetTalk->R4; spend Gumshoe, DuckB
-    expect drunk=1 case=[done, done, done, 0/1] hp=68 block=4 rats=[R4,R5,R6]
-T3: expect paired={JabA,RoughUp}
-    spend SweetTalk
+T1: expect line="Bridget: It locks behind you, mister." people=[Bridget]
+    play JabA->R1; play RoughUp->R2; spend Shot, Snoop
+    expect case=[done, 1/3, 0/2, 0/1] hp=68 rats=[R3,R4]
+T2: play JabB->R3; play DuckB; play SweetTalk->R4; spend CaseFile, Gumshoe
+    expect case=[done, done, 1/2, 0/1] hp=68 block=4 rats=[R4,R5,R6]
+T3: expect paired={DuckA,DuckB,JabA,RoughUp} tell=none
+    spend DuckA, JabA
     expect ended=victory turn=3 hp=70 gold=114
 ```
 
@@ -573,7 +573,7 @@ Every sample in section 6 is written with these, and its text is rendered from t
 - **Enemy and Scene ops (11):** `attack` (amount, times), `damage` (the Scene's, never an attack), `gainBlock` (itself, or the enemy on its left), `applyStatus` (Grit included; on you, itself, every enemy or a named enemy), `summon` (enemy, count, up to), `flee`, `addJunk` (card, discard or draw-pile top), `rewriteStep` (step or "its case's step", new step), `advance` (n), `addDrunk` (n, rule 143), `addCard` (card, temporary, rule 144).
 - **Case and run ops (4):** `setFlag`, `reward` (gold, card, relic), `heal`, `swapAction` (enemy or Scene, old action, new action; rule 139).
 - **Keywords and types (8):** Attack, Skill, Habit, Exhaust, Both, Drink, Pocket, Junk.
-- **Amounts (8):** a constant, `windowSize`, `drunk`, `turn`, `differentSymbolsInOtherCards`, `differentStatusesOn(target)`, `filledSteps`, `enemiesNamed(type)`, each usable as `base + per × count`.
+- **Amounts (7):** a constant, `windowSize`, `drunk`, `differentSymbolsInOtherCards`, `differentStatusesOn(target)`, `filledSteps`, `enemiesNamed(type)`, each usable as `base + per × count`.
 - **Conditions (5):** `paired`, `turnIs`, `flag(name)`, `statusesOnEnemies(set)`, `hasMeter`.
 - **Hooks (8):** `encounterStart`, `turnStart`, `cardDrawn` (Master Plan), `cardDrawnPaired`, `statusApplied`, `stepFilled` (a step's on-fill effect, rule 138), `anyStepFilled` (an enemy's, rule 140), `meterFull`.
 - **Static modifiers (8):** `symbolIsWild`, `scryBonus`, `hunchBonus`, `drawPerTurn`, `energyPerTurn`, `spendLimitAlways`, `firstDrinkFree`, `blurPlayable` (Iron Liver).
@@ -745,6 +745,15 @@ The owner (BRIEF §5.4): "the characters will need to change their positions rel
 - **New:** rule 175: a case may open with a line, and a beat may say one as it opens; it shows until your next action and is never a turn. Rule 184: a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.
 - **Rewritten in place:** rule 155, as the maintainer's decision 1 has it: an action that would do nothing now shows its glyph dashed with 0, where it showed no intent; rule 54 (a waiting enemy walks to the row); rule 95 (the opening line is said first); §8's data.
 - **The cases, mechanically, until each is staged by hand:** each case is played on its own plate, not mirrored, with no opening line and no bystanders; every later wave waits out of sight and comes in at the right edge; Augie works every step at the spot he stood at before (0.17), in the pose of the step's first symbol, or the jab for a Defeat step.
+
+### 11.13 Encounter v2, batch B1: the five proof cases staged by hand (2026-12-04)
+
+The owner (BRIEF §5.4): "talk to the landlady and then the confrontation starts"; "Maybe around turn 5, more or harder enemies show up"; "it should still make sense". The first content batch (`yard/notes/core2-b1.notes.md`), from encounter v2 §6.1 to §6.5 as the audit and the maintainer's rulings correct it.
+- **Down in the Wine Cellar:** Bridget among the barrels says the opening line and follows Augie up the stairs; the drain's backup is the last wave; *Find the bottle* asks 3 (ruling 3). §7's replay has a new turn 2 and 3.
+- **Somebody's Been in Her Room:** the landlady's step is her opening line, said from the doorway; *Who sent you* and the floorboard are open together; the second picker waits at the window; the last wave is a picker and the Ragman's yard man.
+- **Smoke Over Tar Street:** the fire burns 4, and 6 once the door is open, never more by the turn; *The jammed door* asks 3. The `turn` amount, which only this fire used, is deleted from §8.
+- **Big Sal's Back Office:** two Goons; Sal waits behind his desk until *Talk terms* calls him or the room is cleared; the ledger asks 4 beside his defeat, on the reverse shot; his collectors are the last wave. Big Sal has 36 HP (ruling 3).
+- **The Ledger Cage:** four beats, Read the debts first, the cage on the reverse shot, Dot's page beside his defeat, the rag chute last; his pickers are his last wave. After the read he fights: Count It Twice deals 7 twice and keeps its Grit, and Foreclose becomes Hooked Pole; 140 HP (ruling 1).
 
 ## 12. Referee
 

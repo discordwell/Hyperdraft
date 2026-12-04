@@ -18,8 +18,6 @@ export type Count =
   /** Rule 85: cards in your window. */
   | { readonly count: "windowSize" }
   | { readonly count: "drunk" }
-  /** Rule 12: the current turn number. */
-  | { readonly count: "turn" }
   /**
    * Different symbols among cards (V6). `otherCards` and `hand` read the hand
    * as it is now: `otherCards` is the phrase for a card's own text, since the

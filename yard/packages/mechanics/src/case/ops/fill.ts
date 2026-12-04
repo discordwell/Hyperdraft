@@ -22,7 +22,6 @@ export const fill: OpModule<"fill"> = {
     if (typeof op.n === "number") return `fill ${op.n}${where}`;
     // Fill keeps "for each" even at 1 per count: "Fill 1 for each ...", "Fill 2, plus 1 for each ...".
     const { base, per, of } = op.n;
-    if (of.count === "turn") return `fill ${base + per}${where} on turn 1, and ${per} more each turn after`;
     const each = `${per} for each ${eachPhrase(tc, of)}`;
     return base === 0 ? `fill ${each}${where}` : `fill ${base}${where}, plus ${each}`;
   },

@@ -2,8 +2,9 @@
 // opens, the midpoint and the Ragman's three boss cases, chosen by flags.
 // Ids are the story names in snake case.
 
-import type { BeatDef, BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty } from "@yard/core";
-import { caseId, stepKey } from "@yard/core";
+import type { BeatDef, BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
+import { caseId, stepKey, wayId } from "@yard/core";
+import { LANDLADY } from "../people.ts";
 import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
 import { LAST_WAVE_TURN, action, cycle, defeat, fleeAll, placeholderLastWave, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "./enemies.ts";
@@ -24,23 +25,49 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 
 const quiet = action("quiet", "Quiet", []);
 
+/** Dot's window onto the fire escape, at the right: the Ragman's people came in by it, and more come up it. */
+const WINDOW = wayId("window");
+const dotsRoom: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [{ id: WINDOW, at: { x: 0.9, lift: 0.45 } }] };
+
 /**
- * "2 Ragpickers." The second is wave 2, up the stairs on turn 2 (it was the
- * Scene's arrival on enemy turn 1), so their Hooks alternate: turns 1 to 3
- * are 5, 5, 5. Two on the board from the start hook together for 10 on turn
- * 1, over the band's top of 8.
+ * Encounter v2 6.2, staged by hand (2026-12-04). The owner, 2026-12-04 (BRIEF
+ * 5.4): "Like with the first scenario, where you have it where they initially
+ * talk to the landlady, it might make sense to simply start the confrontation
+ * afterwards so you don't have to. You go to the landlady and you're in a
+ * fight and you have to sweet-talk her." So her step leaves the track and
+ * becomes the opening line, and she stands in the doorway at the left edge
+ * (the maintainer's ruling 2) until Augie goes for the stairs.
+ *
+ * One Ragpicker is at the bed. The second climbs in at the window on turn 2
+ * (wave 2, its figure dark in the glass until then), so their Hooks alternate:
+ * turns 1 to 3 are 5, 5, 5; two from the start hook together for 10 on turn
+ * 1, over the band's top of 8. The last wave is a picker and the Ragman's
+ * yard man up the fire escape, on turn 4 or 5 (rule 178). The way through by
+ * fighting is all four (68 HP), each kill bringing the next at once.
  */
 export const somebodysBeenInHerRoom: CaseDef = {
   id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
-  place: ownPlate(SOMEBODYS_BEEN_IN_HER_ROOM), opening: null, people: [],
+  place: dotsRoom,
+  opening: { who: { by: "person", person: LANDLADY }, says: "Two of them went up an hour ago. Said they were cousins." },
+  // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background, like the maid or the landlady, they
+  // should have slight animation ... while still being clear that they're not interactable with."
+  people: [{ who: LANDLADY, at: 0.04 }],
   enemies: [slot(RAGPICKER)],
-  waves: [wave([slot(RAGPICKER)], 2), placeholderLastWave("normal", [slot(RAGPICKER)])],
+  waves: [
+    wave([slot(RAGPICKER)], 2, undefined, { waits: { x: 0.9, lift: 0.3 }, via: WINDOW }),
+    wave([slot(RAGPICKER), { enemy: MUGGER, cast: { cast: "fixed", name: "the Ragman's yard man" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: WINDOW }),
+  ],
   scene: { name: "Dot's Room", pattern: null },
-  beats: inOrder(
-    step("the_landlady", "The landlady", [symbols(1, "lips")]),
-    step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")]),
-    step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")]),
-  ),
+  // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
+  // concurrently or they can be done in parallel." Together: questioning the picker and prying up the board do not
+  // depend on each other and happen in one room. Then the stairs, which is the leaving; the landlady goes down ahead.
+  beats: [
+    together(
+      step("who_sent_you", "Who sent you", [symbols(1, "boot", "lips")], { at: 0.4, pose: "lips" }),
+      step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens" }),
+    ),
+    { steps: [step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, pose: "force" })], people: [] },
+  ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
@@ -149,12 +176,39 @@ export const theRoofs = bossCase(THE_ROOFS, "The Roofs", [
   together(step("the_ledgers_last_page", "The ledger's last page", [symbols(3, "lens", "book")])),
 ]);
 
-export const theLedgerCage = bossCase(THE_LEDGER_CAGE, "The Ledger Cage", [
-  together(step("the_wire_cage", "The wire cage", [symbols(3, "boot", "key")])),
-  together(readTheDebts),
-  together(defeatTheRagman, step("dots_page", "Dot's page", [symbols(3, "lens", "book")])),
-  together(step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")])),
-]);
+/**
+ * The Act 1 boss's default case, staged by hand under encounter v2 6.5 (2026-12-04): four beats in the Ragman's loft.
+ * Read the debts comes first because it is the scene's heart: Augie talks the people this run met out of fighting for
+ * the Ragman, and the main fight is against his second pattern (the maintainer's ruling 1). The cage is a gate,
+ * because the page is inside it, so it is reached by the reverse shot: the camera turns round and the cage is on
+ * Augie's side. The Ragman's defeat and Dot's page go together: the page can be found through the wire while he still
+ * swings (rule 35 counts a kill made in an earlier beat). The rag chute is the escape, under his pickers: his last
+ * wave, which comes the moment his room is cleared and again each time after (rules 180, 182).
+ */
+const loftReversed: Place = { plate: "bg/case/the_ledger_cage", mirror: true, ways: [] };
+const ragpicker = slot(RAGPICKER);
+
+export const theLedgerCage: CaseDef = {
+  id: THE_LEDGER_CAGE, name: "The Ledger Cage", act: 1, tier: "boss", street: false,
+  place: { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] },
+  opening: { who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane?" },
+  people: [],
+  enemies: ragmanEnemies,
+  waves: [wave([ragpicker, ragpicker], LAST_WAVE_TURN.boss)],
+  scene: loft,
+  beats: [
+    together(step(READ_THE_DEBTS, "Read the debts", [symbols(3, "lips", "book")], { at: 0.22, pose: "lips", onFill: [fleeAll(DEBTOR)] })),
+    { steps: [step("the_wire_cage", "The wire cage", [symbols(3, "boot", "key")], { at: 0.24, pose: "key" })], place: loftReversed },
+    // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols."
+    together(
+      step("dots_page", "Dot's page", [symbols(3, "lens", "book")], { at: 0.12, pose: "book" }),
+      step("defeat_the_ragman", "Defeat the Ragman", [defeat(RAGMAN)], { at: 0.3, pose: "boot" }),
+    ),
+    // A kick at the hatch in the cage floor: a boot step on an object (the maintainer's ruling 4).
+    together(step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")], { at: 0.16, pose: "force" })),
+  ],
+  optional: null, rival: null, onClose: [], followUps: [],
+};
 
 /**
  * "Three cases, chosen by flags in this order" (rule 107): the Roofs, Sorkin's

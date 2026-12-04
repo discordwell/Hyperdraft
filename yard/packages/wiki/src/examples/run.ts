@@ -181,9 +181,10 @@ export const souredCase: RunExample = {
     soured: true,
     deck: [card("Duck", "duck"), card("Jab", "jab"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("Gumshoe", "gumshoe")],
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
-    enemies: { Sal: 1, Goon: 2 },
+    enemies: { Goon: 1, Goon2: 2 },
   }),
-  script: [expect({ check: "case", steps: [[0, 4], "open", [0, 3]] })],
+  // The ledger, the largest symbol step, asks 5, not 4.
+  script: [expect({ check: "case", steps: [[0, 2], [0, 5], "open"] })],
 };
 
 /** Day 11 with the midpoint open: it must be followed. */
@@ -251,7 +252,11 @@ export const betweenCases: RunExample = {
 };
 
 
-/** The boss case: closing it heals more and offers boss relics and rares; the last act's boss wins the run once its rewards are taken. */
+/**
+ * The boss case: closing it heals more and offers boss relics and rares; the last act's boss wins the run once its
+ * rewards are taken. The Ledger Cage as encounter v2 6.5 stages it: Read the debts first, then the cage, then Dot's page
+ * beside the Ragman, and out the rag chute once he falls, his pickers coming in the moment his room is cleared.
+ */
 export const boss: RunExample = {
   kind: "run",
   id: "the-boss",
@@ -265,24 +270,34 @@ export const boss: RunExample = {
       card("KnuckleUp", "knuckle_up", true), card("DC1", "double_cross", true), card("DC2", "double_cross", true), card("IndexCards", "index_cards"), card("CrossRef", "cross_reference"),
       card("CrossRef2", "cross_reference"), card("DC3", "double_cross", true), card("DC4", "double_cross", true), card("DC5", "double_cross", true), card("IndexCards2", "index_cards"),
     ],
-    shuffles: [["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef", "CrossRef2", "DC3", "DC4", "DC5", "IndexCards2"]],
-    enemies: { Debtor: 1, Ragman: 2, Debtor2: 3 },
+    shuffles: [
+      ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef", "CrossRef2", "DC3", "DC4", "DC5", "IndexCards2"],
+      ["DC1", "DC2", "IndexCards", "CrossRef", "DC3", "CrossRef2", "DC4", "DC5", "IndexCards2"],
+    ],
+    enemies: { Debtor: 1, Ragman: 2, Debtor2: 3, PickerA: 4, PickerB: 5 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 110 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
+    expect({ check: "cast", enemy: "Debtor", is: "a yard man" }, { check: "enemyHp", enemy: "Ragman", is: 140 }, { check: "paired", are: ["KnuckleUp", "DC1", "DC2", "IndexCards", "CrossRef"] }),
     play("KnuckleUp"),
     play("DC1", "Ragman"),
     play("DC2", "Ragman"),
-    expect({ check: "enemyHp", enemy: "Ragman", is: 58 }),
-    // Dot's page is open beside Defeat the Ragman (rule 183), so the spent symbols go on it while he stands.
+    expect({ check: "enemyHp", enemy: "Ragman", is: 88 }),
+    // A Hunch of all five: the debts are read (the Debtor walks out), the cage opens, and Dot's page takes the rest.
     endTurn("IndexCards", "CrossRef"),
-    after({ check: "case", steps: ["done", "done", "open", [2, 3], [0, 3]] }),
-    play("DC3", "Ragman"),
+    after({ check: "case", steps: ["done", "done", [2, 3], "open", [0, 3]] }),
+    play("DC3", "Debtor2"),
     play("DC4", "Ragman"),
     play("DC5", "Ragman"),
-    expect({ check: "case", steps: ["done", "done", "done", [2, 3], [0, 3]] }),
-    endTurn("CrossRef2", "IndexCards2"),
-    expect({ check: "ended", result: "victory" }, { check: "hp", is: 61 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
+    expect({ check: "enemyHp", enemy: "Ragman", is: 36 }),
+    endTurn("CrossRef2"),
+    after({ check: "case", steps: ["done", "done", "done", "open", [0, 3]] }),
+    play("DC1", "Ragman"),
+    // He falls: his step fills, the chute's beat opens, and his room is cleared, so his pickers come up at once (rule 180).
+    play("DC2", "Ragman"),
+    expect({ check: "case", steps: ["done", "done", "done", "done", [0, 3]] }, { check: "enemies", are: ["PickerA", "PickerB"] }),
+    // The chute fills, the last step: victory. HP 20 heals 5 (rule 96), then 75% of the 45 missing, 33 (rule 101).
+    endTurn("IndexCards", "CrossRef"),
+    expect({ check: "ended", result: "victory" }, { check: "hp", is: 58 }, { check: "relicOffer", relics: 3, rarity: "boss" }),
     act({ do: "takeRelic", at: 0 }),
     expect({ check: "relics", count: 2 }, { check: "offer", cards: 3, rarity: "rare" }),
     act({ do: "takeCard", at: 0, label: "Rare" }),

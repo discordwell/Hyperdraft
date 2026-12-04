@@ -44,7 +44,7 @@ const WANT: Record<string, Want> = {
   Distract: { hits: [], status: { exposed: 2 } },
   Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
   "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
-  "Hold Forth": { hits: [], block: 12 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [], block: 12, grit: 1 },
+  "Hold Forth": { hits: [], block: 12 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
   Swig: { hits: [], grit: 2 }, "Size Up": { hits: [], grit: 1 },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 2 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: null } },
@@ -109,7 +109,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     ["butler", "Every turn: Feeds the Fire: Advance 1.", [], ["Feeds the Fire"], ["regular:18", "hard:18"]],
     ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 8 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:16", "hard:16"]],
     ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, Distract: 2 Exposed on you then Distract, then Leave: flees.", ["Whistle", "Distract", "Distract", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
-    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:56", "hard:62"]],
+    ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:36", "hard:40"]],
     ["peacoat", "Alternates Two Swings 7x2 and Laugh It Off: gains 12 Block and 2 Grit, starting with Two Swings.", [], ["Two Swings", "Laugh It Off"], ["regular:52", "hard:58"]],
     ["professor", "Repeats in order: Class Is in Session, Rap the Knuckles, Hold Forth.", [], ["Class Is in Session", "Rap the Knuckles", "Hold Forth"], ["regular:44", "hard:49"]],
   ];
@@ -137,7 +137,8 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     expect(checkActions(execOf(fs, "goon"))).toEqual([]);
   });
 
-  it('ragman: opens with Open the Ledger, then repeats Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt; Count It Twice replaces Call in a Debt once "Read the debts" fills', () => {
+  // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding.
+  it('ragman: opens with Open the Ledger, then repeats Hooked Pole 10, Foreclose (4 per Debtor), Call in a Debt; once "Read the debts" fills, Count It Twice (7 twice, 1 Grit) replaces Call in a Debt and Hooked Pole replaces Foreclose', () => {
     const fs = fights("ragman");
     let swapped = 0;
     const bad: string[] = [];
@@ -149,16 +150,18 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
         let want = i === 0 ? "Open the Ledger" : ["Hooked Pole", "Foreclose", "Call in a Debt"][(i - 1) % 3]!;
         // Shown at the start of `turn`; the swap holds from the moment the step filled (rule 139).
         if (want === "Call in a Debt" && readAt !== undefined && readAt < turn) { want = "Count It Twice"; swapped++; }
+        if (want === "Foreclose" && readAt !== undefined && readAt < turn) want = "Hooked Pole";
         if (a !== want) bad.push(`${f.caseId} turn ${turn}: ${a} want ${want} (read ${readAt})`);
       });
     }
     expect(bad.slice(0, 5)).toEqual([]);
     expect(swapped).toBeGreaterThan(0);
     // Rule 139: when Read the debts fills during your end of turn, the Call in a
-    // Debt shown that turn becomes Count It Twice at once, before it acts.
-    const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (x.action === "Call in a Debt" && f.filled.get("Read the debts") === x.turn ? { ...x, action: "Count It Twice" } : x)));
+    // Debt or Foreclose shown that turn becomes Count It Twice or Hooked Pole at once, before it acts.
+    const swappedAs = (a: string) => (a === "Call in a Debt" ? "Count It Twice" : a === "Foreclose" ? "Hooked Pole" : a);
+    const ex = fs.flatMap((f) => f.executed.filter((x) => x.enemy === "ragman").map((x) => (f.filled.get("Read the debts") === x.turn ? { ...x, action: swappedAs(x.action) } : x)));
     expect(checkActions(ex)).toEqual([]);
-    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:121", "regular:110"]);
+    expect([...hpOf(fs, "ragman")].sort()).toEqual(["hard:154", "regular:140"]);
   });
 
   it("ragman with cufflink: Hesitate replaces Open the Ledger for the whole fight (no Debtor on turn 1)", () => {

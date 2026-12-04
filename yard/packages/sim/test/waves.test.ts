@@ -128,10 +128,14 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
 });
 
 describe("rule 182: an elite's last wave comes back, so its case is never passed", () => {
-  it("the attack-only line in Big Sal's office, the ledger unread, brings the last wave back and never closes", () => {
+  it("the attack-only line in Big Sal's office, the talk and the ledger untouched, brings Sal in, puts him down, and brings his collectors back without closing", () => {
     const { final, events } = playLogged(encounterState(noir, setup("big_sals_back_office", JABS, 70), 1), attackOnly, 120);
     const why = events.flatMap((e) => (e.e === "waveIn" ? [e.why] : []));
-    expect(events.some((e) => e.e === "defeated" && e.enemy === 1)).toBe(true);
+    // Both Goons down clears the room: Sal comes in from behind his desk (rule 180), and the attacks put him down.
+    const sal = events.find((e) => e.e === "arrived" && e.def === "big_sal");
+    expect(why[0]).toBe("cleared");
+    expect(sal).toBeDefined();
+    expect(events.some((e) => e.e === "defeated" && sal?.e === "arrived" && e.enemy === sal.enemy)).toBe(true);
     expect(why.filter((w) => w === "again").length).toBeGreaterThanOrEqual(2);
     expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
     // Never an empty board while it is open (rule 180): every Tier 0 step above checked it.
@@ -162,8 +166,8 @@ describe("rules 176-180: a cleared room brings only the next wave, and the last 
       s = endTurn(s);
       seen.push(view(s).enemies.length);
     }
-    // One picker until the last wave's own turn, then two.
-    expect(seen).toEqual([...Array<number>(turn - 2).fill(1), 2]);
+    // One picker until the last wave's own turn, then that picker, a second and the Ragman's yard man.
+    expect(seen).toEqual([...Array<number>(turn - 2).fill(1), 3]);
   });
 });
 

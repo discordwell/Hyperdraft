@@ -235,6 +235,13 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return check.is === null ? "The screen shows no bill for next turn." : `The screen shows “${check.is}”.`;
     case "tell":
       return check.is === null ? "No wave comes in at the end of this enemy turn." : `The Scene's tell: “${check.is}” at the end of this enemy turn.`;
+    case "line": {
+      if (check.is === null) return "No line of story is on the screen.";
+      const at = check.is.indexOf(": ");
+      return at < 0 ? `The screen says “${check.is}”.` : `${check.is.slice(0, at)} says “${check.is.slice(at + 2)}”.`;
+    }
+    case "people":
+      return check.are.length === 0 ? "No one stands in the picture outside the fight." : `In the picture and out of the fight: ${list(check.are)}.`;
     case "meter":
       return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
     case "optional":

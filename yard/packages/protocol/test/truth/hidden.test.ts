@@ -20,7 +20,7 @@ describe("hidden intents on the text screen", () => {
 
   it("without it the same fight shows the intents and the number", () => {
     const text = renderObservation(observe(noir, sal([])));
-    expect(text).toMatch(/Big Sal 1: .*; intends /);
+    expect(text).toMatch(/Goon 1: .*; intends /);
     expect(text).toMatch(/^Incoming: \d+, \d+ after Block$/m);
   });
 });

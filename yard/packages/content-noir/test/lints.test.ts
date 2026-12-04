@@ -68,6 +68,10 @@ const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {
   // the bulls"); their numbers, and lint 8's reading of a wave pulled early, are the retuning's and A5's.
   the_jungle_under_the_viaduct: 16,
   "the_jungle_under_the_viaduct with fire_unanswered": 31,
+  // Encounter v2 6.4 (B1, 2026-12-04): Talk terms filled on turn 1 calls Sal from behind his desk, and he shows his
+  // Shakedown beside the Goons at once (rule 54): a Goon's grab then makes 2 + 7 + 12. The model's lint 8 lets a wave
+  // brought early sit at most half above the band's top (14 x 1.5 = 21); A5 writes that reading.
+  big_sals_back_office: 21,
 };
 
 describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {

@@ -5,7 +5,7 @@ import type { CastRef, EnemyDef } from "@yard/core";
 import { caseId, enemyId, stepKey } from "@yard/core";
 import { ANCHOR, CABLE_STREET_SCHOOL } from "./cases.ts";
 import { CUFFLINK } from "../flags.ts";
-import { action, always, apply, attack, cycle, gainBlock, self } from "../dsl.ts";
+import { action, always, apply, attack, cycle, self } from "../dsl.ts";
 
 export const RAGMAN = enemyId("ragman");
 export const DEBTOR = enemyId("debtor");
@@ -35,6 +35,9 @@ export const DEBTOR_FACES: CastRef = {
 const openTheLedger = action("open_the_ledger", "Open the Ledger", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: null, cast: DEBTOR_FACES }]);
 const callInADebt = action("call_in_a_debt", "Call in a Debt", [{ op: "summon", enemy: DEBTOR, count: 1, upTo: 2, cast: DEBTOR_FACES }]);
 
+const hookedPole = action("hooked_pole", "Hooked Pole", [attack(10)], "hook");
+const foreclose = action("foreclose", "Foreclose", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook");
+
 export const act1Boss: readonly EnemyDef[] = [
   {
     // "Open the Ledger (a Debtor arrives), then Call in a Debt (a Debtor, up
@@ -46,13 +49,15 @@ export const act1Boss: readonly EnemyDef[] = [
     // over turns 1 to 3. In the designed order, turn 2's Call in a Debt adds
     // nothing (two Debtors already stand) and no Hooked Pole between 10 and 16
     // keeps turn 3 at 16 or under with the average at 10 or over.
-    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 110,
-    pattern: cycle([openTheLedger], [
-      action("hooked_pole", "Hooked Pole", [attack(10)], "hook"),
-      action("foreclose", "Foreclose", [attack(4, { base: 0, per: 1, of: { count: "enemiesNamed", enemy: DEBTOR } })], "hook"),
-      callInADebt,
-    ], [
-      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: action("count_it_twice", "Count It Twice", [gainBlock(12), apply("grit", 1, self)]) },
+    // The maintainer's ruling 1 (act1-rulings.md, 2026-12-04): after Read the
+    // debts he fights instead of hiding. Count It Twice deals 7 twice, and keeps
+    // a Grit so he grows (encounter v2 6.5, lint 17); Foreclose, which counts
+    // Debtors and so does nothing once they leave, becomes a second Hooked Pole;
+    // 140 HP. His first three turns are as before, so lint 8 reads the same.
+    id: RAGMAN, name: "The Ragman", acts: [1], role: "boss", hp: 140,
+    pattern: cycle([openTheLedger], [hookedPole, foreclose, callInADebt], [
+      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: callInADebt, to: action("count_it_twice", "Count It Twice", [attack(7, 2), apply("grit", 1, self)], "hook") },
+      { when: { swap: "stepFilled", step: READ_THE_DEBTS }, from: foreclose, to: hookedPole },
       { when: { swap: "flag", flag: CUFFLINK }, from: openTheLedger, to: action("hesitate", "Hesitate", []) },
     ]),
     triggers: [],

@@ -58,7 +58,7 @@ export type ExampleAction =
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "blurred", "reeling", "nextBill", "tell"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "blurred", "reeling", "nextBill", "tell", "line", "people"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
@@ -81,6 +81,10 @@ export type Check =
   | { readonly check: "status"; readonly unit: "player" | EnemyLabel; readonly status: StatusId; readonly is: number }
   /** The Scene's tell (rule 179), the wave that comes in at the end of this enemy turn ("2 Yard Bulls come in"), or null for none. `expect` only. */
   | { readonly check: "tell"; readonly is: string | null }
+  /** The line of story on the screen (rule 175), as "Bridget: It locks behind you, mister.", or null for none. `expect` only. */
+  | { readonly check: "line"; readonly is: string | null }
+  /** The people drawn in the picture who are not in the fight (rule 184), by name, in the case's order. `expect` only. */
+  | { readonly check: "people"; readonly are: readonly string[] }
   /**
    * The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"); an
    * action that would do nothing now as written, then " (does nothing now)" (rule 155); "none" for no intent. `expect` only.

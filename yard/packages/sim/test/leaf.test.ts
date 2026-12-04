@@ -41,7 +41,7 @@ function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonl
 const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
 
 describe("a Habit in play is worth what it does over the turns the case has left", () => {
-  // Big Sal's back office: 56 HP and a Goon behind a 3-symbol door, about ten turns at a starter deck's pace.
+  // Big Sal's back office: two Goons, the talk, then Sal (36 HP) beside a 4-symbol ledger, a long fight at a starter deck's pace.
   const bigSal = (habit: string) => start(noir, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   it("early in a long fight T2 plays Filing System, 2 Block for every card it spends from then on", () => {
@@ -53,13 +53,15 @@ describe("a Habit in play is worth what it does over the turns the case has left
   });
 
   it("on the turn the case closes T2 spends the Habit that closes it rather than play it", () => {
-    // Big Sal is down and the ledger needs 1 more lens or book; in a hand of Jabs and Ducks only Filing System [key, book] carries one.
+    // The talk is done, Big Sal is down and the ledger needs 1 more lens or book; in a hand of Jabs and Ducks only Filing
+    // System [key, book] carries one.
     const s = edit(start(noir, { case: "big_sals_back_office", deck: ["filing_system", "jab", "duck", "jab", "duck", ...STARTER] }), (c) => {
       const e = enc(c);
       progressSteps(e.progress)[0]!.filled = true;
-      progressSteps(e.progress)[1]!.filled = true;
-      progressSteps(e.progress)[2]!.placed = 2;
+      progressSteps(e.progress)[1]!.placed = 3;
+      progressSteps(e.progress)[2]!.filled = true;
       e.enemies = [];
+      for (const w of e.waves) w.came = 1;
     });
     const { actions, after } = t2Turn(noir, s);
     expect(actions).not.toContain("play filing_system");

@@ -122,6 +122,12 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`nextBill ${seen!.bill.next?.text ?? "none"}`, `nextBill ${check.is ?? "none"}`);
     case "tell":
       return differs(`tell ${seen!.scene.tell?.text ?? "none"}`, `tell ${check.is ?? "none"}`);
+    case "line": {
+      const line = seen!.stage.line;
+      return differs(`line ${line === null ? "none" : `${line.name}: ${line.says}`}`, `line ${check.is ?? "none"}`);
+    }
+    case "people":
+      return differs(`people [${seen!.stage.people.map((p) => p.name).join(", ")}]`, `people [${check.are.join(", ")}]`);
     case "optional": {
       const o = seen!.optional;
       if (o === null) return "no optional step";

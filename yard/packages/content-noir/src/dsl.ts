@@ -37,6 +37,8 @@ export const gainBlock = (amount: number): Op => ({ op: "gainBlock", amount, tar
 export const summon = (enemy: EnemyId, count: number, upTo: number | null = null): Op => ({ op: "summon", enemy, count, upTo });
 export const advance = (n: number): Op => ({ op: "advance", n });
 export const fleeAll = (enemy: EnemyId): Op => ({ op: "flee", target: { sel: "named", enemy } });
+/** Rules 138 and 176: a step's on-fill effect brings the next wave in now (nothing when none is left). */
+export const call: Op = { op: "call" };
 export function rewrite(key: string, to: StepDef): Op {
   return { op: "rewriteStep", step: { step: "key", key: stepKey(key) }, to };
 }

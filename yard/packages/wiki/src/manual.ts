@@ -225,7 +225,8 @@ export function buildManual(model: Model): Manual {
     id: "scenes-act-1",
     title: "Act 1 Scenes",
     blocks: [
-      { kind: "p", text: "What each Act 1 Scene does (rule 48), with the case it is in. A Scene not listed does nothing." },
+      // "with the case it is in" cut (B1, 2026-12-04, to stay under 12,000 words): the table's Case column says it.
+      { kind: "p", text: "What each Act 1 Scene does (rule 48). A Scene not listed does nothing." },
       { kind: "table", head: ["Scene", "Case", "What it does"], rows: scenes },
     ],
   });

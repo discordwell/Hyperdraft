@@ -12,8 +12,9 @@ import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen,
 const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
 
 describe("wording 3: an action that does nothing is named, with 0 and why (rule 155, decision 1 of 2026-12-04)", () => {
-  // Big Sal's Back Office: the Scene brings a second Goon at the end of turn 1, so Big Sal's Call the Boys on turn 2 brings no one.
-  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }));
+  // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his two Goons (encounter v2 6.4),
+  // and his Call the Boys on turn 2 brings no one.
+  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }), [1, 2]);
 
   it("Big Sal's Call the Boys with the Goons at their cap", () => {
     const v = screen(noir, turn2);

@@ -121,8 +121,6 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.window.length;
     case "drunk":
       return enc.player.drunk;
-    case "turn":
-      return enc.turn;
     case "differentSymbols": {
       // The played card is in `resolving`, not the hand (rule 16). Wilds count as no symbol (rule 2).
       const cards = c.in === "window" ? enc.piles.window : enc.piles.hand.map((h) => h.uid);

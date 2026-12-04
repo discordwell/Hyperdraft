@@ -127,7 +127,9 @@ describe("the run policy reads what things do", () => {
 
 describe("sim:fit", () => {
   it("fits to its labels: where the labels say only Block matters, the fitted policy takes the option with the most Block", () => {
-    const rewards = [...seedsOf("dev", 3, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
+    // Five runs: today's T2 dies in Big Sal's office on two of the first three (it will not fill Talk terms, which calls
+    // Sal; encounter v2 B1, 2026-12-04), so three gave 10 card rewards, too few to fit on, and four 17.
+    const rewards = [...seedsOf("dev", 5, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
     const labels: FitLabel[] = rewards.map((state, i) => {
       const obs = observe(noir, state);
       const block = new Map(runFeatures(noir, obs).map(({ key, x }) => [key, x["block"] ?? 0]));

@@ -42,11 +42,15 @@ describe("wave sentences (rules 176-182)", () => {
   it("say when each later wave comes in on its own, who it brings, and what clearing the room does after the last", () => {
     expect(waves("somebodys_been_in_her_room")).toEqual([
       "Turn 2, or sooner if the room is cleared (rule 180): 1 Ragpicker comes in.",
-      "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker comes in. It is the last wave: clear the room after it and the case is passed (rule 181).",
+      "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker and 1 Mugger come in. It is the last wave: clear the room after it and the case is passed (rule 181).",
     ]);
     expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats come in, none once 6 of its kind stand (rule 55).");
-    expect(waves("big_sals_back_office")[1]).toMatch(/^Turn 5 or 6, .*: 1 Goon comes in\. It is the last wave, and it comes in again each time the room is cleared \(rule 182\)\.$/);
-    expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 1 Debtor comes in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
+    // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
+    expect(waves("big_sals_back_office")).toEqual([
+      "When the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
+      "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared (rule 182).",
+    ]);
+    expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
     expect(waves("the_jungle_under_the_viaduct")[0]).toContain("2 Yard Bulls and 1 Goon come in (the Goon only if nobody answered the fire on Tar Street)");
     expect(waves("smoke_over_tar_street")).toEqual([]);
   });
@@ -59,14 +63,16 @@ describe("on-fill sentences", () => {
   const steps = (id: string) => facts.find((c) => c.def.id === id)!.steps;
 
   it("are the screen's, swaps included", () => {
-    expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice.");
+    expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Fire: 6 damage to you” instead of “Fire: 4 damage to you”.");
+    expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and the Scene does nothing instead of “1 Jungle Buzzard arrives”.");
   });
 
   it("are printed word for word on the text screen of each case's first turn", () => {
     const deck = noir.content.starterDeck.map((card) => ({ card, upgraded: false }));
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
-    expect(withOnFill.map((c) => c.def.id).sort()).toEqual(["shell_game_act1", "sorkins_vault", "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs"]);
+    expect(withOnFill.map((c) => c.def.id).sort()).toEqual(["big_sals_back_office", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault", "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs"]);
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 7))).split("\n");
       for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));
