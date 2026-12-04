@@ -13,7 +13,15 @@ Written by the screen's builders (audit 5.3) for the run that owns `packages/cor
 - `meter.resultParts: PartView[]`, the result as parts (`flag`, `rewrite`, ...), for the glyph, as `StepView.onFillParts` does for an on-fill.
 - A player's words for a flag-only result in the tooltip ("the Ragman is warned"), from the content, in place of "Set *ragman_warned*".
 
-## 2. Not asks, noted
+## 2. Intents after a staged spend (2026-12-04, screen C1)
+
+**Draws.** An intent's chips over each head: the number that lands if you end your turn now (ui-v2 D21, audit 5.6 item 7).
+
+**Today.** `IntentView.parts` reads the end of turn with nothing spent. A staged spend whose on-fill acts before the enemy turn changes what lands: the Ledger Cage's *Read the debts* sends every Debtor out and swaps the Ragman's move, so with it staged the Debtor's fist 3 will not land. The heart tag follows the staged spend already (the client's spend preview, the core's step on a public sample), so the tag and the chips can disagree while such a spend is staged. With nothing staged they agree (client test/encounter/truth.test.ts, at every end of turn of five played runs).
+
+**Asked.** `spendLanding` (or a sibling) to return, for the staged spend, each actor's intent parts as they would land after it (or null for an actor that will be gone), so the chips can follow the plan as the tag does. Until then the client draws the observation's intents.
+
+## 3. Not asks, noted
 
 - The reference fixtures (`packages/client/src/shared/hooks/reference.ts`) lay encounter v2 section 6's staging over four Act 1 cases still in A4's mechanical conversion: the room (6.2), the cellar (6.1), Twelve Dollars (6.6) and the Ledger Cage (6.5). When the content batches stage those cases, each patch there goes and the fixture reads the case as it is; `test/shared/reference.test.ts` says which moment moved.
 - Drinking's third design (`drunk {count, next: {miss, dead}, refuses}`, ui-v2 7.6) is not in the observation yet; the symbol table carries its words (`drunk`, `miss`, `dead`, `refused`) for when it is.

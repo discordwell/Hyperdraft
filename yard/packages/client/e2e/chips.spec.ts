@@ -115,6 +115,27 @@ test("photographs the tooltips on the elite: the two swings, a status, the heart
   await shootTip(page, "v2-elite", "tip-heart", "[data-heart-tag]");
 });
 
+// Big Sal's office after the marked Goon's turn: Big Sal's chips beside his head, a Grab with its rider, a number
+// marked by then, and the chips of an action that would do nothing now dashed with 0 (rule 155) when the night deals
+// one. Photographed at the three sizes; no chip over a face is checked in verify-b.spec.ts.
+test("photographs Big Sal's office with the marked Goon", async ({ page }) => {
+  for (const size of SIZES) {
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await hooks(page, (y) => y.setSpeed("instant"));
+    await hooks(page, (y) => y.load({ example: "client-marked-goon", at: "end" }));
+    await hooks(page, (y) => y.settle());
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.complete))).toBe(true);
+    await hooks(page, (y) => y.clock.freeze());
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: `${OUT}marked-goon-${size.width}x${size.height}.png` });
+    expect(errors).toEqual([]);
+  }
+});
+
 // Skin A (the ink skin) draws the same chips and plates through the same components in its own tokens: its plates are
 // paper panels (skin.ts `parts.plates`). Not designed here; it must not break.
 test("skin A draws every chip row, the plates and the heart tag", async ({ page }) => {

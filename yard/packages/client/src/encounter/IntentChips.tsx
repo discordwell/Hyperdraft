@@ -90,6 +90,8 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
         position: "absolute",
         left: slot.x + (placed ? fit.left : 0),
         bottom: m.layout.backdrop.h - slot.foot,
+        // Its natural width wherever it stands, so the fit measures the row and not the room left of the screen's edge.
+        width: "max-content",
         display: "flex",
         alignItems: "flex-end",
         gap: GAP * u,
