@@ -5,21 +5,20 @@
 // reached by the real `step` from a stated start, so every number the screen
 // draws is the engine's.
 //
-// Hand-staged, 2026-12-04, until the content batches stage the cases (audit
-// 5.2): Act 1 still runs in A4's mechanical conversion (own plate, no opening,
-// no bystanders, every spot 0.17), so the four cases below are the real cases
-// with encounter v2 section 6's staging laid over them: where Augie stands and
-// how, the beats, who is in the picture, the opening line, the waves' turns
-// and ways in. Rules, enemies, cards and numbers are content's. When a batch
-// stages a case, its patch here goes and the fixture reads the case as it is.
+// Hand-staged, 2026-12-04, until the content batches stage the case (audit
+// 5.2): Twelve Dollars still runs in A4's mechanical conversion, so the case
+// below is the real case with encounter v2 section 6's staging laid over it.
+// Rules, enemies, cards and numbers are content's. B1 staged the room, the
+// cellar, Big Sal's office and the Ledger Cage (core2 163e6df4), so their
+// patches went and those states read the cases as they are.
 
-import type { BeatDef, CaseDef, CaseStepDef, Content, EnemySlot, Example, Game, GameState, Place, RunExample } from "@yard/core";
-import { buildExampleState, caseId, cardId, newRun, observe, runRunExample, seed, step, wayId } from "@yard/core";
-import { BIG_SAL, BRIDGET, GOON, LANDLADY, MUGGER, PEACOAT, RAGMAN, RAGPICKER, SEWER_RAT, TUESDAY, noir, wineCellarExample } from "@yard/content-noir";
+import type { CaseDef, CaseStepDef, Content, EnemySlot, Example, Game, GameState, RunExample } from "@yard/core";
+import { buildExampleState, caseId, cardId, newRun, observe, runRunExample, seed, step } from "@yard/core";
+import { GOON, PEACOAT, TUESDAY, noir, wineCellarExample } from "@yard/content-noir";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
 // The content's own shorthand, read by path as scenarios.ts reads the wiki's (it is not exported).
-import { step as contentStep, defeat, symbols, wave } from "../../../../content-noir/src/dsl.ts";
+import { wave } from "../../../../content-noir/src/dsl.ts";
 import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
 const slot = (enemy: EnemySlot["enemy"], cast: EnemySlot["cast"] = null): EnemySlot => ({ enemy, cast, ownStep: null });
@@ -31,52 +30,6 @@ function at(c: CaseDef, key: string, spot: CaseStepDef["at"], pose: CaseStepDef[
 }
 
 const cases = noir.content.cases;
-
-// ---------------------------------------------------------------------------
-// Encounter v2 6.2: Somebody's Been in Her Room. The landlady's step leaves the track and becomes the opening; she
-// stands in the doorway at the left edge through beat 1 (the maintainer's ruling 2). The pickers come in at the window.
-
-const roomId = caseId("somebodys_been_in_her_room");
-const room: Place = { plate: "bg/case/somebodys_been_in_her_room", mirror: false, ways: [{ id: wayId("window"), at: { x: 0.885, lift: 0.27 } }] };
-const roomCase: CaseDef = {
-  ...cases[roomId]!,
-  place: room,
-  opening: { who: { by: "person", person: LANDLADY }, says: "Two of them went up an hour ago. Said they were cousins." },
-  people: [{ who: LANDLADY, at: 0.04 }],
-  waves: [
-    wave([slot(RAGPICKER)], 2, undefined, { via: wayId("window") }),
-    wave([slot(RAGPICKER), slot(MUGGER, { cast: "fixed", name: "a yard man" })], [4, 5], undefined, { via: wayId("window") }),
-  ],
-  beats: [
-    {
-      steps: [
-        contentStep("who_sent_you", "Who sent you", [symbols(1, "lips", "boot")], { at: 0.4, pose: "lips" }),
-        contentStep("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens" }),
-      ],
-    },
-    // The landlady backs out as the second beat opens; the stairs are a boot step on an object (ruling 4: force).
-    { steps: [contentStep("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, pose: "force" })], people: [] },
-  ],
-};
-
-// ---------------------------------------------------------------------------
-// Encounter v2 6.1: Down in the Wine Cellar. Bridget among the barrels says the opening line; she moves to the stair
-// foot and then the stairs as the beats open; the drain backs up as the last wave. Find the bottle asks 3 (ruling 3).
-
-const cellarId = caseId("wine_cellar");
-const cellarCase: CaseDef = {
-  ...cases[cellarId]!,
-  place: { plate: "bg/case/wine_cellar", mirror: false, ways: [{ id: wayId("drain"), at: 0.94 }] },
-  opening: { who: { by: "person", person: BRIDGET }, says: "It locks behind you, mister." },
-  people: [{ who: BRIDGET, at: 0.07 }],
-  waves: [wave([slot(SEWER_RAT), slot(SEWER_RAT), slot(SEWER_RAT)], [4, 5], 6, { via: wayId("drain") })],
-  beats: [
-    { steps: [contentStep("calm_her", "Calm her", [symbols(1, "lips")], { at: 0.15, pose: "lips" })] },
-    { steps: [contentStep("find_the_bottle", "Find the bottle", [symbols(3, "lens", "book")], { at: 0.28, pose: "lens" })] },
-    { steps: [contentStep("the_locked_door", "The locked door", [symbols(2, "key")], { at: { x: 0.5, lift: 0.18 }, pose: "key" })], people: [{ who: BRIDGET, at: 0.4 }] },
-    { steps: [contentStep("get_her_out", "Get her out", [symbols(1, "boot", "lips")], { at: { x: 0.5, lift: 0.18 }, pose: "lips" })], people: [{ who: BRIDGET, at: { x: 0.45, lift: 0.1 } }] },
-  ],
-};
 
 // ---------------------------------------------------------------------------
 // Encounter v2 6.6: Twelve Dollars and a Watch. The Peacoat laughs on the viaduct steps as a waiting figure until his
@@ -93,55 +46,9 @@ const twelveCase: CaseDef = {
   ],
 };
 
-// ---------------------------------------------------------------------------
-// Encounter v2 6.5: the Ledger Cage, default variant. Read the debts comes first; the cage is a reverse shot; Defeat
-// and the page are together; the last wave is two Ragpickers who come only when his room is cleared.
-
-const cageId = caseId("the_ledger_cage");
-const cage = cases[cageId]!;
-const loft: Place = { plate: "bg/case/the_ledger_cage", mirror: false, ways: [] };
-const cageBeats: readonly BeatDef[] = [
-  { steps: [at(cage, "read_the_debts", 0.22, "lips")] },
-  { steps: [at(cage, "the_wire_cage", 0.24, "key")], place: { ...loft, mirror: true } },
-  { steps: [at(cage, "defeat_the_ragman", 0.12, "book"), at(cage, "dots_page", 0.12, "book")] },
-  { steps: [at(cage, "out_the_rag_chute", 0.16, "force")] },
-];
-const cageCase: CaseDef = {
-  ...cage,
-  place: loft,
-  opening: { who: { by: "enemy", enemy: RAGMAN }, says: "Come about a debt, Mr. Sloane?" },
-  waves: [wave([slot(RAGPICKER), slot(RAGPICKER)], null)],
-  beats: cageBeats as CaseDef["beats"],
-};
-
-// ---------------------------------------------------------------------------
-// Encounter v2 6.4: Big Sal's Back Office (screen C3, 2026-12-04, for the stage's pictures). The door is the opening,
-// Sal's own line from behind his desk; Sal waits there as wave 2 (the maintainer's ruling 2: standing behind the desk,
-// darkened) and stands when *Talk terms* fills or both Goons are down; the second beat is the reverse shot, the desk
-// and its ledger on Augie's side; the collectors are the last wave. Sal's numbers are content's (ruling 3's 36 HP and
-// Shakedown 8 are the content batches').
-
-const salId = caseId("big_sals_back_office");
-const salOffice: Place = { plate: "bg/case/big_sals_back_office", mirror: false, ways: [] };
-const salCase: CaseDef = {
-  ...cases[salId]!,
-  place: salOffice,
-  opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
-  enemies: [slot(GOON), slot(GOON)],
-  waves: [wave([slot(BIG_SAL)], null, undefined, { waits: { x: 0.49, lift: 0.05 } }), wave([slot(GOON), slot(MUGGER)], [5, 6])],
-  beats: [
-    { steps: [contentStep("talk_terms", "Talk terms", [symbols(2, "lips", "key")], { at: 0.24, pose: "lips", onFill: [{ op: "call" }] })] },
-    {
-      steps: [contentStep("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.33, pose: "book" }), contentStep("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book" })],
-      place: { ...salOffice, mirror: true },
-      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
-    },
-  ],
-};
-
-/** Noir with the five cases above staged; everything else is content's own. */
+/** Noir with the case above staged; everything else is content's own. */
 export const stagedGame: Game = (() => {
-  const content: Content = { ...noir.content, cases: { ...cases, [roomId]: roomCase, [cellarId]: cellarCase, [twelveId]: twelveCase, [cageId]: cageCase, [salId]: salCase } };
+  const content: Content = { ...noir.content, cases: { ...cases, [twelveId]: twelveCase } };
   return { content, rules: noir.rules };
 })();
 

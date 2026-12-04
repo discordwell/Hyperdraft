@@ -101,7 +101,8 @@ export function mount(opts: { readonly speed?: "normal" | "fast"; readonly reduc
     },
     look(who, t) {
       const r = driver?.director.rigs.get(who);
-      return r === undefined ? null : sample(r, t, { now: 0, reduced, drunk: 0 });
+      // Scale 0: a bystander's sway is its idle, drawn on the client's clock, not a move (rig.ts).
+      return r === undefined ? null : sample(r, t, { now: 0, reduced, drunk: 0, scale: 0 });
     },
     now() {
       return driver?.time.now() ?? 0;

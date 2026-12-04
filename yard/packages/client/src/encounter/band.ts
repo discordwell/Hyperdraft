@@ -77,9 +77,12 @@ const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") :
 
 const sentence = (s: string): string => (/[.!?]$/.test(s) ? s : `${s}.`);
 
-/** The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. */
+/**
+ * The glyphs of an on-fill tab, in the order the effect runs, each with the faces it is about. Two glyphs alike in a
+ * row are one ("his moves change": the Ledger Cage's two swaps of the Ragman); the tooltip's sentence says each.
+ */
 export function tabOf(parts: readonly PartView[]): TabPart[] {
-  return parts.map((p): TabPart => {
+  const all = parts.map((p): TabPart => {
     switch (p.part) {
       case "arrives":
       case "call":
@@ -92,6 +95,7 @@ export function tabOf(parts: readonly PartView[]): TabPart[] {
         return { sym: partSymbol(p), faces: [] };
     }
   });
+  return all.filter((t, i) => i === 0 || t.sym !== all[i - 1]!.sym || t.faces.join() !== all[i - 1]!.faces.join());
 }
 
 /** Who a Defeat step names, in words, from what the observation shows of them: their cast, or their name on the board or where they wait. */

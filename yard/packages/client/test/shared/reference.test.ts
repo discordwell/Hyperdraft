@@ -37,7 +37,8 @@ describe("the reference states", () => {
   it("v2-tell: the last wave's tell shows at the window, the first beat done, the stairs begun", () => {
     const e = enc("v2-tell");
     expect(e.scene.tell?.arrivals.map((a) => a.enemy)).toEqual(["ragpicker", "mugger"]);
-    expect(e.scene.tell?.at).toEqual({ x: 0.885, lift: 0.27 });
+    // At the window, the content's way in.
+    expect(e.scene.tell?.at).toEqual(e.stage.place.ways.find((w) => w.id === "window")!.at);
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
     expect(e.stage.augie.pose).toBe("force");
     expect(e.fightThrough).toBeNull();
