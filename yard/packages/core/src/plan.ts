@@ -170,10 +170,15 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
 /** A log that records nothing. */
 const quiet: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
 
-/** What ending your turn now with this spend would do; null when that end of turn is not a legal action. */
+/**
+ * What ending your turn now with this spend would do; null when that end of turn is not a legal action. With no spend
+ * it is the observation's own plan, so it is there whenever the observation's Incoming is, a choice pending included
+ * (its rest is dropped, as the forecast drops it).
+ */
 export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
+  if (state.screen.screen !== "encounter") return null;
   const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
-  if (!legalActions(game, state).some((l) => l.key === key)) return null;
+  if ((spend.length > 0 || optionalFirst) && !legalActions(game, state).some((l) => l.key === key)) return null;
   const es = encSim({ game, state, log: quiet });
   const steps: { step: StepKey; optional: boolean; adds: number; after: number }[] = [];
   const filled: { step: StepKey; optional: boolean }[] = [];

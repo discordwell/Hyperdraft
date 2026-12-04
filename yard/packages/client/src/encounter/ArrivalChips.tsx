@@ -10,6 +10,7 @@
 
 import type { PlanActor } from "@yard/core";
 import { useStore } from "../shared/app/context.tsx";
+import { CHIP_H } from "../shared/layout/encounter.ts";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
@@ -32,15 +33,23 @@ export function ArrivalChips(props: { readonly m: EncounterModel; readonly plan:
   if (plan === null) return null;
   const waiting = m.extras.filter((e) => e.kind === "waiting");
   const steps = stepsOf(m.enc.beats);
+  // Arrivals that stand at one place (no figure of their own: a way in, the right edge) stack their rows upward there.
+  const stacked = new Map<string, number>();
   return (
     <>
       {plan.plan.actors.map((a) => {
         if (a.arrival === null) return null;
         const intent = plannedIntent(plan, a);
-        const chips: Chip[] = a.unknown ? [pickChip(a)] : intent === null ? [] : intentChips(intent, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, stepName: (key) => steps.find((s) => s.key === key)?.name ?? key });
-        if (chips.length === 0) return null;
+        const drawn: Chip[] = a.unknown ? [pickChip(a)] : intent === null ? [] : intentChips(intent, { actor: a.statuses, you: m.pv.statuses, meter: m.enc.meter, stepName: (key) => steps.find((s) => s.key === key)?.name ?? key });
+        if (drawn.length === 0) return null;
         const figure = a.arrival.waiting === null ? undefined : waiting[a.arrival.waiting];
-        const slot = standSlot(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy));
+        // With no figure to stand over, the row says who with the arriver's face on its first chip.
+        const chips = figure !== undefined || a.unknown ? drawn : drawn.map((c, i) => (i === 0 ? { ...c, faces: [a.arrival!.enemy, ...c.faces] } : c));
+        const at = figure !== undefined ? `w${a.arrival.waiting}` : JSON.stringify(a.arrival.from);
+        const k = stacked.get(at) ?? 0;
+        stacked.set(at, k + 1);
+        const base = standSlot(m, figure === undefined ? [] : [figure], a.arrival.from, enemyShare(store.game.content, a.arrival.enemy));
+        const slot = { ...base, foot: base.foot - k * (CHIP_H + 6) * m.layout.u };
         const name = a.arrival.cast ?? a.arrival.name;
         return (
           <ChipRow

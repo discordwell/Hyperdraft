@@ -127,3 +127,20 @@ test("Read the debts staged: the Debtor's chip goes and the Ragman's swapped mov
     expect(errors).toEqual([]);
   }
 });
+
+test("a Goon the staged spend brings in picks his move as he comes: the tag is the known part, his face beside it", async ({ page }) => {
+  const spec = { example: "client-jungle-goon", at: "start" };
+  const talk = spendWhere(exampleSession(noir, "client-jungle-goon", "start"), (p) => p.unknown.some((u) => u.why === "hiddenPick"));
+  for (const size of SIZES) {
+    const errors = await open(page, spec, size);
+    await stage(page, talk);
+    const tag = page.locator("[data-region=player-plate] [data-heart-tag]");
+    await expect(tag).toHaveAttribute("data-heart-floor", "true");
+    await expect(tag).toHaveAttribute("data-heart-unknown", "hiddenPick");
+    await expect(tag.locator("[data-face=goon]")).toHaveCount(1);
+    expect(await tag.innerText()).not.toContain("?");
+    await expect(page.locator("[data-arrival-of=goon] [data-chip-sym=hidden]")).toHaveCount(1);
+    await shootTag(page, "plan-jungle-goon", size);
+    expect(errors).toEqual([]);
+  }
+});

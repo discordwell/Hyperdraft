@@ -77,9 +77,9 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
       return `${actorName(a, enc, enemyName)}: ${sum === a.hits && hits.length > 0 ? and(hits) : a.hits}`;
     });
   const blocked = plan.total - plan.afterBlock;
-  const said = sources.length === 0 ? "Nothing you can see" : and(sources);
-  const why = plan.unknown.map(unknownLine).join(" ");
   const floor = plan.unknown.length > 0;
+  const said = sources.length === 0 ? (floor ? "No hit you can see" : "Nothing you can see") : and(sources);
+  const why = plan.unknown.map(unknownLine).join(" ");
   const title = floor ? (plan.afterBlock > 0 ? `At least −${plan.afterBlock} if you end now` : "Not known if you end now") : plan.afterBlock > 0 ? `−${plan.afterBlock} if you end now` : plan.total === 0 ? "Nothing you can see" : "All blocked";
   const block = blocked > 0 ? `; your Block takes ${plan.afterBlock === 0 ? "all " : ""}${blocked}` : "";
   return { loss: plan.afterBlock, unknown: plan.unknown, tip: { title, line: `${said}${block}.${why === "" ? "" : ` ${why}`}` } };
@@ -126,7 +126,7 @@ export function endTurnLine(plan: EndTurnPlan, enc: EncounterView): string {
   const fills = `fills ${n} step${n === 1 ? "" : "s"}`;
   if (plan.closes) return fills;
   const loss = plan.afterBlock;
-  const hp = plan.unknown.length > 0 ? `at least -${loss} HP` : loss === 0 ? "no HP lost" : `-${loss} HP`;
+  const hp = plan.unknown.length > 0 ? (loss > 0 ? `at least -${loss} HP` : "HP not known") : loss === 0 ? "no HP lost" : `-${loss} HP`;
   // SPEC §6.5: END TURN's line carries the next turn's chances while either is above 0 (rule 172).
   const next = enc.drinking.next;
   const drunk = next !== null && (next.miss > 0 || next.dead > 0) ? ` · DRUNK ${next.drunk}` : "";
@@ -170,7 +170,8 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   const you = onYou(plan);
   const blocked = plan.total - plan.afterBlock;
-  rows.push(["YOU", `${plan.unknown.length > 0 ? "at least " : ""}-${plan.afterBlock} HP${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}`]);
+  const lost = plan.unknown.length > 0 ? (plan.afterBlock > 0 ? `at least -${plan.afterBlock} HP` : "HP not known") : `-${plan.afterBlock} HP`;
+  rows.push(["YOU", `${lost}${blocked > 0 ? `, ${blocked} into Block` : ""}${you.statuses.length > 0 ? `, ${you.statuses.join(", ")}` : ""}${you.added > 0 ? `, ${you.added} card${you.added === 1 ? "" : "s"} added to your piles` : ""}`]);
   if (plan.unknown.length > 0) rows.push(["UNKNOWN", plan.unknown.map(unknownLine).join(" ")]);
   // Rule 172: the Drunk the next turn reads, in the observation's words.
   if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);

@@ -5,7 +5,7 @@
 // case (the wiki's `inCase`) states its first and rolls the rest from its seed.
 
 import type { Check, Example, RunCheck, RunExample } from "@yard/core";
-import { actionId, cardId, caseId, relicId } from "@yard/core";
+import { actionId, cardId, caseId, flagId, relicId } from "@yard/core";
 // The wiki's shorthand for a run example inside a case, read by path as fixtures.ts reads its examples (request K9).
 import { endTurn, expect, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
@@ -117,6 +117,26 @@ const viaductFilled: RunExample = {
 };
 
 /**
+ * The Jungle on turn 1 with the fire on Tar Street left unanswered (screen T0): "Not a bull" staged sends the Buzzard
+ * out, the room is clear and its last wave comes in at once, two Yard Bulls and a Goon, who act this enemy turn. The
+ * Bulls' moves are their cycle's first; the Goon's is a pick he makes as he comes in (rule 48), so the heart tag is the
+ * known part with his face beside it.
+ */
+const jungleGoon: RunExample = {
+  kind: "run",
+  id: "client-jungle-goon",
+  title: "Not a bull staged, a Goon in the last wave",
+  teaches: [],
+  setup: inCase("the_jungle_under_the_viaduct", {
+    deck: [card("TalkA", "sweet_talk"), card("TalkB", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+    shuffles: [["TalkA", "TalkB", "Jab", "Duck", "Snoop"]],
+    flags: [flagId("fire_unanswered")],
+    enemies: { Buzzard: 1 },
+  }),
+  script: [],
+};
+
+/**
  * The Ragman's Cart on turn 2, "Which cart" filled: "The good coat" is open, the two-way step (rule 37, narrowed;
  * ui-v2-additions section 2): defeat the Ragpicker, or 3 of lips or book, whichever comes first. No seeded run
  * reaches this street case (audit 5.2 B4), so the band's two-way tile is shot from here.
@@ -208,4 +228,4 @@ const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 5 under Rosa's
   { check: "canSpend", card: "CaseFile", is: true },
 ]);
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight];
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, jungleGoon, twoWay, peacoat, ironLiverNight, rosasTabNight];

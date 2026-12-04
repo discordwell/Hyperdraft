@@ -24,7 +24,7 @@ import { noir, wineCellarExample } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { REFERENCES, referenceGame, referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
-import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Store } from "../../src/shared/app/store.ts";
@@ -249,6 +249,28 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
     // A spend that brings someone in who acts: the case the old screen missed.
     expect(arrivals).toBeGreaterThan(0);
   }, 300_000);
+});
+
+describe("the heart tag with a choice pending", () => {
+  // Regression (act1.spec's won run, step 61, 2026-12-04): with a scry's placement pending no end of turn is legal, so
+  // the plan was null and the tag went, while the observation's Incoming still said what the enemy turn takes.
+  it("still says what the observation's Incoming says, from the plan with no spend", async () => {
+    await assets();
+    const session = cellarSession(noir, { shuffles: 1, emptyTurns: 0 });
+    const o = session.obs();
+    if (o.screen.view !== "encounter") throw new Error("not in the cellar");
+    const hand = o.screen.hand;
+    const snoop = o.legal.find((l) => l.action.t === "play" && hand.find((h) => h.uid === (l.action as { card: number }).card)?.name === "Snoop");
+    expect(snoop, "Snoop in the cellar's first hand").toBeDefined();
+    if (!session.act(snoop!.key).ok) throw new Error("refused");
+    const after = session.obs();
+    if (after.screen.view !== "encounter" || after.screen.pending === null) throw new Error("no choice pending");
+    expect(after.legal.some((l) => l.action.t === "endTurn")).toBe(false);
+    const store = shown(session);
+    const tag = drawnTag(render(store));
+    expect(tag.loss).toBe(after.screen.incoming.afterBlock);
+    expect(tag.loss).toBeGreaterThan(0);
+  });
 });
 
 /** Plays a reference state's encounter to its end with the filler, checking every legal spend of every end of turn. */

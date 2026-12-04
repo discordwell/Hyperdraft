@@ -126,7 +126,7 @@ export function HeartTag(props: { readonly loss: number; readonly causes?: React
   return (
     <span data-heart-tag={props.loss} data-heart-floor={floor ? "true" : undefined} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none" }}>
       <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
-      <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `−${props.loss}${floor ? "+" : ""}`}</span>
+      <span style={{ ...NUMBER, fontSize: 23 * u }}>{blocked ? <Sym name="tick" size={15 * u} /> : `${props.loss === 0 ? "0" : `−${props.loss}`}${floor ? "+" : ""}`}</span>
       {floor && (
         <span data-heart-causes="true" style={{ display: "inline-flex", alignItems: "center", gap: 2 * u }}>
           {props.causes}

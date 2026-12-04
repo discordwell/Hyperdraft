@@ -257,11 +257,11 @@ export class Session {
   /**
    * What ending the turn now with this spend does (core's endTurnPlan, run on a public sample): where its symbols land,
    * whether the case closes first, each actor's move as it lands and the total past Block. The chips, the heart tag,
-   * the hatch, the ghost pips and END TURN all read this one call. Null when that end of turn is not legal.
+   * the hatch, the ghost pips and END TURN all read this one call. Null when a spend's end of turn is not legal; with no
+   * spend it is the observation's own plan, there with a choice pending too.
    */
   plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
-    const key = this.endTurnKey(spend, optionalFirst);
-    if (key === null) return null;
+    const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
     return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, spend, optionalFirst));
   }
 
