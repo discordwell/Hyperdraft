@@ -1,7 +1,7 @@
 // The spend clip (SPEC §5.8): what ends the turn, in one place beside the
 // button that commits it. The header always shows the spend limit and how much
 // of it is used; a slot per spend holds a staged card drawn as its spend band;
-// the BOTH row, Drunk's glasses, the kinds Hunch counts, the Floor and what
+// the BOTH row, the kinds Hunch counts, the Floor and what
 // would be lost follow; then UNDO and END TURN with the line the spend preview
 // gives it. Pointing at END TURN, or focusing it, opens the whole forecast
 // above the clip. END TURN sends the legal end of turn whose spend equals the
@@ -19,7 +19,6 @@ import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
 import type { Forecast } from "./forecast.ts";
 import { endTurnExtras, endTurnLine } from "./forecast.ts";
-import { nextBillShort } from "./bill.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -61,35 +60,6 @@ export function clipSlots(clip: Rect, slotH: number, n: number): Rect[] {
 export function rowsTop(clip: Rect, slots: readonly Rect[]): number {
   const last = slots[slots.length - 1];
   return last === undefined ? clip.y + CLIP_HEADER : last.y + last.h + 6;
-}
-
-/**
- * Drunk's glasses (rules 80, 165): one per point up to the cap, the free line drawn between the glasses that cost
- * nothing and those that run a bill, which are drawn in the hot colour. A drink being previewed fills its glasses
- * dotted.
- */
-function Glasses(props: { readonly n: number; readonly cap: number; readonly free: number; readonly after: number | null }) {
-  const label = `Drunk ${props.n} of ${props.cap}; up to ${props.free} is no bill${props.after !== null && props.after !== props.n ? `; ${props.after} after this card` : ""}`;
-  return (
-    <span data-region="drunk" data-drunk={props.n} data-drunk-free={props.free} className="enc-line" aria-label={label} title={label}>
-      DRUNK
-      {Array.from({ length: props.cap }, (_, i) => {
-        const full = i < props.n;
-        const ghost = !full && props.after !== null && i < props.after;
-        const billed = i >= props.free;
-        const ink = billed ? "var(--hot)" : "var(--paper)";
-        return (
-          <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-            {i === props.free && <span data-free-line="true" aria-hidden="true" style={{ width: 2, height: 17, background: "var(--paper)", opacity: 0.7, margin: "0 1px" }} />}
-            <svg className="enc-glass" width={13} height={17} viewBox="0 0 13 17" data-glass={full ? "full" : ghost ? "ghost" : "empty"} data-billed={billed ? "true" : undefined} data-preview={ghost ? "true" : undefined}>
-              <path d="M1 1H12L10.5 16H2.5Z" style={{ fill: "none", stroke: ink, strokeWidth: 1.5, strokeDasharray: ghost ? "2 2" : undefined }} />
-              {full && <path d="M2.2 6H10.8L9.9 15H3.1Z" style={{ fill: ink }} />}
-            </svg>
-          </span>
-        );
-      })}
-    </span>
-  );
 }
 
 /**
@@ -176,7 +146,6 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
   // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's bill from the sampled result.
   // It stands on the glasses' row, which the clip always has room for.
-  const drinkLine = after === null || after.drunk === pv.drunk ? null : `→ ${after.drunk}${after.nextBill === "unknown" ? "" : ` · ${nextBillShort(after.nextBill) ?? "NO BILL"}`}`;
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
   const pennant = skin.parts.endTurn === "pennant";
@@ -248,14 +217,8 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
         )}
         {enc.nextPlayHasBoth && <div className="enc-line">NEXT CARD PLAYED HAS BOTH</div>}
         <div className="enc-line" style={{ justifyContent: "space-between" }}>
-          <span className="enc-line" style={{ gap: 6 }}>
-            <Glasses n={pv.drunk} cap={enc.bill.cap} free={enc.bill.free} after={after?.drunk ?? null} />
-            {drinkLine !== null && (
-              <span data-preview="true" data-drink-preview="true" style={{ whiteSpace: "nowrap" }}>
-                {drinkLine}
-              </span>
-            )}
-          </span>
+          {/* Drunk and a drink's preview are Augie's Drunk chip and its ghost now (PlayerPlate.tsx, ui-v2 D18). */}
+          <span />
           {(kinds.size >= 3 || (s !== null && s.hunchWilds > 0)) && (
             <span className="enc-line" data-hunch={kinds.size} aria-label={`Hunch: ${kinds.size} kinds shown: ${[...kinds].join(" ")}`}>
               HUNCH

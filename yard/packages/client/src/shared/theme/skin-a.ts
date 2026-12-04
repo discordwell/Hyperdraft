@@ -16,7 +16,7 @@ export const skinA: Skin = {
   id: "A",
   // owner 2026-12-03: "I love the vibrancy of B I just wish it weren't so busy". The pictures are style B's.
   art: "B",
-  parts: { endTurn: "box", energy: "ring", cardFrame: "shape", steps: "cards", backdrop: "drawn", guard: "crescent" },
+  parts: { endTurn: "box", energy: "ring", cardFrame: "shape", steps: "cards", backdrop: "drawn", guard: "crescent", plates: "panel" },
   // owner 2026-12-02, brand.md: HYPERDRAFT in capitals. Working title from the story bible (SPEC §1 #10).
   title: { brand: "HYPERDRAFT YARD", name: "Four Dollars", place: "Harrow, 1931" },
   wikiHref: "wiki/index.html",

@@ -9,6 +9,10 @@ import type { CSSProperties, ReactNode } from "react";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOLS } from "../theme/symbols.ts";
 import { skin } from "../theme/skin.ts";
+import type { TipProps } from "./Tip.tsx";
+
+/** What a part may carry beyond its look: a tooltip's handlers (Tip.tsx `useTip`) and data attributes for the tests. */
+export type PartAttrs = Partial<TipProps> & { readonly [data: `data-${string}`]: string | number | undefined };
 
 /** The pulp offset of each symbol's copy (ui-v2 section 4: 1.2 by 1.4 at 24), in the symbol's own units. */
 const OFFSET = { x: 1.2, y: 1.4 } as const;
@@ -58,26 +62,50 @@ const family = (k: ChipFamily | "hurt" | "help"): CSSProperties => ({ ...FAMILY[
 const NUMBER: CSSProperties = { fontFamily: "var(--font-display)", lineHeight: 1 };
 
 /**
- * A chip: its symbol, a hit count ("2×", small, ui-v2 D3), its number (big), and riders after it. `scale` is the
- * screen's `u` (1 at 1440 by 900). Its accessible name is `label`, the engine's words for what it shows.
+ * A chip: its symbol, faces (who comes in), a hit count ("2×", small, ui-v2 D3), its number (big) with the by-then
+ * mark on its corner (ui-v2 D5), and riders after it. `scale` is the screen's `u` (1 at 1440 by 900). Its accessible
+ * name is `label`, the engine's words for what it shows.
  */
-export function SymChip(props: { readonly family: ChipFamily; readonly sym: SymbolName; readonly n?: number | string; readonly times?: number; readonly label: string; readonly scale?: number; readonly children?: ReactNode }) {
+export function SymChip(props: {
+  readonly family: ChipFamily;
+  readonly sym: SymbolName;
+  readonly n?: number | string | null;
+  readonly times?: number | null;
+  readonly label: string;
+  readonly scale?: number;
+  /** Drawn between the symbol and the number: the faces of who comes in. */
+  readonly faces?: ReactNode;
+  /** A status, not as the screen shows it now, that the number counts: its glyph on the number's corner. */
+  readonly mark?: SymbolName | null;
+  readonly attrs?: PartAttrs;
+  readonly children?: ReactNode;
+}) {
   const u = props.scale ?? 1;
   return (
-    <span data-chip={props.family} role="img" aria-label={props.label} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", opacity: props.family === "none" ? 0.85 : 1 }}>
+    <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", opacity: props.family === "none" ? 0.85 : 1 }}>
       <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
-      {props.times !== undefined && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
-      {props.n !== undefined && <span style={{ ...NUMBER, fontSize: 34 * u }}>{props.n}</span>}
+      {props.faces}
+      {props.times != null && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
+      {props.n != null && (
+        <span style={{ ...NUMBER, fontSize: 34 * u, position: "relative" }}>
+          {props.n}
+          {props.mark != null && (
+            <span data-by-then={props.mark} style={{ ...family("hurt"), boxShadow: "none", position: "absolute", right: -10 * u, top: -9 * u, width: 17 * u, height: 17 * u, borderWidth: 1.5, borderRadius: "50%", display: "grid", placeItems: "center" }}>
+              <Sym name={props.mark} size={12 * u} style={{ color: "var(--glyph)" }} />
+            </span>
+          )}
+        </span>
+      )}
       {props.children}
     </span>
   );
 }
 
 /** A status chip under a body (ui-v2 D6): `hurt` for one bad for its owner, `help` for one good for it. */
-export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help"; readonly label: string; readonly scale?: number; readonly children?: ReactNode }) {
+export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help" | "board"; readonly label: string; readonly scale?: number; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const u = props.scale ?? 1;
   return (
-    <span data-status-chip={props.sym} role="img" aria-label={props.label} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap" }}>
+    <span data-status-chip={props.sym} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap", ...(props.ghost === true ? { borderStyle: "dashed", boxShadow: "none", opacity: 0.9 } : {}) }}>
       <Sym name={props.sym} size={19 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ ...NUMBER, fontSize: 21 * u }}>{props.n}</span>
       {props.children}
@@ -89,11 +117,11 @@ export function StatusChip(props: { readonly sym: SymbolName; readonly n: number
  * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
  * shield, and `unknown` adds "?" when a hidden intent or an unseen card can change it.
  */
-export function HeartTag(props: { readonly loss: number; readonly unknown: boolean; readonly label: string; readonly scale?: number }) {
+export function HeartTag(props: { readonly loss: number; readonly unknown: boolean; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   const blocked = props.loss === 0;
   return (
-    <span data-heart-tag={props.loss} role="img" aria-label={props.label} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u }}>
+    <span data-heart-tag={props.loss} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u, flex: "none" }}>
       <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ ...NUMBER, fontSize: 23 * u }}>
         {blocked ? <Sym name="tick" size={15 * u} /> : `−${props.loss}`}

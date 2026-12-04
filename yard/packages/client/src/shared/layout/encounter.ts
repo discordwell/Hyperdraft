@@ -15,14 +15,15 @@
 // replacing "shown whole": "the picture keeps its full width and its bottom, and
 // up to 12% of its top may stand behind the run bar and case band").
 //
-// The lane holds a whole intent (three lines) under the case band, and no head
-// of the detective's height stands in it (VERIFY-client-b defect 2, at 1280 a
-// three-line intent covered the Goon's head). A big enemy's head may rise into
-// it, up to its top, and that enemy's bubble then stands beside its head (the
-// maintainer's ruling, 2026-12-03): the lane's bubbles are laid round every
-// head in it. In a fight whose case can bring an enemy taller than that room
-// allows, every figure is drawn shorter as one, by at most an eighth, so the
-// big one stands nearer its story size.
+// The lane under the case band is one intent chip tall (ui-v2 D1: an intent is a
+// symbol and a number, no sentence), and no head of the detective's height
+// stands in it, so each figure's chips stand over its head. A big enemy's head
+// may rise into the lane, up to its top, and that enemy's chips then stand
+// beside its head (the maintainer's ruling, 2026-12-03): the chips are laid
+// round every head in the lane. A figure shorter than the detective (a rat)
+// has its chips over its own head, under the lane. In a fight whose case can
+// bring an enemy taller than that room allows, every figure is drawn shorter
+// as one, by at most an eighth, so the big one stands nearer its story size.
 
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
@@ -39,15 +40,12 @@ export type EncounterCounts = {
   readonly hand: number;
   /** An optional step or a rival: the case band's side column. */
   readonly side: boolean;
-  /**
-   * The lines under NEXT TURN on the player plate (the observation's `nextTurn`, and the bill's `bill.next.text`):
-   * each grows the plate upward by as many lines as its words take at the plate's width.
-   */
-  readonly nextTurn: readonly string[];
   readonly spendSlots: number;
 };
 
 export type EncounterLayout = {
+  /** The symbols' scale (ui-v2 section 8: `u = max(0.8, min(W/1440, H/900))`): an intent chip is 42u tall. */
+  readonly u: number;
   readonly runBar: Rect;
   readonly caseBand: Rect;
   readonly titleBlock: Rect;
@@ -72,23 +70,16 @@ export type EncounterLayout = {
   readonly enemyFeet: readonly Point[];
   /** Each enemy's idle height on screen, before a crowded row's fit (`rowFit`) shrinks the row. */
   readonly enemyHeights: readonly number[];
-  /** Each enemy's head where it rises into the intent lane, or null for one under the lane: what the bubbles stand clear of. */
+  /** Each enemy's head where it rises into the intent lane, or null for one under the lane: what the chips stand clear of. */
   readonly heads: readonly (Rect | null)[];
   /** The picture's height on screen: the stage unit every figure's manifest height is a share of. */
   readonly unit: number;
   /** The highest a head of the detective's height or less stands: under the whole intent lane. */
   readonly ceiling: number;
   readonly enemyPlates: readonly Rect[];
-  /** Each enemy's intent bubble at its fullest (three lines); it hangs from the lane's foot and grows up to fit. */
-  readonly bubbles: readonly Rect[];
-  /**
-   * Where each bubble's tail points from: down from its foot over its enemy's feet, or, for a big enemy's bubble
-   * beside its head, from its side toward the face.
-   */
-  readonly tails: readonly BubbleTail[];
+  /** Each enemy's intent chips: the stretch they may take and the line they stand on (`ChipSlot`). */
+  readonly chips: readonly ChipSlot[];
   readonly playerPlate: Rect;
-  /** How many lines of words the NEXT TURN block holds, each growing the plate by NEXT_TURN_LINE; 0 for none. */
-  readonly nextTurnLines: number;
   readonly bottom: Rect;
   readonly leftColumn: Rect;
   readonly hand: Rect;
@@ -188,30 +179,40 @@ const BIG_SHRINK = 0.875;
 /** The most of the picture's top that may stand above the screen (the maintainer's ruling, 2026-12-03). */
 export const MAX_TOP_CUT = 0.12;
 
-/** The room between two bubbles, and between a bubble and a head in the lane. */
+/** The room between two chip stretches, and between a stretch and a head in the lane. */
 const BUBBLE_GAP = 4;
-/** A bubble that slides along the lane keeps this share of a slot's bubble over its own enemy's feet. */
+/** A stretch that slides along the lane keeps this share of a slot's stretch over its own enemy's feet. */
 const OVER_FEET = 0.1;
-/** A big enemy's bubble goes on the far side of its head when the side it faces cannot give it this share of a slot's bubble. */
+/** A big enemy's chips go on the far side of its head when the side it faces cannot give them this share of a slot's stretch. */
 const BIG_BUBBLE_MIN = 0.5;
-/** No bubble is made narrower than this share of a slot's bubble; past it a stretch of lane is shared out evenly. */
+/** No stretch is made narrower than this share of a slot's; past it a stretch of lane is shared out evenly. */
 const SPLIT_FLOOR = 0.4;
 
-/** A bubble's tail: the point on the bubble's edge it leaves from, and the way it points. */
-export type BubbleTail = { readonly x: number; readonly y: number; readonly to: "down" | "left" | "right" };
+/** An intent chip's height at u = 1 (ui-v2 D1, section 4: 42 px at 1440 by 900, 34 at 1024 by 768). */
+export const CHIP_H = 42;
 
-/** A figure as the intent lane lays its bubble: its feet's x, and its head's span where it rises into the lane, or null. */
+/** The symbols' scale for a frame (ui-v2 section 8). */
+export const symbolScale = (f: Frame): number => Math.max(0.8, Math.min(f.size.w / 1440, f.size.h / 900));
+
+/**
+ * Where one enemy's intent chips stand: the stretch of x they may take, the y their row stands on (its foot; a row
+ * that will not fit the stretch is drawn smaller, never taller), and how the row sits in the stretch: centred over
+ * the feet at `over`, or against the big head beside it (`end`: the head on its right, `start`: on its left).
+ */
+export type ChipSlot = { readonly x: number; readonly w: number; readonly foot: number; readonly over: number; readonly align: "centre" | "start" | "end" };
+
+/** A figure as the intent lane lays its chips: its feet's x, and its head's span where it rises into the lane, or null. */
 type LaneFigure = { readonly x: number; readonly head: { readonly from: number; readonly to: number } | null };
 
 type Span = { from: number; to: number };
 
 /**
- * The bubbles along the lane, one per figure, as spans of x. With no head in the lane each is a slot's bubble (`w`)
- * over its feet. A head in the lane is room no bubble takes, and that enemy's own bubble stands against it, on the
- * side it faces (the left) or, when that side cannot give it `BIG_BUBBLE_MIN` of a bubble, on the other. Bubbles that
- * would overlap first slide apart, each keeping `OVER_FEET` of a bubble over its own enemy's feet, then give way to
- * each other between their enemies; a stretch of lane too crowded for that is shared out evenly, in order. No bubble
- * crosses a head, another bubble, `from` or `to`.
+ * The chips' stretches along the lane, one per figure, as spans of x. With no head in the lane each is a slot's
+ * width (`w`) over its feet. A head in the lane is room no stretch takes, and that enemy's own stretch stands against
+ * it, on the side it faces (the left) or, when that side cannot give it `BIG_BUBBLE_MIN` of a slot, on the other.
+ * Stretches that would overlap first slide apart, each keeping `OVER_FEET` of a slot over its own enemy's feet, then
+ * give way to each other between their enemies; a stretch of lane too crowded for that is shared out evenly, in
+ * order. No stretch crosses a head, another stretch, `from` or `to`.
  */
 function laneBubbles(from: number, to: number, w: number, figures: readonly LaneFigure[]): Span[] {
   // The heads in the lane, with room round them, merged where they touch; the stretches of lane between them.
@@ -313,9 +314,7 @@ const N = {
   // The Scene plaque's most: its name and two lines of intent (VERIFY-client-b defect 3: one line's room cut the
   // rival's "Advance 1").
   scene: { w: 252, h: 60 },
-  laneH: 54,
   minPlate: 80,
-  playerPlate: { x: 16, w: 368, h: 52 },
   plateH: 54,
   leftColumn: { x: 12, w: 148 },
   hand: { x: 168, w: 616 },
@@ -336,9 +335,7 @@ const W = {
   side: rect(1248, 44, 176, 132),
   inPlay: { x: 16, w: 200 },
   scene: { w: 320, h: 70 },
-  laneH: 60,
   minPlate: 96,
-  playerPlate: { x: 32, w: 544, h: 68 },
   plateH: 68,
   leftColumn: { x: 16, w: 224 },
   hand: { x: 256, w: 816 },
@@ -356,10 +353,13 @@ const STEP_MAX = 240;
 const STEP_MIN = { n: 180, w: 240 } as const;
 const SIDE_MAX = { n: 232, w: 176 } as const;
 const HAND_GAP = 12;
-export const NEXT_TURN_LINE = 22;
-/** The NEXT TURN lines' size (`.small`, 12 px) and a generous average glyph width for the body face, as shares of it. */
-const NEXT_TURN_FONT = 12;
-const NEXT_TURN_CHAR = 0.52;
+/**
+ * An enemy's plate is at most this wide at u = 1 (ui-v2's mocks: 176), and Augie's this wide, standing this share of
+ * its width left of his feet (ui-v2 final/tools/screen.js: 262 and 0.42; wider here, for a status row that holds his
+ * four statuses, the Drunk chip and the next turn's marks on one line).
+ */
+const ENEMY_PLATE_MAX = 176;
+const AUGIE_PLATE = { w: 340, left: 0.42 } as const;
 /**
  * A slot number is a badge on its card's top-left corner and stands this far above the card (styles.ts
  * `.enc-slot-no`). Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took
@@ -372,6 +372,7 @@ const GAP = 4;
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);
   const y = (n: number, w: number) => lerp(n, w, f.fy);
+  const u = symbolScale(f);
   const W_ = f.size.w;
   const H_ = f.size.h;
   const caseBand = between(N.caseBand, W.caseBand, f);
@@ -405,9 +406,9 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const plateY = feetY + GAP;
   const below = bottom(caseBand);
   const stage = rect(0, below, W_, bandTop - below);
-  // The lane holds three lines under the case band. No head of the detective's height stands in it; a big enemy's may
-  // rise to its top. Each bubble hangs from the lane's foot and a longer intent grows up the lane.
-  const laneH = y(N.laneH, W.laneH);
+  // The lane is one chip tall under the case band. No head of the detective's height stands in it; a big enemy's may
+  // rise to its top.
+  const laneH = CHIP_H * u;
   const laneY = below + GAP;
   const ceiling = laneY + laneH + GAP;
   // Augie at the ruling's height, or what the lane leaves; in a fight that can bring a big enemy, shorter as one (by at
@@ -426,7 +427,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
   const minPlate = x(N.minPlate, W.minPlate);
-  const plateW = Math.max(minPlate, slotW - 8);
+  const plateW = Math.min(ENEMY_PLATE_MAX * u, Math.max(minPlate, slotW - 8));
   const enemyPlates = enemySlots.map((s) => rect(s.x + (s.w - plateW) / 2, plateY, plateW, plateH));
   // A head that rises into the lane, every enemy facing left toward the detective.
   const heads = enemyFeet.map((p, i) => {
@@ -445,33 +446,29 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const scene = rect(heads.some((h) => h !== null) ? gapFrom : gapFrom + (gapTo - gapFrom - sceneW) / 2, below + 6, sceneW, sceneH);
   const midStage = rect(gapFrom, below, gapTo - gapFrom, bandTop - below);
 
-  // The bubbles along the lane, from the Scene plaque to the screen's edge, laid round the heads in it.
+  // The chips' stretches along the lane, from the Scene plaque to the screen's edge, laid round the heads in it. A
+  // figure under the lane (the detective's height, or a rat) has its chips over its head; a big one's stand beside its
+  // head, in the lane.
   const spans = laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
-  const bubbles = spans.map((sp) => rect(sp.from, laneY, sp.to - sp.from, laneH));
   const laneFoot = laneY + laneH;
-  // A one-line bubble's middle, where a side tail leaves: every bubble is at least that tall.
-  const sideY = laneFoot - 11;
-  const tails = bubbles.map((b, i): BubbleTail => {
+  const chips = spans.map((sp, i): ChipSlot => {
     const head = heads[i];
-    if (head !== null && head !== undefined && right(b) <= head.x) return { x: right(b), y: sideY, to: "right" };
-    if (head !== null && head !== undefined && b.x >= right(head)) return { x: b.x, y: sideY, to: "left" };
-    return { x: Math.min(right(b) - 12, Math.max(b.x + 12, enemyFeet[i]!.x)), y: laneFoot, to: "down" };
+    const over = enemyFeet[i]!.x;
+    const base = { x: sp.from, w: sp.to - sp.from, over };
+    if (head === null || head === undefined) return { ...base, foot: Math.max(laneFoot, feetY - enemyHeights[i]! - GAP), align: "centre" };
+    return { ...base, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? "end" : "start" };
   });
   const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
 
-  // The player plate under Augie's feet; NEXT TURN lines grow it upward.
-  const pp = { x: x(N.playerPlate.x, W.playerPlate.x), w: x(N.playerPlate.w, W.playerPlate.w), h: y(N.playerPlate.h, W.playerPlate.h) };
-  const perLine = Math.max(1, Math.floor((pp.w - 16) / (NEXT_TURN_FONT * NEXT_TURN_CHAR)));
-  // One line's growth per line of words; the NEXT TURN heading fits in the room over the plate's two rows.
-  const nextTurnLines = c.nextTurn.reduce((n, l) => n + Math.ceil(l.length / perLine), 0);
-  const grow = nextTurnLines * NEXT_TURN_LINE;
-  const playerPlate = rect(pp.x, plateY - grow, pp.w, pp.h + grow);
+  // Augie's plate under his feet, a little more of it left of them than right (ui-v2's mocks).
+  const pw = AUGIE_PLATE.w * u;
+  const playerPlate = rect(Math.max(x(16, 16), augieX - AUGIE_PLATE.left * pw), plateY, pw, plateH);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
   const inPlay = rect(ip.x, below + 8, ip.w, playerPlate.y - 8 - (below + 8));
 
-  const bandRect = (t: { readonly x: number; readonly w: number }, u: { readonly x: number; readonly w: number }) => rect(x(t.x, u.x), bandTop, x(t.w, u.w), handBottom - bandTop);
+  const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), bandTop, x(t.w, wide.w), handBottom - bandTop);
   const hand = bandRect(N.hand, W.hand);
   // Up to 5 sit side by side; from 6 on they overlap evenly to fill the row (SPEC §5.5). At 1024 five cards
   // and four gaps (648 px) are wider than the row (616 px), so they overlap there too, never leaving the row.
@@ -498,6 +495,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const endTurn = rect(clip.x + clip.w - et.w - pad, bottom(clip) - et.h - 22, et.w, et.h);
 
   return {
+    u,
     runBar: between(N.runBar, W.runBar, f),
     caseBand,
     titleBlock,
@@ -519,10 +517,8 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     unit,
     ceiling,
     enemyPlates,
-    bubbles,
-    tails,
+    chips,
     playerPlate,
-    nextTurnLines,
     bottom: rect(0, bandTop, W_, H_ - bandTop),
     leftColumn: bandRect(N.leftColumn, W.leftColumn),
     hand,

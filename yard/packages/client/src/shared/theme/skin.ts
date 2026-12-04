@@ -51,6 +51,11 @@ export type Parts = {
    * Regression (2026-12-03, VERIFY-client-b defect 7): B drew A's crescent, a white blade on the painted stage.
    */
   readonly guard: "crescent" | "shield";
+  /**
+   * The plates under the figures (ui-v2 D6 to D8): A's paper panel, or B's bare plate, the numbers and the bar on the
+   * picture with no box, as ui-v2's mocks draw them.
+   */
+  readonly plates: "panel" | "bare";
 };
 
 export type Skin = {

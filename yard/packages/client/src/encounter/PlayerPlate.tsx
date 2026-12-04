@@ -1,78 +1,90 @@
-// The player plate (SPEC §4.2): Augie's HP as presented, Block, statuses,
-// INCOMING with what gets past Block (rule 154), and the NEXT TURN lines. The
-// HP bar marks what Incoming would take as a dotted stretch ending at a notch.
+// Augie's plate under his feet (ui-v2 D6, D7, D18; audit 5.3 C1): Block's
+// shield, his HP as numbers and a bar hatched for what the coming enemy turn
+// takes past his Block, the heart tag at the bar's end that says it (rule
+// 154), and his status row with the Drunk chip, Reeling, and the next turn's
+// marks. No words: the old INCOMING sentence, "AUGIE", the NEXT TURN lines and
+// the bill's sentence are each a chip's tooltip now (hover, long-press, focus),
+// in the observation's own words. The tag is the engine's number: rule 154's
+// `incoming` when nothing is staged, else the spend preview's, the core's own
+// step run on a public sample (a staged spend can close the case, or send
+// someone out before he acts).
 
+import type { CardUid } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
-import { Chips } from "../shared/ui/Chip.tsx";
-import { Glyph } from "../shared/ui/Glyph.tsx";
+import { HeartTag } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import type { Forecast } from "./forecast.ts";
+import { heartOf } from "./chips.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
-import { NEXT_TURN_LINE } from "../shared/layout/encounter.ts";
+import { BlockShield, HpBar, HpNumbers, RowChip, StatusRow, bare } from "./PlateParts.tsx";
+import type { PlayAfter } from "./targeting.ts";
 
-export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo: number | null; readonly height: number; readonly label: string }) {
-  const max = Math.max(1, props.max);
-  const hp = Math.max(0, Math.min(props.hp, max));
-  const cut = props.cutTo === null ? hp : Math.max(0, Math.min(props.cutTo, hp));
-  return (
-    <span role="img" aria-label={props.label} style={{ flex: 1, height: props.height, border: "var(--stroke-hair) solid currentColor", borderRadius: "var(--radius)", background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 40, overflow: "hidden" }}>
-      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${(100 * cut) / max}%`, background: "var(--hp)" }} />
-      {cut < hp && <span data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: `${(100 * cut) / max}%`, width: `${(100 * (hp - cut)) / max}%`, outline: "none", border: "var(--stroke-hair) dashed currentColor" }} />}
-    </span>
-  );
+/** The heart tag's number and words: what ending the turn now costs, with the staged spend if there is one; null for nothing coming. */
+export type Heart = { readonly loss: number; readonly unknown: boolean; readonly tip: TipWords; readonly from: "incoming" | "forecast" };
+
+export function heartNow(m: EncounterModel, staged: readonly CardUid[], ahead: Forecast | null): Heart | null {
+  const base = heartOf(m.enc, m.enemyName);
+  if (staged.length === 0 || ahead === null) return base === null ? null : { ...base, from: "incoming" };
+  const s = ahead.summary;
+  // The spend closes the case: nothing acts after it (rule 39).
+  if (s.closes) return null;
+  if (s.hpLoss === null) return base === null ? null : { ...base, unknown: true, from: "incoming" };
+  const blocked = ahead.blocked > 0 ? `; your Block takes ${ahead.blocked}` : "";
+  if (s.hpLoss === 0) return base === null && ahead.blocked === 0 ? null : { loss: 0, unknown: false, tip: { title: "All blocked", line: `With what you staged${blocked}.` }, from: "forecast" };
+  return { loss: s.hpLoss, unknown: false, tip: { title: `−${s.hpLoss} if you end now`, line: `With what you staged${blocked}.` }, from: "forecast" };
 }
 
-export function PlayerPlate(props: { readonly m: EncounterModel }) {
+function Tag(props: { readonly heart: Heart; readonly u: number; readonly reduced: boolean }) {
+  const tip = useTip(props.heart.tip, { reduced: props.reduced });
+  return <HeartTag loss={props.heart.loss} unknown={props.heart.unknown} label={`${props.heart.tip.title}. ${props.heart.tip.line}`} scale={props.u} attrs={{ ...tip, "data-heart-from": props.heart.from }} />;
+}
+
+export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart: Heart | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const snap = useSnap();
-  const { enc, pv, layout, obs } = props.m;
+  const { m, heart, after } = props;
+  const { enc, pv, layout, obs } = m;
+  const u = layout.u;
   const hp = snap.view?.hp ?? obs.run.hp;
   const max = obs.run.maxHp;
-  const inc = enc.incoming;
-  const bill = enc.bill.next;
-  const narrow = layout.playerPlate.w < 450;
-  // The plate's height follows the viewport's height and its width the width, so its two rows take the smaller size
-  // on either: at 1280 by 720 the plate is 476 wide but 52 high, and 18 px rows cut "AUGIE HP 70/70" through its top.
-  // Regression (2026-12-03, VERIFY-client defect 5).
-  const short = layout.playerPlate.h - layout.nextTurnLines * NEXT_TURN_LINE < 60;
-  const size = narrow || short ? "var(--fs-md)" : "var(--fs-lg)";
-  return (
-    <div data-region="player-plate" className="plate" style={at(layout.playerPlate, { padding: "4px 8px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 2 })}>
-      {(enc.nextTurn.length > 0 || bill !== null) && (
-        <div className="small" data-next-turn="true">
-          <span className="display">NEXT TURN</span>
-          {enc.nextTurn.map((l, i) => (
-            <div key={i}>{l}</div>
-          ))}
-          {/* Rule 172: the bill the next turn starts with if you end your turn now, in the observation's words. */}
-          {bill !== null && <div data-next-bill={bill.bill}>{bill.text}</div>}
-        </div>
+  const loss = heart?.loss ?? 0;
+  const bill = enc.bill;
+  const billed = bill.next !== null && bill.next.bill > 0;
+  const drink = after !== null && after.drunk !== pv.drunk ? after : null;
+  const extra = (
+    <>
+      {/* Rules 80, 165, 172: Drunk and the bill the next turn starts with, in the observation's words. */}
+      {(pv.drunk > 0 || drink !== null) && (
+        <RowChip sym="drunk" n={pv.drunk} kind={billed ? "hurt" : "board"} u={u} reduced={props.reduced} tip={{ title: `Drunk ${pv.drunk}`, line: bill.next === null ? `No bill at ${bill.free} or under.` : `${bill.next.text}.` }} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-bill": bill.next?.bill }} />
       )}
-      <div className="row display" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8, fontSize: size }}>
-        {!narrow && <span>AUGIE</span>}
-        <span data-hp={hp} style={{ whiteSpace: "nowrap" }}>
-          HP {hp}/{max}
-        </span>
-        <HpBar hp={hp} max={max} cutTo={hp - inc.afterBlock} height={12} label={`HP ${hp} of ${max}; Incoming would leave ${Math.max(0, hp - inc.afterBlock)}`} />
-        {pv.block > 0 && (
-          <span data-block={pv.block} className="enc-badge" style={{ display: "inline-flex", alignItems: "center", gap: 3, whiteSpace: "nowrap" }}>
-            <Glyph glyph={{ set: "ui", name: "block" }} size={16} />
-            BLOCK {pv.block}
-          </span>
-        )}
-      </div>
-      <div className="row" style={{ alignItems: "center", flexWrap: "nowrap", gap: 8 }}>
-        <span className="display" data-incoming={inc.total} style={{ fontSize: size, whiteSpace: "nowrap" }}>
-          {/* A zero is not drawn (SPEC §4.2). */}
-          {enc.intentsHidden ? "SHOWN THREATS ONLY · " : ""}
-          {inc.total === 0 ? "NOTHING INCOMING" : inc.afterBlock === 0 ? `INCOMING ${inc.total} · ALL BLOCKED` : `INCOMING ${inc.total} · ${inc.afterBlock} PAST BLOCK`}
-        </span>
-        <Chips statuses={pv.statuses} />
-        {/* Rules 169-170: Reeling is no status (rule 78), so it stands beside them as a notice of its own. */}
-        {enc.bill.reeling && (
-          <span className="enc-badge" data-reeling="true" title="Reeling: the first Attack card you play this turn misses (rules 169, 170)." style={{ whiteSpace: "nowrap", background: "var(--hot)", color: "var(--on-hot)" }}>
-            REELING
-          </span>
-        )}
-      </div>
+      {drink !== null && (
+        <RowChip
+          sym="drunk"
+          n={drink.drunk}
+          kind={drink.nextBill !== "unknown" && drink.nextBill !== null && drink.nextBill.bill > 0 ? "hurt" : "board"}
+          ghost
+          u={u}
+          reduced={props.reduced}
+          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.nextBill === "unknown" ? "The next bill depends on what you have not seen." : drink.nextBill === null ? `No bill at ${bill.free} or under.` : `${drink.nextBill.text}.` }}
+          attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
+        />
+      )}
+      {/* Rules 169, 170: Reeling is no status (rule 78), so it is its own chip. */}
+      {bill.reeling && <RowChip sym="miss" n={null} kind="hurt" u={u} reduced={props.reduced} tip={{ title: "Reeling", line: "The first Attack card you play this turn misses." }} attrs={{ "data-reeling": "true" }} />}
+      {/* V11: what the next turn starts with, one effect a line in the observation's words. */}
+      {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
+    </>
+  );
+  return (
+    <div data-region="player-plate" className={bare ? undefined : "plate"} style={at(layout.playerPlate, { height: undefined, minHeight: layout.playerPlate.h, padding: bare ? 0 : "3px 6px", zIndex: "var(--z-live)", display: "flex", flexDirection: "column", gap: 5 * u })}>
+      <span style={{ display: "flex", alignItems: "center", gap: 6 * u }}>
+        {pv.block > 0 && <BlockShield n={pv.block} u={u} attr="data-block" reduced={props.reduced} />}
+        <HpNumbers hp={hp} max={max} u={u} attr="data-hp" />
+        <HpBar hp={hp} max={max} loss={loss} height={12 * u} label={`HP ${hp} of ${max}${loss > 0 ? `; ending the turn now leaves ${Math.max(0, hp - loss)}` : ""}`} />
+        {heart !== null && <Tag heart={heart} u={u} reduced={props.reduced} />}
+      </span>
+      <StatusRow statuses={pv.statuses} u={u} reduced={props.reduced} extra={extra} />
     </div>
   );
 }

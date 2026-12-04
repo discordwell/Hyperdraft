@@ -1,0 +1,243 @@
+// What the combat screen draws for an intent, a body's statuses and the coming
+// enemy turn, as plain data read from the observation (ui-v2 D1 to D8; audit
+// 5.3 C1). The owner, 2026-12-04 (BRIEF 5.4): an intent is "a symbol and then
+// 2x10", "the symbol that shows the status condition that they're going to
+// inflict", statuses "under your character" with a count, and "if you hover
+// over it you get a tooltip". Every number here is the engine's (an intent's
+// parts are the numbers that land if you end your turn now, rule 47); nothing
+// is computed, rounded or guessed. The tooltip words come from the symbol
+// table (theme/symbols.ts) filled from the same observation, so the glyph and
+// the sentence cannot say two things.
+
+import type { EncounterView, EnemyId, IntentView, PartView, StatusId, Statuses } from "@yard/core";
+import { STATUSES } from "@yard/core";
+import type { ChipFamily } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import type { SymbolName } from "../shared/theme/symbols.ts";
+import { STATUS_SYMBOL, partSymbol, words } from "../shared/theme/symbols.ts";
+
+export type { TipWords };
+
+/** A status an intent puts on you, riding on its hit's chip (ui-v2 D4): drawn as the chip it becomes. */
+export type Rider = { readonly status: StatusId; readonly stacks: number };
+
+export type Chip = {
+  /** Whom it touches (ui-v2 D1): harm, self, board, case, or none for an action that does nothing now. */
+  readonly family: ChipFamily;
+  readonly sym: SymbolName;
+  /** Hits, drawn small before the number when more than one ("2×", ui-v2 D3). */
+  readonly times: number | null;
+  /** The big number, as the engine gives it ("10", "+1", "0"), or null for a chip with none. */
+  readonly n: string | null;
+  /** Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts; its glyph sits on the number's corner. */
+  readonly byThen: StatusId | null;
+  readonly riders: readonly Rider[];
+  /** Who comes in, one face for each kind. */
+  readonly faces: readonly EnemyId[];
+  readonly tip: TipWords;
+  /** For the truth checks (e2e/displayed.ts): the hit as it lands, before Block. */
+  readonly hit: { readonly perHit: number; readonly hits: number } | null;
+};
+
+const STATUS_NAME: { readonly [S in StatusId]: string } = { grit: "Grit", exposed: "Exposed", shaken: "Shaken", bleeding: "Bleeding" };
+
+/** A status that hurts the one who carries it is drawn hurt (paper, red rim); Grit helps (ui-v2 D6). */
+export const statusKind = (s: StatusId): "hurt" | "help" => (s === "grit" ? "help" : "hurt");
+
+/** "Peacoat 10 and 10": a number list in words. */
+const and = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+
+/** What the chips of an intent are read against: the actor's statuses and yours, as the observation shows them now. */
+export type IntentContext = {
+  /** The actor's statuses now, or null for the Scene. */
+  readonly actor: Statuses | null;
+  readonly you: Statuses;
+  /** The rival's meter, for an Advance's words. */
+  readonly meter: EncounterView["meter"];
+  /** Step names by key, for a Rewrite's words. */
+  readonly stepName: (key: string) => string;
+};
+
+/**
+ * How a hit's number is made, in words (ui-v2 section 4's small line): the statuses rule 65 counts, as they stand
+ * when it lands. The room's damage is no attack, and no status changes it (rules 64, 66).
+ */
+function hitMath(p: Extract<PartView, { part: "hit" }>, ctx: IntentContext): string | null {
+  if (p.how === "flame" || p.how === "water" || ctx.actor === null || p.hits === 0) return null;
+  const then = (status: StatusId, on: "you" | "it"): { stacks: number; later: boolean } => {
+    const b = p.byThen.find((x) => x.status === status && x.on === on);
+    const now = on === "you" ? ctx.you[status] : ctx.actor![status];
+    return b === undefined ? { stacks: now, later: false } : { stacks: b.stacks, later: true };
+  };
+  const by = (later: boolean): string => (later ? " by then" : "");
+  const out: string[] = [];
+  const grit = then("grit", "it");
+  if (grit.stacks > 0) out.push(`its Grit ${grit.stacks}${by(grit.later)} (+${grit.stacks} a hit)`);
+  const exposed = then("exposed", "you");
+  if (exposed.stacks > 0) out.push(`your Exposed ${exposed.stacks}${by(exposed.later)} (50% more)`);
+  const shaken = then("shaken", "it");
+  if (shaken.stacks > 0) out.push(`its Shaken ${shaken.stacks}${by(shaken.later)} (25% less)`);
+  // A status the screen shows now that will be gone when the hit lands, so it does not count.
+  for (const b of p.byThen) if (b.stacks === 0) out.push(`not ${b.on === "you" ? "your" : "its"} ${STATUS_NAME[b.status]}, gone by then`);
+  return out.length === 0 ? null : `Counts ${and(out)}.`;
+}
+
+/** The hit's per-hit number in words: "Punch 5", "Two Swings 2×10". */
+function hitTitle(name: string, p: Extract<PartView, { part: "hit" }>): string {
+  return `${name} ${p.hits > 1 ? `${p.hits}×${p.perHit}` : p.perHit}`;
+}
+
+function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]): string {
+  const room = p.how === "flame" || p.how === "water";
+  const what = room ? "from the room" : "to you";
+  const base =
+    p.hits > 1
+      ? `${p.hits} hits of ${p.perHit}, ${p.hits * p.perHit} in all, each before your Block.`
+      : room
+        ? words(partSymbol(p), { n: p.perHit }).line
+        : `${p.perHit} damage ${what}, before your Block.`;
+  if (riders.length === 0) return base;
+  return `${base.replace(/\.$/, "")}, then ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
+}
+
+/**
+ * Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. `text` is the action as
+ * written, so an arrival's cap shows ("Call the Boys: 1 Goon arrives, up to 2 Goons").
+ */
+function nothingLine(i: IntentView): string {
+  switch (i.nothing) {
+    case "falls":
+      return "It will not live to act. Nothing this turn.";
+    case "closes":
+      return "The case closes before it acts. Nothing this turn.";
+    default:
+      return `${i.text}. Nothing this turn.`;
+  }
+}
+
+/** One intent's chips, in the order its action does them (rule 68). */
+export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
+  if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, riders: [], faces: [], tip: words("hesitate"), hit: null }];
+  const none = i.nothing !== null;
+  const out: Chip[] = [];
+  const parts = i.parts;
+  for (let k = 0; k < parts.length; k++) {
+    const p = parts[k]!;
+    const family = (f: ChipFamily): ChipFamily => (none ? "none" : f);
+    const tip = (t: TipWords): TipWords => (none ? { title: i.name, line: nothingLine(i) } : t);
+    const plain = (f: ChipFamily, n: string | null, t: TipWords): Chip => ({ family: family(f), sym: partSymbol(p), times: null, n, byThen: null, riders: [], faces: [], tip: tip(t), hit: null });
+    switch (p.part) {
+      case "hit": {
+        // The statuses this action puts on you right after the hit ride on its chip (ui-v2 D4).
+        const riders: Rider[] = [];
+        while (parts[k + 1]?.part === "status" && (parts[k + 1] as Extract<PartView, { part: "status" }>).on === "you") {
+          const s = parts[++k] as Extract<PartView, { part: "status" }>;
+          riders.push({ status: s.status, stacks: s.stacks });
+        }
+        const marked = p.byThen.find((b) => b.stacks > 0) ?? p.byThen[0];
+        const title = `${hitTitle(i.name, p)}${riders.map((r) => ` · ${STATUS_NAME[r.status]} ${r.stacks}`).join("")}`;
+        out.push({
+          family: family("harm"),
+          sym: partSymbol(p),
+          times: p.hits > 1 ? p.hits : null,
+          n: String(p.perHit),
+          byThen: marked === undefined ? null : marked.status,
+          riders,
+          faces: [],
+          tip: tip({ title, line: hitLine(p, riders), math: hitMath(p, ctx) }),
+          hit: { perHit: p.perHit, hits: p.hits },
+        });
+        break;
+      }
+      case "block":
+        out.push(plain("self", String(p.amount), { title: `${i.name} · Block ${p.amount}`, line: p.to === "self" ? `Gains ${p.amount} Block. ${words("shield", { n: p.amount }).line}` : `Gives the enemy on its left ${p.amount} Block.` }));
+        break;
+      case "status": {
+        const name = STATUS_NAME[p.status];
+        const what = words(STATUS_SYMBOL[p.status], { n: p.stacks }).line;
+        if (p.on === "you") out.push(plain("harm", String(p.stacks), { title: `${i.name} · ${name} ${p.stacks}`, line: `${p.stacks} ${name} on you. ${what}` }));
+        else out.push(plain("self", `+${p.stacks}`, { title: `${i.name} · ${name} +${p.stacks}`, line: `${p.on === "self" ? "It gains" : "Every enemy gains"} ${p.stacks} ${name}. ${what}` }));
+        break;
+      }
+      case "arrives":
+      case "call": {
+        const count = p.arrivals.reduce((n, a) => n + a.count, 0);
+        const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
+        out.push({ ...plain("board", String(count), count === 0 ? { title: i.name, line: nothingLine(i) } : { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        break;
+      }
+      case "flees":
+        out.push(plain("board", p.who === "self" || p.count <= 1 ? null : String(p.count), { title: `${i.name} · Leaves`, line: p.who === "self" ? "Walks out of the fight." : `${p.count} walk out of the fight.` }));
+        break;
+      case "junk":
+        out.push(plain("harm", "1", { title: `${i.name} · ${p.name}`, line: words("junk", { card: p.name, pile: p.to === "discard" ? "discard pile" : "draw pile, on top" }).line }));
+        break;
+      case "card":
+        out.push(plain("board", "1", { title: `${i.name} · ${p.name}`, line: words("gift", { card: p.name }).line }));
+        break;
+      case "drinks":
+        out.push(plain("harm", `+${p.n}`, { title: `${i.name} · Pours you one`, line: words("pour", { n: p.n }).line }));
+        break;
+      case "advance": {
+        const m = ctx.meter;
+        out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} of the rival's boxes.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
+        break;
+      }
+      case "rewrite":
+        out.push(plain("case", null, { title: `${i.name} · Rewrite`, line: words("rewrite", { step: ctx.stepName(p.step), to: p.name }).line }));
+        break;
+      case "swap":
+        out.push(plain("case", null, { title: `${i.name} · Changes a move`, line: "One of its moves becomes another." }));
+        break;
+      case "flag":
+        out.push(plain("case", null, { title: i.name, line: words("clue").line }));
+        break;
+      case "reward":
+        out.push(plain("case", p.grant.grant === "gold" ? `+${p.grant.amount}` : null, { title: i.name, line: p.grant.grant === "gold" ? words("coin", { n: p.grant.amount }).title : "A reward." }));
+        break;
+      case "heal":
+        out.push(plain("case", `+${p.amount}`, { title: `${i.name} · Heal ${p.amount}`, line: `Heals ${p.amount}.` }));
+        break;
+    }
+  }
+  // An action whose parts are all invisible here (none in Act 1) still shows that it acts.
+  if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
+  return out;
+}
+
+/** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
+export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, riders: [], faces: [], tip: words("hidden"), hit: null };
+
+/** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */
+export function statusChips(s: Statuses): { readonly status: StatusId; readonly n: number; readonly tip: TipWords }[] {
+  return STATUSES.filter((k) => s[k] > 0).map((k) => ({ status: k, n: s[k], tip: words(STATUS_SYMBOL[k], { n: s[k] }) }));
+}
+
+/** Block's shield (rule 78: not a status), at the bar's left. */
+export const blockTip = (n: number): TipWords => words("shield", { n });
+
+/**
+ * The heart tag (ui-v2 D7; rule 154): what gets past your Block if you end now, and its tooltip, the hits by who
+ * deals them in the order they land ("Pickpocket 4, Goon 2, Peacoat 10 and 10; your Block takes 8"). Null when
+ * nothing is coming. Each source's hits are its intent's own numbers; one whose hits the parts cannot say (none in
+ * Act 1) is named with the total the engine gives.
+ */
+export function heartOf(enc: EncounterView, name: (uid: number) => string): { readonly loss: number; readonly unknown: boolean; readonly tip: TipWords } | null {
+  const inc = enc.incoming;
+  if (inc.total === 0 && !inc.unknown) return null;
+  const sources = inc.bySource
+    .filter((s) => s.total > 0)
+    .map((s) => {
+      const intent = s.actor === null ? enc.scene.intent : (enc.enemies.find((e) => e.uid === s.actor)?.intent ?? null);
+      const hits = (intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => String(p.perHit)) : []));
+      const sum = (intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
+      const who = s.actor === null ? enc.scene.name : name(s.actor);
+      return `${who} ${sum === s.total && hits.length > 0 ? and(hits) : s.total}`;
+    });
+  const blocked = inc.total - inc.afterBlock;
+  const unknown = inc.unknown ? " A hidden intent or a card you have not seen can change it." : "";
+  const said = sources.length === 0 ? "Nothing you can see" : and(sources);
+  if (inc.afterBlock === 0)
+    return { loss: 0, unknown: inc.unknown, tip: { title: inc.total === 0 ? "Nothing you can see" : "All blocked", line: `${said}${blocked > 0 ? `; your Block takes all ${blocked}` : ""}.${unknown}` } };
+  return { loss: inc.afterBlock, unknown: inc.unknown, tip: { title: words("heart", { n: inc.afterBlock, sources: "", b: 0 }).title, line: `${said}${blocked > 0 ? `; your Block takes ${blocked}` : ""}.${unknown}` } };
+}

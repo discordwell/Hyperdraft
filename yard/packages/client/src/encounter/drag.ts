@@ -10,6 +10,7 @@
 
 import type { CardUid } from "@yard/core";
 import type { Store } from "../shared/app/store.ts";
+import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
 import type { EncounterModel, PlayOption } from "./model.ts";
 
@@ -46,14 +47,16 @@ export function designPoint(clientX: number, clientY: number): { x: number; y: n
   return { x: (clientX - a.left) / scale, y: (clientY - a.top) / scale };
 }
 
-/** What lies under a point while dragging: a target enemy (its plate, sprite slot or bubble, with slop), the stage, or the case. */
+/** What lies under a point while dragging: a target enemy (its plate, sprite slot or the stretch its chips stand in, with slop), the stage, or the case. */
 export function hitTest(m: EncounterModel, options: readonly PlayOption[], x: number, y: number): { readonly zone: Zone | null; readonly target: number | null } {
   const l = m.layout;
   const targets = new Set(options.flatMap((o) => (o.target === null ? [] : [o.target])));
   for (let i = 0; i < m.pv.enemies.length; i++) {
     const uid = m.pv.enemies[i]!.uid;
     if (!targets.has(uid)) continue;
-    for (const r of [l.enemyPlates[i], l.enemySlots[i], l.bubbles[i]]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
+    const c = l.chips[i];
+    const chips = c === undefined ? undefined : { x: c.x, y: c.foot - CHIP_H * l.u, w: c.w, h: CHIP_H * l.u };
+    for (const r of [l.enemyPlates[i], l.enemySlots[i], chips]) if (r !== undefined && inside(r, x, y, SLOP)) return { zone: "play", target: uid };
   }
   if (inside(l.endTurn, x, y)) return { zone: null, target: null };
   if (inside(l.clip, x, y) || inside(l.caseBand, x, y)) return { zone: "spend", target: null };

@@ -1,0 +1,102 @@
+// The parts of a plate under a figure (ui-v2 D6 to D8): HP as two numbers
+// and a bar, Block as the shield at the bar's left (rule 78: Block is not a
+// status, and it is spent before HP), and the status row, Street Fighter
+// style (the owner, 2026-12-04, BRIEF 5.4: "I just want to do it Street
+// Fighter style, where you have your status conditions under your
+// character"). No names and no words: each part's words are its tooltip.
+
+import type { Statuses } from "@yard/core";
+import { STATUSES } from "@yard/core";
+import type { ReactNode } from "react";
+import { skin } from "../shared/theme/skin.ts";
+import { STATUS_SYMBOL, words } from "../shared/theme/symbols.ts";
+import type { PartAttrs } from "../shared/ui/Sym.tsx";
+import { StatusChip, Sym } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { blockTip, statusKind } from "./chips.ts";
+
+/** A plate's look by the skin: B's bare plate stands on the picture; A's is its paper panel (skin.ts `parts.plates`). */
+export const bare = skin.parts.plates === "bare";
+
+/**
+ * The bar: HP filled, and a stretch at its end for what is coming off. `cutTo` (a play preview's HP after the card)
+ * is drawn dashed; `loss` (Augie's heart tag, what the enemy turn takes after Block) hatched, as ui-v2 D7 draws it.
+ */
+export function HpBar(props: { readonly hp: number; readonly max: number; readonly cutTo?: number | null; readonly loss?: number; readonly height: number; readonly label: string }) {
+  const max = Math.max(1, props.max);
+  const hp = Math.max(0, Math.min(props.hp, max));
+  const cut = props.cutTo == null ? hp : Math.max(0, Math.min(props.cutTo, hp));
+  const loss = Math.max(0, Math.min(props.loss ?? 0, cut));
+  const left = cut - loss;
+  const pc = (n: number) => `${(100 * n) / max}%`;
+  return (
+    <span role="img" aria-label={props.label} style={{ flex: 1, height: props.height, border: `1.5px solid ${bare ? "var(--on-plate)" : "currentColor"}`, borderRadius: 3, background: "var(--hp-trough)", position: "relative", display: "block", minWidth: 36, overflow: "hidden" }}>
+      <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: pc(left), background: "var(--hp)" }} />
+      {loss > 0 && <span data-hp-loss={loss} style={{ position: "absolute", top: 0, bottom: 0, left: pc(left), width: pc(loss), background: "repeating-linear-gradient(135deg, var(--paper) 0 3px, var(--hp) 3px 6px)" }} />}
+      {cut < hp && <span data-preview="true" style={{ position: "absolute", top: 1, bottom: 1, left: pc(cut), width: pc(hp - cut), outline: "none", border: "var(--stroke-hair) dashed currentColor" }} />}
+    </span>
+  );
+}
+
+/** "47/70": HP large, the most small after it (ui-v2's plates). `attr` is the data attribute the read-back finds it by. */
+export function HpNumbers(props: { readonly hp: number; readonly max: number; readonly u: number; readonly attr: "data-hp" | "data-enemy-hp"; readonly children?: ReactNode }) {
+  return (
+    <span
+      {...{ [props.attr]: props.hp }}
+      className="display"
+      style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", textShadow: "1px 1px 0 var(--ground), -1px 0 0 var(--ground), 0 -1px 0 var(--ground)" } : {}) }}
+    >
+      {props.hp}
+      <span style={{ fontSize: 14 * props.u }}>/{props.max}</span>
+      {props.children}
+    </span>
+  );
+}
+
+/** Block's shield with its number on it, at the bar's left (ui-v2 D6). `attr` is its read-back attribute. */
+export function BlockShield(props: { readonly n: number; readonly u: number; readonly attr: "data-block" | "data-enemy-block"; readonly reduced: boolean }) {
+  const tip = useTip(blockTip(props.n), { reduced: props.reduced });
+  return (
+    <span {...tip} {...{ [props.attr]: props.n }} role="img" aria-label={`Block ${props.n}`} style={{ position: "relative", width: 28 * props.u, height: 30 * props.u, flex: "none", display: "inline-grid", placeItems: "center", color: "var(--chip-self)", filter: "drop-shadow(1.5px 0 0 var(--chip-self-rim)) drop-shadow(-1.5px 0 0 var(--chip-self-rim)) drop-shadow(0 1.5px 0 var(--chip-self-rim)) drop-shadow(0 -1.5px 0 var(--chip-self-rim))" }}>
+      <Sym name="shield" size={28 * props.u} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+      <span className="display" style={{ position: "relative", fontSize: 19 * props.u, lineHeight: 1, color: "var(--on-chip-self)", paddingBottom: 2 }}>
+        {props.n}
+      </span>
+    </span>
+  );
+}
+
+/** One status chip with its tooltip; a ghost is a play preview's count after the card (SPEC §6.4), dashed. */
+function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonly n: number; readonly ghost: boolean; readonly u: number; readonly reduced: boolean }) {
+  const tip = useTip(words(STATUS_SYMBOL[props.status], { n: props.n }), { reduced: props.reduced });
+  const attrs: PartAttrs = props.ghost ? { ...tip, "data-ghost-status": props.status, "data-preview": "true" } : { ...tip, "data-status": props.status };
+  return <StatusChip sym={STATUS_SYMBOL[props.status]} n={props.n} kind={statusKind(props.status)} ghost={props.ghost} label={`${props.status} ${props.n}${props.ghost ? " after this card" : ""}`} scale={props.u} attrs={attrs} />;
+}
+
+/** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
+export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs }) {
+  const tip = useTip(props.tip, { reduced: props.reduced });
+  return <StatusChip sym={props.sym} n={props.n ?? ""} kind={props.kind} ghost={props.ghost === true} label={`${props.tip.title}. ${props.tip.line}`} scale={props.u} attrs={{ ...tip, ...props.attrs }} />;
+}
+
+/**
+ * The status row (ui-v2 D6): each status now with its count, and, with `ghost`, a play preview's count beside the
+ * chip it changes. `extra` follows (Augie's Drunk chip and marks).
+ */
+export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode }) {
+  const ghost = props.ghost ?? {};
+  return (
+    <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: 27 * props.u, alignItems: "center" }}>
+      {STATUSES.flatMap((s) => {
+        const now = props.statuses[s];
+        const then = ghost[s];
+        return [
+          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} />] : []),
+          ...(then !== undefined && then !== now ? [<StatusPart key={`${s}-ghost`} status={s} n={then} ghost u={props.u} reduced={props.reduced} />] : []),
+        ];
+      })}
+      {props.extra}
+    </span>
+  );
+}

@@ -1,10 +1,11 @@
 // The bill on the encounter screen (SPEC §6.5; rules 165-172; the owner's
 // "play now, pay later", 2026-12-03), rendered from the wiki's "bill-paid"
 // night and the client's Iron Liver and Rosa's Tab nights: the next bill in
-// the observation's words, the glasses split at the free line, a Blurred
-// card's stamp, the Reeling notice and the Attack cards that will miss, the
-// marks a replay lays for a Blur, Reeling and a miss, and no line left of the
-// old rule that a drink costs spends.
+// the observation's words on Augie's Drunk chip (ui-v2 D18, its tooltip), a
+// drink's preview as the chip's ghost, a Blurred card's stamp, the Reeling chip
+// and the Attack cards that will miss, the marks a replay lays for a Blur,
+// Reeling and a miss, and no line left of the old rule that a drink costs
+// spends.
 
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
@@ -51,7 +52,7 @@ function inner(markup: string, attr: string): string | null {
 }
 
 describe("the bill on the encounter screen", () => {
-  it("says the next turn's bill in the observation's words on Augie's plate and on END TURN's line, at Drunk 4", async () => {
+  it("says the next turn's bill in the observation's words on Augie's Drunk chip and on END TURN's line, at Drunk 4", async () => {
     await assets();
     const store = at("bill-paid", 2);
     const e = enc(store);
@@ -63,13 +64,17 @@ describe("the bill on the encounter screen", () => {
       [1024, 768],
     ] as const) {
       const markup = render(store, frameAt(w, h));
-      expect(inner(markup, 'data-next-bill="2"')).toBe(next.text);
+      // One Drunk chip, its count the Drunk now, billed (red-rimmed), its tooltip the bill in the observation's words.
+      const chip = tagsWith(markup, { "data-region": "drunk" });
+      expect(chip).toHaveLength(1);
+      expect(chip[0]).toContain('data-drunk="4"');
+      expect(chip[0]).toContain('data-next-bill="2"');
+      expect(chip[0]).toContain(`data-tip="Drunk 4"`);
+      expect(chip[0]).toContain(`aria-label="Drunk 4. ${next.text}."`);
+      expect(chip[0]).toContain("var(--chip-hurt)");
       expect(inner(markup, 'data-end-turn-line="true"')).toMatch(/ · BILL 2$/);
-      // The glasses: four, the two past the free line drawn as billed, all four full.
-      expect(tagsWith(markup, { class: "enc-glass" })).toHaveLength(e.bill.cap);
-      expect(tagsWith(markup, { class: "enc-glass", "data-billed": "true" })).toHaveLength(e.bill.cap - e.bill.free);
-      expect(tagsWith(markup, { class: "enc-glass", "data-glass": "full" })).toHaveLength(4);
-      expect(tagsWith(markup, { "data-free-line": "true" })).toHaveLength(1);
+      // The glasses the chip replaced are gone.
+      expect(markup).not.toContain("enc-glass");
     }
   });
 
@@ -81,16 +86,24 @@ describe("the bill on the encounter screen", () => {
     const markup = render(store);
     expect(markup).not.toContain("data-next-bill");
     expect(inner(markup, 'data-end-turn-line="true"')).not.toContain("BILL");
-    expect(tagsWith(markup, { class: "enc-glass", "data-glass": "full", "data-billed": "true" })).toHaveLength(0);
+    // Under the free line the chip is not billed: paper in an ink rim, and its tooltip says there is no bill.
+    const chip = tagsWith(markup, { "data-region": "drunk" });
+    expect(chip).toHaveLength(1);
+    expect(chip[0]).toContain('data-drunk="2"');
+    expect(chip[0]).toContain("var(--chip-board)");
+    expect(chip[0]).toContain(`aria-label="Drunk 2. No bill at ${enc(store).bill.free} or under."`);
   });
 
-  it("previews a drink's Drunk and next bill, and says nothing of spends", async () => {
+  it("previews a drink's Drunk and next bill as the Drunk chip's ghost, and says nothing of spends", async () => {
     await assets();
     const store = at("bill-paid", 1);
     const gin = enc(store).hand.find((h) => h.name === "Bathtub Gin")!;
     store.select(gin.uid);
     const markup = render(store);
-    expect(inner(markup, 'data-drink-preview="true"')).toBe("→ 4 · NEXT BILL 2");
+    const ghost = tagsWith(markup, { "data-drink-preview": "4" });
+    expect(ghost).toHaveLength(1);
+    expect(ghost[0]).toContain('data-tip="Drunk 4 after this card"');
+    expect(ghost[0]).toMatch(/aria-label="Drunk 4 after this card\. Next turn: bill 2, [^"]*"/);
     expect(text(markup)).not.toMatch(/FEWER SPEND|DRUNK STAYS|CLOSED BY THIS DRINK/);
   });
 

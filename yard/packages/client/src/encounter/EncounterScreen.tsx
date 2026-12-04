@@ -7,6 +7,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
+import { TipLayer } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
@@ -16,18 +17,17 @@ import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
 import { dragOf } from "./drag.ts";
 import { DragLayer } from "./DragLayer.tsx";
-import { EnemyHits, EnemyPlates } from "./EnemyPlate.tsx";
+import { Enemies, EnemyHits } from "./EnemyPlate.tsx";
 import { forecast } from "./forecast.ts";
 import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
 import { Hand } from "./Hand.tsx";
 import { InPlayRail } from "./InPlayRail.tsx";
 import { EncounterInspect } from "./Inspect.tsx";
-import { IntentLane } from "./IntentLane.tsx";
 import { LeftColumn } from "./LeftColumn.tsx";
 import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
-import { PlayerPlate } from "./PlayerPlate.tsx";
+import { PlayerPlate, heartNow } from "./PlayerPlate.tsx";
 import { ScenePlaque } from "./ScenePlaque.tsx";
 import { ScryTray } from "./ScryTray.tsx";
 import { SpendClip } from "./SpendClip.tsx";
@@ -95,10 +95,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <CaseBand m={m} preview={spend} />
       <InPlayRail m={m} />
       <ScenePlaque m={m} />
-      <IntentLane m={m} aim={aim} />
-      <PlayerPlate m={m} />
       <EnemyHits m={m} aim={aim} />
-      <EnemyPlates m={m} aim={aim} cut={cuts} ghostChips={ghosts} />
+      <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} reduced={reducedMotion} />
+      <PlayerPlate m={m} heart={heartNow(m, snap.staging.spend, ahead)} after={after} reduced={reducedMotion} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
       <LeftColumn m={m} after={after} />
       <Hand m={m} />
@@ -109,6 +108,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <DragLayer m={m} spendable={spendable} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} facts={facts} />
+      <TipLayer />
     </div>
   );
 }

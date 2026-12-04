@@ -19,8 +19,3 @@ export function blurSentence(b: BillView["blurred"]): string {
   const spend = b.spend === "no" ? "cannot be spent" : b.spend === "wild" ? "can be spent as 1 wild" : "can be spent";
   return `Blurred this turn: it ${play} and ${spend} (rule 167).`;
 }
-
-/** A drink's preview of the next turn's bill, short enough for the glasses' row (SPEC §6.4): "NEXT BILL 2", or null for none. */
-export function nextBillShort(next: BillView["next"]): string | null {
-  return next === null || next.bill === 0 ? null : `NEXT BILL ${next.bill}`;
-}

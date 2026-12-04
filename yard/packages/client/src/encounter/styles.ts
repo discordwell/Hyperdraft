@@ -48,7 +48,6 @@ export const ENCOUNTER_CSS = `
 .enc-ring { display: inline-block; border-radius: 50%; border: var(--stroke-hair) solid currentColor; flex: none; }
 .enc-ring[data-ring="filled"] { background: currentColor; }
 .enc-ring[data-ring="ghost"] { border-style: dotted; border-width: 2px; }
-.enc-glass { flex: none; }
 .enc-clip-slot { border: var(--stroke-hair) dashed var(--paper); display: flex; align-items: center; justify-content: center; }
 .enc-clip-card { border: var(--stroke) solid var(--ink); background: var(--paper); color: var(--on-paper); text-transform: none; padding: 4px 6px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 0; min-width: 0; }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }

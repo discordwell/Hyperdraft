@@ -1,0 +1,147 @@
+// An enemy's intent as chips over its head (ui-v2 D1 to D5; audit 5.3 C1),
+// in place of the speech bubble's sentence. The owner, 2026-12-04 (BRIEF
+// 5.4): "Damage can be indicated by a symbol and then you can show if they're
+// going to inflict a debuff", "a bullet symbol and then 2x10". Each chip is
+// one part of the action in the order it runs: the weapon and the number that
+// lands, "2×" small before it, the status it puts on you riding on it, the
+// by-then mark when a status not yet shown changes the number, the door with
+// faces for who comes in, dashed with 0 when the action would do nothing now
+// (rule 155). Its words are a tooltip away (hover, long-press, focus), and the
+// row's accessible name is the engine's own sentence. Chips flip as `intent`
+// cues land. A row too wide for its stretch is drawn smaller, never over a
+// face (layout/encounter.ts `chips`).
+
+import type { IntentView } from "@yard/core";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { ChipSlot } from "../shared/layout/encounter.ts";
+import { EnemyFace } from "../shared/ui/Face.tsx";
+import { StatusChip, SymChip } from "../shared/ui/Sym.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
+import type { Chip } from "./chips.ts";
+import { HIDDEN_CHIP, intentChips } from "./chips.ts";
+import type { EncounterModel } from "./model.ts";
+import { stepsOf } from "./beats.ts";
+import type { Aim } from "./targeting.ts";
+
+/** The chips' gap in a row, and the smallest a row is drawn to fit its stretch, at u = 1. */
+const GAP = 6;
+const MIN_FIT = 0.6;
+
+/** The intent an enemy shows now: the one the replay has presented, else the newest observation's. */
+function shownIntent(m: EncounterModel, uid: number, presented: ReadonlyMap<string, IntentView | null>): IntentView | null {
+  const key = `e${uid}`;
+  if (presented.has(key)) return presented.get(key)!;
+  return m.enc.enemies.find((x) => x.uid === uid)?.intent ?? null;
+}
+
+export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim; readonly uid: number; readonly slot: ChipSlot; readonly reduced: boolean }) {
+  const snap = useSnap();
+  const store = useStore();
+  const { m, uid, slot } = props;
+  const u = m.layout.u;
+  const view = m.enc.enemies.find((x) => x.uid === uid) ?? null;
+  const intent = shownIntent(m, uid, snap.intents);
+  const steps = stepsOf(m.enc.beats);
+  const chips: readonly Chip[] = m.enc.intentsHidden
+    ? [HIDDEN_CHIP]
+    : intent === null
+      ? []
+      : intentChips(intent, {
+          actor: m.pv.enemies.find((e) => e.uid === uid)?.statuses ?? view?.statuses ?? null,
+          you: m.pv.statuses,
+          meter: m.enc.meter,
+          stepName: (key) => steps.find((s) => s.key === key)?.name ?? key,
+        });
+  const row = useRef<HTMLDivElement>(null);
+  const key = `${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${u}`;
+  const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (el === null) return;
+    const natural = el.offsetWidth;
+    const k = Math.max(MIN_FIT, Math.min(1, slot.w / Math.max(1, natural)));
+    const w = natural * k;
+    const left = slot.align === "end" ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
+    if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) setFit({ key, left, k });
+  });
+  if (chips.length === 0) return null;
+  const placed = fit !== null && fit.key === key;
+  const aimKey = props.aim.keys.get(uid);
+  const who = m.enemyName(uid);
+  const said = m.enc.intentsHidden ? "Intent hidden" : `${who} intends: ${intent?.text ?? ""}`;
+  return (
+    <div
+      ref={row}
+      data-intent-of={uid}
+      data-nothing={intent?.nothing ?? undefined}
+      role="group"
+      aria-label={said}
+      onContextMenu={(ev) => {
+        ev.preventDefault();
+        store.inspect({ kind: "enemy", uid });
+      }}
+      // While aiming, pressing a chip plays on its enemy and pointing at it moves the aim (SPEC §6.2); the plate is the
+      // one button with the key.
+      onPointerEnter={() => aimKey !== undefined && store.setAimAt(uid)}
+      onClick={() => aimKey !== undefined && store.press(aimKey)}
+      style={{
+        position: "absolute",
+        left: slot.x + (placed ? fit.left : 0),
+        bottom: m.layout.backdrop.h - slot.foot,
+        display: "flex",
+        alignItems: "flex-end",
+        gap: GAP * u,
+        transform: placed && fit.k < 1 ? `scale(${fit.k})` : undefined,
+        transformOrigin: "0 100%",
+        visibility: placed ? "visible" : "hidden",
+        zIndex: "var(--z-live)",
+        cursor: aimKey !== undefined ? "crosshair" : undefined,
+      }}
+    >
+      {chips.map((c, i) => (
+        <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} />
+      ))}
+    </div>
+  );
+}
+
+function IntentChip(props: { readonly chip: Chip; readonly u: number; readonly act: number; readonly reduced: boolean }) {
+  const { chip: c, u } = props;
+  const tip = useTip(c.tip, { reduced: props.reduced });
+  const label = `${c.tip.title}. ${c.tip.line}${c.tip.math != null ? ` ${c.tip.math}` : ""}`;
+  return (
+    <SymChip
+      family={c.family}
+      sym={c.sym}
+      n={c.n}
+      times={c.times}
+      label={label}
+      scale={u}
+      mark={c.byThen === null ? null : STATUS_SYMBOL[c.byThen]}
+      faces={
+        c.faces.length === 0 ? undefined : (
+          <span style={{ display: "inline-flex", marginRight: 2 * u }}>
+            {c.faces.map((f, k) => (
+              <EnemyFace key={f} enemy={f} act={props.act} size={30 * u} style={k > 0 ? { marginLeft: -8 * u } : {}} />
+            ))}
+          </span>
+        )
+      }
+      attrs={{
+        ...tip,
+        "data-chip-sym": c.sym,
+        "data-chip-n": c.n ?? undefined,
+        "data-chip-hit": c.hit?.perHit,
+        "data-chip-hits": c.hit?.hits,
+      }}
+    >
+      {c.riders.map((r) => (
+        <span key={r.status} data-rider={r.status} style={{ marginLeft: 4 * u, display: "inline-flex" }}>
+          <StatusChip sym={STATUS_SYMBOL[r.status]} n={r.stacks} kind="hurt" label={`${r.stacks} ${r.status} on you`} scale={u * 1.15} />
+        </span>
+      ))}
+    </SymChip>
+  );
+}
