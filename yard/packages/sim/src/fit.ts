@@ -610,7 +610,7 @@ export function fitWeights(
   start: RunPolicy,
   prior: RunWeights,
   heldOut: (seed: number) => boolean,
-  opts: { lambdas: readonly number[]; passes: number; carry?: number; hold?: readonly string[] },
+  opts: { lambdas: readonly number[]; passes: number; carry?: number; hold?: readonly string[]; minPresent?: number },
 ): FitResult {
   const carry = opts.carry ?? 0;
   // The build is valued by weights fitted to the act alone, held fixed: valued by the weights being fitted, a
@@ -624,7 +624,7 @@ export function fitWeights(
     let w = start.weights;
     for (let pass = 0; pass < opts.passes; pass++) {
       const p = { weights: w, rates: start.rates };
-      w = ridge(decisionsOf(game, ls, p, carry, target ?? p), names, prior, lambda);
+      w = ridge(decisionsOf(game, ls, p, carry, target ?? p), names, prior, lambda, opts.minPresent);
     }
     return w;
   };

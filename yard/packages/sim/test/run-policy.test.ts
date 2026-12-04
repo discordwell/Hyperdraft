@@ -138,7 +138,7 @@ describe("sim:fit", () => {
       }) };
     });
     expect(labels.length).toBeGreaterThan(15);
-    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1 });
+    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1, minPresent: 0 });
     const fitted: RunPolicy = { weights: fit.weights, rates: RUN_POLICY.rates };
     let right = 0;
     for (const l of labels) {
