@@ -162,8 +162,8 @@ if (result !== null) {
   };
   // What the labels say of each reward card and of each board option, beside what each table does on the same decisions.
   const fitted: RunPolicy = { weights: result.weights, rates };
-  // The labels as the fit read them: the act's result plus carry times the build's worth under the fitted table.
-  const objective = withCarry(game, labels, fitted, carry);
+  // The labels as the fit read them: the act's result plus carry times the build's worth under the act-only weights.
+  const objective = withCarry(game, labels, { weights: result.actWeights ?? result.weights, rates }, carry);
   const raw = new Map(cardVerdicts(game, labels, {}).map((c) => [c.card, c]));
   const cards = cardVerdicts(game, objective, { start: { weights: start.weights, rates }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
   const tsv = [
@@ -176,7 +176,7 @@ if (result !== null) {
   console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage plus ${carry} x the build's worth, + is better), by day and HP:`);
   for (const b of boardRows) console.log(`  ${b.option.padEnd(10)} ${b.when.padEnd(22)} n ${String(b.n).padStart(4)}  ${b.lessBestLead >= 0 ? "+" : ""}${b.lessBestLead.toFixed(2)} +- ${(1.96 * b.se).toFixed(2)}  best ${pc(b.best)}`);
   console.log(`Per-card lookahead verdicts and picks: ${join(dir, "cards.tsv")}`);
-  const table: PolicyTable = { version: 1, about, weights: result.weights, rates };
+  const table: PolicyTable = { version: 1, about: { ...about, ...(result.actWeights === undefined ? {} : { actWeights: result.actWeights }) }, weights: result.weights, rates };
   mkdirSync(dirname(write), { recursive: true });
   writeFileSync(write, JSON.stringify(table, null, 1) + "\n");
   log(`wrote ${write}`);
