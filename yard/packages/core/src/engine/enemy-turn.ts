@@ -20,7 +20,9 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
  * right (rule 52: Block removed, Bleeding, then its intent, Hesitate doing
  * nothing); then the Scene acts. Then rule 53: every enemy's Exposed and
  * Shaken drop by 1, and every enemy and the Scene show their next intents.
- * Stops at once if the encounter ends.
+ * Stops at once if the encounter ends. Nothing here reads the turn's number:
+ * Heat and Stalling went with encounter v2 (the owner, 2026-12-04: "I don't
+ * want a timer.").
  */
 export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
   const { enc, log } = es;

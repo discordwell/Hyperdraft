@@ -153,7 +153,7 @@ export type BillView = {
 export type EncounterView = {
   readonly view: "encounter";
   readonly case: { readonly id: CaseId; readonly name: string };
-  /** Rule 12: kept for relics, the log and the bots; the screen does not draw it as a clock (encounter v2, 2026-12-04). */
+  /** Rule 12: kept for relics, the log and the bots; the screen does not draw it as a clock (the owner, 2026-12-04: "I don't want a timer."). */
   readonly turn: number;
   readonly energy: number;
   /**
