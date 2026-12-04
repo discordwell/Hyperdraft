@@ -384,10 +384,11 @@ What the drinking answer changes **(decision)**:
 - No relic may erase the bill for nothing, and none may lock the player out
   for the rest of an encounter (pilot 1's Hair of the Dog death).
 
-### 5.2 The owner on ordinary fights (2026-12-04)
+### 5.2 The owner on ordinary fights, builds and the expert (2026-12-04)
 
 The maintainer had ruled that every ordinary case must cost a newcomer 2 to
-5.6 HP. **(owner)** corrected it, in these words:
+5.6 HP, and had tuned Act 1 to a newcomer's survival. **(owner)** corrected
+both, in three messages, in these words:
 
 > Ordinary cases do not need to cost health. They should always have the
 > potential. If your build is strong for where in the game you are, then you
@@ -395,16 +396,41 @@ The maintainer had ruled that every ordinary case must cost a newcomer 2 to
 > Ordinary hallway fights should cost health and often can cost a lot of
 > health.
 
-What follows from it (decision, the maintainer's reading):
+> And yes, the fact that you can rest when exactly you need to is definitely
+> going to help the player out significantly. But if you're getting good
+> enough then figure out why the game is easy. Now to be fair, Act One: it is
+> entirely possible to make a build that is great for Act One and then fucks
+> you over later. That's something. Are you making a proper build or are you
+> just scraping by the skin of your teeth and you're going to get fucked in
+> Act Two and Three?
 
-- An ordinary case is judged by the spread of what it costs, not by a median
-  band. A clean fight is a real outcome, a costly one is common, and a very
-  costly one happens.
-- What decides which one a player gets is the build against the day (a deck
-  that is strong for where the run is gets by) and the draw (a good hand gets
-  by). So ordinary cases get harder as the act goes on, and a deck that has
-  not grown pays for it.
-- No fixed tax: no case is built so that everyone loses about the same HP.
+> And you should always be playing as the expert. You should always be
+> baselining it against the most skilled version of yourself.
+
+What follows from them (decision, the maintainer's reading):
+
+- **The expert is the baseline.** The game is tuned and measured first
+  against the strongest player there is: the best simulated player, and model
+  players who have read the manual and the wiki and play to win. A weaker
+  player's numbers are read after, as a check on the first-timer rate in
+  section 5, and are never the dial. Playtesters play as experts, not as
+  pretend newcomers.
+- **When the expert finds it easy, find out why.** A high win rate or a clean
+  act for the expert is a finding to explain (which cards, which habit, which
+  rule made it easy), not a number to offset somewhere else.
+- **An ordinary case is judged by the spread of what it costs**, not by a
+  median band. A clean fight is a real outcome, a costly one is common, and a
+  very costly one happens. No case is a fixed tax.
+- **The build against the day and the draw decide which.** A deck strong for
+  where the run is gets by; a good hand gets by. So ordinary cases get harder
+  as the run goes on, and a deck that has not grown pays for it.
+- **Rest on the day you need it is a strong tool, and meant to be.** It is
+  part of why a player survives; the fights are sized knowing it is there.
+- **An act is not tuned alone.** A build can be great for Act 1 and fail
+  later, and that is a real choice the game should offer: cards and upgrades
+  that pay now against ones that pay in Acts 2 and 3. So Act 1 is judged by
+  the build a player leaves it with as well as by whether they left it, and
+  its final numbers wait for Acts 2 and 3 to exist.
 
 ## 6. What the research changed (2026-12-02)
 
