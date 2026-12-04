@@ -24,7 +24,7 @@ import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
 import { hpAfterFight } from "./harness.ts";
-import { publicModel, simIn } from "./model.ts";
+import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
@@ -45,9 +45,17 @@ export type FitParams = {
   readonly rollout: Partial<Omit<T2Params, "weights">>;
   /** Fence purchases labeled on a Fence screen: the policy's best this many, besides leaving. */
   readonly fenceBuys: number;
+  /**
+   * The share of board days (keyed by seed and day) on which the labeled run
+   * goes to the Fence whatever its policy says, when it can buy something, so
+   * Fence screens get labels even while the policy never goes (a policy that
+   * never visits would never learn what the Fence is worth). The run's own
+   * choice is still labeled; only the states the labels come from change.
+   */
+  readonly explore: number;
 };
 
-export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4 };
+export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15 };
 
 export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number };
 
@@ -157,7 +165,9 @@ export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
           if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) out.push({ seed: sd, act: state.run.act, day: state.run.day, kind, obs, options: rows });
         }
       }
-      const d = player.decide(obs, model);
+      const fence = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "fence");
+      const explore = fence !== undefined && obs.run.gold >= Math.min(...Object.values(game.content.economy.cardPrice)) && unit(mix(sd, state.run.day, 7)) < (job.params.explore ?? FIT_DEFAULTS.explore);
+      const d = explore ? { key: fence!.key } : player.decide(obs, model);
       const legal = obs.legal.find((l) => l.key === d.key);
       if (legal === undefined) throw new Error(`labels: ${d.key} is not legal`);
       const r = step(game, state, legal.action, { events: false });
