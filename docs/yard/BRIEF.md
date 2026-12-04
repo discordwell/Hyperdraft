@@ -388,7 +388,7 @@ What the drinking answer changes **(decision)**:
 
 The maintainer had ruled that every ordinary case must cost a newcomer 2 to
 5.6 HP, and had tuned Act 1 to a newcomer's survival. **(owner)** corrected
-both, in three messages, in these words:
+both, in five messages, in these words:
 
 > Ordinary cases do not need to cost health. They should always have the
 > potential. If your build is strong for where in the game you are, then you
@@ -407,8 +407,29 @@ both, in three messages, in these words:
 > And you should always be playing as the expert. You should always be
 > baselining it against the most skilled version of yourself.
 
+> It's also possible that when I gave the example, it's way too easy to just
+> blitz through resolving fights, like if you just resolve it in a couple
+> turns, okay. But look at hallway fights in, say, this fire. If you're not
+> turbo overpowered it can take, I don't know. Look up the general average
+> number of rounds and see if we're way the fuck off.
+
+("this fire" is Slay the Spire, by voice.)
+
+> Also because elites drop better gear (they drop artifacts, the things that
+> you will need to empower your build), then you want to be playing a more
+> risky Act 1 intentionally.
+
 What follows from them (decision, the maintainer's reading):
 
+- **Fight length is checked against Slay the Spire's measured fights**
+  (`research/gap-spire-run-data-act-and-fight-loss.md`, Table 2: an Act 1
+  hallway fight lasts a median 3 turns, mean 3.3 to 3.7, and 4 to 5 in later
+  acts). The wine cellar example in 1.4 fixes the mechanism, not the pace: a
+  case that is cracked in a turn or two before anything happens is too fast.
+- **Elites are the risk a strong player chooses.** Relics are what empower a
+  build, elites are where they come from, so the right Act 1 for a good
+  player is a riskier one on purpose. The safe route must cost the build, and
+  the expert is expected to take elites, sometimes hurt.
 - **The expert is the baseline.** The game is tuned and measured first
   against the strongest player there is: the best simulated player, and model
   players who have read the manual and the wiki and play to win. A weaker
