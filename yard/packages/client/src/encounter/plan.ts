@@ -9,7 +9,7 @@
 // Sal, called in by it, hit for 12 more; a closing spend kept chips that never
 // land; and a "?" stood on numbers that were certain.
 
-import type { EncounterView, EndTurnPlan, EnemyId, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey } from "@yard/core";
+import type { EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { stepsOf } from "./beats.ts";
@@ -176,9 +176,4 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   // Rule 172: the Drunk the next turn reads, in the observation's words.
   if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
   return rows;
-}
-
-/** The faces a heart tag's unknown parts are drawn with: the arriver whose pick is not made, else none (a glyph). */
-export function unknownFace(u: PlanUnknown): EnemyId | null {
-  return u.why === "hiddenPick" ? u.enemy : null;
 }
