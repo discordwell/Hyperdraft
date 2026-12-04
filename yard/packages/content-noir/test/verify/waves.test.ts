@@ -33,6 +33,12 @@ const cases: CaseDef[] = [
     steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }],
     waves: [{ enemies: [slot(DUMMY)], turn: 3 }, { enemies: [slot(DUMMY), slot(DUMMY)], turn: [4, 5] }],
   }),
+  // Two waves due on one turn, as Hard and a soured lead can make them (rules 134, 148): the later waits a turn (rule 177).
+  caseOf("w_clash", {
+    enemies: [POST],
+    steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }],
+    waves: [{ enemies: [slot(DUMMY)], turn: 2 }, { enemies: [slot(BITER), slot(BITER)], turn: 2 }],
+  }),
   // A wave on turn 2 behind a Post that only waits: it comes in at the end of enemy turn 1 and bites in enemy turn 2 (rule 177).
   caseOf("w_turn", { enemies: [POST], steps: [{ key: "z", goals: [symbolsGoal(9, "boot")] as never }], waves: [{ enemies: [slot(BITER)], turn: 2 }] }),
   // The last step is a Defeat of the only enemy, with a wave still to come: the kill fills it before the room is checked (rules 40, 69).
@@ -130,6 +136,26 @@ describe("rule 177: a wave's turn is the first turn it is in the room", () => {
     expect(shown.enemies[1]!.intent?.name).toBe("Bite");
     s = end(g, s);
     expect(s.run.hp).toBe(67);
+  });
+});
+
+// Ruling 14 (2026-12-04): "At most one wave comes in on a turn, in the engine and not only in the lint: on Hard with a
+// soured lead the later wave waits a turn, and the tell names exactly who comes."
+describe("rule 177: at most one wave comes in on a turn", () => {
+  it("of two waves due on turn 2, the first comes on turn 2 and the later on turn 3, each told alone the turn before", () => {
+    const tell = (st: ReturnType<typeof start>) => {
+      const v = observe(g, st).screen;
+      if (v.view !== "encounter") throw new Error("not in an encounter");
+      return v.scene.tell === null ? null : v.scene.tell.arrivals.map((a) => `${a.count} ${a.enemy}`);
+    };
+    let s = start(g, { case: "w_clash", deck: Array<string>(15).fill("v_none") });
+    expect(tell(s)).toEqual([`1 ${DUMMY}`]);
+    s = end(g, s);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST, DUMMY]);
+    expect(tell(s)).toEqual([`2 ${BITER}`]);
+    s = end(g, s);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST, DUMMY, BITER, BITER]);
+    expect(tell(s)).toBeNull();
   });
 });
 

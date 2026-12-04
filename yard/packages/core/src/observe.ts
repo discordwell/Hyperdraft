@@ -23,7 +23,7 @@ import { effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
-import { toldWaves } from "./engine/waves.ts";
+import { toldWave } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -442,10 +442,10 @@ function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
 }
 
-/** Rule 179: the told waves' enemies, by type in the order they first come, and where they come in. */
+/** Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they come in. */
 function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
-  const wave = toldWaves(es.enc)[0];
-  if (comes.length === 0 || wave === undefined) return null;
+  const wave = toldWave(es.enc);
+  if (comes.length === 0 || wave === null) return null;
   const arrivals: ArrivalView[] = [];
   for (const enemy of comes) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
@@ -465,7 +465,7 @@ function stageView(es: EncSim): StageView {
   const open = openBeatIndex(enc.progress.beats);
   const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
-  const told = new Set(toldWaves(enc));
+  const told = toldWave(enc);
   const waiting: WaitingView[] = [];
   kase.waves.forEach((w, i) => {
     const at = w.waits;
@@ -474,7 +474,7 @@ function stageView(es: EncSim): StageView {
       if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
       // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in.
       const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
-      waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told.has(i) });
+      waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told === i });
     }
   });
   return {

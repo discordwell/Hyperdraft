@@ -1834,7 +1834,7 @@
     {
       "n": 177,
       "section": "2.5",
-      "text": "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn.",
+      "text": "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.",
       "order": false,
       "terms": [],
       "cites": []

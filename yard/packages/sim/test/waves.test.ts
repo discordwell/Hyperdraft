@@ -171,6 +171,23 @@ describe("rules 176-180: a cleared room brings only the next wave, and the last 
   });
 });
 
+// Ruling 14 (2026-12-04): "At most one wave comes in on a turn, in the engine and not only in the lint: on Hard with a
+// soured lead the later wave waits a turn, and the tell names exactly who comes." Her Room's second picker is due on
+// turn 2 and its last wave on turn 4 or 5; Hard and souring move both 2 earlier, never before turn 2, so before the
+// ruling the coin's heads brought both in on turn 2 under one tell that counted both (core2-check 6, item 3).
+describe("rule 177: one wave a turn, on Hard with a soured lead", () => {
+  const ducks = Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }));
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("seed %i: the second picker is told on turn 1 and in on turn 2, the last wave told alone on turn 2 and in on turn 3", (sd) => {
+    let s = encounterState(noir, { ...setup("somebodys_been_in_her_room", ducks), difficulty: "hard", soured: true }, sd);
+    expect(view(s).scene.tell?.text).toBe("1 Ragpicker comes in");
+    s = endTurn(s);
+    expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker", "ragpicker"]);
+    expect(view(s).scene.tell?.text).toBe("1 Ragpicker and 1 Mugger come in");
+    s = endTurn(s);
+    expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker", "ragpicker", "ragpicker", "mugger"]);
+  });
+});
+
 describe("rule 178: the coin's result is not on the screen before its tell", () => {
   it("both falls of the coin show the same screen until the intents of the turn before the first, and then only the earlier one shows its tell", () => {
     const start = encounterState(noir, setup("closing_time_at_the_anchor", Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }))), 1);

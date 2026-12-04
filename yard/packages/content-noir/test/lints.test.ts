@@ -16,7 +16,7 @@
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, CaseDef, CaseId, Content, EnemyDef, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, enemyId, loopsIn, opsIn, relicId } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { action, advance, attack, apply, cycle, damage, defeat, gainBlock, player, self, step, summon, symbols, together } from "../src/dsl.ts";
 import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
@@ -164,7 +164,7 @@ const LINT_14_EXCEPTIONS: ReadonlySet<string> = new Set();
 const turnsOf = (turn: WaveTurn): number[] => (turn === null ? [] : typeof turn === "number" ? [turn] : [...turn]);
 
 /** Every case's breaks of lint 14, on Regular, on Hard (rule 134) and, for a case a lead can sour into, soured (rule 148) too. */
-function lint14(all: readonly CaseDef[], soursTo: ReadonlySet<string>): string[] {
+function lint14(all: readonly CaseDef[]): string[] {
   const bad: string[] = [];
   for (const c of all) {
     const brings = c.enemies.length > 0;
@@ -184,26 +184,23 @@ function lint14(all: readonly CaseDef[], soursTo: ReadonlySet<string>): string[]
       const [early, late] = c.tier === "elite" ? [5, 6] : [4, 5];
       if (turns.length === 0 || Math.min(...turns) < early || Math.max(...turns) < late) bad.push(`${c.id}: its last wave is due before turn ${early} or ${late}`);
     }
-    const shifts = [0, -1, ...(soursTo.has(c.id) ? [-1, -2] : [])];
-    for (const by of new Set(shifts)) {
-      const seen = new Map<number, number>();
-      c.waves.forEach((w, i) => {
-        for (const t of turnsOf(shiftedTurn(w.turn, by))) {
-          const other = seen.get(t);
-          if (other !== undefined && other !== i) bad.push(`${c.id}: waves ${other + 2} and ${i + 2} can both come in on turn ${t}${by === 0 ? "" : ` (${by} turns)`}`);
-          seen.set(t, i);
-        }
-      });
-    }
+    // The written turns only: on Hard or soured the engine keeps one wave a turn (rule 177, ruling 14), so a later
+    // wave the shift brings onto an earlier one's turn waits a turn.
+    const seen = new Map<number, number>();
+    c.waves.forEach((w, i) => {
+      for (const t of turnsOf(w.turn)) {
+        const other = seen.get(t);
+        if (other !== undefined && other !== i) bad.push(`${c.id}: waves ${other + 2} and ${i + 2} can both come in on turn ${t}`);
+        seen.set(t, i);
+      }
+    });
   }
   return [...new Set(bad)];
 }
 
-describe("lint 14: every case with enemies has a last wave, no earlier than turn 4 or 5 (an elite's 5 or 6, a boss's when his room is cleared), and no two waves come in on one turn", () => {
-  const soursTo = new Set(Object.values(content.leads).flatMap((l) => (l.cold.cold !== "sour" ? [] : l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case))));
-
-  it("holds for every case, on Regular, on Hard and soured", () => {
-    expect(lint14(cases, soursTo)).toEqual([]);
+describe("lint 14: every case with enemies has a last wave, no earlier than turn 4 or 5 (an elite's 5 or 6, a boss's when his room is cleared), and no two waves are written for one turn", () => {
+  it("holds for every case as written (on Hard or soured the engine keeps one wave a turn, rule 177)", () => {
+    expect(lint14(cases)).toEqual([]);
   });
 
   // Rule 176 names a step's on-fill effect as the one thing that calls a wave, so no other case effect may (rule 138).
@@ -226,12 +223,11 @@ describe("lint 14: every case with enemies has a last wave, no earlier than turn
     const none: CaseDef = { ...anchor, id: caseId("t_none"), waves: [] };
     const boss: CaseDef = { ...anchor, id: caseId("t_boss"), tier: "boss", waves: [{ enemies: [goon], turn: 5 }] };
     const clash: CaseDef = { ...anchor, id: caseId("t_clash"), waves: [{ enemies: [goon], turn: 4 }, { enemies: [goon], turn: [4, 5] }] };
-    expect(lint14([early, none, boss, clash], new Set())).toEqual([
+    expect(lint14([early, none, boss, clash])).toEqual([
       "t_early: its last wave is due before turn 4 or 5",
       "t_none: no last wave",
       "t_boss: a boss's last wave comes only when his room is cleared",
       "t_clash: waves 2 and 3 can both come in on turn 4",
-      "t_clash: waves 2 and 3 can both come in on turn 3 (-1 turns)",
     ]);
   });
 });

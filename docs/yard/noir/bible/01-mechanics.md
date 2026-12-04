@@ -113,7 +113,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.
 159. (Retired with Stalling.)
 176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.
-177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn.
+177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.
 178. A wave due on "turn N or N+1" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.
 179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes and how many, and where from.
 180. The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.
@@ -393,7 +393,7 @@ Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, a
 11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
 12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
 13. Every card's upgraded face does something its base does not in some state a real case reaches.
-14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves can come in on one turn, on Regular, on Hard or soured; and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
+14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves are written for one turn (on Hard or soured the engine keeps one a turn, rule 177); and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
 15. Every ordinary step has a symbol way, and a Defeat way names one enemy that comes once in its case; only elite and boss cases have Defeat-only steps, each in a beat with a symbol step and never in the first beat.
 16. No enemy is harmless: each attacks, calls help or fills a meter at least once in every two of its actions, or leaves by its fourth, and an enemy of every first wave does one of those on enemy turn 1.
 17. Every elite and boss gains Grit at least once in every four of its actions, whatever its swaps.
@@ -776,6 +776,11 @@ The owner (BRIEF §5.4): "But again, too many words. I want the combat to be vis
 The owner (BRIEF §5.4): "it should still make sense." A check of the build against the owner's words, the rulings and the model (`yard/notes/core2-check.md`), by traced runs, deliberate breaks and degenerate play.
 - **Rule 175:** a beat's line is not said by an enemy neither on the board nor waiting to come in. Big Sal, brought in by a cleared room and put down before anyone talked terms, said "That's enough talk." as the talk opened his beat.
 - **Tests added where a deliberate break passed every test:** the coin tossed a turn early (a bot's sample of the state then carried it before its tell; rule 178), a Defeat way naming a cast filled by any defeat (rule 35), and the room checked before victory (rules 40 and 69).
+
+### 11.16 The maintainer's rulings 9 to 15 and the lead board (2026-12-04)
+
+The maintainer's rulings after the core build (`yard/notes/design-v2/rulings.md`, items 9 to 15) and the lead board (`yard/notes/act1-rulings.md` item 18), built in `yard/notes/game2-rules.notes.md`.
+- **Rule 177** (ruling 14: "At most one wave comes in on a turn, in the engine and not only in the lint"): a wave due on an earlier wave's turn comes the turn after. Hard and a soured lead move every wave 1 earlier, never before turn 2, and could bring two in on one turn under one tell; the later now waits, and the tell names exactly who comes. **Lint 14** checks the written turns only.
 
 ## 12. Referee
 

@@ -42,7 +42,7 @@ import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
-import { toldWaves } from "./waves.ts";
+import { toldWave } from "./waves.ts";
 
 const quiet = createLog(false);
 
@@ -125,7 +125,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let met = false;
   // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
   let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[] } | null = null;
-  const told = new Set(toldWaves(es.enc));
+  const told = toldWave(es.enc);
 
   if (plays) {
     const state = cloneState(es.state);
@@ -149,7 +149,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
           source.pastBlock += e.amount - e.absorbed;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
-        if (e.e === "waveIn") wave = told.has(e.wave);
+        if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
         else wave = false;
       },

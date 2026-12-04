@@ -33,3 +33,10 @@ Task (2026-12-04): bring yard-core2 up to date (merge yard-bots and the main lin
 - Turns that start with no open step taking symbols ("no-symbol step"): elite 30%, boss 36% (core2-check: 25% and 44% under the bots before the merge).
 - One enemy standing at 80% of ordinary turn ends.
 - Never or almost never met in 200 runs: A Clean Pair of Hands 2, Two Drunks 2, Dips 5, Coffee 1, the Paddy Wagon 1, the Ragman's Cart 4, the Shell Game 3, Smoke Over Tar Street 17, the Ledger Cage 27, Big Sal 58; Cable Street, the Roofs, Rats in the Coal Cellar and A Truck Off Pier Nine 0.
+
+## Ruling 15 (b1f8bd33) and ruling 14
+
+- 15: `protocol/src/text.ts` sets a beat's steps in under its "Together, in any order:" header, so a single-step beat after it stands outside (Her Room's *Down the stairs*). Test in `protocol/test/truth/beats.test.ts`.
+- 14: `core/src/engine/waves.ts` `oneWaveATurn`: a wave still to come due on the turn of an earlier wave still to come waits a turn (again if taken), applied as the encounter starts and after each coin toss; `toldWave` returns the one told wave, so the tell (observe, forecast) names exactly who comes. Rule 177 reworded ("a wave due on an earlier wave's turn comes the turn after"); lint 14 checks the written turns only (its shifted-turn check went: the engine now guarantees it). Tests: a small case with two waves written for turn 2 (`content-noir/test/verify/waves.test.ts`), and Her Room on Hard with a soured lead over 8 seeds (`sim/test/waves.test.ts`: the second picker on turn 2, the last wave told alone and in on turn 3). With the spacing disabled, 5 of the 9 fail (the 4 seeds whose coin fell heads) (measured).
+- Manual 11,990 words after rule 177 (was 11,978); headroom is 10 words, so the next rulings' words must be paid for.
+- Gates: typecheck; `pnpm test` 161 files, 2,885 passed, 7 expected fails (one run at load 39 failed one test, not shown; rerun at once all green); lint 20; wiki:check all ok.
