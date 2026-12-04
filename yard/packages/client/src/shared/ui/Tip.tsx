@@ -6,7 +6,7 @@
 // the next tap anywhere; so a player who cannot hover can still read every
 // word a glyph stands for. `TipLayer` draws the open one beside its anchor.
 
-import type { CSSProperties, FocusEvent, PointerEvent } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null };
@@ -78,6 +78,8 @@ export type TipProps = {
   readonly onPointerCancel: (e: PointerEvent<HTMLElement>) => void;
   readonly onFocus: (e: FocusEvent<HTMLElement>) => void;
   readonly onBlur: (e: FocusEvent<HTMLElement>) => void;
+  /** A long-press that opened the tooltip is not also a tap: the click its release makes goes nowhere. */
+  readonly onClickCapture: (e: MouseEvent<HTMLElement>) => void;
 };
 
 /**
@@ -88,6 +90,7 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pressed = useRef(false);
   const wordsRef = useRef(words);
   wordsRef.current = words;
   const open = useSyncExternalStore(tips.subscribe, tips.get, tips.get);
@@ -114,8 +117,12 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     onPointerDown: (e) => {
       if (e.pointerType === "mouse") return;
       stop();
+      pressed.current = false;
       const el = e.currentTarget;
-      timer.current = setTimeout(() => tips.show(id.current, wordsRef.current, el, true), TIP_PRESS_MS);
+      timer.current = setTimeout(() => {
+        pressed.current = true;
+        tips.show(id.current, wordsRef.current, el, true);
+      }, TIP_PRESS_MS);
     },
     onPointerUp: () => stop(),
     onPointerCancel: () => stop(),
@@ -125,6 +132,12 @@ export function useTip(words: TipWords, opts: { readonly reduced?: boolean; read
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
+    },
+    onClickCapture: (e) => {
+      if (!pressed.current) return;
+      pressed.current = false;
+      e.stopPropagation();
+      e.preventDefault();
     },
   };
 }

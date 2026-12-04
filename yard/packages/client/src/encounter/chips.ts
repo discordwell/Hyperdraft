@@ -218,7 +218,7 @@ export const blockTip = (n: number): TipWords => words("shield", { n });
 
 /**
  * The heart tag (ui-v2 D7; rule 154): what gets past your Block if you end now, and its tooltip, the hits by who
- * deals them in the order they land ("Pickpocket 4, Goon 2, Peacoat 10 and 10; your Block takes 8"). Null when
+ * deals them in the order they land ("Pickpocket: 4, Goon 4: 2, The Peacoat: 10 and 10; your Block takes 8"). Null when
  * nothing is coming. Each source's hits are its intent's own numbers; one whose hits the parts cannot say (none in
  * Act 1) is named with the total the engine gives.
  */
@@ -232,7 +232,7 @@ export function heartOf(enc: EncounterView, name: (uid: number) => string): { re
       const hits = (intent?.parts ?? []).flatMap((p) => (p.part === "hit" ? Array.from({ length: p.hits }, () => String(p.perHit)) : []));
       const sum = (intent?.parts ?? []).reduce((n, p) => n + (p.part === "hit" ? p.hits * p.perHit : 0), 0);
       const who = s.actor === null ? enc.scene.name : name(s.actor);
-      return `${who} ${sum === s.total && hits.length > 0 ? and(hits) : s.total}`;
+      return `${who}: ${sum === s.total && hits.length > 0 ? and(hits) : s.total}`;
     });
   const blocked = inc.total - inc.afterBlock;
   const unknown = inc.unknown ? " A hidden intent or a card you have not seen can change it." : "";

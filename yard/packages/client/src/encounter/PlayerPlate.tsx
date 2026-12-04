@@ -24,7 +24,7 @@ import type { PlayAfter } from "./targeting.ts";
 /** The heart tag's number and words: what ending the turn now costs, with the staged spend if there is one; null for nothing coming. */
 export type Heart = { readonly loss: number; readonly unknown: boolean; readonly tip: TipWords; readonly from: "incoming" | "forecast" };
 
-export function heartNow(m: EncounterModel, staged: readonly CardUid[], ahead: Forecast | null): Heart | null {
+export function heartNow(m: Pick<EncounterModel, "enc" | "enemyName">, staged: readonly CardUid[], ahead: Forecast | null): Heart | null {
   const base = heartOf(m.enc, m.enemyName);
   if (staged.length === 0 || ahead === null) return base === null ? null : { ...base, from: "incoming" };
   const s = ahead.summary;

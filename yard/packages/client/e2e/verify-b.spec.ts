@@ -1,6 +1,6 @@
 // Regressions for the independent look at skin B (yard/VERIFY-client-b.md,
 // 2026-12-03), measured on the built site at the sizes they were found at:
-// what a plate, a bubble, the Scene plaque, a Paired card and a step hold;
+// what a plate, an enemy's intent chips, the Scene plaque, a Paired card and a step hold;
 // where the inspect panel, the margin note and END ANYWAY's label stand; and
 // Strand at Room 9's painted desk.
 
@@ -59,8 +59,9 @@ for (const size of SIZES) {
   const at = `${size.width} by ${size.height}`;
 
   // Defect 1: at 1024 and 1280 the plate cut its chip row in half (57 px of content in a 48 px plate).
-  // Defect 2: at 1280 a three-line intent covered the Goon's head.
-  test(`every plate holds its chips and every bubble stands clear of its enemy's head, at ${at}`, async ({ page }) => {
+  // Defect 2: at 1280 a three-line intent covered the Goon's head. Since the redraw (audit 5.3 C1) an intent is chips
+  // over the head: every row stands over its own enemy's head, the by-then mark on the Grab's number.
+  test(`every plate holds its chips and every enemy's intent chips stand over its head, at ${at}`, async ({ page }) => {
     const errors = await open(page, size, { example: "client-marked-goon", at: 3 });
     expect(await page.locator("[data-status]").count(), "the Goon's three statuses").toBeGreaterThanOrEqual(3);
     expect(await clipped(page, "[data-enemy-uid]")).toEqual([]);
@@ -71,17 +72,16 @@ for (const size of SIZES) {
         expect(c.y + c.height, "a chip inside its plate").toBeLessThanOrEqual(box.y + box.height + 0.5);
       }
     }
-    // The end of turn: the new Goon's Grab counts "by then: your Exposed 1", three lines.
+    // The end of turn: the new Goon's Grab counts your Exposed as it will be by then.
     await load(page, { example: "client-marked-goon", at: "end" });
     expect(await clipped(page, "[data-enemy-uid]")).toEqual([]);
-    expect(await clipped(page, "[data-intent-text]"), "an intent's words, its note included").toEqual([]);
     await expect(page.locator("[data-by-then]").first()).toBeVisible();
     const figs = (await figures(page)).filter((f) => f.id !== "augie");
-    const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as DOMRect));
-    expect(bubbles.length).toBe(figs.length);
-    for (const b of bubbles) {
+    const rows = await page.locator("[data-intent-of]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as DOMRect));
+    expect(rows.length).toBe(figs.length);
+    for (const b of rows) {
       const under = figs.filter((f) => f.x > b.left && f.x < b.right);
-      for (const f of under) expect(b.bottom, `${f.id}'s bubble over its head`).toBeLessThanOrEqual(f.top + 1);
+      for (const f of under) expect(b.bottom, `${f.id}'s chips over its head`).toBeLessThanOrEqual(f.top + 1);
     }
     expect(errors).toEqual([]);
   });
@@ -90,7 +90,9 @@ for (const size of SIZES) {
   // Defect 4: at 1280 the PAIRED tab stood on Rough Up's "...SED.".
   test(`the Scene plaque says all it says, and no Paired card's words run under its tab, at ${at}`, async ({ page }) => {
     const errors = await open(page, size, { example: "client-sorkin-runner", at: "start" });
-    await expect(page.locator("[data-region=scene]")).toContainText("Advance 1");
+    // Since core2's A1 the runner is an enemy, not the Scene (notes/core2-client-asks.md): his Advance 1 is his own
+    // chip, yellow (it changes the case, ui-v2 D1), and the plaque holds the place and the tell.
+    await expect(page.locator('[data-intent-of] [data-chip-sym=advance][data-chip-n="+1"]')).toHaveCount(1);
     expect(await clipped(page, "[data-region=scene]")).toEqual([]);
     await load(page, { example: "client-marked-goon", at: "end" });
     const paired = page.locator(".enc-card[data-paired=true]");
@@ -129,13 +131,14 @@ for (const size of SIZES) {
 
 // Defect 6: Big Sal (1.2 of the detective in the story) and the Peacoat (1.5) stood about his height, because no head
 // could rise into the intent lane. The maintainer's ruling (2026-12-03): a big enemy's head may rise into the lane, and
-// its bubble then stands beside its head or wherever else it covers no face and no other bubble. At least 1.15 and 1.3
+// its intent then stands beside its head or wherever else it covers no face and no other enemy's (audit 5.3 C1: "Big
+// enemies keep their size and their chips stay clear of every face"). At least 1.15 and 1.3
 // at 1440 by 900 and 1280 by 720; as near as the room allows at 1024 by 768. Each figure's face is its idle's head as
 // the stage measured it (the probe's `head`, the alpha of its top 15%).
 type Box = { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
 const BIG_FIGHTS = [
-  // Big Sal first, as the case deals him, his Goons' intents three lines long ("Grab: ... / by then: your Exposed 1").
-  { name: "Big Sal and his Goons, with three-line intents", spec: { example: "client-marked-goon", at: "end" }, big: "big_sal" },
+  // Big Sal first, as the case deals him, a Goon's Grab with its rider and the by-then mark.
+  { name: "Big Sal and his Goons, a Grab with its rider", spec: { example: "client-marked-goon", at: "end" }, big: "big_sal" },
   // An arrangement the content never deals (arrivals stand at the right), set by the fixture's `order`.
   { name: "Big Sal between two Goons", spec: { example: "client-marked-goon", at: "end", order: [2, 1, 3] }, big: "big_sal" },
   { name: "the Peacoat's fight", spec: { example: "client-peacoat", at: "end" }, big: "peacoat" },
@@ -165,7 +168,7 @@ const meets = (a: Box, b: Box): boolean => a.left < b.right - 0.5 && b.left < a.
 
 for (const size of SIZES)
   for (const fight of BIG_FIGHTS) {
-    test(`${fight.name}: the big enemy looms and no bubble covers a face or another bubble, at ${size.width} by ${size.height}`, async ({ page }) => {
+    test(`${fight.name}: the big enemy looms and no intent chip covers a face or another enemy's chips, at ${size.width} by ${size.height}`, async ({ page }) => {
       const errors = await open(page, size, fight.spec);
       const figs = await faces(page);
       const augie = figs.find((f) => f.id === "augie")!;
@@ -173,21 +176,15 @@ for (const size of SIZES)
       const ratio = big.height / augie.height;
       test.info().annotations.push({ type: "reached", description: `${fight.big} ${ratio.toFixed(3)} of Augie at ${size.width} by ${size.height}` });
       expect(ratio, `${fight.big} against Augie`).toBeGreaterThanOrEqual(AT_LEAST[fight.big]![size.width]!);
-      const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as Box));
-      expect(bubbles.length, "a bubble for every enemy").toBe(figs.length - 1);
-      for (const [i, b] of bubbles.entries()) {
-        for (const f of figs) expect(meets(b, f.face), `bubble ${i + 1} over ${f.id}'s face`).toBe(false);
-        for (const [j, o] of bubbles.entries()) if (j > i) expect(meets(b, o), `bubbles ${i + 1} and ${j + 1}`).toBe(false);
-      }
-      // The big enemy's bubble stands beside its head, its tail toward the face; every intent says all it says.
-      const tails = await page.locator("[data-bubble-tail]").evaluateAll((els) => els.map((t) => (t as HTMLElement).dataset["tail"]));
-      expect(tails.filter((t) => t !== "down")).toHaveLength(1);
+      const rows = await page.locator("[data-intent-of]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as Box));
+      expect(rows.length, "chips for every enemy").toBe(figs.length - 1);
+      const chips = await page.locator("[data-chip-sym]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as Box));
+      for (const [i, c] of chips.entries()) for (const f of figs) expect(meets(c, f.face), `chip ${i + 1} over ${f.id}'s face`).toBe(false);
+      for (const [i, b] of rows.entries()) for (const [j, o] of rows.entries()) if (j > i) expect(meets(b, o), `rows ${i + 1} and ${j + 1}`).toBe(false);
       if (fight.big === "big_sal") {
-        // The longest intent fills the lane: three lines, its "by then" note the third.
-        const lines = await page.locator("[data-intent-text]").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight))));
-        expect(lines, "a three-line intent").toBeGreaterThan(2.5);
+        await expect(page.locator("[data-rider]").first(), "the Grab's Exposed rides on its chip").toBeVisible();
+        await expect(page.locator("[data-by-then]").first(), "the by-then mark").toBeVisible();
       }
-      expect(await clipped(page, "[data-intent-text]"), "an intent's words, its note included").toEqual([]);
       expect(errors).toEqual([]);
     });
   }

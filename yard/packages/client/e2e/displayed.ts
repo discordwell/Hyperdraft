@@ -1,12 +1,16 @@
 // What the page shows, read back from the DOM's data attributes, beside what
 // the observation says it should show (SPEC §14.1). After every action of an
 // e2e run the two must be equal: the numbers a player reads (HP, gold, energy,
-// Drunk, Block, each enemy's HP, the turn, the steps filled), the cards in the
-// hand in order, the leads, the offers, and on the run screens the controls
-// that carry each legal action.
+// Drunk, Block, each enemy's HP, the heart tag, every intent chip's symbol and
+// number, the steps filled), the cards in the hand in order, the leads, the
+// offers, and on the run screens the controls that carry each legal action.
+// The screen may not lie (audit 5.6 item 7): a chip's number is its part's,
+// and the tag is rule 154's `incoming` past Block.
 
 import type { Page } from "@playwright/test";
 import type { Observation } from "@yard/core";
+import { HIDDEN_CHIP, intentChips } from "../src/encounter/chips.ts";
+import type { Chip } from "../src/encounter/chips.ts";
 
 export type Shown = {
   readonly screen: string;
@@ -18,7 +22,10 @@ export type Shown = {
     readonly energy: number;
     readonly drunk: number;
     readonly block: number;
-    readonly incoming: number;
+    /** The heart tag's number with nothing staged (rule 154's afterBlock), or null when it is not drawn. */
+    readonly heart: number | null;
+    /** Each enemy's chips that it draws, as "symbol:number:hits". */
+    readonly intents: readonly { readonly uid: number; readonly chips: readonly string[] }[];
     readonly spendLimit: number;
     readonly steps: readonly { readonly key: string; readonly filled: boolean }[];
     readonly remaining: number | null;
@@ -52,9 +59,11 @@ export async function shown(page: Page): Promise<Shown> {
           .filter((e) => e.querySelector("[data-enemy-hp]") !== null)
           .map((e) => ({ uid: num(e, "data-enemy-uid"), hp: num(e.querySelector("[data-enemy-hp]"), "data-enemy-hp"), block: e.querySelector("[data-enemy-block]") === null ? 0 : num(e.querySelector("[data-enemy-block]"), "data-enemy-block") })),
         energy: num(document.querySelector("[data-energy]"), "data-energy"),
-        drunk: num(document.querySelector("[data-drunk]"), "data-drunk"),
+        // The Drunk chip stands on Augie's row only while he has drunk.
+        drunk: document.querySelector("[data-drunk]") === null ? 0 : num(document.querySelector("[data-drunk]"), "data-drunk"),
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
-        incoming: num(document.querySelector("[data-incoming]"), "data-incoming"),
+        heart: plate?.querySelector("[data-heart-tag]") == null ? null : num(plate.querySelector("[data-heart-tag]"), "data-heart-tag"),
+        intents: all("[data-intent-of]").map((row) => ({ uid: num(row, "data-intent-of"), chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
         spendLimit: num(document.querySelector("[data-spend-limit]"), "data-spend-limit"),
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
         remaining: document.querySelector("[data-remaining]") === null ? null : num(document.querySelector("[data-remaining]"), "data-remaining"),
@@ -96,7 +105,11 @@ export function expected(o: Observation, room9: boolean): Shown {
           energy: s.energy,
           drunk: s.drunk,
           block: s.block,
-          incoming: s.incoming.total,
+          heart: s.incoming.total === 0 && !s.incoming.unknown ? null : s.incoming.afterBlock,
+          intents: s.enemies.flatMap((e) => {
+            const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, stepName: (k) => k });
+            return chips.length === 0 ? [] : [{ uid: e.uid, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
+          }),
           spendLimit: s.spendLimit,
           steps: s.beats.flatMap((b) => b.steps).map((x) => ({ key: x.key, filled: x.filled })),
           remaining: s.pending?.choice === "scryPlace" ? s.pending.remaining : null,

@@ -162,19 +162,21 @@ for (const size of [WIDE, NARROW]) {
       const rings = await page.locator("[data-step-key]").evaluateAll((els) => els.map((s) => s.querySelectorAll("[data-ring]").length));
       check(id, "Three step cards in order, with 1, 2 and 3 empty rings", steps.length === 3 && /THE LANDLADY/i.test(steps[0]!) && /LOOSE FLOORBOARD/i.test(steps[1]!) && /DOWN THE STAIRS/i.test(steps[2]!) && JSON.stringify(rings) === "[1,2,3]", JSON.stringify(rings));
       check(id, "Augie at the left facing right, one Ragpicker right of centre facing left", "look");
-      const bubble = await text(page, "[data-bubble]");
+      // Audit 5.3 C1 (the owner, 2026-12-04: "way too many words"): an intent is a chip, a plate has no name.
+      const hook = await page.locator('[data-intent-of] [data-chip-sym=hook][data-chip-n="5"]').count();
       const plate = await text(page, "[data-enemy-uid]");
-      check(id, 'The bubble "Hook 5" with the fist icon, and the plate "RAGPICKER 14/14"', bubble.includes("Hook 5") && /RAGPICKER/i.test(plate) && plate.includes("14/14"), `${bubble} | ${plate}`);
+      check(id, 'The Ragpicker\'s chip is the hook and 5, with no words; its plate reads 14/14 and no name', hook === 1 && (await text(page, "[data-intent-of]")).trim() === "5" && plate.includes("14/14") && !/[A-Z]/i.test(plate), `${hook} hook chip | ${plate}`);
       const scene = await text(page, "[data-region=scene]");
       // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2, notes/core2-client-asks.md).
       check(id, 'The Scene plaque reads "DOT\'S ROOM" and the tell "1 Ragpicker comes in"', /DOT'S ROOM/i.test(scene) && scene.includes("1 Ragpicker comes in"), scene);
       const pp = await text(page, "[data-region=player-plate]");
-      check(id, 'The player plate reads HP 70/70 and "INCOMING 5 · 5 PAST BLOCK"', pp.includes("HP 70/70") && pp.includes("INCOMING 5 · 5 PAST BLOCK"), pp);
+      check(id, "Augie's plate reads 70/70 and the heart tag −5, with no words", pp.includes("70/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const left = await text(page, "[data-region=left-column]");
       check(id, 'The left column shows energy 3, an empty window, "DRAW 5 UNSEEN" and "DISCARD 0", and no EXHAUSTED line', left.includes("3") && left.includes("DRAW 5 UNSEEN") && left.includes("DISCARD 0") && !left.includes("EXHAUSTED"), left);
       check(id, "The hand holds Jab, Shot of Rye, Case File, Duck, Jab in that order, with costs 1, 0, 1, 1, 1", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Case File", 1], ["Duck", 1], ["Jab", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))));
       const clip = await text(page, "[data-region=clip]");
-      check(id, 'The clip shows "SPEND AT END OF TURN", two empty slots, four empty glasses and END TURN', clip.includes("SPEND AT END OF TURN") && (await page.locator("[data-region=drunk] [data-glass]").count()) === 4 && (await text(page, "[data-region=end-turn]")).includes("END TURN"), clip);
+      // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks.
+      check(id, 'The clip shows "SPEND AT END OF TURN", two empty slots and END TURN; no Drunk chip yet', clip.includes("SPEND AT END OF TURN") && (await page.locator("[data-region=drunk]").count()) === 0 && (await text(page, "[data-region=end-turn]")).includes("END TURN"), clip);
       await shoot(page, "S1-encounter-first");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -228,18 +230,18 @@ for (const size of [NARROW, WIDE]) {
       const e = enc(await obs(page));
       const id = `S4 ${size.width}`;
       const plates = await page.locator("[data-enemy-uid]").allInnerTexts();
-      const bubbles = await page.locator("[data-bubble]").evaluateAll((els) => els.map((b) => ({ t: b.textContent ?? "", r: b.getBoundingClientRect().toJSON() as DOMRect })));
+      const rows = await page.locator("[data-intent-of]").evaluateAll((els) => els.map((b) => ({ bite: b.querySelectorAll('[data-chip-sym=bite][data-chip-n="2"]').length, r: b.getBoundingClientRect().toJSON() as DOMRect })));
       const sceneBox = await page.locator("[data-region=scene]").boundingBox();
-      const tops = new Set(bubbles.map((b) => Math.round(b.r.top)));
-      // The plaque stands left of the lane on the whole-picture stage (the maintainer's ruling, 2026-12-03), so a bubble
-      // touches it only by overlapping it on both axes.
-      const touch = bubbles.some((a, i) => bubbles.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && bubbles.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
-      check(id, 'Six Sewer Rats in one row, each "SEWER RAT 5/5" with "Bite 2", bubbles at one height, none touching another or the Scene plaque', plates.length === 6 && plates.every((p) => /SEWER RAT/i.test(p) && p.includes("5/5")) && bubbles.length === 6 && bubbles.every((b) => b.t.includes("Bite 2")) && tops.size === 1 && !touch, `${plates.length} plates, ${bubbles.length} bubbles, tops ${[...tops].join(",")}`);
+      const tops = new Set(rows.map((b) => Math.round(b.r.top)));
+      // The plaque stands left of the row on the whole-picture stage (the maintainer's ruling, 2026-12-03), so a row of
+      // chips touches it only by overlapping it on both axes.
+      const touch = rows.some((a, i) => rows.some((b, j) => i < j && a.r.right > b.r.left && b.r.right > a.r.left)) || (sceneBox !== null && rows.some((b) => b.r.bottom > sceneBox.y && b.r.top < sceneBox.y + sceneBox.height && b.r.right > sceneBox.x && b.r.left < sceneBox.x + sceneBox.width));
+      check(id, "Six Sewer Rats in one row, each plate 5/5 with no name and a bite 2 chip over it, the chips at one height, none touching another or the Scene plaque", plates.length === 6 && plates.every((p) => p.includes("5/5") && !/[A-Z]/i.test(p)) && rows.length === 6 && rows.every((b) => b.bite === 1) && tops.size === 1 && !touch, `${plates.length} plates, ${rows.length} rows, tops ${[...tops].join(",")}`);
       const scene = await text(page, "[data-region=scene]");
       // Rule 155 (decision 1, 2026-12-04): with six rats standing the drain's pick does nothing and shows so; the redraw draws its glyph dashed with 0.
       check(id, 'The Scene plaque reads "THE CELLAR" and the drain\'s Rats doing nothing', /THE CELLAR/i.test(scene) && /Rats/.test(scene) && e.scene.intent?.nothing === "noEffect", scene);
       const pp = await text(page, "[data-region=player-plate]");
-      check(id, 'The player plate reads HP 56/70 and "INCOMING 12 · 12 PAST BLOCK"', pp.includes("HP 56/70") && pp.includes("INCOMING 12 · 12 PAST BLOCK"), pp);
+      check(id, "Augie's plate reads 56/70 and the heart tag −12, with no words", pp.includes("56/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="12"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
       const lit = await text(page, "[data-step-key][data-current=true]");
       check(id, 'Four step cards, "1 CALM HER" lit', (await page.locator("[data-step-key]").count()) === 4 && /CALM HER/i.test(lit), lit);
       await shoot(page, "S4-encounter-crowded");
@@ -301,12 +303,12 @@ test("S9 encounter-plays, S11 encounter-drunk", async ({ page }) =>
 
     errors = await open(page, WIDE, { example: "drunk-cap", at: "end" });
     e = enc(await obs(page));
-    const filled = await page.locator("[data-region=drunk] [data-glass=full]").count();
+    const filled = Number(await page.locator("[data-region=drunk]").getAttribute("data-drunk"));
     // The slots stand beside the clip's panel, not inside it: this counted "[data-region=clip] [data-slot]", which is never
     // more than 0, and passed only while drunk-cap's end left a spend limit of 0. Since the bill (the yard-drunk merge)
     // Drunk no longer cuts the limit, so the line failed though the screen was right (2026-12-03).
     const slots = await page.locator('[data-slot]:not([data-preview="true"])').count();
-    check("S11 1440", "The glasses filled equal drunk, and the open slots equal spendLimit", filled === e.drunk && slots === e.spendLimit, `glasses ${filled} of drunk ${e.drunk}; slots ${slots} of limit ${e.spendLimit}`);
+    check("S11 1440", "The Drunk chip's count equals drunk, and the open slots equal spendLimit", filled === e.drunk && slots === e.spendLimit, `Drunk chip ${filled} of drunk ${e.drunk}; slots ${slots} of limit ${e.spendLimit}`);
     await shoot(page, "S11-encounter-drunk");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -508,7 +510,7 @@ test("S23 no-webgl", async ({ page }) =>
     await hooks(page, (y) => y.ready());
     await page.evaluate((s) => (window as unknown as { __yard: { load(a: unknown): Promise<void> } }).__yard.load(s), S1);
     await hooks(page, (y) => y.settle());
-    check("S23 1440", "The plate, Augie and the Ragpicker still show, and every S1 line holds", (await page.locator("[data-stage=fallback]").isVisible()) && (await text(page, "[data-region=player-plate]")).includes("HP 70/70"));
+    check("S23 1440", "The plate, Augie and the Ragpicker still show, and every S1 line holds", (await page.locator("[data-stage=fallback]").isVisible()) && (await text(page, "[data-region=player-plate]")).includes("70/70"));
     await shoot(page, "S23-no-webgl");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

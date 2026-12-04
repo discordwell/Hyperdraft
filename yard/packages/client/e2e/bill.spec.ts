@@ -1,10 +1,10 @@
 // The drinking bill on the built site (SPEC §6.5; rules 165-172; the owner's
 // "play now, pay later", 2026-12-03), at 1440 by 900, 1280 by 720 and 1024 by
 // 768: the words on the screen equal the observation's. The next turn's bill
-// and its odds on Augie's plate, END TURN's line and the forecast; the glasses
-// split at the free line; a Blurred card's stamp and smeared picture; the
-// REELING notice and the Attack cards that will miss; and the MISS where the
-// Attack lands, as it lands. Fixtures: the wiki's "bill-paid" night, and the
+// and its odds in the tooltip of Augie's Drunk chip (ui-v2 D18), END TURN's
+// line and the forecast; the chip's count; a Blurred card's stamp and smeared
+// picture; the Reeling chip and the Attack cards that will miss; and the MISS
+// where the Attack lands, as it lands. Fixtures: the wiki's "bill-paid" night, and the
 // client's Iron Liver and Rosa's Tab nights (hooks/scenarios.ts).
 
 import type { Page } from "@playwright/test";
@@ -50,17 +50,20 @@ for (const size of SIZES) {
     expect(e.drunk).toBe(4);
     const next = e.bill.next!;
     expect(next.bill).toBe(2);
-    // Augie's plate: the sentence whole, its two chances included.
-    expect(await words(page, "[data-next-bill]")).toBe(next.text);
+    // Augie's Drunk chip: its count, and on pointing at it the sentence whole, its two chances included (a tooltip).
+    const chip = page.locator("[data-region=drunk]");
+    await expect(chip).toHaveAttribute("data-drunk", "4");
+    await expect(chip).toHaveAttribute("data-next-bill", "2");
+    await chip.hover();
+    const tip = page.locator("[role=tooltip][data-tip-open]");
+    await expect(tip).toHaveAttribute("data-tip-open", "Drunk 4");
+    expect(await words(page, "[role=tooltip][data-tip-open] > div:nth-child(2)")).toBe(`${next.text}.`);
     expect(next.text).toContain("40% Blurred, 50% Reeling");
     expect(await cut(page, "[data-region=player-plate]")).toEqual([]);
+    await page.mouse.move(2, 2);
     // END TURN's line carries the bill, whole.
     expect(await words(page, "[data-end-turn-line]")).toMatch(new RegExp(` · BILL ${next.bill}$`));
     expect(await cut(page, "[data-region=end-turn-line]")).toEqual([]);
-    // The glasses agree with the free line: the ones past it are drawn as billed, and as many are full as Drunk says.
-    expect(await page.locator(".enc-glass").count()).toBe(e.bill.cap);
-    expect(await page.locator(".enc-glass[data-billed=true]").count()).toBe(e.bill.cap - e.bill.free);
-    expect(await page.locator(".enc-glass[data-glass=full]").count()).toBe(e.drunk);
     // The forecast over END TURN says it too.
     await page.locator("[data-region=end-turn]").hover();
     expect(await words(page, "[data-receipt-row=BILL] span")).toBe(next.text);
@@ -83,7 +86,10 @@ for (const size of SIZES) {
     expect(await words(page, `[data-hand-uid="${e.hand.find((h) => h.blurred)!.uid}"] [data-blurred-stamp]`)).toBe("BLURRED CAN'T PLAY OR SPEND THIS TURN");
     expect(await blurred.locator("[data-blur-smear]").evaluate((el) => getComputedStyle(el.previousElementSibling as HTMLElement).filter)).toContain("blur");
     expect(await cut(page, "[data-blurred-stamp], [data-misses-stamp]")).toEqual([]);
-    await expect(page.locator("[data-reeling]")).toHaveText("REELING");
+    // Reeling is a chip on Augie's row; its tooltip says what it does.
+    await page.locator("[data-reeling]").hover();
+    await expect(page.locator("[role=tooltip][data-tip-open]")).toHaveAttribute("data-tip-open", "Reeling");
+    await page.mouse.move(2, 2);
 
     // Needle Beer at the Mugger, on a held clock: the MISS stands on the Mugger's plate as the card reaches the play point.
     const mugger = await page.evaluate(() => (window as unknown as { __yard: { observation(): { screen: { enemies: { uid: number; name: string }[] } } } }).__yard.observation().screen.enemies.find((x) => x.name === "Mugger")!.uid);

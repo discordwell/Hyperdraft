@@ -66,7 +66,7 @@ async function play(page: Page, name: string): Promise<void> {
 
 /** The drinking bill and the big enemies (SPEC §6.5; VERIFY-client-b defect 6), shot at every size. */
 const BILL_AND_BIG: readonly { readonly name: string; readonly go: (page: Page, look: Look) => Promise<void> }[] = [
-  // Drunk 4 at the end of a turn: the next turn's bill on Augie's plate and END TURN's line, the glasses past the free line.
+  // Drunk 4 at the end of a turn: the Drunk chip billed on Augie's row (its tooltip the next turn's bill) and END TURN's line.
   { name: "encounter-bill-next", go: (p, l) => example(p, l, "bill-paid", 2) },
   // A Gin picked at Drunk 2: the preview of its Drunk and the next turn's bill.
   {

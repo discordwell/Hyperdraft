@@ -28,6 +28,8 @@ export function Enemies(props: PlatesProps) {
   const { pv, layout } = props.m;
   return (
     <>
+      {/* The lane the chips of upright figures stand in: no drawing of its own, the anchor of an untargeted MISS (cues.ts). */}
+      <div data-region="intent-lane" aria-hidden="true" style={at(layout.intentLane, { pointerEvents: "none" })} />
       {pv.enemies.map((e, i) => (
         <Fragment key={e.uid}>
           <EnemyPlate {...props} uid={e.uid} i={i} />
@@ -69,6 +71,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         onPointerDown={tip.onPointerDown}
         onPointerUp={tip.onPointerUp}
         onPointerCancel={tip.onPointerCancel}
+        onClickCapture={tip.onClickCapture}
       >
         {no !== null && (
           <span className="enc-badge" data-aim-no={no} style={{ flex: "none", ...(focus ? { background: "var(--on-plate)", color: "var(--plate)" } : {}) }}>
