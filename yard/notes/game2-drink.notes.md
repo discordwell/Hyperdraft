@@ -50,3 +50,36 @@ Labels: **measured** (run here), **inferred** (read from code or text), **guess*
   no hit, Drunk 4 -> 5 after it; each sentence of rules 13, 165-172 matches (measured).
 - Gates at step 1: typecheck clean; test 162 files, 2,923 passed, 1 expected fail (as before); lint 20; wiki:check all
   ok (184 rules, 166 covered, 58 examples, manual 11,792 words); client:build ok; `pnpm sim 300 60`: 0 problems.
+- Measured after step 1 (expert, dev[0..200), `notes/game2-drink.step1-expert.txt`): act 1 damage 37.1 [35.2, 39.0] (36.8
+  before); turns read at 3+: normal 1% (1% of fights), elite 3% (9%), boss 8% (21%); 0 deaths.
+- Rule 165's chances against 2,000 keyed rolls at each Drunk (measured; scratchpad `drink/odds.ts`, turn 1 ended at
+  that Drunk on 400 run seeds, 5 Jabs drawn each): miss 20.3% at 3 and 4 [18.5, 22.1], 40.1% at 5 and 6 [38.0, 42.2],
+  61.0% at 7 and 8 [58.9, 63.1], 80.4% at 9 and 10 [78.7, 82.1]; dead 0.0% at 3, 21.9% at 4 and 5 [20.1, 23.8], 40.4% at
+  6 and 7 [38.2, 42.5], 60.4% at 8 and 9 [58.2, 62.5], 80.8% at 10 [79.1, 82.6]. Every stated chance is inside its
+  interval. (The same seeds read at each Drunk, so the marks only grow with it, as the keyed roll promises.)
+- Item 4, the bots (2026-12-04): T2's leaf `drunkCost` reads only what a player sees (the Drunk, the deck's faces, the
+  board, the steps left, the relics); behaviour tests in `sim/test/drunk.test.ts`: at Drunk 8 it drinks once more when
+  that kills the last enemy (Haymaker and two Jabs on 27 HP), never for energy that buys nothing (Drunk 2, 5 and 8), at
+  Drunk 4 it drinks to 5 for the Block that stops a 30-point hit and not when nothing is coming, and at Drunk 2 one more
+  Jab is worth the next turn's 20% miss. A first control, one more Jab on a 60 HP enemy at Drunk 8, drank: by its leaf
+  the Jab (6 enemy HP, 3.6) and a Duck's Block (3) beat the step from 8 to 9 (4.95 over the turns it is read), which
+  is a fair call, not a defect, so the control became energy with nothing to buy.
+- The sober A/B (dev[0..200), `--b` with missScale and deadCard at 40, so it drinks past 2 only on a turn that ends
+  the fight), on the step-2 content: act 1 damage +0.3 [-0.5, 1.0] for the sober arm, boss +0.4 [-0.2, 1.0], Big Sal
+  +0.4 [-0.0, 0.9]: drinking past 2 freely is no worse and a little better, not significantly (measured).
+- Items 2 and 3, the content (2026-12-04). First cut (dev[0..200), expert): Needle Beer "Deal 8 damage. Drink." taken on
+  80% of offers; Coffee Royale (unchanged) 2%; Rotgut "Gain 1 energy. If your Drunk is 3 or more, gain 2 energy." 11%;
+  Sacramental Wine at Fill 2 24% (3% before). Final cut: Needle Beer 7 (10), Coffee Royale draws 1, Rotgut 2 (3) and 2
+  more past the free line; Applejack "Gain 7 Block. Drink." (10); Sacramental Wine Fill 2. Shot of Rye, Bourbon,
+  Bathtub Gin, Absinthe kept. Six of nine drinks give energy.
+- The pour: the Jungle Buzzard's Swig also adds a temporary Sneaky Pete (rule 144; special rarity, never a reward)
+  "Gain 2 energy. Drink 2. Exhaust." (lips) to your hand; every run meets the Jungle (the midpoint, day 4; 200 of 200
+  runs). Art line in `notes/art-topup-2.md`; story bible's Buzzard rewritten.
+- Final content, expert, dev[0..200) (measured, scratchpad `drink/runs2/`): act 1 damage 37.1 [35.0, 39.2]; turns read
+  at 3+: normal 1% (3% of fights), elite 6% (15% of fights), boss 8% (27% of fights); won with Drunk above 2 (never
+  read): 16 normal, 26 elite, 20 boss fights; 0 deaths. HP lost in fights with a turn read at 3+ against the others:
+  elite 13.9 (P90 28) against 13.1 (P90 26); boss 11.9 (P90 20) against 16.7 (P90 29). A turn read at 6 in an elite
+  fight lost 3.3 enemy HP to misses; at 8 to 10 it carried 3 to 4.5 dead cards. Picks: Needle Beer 72%, Rotgut 62%,
+  Bathtub Gin 58%, Bourbon 49%, Absinthe 44%, Applejack 43%, Mean Drunk 41%, Sacramental Wine 24%, Dutch Courage 17%,
+  Coffee Royale 14%, Black Coffee 0%. Sneaky Pete played about 97 times in 200 Jungle fights.
+- Re-recorded the hand run (seed 18 still meets every check) after the content moved the deals.

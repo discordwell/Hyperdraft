@@ -388,7 +388,8 @@ export type EncounterSetup = {
 export function randomEncounterSetup(game: Game, r: Rand): EncounterSetup {
   const { content } = game;
   const cases = Object.values(content.cases);
-  const playable = Object.values(content.cards).filter((c) => c.type !== "junk");
+  // A card an enemy gives (rule 144: rarity "special", such as Sneaky Pete) never stays in a deck past its encounter.
+  const playable = Object.values(content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special");
   const junk = Object.values(content.cards).filter((c) => c.type === "junk");
   const relics = Object.values(content.relics);
   const size = 8 + r.below(8);

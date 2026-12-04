@@ -62,7 +62,7 @@ export const nightAfter: RunExample = {
     ),
     // The miss: no damage, and the rest of its text happens.
     play("NeedleBeer", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 26 }, { check: "energy", is: 4 }, { check: "drunk", is: 5 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 26 }, { check: "energy", is: 3 }, { check: "drunk", is: 5 }),
     // A card with dead symbols can still be played, and the cards it draws are never marked.
     play("CaseFile"),
     expect({ check: "hand", is: ["Jab", "Snoop", "Haymaker", "DuckB", "DuckC"] }, { check: "misses", are: [] }, { check: "dead", are: [] }),
@@ -168,10 +168,10 @@ export const watchersAfter: RunExample = {
   script: [
     play("MeanDrunk"),
     play("NeedleBeer", "Mugger"),
-    // Needle Beer's 5 lands before Mean Drunk's Grit, which comes once its text has finished.
-    expect({ check: "enemyHp", enemy: "Mugger", is: 21 }, { check: "status", unit: "player", status: "grit", is: 1 }),
+    // Needle Beer's 7 lands before Mean Drunk's Grit, which comes once its text has finished.
+    expect({ check: "enemyHp", enemy: "Mugger", is: 19 }, { check: "status", unit: "player", status: "grit", is: 1 }),
     play("Jab", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 14 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 12 }),
   ],
 };
 

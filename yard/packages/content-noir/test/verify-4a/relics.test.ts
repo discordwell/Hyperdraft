@@ -83,13 +83,13 @@ describe("rare relics", () => {
   });
 
   // "Whenever an Attack card misses, deal 5 damage to all enemies." (drinking's third design, 2026-12-04)
-  it("Bootlegger's Truck: a Needle Beer marked to miss misses, keeps its energy and Drink, and the Truck hits every enemy for 5", () => {
+  it("Bootlegger's Truck: a Needle Beer marked to miss misses, keeps its Drink, and the Truck hits every enemy for 5", () => {
     const s = play(edit(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), (e) => void (e.piles.hand[0]!.miss = true)), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), energy(s), drunk(s), hand(s).length]).toEqual([[200 - 5], 4, 1, 4]);
+    expect([enc(s).enemies.map((e) => e.hp), energy(s), drunk(s), hand(s).length]).toEqual([[200 - 5], 3, 1, 4]);
   });
   it("Bootlegger's Truck: a Needle Beer that lands fires nothing", () => {
     const s = play(begin("v4_frail", ["needle_beer"], { relics: ["bootleggers_truck"] }), 1, 3);
-    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 5], 4]);
+    expect([enc(s).enemies.map((e) => e.hp), hand(s).length]).toEqual([[3, 3, 200 - 7], 4]);
   });
 
   // "Unused energy carries over to your next turn, up to 3."

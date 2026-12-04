@@ -159,9 +159,9 @@ describe("Act 1 enemies (story section 10)", () => {
     expect(enc(s).enemies[0]!.maxHp).toBe(12);
   });
 
-  it("Jungle Buzzard: 12 HP; Swig (2 Grit), then Bottle (5 plus its Grit), in turn", () => {
+  it("Jungle Buzzard: 12 HP; Swig (2 Grit, and it passes you a Sneaky Pete), then Bottle (5 plus its Grit), in turn", () => {
     const { log, s } = watch(begin("t_buzzard"), 5);
-    expect(first(log)).toEqual(["Swig: gains 2 Grit", "Bottle 7", "Swig: gains 2 Grit", "Bottle 9", "Swig: gains 2 Grit"]);
+    expect(first(log)).toEqual(["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 7", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 9", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"]);
     expect(col(log, "hp")).toEqual([70, 70, 63, 63, 54]);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(6);
     expect(enc(s).enemies[0]!.maxHp).toBe(12);
@@ -464,7 +464,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT), 5);
     expect(col(log, "scene")).toEqual(["1 Jungle Buzzard arrives", null, null, null, null]);
     expect(col(log, "tell")).toEqual([null, null, null, "2 Yard Bulls come in", null]);
-    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit"], ["Bottle 7", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 9"]]);
+    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Bottle 7", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 9"]]);
     expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull"]);
   });
 

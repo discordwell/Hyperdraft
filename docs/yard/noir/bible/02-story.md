@@ -284,7 +284,7 @@ Act 1's spine now carries boot: every cold open has a Defeat-or-boot step, and t
 - **Goon.** Flat cap, upright wide stance, fists on hips: a triangle. Punch (5) or Grab (2, 2 Exposed on you), never Grab twice running.
 - **Nightbird.** Fox stole, cloche, cigarette held high. Character, not body. Never attacks. Whistle (a Mack arrives, up to 1), then Distract (2 Exposed on you); leaves on turn 4.
 - **Mack.** Pinstripes, pomade, razor held low, one shoulder forward. Razor (6, 2 Bleeding) alternating with Patience (8 Block).
-- **Jungle Buzzard.** Bearded heap of rags, broken bottle, crouched. Swig (2 Grit) alternating with Bottle (5).
+- **Jungle Buzzard.** Bearded heap of rags, broken bottle, crouched. Swig (2 Grit, and he passes you the bottle: a temporary Sneaky Pete, "Gain 2 energy. Drink 2. Exhaust.", lips) alternating with Bottle (5). The jungle pours for the stranger: drink with them for the energy, or spend the bottle's lips on proving you are not a bull (2026-12-04, drinking's third design: one Act 1 enemy pours a drink, as a choice and not a tax).
 - **Yard Bull.** Long slicker, lantern in one hand, club in the other. Lantern Up (8 Block) alternating with Club (8, 2 Shaken on you).
 - **Ragpicker.** Stooped under a bulging sack, hooked pole: a hump and a hook. Hook (5) alternating with Rags (a Bruise into your discard).
 - **The Butler.** Tall, white-gloved, a tray of papers held toward a hearth. A rival. Feeds the Fire (Advance 1) every turn.

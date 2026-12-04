@@ -447,9 +447,11 @@ describe("cards with part 4 vocabulary", () => {
     const s = play(begin("v4_post", ["rotgut"]), 1);
     expect([energy(s), drunk(s)]).toEqual([5, 2]);
   });
-  it("Rotgut after a Shot of Rye (Drunk 1): 2 energy, whatever the Drunk", () => {
-    const s = play(play(begin("v4_post", ["shot_of_rye", "rotgut"]), 1), 2);
-    expect([energy(s), drunk(s)]).toEqual([3 + 1 + 2, 3]);
+  it("Rotgut after two Shots of Rye (Drunk 2): still 2 energy; after a Bathtub Gin and a Shot (Drunk 3): 4, read before its own Drunk", () => {
+    const two = play(play(play(begin("v4_post", ["shot_of_rye", "shot_of_rye", "rotgut"]), 1), 2), 3);
+    expect([energy(two), drunk(two)]).toEqual([3 + 1 + 1 + 2, 4]);
+    const three = play(play(play(begin("v4_post", ["bathtub_gin", "shot_of_rye", "rotgut"]), 1), 2), 3);
+    expect([energy(three), drunk(three)]).toEqual([3 + 3 + 1 + 4, 5]);
   });
 
   // "Draw 1 card, plus 1 for each filled step."
@@ -488,9 +490,9 @@ describe("cards from the random third", () => {
     expect(hp(play(begin("v4_steps", ["closing_in"]), 1, 1), 1)).toBe(196);
     expect(hp(play(begin("v4_steps", ["closing_in"], { relics: ["press_card"] }), 1, 1), 1)).toBe(192);
   });
-  it("Coffee Royale: 1 energy, window 3, Drunk 1; next turn Drunk 0", () => {
+  it("Coffee Royale: 1 energy, scry 3 kept in the window, then the front one drawn, Drunk 1; next turn Drunk 0", () => {
     let s = scryAllBack(play(begin("v4_post", ["coffee_royale"], { pad: PAD12 }), 1));
-    expect([energy(s), windowOf(s).length, drunk(s)]).toEqual([4, 3, 1]);
+    expect([energy(s), windowOf(s).length, drunk(s)]).toEqual([4, 2, 1]);
     s = end(s);
     expect(drunk(s)).toBe(0);
   });
@@ -535,9 +537,9 @@ describe("cards from the random third", () => {
     expect(hp(s, 1)).toBe(188);
     expect(hp(play(begin("v4_post", ["paper_trail"]), 1, 1), 1)).toBe(200);
   });
-  it("Sacramental Wine: 1 energy, Fill 1, Drunk 2, Exhausted", () => {
+  it("Sacramental Wine: 1 energy, Fill 2, Drunk 2, Exhausted", () => {
     const s = play(begin("v4_steps", ["sacramental_wine"]), 1);
-    expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 2, "done", 0, 0, true]);
+    expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 2, "done", "done", 0, true]);
   });
   it("Sacramental Wine+ gives 2 energy", () => {
     expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(5);

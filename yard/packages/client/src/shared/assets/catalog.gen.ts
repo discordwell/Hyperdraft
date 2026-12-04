@@ -236,6 +236,7 @@ export const CATALOG: readonly CatalogRow[] = [
   {"key":"card/sleeve_card","kind":"card","contentId":"sleeve_card","file":"card.sleeve_card","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/smoking_gun","kind":"card","contentId":"smoking_gun","file":"card.smoking_gun","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/snap_judgment","kind":"card","contentId":"snap_judgment","file":"card.snap_judgment","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
+  {"key":"card/sneaky_pete","kind":"card","contentId":"sneaky_pete","file":"card.sneaky_pete","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/snoop","kind":"card","contentId":"snoop","file":"card.snoop","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/spit_on_your_hands","kind":"card","contentId":"spit_on_your_hands","file":"card.spit_on_your_hands","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},
   {"key":"card/squeeze","kind":"card","contentId":"squeeze","file":"card.squeeze","standin":null,"facing":"right","poseScale":1,"role":null,"act":null,"pose":null,"parent":null,"standinFacing":"right"},

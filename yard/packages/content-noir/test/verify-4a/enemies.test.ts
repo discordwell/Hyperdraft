@@ -45,7 +45,7 @@ const WANT: Record<string, Want> = {
   Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
   "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
   "Hold Forth": { hits: [], block: 12 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
-  Swig: { hits: [], grit: 2 }, "Size Up": { hits: [], grit: 1 },
+  Swig: { hits: [], grit: 2, card: "sneaky_pete" }, "Size Up": { hits: [], grit: 1 },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 2 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: null } },
   "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 } },
@@ -101,7 +101,7 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     // enemy, wiki sentence, opener, cycle, HP regular/hard
     ["sewer_rat", "Every turn: Bite 2.", [], ["Bite"], ["regular:5", "hard:5"]],
     ["debtor", "Every turn: Shove 3.", [], ["Shove"], ["regular:8", "hard:8"]],
-    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and Bottle 5, starting with Swig: gains 2 Grit.", [], ["Swig", "Bottle"], ["regular:12", "hard:12"]],
+    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and Bottle 5, starting with Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand.", [], ["Swig", "Bottle"], ["regular:12", "hard:12"]],
     ["mack", "Alternates Razor: 5 damage and 2 Bleeding on you and Patience: gains 8 Block, starting with Razor.", [], ["Razor", "Patience"], ["regular:12", "hard:12"]],
     ["mugger", "Always opens with Size Up: gains 1 Grit, then Swing 3 every turn.", ["Size Up"], ["Swing"], ["regular:26", "hard:26"]],
     ["pickpocket", "Always opens with Jostle 4, then alternates Duck Away: gains 6 Block and Jostle 4.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:14", "hard:14"]],

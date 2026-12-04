@@ -46,7 +46,8 @@ export type NoteDef = {
 // SPEC §11.2's table, in priority order. owner 2026-12-02 (BRIEF, SPEC §11.2): plain, exact, no praise and no
 // strategy advice in a note.
 export const NOTES: readonly NoteDef[] = [
-  { id: "drinking", text: "Drunk past 2 costs a spend for each point. It drops by 1 each turn.", rules: [82, 84], example: "drinking" },
+  // 2026-12-04, drinking's third design (BRIEF 5.3): the note said the retired spend penalty (rule 84) until game2-drink.
+  { id: "drinking", text: "A drink costs nothing this turn. From Drunk 3, next turn's Attacks may miss and cards may lose their symbols. Drunk drops by 1 each turn.", rules: [82, 165], example: "drinking" },
   { id: "current-step", text: "Only the lit step takes symbols. When it fills, the rest move on, and what no step can take is lost.", rules: [28, 31, 33], example: "hunch-and-floor" },
   { id: "floor-hunch", text: "Two spends that place nothing still earn one wild. Four different symbols in one turn's spends earn a wild too.", rules: [26, 29], example: "hunch-and-floor" },
   { id: "scry", text: "Place each revealed card in your window or discard it. You draw from the front of the window.", rules: [86, 88], example: "scry-and-the-window" },

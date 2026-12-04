@@ -24,7 +24,7 @@ describe("part 4 section 11 pairings", () => {
     s = play(play(play(s, 1), 2, 1), 3, 1);
     const before = hp(s, 1)!;
     s = play(s, 4, 1);
-    expect(energy(s)).toBe(3);
+    expect(energy(s)).toBe(1);
     expect(before - hp(s, 1)!).toBe(3 * (4 + 2));
   });
 

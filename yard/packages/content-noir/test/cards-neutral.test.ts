@@ -98,16 +98,16 @@ const byName = (name: string): CardDef => {
 
 describe("neutral cards: text as part 4 section 7 prints it", () => {
   it.each<[string, string, string]>([
-    ["Needle Beer", "Deal 5 damage. Gain 1 energy. Drink.", "Deal 8 damage. Gain 1 energy. Drink."],
-    ["Coffee Royale", "Gain 1 energy. Scry 3. Drink.", "Gain 1 energy. Scry 5. Drink."],
-    ["Applejack", "Gain 1 energy. Gain 4 Block. Drink.", "Gain 1 energy. Gain 7 Block. Drink."],
-    ["Rotgut", "Gain 2 energy. Drink 2.", "Gain 3 energy. Drink 2."],
+    ["Needle Beer", "Deal 7 damage. Drink.", "Deal 10 damage. Drink."],
+    ["Coffee Royale", "Gain 1 energy. Scry 3. Draw 1 card. Drink.", "Gain 1 energy. Scry 5. Draw 1 card. Drink."],
+    ["Applejack", "Gain 7 Block. Drink.", "Gain 10 Block. Drink."],
+    ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2.", "Gain 3 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2."],
     ["Black Coffee", "Your Drunk becomes 0. Draw 1 card. Exhaust.", "Your Drunk becomes 0. Scry 2. Draw 1 card. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
-    ["Sacramental Wine", "Gain 1 energy. Fill 1. Drink 2. Exhaust.", "Gain 2 energy. Fill 1. Drink 2. Exhaust."],
+    ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink 2. Exhaust.", "Gain 2 energy. Fill 2. Drink 2. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
     ["Burned Bridges", "Deal 4 damage, plus 3 for each card Exhausted this encounter.", "Deal 5 damage, plus 4 for each card Exhausted this encounter."],
     [
@@ -194,35 +194,37 @@ describe("Junk: text as part 4 section 9 prints it", () => {
 // Commons
 
 describe("commons", () => {
-  it("Needle Beer deals 5 damage (8 upgraded), gains 1 energy and adds 1 Drunk", () => {
+  it("Needle Beer deals 7 damage (10 upgraded), gains no energy and adds 1 Drunk", () => {
     const s = play(game, begin("n_post", ["needle_beer"]), 1, 1);
-    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 5, 4, 1]);
-    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 8);
+    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 7, 3, 1]);
+    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 10);
   });
 
   it("Needle Beer is an Attack, so Grit adds to it", () => {
     const s = play(game, edit(begin("n_post", ["needle_beer"]), (c) => void (e(c).player.statuses.grit = 2)), 1, 1);
-    expect(enemyHp(s, 1)).toBe(200 - 7);
+    expect(enemyHp(s, 1)).toBe(200 - 9);
   });
 
-  it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), then adds 1 Drunk once the scry is placed", () => {
+  it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), draws 1 card, then adds 1 Drunk once the scry is placed", () => {
     const s = play(game, begin("n_post", ["coffee_royale"]), 1);
     expect([e(s).player.energy, e(s).player.drunk]).toEqual([4, 0]);
     const after = scryAll(s);
-    expect([after.n, e(after.s).player.drunk, e(after.s).piles.discard.length]).toEqual([3, 1, 1 + 3]);
+    expect([after.n, e(after.s).player.drunk, e(after.s).piles.discard.length, handSize(after.s)]).toEqual([3, 1, 1 + 3, 4 + 1]);
     expect(scryAll(play(game, begin("n_post", [up("coffee_royale")]), 1)).n).toBe(5);
   });
 
-  it("Applejack gains 1 energy and 4 Block (7 upgraded) and adds 1 Drunk", () => {
+  it("Applejack gains 7 Block (10 upgraded), gains no energy and adds 1 Drunk", () => {
     const s = play(game, begin("n_post", ["applejack"]), 1);
-    expect([e(s).player.energy, e(s).player.block, e(s).player.drunk]).toEqual([4, 4, 1]);
-    expect(e(play(game, begin("n_post", [up("applejack")]), 1)).player.block).toBe(7);
+    expect([e(s).player.energy, e(s).player.block, e(s).player.drunk]).toEqual([3, 7, 1]);
+    expect(e(play(game, begin("n_post", [up("applejack")]), 1)).player.block).toBe(10);
   });
 
-  it("Rotgut gains 2 energy (3 upgraded) at any Drunk and adds 2 Drunk; it cannot be played at Drunk 10 (rule 81)", () => {
+  it("Rotgut gains 2 energy (3 upgraded), 2 more from Drunk 3, read before its own Drink 2; it cannot be played at Drunk 10 (rule 81)", () => {
     const fresh = play(game, begin("n_post", ["rotgut"]), 1);
     expect([e(fresh).player.energy, e(fresh).player.drunk]).toEqual([3 + 2, 2]);
-    expect(e(play(game, setDrunk(begin("n_post", [up("rotgut")]), 6), 1)).player.energy).toBe(3 + 3);
+    expect(e(play(game, setDrunk(begin("n_post", ["rotgut"]), 2), 1)).player.energy).toBe(3 + 2);
+    expect(e(play(game, setDrunk(begin("n_post", ["rotgut"]), 3), 1)).player.energy).toBe(3 + 4);
+    expect(e(play(game, setDrunk(begin("n_post", [up("rotgut")]), 6), 1)).player.energy).toBe(3 + 5);
     expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 9), { t: "play", card: cardUid(1), target: null })).toBe(true);
     expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
@@ -288,9 +290,9 @@ describe("commons", () => {
 // Uncommons
 
 describe("uncommons", () => {
-  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 1, adds 2 Drunk and Exhausts", () => {
+  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 2, adds 2 Drunk and Exhausts", () => {
     const s = play(game, begin("n_post", ["sacramental_wine"]), 1);
-    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["1/40"], 2, [1]]);
+    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["2/40"], 2, [1]]);
     expect(e(play(game, begin("n_post", [up("sacramental_wine")]), 1)).player.energy).toBe(5);
   });
 

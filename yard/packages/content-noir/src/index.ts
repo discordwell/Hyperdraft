@@ -7,6 +7,7 @@ import { economy, tuning } from "./economy.ts";
 import { starterCards, starterDeck } from "./cards/starter.ts";
 import { rewardCards } from "./cards/index.ts";
 import { junkCards, HANGOVER } from "./cards/junk.ts";
+import { givenCards } from "./cards/given.ts";
 import { relics } from "./relics/index.ts";
 import { act1Enemies } from "./act1/enemies.ts";
 import { act1Elites } from "./act1/elites.ts";
@@ -26,7 +27,7 @@ export const content: Content = {
   name: "noir",
   economy,
   tuning,
-  cards: indexById([...starterCards, ...rewardCards, ...junkCards]),
+  cards: indexById([...starterCards, ...rewardCards, ...junkCards, ...givenCards]),
   relics: indexById(relics),
   enemies: indexById([...act1Enemies, ...act1Elites, ...act1Boss, ...act3Enemies]),
   cases: indexById([...act1SpineCases, wineCellar, ...act1VariantCases, ...streetCases]),

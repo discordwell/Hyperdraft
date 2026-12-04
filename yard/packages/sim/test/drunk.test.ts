@@ -5,10 +5,10 @@
 // made for real.
 
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { step } from "@yard/core";
+import type { ActionDef, EnemyDef, GameState } from "@yard/core";
+import { actionId, enemyId, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { edit, enc, flatEvents, start } from "../../content-noir/test/verify/helpers.ts";
+import { caseOf, edit, enc, flatEvents, gameWith, start } from "../../content-noir/test/verify/helpers.ts";
 import { EVAL_WEIGHTS, T2_DEFAULTS, determinize, drunkCost, evaluate, searchTurn, simIn } from "../src/index.ts";
 
 /** Ninth Street (Mugger 26 HP, Pickpocket 14 HP) with this hand on top. */
@@ -81,5 +81,60 @@ describe("T2's leaf prices Drunk by what it costs the next turns", () => {
     const skills = ["duck", "snoop", "duck", "snoop", "case_file", "duck"];
     expect(drunkCost(sim([], 3, skills), EVAL_WEIGHTS)).toBe(0);
     expect(drunkCost(sim([], 4, skills), EVAL_WEIGHTS)).toBeGreaterThan(0);
+  });
+});
+
+// Item 4 of game2-drink (2026-12-04): the expert values the new costs from what it can see, so it drinks past 2 when
+// that wins the fight or saves real health, and not otherwise. "Wins" and "saves" are each set against a twin state
+// that differs only in what the drink would buy: an enemy the extra energy cannot kill, an attack that is not coming.
+describe("the expert drinks past 2 when it pays, and not otherwise", () => {
+  const BRUTE = enemyId("drunk_brute");
+  const WALL = enemyId("drunk_wall");
+  const SLUGGER = enemyId("drunk_slugger");
+  const IDLE = enemyId("drunk_idle");
+  const foe = (id: typeof BRUTE, hp: number, hit: number): EnemyDef => {
+    const a = { id: actionId("act"), name: "Act", effect: hit === 0 ? [] : [{ op: "attack", amount: hit, times: 1 }] } as ActionDef;
+    return { id, name: id, acts: [1], role: "test", hp, pattern: { actions: [a], opener: [], then: { kind: "cycle", order: [a.id] }, swaps: [] }, triggers: [] } as EnemyDef;
+  };
+  const game = gameWith({
+    enemies: [foe(BRUTE, 27, 3), foe(WALL, 60, 3), foe(SLUGGER, 200, 30), foe(IDLE, 200, 0)],
+    cases: [
+      caseOf("drunk_kill", { enemies: [BRUTE], steps: [{ key: "down", goals: [{ goal: "defeat", enemy: BRUTE }] as never }] }),
+      caseOf("drunk_wall", { enemies: [WALL], steps: [{ key: "down", goals: [{ goal: "defeat", enemy: WALL }] as never }] }),
+      caseOf("drunk_hit", { enemies: [SLUGGER], steps: [{ key: "long", goals: [{ goal: "symbols", accepts: ["boot", "lens", "lips", "key", "book"], count: 60 }] as never }] }),
+      caseOf("drunk_calm", { enemies: [IDLE], steps: [{ key: "long", goals: [{ goal: "symbols", accepts: ["boot", "lens", "lips", "key", "book"], count: 60 }] as never }] }),
+    ],
+  });
+  const FILL = ["jab", "jab", "jab", "jab", "jab", "duck", "duck", "duck", "duck", "duck"];
+  /** T2's whole turn from `s`, its plays made for real: the Drunk it ends the turn's plays at, and whether the encounter was won. */
+  function drinksTo(s: GameState): { drunk: number; won: boolean } {
+    const plan = searchTurn(game, determinize(game, s, 7), T2_DEFAULTS, { steps: 0 }).plans[0]!;
+    let state = s;
+    for (const a of plan.plays) {
+      if (a.t !== "play") break;
+      const r = step(game, state, a);
+      if (!r.ok) break;
+      state = r.state;
+      if (state.screen.screen !== "encounter") return { drunk: -1, won: state.run.lastEncounter?.result === "victory" };
+    }
+    return { drunk: enc(state).player.drunk, won: false };
+  }
+  const at = (c: string, hand: string[], drunk: number) => edit(start(game, { case: c, deck: [...hand, ...FILL] }), (x) => void (enc(x).player.drunk = drunk));
+
+  it("deep in the night it drinks once more when that kills the last enemy, and never for energy that buys nothing", () => {
+    // Haymaker 15 and two Jabs 12 kill a 27 HP enemy for 4 energy: one Bourbon pays the fourth.
+    expect(drinksTo(at("drunk_kill", ["bourbon", "haymaker", "jab", "jab", "bruise"], 8))).toEqual({ drunk: -1, won: true });
+    // With one Jab, 3 energy plays everything: the Bourbon's energy has nothing to buy, even at Drunk 2.
+    for (const d of [2, 5, 8]) expect(drinksTo(at("drunk_wall", ["bourbon", "haymaker", "jab", "bruise", "bruise"], d)).drunk, `Drunk ${d}`).toBe(d);
+  });
+
+  it("at Drunk 2 one more Jab on an enemy that lives is worth the 20% miss of the next turn, so it drinks to 3", () => {
+    expect(drinksTo(at("drunk_wall", ["bourbon", "haymaker", "jab", "jab", "duck"], 2)).drunk).toBe(3);
+  });
+
+  it("at Drunk 4 it drinks to 5 for the Block that stops a 30-point hit, and not when nothing is coming", () => {
+    const hand = ["bourbon", "duck", "duck", "duck", "duck"];
+    expect(drinksTo(at("drunk_hit", hand, 4)).drunk).toBe(5);
+    expect(drinksTo(at("drunk_calm", hand, 4)).drunk).toBe(4);
   });
 });

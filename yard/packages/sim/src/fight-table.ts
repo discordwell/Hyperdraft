@@ -36,6 +36,9 @@ export type DrinkStat = {
   readonly drunkFights: number;
   readonly burstWins: number;
   readonly drunkDeaths: number;
+  /** HP lost in the fights with a turn read at 3 or more, and in the others (a death counting the HP going in). */
+  readonly hpDrunk: Spread;
+  readonly hpSober: Spread;
 };
 
 /** Rules 176-182 over a set of fights (encounter v2's A2). */
@@ -405,6 +408,9 @@ function stepsLine(s: FightStat): string {
 /** The free line the rows were read against: rule 165's 2 (the owner's numbers, BRIEF 5.3). */
 const FREE = 2;
 
+/** A fight with a turn read at 3 or more. */
+const drunkFight = (f: FightRow): boolean => f.drink.turns.some((n, d) => d > FREE && n > 0);
+
 function drinkStat(fs: readonly FightRow[]): DrinkStat {
   const add = (pick: (f: FightRow) => readonly number[]): number[] => {
     const out: number[] = [];
@@ -415,7 +421,9 @@ function drinkStat(fs: readonly FightRow[]): DrinkStat {
     turns: add((f) => f.drink.turns), deadCards: add((f) => f.drink.deadCards), deadSymbols: add((f) => f.drink.deadSymbols),
     misses: add((f) => f.drink.misses), missLost: add((f) => f.drink.missLost), placed: add((f) => f.drink.placed), dealt: add((f) => f.drink.dealt),
     drankPast: sum(fs.map((f) => f.drink.drankPast)),
-    drunkFights: fs.filter((f) => f.drink.turns.some((n, d) => d > FREE && n > 0)).length,
+    drunkFights: fs.filter(drunkFight).length,
+    hpDrunk: spread(fs.filter(drunkFight).map(hpLost)),
+    hpSober: spread(fs.filter((f) => !drunkFight(f)).map(hpLost)),
     burstWins: fs.filter((f) => f.drink.burstWin).length,
     drunkDeaths: fs.filter((f) => f.result === "lost" && f.drink.lastRead > FREE).length,
   };
@@ -434,6 +442,7 @@ function drinkLines(s: FightStat): string[] {
   const out = [
     `  ${s.key}: turns read at 3+ ${pc(past / Math.max(1, total))} (${past} of ${total}); in ${s.fights === 0 ? "0%" : pc(d.drunkFights / s.fights)} of fights; turns that drank past 2 ${pc(d.drankPast / Math.max(1, total))}; won unpaid ${d.burstWins}; lost on a turn read at 3+ ${d.drunkDeaths}`,
     `    Drunk read: ${spreadOf}`,
+    `    HP lost in the fights with a turn read at 3+: mean ${f1(d.hpDrunk.mean)}, median ${f1(d.hpDrunk.median)}, P90 ${f1(d.hpDrunk.p90)}; in the others: mean ${f1(d.hpSober.mean)}, median ${f1(d.hpSober.median)}, P90 ${f1(d.hpSober.p90)}`,
     `    a turn read at 0-2: dealt ${f1(per(d.dealt, 0, FREE))}, placed ${f1(per(d.placed, 0, FREE))}`,
   ];
   for (let i = FREE + 1; i < d.turns.length; i++) {

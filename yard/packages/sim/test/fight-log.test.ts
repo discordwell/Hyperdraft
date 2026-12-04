@@ -81,7 +81,8 @@ describe("the fight log on whole T2 runs", () => {
       const mine = fights.filter((f) => f.case === id);
       expect(mine.length, id).toBe(e.played);
       expect(mine.filter((f) => f.result === "lost").length, id).toBe(e.deaths);
-      expect(sumOf(mine.map((f) => f.hpStart - f.hpEnd)), id).toBe(e.hpLost);
+      // Both books count a fight that healed more than it cost as 0 lost (Coffee in the Jungle's coffee, met once the Jungle Buzzard poured).
+      expect(sumOf(mine.map((f) => Math.max(0, f.hpStart - f.hpEnd))), id).toBe(e.hpLost);
       expect(sumOf(mine.map((f) => Math.max(1, f.turns))), id).toBe(e.turns);
       expect(sumOf(mine.map((f) => f.zeroTurns)), id).toBe(e.zeroProgressTurns);
     }
