@@ -40,6 +40,8 @@ export type WaveStat = {
   readonly turnEnds: number;
   readonly oneLeft: number;
   readonly oneLeftWaveToCome: number;
+  /** Ruling 9's measure: the share of turn ends that left standing a last enemy the hand could have killed (look again past 15%). */
+  readonly lethalLeft: number;
   /** HP lost to enemies a later wave brought, per fight. */
   readonly waveDmg: number;
   /** Fights the last wave came in, the mean turn it first came, and how many came on its turn, called, or on a cleared room. */
@@ -180,6 +182,7 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
       turnEnds: ends,
       oneLeft: ends === 0 ? 0 : sum(fs.map((f) => f.waves.oneLeft)) / ends,
       oneLeftWaveToCome: ends === 0 ? 0 : sum(fs.map((f) => f.waves.oneLeftWaveToCome)) / ends,
+      lethalLeft: ends === 0 ? 0 : sum(fs.map((f) => f.waves.lethalLeft)) / ends,
       waveDmg: n === 0 ? 0 : sum(fs.map((f) => f.waves.waveDmg)) / n,
       lastCame: last.length,
       lastTurn: last.length === 0 ? Number.NaN : sum(last.map((l) => l.turn)) / last.length,
@@ -407,7 +410,7 @@ function billLine(s: FightStat): string {
 function wavesLine(s: FightStat): string {
   const w = s.waves;
   const why = Object.entries(w.lastWhy).map(([k, v]) => `${k} ${v}`).join(", ");
-  return `passed ${w.passed} of ${w.won} won (${pc(w.passed / Math.max(1, w.won))}); one enemy standing at ${pc(w.oneLeft)} of ${w.turnEnds} turn ends (${pc(w.oneLeftWaveToCome)} with a wave still to come); HP to wave enemies ${w.waveDmg.toFixed(1)} a fight; last wave in ${w.lastCame} of ${s.fights}${w.lastCame === 0 ? "" : `, first on turn ${f1(w.lastTurn)} (${why})`}`;
+  return `passed ${w.passed} of ${w.won} won (${pc(w.passed / Math.max(1, w.won))}); one enemy standing at ${pc(w.oneLeft)} of ${w.turnEnds} turn ends (${pc(w.oneLeftWaveToCome)} with a wave still to come), lethal left standing at ${pc(w.lethalLeft)}; HP to wave enemies ${w.waveDmg.toFixed(1)} a fight; last wave in ${w.lastCame} of ${s.fights}${w.lastCame === 0 ? "" : `, first on turn ${f1(w.lastTurn)} (${why})`}`;
 }
 
 function runLines(r: RunStat): string[] {
@@ -437,7 +440,7 @@ export function formatFightTable(t: FightTable, label: string): string {
   for (const s of t.cases) out.push(`  ${s.key}: ${stepsLine(s)}`);
   out.push("", "The bill:");
   for (const s of t.kinds) out.push(`  ${s.key}: ${billLine(s)}`);
-  out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing (ruling 8's gate), HP to wave enemies, the last wave:");
+  out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing and those where the hand could have killed it (ruling 9: look again past 15%), HP to wave enemies, the last wave:");
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${wavesLine(s)}`);
   out.push("", "Habits, played of drawn (a card drawn again after a reshuffle counts again):");
   out.push(...habitLines(t.runs));

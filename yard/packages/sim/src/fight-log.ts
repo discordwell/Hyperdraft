@@ -40,7 +40,7 @@
 // often it was drawn and played (from the run's own stats, harness.ts).
 
 import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { billOf, cloneState, progressSteps, step } from "@yard/core";
+import { billOf, cloneState, legalActions, progressSteps, step } from "@yard/core";
 import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
@@ -106,6 +106,11 @@ export type WaveCounts = {
   readonly turnEnds: number;
   readonly oneLeft: number;
   readonly oneLeftWaveToCome: number;
+  /**
+   * The maintainer's ruling 9 (2026-12-04): turns ended with exactly one enemy standing that the hand could have
+   * killed, by playing cards it held as the turn ended within the energy left, without the cards those plays draw.
+   */
+  readonly lethalLeft: number;
   /** HP lost to the intents of enemies a later wave brought. */
   readonly waveDmg: number;
   /** The turn the case's last wave first came in, and why; null if it never came. */
@@ -179,6 +184,7 @@ type Fight = {
   turnEnds: number;
   oneLeft: number;
   oneLeftWaveToCome: number;
+  lethalLeft: number;
   waveDmg: number;
   lastWave: { turn: number; why: WaveWhy } | null;
   readonly play: { plays: number; spent: number; habits: number; drinks: number; readonly kills: Record<string, number> };
@@ -257,6 +263,7 @@ export class FightLog {
       this.played(before, action.card);
     }
     if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
+    if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) this.fight.lethalLeft++;
     this.walk(s.events, { source: null, actor: null, acting: false });
     this.markBill(s.after);
   };
@@ -427,7 +434,7 @@ export class FightLog {
       turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, lostThisTurn: false, progress: false, marked: 0,
       units: new Map(), order: [], sceneIntent: null, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
-      waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null,
+      waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null,
       play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
@@ -477,7 +484,7 @@ export class FightLog {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
       steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns, lostTurns: f.lostTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
-      waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
+      waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, lethalLeft: f.lethalLeft, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
       play: { ...f.play, kills: { ...f.play.kills } },
     };
   }
@@ -603,4 +610,42 @@ export function fightLogRuns(game: Game, task: Task): FightRunRow[] {
     rows.push(log.finish(row, stats));
   }
   return rows;
+}
+
+/**
+ * The maintainer's ruling 9 (2026-12-04): whether a turn ending in `state` leaves standing a last enemy the hand could
+ * have killed this turn. With exactly one enemy on the board, it tries every order of plays of the cards in hand as
+ * the turn ends (each on that enemy when it takes a target), within the energy left, on copies of the state: a play
+ * that defeats it, or passes the case by doing so (rule 181), is lethal. Cards a play draws are not played, a play
+ * that stops for a choice (a scry) ends that line, and the engine's own rolls are the state's, so this reads what the
+ * hand held, as a player at the table would count it.
+ */
+export function lethalOnTheLast(game: Game, state: GameState): boolean {
+  if (state.screen.screen !== "encounter") return false;
+  const enc = state.screen.enc;
+  if (enc.enemies.length !== 1 || enc.pending !== null) return false;
+  const target = enc.enemies[0]!.uid;
+  const held = new Set(enc.piles.hand.map((h) => h.uid));
+  const seen = new Set<string>();
+  const down = (s: GameState): boolean => {
+    if (s.screen.screen !== "encounter") return s.run.lastEncounter?.way === "passed";
+    return !s.screen.enc.enemies.some((e) => e.uid === target);
+  };
+  const search = (s: GameState, depth: number): boolean => {
+    if (s.screen.screen !== "encounter" || depth > 8) return false;
+    const e = s.screen.enc;
+    if (e.pending !== null) return false;
+    const key = JSON.stringify([e.piles.hand.filter((h) => held.has(h.uid)).map((h) => s.run.deck[h.uid]!.card).sort(), e.player.energy, e.enemies.map((x) => [x.hp, x.block, x.statuses])]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    for (const l of legalActions(game, s)) {
+      const a = l.action;
+      if (a.t !== "play" || !held.has(a.card) || (a.target !== null && a.target !== target)) continue;
+      const r = step(game, s, a, { events: false });
+      if (!r.ok) continue;
+      if (down(r.state) || search(r.state, depth + 1)) return true;
+    }
+    return false;
+  };
+  return search(cloneState(state), 0);
 }

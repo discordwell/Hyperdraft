@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
 import { SCHEMA, caseSteps, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
-import { FightLog, applyOverrides, fightTable, flat, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { FightLog, applyOverrides, fightTable, flat, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { edit, enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
 function logRuns(game: Game, seeds: readonly number[], spec: BotSpec, watch?: (s: StepSeen) => void): { rows: FightRunRow[]; stats: Stats; offDuty: Record<string, number> } {
@@ -263,7 +264,7 @@ describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
     steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
-    waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null },
+    waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
   });
   const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {} });
@@ -285,5 +286,34 @@ describe("pairing two arms", () => {
 
   it("refuses rows that are not the same seeds", () => {
     expect(() => pairFights([run(1, [])], [run(2, [])])).toThrow(/seeds 1 and 2/);
+  });
+});
+
+// The maintainer's ruling 9 (2026-12-04): "Keep the measure 'lethal left standing at the end of a turn' in the fight
+// tool and look again if it passes 15%."
+describe("lethal left standing (ruling 9)", () => {
+  // Her Room opens on one Ragpicker, 14 HP.
+  const room = (deck: string[], energy = 3) => edit(start(noir, { case: "somebodys_been_in_her_room", deck: [...deck, ...Array<string>(10).fill("duck")] }), (c) => void (enc(c).player.energy = energy));
+
+  it("is a turn's end where the hand's plays within the energy left kill the last enemy", () => {
+    expect(lethalOnTheLast(noir, room(["jab", "jab", "jab", "duck", "duck"]))).toBe(true);
+  });
+
+  it("is not when the hand cannot, for want of damage or of energy, or when two enemies stand", () => {
+    expect(lethalOnTheLast(noir, room(["duck", "duck", "duck", "duck", "duck"]))).toBe(false);
+    expect(lethalOnTheLast(noir, room(["jab", "jab", "jab", "duck", "duck"], 2))).toBe(false);
+    const two = edit(room(["jab", "jab", "jab", "duck", "duck"]), (c) => void enc(c).enemies.push({ ...enc(c).enemies[0]!, uid: 9 as never }));
+    expect(lethalOnTheLast(noir, two)).toBe(false);
+  });
+
+  it("is booked by the fight log fight by fight, once at each turn end it holds", () => {
+    const seen = new Map<string, number>();
+    const fights = logRuns(noir, seedsOf("dev", 2), { bot: "t2" }, (st) => {
+      if (st.before.screen.screen !== "encounter") return;
+      const k = `${st.before.run.seed}/${st.before.screen.enc.key}`;
+      seen.set(k, (seen.get(k) ?? 0) + (st.action.t === "endTurn" && lethalOnTheLast(noir, st.before) ? 1 : 0));
+    }).rows.flatMap((r) => r.fights);
+    expect(fights.map((f) => f.waves.lethalLeft)).toEqual([...seen.values()]);
+    expect(fights.reduce((a, f) => a + f.waves.turnEnds, 0)).toBeGreaterThan(0);
   });
 });
