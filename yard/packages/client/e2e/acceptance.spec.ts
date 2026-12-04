@@ -163,7 +163,9 @@ for (const size of [WIDE, NARROW]) {
       const bandWords = await text(page, "[data-band]");
       check(id, "The case band names SOMEBODY'S BEEN IN HER ROOM only in its tooltip and accessible name, and shows no turn and no Heat", (await band.getAttribute("aria-label")) === e.case.name && (await band.getAttribute("data-tip")) === e.case.name && (await page.locator("[data-turn]").count()) === 0 && !/\bturn\b|\bheat\b/i.test(bandWords), bandWords);
       const tiles = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((t) => ({ lit: (t as HTMLElement).dataset["current"] === "true", words: (t as HTMLElement).innerText.replace(/\s+/g, " ").trim(), pips: t.querySelector<HTMLElement>("[data-pips]")?.dataset["pips"] ?? "" })));
-      check(id, "Three tiles one after another, chevrons between: THE LANDLADY lit and named with 1 empty pip, then two slate tiles with no name and 2 and 3", tiles.length === 3 && tiles[0]!.lit && /THE LANDLADY/i.test(tiles[0]!.words) && !tiles[1]!.lit && !tiles[2]!.lit && tiles[1]!.words === "" && tiles[2]!.words === "" && JSON.stringify(tiles.map((t) => t.pips)) === '["0/1","0/2","0/3"]' && (await page.locator("[data-band] [data-join=chevron]").count()) === 2, JSON.stringify(tiles));
+      // B1 staged the first case (encounter v2 6.2): the landlady's step is the opening line, and Who sent you and the loose
+      // floorboard are open together before the stairs.
+      check(id, "Two tiles open together, joined by +: WHO SENT YOU with 1 empty pip and THE LOOSE FLOORBOARD with 2, both lit and named; then a chevron and a slate tile with no name and 3", tiles.length === 3 && tiles[0]!.lit && tiles[1]!.lit && /WHO SENT YOU/i.test(tiles[0]!.words) && /THE LOOSE FLOORBOARD/i.test(tiles[1]!.words) && !tiles[2]!.lit && tiles[2]!.words === "" && JSON.stringify(tiles.map((t) => t.pips)) === '["0/1","0/2","0/3"]' && (await page.locator("[data-band] [data-join=plus]").count()) === 1 && (await page.locator("[data-band] [data-join=chevron]").count()) === 1, JSON.stringify(tiles));
       check(id, "Augie at the left facing right, one Ragpicker right of centre facing left", "look");
       // Audit 5.3 C1 (the owner, 2026-12-04: "way too many words"): an intent is a chip, a plate has no name.
       const hook = await page.locator('[data-intent-of] [data-chip-sym=hook][data-chip-n="5"]').count();
@@ -423,7 +425,8 @@ for (const size of [WIDE, NARROW]) {
       const o = await obs(page);
       const id = `S14 ${size.width}`;
       const receipt = await text(page, "[data-region=receipt]");
-      check(id, 'The receipt shows the case name, "CLOSED ON TURN n", the heal and the gold of the encounterEnd block', /SOMEBODY'S BEEN IN HER ROOM/i.test(receipt) && /CLOSED ON TURN \d/i.test(receipt) && /HEALED/i.test(receipt) && /GOLD/i.test(receipt), receipt);
+      // Screen look 1, defect 8: the receipt says how the case ended, never on which turn (the owner: "I don't want a timer").
+      check(id, "The receipt shows the case name, how it ended (CASE CLOSED or CASE PASSED) and no turn, the heal and the gold of the encounterEnd block", /SOMEBODY'S BEEN IN HER ROOM/i.test(receipt) && /CASE (CLOSED|PASSED)/i.test(receipt) && !/\bturns?\s*\d/i.test(receipt) && /HEALED/i.test(receipt) && /GOLD/i.test(receipt), receipt);
       check(id, "Each offered card shows its whole face and TAKE. SKIP shows", o.screen.view === "reward" && o.screen.choice.choice === "card" && (await page.locator("[data-offer]").count()) === o.screen.choice.options.length && (await page.getByText("SKIP", { exact: true }).count()) > 0);
       await shoot(page, "S14-reward");
       await page.reload();

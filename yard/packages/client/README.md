@@ -247,7 +247,7 @@ style packet and the story's descriptions and each image's status on disk.
   pose the play causes.
 - Room 9 draws in `NO_SPOT_ACT`: the one thing a bust colours with the spot
   prints in paper there.
-- The receipt shows HEALED even when the heal is 0.
+- The receipt shows HEALED even when the heal is 0. It says how the case ended (CASE CLOSED, or CASE PASSED when it was passed by fighting) and not on which turn: SPEC §7.3's "CLOSED ON TURN n" went with the owner's "I don't want a timer" (screen look 1, defect 8). The LOG draws a rule where a turn starts, with no number, and the run's summary says how each case went; the text game keeps its turn numbers.
 - Margin notes (SPEC §11.2) stand in the stage's left margin, beside Augie, with a pencil line to the element they are about; on the board they ride the deck strip's empty right side, and on the card reward they sit under the heading. WATCH THE EXAMPLE is "SEE THE EXAMPLE", a link to the wiki's page for the example, which shows each action with the captions its checks write; the in-page theatre is not built.
 - The guided cellar's panel (SPEC §11.1) stands in the same margin: the beat, the next move in words, what to look at, and the checks after the last action as the wiki words them (`checkSentence`, read by path like the examples), with the example's labels read as the screen names them.
 - A guarded END TURN (§6.8: an end of turn that kills, the first encounter's empty end) carries its action key on the arm button, so one enabled element carries each legal key (§14.1); its first press arms and the second sends. E takes the same path.

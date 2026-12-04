@@ -5,7 +5,7 @@
 // case (the wiki's `inCase`) states its first and rolls the rest from its seed.
 
 import type { Check, Example, RunCheck, RunExample } from "@yard/core";
-import { cardId, caseId, relicId } from "@yard/core";
+import { actionId, cardId, caseId, relicId } from "@yard/core";
 // The wiki's shorthand for a run example inside a case, read by path as fixtures.ts reads its examples (request K9).
 import { endTurn, expect, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
 
@@ -71,6 +71,9 @@ const markedGoon: RunExample = {
   setup: inCase("big_sals_back_office", {
     deck: [card("Skin", "get_under_his_skin"), card("Cheap", "cheap_shot"), card("Friend", "mutual_friend"), card("Duck", "duck"), card("Duck2", "duck")],
     shuffles: [["Skin", "Cheap", "Friend", "Duck", "Duck2"]],
+    // The first Goon grabs on turn 2 (a stated pick: the merged content's rolls had both punch), so its Exposed rides on
+    // its chip and the next Goon's Punch counts it "by then".
+    picks: [{ actor: "GoonA", turn: 2, action: actionId("grab") }],
     enemies: { GoonA: 1, Goon: 2, Sal: 3 },
   }),
   // After the plays the Goon carries all three; after the end of turn Sal stands beside his two Goons, and a Goon's
