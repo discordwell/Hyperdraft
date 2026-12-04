@@ -15,7 +15,6 @@ import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Rect } from "../shared/layout/screens.ts";
-import { stepsOf } from "./beats.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
 
@@ -89,14 +88,12 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
   };
   const layout = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, pv.enemies.map((e) => kindOf(e.uid))),
-    steps: stepsOf(pv.beats).length,
     hand: hand.length,
-    side: enc.optional !== null || enc.meter !== null,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
-  // gap between Augie's reach and the first enemy's slot, under the Scene plaque and the intent lane, so it never
-  // covers the pose it causes, an intent or the plaque.
+  // gap between Augie's reach and the first enemy's slot, under the Scene's chips and the intent lane, so it never
+  // covers the pose it causes or an intent.
   const pw = layout.card.w * PLAY_SCALE;
   const ph = layout.card.h * PLAY_SCALE;
   const reach = layout.augie.feet.x + layout.augie.height * 0.55;

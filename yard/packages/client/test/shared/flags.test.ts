@@ -25,8 +25,11 @@ describe("flags in words", () => {
     store.load(exampleSession(noir, "optional-rival-rewrite", "start"));
     clock.advance(400);
     const markup = render(store);
-    const side = markup.slice(markup.indexOf('data-region="side"'));
-    expect(side).not.toMatch(/\*\w+\*/);
+    // The optional step's and the rival's words are their tiles' tooltips and accessible names now (audit 5.3 C2).
+    const at = markup.indexOf('data-band="true"');
+    expect(at).toBeGreaterThan(0);
+    const band = markup.slice(at);
+    expect(band).not.toMatch(/\*\w+\*/);
     for (const id of Object.keys(noir.content.flags)) expect(markup).not.toContain(`>${id}<`);
     expect(markup).toContain("in the casebook:");
   });

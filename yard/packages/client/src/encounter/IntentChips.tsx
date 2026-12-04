@@ -12,6 +12,7 @@
 // face (layout/encounter.ts `chips`).
 
 import type { IntentView } from "@yard/core";
+import type { HTMLAttributes } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
@@ -40,7 +41,6 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   const snap = useSnap();
   const store = useStore();
   const { m, uid, slot } = props;
-  const u = m.layout.u;
   const view = m.enc.enemies.find((x) => x.uid === uid) ?? null;
   const intent = shownIntent(m, uid, snap.intents);
   const steps = stepsOf(m.enc.beats);
@@ -54,6 +54,44 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
           meter: m.enc.meter,
           stepName: (key) => steps.find((s) => s.key === key)?.name ?? key,
         });
+  if (chips.length === 0) return null;
+  const aimKey = props.aim.keys.get(uid);
+  const who = m.enemyName(uid);
+  const said = m.enc.intentsHidden ? "Intent hidden" : `${who} intends: ${intent?.text ?? ""}`;
+  return (
+    <ChipRow
+      m={m}
+      chips={chips}
+      slot={slot}
+      reduced={props.reduced}
+      row={{
+        "data-intent-of": uid,
+        "data-nothing": intent?.nothing ?? undefined,
+        "aria-label": said,
+        onContextMenu: (ev) => {
+          ev.preventDefault();
+          store.inspect({ kind: "enemy", uid });
+        },
+        // While aiming, pressing a chip plays on its enemy and pointing at it moves the aim (SPEC §6.2); the plate is the
+        // one button with the key.
+        onPointerEnter: () => aimKey !== undefined && store.setAimAt(uid),
+        onClick: () => aimKey !== undefined && store.press(aimKey),
+      }}
+      cursor={aimKey !== undefined ? "crosshair" : undefined}
+    />
+  );
+}
+
+/** What a row of chips carries besides its chips: its data attributes, accessible name and handlers. */
+type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onContextMenu" | "onPointerEnter" | "onClick">;
+
+/**
+ * A row of chips standing on its slot's foot: at its natural width, centred over `slot.over` or against the slot's
+ * edge, and drawn smaller (down to `MIN_FIT`) when its stretch is narrower, never taller.
+ */
+export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined }) {
+  const { m, chips, slot } = props;
+  const u = m.layout.u;
   const row = useRef<HTMLDivElement>(null);
   const key = `${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${u}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
@@ -66,26 +104,12 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
     const left = slot.align === "end" ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
     if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) setFit({ key, left, k });
   });
-  if (chips.length === 0) return null;
   const placed = fit !== null && fit.key === key;
-  const aimKey = props.aim.keys.get(uid);
-  const who = m.enemyName(uid);
-  const said = m.enc.intentsHidden ? "Intent hidden" : `${who} intends: ${intent?.text ?? ""}`;
   return (
     <div
       ref={row}
-      data-intent-of={uid}
-      data-nothing={intent?.nothing ?? undefined}
       role="group"
-      aria-label={said}
-      onContextMenu={(ev) => {
-        ev.preventDefault();
-        store.inspect({ kind: "enemy", uid });
-      }}
-      // While aiming, pressing a chip plays on its enemy and pointing at it moves the aim (SPEC §6.2); the plate is the
-      // one button with the key.
-      onPointerEnter={() => aimKey !== undefined && store.setAimAt(uid)}
-      onClick={() => aimKey !== undefined && store.press(aimKey)}
+      {...props.row}
       style={{
         position: "absolute",
         left: slot.x + (placed ? fit.left : 0),
@@ -99,7 +123,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
         transformOrigin: "0 100%",
         visibility: placed ? "visible" : "hidden",
         zIndex: "var(--z-live)",
-        cursor: aimKey !== undefined ? "crosshair" : undefined,
+        cursor: props.cursor,
       }}
     >
       {chips.map((c, i) => (

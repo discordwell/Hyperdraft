@@ -62,14 +62,16 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   floor: (e) => ({ fx: "wilds", label: `FLOOR +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
-  // The step card draws its own DONE; this stamp only times its slam (fx.stampOf).
+  // The tile draws its own tick; this stamp only times its slam (fx.stampOf).
   stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
   rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),
   meter: null,
   meterFull: () => ({ fx: "stamp", target: "[data-region=case-band]", text: "THE RIVAL MOVES", size: "lg" }),
   encounterStarted: null,
   turnStarted: null,
-  encounterEnded: (e) => (e.result === "victory" ? { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 } : null),
+  // Rule 181: a case passed by fighting is stamped PASSED over the case band, whose fist showed the way through; one whose
+  // last step filled is CASE CLOSED.
+  encounterEnded: (e) => (e.result !== "victory" ? null : e.way === "passed" ? { fx: "stamp", target: "[data-band]", text: "PASSED", size: "lg", hold: 1 } : { fx: "stamp", target: "[data-region=case-band]", text: "CASE CLOSED", size: "lg", hold: 1 }),
   gold: null,
   flag: null,
   relic: null,

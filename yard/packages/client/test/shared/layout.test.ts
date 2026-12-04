@@ -1,6 +1,6 @@
 // The layout holds (SPEC §16): at 1440 by 900, 1280 by 800, 1280 by 720 and
-// 1024 by 768, with 1 to 6 enemies, 3 and 5 steps, with and without the side
-// column, and 5 and 10 cards, no two sibling regions overlap; ten cards each
+// 1024 by 768, with 1 to 6 enemies and 5 and 10 cards, no two sibling regions
+// overlap and the case band's panel stays in its strip; ten cards each
 // show at least 55 px; below 1024 by 700 the client asks for landscape. The
 // whole-picture stage keeps the maintainer's ruling (2026-12-03): the picture
 // the screen's width behind everything, heads at 40% and feet at 82% of it, the
@@ -50,19 +50,15 @@ describe("the encounter layout", () => {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 2, 3, 4, 5, 6])
-        for (const steps of [3, 5])
-          for (const side of [false, true])
             for (const hand of [1, 4, 5, 6, 10]) {
-                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps, hand, side, spendSlots: 2 });
-                const at = `${w}x${h} e${enemies} s${steps} ${side ? "side" : ""} h${hand}`;
-                const band: Record<string, Rect> = { title: l.titleBlock };
-                l.steps.forEach((r, i) => (band[`step${i}`] = r));
-                if (l.side !== null) band["side"] = l.side;
+                const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2 });
+                const at = `${w}x${h} e${enemies} h${hand}`;
+                // The band's panel stands inside its strip, under the run bar, with its tabs' room under it.
+                if (l.band.y < l.caseBand.y || l.band.y + l.band.h > l.caseBand.y + l.caseBand.h || l.band.x + l.band.w > l.caseBand.w) problems.push(`${at}: the band's panel leaves its strip`);
                 const stage: Record<string, Rect> = { inPlay: l.inPlay, scene: l.scene, lane: l.intentLane, player: l.playerPlate };
                 l.enemyPlates.forEach((r, i) => (stage[`plate${i}`] = r));
                 for (const p of [
                   ...noOverlaps({ runBar: l.runBar, caseBand: l.caseBand, stage: l.stage, bottom: l.bottom }),
-                  ...noOverlaps(band),
                   ...noOverlaps(stage),
                   ...noOverlaps(Object.fromEntries(l.chips.map((c, i) => [`chips${i}`, chipRect(l, c)]))),
                   ...noOverlaps({ left: l.leftColumn, hand: l.hand, clip: l.clip }),
@@ -92,23 +88,6 @@ describe("the encounter layout", () => {
   });
 });
 
-// Regression (2026-12-03): at 1024 SPEC §5.3's 108 px side column cut the optional step's reward and the rival's
-// result mid-glyph. With 3 steps or fewer (every case with a side column) it takes the room the steps leave.
-describe("the side column", () => {
-  it("widens at 1024 when the steps leave room, and keeps its width at 1440", () => {
-    const at = (w: number, h: number, steps: number) => {
-      const f = frameFor({ w, h });
-      if (!f.ok) throw new Error("frame");
-      return encounterLayout(f.frame, { heights: normal(2), tallest: 1, steps, hand: 5, side: true, spendSlots: 2 });
-    };
-    const narrow = at(1024, 768, 3);
-    expect(narrow.side!.w).toBeGreaterThanOrEqual(220);
-    expect(narrow.steps.at(-1)!.x + narrow.steps.at(-1)!.w).toBeLessThanOrEqual(narrow.side!.x);
-    expect(at(1024, 768, 5).side!.w).toBe(108);
-    expect(at(1440, 900, 3).side!.w).toBe(176);
-  });
-});
-
 const SIZES = [
   [1440, 900],
   [1280, 720],
@@ -118,7 +97,7 @@ const SIZES = [
 function layoutAt(w: number, h: number, enemies: number) {
   const f = frameFor({ w, h });
   if (!f.ok) throw new Error("frame");
-  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, steps: 3, hand: 5, side: false, spendSlots: 2 }) };
+  return { f: f.frame, l: encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand: 5, spendSlots: 2 }) };
 }
 
 describe("the whole-picture stage", () => {
@@ -146,7 +125,7 @@ describe("the whole-picture stage", () => {
       if (!f.ok) throw new Error("frame");
       for (const enemies of [1, 3, 6])
         for (const tallest of [1, 1.5]) {
-          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, steps: 5, hand: 10, side: true, spendSlots: 3 });
+          const l = encounterLayout(f.frame, { heights: normal(enemies), tallest, hand: 10, spendSlots: 3 });
           const at = `${w}x${h} e${enemies} t${tallest}`;
           const cut = -l.picture.y / l.picture.h;
           cuts.push(`${w}x${h} ${(cut * 100).toFixed(2)}%`);
@@ -249,7 +228,7 @@ describe("the whole-picture stage", () => {
   const fight = (w: number, h: number, heights: readonly number[], tallest: number) => {
     const f = frameFor({ w, h });
     if (!f.ok) throw new Error("frame");
-    return encounterLayout(f.frame, { heights, tallest, steps: 4, hand: 5, side: false, spendSlots: 2 });
+    return encounterLayout(f.frame, { heights, tallest, hand: 5, spendSlots: 2 });
   };
 
   it("stands Big Sal at 1.2 of the detective and the Peacoat at 1.3 or more, their heads under the case band", () => {
@@ -276,8 +255,10 @@ describe("the whole-picture stage", () => {
         // The case's tallest sets the scale before he arrives: the Pickpockets stand as small on turn 1 as after.
         if (tallest === PEACOAT) expect(l.augie.height, at).toBeCloseTo(fight(w, h, [1, 1, PEACOAT], PEACOAT).augie.height, 6);
       }
-    expect(reached["1440x900"]).toBeCloseTo(1.35, 2);
-    expect(reached["1280x720"]).toBeCloseTo(1.323, 2);
+    // The case band is one tile tall now (audit 5.3 C2: its room goes to the picture), so the Peacoat stands nearer his
+    // story's 1.5 than under the old band's title block and step cards (1.35 at 1440, 1.323 at 1280 by 720).
+    expect(reached["1440x900"]).toBeCloseTo(1.444, 2);
+    expect(reached["1280x720"]).toBeCloseTo(1.386, 2);
     expect(reached["1024x768"]).toBeCloseTo(1.5, 2);
   });
 
@@ -319,8 +300,10 @@ describe("the whole-picture stage", () => {
           } else if (r.x + r.w > head.x && r.x < head.x + head.w) problems.push(`${at}: enemy ${i + 1}'s chips are not beside its head`);
           else if (!((c.align === "end" && c.x + c.w <= head.x + 1e-9) || (c.align === "start" && c.x >= head.x + head.w - 1e-9))) problems.push(`${at}: enemy ${i + 1}'s chips do not stand against its head`);
         });
-        heights.forEach((share, i) => {
-          if (share > 1 && l.heads[i] === null) problems.push(`${at}: enemy ${i + 1}'s head is not in the lane`);
+        // A head is in the lane exactly when it rises over the lane's foot (at 1024 by 768 Big Sal now stands under it).
+        heights.forEach((_, i) => {
+          const top = l.augie.feet.y - l.enemyHeights[i]!;
+          if ((top < lane.y + lane.h) !== (l.heads[i] !== null)) problems.push(`${at}: enemy ${i + 1}'s head box disagrees with where its head stands`);
         });
         // The head box is what the art's head is measured as (HEAD), scaled by the figure's height.
         l.heads.forEach((head, i) => {
@@ -345,7 +328,8 @@ describe("the whole-picture stage", () => {
   });
 
   it("puts Big Sal's chips on the side he faces when he stands first, and beside his head between two Goons", () => {
-    for (const [w, h] of SIZES) {
+    // Where his head rises into the lane: at 1024 by 768 the one-tile band leaves him under it, his chips over his head.
+    for (const [w, h] of SIZES.filter(([w]) => w !== 1024)) {
       const first = fight(w, h, [SAL, 1, 1], SAL);
       expect(first.chips[0]!.x + first.chips[0]!.w, `${w}x${h}`).toBeLessThanOrEqual(first.heads[0]!.x);
       expect(first.chips[0]!.align).toBe("end");
@@ -356,6 +340,10 @@ describe("the whole-picture stage", () => {
       expect(goon.x).toBeLessThan(between.enemyFeet[0]!.x);
       expect(goon.x + goon.w).toBeGreaterThan(between.enemyFeet[0]!.x);
     }
+    const low = fight(1024, 768, [SAL, 1, 1], SAL);
+    expect(low.heads[0]).toBeNull();
+    expect(low.chips[0]!.align).toBe("centre");
+    expect(low.chips[0]!.foot).toBeCloseTo(low.augie.feet.y - low.enemyHeights[0]! - 4, 6);
   });
 
   // Measured on the style B stand-in finals (notes/client-stage-b.notes.md): each idle's reach left and right of its

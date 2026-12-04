@@ -36,9 +36,9 @@ describe("the spend clip", () => {
       expect(tagsWith(markup, { "data-card-uid": String(uidOf(store, name)), "data-staged": "true" })).toHaveLength(1);
       expect(tagsWith(markup, { "data-ghost-uid": String(uidOf(store, name)) })).toHaveLength(1);
     }
-    // Dotted rings and a dotted DONE on the two steps the spend fills, nothing on the third.
-    expect(tagsWith(markup, { "data-ring": "ghost" })).toHaveLength(3);
-    expect(tagsWith(markup, { "data-done": "preview" })).toHaveLength(2);
+    // Ghost pips (ui-v2 D9) on the two steps the spend fills, both marked as filled by it, nothing on the third.
+    expect(tagsWith(markup, { "data-pip": "ghost" })).toHaveLength(3);
+    expect(tagsWith(markup, { "data-ghost-done": "true" })).toHaveLength(2);
   });
 
   it("shows the spend limit with nothing staged", async () => {

@@ -17,6 +17,7 @@ import { guideText, nextInWords } from "./guided.ts";
 import type { NoteAnchor, NoteFacts } from "./notes.ts";
 import { dueNote, noteDef, noteTurn } from "./notes.ts";
 import { openKeys, stepsOf } from "../../encounter/beats.ts";
+import { domLocate } from "../../encounter/fx/fx.ts";
 
 export { TEACH_CSS } from "./style.ts";
 
@@ -109,12 +110,13 @@ function anchorRect(m: EncounterModel, a: NoteAnchor): Rect | null {
     case "clip":
       return l.clip;
     case "current-step": {
-      // The first step that takes progress now (rule 183).
-      const i = stepsOf(m.enc.beats).findIndex((s) => openKeys(m.enc.beats).has(s.key));
-      return l.steps[i] ?? null;
+      // The first step that takes progress now (rule 183): its tile, laid out by the page; the band's panel before it is.
+      const key = stepsOf(m.enc.beats).find((s) => openKeys(m.enc.beats).has(s.key))?.key;
+      return (key === undefined ? null : domLocate(`[data-step-key="${key}"]`)) ?? l.band;
     }
     case "side":
-      return l.side;
+      // The optional step's tile or the rival's meter, at the band's end.
+      return domLocate("[data-optional=true]") ?? domLocate("[data-region=rival]") ?? l.band;
     case "scene":
       return l.scene;
     case "window":

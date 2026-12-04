@@ -38,8 +38,8 @@ function Definitions(props: { readonly list: readonly Keyword[] }) {
 }
 
 /**
- * The panel stands in the stage's middle, between Augie and the enemies under the Scene plaque, so it hides neither
- * the case band, the plaque, Augie nor the enemy being read; it may reach down over the hand, which waits while it is
+ * The panel stands in the stage's middle, between Augie and the enemies under the Scene's chips, so it hides neither
+ * the case band, the Scene's chips, Augie nor the enemy being read; it may reach down over the hand, which waits while it is
  * open. Regressions (2026-12-03): VERIFY-client defect 9, it covered the Scene plaque; VERIFY-client-b, standing
  * over Augie it covered his head and shoulders.
  */

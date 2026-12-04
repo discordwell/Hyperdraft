@@ -131,14 +131,31 @@ export function HeartTag(props: { readonly loss: number; readonly unknown: boole
   );
 }
 
-/** A step's pips (ui-v2 D9): placed, still to place, and the ghosts the staged spend will place. */
+/**
+ * A step's pips (ui-v2 D9): placed, the ghosts the staged spend will place after them, and those still to place. A
+ * placed pip is the pip colour in a ring of the pip ring's colour, a ghost a dashed ring round a smaller disc, one still
+ * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
+ * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
+ */
 export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
+  const px = 14 * u;
   return (
-    <span data-pips={`${props.placed}/${props.count}`} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 2 * u }}>
+    <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {
-        const name: SymbolName = i < props.placed ? "pipOn" : i < props.placed + props.ghost ? "pipGhost" : "pip";
-        return <Sym key={i} name={name} size={14 * u} style={{ color: name === "pip" ? "currentColor" : name === "pipOn" ? "var(--pip-on)" : "var(--pip-ghost)" }} />;
+        const kind = i < props.placed ? "on" : i < props.placed + props.ghost ? "ghost" : "empty";
+        return (
+          <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
+            {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
+            {kind === "ghost" && (
+              <>
+                <circle cx="12" cy="12" r="9" style={{ fill: "none", stroke: "var(--pip-ring)", strokeWidth: 2.6, strokeDasharray: "3.4 3" }} />
+                <circle cx="12" cy="12" r="5" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.4 }} />
+              </>
+            )}
+            {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}
+          </svg>
+        );
       })}
     </span>
   );
@@ -148,10 +165,10 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
  * The fist (ui-v2 D11; the maintainer's decision 5: drawn only once the last wave is in, lit): the way through by
  * fighting is open, with a hat for each enemy standing.
  */
-export function Fist(props: { readonly standing: number; readonly label: string; readonly scale?: number }) {
+export function Fist(props: { readonly standing: number; readonly label: string; readonly scale?: number; readonly attrs?: PartAttrs }) {
   const u = props.scale ?? 1;
   return (
-    <span data-fist={props.standing} role="img" aria-label={props.label} style={{ ...family("case"), display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
+    <span data-fist={props.standing} role="img" aria-label={props.label} {...props.attrs} style={{ ...family("case"), display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
       <Sym name="fist" size={28 * u} style={{ color: "var(--glyph)" }} />
       <span style={{ display: "inline-flex", gap: 1 * u }}>
         {Array.from({ length: props.standing }, (_, i) => (

@@ -34,7 +34,7 @@ function Harness() {
   const f = fit.frame;
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
-  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), steps: presented.beats.flatMap((b) => b.steps).length, hand: 5, side: false, spendSlots: 2 });
+  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2 });
   const scene = sceneOf(layout, presented, snap.encounter, snap.obs.run.act, noir.content, reduced, kindOf);
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>

@@ -9,7 +9,7 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IntentView, PartView, StatusId, Statuses } from "@yard/core";
+import type { EncounterView, EnemyId, IntentView, PartView, StatusId, Statuses, TellView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -203,6 +203,16 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
   // An action whose parts are all invisible here (none in Act 1) still shows that it acts.
   if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
   return out;
+}
+
+/**
+ * A wave's tell (rule 179; ui-v2 D12): the paper door with the faces of who comes in and how many, at the end of the
+ * enemy turn. Its title is the engine's sentence ("1 Ragpicker comes in").
+ */
+export function tellChip(tell: TellView): Chip {
+  const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
+  const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
+  return { family: "board", sym: "arrive", times: null, n: String(count), byThen: null, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
 }
 
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */

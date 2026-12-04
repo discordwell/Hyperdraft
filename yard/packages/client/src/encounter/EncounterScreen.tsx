@@ -28,7 +28,7 @@ import { LeftColumn } from "./LeftColumn.tsx";
 import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate, heartNow } from "./PlayerPlate.tsx";
-import { ScenePlaque } from "./ScenePlaque.tsx";
+import { SceneChips } from "./SceneChips.tsx";
 import { ScryTray } from "./ScryTray.tsx";
 import { SpendClip } from "./SpendClip.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
@@ -92,9 +92,9 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       <RunBar hideHp style={at(m.layout.runBar)} />
-      <CaseBand m={m} preview={spend} />
+      <CaseBand m={m} preview={spend} reduced={reducedMotion} />
       <InPlayRail m={m} />
-      <ScenePlaque m={m} />
+      <SceneChips m={m} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} />
       <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={heartNow(m, snap.staging.spend, ahead)} after={after} reduced={reducedMotion} />

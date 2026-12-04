@@ -39,8 +39,6 @@ export type Parts = {
   readonly energy: "ring" | "burst";
   /** A card's frame: A says the type by its outline's shape; B by a coloured name bar on cream paper. */
   readonly cardFrame: "shape" | "bar";
-  /** The case band's steps: A's separate cards, or B's row standing alone in one band, joined by a line. */
-  readonly steps: "cards" | "row";
   /**
    * A run screen's picture: A's act plate drawn in code and cropped to the pane, or B's district plate shown whole by
    * the stage's rule (the maintainer's ruling, 2026-12-03), raining only where the art's manifest says.
@@ -107,14 +105,18 @@ export type Skin = {
       /** The name bar of each card type (B), and the text on it. */
       readonly bar: { readonly attack: Fill; readonly skill: Fill; readonly habit: Fill; readonly junk: Fill };
     };
-    /** A step in the case band: done, the current one with its ring, waiting, and the line that joins the row. */
+    /**
+     * The case band (ui-v2 D9): a tile done, open (cream in its ring with the halo) or waiting; the panel the tiles
+     * stand on, a tray's rim, and the chevron and "+" that join them (`joinDone`: a chevron after a beat that is done).
+     */
     readonly step: {
       readonly done: Fill;
       readonly now: Fill & { readonly ring: string; readonly halo: string };
       readonly wait: Fill;
       readonly band: string;
-      readonly link: string;
-      readonly linkDone: string;
+      readonly tray: string;
+      readonly join: string;
+      readonly joinDone: string;
     };
     /** B's energy starburst: the star, its ring, its offset shadow, the numerals, their outline and offset. */
     readonly burst: { readonly fill: string; readonly ring: string; readonly shadow: string; readonly numeral: string; readonly outline: string; readonly numeralShadow: string; readonly light: string; readonly shade: string };

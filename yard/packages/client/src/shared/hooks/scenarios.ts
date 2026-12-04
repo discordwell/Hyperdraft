@@ -112,6 +112,24 @@ const viaductFilled: RunExample = {
 };
 
 /**
+ * The Ragman's Cart on turn 2, "Which cart" filled: "The good coat" is open, the two-way step (rule 37, narrowed;
+ * ui-v2-additions section 2): defeat the Ragpicker, or 3 of lips or book, whichever comes first. No seeded run
+ * reaches this street case (audit 5.2 B4), so the band's two-way tile is shot from here.
+ */
+const twoWay: RunExample = {
+  kind: "run",
+  id: "client-two-way",
+  title: "The good coat, either way",
+  teaches: [],
+  setup: inCase("the_ragmans_cart_act1", {
+    deck: [card("CaseFile", "case_file"), card("Talk", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+    shuffles: [["CaseFile", "Talk", "Jab", "Duck", "Snoop"]],
+    enemies: { Ragpicker: 1, Bull: 2 },
+  }),
+  script: [endTurn("CaseFile")],
+};
+
+/**
  * Twelve Dollars and a Watch after enemy turn 1: the Peacoat has come down beside the two Pickpockets, so the stage
  * stands him at his story size (1.5 of the detective's height; the maintainer asked for at least 1.3 at 1440 by 900
  * and 1280 by 720), his head in the intent lane and his bubble beside it.
@@ -174,4 +192,4 @@ function billNight(id: string, title: string, relic: string): RunExample {
 const ironLiverNight = billNight("client-bill-iron-liver", "The bill under Iron Liver", "iron_liver");
 const rosasTabNight = billNight("client-bill-rosas-tab", "The bill under Rosa's Tab", "rosas_tab");
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, peacoat, ironLiverNight, rosasTabNight];
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight];
