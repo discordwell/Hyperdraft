@@ -154,6 +154,75 @@ for (const id of ["v2-crowd", "v2-first-turn", "v2-sal", "v2-cellar-open"] as co
   });
 }
 
+// Screen look 1, defect 11: with four or more enemies Big Sal's line stood on his Goon's jaw, the Ragman's tail ended
+// on his own chip, Sal's chip stood between his Goon's chip and him, and Augie's heart tag ended 5 px from the first
+// enemy's HP ("−13 14/14" read as one run). The faces check above covered no bubble's tail, no chip row's owner and
+// nothing touching, and its states had at most three on the board.
+test("a crowded row: every chip row over its own enemy's head, the line's tail at its speaker's face, and no face covered and nothing touching, with five enemies, a big one, a bystander and a line", async ({ page }) => {
+  for (const id of ["v2-crowd5", "v2-elite", "v2-cellar", "v2-boss"] as const) {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size);
+      const at = `${id} at ${size.width}`;
+      const p = (await probe(page))!;
+      const k = await appScale(page);
+      const parts = await page.evaluate((k) => {
+        const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k };
+        };
+        const all = (sel: string) => [...document.querySelectorAll(sel)].map((el) => ({ el, r: box(el) }));
+        return {
+          rows: all("[data-intent-of]").map((x) => ({ uid: Number(x.el.getAttribute("data-intent-of")), r: x.r })),
+          plates: all("[data-enemy-uid]").map((x) => ({ uid: Number(x.el.getAttribute("data-enemy-uid")), r: x.r, hp: box(x.el.querySelector("[data-enemy-hp]") ?? x.el) })),
+          player: all("[data-region=player-plate]").map((x) => x.r)[0]!,
+          heart: all("[data-heart-tag]").map((x) => x.r)[0] ?? null,
+          line: all("[data-line]").map((x) => ({ r: x.r, to: (x.el.getAttribute("data-tail-to") ?? "").split(",").map(Number), speaker: x.el.getAttribute("data-speaker") }))[0] ?? null,
+          others: all("[data-scene-chips], [data-tell], [data-band], [data-clear-tag]").map((x) => x.r),
+        };
+      }, k);
+      const problems: string[] = [];
+      const figs = p.figures.filter((f) => f.box !== null && !f.leaving);
+      const head = (f: (typeof figs)[number]) => {
+        const b = f.box!;
+        return { x: b.x + 0.25 * b.w, y: b.y, w: 0.5 * b.w, h: 0.2 * b.h };
+      };
+      // Every chip row stands over its own enemy's head: across its feet, and its foot at or over the top of its head.
+      for (const r of parts.rows) {
+        const f = figs.find((x) => x.who === r.uid);
+        if (f === undefined) continue;
+        if (!(r.r.x <= f.x && f.x <= r.r.x + r.r.w)) problems.push(`enemy ${r.uid}'s chips (${Math.round(r.r.x)} to ${Math.round(r.r.x + r.r.w)}) not over its feet at ${f.x}`);
+        if (r.r.y + r.r.h > f.box!.y + 2) problems.push(`enemy ${r.uid}'s chips stand below the top of its head`);
+        for (const g of figs) if (g.who !== r.uid && g.kind === "fighter" && g.who !== "augie" && Math.abs(g.x - (r.r.x + r.r.w / 2)) < Math.abs(f.x - (r.r.x + r.r.w / 2))) problems.push(`enemy ${r.uid}'s chips stand nearer ${String(g.who)} than it`);
+      }
+      // No face covered by a chip row, a plate, the heart tag, the line, the tell, the band or a tag.
+      const over: { what: string; r: Box }[] = [...parts.rows.map((r) => ({ what: `chips of ${r.uid}`, r: r.r })), ...parts.plates.map((x) => ({ what: `plate ${x.uid}`, r: x.r })), { what: "Augie's plate", r: parts.player }, ...(parts.line === null ? [] : [{ what: "the line", r: parts.line.r }]), ...parts.others.map((r) => ({ what: "a tell, band or tag", r }))];
+      for (const f of figs) for (const o of over) if (cross(head(f), o.r)) problems.push(`${o.what} covers ${String(f.who)}'s face`);
+      // Nothing touching: chip rows, plates, the line.
+      const flat = [...parts.rows.map((r) => ({ what: `chips of ${r.uid}`, r: r.r })), ...parts.plates.map((x) => ({ what: `plate ${x.uid}`, r: x.r })), { what: "Augie's plate", r: parts.player }, ...(parts.line === null ? [] : [{ what: "the line", r: parts.line.r }])];
+      for (let i = 0; i < flat.length; i++) for (let j = i + 1; j < flat.length; j++) if (cross(flat[i]!.r, flat[j]!.r)) problems.push(`${flat[i]!.what} touches ${flat[j]!.what}`);
+      // The heart tag and the first enemy's HP never read as one run.
+      if (parts.heart !== null) {
+        const first = parts.plates.map((x) => x.hp).sort((a, b) => a.x - b.x)[0];
+        if (first !== undefined && first.x - (parts.heart.x + parts.heart.w) < 16 && first.x > parts.heart.x) problems.push(`the heart tag ends ${Math.round(first.x - (parts.heart.x + parts.heart.w))} px from the first enemy's HP`);
+      }
+      // The line's tail ends at its speaker's face.
+      if (parts.line !== null && parts.line.to.length === 2) {
+        const sp = figs.find((f) => (parts.line!.speaker === "augie" ? f.who === "augie" : f.id === parts.line!.speaker));
+        if (sp !== undefined) {
+          const b = sp.box!;
+          const [tx, ty] = parts.line.to as [number, number];
+          if (!(tx >= b.x && tx <= b.x + b.w && ty >= b.y && ty <= b.y + 0.3 * b.h)) problems.push(`the line's tail ends at ${Math.round(tx)},${Math.round(ty)}, not at ${parts.line.speaker}'s face (${JSON.stringify(b)})`);
+          if (cross({ x: tx - 2, y: ty - 2, w: 4, h: 4 }, parts.rows.find((r) => figs.find((f) => f.who === r.uid)?.id === parts.line!.speaker)?.r ?? { x: -9, y: -9, w: 0, h: 0 })) problems.push("the line's tail ends on its speaker's own chips");
+        }
+      }
+      expect(problems, at).toEqual([]);
+      await snap(page, `crowd-${id}`, size);
+      expect(errors).toEqual([]);
+    }
+  }
+});
+
 test("a bystander and a waiting figure cannot be targeted: a card dropped on one springs back, and pointing says who and that they are not in the fight (audit 5.6 item 3)", async ({ page }) => {
   for (const [id, kind, title, line] of [
     ["v2-first-turn", "person", "The landlady", "Not in the fight."],

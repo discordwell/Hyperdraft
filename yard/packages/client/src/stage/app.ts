@@ -29,6 +29,8 @@ export type StageDeps = {
   readonly clock: Clock;
   readonly timeline: Timeline;
   readonly env: Omit<DirectorEnv, "hasArt">;
+  /** Told the enemies' row scale whenever it changes (stage/fit.ts), so the page stands its parts by the figures as drawn. */
+  readonly onRowFit?: (k: number) => void;
 };
 
 export type StageProbe = {
@@ -293,6 +295,7 @@ export class StageApp {
     }
     // The enemies' row shrinks as one until no two neighbours overlap by more than a fifth of the narrower.
     const rowK = rowFit(row);
+    this.deps.onRowFit?.(rowK);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;

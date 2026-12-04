@@ -74,7 +74,7 @@ export type EncounterModel = {
 };
 
 /** `away`: cards the effects layer is carrying out of the clip during a spend replay. `content` sizes the figures. */
-export function encounterModel(snap: Snapshot, frame: Frame, content: Content, away: ReadonlySet<number> = new Set()): EncounterModel | null {
+export function encounterModel(snap: Snapshot, frame: Frame, content: Content, away: ReadonlySet<number> = new Set(), rowK = 1): EncounterModel | null {
   const obs = snap.obs;
   const enc = snap.encounter;
   const pv = snap.view?.encounter ?? snap.stillEncounter;
@@ -120,6 +120,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     hand: hand.length,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
     augie: augie.at,
+    rowK,
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
   // gap between Augie's reach and the first enemy's slot, under the Scene's chips and the intent lane, so it never

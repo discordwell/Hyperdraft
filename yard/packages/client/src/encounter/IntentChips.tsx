@@ -99,15 +99,25 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
 /** What a row of chips carries besides its chips: its data attributes, accessible name and handlers. */
 type RowProps = { readonly "aria-label": string; readonly [data: `data-${string}`]: string | number | undefined } & Pick<HTMLAttributes<HTMLDivElement>, "onContextMenu" | "onPointerEnter" | "onClick">;
 
+/** The case band's panel and its on-fill tabs, in page pixels: where a big head's chips may not stand over it. */
+function bandRects(): DOMRect[] {
+  if (typeof document === "undefined") return [];
+  return [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => e.getBoundingClientRect());
+}
+
 /**
  * A row of chips standing on its slot's foot: at its natural width, centred over `slot.over` or against the slot's
- * edge, and drawn smaller (down to `MIN_FIT`) when its stretch is narrower, never taller.
+ * edge, and drawn smaller (down to `MIN_FIT`) when its stretch is narrower, never taller. A big head's row stands over
+ * the head, in the case band's strip, unless the band's panel or a tab is there; then beside the head (`slot.beside`).
  */
 export function ChipRow(props: { readonly m: EncounterModel; readonly chips: readonly Chip[]; readonly slot: ChipSlot; readonly reduced: boolean; readonly row: RowProps; readonly cursor?: string | undefined }) {
-  const { m, chips, slot } = props;
+  const { m, chips } = props;
   const u = m.layout.u;
   const row = useRef<HTMLDivElement>(null);
-  const key = `${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${u}`;
+  const over = `${props.slot.x},${props.slot.foot},${props.slot.w}`;
+  const [aside, setAside] = useState<string | null>(null);
+  const slot = aside === over && props.slot.beside !== undefined ? props.slot.beside : props.slot;
+  const key = `${chips.map((c) => `${c.sym}${c.times ?? ""}:${c.n ?? ""}:${c.riders.length}:${c.faces.length}`).join("|")}@${slot.x},${slot.w},${slot.foot},${u}`;
   const [fit, setFit] = useState<{ readonly key: string; readonly left: number; readonly k: number } | null>(null);
   useLayoutEffect(() => {
     const el = row.current;
@@ -116,7 +126,15 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
     const k = Math.max(MIN_FIT, Math.min(1, slot.w / Math.max(1, natural)));
     const w = natural * k;
     const left = slot.align === "end" ? slot.w - w : slot.align === "start" ? 0 : Math.max(0, Math.min(slot.w - w, slot.over - slot.x - w / 2));
-    if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) setFit({ key, left, k });
+    if (fit === null || fit.key !== key || Math.abs(fit.left - left) > 0.5 || Math.abs(fit.k - k) > 0.001) {
+      setFit({ key, left, k });
+      return;
+    }
+    // Placed over a big head: beside it instead when the band's panel or a tab stands there.
+    if (props.slot.beside !== undefined && aside !== over) {
+      const r = el.getBoundingClientRect();
+      if (bandRects().some((b) => r.left < b.right && b.left < r.right && r.top < b.bottom && b.top < r.bottom)) setAside(over);
+    }
   });
   const placed = fit !== null && fit.key === key;
   return (

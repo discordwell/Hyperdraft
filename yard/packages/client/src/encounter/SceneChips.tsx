@@ -45,7 +45,7 @@ export function roomSlot(m: EncounterModel, at: Mark): ChipSlot {
   l.enemySlots.forEach((sl, i) => {
     if (!under(sl.x, sl.w)) return;
     const chips = l.chips[i];
-    foot = Math.min(foot, l.floor - (l.enemyHeights[i] ?? 0) - GAP * u, chips === undefined ? Infinity : chips.foot - CHIP_H * u - GAP * u);
+    foot = Math.min(foot, l.floor - (l.enemyDrawn[i] ?? 0) - GAP * u, chips === undefined ? Infinity : chips.foot - CHIP_H * u - GAP * u);
   });
   if (under(l.augie.feet.x - l.augie.height * 0.2, l.augie.height * 0.4)) foot = Math.min(foot, l.augie.feet.y - l.augie.height - GAP * u);
   // Never in the band: a hazard high in the picture (Tar Street's fire) stands under it there.

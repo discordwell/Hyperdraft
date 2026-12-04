@@ -18,7 +18,7 @@ import type { Aim } from "./targeting.ts";
 /** The point on a target the line ends at: its chest (the mock's 45% down from the head). */
 function chest(m: EncounterModel, i: number): { readonly x: number; readonly y: number } {
   const feet = m.layout.enemyFeet[i]!;
-  return { x: feet.x, y: feet.y - (m.layout.enemyHeights[i] ?? m.layout.figureH) * 0.55 };
+  return { x: feet.x, y: feet.y - (m.layout.enemyDrawn[i] ?? m.layout.figureH) * 0.55 };
 }
 
 /** The enemy the card will hit: the hot one under a dragged card, the one in focus while aiming, or a card's only target. */

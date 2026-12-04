@@ -53,7 +53,7 @@ export function standSlot(m: EncounterModel, waiting: readonly Extra[], at: Mark
   l.enemySlots.forEach((s, i) => {
     if (!under(s.x, s.w)) return;
     const chips = l.chips[i];
-    foot = Math.min(foot, l.floor - (l.enemyHeights[i] ?? 0), chips === undefined ? Infinity : chips.foot - CHIP_H * u);
+    foot = Math.min(foot, l.floor - (l.enemyDrawn[i] ?? 0), chips === undefined ? Infinity : chips.foot - CHIP_H * u);
   });
   if (under(l.scene.x, l.scene.w)) foot = Math.min(foot, l.scene.y);
   if (under(l.augie.feet.x - l.augie.height * 0.2, l.augie.height * 0.4)) foot = Math.min(foot, l.augie.feet.y - l.augie.height);

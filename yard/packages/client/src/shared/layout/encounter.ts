@@ -31,6 +31,7 @@ import type { Mark } from "@yard/core";
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
 import { STAGE, standAt } from "./stand.ts";
+import { skin } from "../theme/skin.ts";
 
 export { STAGE } from "./stand.ts";
 
@@ -49,6 +50,12 @@ export type EncounterCounts = {
    * owner, 2026-12-04 (BRIEF 5.4): "the characters will need to change their positions relative to what they're doing."
    */
   readonly augie: Mark;
+  /**
+   * The scale the stage drew the enemies' row at (`rowFit`, from the art's own reach; 1 when they fit), so the chips,
+   * the line and the aim stand by the figures as drawn (screen look 1, defect 11: in a crowded row the faces stood
+   * lower than the screen thought). The stage reports it (stage/fit.ts); 1 until it has.
+   */
+  readonly rowK?: number;
 };
 
 export type EncounterLayout = {
@@ -89,8 +96,10 @@ export type EncounterLayout = {
   readonly figureH: number;
   readonly enemySlots: readonly Rect[];
   readonly enemyFeet: readonly Point[];
-  /** Each enemy's idle height on screen, before a crowded row's fit (`rowFit`) shrinks the row. */
+  /** Each enemy's idle height on screen, before a crowded row's fit (`rowFit`) shrinks the row: what the stage draws from. */
   readonly enemyHeights: readonly number[];
+  /** Each enemy's height as the stage draws it, after the row's fit (`EncounterCounts.rowK`): what stands over and beside it reads this. */
+  readonly enemyDrawn: readonly number[];
   /** Each enemy's head where it rises into the intent lane, or null for one under the lane: what the chips stand clear of. */
   readonly heads: readonly (Rect | null)[];
   /** The picture's height on screen: the stage unit every figure's manifest height is a share of. */
@@ -216,7 +225,18 @@ export const symbolScale = (f: Frame): number => Math.max(0.8, Math.min(f.size.w
  * that will not fit the stretch is drawn smaller, never taller), and how the row sits in the stretch: centred over
  * the feet at `over`, or against the big head beside it (`end`: the head on its right, `start`: on its left).
  */
-export type ChipSlot = { readonly x: number; readonly w: number; readonly foot: number; readonly over: number; readonly align: "centre" | "start" | "end" };
+export type ChipSlot = {
+  readonly x: number;
+  readonly w: number;
+  readonly foot: number;
+  readonly over: number;
+  readonly align: "centre" | "start" | "end";
+  /**
+   * For a big head that rises into the lane, whose chips stand over it in the case band's strip: where they stand
+   * beside the head instead, when the case band's panel is over it (the page measures that; ChipRow).
+   */
+  readonly beside?: ChipSlot;
+};
 
 /** A figure as the intent lane lays its chips: its feet's x, and its head's span where it rises into the lane, or null. */
 type LaneFigure = { readonly x: number; readonly head: { readonly from: number; readonly to: number } | null };
@@ -368,6 +388,8 @@ const HAND_GAP = 12;
  */
 const ENEMY_PLATE_MAX = 176;
 const AUGIE_PLATE = { w: 340, left: 0.42 } as const;
+/** The least gap between Augie's plate, his heart tag at its end, and the first enemy's plate, at u = 1. */
+export const PLATE_GAP = 30;
 /**
  * A slot number is a badge on its card's top-left corner and stands this far above the card (styles.ts
  * `.enc-slot-no`). Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took
@@ -445,9 +467,10 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const minPlate = x(N.minPlate, W.minPlate);
   const plateW = Math.min(ENEMY_PLATE_MAX * u, Math.max(minPlate, slotW - 8));
   const enemyPlates = enemySlots.map((s) => rect(s.x + (s.w - plateW) / 2, plateY, plateW, plateH));
-  // A head that rises into the lane, every enemy facing left toward the detective.
+  // A head that rises into the lane, every enemy facing left toward the detective, as the stage draws it.
+  const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));
   const heads = enemyFeet.map((p, i) => {
-    const h = enemyHeights[i]!;
+    const h = enemyDrawn[i]!;
     return feetY - h < laneY + laneH ? rect(p.x - HEAD.ahead * h, feetY - h, (HEAD.ahead + HEAD.behind) * h, HEAD.deep * h) : null;
   });
 
@@ -471,20 +494,30 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   // head, in the lane.
   const spans = laneBubbles(right(scene) + 2 * GAP, W_ - 8, slotW, enemyFeet.map((p, i) => ({ x: p.x, head: heads[i] === null ? null : { from: heads[i]!.x, to: right(heads[i]!) } })));
   const laneFoot = laneY + laneH;
+  // A big head's chips stand over it in the case band's strip when there is a chip's height under the run bar (screen
+  // look 1, defect 11: beside the head, Big Sal's chip stood between his Goon's chip and him and read as the Goon's);
+  // beside it, on the side it faces, where there is not or where the band's panel stands over it.
   const chips = spans.map((sp, i): ChipSlot => {
     const head = heads[i];
     const over = enemyFeet[i]!.x;
     const base = { x: sp.from, w: sp.to - sp.from, over };
-    if (head === null || head === undefined) return { ...base, foot: Math.max(laneFoot, feetY - enemyHeights[i]! - GAP), align: "centre" };
-    return { ...base, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? "end" : "start" };
+    // Over the head clear of its breathing: an idle rises by the skin's breath at its top.
+    const top = feetY - enemyDrawn[i]! * (1 + skin.motion.breathScale);
+    if (head === null || head === undefined) return { ...base, foot: Math.max(laneFoot, top - GAP), align: "centre" };
+    const beside: ChipSlot = { ...base, foot: laneFoot, align: sp.to <= head.x + 1e-9 ? "end" : "start" };
+    const foot = top - GAP;
+    if (foot - CHIP_H * u < bottom(runBar) + GAP) return beside;
+    const x = Math.max(8, Math.min(W_ - 8 - slotW, over - slotW / 2));
+    return { x, w: slotW, foot, over, align: "centre", beside };
   });
   const laneFrom = Math.min(rowX, ...spans.map((sp) => sp.from));
   const intentLane = rect(laneFrom, laneY, Math.max(rowRight, ...spans.map((sp) => sp.to)) - laneFrom, laneH);
 
   // Augie's plate under his feet, a little more of it left of them than right (ui-v2's mocks), and never over the
-  // enemies' plates: on a spot inside their row it stands just left of them.
+  // enemies' plates: on a spot inside their row it stands left of them, a clear gap between his heart tag and the first
+  // enemy's HP (screen look 1, defect 11: 5 px apart, "−13 14/14" read as one run).
   const pw = AUGIE_PLATE.w * u;
-  const plateTo = (enemyPlates[0]?.x ?? W_) - 8 - pw;
+  const plateTo = (enemyPlates[0]?.x ?? W_) - PLATE_GAP * u - pw;
   const playerPlate = rect(Math.max(x(16, 16), Math.min(plateTo, augieX - AUGIE_PLATE.left * pw)), plateY, pw, plateH);
   // The IN PLAY rail and the margin notes stand in the left margin, from under the case band to over the plate.
   const ip = { x: x(N.inPlay.x, W.inPlay.x), w: x(N.inPlay.w, W.inPlay.w) };
@@ -533,6 +566,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     enemySlots,
     enemyFeet,
     enemyHeights,
+    enemyDrawn,
     heads,
     unit,
     ceiling,

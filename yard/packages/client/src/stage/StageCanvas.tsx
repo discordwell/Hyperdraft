@@ -16,6 +16,7 @@ import { playPose } from "../shared/theme/poses.ts";
 import { StageApp } from "./app.ts";
 import type { DirectorEnv } from "./director.ts";
 import { StageFallback } from "./fallback.tsx";
+import { stageFit } from "./fit.ts";
 import type { StageScene } from "./scene.ts";
 
 /** A card's face by uid, from the newest observation: the run's deck, then the encounter's piles (a card made this encounter). */
@@ -71,7 +72,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
     if (failed || canvas.current === null) return;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store) }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k) }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -90,6 +91,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       unsubscribe();
       app.current?.destroy();
       app.current = null;
+      stageFit(store).set(1);
       if (hooked()) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through resize below.

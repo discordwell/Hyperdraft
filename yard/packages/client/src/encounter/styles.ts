@@ -27,9 +27,6 @@ export const ENCOUNTER_CSS = `
   position: relative; padding: 0.4em 0.75em 0.45em; background: var(--paper); color: var(--on-paper); font-family: var(--font-body);
   font-style: italic; line-height: 1.25; border-radius: 0.55em; box-shadow: var(--shadow-hard); text-wrap: balance;
 }
-.enc-say-tail { position: absolute; width: 0.8em; height: 0.8em; margin-left: -0.4em; background: var(--paper); transform: rotate(45deg); }
-.enc-say-down > .enc-say-tail { bottom: -0.38em; }
-.enc-say-right > .enc-say-tail { right: -0.38em; }
 .enc-ghost {
   border: var(--stroke-hair) dashed var(--paper); color: var(--paper); display: flex; flex-direction: column;
   align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px;

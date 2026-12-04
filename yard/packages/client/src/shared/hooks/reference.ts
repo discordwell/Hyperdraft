@@ -14,7 +14,7 @@
 
 import type { CaseDef, CaseStepDef, Content, EnemySlot, Example, Game, GameState, RunExample } from "@yard/core";
 import { buildExampleState, caseId, cardId, newRun, observe, runRunExample, seed, step } from "@yard/core";
-import { GOON, PEACOAT, TUESDAY, noir, wineCellarExample } from "@yard/content-noir";
+import { BIG_SAL, BIG_SAL_OFFICE, GOON, MUGGER, PEACOAT, TUESDAY, bigSalOffice, noir, wineCellarExample } from "@yard/content-noir";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
 // The content's own shorthand, read by path as scenarios.ts reads the wiki's (it is not exported).
@@ -67,13 +67,24 @@ const crowdGame: Game = (() => {
   return { content: { ...stagedGame.content, cases: { ...stagedGame.content.cases, [twelveId]: crowd } }, rules: noir.rules };
 })();
 
+/**
+ * The crowded row (screen look 1, defect 11; screen T2's geometry test, not a moment of play): Big Sal's office with
+ * five on the board, Big Sal among them, a bystander at the left edge, and Sal's line, so the line, every chip row,
+ * every plate and the heart tag are held off each other and off every face where the row is fullest.
+ */
+const crowd5Game: Game = (() => {
+  const goon = slot(GOON);
+  const office: CaseDef = { ...bigSalOffice, people: [{ who: TUESDAY, at: 0.06 }], enemies: [goon, goon, slot(BIG_SAL), goon, slot(MUGGER)], waves: [bigSalOffice.waves[1]!] };
+  return { content: { ...stagedGame.content, cases: { ...stagedGame.content.cases, [BIG_SAL_OFFICE]: office } }, rules: noir.rules };
+})();
+
 // ---------------------------------------------------------------------------
 // The states.
 
 export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar" | "v2-drunk" | "v2-refused" | StageId;
 
 /** The stage's own states (screen C3), beside the six the word count measures: cases from their first turn, and the crowded picture. */
-export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim";
+export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim" | "v2-crowd5";
 
 /**
  * How a reference state is reached on the staged game: a seeded new run (its cold open) and the legal keys a player
@@ -221,6 +232,7 @@ export const STAGE_STATES: readonly Reference[] = [
   { id: "v2-cellar-open", title: "The wine cellar, turn 1: Bridget among the barrels", mock: "2-cellar-turn-1", start: { example: { ...wineCellarExample, id: "v2-cellar-open", setup: { ...wineCellarExample.setup, shuffles: wineCellarExample.setup.shuffles.slice(0, 1) } }, at: 0 } },
   { id: "v2-crowd", title: "A bystander and a waiting pair in one picture with the fight", mock: "4-elite-mid-fight", start: { example: { ...elite, id: "v2-crowd", script: [] }, at: 0 }, game: crowdGame },
   { id: "v2-aim", title: "A killing blow aimed at the last one standing", mock: "a1-aim-next", start: { example: aim, at: 0 } },
+  { id: "v2-crowd5", title: "Five on the board, Big Sal among them, a bystander and Sal's line", mock: "r-big-sal", start: { example: { ...sal, id: "v2-crowd5", setup: { ...sal.setup, encounters: (sal.setup.encounters ?? []).map((e) => ({ ...e, enemies: { GoonA: 1, GoonB: 2, Sal: 3, GoonC: 4, Mugger: 5 } })) } }, at: 0 }, game: crowd5Game },
 ];
 
 /** The game a reference state is played on: the staged game, or its own. */

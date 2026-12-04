@@ -12,6 +12,7 @@ import { TipLayer } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
+import { stageFit } from "../stage/fit.ts";
 import type { NoteFacts } from "../run/teach/notes.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
@@ -53,7 +54,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   useSyncExternalStore(drag.subscribe, drag.getBack, drag.getBack);
   const [reduced] = useState(() => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true);
   const away = useMemo(() => new Set(spendingKey === "" ? [] : spendingKey.split(",").map(Number)), [spendingKey]);
-  const m = encounterModel(snap, props.frame, store.game.content, away);
+  // The row's scale as the stage drew it (stage/fit.ts), so what stands by the figures stands by them as drawn.
+  const fit = stageFit(store);
+  const rowK = useSyncExternalStore(fit.subscribe, fit.get, fit.get);
+  const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
   const session = store.currentSession();
   if (m !== null) {
     fx.setScene(m.enc, m.faceOf, m.playPoint);

@@ -2,25 +2,32 @@
 // v2 2.6): the case's opening line, or the line of a beat as it opens, in
 // italic serif on paper, at most 12 words (lint 20). It is never a turn: it
 // shows until the next action, play goes on under it, and the log keeps it.
-// Its tail points at the speaker's head: Augie, a bystander, an enemy on the
+// Its tail ends at the speaker's face: Augie, a bystander, an enemy on the
 // board or one still waiting; a voice with no figure speaks from the picture's
-// left edge. Where intent chips stand over the speaker's head, the bubble
-// stands beside the head on Augie's side instead, so it covers no chip.
+// left edge. It never covers anyone's face, a chip, the case band or a tab
+// (screen look 1, defect 11: in a crowd Big Sal's line stood on his Goon's
+// jaw, and the Ragman's tail ended on his own chip): over the head where that
+// is clear, else beside the face on either side, else over the speaker's own
+// chips with its tail run down beside them to the face.
 
 import type { StageView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap } from "../shared/app/context.tsx";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
+import { bottom } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
 
 type Line = NonNullable<StageView["line"]>;
 
-/** The widest a bubble is at u = 1, and the gap over the head. */
+/** The widest a bubble is at u = 1, and the gap between it and what it stands over. */
 const MAX_W = 330;
 const GAP = 10;
+/** How far the tail's foot stays from the bubble's ends, and its half width there, at u = 1. */
+const TAIL = 18;
+const TAIL_W = 7;
 
-/** Where the speaker's head is: x, the top of the head and the speaker's height, or null for a voice with no figure in the picture. */
+/** Where the speaker's head is: x, the top of the head and the speaker's height as drawn, or null for a voice with no figure in the picture. */
 export function speakerHead(m: EncounterModel, line: Line): { readonly x: number; readonly top: number; readonly h: number } | null {
   const l = m.layout;
   const w = line.who;
@@ -30,66 +37,110 @@ export function speakerHead(m: EncounterModel, line: Line): { readonly x: number
     return p === undefined ? null : { x: p.feet.x, top: p.box.y, h: p.box.h };
   }
   const i = m.pv.enemies.findIndex((e) => m.kindOf(e.uid) === w.enemy);
-  if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.floor - l.enemyHeights[i]!, h: l.enemyHeights[i]! };
+  if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.floor - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! };
   const waiting = m.extras.find((e) => e.kind === "waiting" && e.id === w.enemy);
   return waiting === undefined ? null : { x: waiting.feet.x, top: waiting.box.y, h: waiting.box.h };
 }
 
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-/** Where a bubble `w` by `h` stands: its corner, which side its tail is on, and where along that side the tail is. */
-export type BubblePlace = { readonly x: number; readonly y: number; readonly tail: "down" | "right" | "none"; readonly tailX: number; readonly tailY: number };
+/** A face as the bubble keeps clear of it: the head's middle and the top fifth and more of the figure (cap to jaw). */
+export const faceBox = (x: number, top: number, h: number): Rect => ({ x: x - 0.17 * h, y: top, w: 0.34 * h, h: 0.24 * h });
+
+/** Where a bubble `w` by `h` stands: its corner, and the point its tail ends at (the speaker's face), relative to the corner; no tail for a voice. */
+export type BubblePlace = { readonly x: number; readonly y: number; readonly tail: { readonly from: number; readonly side: "bottom" | "left" | "right"; readonly to: { readonly x: number; readonly y: number } } | null };
 
 /**
- * Over the speaker's head, under the case band, centred on the head unless that covers a chip or a face; then slid
- * along or lifted so it does not, its tail still over the head; else beside the head on Augie's side, level with the
- * face; else wherever it covers least. A voice with no figure speaks from the left edge.
+ * Over the speaker's head where that covers nothing, its tail short and straight down; else beside the face on either
+ * side; else over the speaker's own chips, its tail run down beside them to the cheek; else wherever it covers least.
+ * Never above the run bar, never on the case band's panel or a tab (`blocks`, measured by the page in design pixels).
  */
-export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number, sceneChips: boolean): BubblePlace {
+export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number, sceneChips: boolean, blocks: readonly Rect[] = []): BubblePlace {
   const l = m.layout;
   const u = l.u;
   const head = speakerHead(m, line);
-  const floor = l.band.y + l.band.h + 6 * u;
-  if (head === null) return { x: 12 * u, y: floor, tail: "none", tailX: 0, tailY: 0 };
-  // What it keeps clear of: every enemy's chips, the Scene's when it shows any, and every face.
-  const face = (x: number, top: number, fh: number): Rect => ({ x: x - 0.16 * fh, y: top, w: 0.32 * fh, h: 0.2 * fh });
+  const ceiling = bottom(l.runBar) + 4 * u;
+  const bandFoot = l.band.y + l.band.h + 6 * u;
+  if (head === null) return { x: 12 * u, y: bandFoot, tail: null };
   const speaker = line.who.by === "person" ? line.who.person : line.who.by === "enemy" ? line.who.enemy : "augie";
-  const keep: Rect[] = [
-    ...l.chips.map((c) => ({ x: c.over - CHIP_HALF * u, y: c.foot - CHIP_H * u, w: 2 * CHIP_HALF * u, h: CHIP_H * u })),
-    ...(sceneChips ? [l.scene] : []),
-    ...(speaker === "augie" ? [] : [face(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
-    ...m.pv.enemies.flatMap((e, i) => (m.kindOf(e.uid) === speaker ? [] : [face(l.enemyFeet[i]!.x, l.floor - l.enemyHeights[i]!, l.enemyHeights[i]!)])),
-    ...m.extras.filter((e) => e.id !== speaker).map((e) => face(e.feet.x, e.box.y, e.box.h)),
-    // The speaker's own face too: where the band leaves no room over the head, the bubble goes beside it.
-    { x: head.x - 0.1 * head.h, y: head.top, w: 0.2 * head.h, h: 0.15 * head.h },
+  const own = faceBox(head.x, head.top, head.h);
+  const faces: Rect[] = [
+    ...(speaker === "augie" ? [] : [faceBox(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
+    ...m.pv.enemies.flatMap((e, i) => (m.kindOf(e.uid) === speaker ? [] : [faceBox(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
+    ...m.extras.filter((e) => e.id !== speaker).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
+    own,
   ];
+  // A chip row, with the by-then mark that may stand over its number's corner.
+  const chip = (c: (typeof l.chips)[number]): Rect => ({ x: c.over - CHIP_HALF * u, y: c.foot - (CHIP_H + MARK_UP) * u, w: 2 * CHIP_HALF * u, h: (CHIP_H + MARK_UP) * u });
+  // Everyone else's body, which a bubble covers only where nothing better is clear.
+  const body = (x: number, top: number, bh: number): Rect => ({ x: x - 0.2 * bh, y: top, w: 0.4 * bh, h: bh });
+  const bodies: Rect[] = [
+    ...(speaker === "augie" ? [] : [body(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
+    ...m.pv.enemies.flatMap((e, i) => (m.kindOf(e.uid) === speaker ? [] : [body(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
+    ...m.extras.filter((e) => e.id !== speaker).map((e) => e.box),
+  ];
+  const mine = m.pv.enemies.findIndex((e) => m.kindOf(e.uid) === speaker);
+  const myChips = mine >= 0 && l.chips[mine] !== undefined ? chip(l.chips[mine]!) : null;
+  const things: Rect[] = [...l.chips.map(chip), ...(sceneChips ? [l.scene] : []), ...blocks];
   const clampX = (x: number) => Math.max(8, Math.min(l.backdrop.w - 8 - w, x));
-  const covered = (r: Rect) => keep.reduce((a, c) => a + (overlaps(r, c) ? Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x) : 0), 0);
-  // Over the head: centred, else slid along past whatever it would cover, its tail still over the head; and when
-  // something taller stands beside the speaker (Augie beside Bridget, who stands upstage), lifted over it too.
-  const y0 = Math.max(floor, head.top - GAP * u - h);
-  const ys = [y0, ...keep.map((c) => c.y - 4 * u - h)].filter((y) => y >= floor && y <= y0).sort((a, b) => b - a);
+  const area = (r: Rect, of: readonly Rect[]) => of.reduce((a, c) => a + (overlaps(r, c) ? (Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x)) * (Math.min(r.y + r.h, c.y + c.h) - Math.max(r.y, c.y)) : 0), 0);
+  const cost = (p: BubblePlace) => {
+    const r = { x: p.x, y: p.y, w, h };
+    // A face covered is worst, then a chip, the band or a tab, then someone's body; under the run bar always.
+    return (p.y < ceiling ? 1e9 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
+  };
+  const out: BubblePlace[] = [];
+  // Over the head: centred, else slid along; lifted over whatever stands beside the speaker.
+  const lowest = head.top - GAP * u - h;
+  const ys = [lowest, ...[...faces, ...things].map((c) => c.y - 4 * u - h)].filter((y) => y >= ceiling && y <= lowest).sort((a, b) => b - a);
   const centred = clampX(head.x - w / 2);
-  const xs = [centred, ...keep.flatMap((c) => [clampX(c.x - 6 * u - w), clampX(c.x + c.w + 6 * u)])]
-    .filter((x) => x <= head.x - TAIL && x + w >= head.x + TAIL)
+  const xs = [centred, ...[...faces, ...things].flatMap((c) => [clampX(c.x - 6 * u - w), clampX(c.x + c.w + 6 * u)])]
+    .filter((x) => x <= head.x - TAIL * u && x + w >= head.x + TAIL * u)
     .sort((a, b) => Math.abs(a - centred) - Math.abs(b - centred));
-  const over = ys.flatMap((y) => xs.map((x): BubblePlace => ({ x, y, tail: "down", tailX: head.x - x, tailY: h })));
-  // Beside the head on Augie's side: level with the face, else a little higher, else lower down the body; its tail at
-  // the face.
-  const face0 = head.top + 0.1 * head.h;
-  const bx = Math.max(8, head.x - 0.12 * l.figureH - w);
-  const beside = [0, -0.05, -0.1, -0.15, 0.1, 0.2, 0.3]
-    .map((k) => face0 - h / 2 + k * l.figureH)
-    .filter((y) => y >= floor)
-    .map((y): BubblePlace => ({ x: bx, y, tail: "right", tailX: w, tailY: Math.max(12 * u, Math.min(h - 12 * u, face0 - y)) }));
-  const all = [...over, ...beside];
-  const clear = all.find((p) => covered({ x: p.x, y: p.y, w, h }) === 0);
-  return clear ?? all.reduce((best, p) => (covered({ x: p.x, y: p.y, w, h }) < covered({ x: best.x, y: best.y, w, h }) ? p : best));
+  if (myChips === null || myChips.y + myChips.h <= head.top - h) for (const y of ys) for (const x of xs) out.push({ x, y, tail: { from: head.x - x, side: "bottom", to: { x: head.x - x, y: head.top + 0.04 * head.h - y } } });
+  // Beside the face, on Augie's side first, then the other: level with it, a little higher, or lower down the body.
+  const faceY = head.top + 0.12 * head.h;
+  for (const side of [-1, 1] as const) {
+    const x = side < 0 ? head.x - 0.2 * head.h - w : head.x + 0.2 * head.h;
+    if (x < 8 || x + w > l.backdrop.w - 8) continue;
+    for (const k of [0, -0.06, -0.12, 0.08, 0.16, 0.26]) {
+      const y = faceY - h / 2 + k * head.h;
+      const to = { x: head.x + side * 0.1 * head.h - x, y: faceY - y };
+      out.push({ x, y, tail: { from: Math.max(12 * u, Math.min(h - 12 * u, faceY - y)), side: side < 0 ? "right" : "left", to } });
+    }
+  }
+  // Over the speaker's own chips: the tail runs down beside them to the cheek.
+  if (myChips !== null) {
+    const top = myChips.y - GAP * u - h;
+    for (const side of [-1, 1] as const) {
+      const foot = side < 0 ? myChips.x - 6 * u : myChips.x + myChips.w + 6 * u;
+      const cheek = { x: head.x + side * 0.1 * head.h, y: head.top + 0.17 * head.h };
+      for (const x of [clampX(foot - w + TAIL * u + TAIL_W * u), clampX(foot - w / 2), clampX(foot - TAIL * u - TAIL_W * u)]) {
+        if (foot < x + TAIL * u || foot > x + w - TAIL * u) continue;
+        for (const y of [top, ...things.map((c) => c.y - 4 * u - h)].filter((yy) => yy <= top)) out.push({ x, y, tail: { from: foot - x, side: "bottom", to: { x: cheek.x - x, y: cheek.y - y } } });
+      }
+    }
+  }
+  if (out.length === 0) return { x: centred, y: Math.max(ceiling, lowest), tail: { from: head.x - centred, side: "bottom", to: { x: head.x - centred, y: head.top - Math.max(ceiling, lowest) } } };
+  return out.reduce((best, p) => (cost(p) < cost(best) ? p : best));
 }
 
-/** A chip row's half width at u = 1, as the bubble keeps clear of it, and how far the tail stays from the bubble's ends. */
+/** A chip row's half width at u = 1, as the bubble keeps clear of it, and how far a by-then mark rises over it. */
 const CHIP_HALF = 58;
-const TAIL = 18;
+const MARK_UP = 16;
+
+/** The case band's panel and its tabs, in design pixels: a bubble stands on neither. */
+function measuredBlocks(): Rect[] {
+  if (typeof document === "undefined") return [];
+  const app = document.querySelector<HTMLElement>("[data-region=app]");
+  if (app === null) return [];
+  const a = app.getBoundingClientRect();
+  const k = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
+  return [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => {
+    const r = e.getBoundingClientRect();
+    return { x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k };
+  });
+}
 
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
@@ -98,29 +149,41 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
   const el = useRef<HTMLDivElement>(null);
   const u = m.layout.u;
   const key = `${line?.says ?? ""}@${u}`;
-  const [size, setSize] = useState<{ readonly key: string; readonly w: number; readonly h: number } | null>(null);
+  const [size, setSize] = useState<{ readonly key: string; readonly w: number; readonly h: number; readonly blocks: string } | null>(null);
   useLayoutEffect(() => {
     const e = el.current;
     if (e === null) return;
-    if (size === null || size.key !== key || Math.abs(size.w - e.offsetWidth) > 0.5 || Math.abs(size.h - e.offsetHeight) > 0.5) setSize({ key, w: e.offsetWidth, h: e.offsetHeight });
+    const blocks = JSON.stringify(measuredBlocks().map((r) => [Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h)]));
+    if (size === null || size.key !== key || size.blocks !== blocks || Math.abs(size.w - e.offsetWidth) > 0.5 || Math.abs(size.h - e.offsetHeight) > 0.5) setSize({ key, w: e.offsetWidth, h: e.offsetHeight, blocks });
   });
   if (line === null) return null;
   const measured = size !== null && size.key === key;
   const scene = snap.intents.has("scene") ? snap.intents.get("scene")! : m.enc.scene.intent;
-  const p = bubblePlace(m, line, measured ? size.w : MAX_W * u, measured ? size.h : 64 * u, scene !== null);
+  const blocks = measured ? (JSON.parse(size.blocks) as number[][]).map(([x, y, w, h]) => ({ x: x!, y: y!, w: w!, h: h! })) : [];
+  const bw = measured ? size.w : MAX_W * u;
+  const bh = measured ? size.h : 64 * u;
+  const p = bubblePlace(m, line, bw, bh, scene !== null, blocks);
+  const t = p.tail;
+  // The tail: a wedge from its foot on the bubble's edge to the point on the speaker's face.
+  const foot = t === null ? null : t.side === "bottom" ? [{ x: t.from - TAIL_W * u, y: bh - 1 }, { x: t.from + TAIL_W * u, y: bh - 1 }] : t.side === "right" ? [{ x: bw - 1, y: t.from - TAIL_W * u }, { x: bw - 1, y: t.from + TAIL_W * u }] : [{ x: 1, y: t.from - TAIL_W * u }, { x: 1, y: t.from + TAIL_W * u }];
   return (
     <div
       ref={el}
       data-line="true"
       data-words="line"
       data-speaker={line.who.by === "augie" ? "augie" : line.who.by === "person" ? line.who.person : line.who.enemy}
-      className={`enc-say enc-say-${p.tail}`}
+      data-tail-to={t === null ? undefined : `${Math.round(p.x + t.to.x)},${Math.round(p.y + t.to.y)}`}
+      className="enc-say"
       role="note"
       aria-label={`${line.name}: ${line.says}`}
       style={{ position: "absolute", left: p.x, top: p.y, width: "max-content", maxWidth: Math.min(MAX_W * u, m.layout.backdrop.w - 16), fontSize: 18 * u, zIndex: "var(--z-live)", pointerEvents: "none", visibility: measured ? "visible" : "hidden" }}
     >
-      {line.says}
-      {p.tail !== "none" && <span className="enc-say-tail" aria-hidden="true" style={p.tail === "down" ? { left: p.tailX } : { marginLeft: 0, top: p.tailY, marginTop: "-0.4em" }} />}
+      {t !== null && foot !== null && (
+        <svg aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
+          <polygon points={`${foot[0]!.x},${foot[0]!.y} ${t.to.x},${t.to.y} ${foot[1]!.x},${foot[1]!.y}`} style={{ fill: "var(--paper)", stroke: "var(--shadow)", strokeWidth: 1 }} />
+        </svg>
+      )}
+      <span style={{ position: "relative" }}>{line.says}</span>
     </div>
   );
 }
