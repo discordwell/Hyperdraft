@@ -132,3 +132,35 @@ Before and after (measured, expert dev[0..200) unless named; share of runs):
 | Hard: each street lead on the board | 0-1% started | 4.5-9.5% on the board, 1-2.5% started |
 
 The expert offered A Truck Off Pier Nine (13.5% of runs) takes it in 0.5%: a case with no enemies and cold water, a choice. The pool cases are each met a few points less, as a day that would have repeated one is now a street day.
+
+## The weaker presets, read after (a check, never the dial)
+
+mid and newcomer, dev[0..200), at the merge head 00d80bf4 (a `git archive` copy in the scratchpad with its own links) against the branch after every change here, paired by seed (measured):
+
+| | mid: merge head | mid: now | newcomer: merge head | newcomer: now |
+|---|---|---|---|---|
+| won | 160 (80%) | 175 (87.5%) | 93 (46.5%) | 166 (83%) |
+| act damage | 71.7 | 67.0 (-4.7 [-7.9, -1.5]) | 91.8 | 87.9 (-3.9 [-8.6, 0.8]) |
+| elite deaths / median turns | 7 / 7 | 6 / 7 | 94 / 34 | 16 / 10 |
+| boss deaths | 32 of 192 | 19 of 194 | 13 of 106 | 18 of 184 |
+| ordinary HP a fight (paired) | 2.66 | 1.83 (-0.91 [-1.19, -0.63]) | 2.33 | 1.68 (-0.55 [-0.80, -0.30]) |
+
+- **The merge head had broken the newcomer at Big Sal** (inferred from the table and the case rows): 94 elite deaths in 267 elite fights, a median elite fight of 34 turns. Its rush term priced Sal's Defeat step while T2 would not talk terms (core2-check's players' item 1), and the merged newcomer table sends it to Big Sal. After ruling 12 ("Talk terms, or put Sal down") and the `caseTurnsLeft` fix, killing Sal is progress the leaf sees: 16 elite deaths, a median of 10 turns, survival 46.5% -> 83%. That is a players' defect the rules change happened to route around; the players' step still has to teach T2 to talk terms.
+- Skill still pays in the right order (expert 100% and 36.5 act damage; mid 87.5% and 67.0; newcomer 83% and 87.9), and the bosses now kill the weaker presets (mid 19, newcomer 18 boss deaths), as core2's B1 boss changes (the Ledger Cage at 140 HP, Count It Twice 7 twice) made them harder for everyone (the expert pays 15.3 HP there).
+- These are inside the act1-rulings' "read after" check: the newcomer at 83% is under its 70 to 90% band's top and inside it.
+
+## Checks on the final code, and what is open
+
+- Gates (measured, load 5-10): `pnpm typecheck` clean; `pnpm test --maxWorkers=4` 162 files, 2,912 passed, 1 expected to fail (bots-check's D1 pin; the six stalemate marks are gone), 89 s; `pnpm lint` 20 passed; `pnpm wiki:check` all 8 ok (184 rules, 166 covered, 56 examples, manual 11,768 words); `pnpm client:build` ok; client unit tests 165 passed.
+- Rule 129's probe, `YARD_PROBE_SEEDS=60`: 0 moved, 0 unmapped, 0 drift (2,934 shuffle, 1,041 pick, 8,411 pool-draw, 839 index, 25,766 below rolls compared).
+- Hidden-information twins: 20 greedy runs (2,683 seed, 1,888 unseen-order twins) and 300 sampled encounters (4,966 seed, 3,385 unseen-order, 22 hidden-pick twins): 0 differences. (At 100 encounters the run found no hidden-pick twin to check, so the test's own count failed; 300 finds 22.)
+- Fire census (`pnpm sim:coverage --workers 4`, 210 s): 0 problems, 0 stalemates, T2 500 of 500 won, every case started, every lead offered.
+- Nothing new needs a picture: Stanley is a Pickpocket under a cast name (encounter v2 7), and every street case has its scene in the art catalog, so `art-topup-2.md` gets no line.
+
+For the maintainer:
+1. Ruling 9's measure is past its 15% for ordinary cases (42% of turn ends leave a last enemy the hand could kill; elite 14%, boss 5%).
+2. Ruling 10 was built as written (any symbol a later step takes is held), and it shortens ordinary fights by 0.28 turns and 0.38 HP and opens a line: pre-load later steps, then fill the step whose on-fill brings enemies on the turn the held symbols close the case (traced in the Jungle). The narrow form (hold only while the open beat takes no symbols) would keep the boss gain without it. Both elites keep 15% of turns that lose a spend, since each has its Defeat in its last beat.
+3. The Roofs stays at 0 to 1.5% of runs for every preset: only losing Sorkin's runner race warns the Ragman, and since the runner became a person you can stop, players stop him. A second way to warn the Ragman is content, not done here.
+4. The Anchor is the docks route the expert never takes (the newcomer 17%).
+
+For the players' step (named, not done): T2 still does not talk terms when it can (it now kills Sal instead, which the two-way step lets pass); the leaf's `heldProgress` 0.25 is a modelling choice bracketed by tests, to refit; `fillArrivals` does not price the `call` op; `caseHp` reads the first wave only and has D2's sign; the expert's run policy predates encounter v2 (README: refit after any case change), and D1 and D4 stand; the newcomer's table was refit on v2's case data by its own command, so its calibration against the model players needs re-reading.

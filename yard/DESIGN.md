@@ -543,8 +543,9 @@ the engine and its tests changed to match (marked **Ruled**).
   happens "the moment the step fills"); then the encounter ends, so no "when
   any step fills" reaction runs after the last step.
 - **Rules 28 and 42.** The optional step gets symbols only when chosen first;
-  leftovers that the case cannot use are lost, not given to it. Chosen first,
-  it takes as many as it can, leaving the case the most it can use.
+  leftovers no open step takes are held for later steps (up to what those
+  still need) or lost, never given to it. Chosen first, it takes as many as it
+  can, leaving the case the most it can use.
 - **Rule 25.** Spent cards reach the discard pile before their symbols are
   placed.
 - **Rule 1 in every list.** Symbols print in rule 1's order ("2 of boot or
@@ -1008,10 +1009,15 @@ Rules 2 (wilds), 7 (Both symbols), 10, 21-45, 60-62, 138, 140-142. Fill every
 function in those files. `planPlacement` is pure and implements rule 27 by
 search over the open beat's steps and, once they all fill, the next beat's
 (rule 183; a spend has at most about 10 symbols, and each beat's best plan
-for a rest of the pool is worked out once). `endTurnSpend` applies the plan
-left to right and re-plans after each step that fills, since rule 138 lets
-its on-fill effect Rewrite or summon before the remaining symbols move on. The Floor
-counts Both cards toward "2 or more" (rule 29). Must pass
+for a rest of the pool is worked out once); what the open beat leaves, the
+later beats hold as progress (rule 28, `holdable`, a small max flow from the
+symbols to the steps' room). `endTurnSpend` applies the plan left to right and
+re-plans after each step that fills, since rule 138 lets its on-fill effect
+Rewrite or summon before the remaining symbols move on; what is left is held in
+`CaseProgress.held` or lost, and `steps.ts fillStep` places the held symbols as
+the next beat opens (`spend.ts placeHeld`). The Floor counts Both cards toward
+"2 or more", needs only 1 at a spend limit of 1, and does not come when
+symbols were held (rule 29). Must pass
 `mechanics/test/place.test.ts`; add tests for the Floor, Hunch with Both
 cards, Grease Palm on the spend limit, optional steps, Rewrites
 (44, 45, 142), Survive (36, 53), the rival meter (60-62) and on-fill order
