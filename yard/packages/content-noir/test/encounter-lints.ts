@@ -3,7 +3,7 @@
 // each as a function that lists the faults it finds in any content, so a test
 // can hold the noir content to it and show that it catches each break.
 
-import type { ActionDef, ActionId, CaseDef, Content, DefeatTarget, Effect, EnemyDef, EnemySlot, Goal, Mark, PatternDef } from "@yard/core";
+import type { ActionDef, ActionId, CaseDef, Content, DefeatTarget, Effect, EnemyDef, EnemySlot, Goal, Mark, Op, PatternDef, Trigger } from "@yard/core";
 import { caseSlots, caseSteps, opsIn, peopleAt } from "@yard/core";
 
 // ---------------------------------------------------------------------------
@@ -239,4 +239,49 @@ export function spotsInTheRow(c: CaseDef, largestRow: number, leftmost: (n: numb
   return caseSteps(c)
     .filter((s) => x(s.at) > limit + 1e-9)
     .map((s) => `${c.id} ${s.key}: Augie works it at ${x(s.at)}, inside a row of ${largestRow} (clear left of ${Math.round(limit * 1000) / 1000})`);
+}
+
+// ---------------------------------------------------------------------------
+// Lint 22, the standing constraint: nothing grows you without limit inside an encounter
+
+/** Hooks that fire a bounded number of times in an encounter: once, once a step, once a case. Every other hook can repeat as long as the fight does. */
+const BOUNDED_HOOKS: ReadonlySet<string> = new Set(["encounterStart", "caseClosed", "playerStepFilled", "anyStepFilled", "meterFull"]);
+
+/** An operation that heals or grows you for the rest of the encounter, or pays past it. */
+function grows(op: Op): boolean {
+  switch (op.op) {
+    case "gainGrit":
+    case "heal":
+    case "reward":
+      return true;
+    case "applyStatus":
+      return op.status === "grit" && op.target.sel === "player";
+    case "spendLimit":
+      return op.lasts === "encounter";
+    default:
+      return false;
+  }
+}
+
+/**
+ * Lint 22 (the maintainer's ruling 13, 2026-12-04: "no card or relic heals or grows the player by the turn or by the
+ * kill without limit inside an encounter"): every relic and Habit trigger on a hook that can repeat in a fight (a kill,
+ * a turn, a drink, a status, a spend) whose effect heals or grows you carries a cap in its words: a condition that it
+ * stops at some count ("if you have 3 or fewer Grit").
+ */
+export function uncappedGrowth(content: Content): string[] {
+  const out: string[] = [];
+  const check = (who: string, triggers: readonly Trigger[]) => {
+    for (const t of triggers) {
+      if (BOUNDED_HOOKS.has(t.on) || !opsIn(t.effect).some(grows)) continue;
+      if (t.when === null || t.when.cond !== "compare" || !("atMost" in t.when)) out.push(`${who}: grows you on ${t.on} with no cap`);
+    }
+  };
+  for (const r of Object.values(content.relics)) check(`relic ${r.id}`, r.passives.triggers);
+  for (const c of Object.values(content.cards)) {
+    if (c.type === "junk") continue;
+    if (c.type !== "habit") continue;
+    for (const face of [c.base, c.upgraded]) check(`card ${c.id}`, face.passives.triggers);
+  }
+  return [...new Set(out)];
 }

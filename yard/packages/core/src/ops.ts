@@ -45,7 +45,9 @@ export type Count =
   /** Every Angle: how many of the four statuses (rule 78) the unit has. */
   | { readonly count: "differentStatusesOn"; readonly target: SelOf<"chosen" | "subject" | "self" | "player"> }
   | { readonly count: "filledSteps" }
-  | { readonly count: "enemiesNamed"; readonly enemy: EnemyId };
+  | { readonly count: "enemiesNamed"; readonly enemy: EnemyId }
+  /** Rule 23: your spend limit as it stands now (the maintainer's ruling 13, 2026-12-04: Prize Belt's cap). */
+  | { readonly count: "spendLimit" };
 
 /** A constant, or `base + per × count`. Integers only. */
 export type Amount = number | { readonly base: number; readonly per: number; readonly of: Count };

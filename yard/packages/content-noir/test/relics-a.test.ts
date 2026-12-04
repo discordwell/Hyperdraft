@@ -57,8 +57,8 @@ const withWindow = (s: GameState, uids: number[]) =>
 describe("text: each relic prints part 4's text", () => {
   const designed: Record<string, string> = {
     mouthguard: "Whenever an enemy applies a status to you, gain 3 Block.",
-    lead_pipe: "Whenever an enemy is defeated on your turn, gain 1 Grit.",
-    prize_belt: "Whenever an enemy is defeated on your turn, your spend limit is 1 higher this turn.",
+    lead_pipe: "Whenever an enemy is defeated on your turn, if you have 3 or fewer Grit, gain 1 Grit.",
+    prize_belt: "Whenever an enemy is defeated on your turn, if your spend limit is 2 or less, your spend limit is 1 higher this turn.",
     field_glasses: "Whenever you scry, deal 2 damage to all enemies.",
     flashlight: "At the end of your turn, if your window holds 3 or more cards, next turn, gain 1 energy.",
     bellboys_tip: "At the end of your turn, the rightmost card left in your hand that is not Junk goes on top of your draw pile instead of to your discard pile.",
@@ -128,16 +128,26 @@ describe("Bruiser", () => {
     expect(enc(s).player.statuses.grit).toBe(2);
   });
 
+  // The maintainer's ruling 13 (2026-12-04): "Per-kill relics (Lead Pipe, Prize Belt) fed by an elite's returning wave
+  // reach Grit 17 by turn 12. Each gets a cap or a once-a-turn limit in its words."
+  it("Lead Pipe stops at 4 Grit: two kills from 3 Grit make 4, not 5", () => {
+    const s = play(G, edit(begin("x_three", ["x_sweep"], ["lead_pipe"]), (c) => void (enc(c).player.statuses.grit = 3)), 1);
+    expect(enc(s).enemies).toHaveLength(1);
+    expect(enc(s).player.statuses.grit).toBe(4);
+  });
+
   it("Lead Pipe: an enemy defeated in the enemy turn gives nothing", () => {
     const s = end(G, play(G, begin("x_frail", ["x_bleed"], ["lead_pipe"]), 1, 1));
     expect(enc(s).enemies).toHaveLength(1);
     expect(enc(s).player.statuses.grit).toBe(0);
   });
 
-  it("Prize Belt: each kill raises this turn's spend limit by 1, and it is back to 2 next turn", () => {
+  // The maintainer's ruling 13 (2026-12-04): a per-kill relic gets "a cap or a once-a-turn limit in its words".
+  it("Prize Belt: a kill raises this turn's spend limit by 1, to 3 at most however many fall, and it is back to 2 next turn", () => {
     let s = play(G, begin("x_three", ["x_sweep", "x_boot", "x_lens", "x_lips", "x_key"], ["prize_belt"]), 1);
-    expect(spendLimit(s)).toBe(2 + 2);
-    expect(accepted(G, s, { t: "endTurn", spend: [2, 3, 4, 5].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(spendLimit(s)).toBe(3);
+    expect(accepted(G, s, { t: "endTurn", spend: [2, 3, 4].map(cardUid), optionalFirst: false })).toBe(true);
+    expect(accepted(G, s, { t: "endTurn", spend: [2, 3, 4, 5].map(cardUid), optionalFirst: false })).toBe(false);
     s = end(G, s);
     expect(spendLimit(s)).toBe(2);
   });

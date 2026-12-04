@@ -27,7 +27,7 @@ import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
-import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults } from "./encounter-lints.ts";
+import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -379,6 +379,22 @@ describe("encounter v2's lints 15 to 21: every case staged by hand passes, and t
 
   it("lint 18: a meter is filled only by enemies, in every case", () => {
     expect(metersNotByEnemies(content)).toEqual([]);
+  });
+});
+
+// The maintainer's ruling 13 (2026-12-04): "Nothing grows the player without bound inside a fight ... the standing
+// constraint becomes: no card or relic heals or grows the player by the turn or by the kill without limit inside an
+// encounter." Lead Pipe and Prize Belt fed by an elite's returning wave reached Grit 17 by turn 12.
+describe("lint 22, the standing constraint: nothing heals or grows you without limit inside an encounter", () => {
+  it("holds for every relic and Habit", () => {
+    expect(uncappedGrowth(content)).toEqual([]);
+  });
+
+  it("catches a per-kill Grit with no cap, and leaves a once-an-encounter one alone", () => {
+    const pipe = content.relics[relicId("lead_pipe")]!;
+    const raw = { ...pipe, passives: { ...pipe.passives, triggers: pipe.passives.triggers.map((t) => ({ ...t, when: null })) } };
+    const once = { ...raw, id: relicId("t_once"), passives: { ...raw.passives, triggers: raw.passives.triggers.map((t) => ({ ...t, on: "encounterStart" as const })) } };
+    expect(uncappedGrowth({ ...content, relics: { [raw.id]: raw, [once.id]: once } as never })).toEqual(["relic lead_pipe: grows you on enemyDefeated with no cap"]);
   });
 });
 

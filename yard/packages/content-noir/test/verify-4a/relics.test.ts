@@ -11,12 +11,13 @@ const meter = (s: Parameters<typeof enc>[0]) => enc(s).progress.meter?.filled;
 
 describe("rare relics", () => {
   // "Whenever an enemy is defeated on your turn, your spend limit is 1 higher this turn."
-  it("Prize Belt: each kill on your turn is one more spend", () => {
+  // The maintainer's ruling 13 (2026-12-04): "Each gets a cap or a once-a-turn limit in its words."
+  it("Prize Belt: a kill on your turn is one more spend, while your spend limit is 2 or less", () => {
     let s = begin("v4_frail", ["jab", "jab"], { relics: ["prize_belt"] });
     s = play(s, 1, 1);
     expect(spendLimit(s)).toBe(3);
     s = play(s, 2, 2);
-    expect(spendLimit(s)).toBe(4);
+    expect(spendLimit(s)).toBe(3);
   });
   it("Prize Belt: a bleed-out in the enemy turn adds nothing, and last turn's spends do not carry", () => {
     let s = begin("v4_frail", ["mark", "jab"], { relics: ["prize_belt"] });

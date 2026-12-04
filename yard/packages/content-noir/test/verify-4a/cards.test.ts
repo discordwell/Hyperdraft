@@ -46,7 +46,7 @@ describe("cards with part 4 vocabulary", () => {
     expect(block(play(play(begin("v4_post", ["knuckle_up", up("iron_jaw")]), 1), 2))).toBe(12);
   });
 
-  // "Whenever you play a Drink card, gain 1 Grit."
+  // "Whenever you play a Drink card, if you have 3 or fewer Grit, gain 1 Grit."
   it("Mean Drunk: a played drink gives 1 Grit", () => {
     expect(my(play(play(begin("v4_post", ["mean_drunk", "shot_of_rye"]), 1), 2), "grit")).toBe(1);
   });
