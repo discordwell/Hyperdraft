@@ -1,0 +1,227 @@
+/* The combat screen, v2 mock. Colours are skin B's tokens only. */
+@font-face { font-family: "League Gothic"; src: url("../fonts/league-gothic.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-weight: 400; src: url("../fonts/source-serif-400.woff2") format("woff2"); }
+@font-face { font-family: "Source Serif 4"; font-weight: 600; src: url("../fonts/source-serif-600.woff2") format("woff2"); }
+
+:root {
+  --red: #D2312B; --yellow: #F2D03C; --cream: #F3ECDA; --paper: #F6F1E3;
+  --charcoal: #26272B; --ink: #1D1A19; --slate: #3E5268; --slate-dark: #253140; --deep-red: #7E2420;
+  --u: 1px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--slate-dark); }
+body { font-family: "Source Serif 4", Georgia, serif; color: var(--cream); }
+.lg { font-family: "League Gothic", Impact, sans-serif; letter-spacing: .02em; }
+
+/* glyphs: a charcoal copy under the coloured one, the pulp-cover offset */
+svg.g { display: block; overflow: visible; }
+svg.g use.sh { color: var(--charcoal); transform: translate(1.2px, 1.4px); }
+
+/* run bar (unchanged from today) */
+#runbar { position: absolute; left: 0; top: 0; right: 0; background: var(--slate-dark); border-bottom: 1px solid #000; display: flex; align-items: center; z-index: 30; }
+#runbar .rb-l { display: flex; align-items: center; gap: calc(18 * var(--u)); padding-left: calc(12 * var(--u)); font-family: "League Gothic"; font-size: calc(15 * var(--u)); }
+#runbar .y { color: var(--yellow); }
+#runbar .days { display: flex; gap: 2px; margin-left: 4px; }
+#runbar .days i { width: calc(13 * var(--u)); height: calc(13 * var(--u)); border: 1px solid var(--cream); display: inline-block; }
+#runbar .days i.done { background: var(--cream); } #runbar .days i.now { background: var(--yellow); border-color: var(--yellow); }
+#runbar .rb-r { margin-left: auto; display: flex; gap: calc(8 * var(--u)); padding-right: calc(10 * var(--u)); }
+#runbar .btn { font-family: "League Gothic"; font-size: calc(14 * var(--u)); border: 1px solid var(--cream); border-radius: 4px; padding: calc(4 * var(--u)) calc(8 * var(--u)); }
+
+/* stage */
+#stage { position: absolute; left: 0; right: 0; overflow: hidden; background: var(--slate-dark); }
+.plate, .occ { position: absolute; background-repeat: no-repeat; }
+.mirror { transform: scaleX(-1); }
+.fig { position: absolute; }
+.fig img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.fig.bystander img { filter: brightness(.86) saturate(.9); }
+.fig.waiting img { filter: brightness(.5) saturate(.55); }
+.fig.dark img { filter: brightness(.22) saturate(.2) drop-shadow(0 0 1.2px #F2D03C) drop-shadow(0 0 1.2px #F2D03C); opacity: .95; }
+.fig.flip img { transform: scaleX(-1); }
+.pool { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.38), rgba(0,0,0,0)); }
+.rain { position: absolute; inset: 0; pointer-events: none;
+  background-image: repeating-linear-gradient(103deg, rgba(220,230,255,0) 0 22px, rgba(220,230,255,.20) 22px 23px, rgba(220,230,255,0) 23px 47px);
+  mask-image: repeating-linear-gradient(0deg, #000 0 14px, transparent 14px 31px); }
+
+/* chips */
+.chip { position: absolute; display: flex; align-items: center; gap: calc(3 * var(--u)); height: calc(42 * var(--u)); padding: 0 calc(8 * var(--u)) 0 calc(6 * var(--u)); border-radius: calc(6 * var(--u)); box-shadow: calc(2*var(--u)) calc(3*var(--u)) 0 var(--charcoal); white-space: nowrap; z-index: 12; }
+.chip .n { font-family: "League Gothic"; font-size: calc(34 * var(--u)); line-height: 1; }
+.chip .x { font-family: "League Gothic"; font-size: calc(20 * var(--u)); line-height: 1; margin-right: calc(1 * var(--u)); }
+.chip svg.g { width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+.chip.harm { background: var(--red); color: var(--cream); --cut: var(--red); border: 2px solid var(--cream); }
+.chip.self { background: var(--slate); color: var(--cream); --cut: var(--slate); border: 2px solid var(--cream); }
+.chip.board { background: var(--paper); color: var(--ink); --cut: var(--paper); border: 2px solid var(--ink); }
+.chip.case { background: var(--yellow); color: var(--slate-dark); --cut: var(--yellow); border: 2px solid var(--slate-dark); }
+.chip.none { background: rgba(37,49,64,.55); color: var(--cream); border: 2px dashed var(--cream); box-shadow: none; --cut: var(--slate-dark); }
+.chip.none .n, .chip.none svg.g, .chip.none .head { opacity: .7; }
+.chip .rider { display: flex; align-items: center; gap: 1px; height: calc(32 * var(--u)); padding: 0 calc(5 * var(--u)) 0 calc(3 * var(--u)); margin-left: calc(4 * var(--u)); background: var(--paper); color: var(--ink); border: 2px solid var(--red); border-radius: calc(5 * var(--u)); --cut: var(--paper); }
+.chip .rider svg.g { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.chip .rider .n { font-size: calc(24 * var(--u)); color: var(--ink); }
+.chip .bythen { position: relative; }
+.chip .bythen .mk { position: absolute; right: calc(-9 * var(--u)); top: calc(-9 * var(--u)); width: calc(17 * var(--u)); height: calc(17 * var(--u)); border-radius: 50%; background: var(--paper); border: 1.5px solid var(--red); color: var(--red); --cut: var(--paper); display: grid; place-items: center; }
+.chip .bythen .mk svg.g { width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
+.head { width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-radius: 50%; border: 2px solid var(--ink); background-color: var(--cream); background-repeat: no-repeat; flex: none; }
+.chip.harm .head, .chip.self .head { border-color: var(--cream); }
+.heads { display: flex; } .heads .head + .head { margin-left: calc(-8 * var(--u)); }
+.chip .tail { position: absolute; left: 50%; bottom: calc(-8 * var(--u)); width: 0; height: 0; border: calc(7*var(--u)) solid transparent; border-bottom: 0; transform: translateX(-50%); }
+.chip.harm .tail { border-top-color: var(--cream); } .chip.board .tail { border-top-color: var(--ink); } .chip.self .tail { border-top-color: var(--cream); }
+.chips { position: absolute; display: flex; gap: calc(6 * var(--u)); z-index: 12; }
+.chips .chip { position: relative; }
+
+/* plates under feet */
+.fplate { position: absolute; z-index: 11; display: flex; flex-direction: column; gap: calc(5 * var(--u)); }
+.hprow { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+.hpn { font-family: "League Gothic"; font-size: calc(22 * var(--u)); color: var(--cream); text-shadow: 1px 1px 0 var(--charcoal), -1px 0 0 var(--charcoal); white-space: nowrap; line-height: 1; }
+.hpn small { font-size: calc(14 * var(--u)); }
+.bar { position: relative; flex: 1; height: calc(12 * var(--u)); background: var(--charcoal); border: 1.5px solid var(--cream); border-radius: 3px; overflow: hidden; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--red); }
+.bar .loss { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--cream) 0 3px, var(--deep-red) 3px 6px); }
+.blk { position: relative; width: calc(28 * var(--u)); height: calc(30 * var(--u)); color: var(--slate); flex: none; filter: drop-shadow(1.5px 0 0 #F3ECDA) drop-shadow(-1.5px 0 0 #F3ECDA) drop-shadow(0 1.5px 0 #F3ECDA) drop-shadow(0 -1.5px 0 #F3ECDA); }
+.blk svg.g { width: 100%; height: 100%; }
+.blk span { position: absolute; inset: 0; display: grid; place-items: center; font-family: "League Gothic"; font-size: calc(19 * var(--u)); color: var(--cream); padding-bottom: 2px; }
+.tag { display: flex; align-items: center; gap: calc(3 * var(--u)); height: calc(28 * var(--u)); padding: 0 calc(7 * var(--u)) 0 calc(5 * var(--u)); border-radius: calc(5 * var(--u)); background: var(--red); border: 2px solid var(--cream); color: var(--cream); --cut: var(--red); box-shadow: 2px 2px 0 var(--charcoal); }
+.tag svg.g { width: calc(17 * var(--u)); height: calc(17 * var(--u)); }
+.tag .n { font-family: "League Gothic"; font-size: calc(23 * var(--u)); line-height: 1; }
+.tag.safe { background: var(--slate); --cut: var(--slate); }
+.srow { display: flex; flex-wrap: wrap; gap: calc(4 * var(--u)); }
+.st { display: flex; align-items: center; gap: calc(2 * var(--u)); height: calc(27 * var(--u)); padding: 0 calc(5 * var(--u)) 0 calc(3 * var(--u)); border-radius: calc(5 * var(--u)); box-shadow: 1.5px 2px 0 var(--charcoal); }
+.st svg.g { width: calc(19 * var(--u)); height: calc(19 * var(--u)); }
+.st .n { font-family: "League Gothic"; font-size: calc(21 * var(--u)); line-height: 1; }
+.st .pc { font-family: "League Gothic"; font-size: calc(19 * var(--u)); line-height: 1; }
+.st .pc small { font-size: calc(12 * var(--u)); }
+.st.bad { background: var(--paper); color: var(--ink); border: 2px solid var(--red); --cut: var(--paper); }
+.st.bad svg.g { color: var(--red); } .st.bad svg.g use.sh { color: var(--charcoal); }
+.st.good { background: var(--slate); color: var(--cream); border: 2px solid var(--yellow); --cut: var(--slate); }
+.st.drunk { background: var(--paper); color: var(--ink); border: 2px solid var(--slate); --cut: var(--paper); }
+.st.drunk.bills { border-color: var(--red); }
+.st .sep { width: 1.5px; align-self: stretch; margin: 4px 3px; background: rgba(29,26,25,.35); }
+
+/* case band */
+#band { position: absolute; z-index: 20; display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: rgba(37,49,64,.94); border-radius: calc(8 * var(--u)); box-shadow: 3px 4px 0 rgba(0,0,0,.45); }
+.beat { display: flex; align-items: flex-start; gap: calc(4 * var(--u)); }
+.beat.group { padding: calc(4 * var(--u)); border: 2px solid rgba(243,236,218,.45); border-radius: calc(8 * var(--u)); }
+.joiner { align-self: center; color: var(--cream); width: calc(16 * var(--u)); height: calc(16 * var(--u)); --cut: var(--slate-dark); margin-top: calc(14 * var(--u)); }
+.joiner.done { color: var(--yellow); }
+.tile { position: relative; min-width: calc(64 * var(--u)); height: calc(68 * var(--u)); padding: calc(5 * var(--u)) calc(8 * var(--u)) calc(4 * var(--u)); border-radius: calc(7 * var(--u)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(4 * var(--u)); }
+.tile .nm { font-family: "League Gothic"; font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; letter-spacing: .03em; }
+.tile .sy { display: flex; align-items: center; gap: calc(2 * var(--u)); }
+.tile .sy svg.g { width: calc(22 * var(--u)); height: calc(22 * var(--u)); }
+.tile .sl { width: 2px; height: calc(20 * var(--u)); background: currentColor; transform: skewX(-18deg); margin: 0 calc(3 * var(--u)); opacity: .75; }
+.tile .pips { display: flex; gap: calc(4 * var(--u)); }
+.pip { width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; border: 2px solid currentColor; }
+.pip.on { background: var(--yellow); border-color: var(--slate-dark); }
+.pip.ghost { background: var(--yellow); border: 2px dashed var(--slate-dark); opacity: .9; }
+.tile.open { background: var(--cream); color: var(--ink); border: 3px solid var(--red); box-shadow: 0 0 0 3px var(--yellow); --cut: var(--cream); }
+.tile.locked { background: var(--slate); color: var(--cream); border: 2px solid rgba(243,236,218,.35); --cut: var(--slate); }
+.tile.locked .sy, .tile.locked .pips { opacity: .8; }
+.tile.done { background: var(--yellow); color: var(--slate-dark); border: 2px solid var(--slate-dark); --cut: var(--yellow); }
+.tile.done .tick { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+.tile .ko { position: relative; width: calc(46 * var(--u)); height: calc(46 * var(--u)); color: var(--red); }
+.tile.locked .ko { color: var(--deep-red); }
+.tile .ko svg.g { width: 100%; height: 100%; }
+.tile .ko .head { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: calc(28 * var(--u)); height: calc(28 * var(--u)); }
+.tile .tab { position: absolute; left: 50%; bottom: calc(-25 * var(--u)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; height: calc(24 * var(--u)); padding: 0 calc(5 * var(--u)); background: var(--paper); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--paper); z-index: 2; }
+.tile .tab svg.g { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
+.tile .tab .head { width: calc(20 * var(--u)); height: calc(20 * var(--u)); border-width: 1.5px; }
+.fistt { opacity: .5; }
+.fistt.on { opacity: 1; }
+.fistt .tile { border-style: dashed; }
+.fistt.on .tile { background: var(--cream); color: var(--ink); border: 3px solid var(--slate); --cut: var(--cream); }
+.fistt .hats { display: flex; gap: 1px; }
+.fistt .hats svg.g { width: calc(15 * var(--u)); height: calc(15 * var(--u)); }
+.orbar { align-self: stretch; width: 2px; margin: 0 calc(6 * var(--u)); background: rgba(243,236,218,.6); transform: skewX(-18deg); }
+.optional .tile { background: rgba(243,236,218,.08); color: var(--cream); border: 2px dashed var(--cream); }
+.optional .rw { display: flex; align-items: center; gap: 2px; font-family: "League Gothic"; font-size: calc(20 * var(--u)); color: var(--yellow); }
+.optional .rw svg.g { width: calc(18 * var(--u)); height: calc(18 * var(--u)); color: var(--yellow); }
+
+/* line bubble */
+.line { position: absolute; z-index: 25; max-width: calc(330 * var(--u)); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: calc(14 * var(--u)); padding: calc(8 * var(--u)) calc(13 * var(--u)); font-style: italic; font-size: calc(17 * var(--u)); line-height: 1.25; box-shadow: 3px 3px 0 var(--charcoal); }
+.line::after { content: ""; position: absolute; left: calc(26 * var(--u)); bottom: calc(-12 * var(--u)); border: calc(11 * var(--u)) solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+
+/* tooltip */
+.tip { position: absolute; z-index: 40; width: calc(300 * var(--u)); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: calc(6 * var(--u)); padding: calc(8 * var(--u)) calc(11 * var(--u)) calc(9 * var(--u)); box-shadow: 4px 4px 0 var(--charcoal); --cut: var(--paper); }
+.tip .tt { display: flex; align-items: center; gap: calc(6 * var(--u)); font-family: "League Gothic"; font-size: calc(23 * var(--u)); line-height: 1.05; }
+.tip .tt svg.g { width: calc(22 * var(--u)); height: calc(22 * var(--u)); color: var(--red); }
+.tip .tl { font-size: calc(15 * var(--u)); line-height: 1.3; margin-top: calc(3 * var(--u)); }
+.tip .tw { font-size: calc(12.5 * var(--u)); line-height: 1.3; margin-top: calc(5 * var(--u)); color: #5a5550; }
+.focusring { position: absolute; z-index: 13; border: 2px solid var(--yellow); border-radius: calc(8 * var(--u)); box-shadow: 0 0 0 2px var(--ink); }
+
+/* table */
+#table { position: absolute; left: 0; right: 0; bottom: 0; background: var(--slate-dark); border-top: 2px solid #0d1219; }
+.burst { position: absolute; }
+.burst .val { position: absolute; inset: 0; display: grid; place-items: center; font-family: "League Gothic"; color: var(--red); transform: rotate(-8deg); }
+.pile { position: absolute; display: flex; align-items: center; gap: calc(4 * var(--u)); height: calc(34 * var(--u)); padding: 0 calc(9 * var(--u)) 0 calc(6 * var(--u)); border: 1.5px solid rgba(243,236,218,.55); border-radius: calc(6 * var(--u)); background: var(--slate); --cut: var(--slate); }
+.pile svg.g { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.pile .n { font-family: "League Gothic"; font-size: calc(22 * var(--u)); }
+.card { position: absolute; background: var(--cream); color: var(--ink); border: 2px solid var(--slate-dark); border-radius: calc(7 * var(--u)); box-shadow: 3px 4px 0 #0d1219; overflow: visible; }
+.card .hdr { position: absolute; left: 0; right: 0; top: 0; height: calc(27 * var(--u)); display: flex; align-items: center; gap: calc(5 * var(--u)); padding-left: calc(4 * var(--u)); border-radius: 5px 5px 0 0; color: var(--cream); }
+.card.attack .hdr { background: var(--red); } .card.skill .hdr { background: var(--slate); }
+.card .cost { width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: 50%; background: var(--yellow); color: var(--ink); border: 1.5px solid var(--ink); display: grid; place-items: center; font-family: "League Gothic"; font-size: calc(17 * var(--u)); flex: none; }
+.card .cn { font-family: "League Gothic"; font-size: calc(19 * var(--u)); line-height: 1; white-space: nowrap; overflow: hidden; }
+.card .art { position: absolute; left: calc(5 * var(--u)); right: calc(5 * var(--u)); top: calc(30 * var(--u)); height: calc(70 * var(--u)); background-size: cover; background-position: center; border: 1.5px solid var(--slate-dark); }
+.card .ty { position: absolute; left: 50%; top: calc(94 * var(--u)); transform: translateX(-50%); font-family: "League Gothic"; font-size: calc(11 * var(--u)); letter-spacing: .06em; padding: 0 calc(5 * var(--u)); color: var(--cream); line-height: calc(13 * var(--u)); }
+.card.attack .ty { background: var(--red); } .card.skill .ty { background: var(--slate); }
+.card .rt { position: absolute; left: calc(8 * var(--u)); right: calc(8 * var(--u)); top: calc(112 * var(--u)); text-align: center; font-size: calc(13.5 * var(--u)); line-height: 1.22; }
+.card .sb { position: absolute; left: 0; right: 0; bottom: 0; height: calc(28 * var(--u)); background: var(--slate-dark); border-radius: 0 0 5px 5px; display: flex; align-items: center; gap: calc(3 * var(--u)); padding: 0 calc(8 * var(--u)); color: var(--cream); --cut: var(--slate-dark); }
+.card .sb svg.g { width: calc(17 * var(--u)); height: calc(17 * var(--u)); }
+.card .sb .link { margin-left: auto; color: var(--cream); }
+.card .sb.dead .sym { opacity: .28; }
+.card .sb .deadmk { margin-left: auto; width: calc(30 * var(--u)); height: calc(22 * var(--u)); display: grid; place-items: center; background: var(--paper); border: 1.5px solid var(--red); border-radius: 4px; color: var(--red); --cut: var(--paper); }
+.card .sb .deadmk svg.g { width: calc(17 * var(--u)); height: calc(17 * var(--u)); }
+.card .missmk { position: absolute; right: calc(-8 * var(--u)); top: calc(22 * var(--u)); width: calc(48 * var(--u)); height: calc(48 * var(--u)); border-radius: 50%; background: var(--paper); border: 3px solid var(--red); color: var(--red); --cut: var(--paper); display: grid; place-items: center; transform: rotate(-10deg); box-shadow: 2px 2px 0 var(--charcoal); z-index: 3; }
+.card .missmk svg.g { width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
+.card.staged { outline: 3px dashed var(--yellow); outline-offset: 2px; }
+.card .keyn { display: none; }
+.slot { position: absolute; border: 2px dashed rgba(243,236,218,.7); border-radius: calc(7 * var(--u)); display: grid; place-items: center; color: rgba(243,236,218,.75); --cut: var(--slate-dark); }
+.slot svg.g { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.slot.full { border: 3px solid var(--yellow); background: var(--cream); padding: calc(4 * var(--u)); display: block; }
+.slot.full .mart { width: 100%; height: 62%; background-size: cover; background-position: center; border: 1.5px solid var(--slate-dark); }
+.slot.full .msy { display: flex; gap: 2px; margin-top: calc(6 * var(--u)); color: var(--ink); --cut: var(--cream); justify-content: center; }
+.slot.full .msy svg.g { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.undo { position: absolute; border: 2px dashed rgba(243,236,218,.7); border-radius: calc(8 * var(--u)); display: grid; place-items: center; color: var(--cream); --cut: var(--slate-dark); }
+.undo svg.g { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.pennant { position: absolute; }
+.pennant .lbl { position: absolute; inset: 0; display: grid; place-items: center; font-family: "League Gothic"; color: var(--yellow); transform: rotate(-9deg); text-shadow: 2px 2px 0 var(--deep-red); }
+
+/* label mode / measure mode */
+body.measure .plate, body.measure .occ, body.measure .fig, body.measure .pool, body.measure .card .art, body.measure .head, body.measure .slot.full .mart, body.measure .rain { visibility: hidden !important; }
+body.measure #stage { background: #808080 !important; }
+body.measure .head, body.measure .castface { visibility: visible !important; background-image: none !important; background-color: #808080 !important; }
+body.measure .card .art, body.measure .slot.full .mart { visibility: visible !important; background-image: none !important; background-color: #808080 !important; }
+
+/* ---------- the four drawings the design lacked (ui-v2-additions.md) ---------- */
+/* the two-way step: one tile, the burst and face on one side of the band's slanted "or" rule, the symbols on the other */
+.tile.two .ways { display: flex; align-items: center; gap: calc(4 * var(--u)); }
+.tile.two .ko { position: relative; display: grid; place-items: center; width: calc(34 * var(--u)); height: calc(34 * var(--u)); }
+.tile.two .ko > svg.g { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--red); --cut: var(--red); }
+.tile.two .ko .head { position: relative; width: calc(22 * var(--u)); height: calc(22 * var(--u)); }
+.tile.two { min-width: calc(120 * var(--u)); }
+.tile.two .orrule { align-self: stretch; width: 4px; margin: calc(-3 * var(--u)) calc(8 * var(--u)); background: var(--red); transform: skewX(-18deg); }
+.tile.two .way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
+
+/* the rival's meter at the band's end */
+.meterrule { align-self: stretch; width: 2px; margin: 0 calc(4 * var(--u)); background: rgba(243,236,218,.35); }
+.meter { display: flex; align-items: center; gap: calc(5 * var(--u)); height: calc(68 * var(--u)); padding: 0 calc(8 * var(--u)); border-radius: calc(7 * var(--u)); background: var(--yellow); color: var(--slate-dark); border: 2px solid var(--slate-dark); --cut: var(--yellow); box-shadow: 2px 3px 0 var(--charcoal); }
+.meter .head { width: calc(30 * var(--u)); height: calc(30 * var(--u)); border-color: var(--slate-dark); }
+.meter .boxes { display: flex; gap: calc(3 * var(--u)); }
+.meter .box { width: calc(13 * var(--u)); height: calc(18 * var(--u)); border: 2px solid var(--slate-dark); border-radius: 2px; }
+.meter .box.on { background: var(--slate-dark); }
+.meter .box.ghost { border-style: dashed; background: rgba(37,49,64,.3); }
+.meter .to svg.g { width: calc(14 * var(--u)); height: calc(14 * var(--u)); }
+.meter > svg.g { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+
+/* a cast enemy's face on its plate */
+.castface { flex: none; width: calc(34 * var(--u)); height: calc(34 * var(--u)); border-radius: 50%; border: 2px solid var(--cream); background-color: var(--cream); background-size: 150%; background-position: 50% 22%; box-shadow: 1.5px 2px 0 var(--charcoal); }
+
+/* the aim preview */
+.aimring { position: absolute; z-index: 4; border: 3px dashed rgba(210,49,43,.75); border-radius: 50%; }
+.aimring.on { border: 4px solid var(--red); box-shadow: 0 0 0 2px var(--cream); }
+.aimtag { position: absolute; z-index: 13; display: flex; align-items: center; gap: calc(3 * var(--u)); height: calc(36 * var(--u)); padding: 0 calc(7 * var(--u)) 0 calc(5 * var(--u)); border-radius: calc(6 * var(--u)); background: var(--paper); color: var(--ink); border: 2px solid var(--ink); --cut: var(--paper); box-shadow: 2px 3px 0 var(--charcoal); }
+.aimtag svg.g { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.aimtag .n { font-family: "League Gothic"; font-size: calc(28 * var(--u)); line-height: 1; }
+.aimtag .head { width: calc(26 * var(--u)); height: calc(26 * var(--u)); }
+.aimtag.passed { background: var(--yellow); color: var(--slate-dark); border-color: var(--slate-dark); --cut: var(--yellow); }
+.aimtag.above::after { content: ""; position: absolute; right: calc(18 * var(--u)); bottom: calc(-9 * var(--u)); border: calc(8 * var(--u)) solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+.aimtag.passed.above::after { border-top-color: var(--slate-dark); }
+.card.aimed { transform: translateY(calc(-14 * var(--u))); box-shadow: 0 0 0 3px var(--red), 4px 6px 0 var(--charcoal); }
+.aimline { position: absolute; left: 0; top: 0; z-index: 25; pointer-events: none; }
+.aimline path { fill: none; stroke: var(--red); stroke-width: 4; stroke-dasharray: 10 7; stroke-linecap: round; }
