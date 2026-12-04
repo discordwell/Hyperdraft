@@ -18,6 +18,12 @@ export type EvalWeights = {
   readonly hp: number;
   /** Per HP (and half per Block) left on enemies. */
   readonly enemyHp: number;
+  /**
+   * Per HP (and half per Block) left on an enemy an unfilled step's Defeat way names, on top of enemyHp: a
+   * style, not a skill. The model players went for the case's named enemy and killed Big Sal two turns sooner
+   * than T2 for the same HP (bots-calibrate notes, 2026-12-04); 0 for the expert, the newcomer's is fitted.
+   */
+  readonly defeatTarget: number;
   readonly enemyAlive: number;
   readonly enemyStatus: Statuses;
   readonly playerStatus: Statuses;
@@ -80,6 +86,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   loss: -1000,
   hp: 1,
   enemyHp: 0.6,
+  defeatTarget: 0,
   enemyAlive: 4,
   // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
@@ -494,8 +501,10 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   if (enc.outcome === "victory") return w.win + w.hp * hp;
   let v = w.hp * hp + caseValue(es, w);
   const pace = paceOf(es, w);
+  const named = w.defeatTarget === 0 ? [] : enc.progress.steps.flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
-    v -= w.enemyHp * (e.hp + e.block * 0.5) + w.enemyAlive;
+    const target = named.some((t) => defeats(t, e));
+    v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (e.hp + e.block * 0.5) + w.enemyAlive;
     v += enemyStatusValue(e, w.enemyStatus, pace);
   }
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the

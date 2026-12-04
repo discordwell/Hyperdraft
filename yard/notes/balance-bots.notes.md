@@ -67,13 +67,7 @@ Owner of this file: the balance-bots run. Appended as work goes; continue from h
 
 ## Dial, P4 runs (2026-12-03)
 
-- Dial, T2 with fallible epsilon on dev[0..500) each (won / reached the boss / HP as the boss starts; deaths/played in the cases with any):
-  - 0: 96.2% / 99.2% / 69.1; Big Sal 1/344, Sorkin's Vault 3/103, Ledger Cage 12/384, Twelve Dollars 3/498.
-  - 1: 96.4% / 99.0% / 69.0; Vault 3/103, Ledger 11/382, Twelve Dollars 4/498.
-  - 3: 95.4% / 98.8% / 68.1; Big Sal 2/346, Vault 4/101, Ledger 13/383, Twelve Dollars 3/496, wine cellar 1/321.
-  - 10: 89.6% / 92.0% / 58.4; Big Sal 14/326, Vault 2/91, Ledger 12/345, Roofs 2/24, Twelve Dollars 21/440, wine cellar 1/302.
-  - 30: 65.8% / 75.8% / 47.9; Big Sal 63/313, Ledger 39/279, Twelve Dollars 51/271, Vault 8/72, Roofs 5/28, others 1-2.
-  - Greedy for comparison: 96% / 96% / 60.1. Greedy's HP at the boss sits near epsilon 10; its win rate near epsilon 0-3.
+- The dial table that stood here (T2 at fallible 0 / 1 / 3 / 10 / 30 on dev[0..500), 2026-12-03) is stale: the plan cache later made the dial stronger (fixes-check.md section 5), the leaf and the run policy changed after it (bots-leaf, bots-scorer), and epsilon now means half as many fallible picks a turn. The named skills that replace it (expert, mid, newcomer, careless), what each is fitted to and each one's Act 1 baseline are in `bots-calibrate.notes.md` (2026-12-04).
 - P4 (S=3, beam 2/6, every option) on dev[0..150): 146/150 won, HP at the boss 69.2; paired with T2 (fitted scorer) on the same seeds 146 vs 143 (P4-only 6, T2-only 3), final HP +1.3 +- 2.7: the fitted scorer took most of P4's edge.
 - P4 cost, one thread, back to back with T2 on dev[600..604) at load 14-24: every option rolled out 7.0 s vs T2 1.2 s; best 4 options (new default) 5.5 s vs T2 1.17 s. T2 is ~0.95 s on an idle machine, so P4 is about 4.5 s.
 - Pick rates (picked/offered) of the 20 named cards, new cheap scorer (T2 dev[0..300)) vs P4 (dev[0..150)): Inside Job 0/49 vs 7/22; Paper Trail 0/43 vs 5/18; Stakeout 0/107 vs 10/55; Deduce 0/108 vs 9/61; Ahead of the Story 0/56 vs 1/33; Follow the Trail 0/50 vs 3/32; Peephole 1/113 vs 5/64; Con Artist 1/60 vs 0/28; Double Dealing 3/52 vs 1/31; Lucky Break 0/51 vs 4/23; Crime Scene 61/61 vs 22/25; Rumor Mill 46/46 vs 4/20; Cold Feet 62/63 vs 2/25; Throw Him Out 46/50 vs 15/30; Double Cross 34/38 vs 9/24; Haymaker 100/108 vs 9/51 (+5 bought); Every Angle 49/54 vs 12/27; Telegraphed 30/35 vs 5/17; Second Opinion 1/39 vs 2/17; Beat Him to It 37/43 vs 4/22.

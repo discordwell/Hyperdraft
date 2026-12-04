@@ -1,0 +1,246 @@
+{
+ "version": 1,
+ "about": {
+  "made": "2026-12-04",
+  "by": "pnpm sim:calibrate --fit",
+  "what": "the model players' choices on their own screens (pilot-1, 14 counted runs, build 41e8f2135344ad363f353d75ecc48e5066eea6d7): card weights from the face prior (prior) and board weights from run-policy, each a conditional logit at temperature 4 with its ridge by leave-one-run-out cross-validation; other weights and the play rates from run-policy",
+  "temp": 4,
+  "draft": {
+   "n": 124,
+   "ridge": 1,
+   "readings": [
+    {
+     "ridge": 100,
+     "logLik": -1.1622127712266923,
+     "se": 0.03418272811055316,
+     "agree": 0.5161290322580645
+    },
+    {
+     "ridge": 30,
+     "logLik": -1.1555208836896491,
+     "se": 0.03264741508438227,
+     "agree": 0.5483870967741935
+    },
+    {
+     "ridge": 10,
+     "logLik": -1.1426804248648752,
+     "se": 0.02931642169336653,
+     "agree": 0.5483870967741935
+    },
+    {
+     "ridge": 3,
+     "logLik": -1.1226956606088678,
+     "se": 0.022517883685657415,
+     "agree": 0.5564516129032258
+    },
+    {
+     "ridge": 1,
+     "logLik": -1.1045125429593863,
+     "se": 0.01312849734103255,
+     "agree": 0.5403225806451613
+    },
+    {
+     "ridge": 0.3,
+     "logLik": -1.0915456363942866,
+     "se": 0,
+     "agree": 0.46774193548387094
+    },
+    {
+     "ridge": 0.1,
+     "logLik": -1.0923834791076785,
+     "se": 0.013429175388513567,
+     "agree": 0.47580645161290325
+    },
+    {
+     "ridge": 0.03,
+     "logLik": -1.1076093638134135,
+     "se": 0.02608410652499518,
+     "agree": 0.46774193548387094
+    },
+    {
+     "ridge": 0.01,
+     "logLik": -1.1229571586013718,
+     "se": 0.033309191486986744,
+     "agree": 0.49193548387096775
+    }
+   ]
+  },
+  "board": {
+   "n": 133,
+   "ridge": 0.1,
+   "readings": [
+    {
+     "ridge": 100,
+     "logLik": -1.7922050725731908,
+     "se": 0.09219745392483737,
+     "agree": 0.2706766917293233
+    },
+    {
+     "ridge": 30,
+     "logLik": -1.7297812792577596,
+     "se": 0.0863968337662768,
+     "agree": 0.3007518796992481
+    },
+    {
+     "ridge": 10,
+     "logLik": -1.636505043231281,
+     "se": 0.07665971909966021,
+     "agree": 0.42105263157894735
+    },
+    {
+     "ridge": 3,
+     "logLik": -1.5446312724985913,
+     "se": 0.06496222630401748,
+     "agree": 0.5037593984962406
+    },
+    {
+     "ridge": 1,
+     "logLik": -1.4883052997964865,
+     "se": 0.05490626182644437,
+     "agree": 0.518796992481203
+    },
+    {
+     "ridge": 0.3,
+     "logLik": -1.4344905723883348,
+     "se": 0.04012477920265203,
+     "agree": 0.5338345864661654
+    },
+    {
+     "ridge": 0.1,
+     "logLik": -1.4013608085236384,
+     "se": 0.024695273730198836,
+     "agree": 0.5338345864661654
+    },
+    {
+     "ridge": 0.03,
+     "logLik": -1.3890578096904156,
+     "se": 0.010137797033928687,
+     "agree": 0.5338345864661654
+    },
+    {
+     "ridge": 0.01,
+     "logLik": -1.387461749331564,
+     "se": 0,
+     "agree": 0.5413533834586466
+    }
+   ]
+  }
+ },
+ "weights": {
+  "dmg": 0.9398,
+  "selfDmg": -0.875,
+  "block": 0.8111,
+  "draw": 2.8424,
+  "scry": 0.4708,
+  "energy": 2.8508,
+  "debuff": 2.465,
+  "selfDebuff": -2.625,
+  "grit": 2.9235,
+  "enemyGrit": -3.5,
+  "intent": 5.5271,
+  "fill": 4.4029,
+  "fillOptional": 3.5,
+  "spend": 3.5365,
+  "heal": 0.875,
+  "gold": 0.02,
+  "drink": -1.4061,
+  "misc": 0.7286,
+  "cost": -1.5976,
+  "exhaust": 0.2735,
+  "habit": 1.3711,
+  "sym": 1.2433,
+  "wild": 2.706,
+  "symFit": 4.6485,
+  "junk": -20,
+  "take": -1.3695,
+  "takeDeck": -0.325,
+  "takeDay": 0.4147,
+  "buyCard": 1.2567,
+  "buyRelic": 0,
+  "removeCard": 1.623,
+  "price": -5.499,
+  "unknown": -100,
+  "follow": 10.5765,
+  "followHint": 4.3021,
+  "followExpiring": 6.9255,
+  "followSoured": -11.8756,
+  "elite": -27.7458,
+  "eliteMiss": -3.0112,
+  "eliteDay": 45.9811,
+  "caseHp": 1.5532,
+  "restBase": -1.079,
+  "rest": 63.5182,
+  "restLow": 3.3015,
+  "study": -2.3508,
+  "studyDay": 10.1417,
+  "studyNone": -60,
+  "fence": 1.5526,
+  "urgency": 8.4594,
+  "walk": 0,
+  "home": 5,
+  "off": -6
+ },
+ "rates": {
+  "turns": 3.634,
+  "plays": 10.1,
+  "hooks": {
+   "turnStart": 3.634,
+   "turnEnd": 3.634,
+   "encounterStart": 1,
+   "cardDrawn": 22.178,
+   "cardDrawnPaired": 6.478,
+   "cardSpent": 4.919,
+   "statusApplied.enemy": 2.641,
+   "statusApplied.player": 0.269,
+   "hunch": 0.369,
+   "floor": 0.309,
+   "drinkPlayed": 1.684,
+   "cardMissed": 0.05,
+   "scried": 0.863,
+   "enemyDefeated": 2.003,
+   "playerStepFilled": 2.234,
+   "playerStepFilled.optional": 0.056,
+   "caseClosed": 1,
+   "meterFull": 0.006
+  },
+  "counts": {
+   "windowSize": 0.086,
+   "drunk": 0.439,
+   "turn": 2.699,
+   "differentSymbols.otherCards": 3.109,
+   "differentSymbols.hand": 3.633,
+   "differentSymbols.window": 0.098,
+   "differentStatusesOn": 0.988,
+   "statusStacks": 0.451,
+   "filledSteps": 0.903,
+   "enemies": 1.363,
+   "enemiesNamed": 1,
+   "energy": 1.13,
+   "playedThisTurn": 1.569,
+   "playedThisTurn.drink": 0.338,
+   "pairedInHand": 1.608,
+   "exhausted": 0.152
+  },
+  "cond": {
+   "paired": 0.477,
+   "targetDefeated": 0.298,
+   "reeling": 0,
+   "meter": 0.047
+  },
+  "reach": [
+   1,
+   1,
+   0.913,
+   0.581,
+   0.378,
+   0.303,
+   0.244,
+   0.141,
+   0.047,
+   0.022,
+   0.006,
+   0,
+   0
+  ]
+ }
+}

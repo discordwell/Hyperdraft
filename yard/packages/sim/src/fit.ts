@@ -151,7 +151,7 @@ export function rollout(game: Game, start: GameState, first: Action, bot: Bot): 
 export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
   const o: BotOptions = { ...botOptions(job.spec), run: job.policy };
   const player = new SearchBot(game, o);
-  const roller = new SearchBot(game, { ...o, t2: { ...o.t2, ...job.params.rollout }, fallible: null });
+  const roller = new SearchBot(game, { ...o, t2: { ...o.t2, ...job.params.rollout }, fallible: null, spread: null });
   const out: FitLabel[] = [];
   for (const sd of job.seeds) {
     let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
