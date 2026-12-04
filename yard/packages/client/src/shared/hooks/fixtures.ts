@@ -13,6 +13,8 @@ import { exampleAction } from "../../run/teach/guided.ts";
 // encounter/card/keywords.ts reads the wiki's rules.
 import { wikiExamples } from "../../../../wiki/src/examples/index.ts";
 import { clientExamples } from "./scenarios.ts";
+import type { ReferenceId } from "./reference.ts";
+import { referenceState, stagedGame } from "./reference.ts";
 
 export type FixtureSpec =
   | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
@@ -25,7 +27,9 @@ export type FixtureSpec =
        */
       readonly order?: readonly number[];
     }
-  | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } };
+  | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } }
+  /** One of the combat screen's reference states, on the game with its cases hand-staged (reference.ts). */
+  | { readonly reference: ReferenceId };
 
 function act(s: Session, key: string): void {
   const r = s.act(key);
@@ -105,4 +109,9 @@ export function exampleSession(game: Game, id: string, at: "start" | "end" | num
   if (order.length !== enc.enemies.length || !order.every((uid) => enc.enemies.some((e) => e.uid === uid))) throw new Error(`order ${order.join(",")} does not name the enemies on the board`);
   enc.enemies = order.map((uid) => enc.enemies.find((e) => e.uid === uid)!);
   return new Session(game, moved, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+/** A reference state (reference.ts) as a fixture session, on the staged game, so the screen reads the staged cases. */
+export function referenceSession(id: ReferenceId): Session {
+  return new Session(stagedGame, referenceState(id), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }

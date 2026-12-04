@@ -1,0 +1,100 @@
+// The word counter (audit 5.6 items 1 and 2; ui-v2 section 6's rule): every
+// visible text token with a letter in it, read from the page as drawn. The
+// owner, 2026-12-04 (BRIEF 5.4): "there are way too many words ... I want the
+// combat to be visual. I don't want to read a bunch of language if I don't have
+// to."
+//
+// A token is counted by where it stands:
+// - `rules`: a card's rules text (`[data-words=rules]`), reported beside the count;
+// - `line`, `tooltip`, `prompt`: a line bubble, an open tooltip (`[role=tooltip]`
+//   too) and an action prompt (`[data-words=...]`), counted apart;
+// - `cards`: everything else on a card (`[data-card]`): its name, type word, tabs;
+// - `screen`: the rest.
+// At rest the screen and the cards together are the count the owner's point is
+// measured by. A "block" is a text's nearest ancestor that is not inline: no
+// block outside the exempt kinds may hold five words or more.
+
+import type { Page } from "@playwright/test";
+
+export type WordKind = "screen" | "cards" | "rules" | "line" | "tooltip" | "prompt";
+
+export type WordCount = {
+  /** Visible tokens by kind. */
+  readonly words: { readonly [K in WordKind]: readonly string[] };
+  /** Blocks of five words or more outside a card's rules, a line, a tooltip and a prompt (audit 5.6 item 1's second clause). */
+  readonly long: readonly { readonly text: string; readonly words: number }[];
+  /** Elements that carry `data-turn`, and visible text that reads as a turn number or Heat (audit 5.6 item 2). */
+  readonly clock: readonly string[];
+};
+
+/** At rest: the screen's words and the cards' names and type words (ui-v2 section 6's "screen + cards"). */
+export const atRest = (c: WordCount): number => c.words.screen.length + c.words.cards.length;
+
+/** The most words at rest on a reference state (audit 5.6 item 1). */
+export const MAX_AT_REST = 30;
+
+export function countWords(page: Page): Promise<WordCount> {
+  return page.evaluate(() => {
+    const vw = innerWidth;
+    const vh = innerHeight;
+    const tokens = (t: string): string[] => t.split(/\s+/).filter((w) => /\p{L}/u.test(w));
+    const kindOf = (el: Element): WordKind => {
+      const tagged = el.closest<HTMLElement>("[data-words]");
+      if (tagged !== null) return tagged.dataset["words"] as WordKind;
+      if (el.closest("[role=tooltip]") !== null) return "tooltip";
+      if (el.closest("[data-card]") !== null) return "cards";
+      return "screen";
+    };
+    /** The part of a rect left after every clipping ancestor (overflow, clip) cuts it. */
+    const clipped = (r: DOMRect, el: Element): { w: number; h: number } => {
+      let l = Math.max(0, r.left);
+      let t = Math.max(0, r.top);
+      let ri = Math.min(vw, r.right);
+      let b = Math.min(vh, r.bottom);
+      for (let e: Element | null = el; e !== null && e !== document.documentElement; e = e.parentElement) {
+        const s = getComputedStyle(e);
+        if (s.overflowX === "visible" && s.overflowY === "visible" && s.clip === "auto") continue;
+        const c = e.getBoundingClientRect();
+        l = Math.max(l, c.left);
+        t = Math.max(t, c.top);
+        ri = Math.min(ri, c.right);
+        b = Math.min(b, c.bottom);
+      }
+      return { w: ri - l, h: b - t };
+    };
+    const visible = (node: Text): boolean => {
+      const el = node.parentElement;
+      if (el === null || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return [...range.getClientRects()].some((r) => {
+        const c = clipped(r, el);
+        return c.w >= 2 && c.h >= 2;
+      });
+    };
+    const blockOf = (el: Element): Element => {
+      let e: Element = el;
+      while (e.parentElement !== null && getComputedStyle(e).display.startsWith("inline")) e = e.parentElement;
+      return e;
+    };
+    const words: Record<WordKind, string[]> = { screen: [], cards: [], rules: [], line: [], tooltip: [], prompt: [] };
+    const blocks = new Map<Element, string[]>();
+    const clock: string[] = [];
+    for (const el of document.querySelectorAll("[data-turn]")) clock.push(`data-turn on <${el.tagName.toLowerCase()}>`);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+      const node = n as Text;
+      const t = tokens(node.data);
+      if (t.length === 0 || node.parentElement === null || node.parentElement.closest("script, style, noscript") !== null || !visible(node)) continue;
+      const kind = kindOf(node.parentElement);
+      words[kind].push(...t);
+      if (/\bturn\s*\d+\b/i.test(node.data) || /\bheat\b/i.test(node.data)) clock.push(`"${node.data.trim()}"`);
+      if (kind === "screen" || kind === "cards") {
+        const b = blockOf(node.parentElement);
+        blocks.set(b, [...(blocks.get(b) ?? []), ...t]);
+      }
+    }
+    const long = [...blocks.values()].filter((w) => w.length >= 5).map((w) => ({ text: w.join(" "), words: w.length }));
+    return { words, long, clock };
+  });
+}

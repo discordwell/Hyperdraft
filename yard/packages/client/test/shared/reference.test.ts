@@ -1,0 +1,79 @@
+// The combat screen's reference states (hooks/reference.ts; audit 5.6, ui-v2
+// section 6) are the moments they say they are, reached by the real `step`:
+// each is checked on what the observation shows, so a content or rules change
+// that moves a moment fails here before a screenshot quietly shows another.
+
+import { describe, expect, it } from "vitest";
+import type { EncounterView } from "@yard/core";
+import { observe } from "@yard/core";
+import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
+
+function enc(id: ReferenceId): EncounterView {
+  const o = observe(stagedGame, referenceState(id));
+  if (o.screen.view !== "encounter") throw new Error(`${id} is not in an encounter`);
+  return o.screen;
+}
+
+const hits = (e: EncounterView) => e.enemies.flatMap((x) => (x.intent?.parts ?? []).filter((p) => p.part === "hit"));
+const marked = (s: EncounterView["statuses"]) => Object.values(s).some((n) => n > 0);
+
+describe("the reference states", () => {
+  it("lists six, each with a mock to compare against", () => {
+    expect(REFERENCES.map((r) => r.id)).toEqual(["v2-first-turn", "v2-tell", "v2-tell-after", "v2-elite", "v2-boss", "v2-cellar"]);
+  });
+
+  it("v2-first-turn: the cold open's first turn, the landlady in the doorway saying the opening line, the picker's tell at the window", () => {
+    const e = enc("v2-first-turn");
+    expect(e.turn).toBe(1);
+    expect(e.stage.people.map((p) => p.who)).toEqual(["landlady"]);
+    expect(e.stage.line?.who).toEqual({ by: "person", person: "landlady" });
+    expect(e.scene.tell?.arrivals.map((a) => a.enemy)).toEqual(["ragpicker"]);
+    expect(e.beats[0]!.state).toBe("open");
+    expect(e.beats[0]!.steps.length).toBe(2);
+    expect(e.fightThrough).toBeNull();
+  });
+
+  it("v2-tell: the last wave's tell shows at the window, the first beat done, the stairs begun", () => {
+    const e = enc("v2-tell");
+    expect(e.scene.tell?.arrivals.map((a) => a.enemy)).toEqual(["ragpicker", "mugger"]);
+    expect(e.scene.tell?.at).toEqual({ x: 0.885, lift: 0.27 });
+    expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
+    expect(e.stage.augie.pose).toBe("force");
+    expect(e.fightThrough).toBeNull();
+  });
+
+  it("v2-tell-after: the last wave is in, so the fist is lit with everyone standing, and a clear passes the case", () => {
+    const e = enc("v2-tell-after");
+    expect(e.scene.tell).toBeNull();
+    expect(e.fightThrough).toEqual({ standing: e.enemies.length });
+    expect(e.enemies.length).toBe(4);
+    expect(e.ifCleared?.then).toBe("passed");
+  });
+
+  it("v2-elite: statuses on both sides, a multi-hit intent, one that inflicts a status, and a hit counting a status not yet on you", () => {
+    const e = enc("v2-elite");
+    expect(marked(e.statuses)).toBe(true);
+    expect(e.enemies.some((x) => marked(x.statuses))).toBe(true);
+    expect(hits(e).some((p) => p.part === "hit" && p.hits > 1)).toBe(true);
+    expect(e.enemies.some((x) => x.intent?.parts.some((p) => p.part === "status" && p.on === "you"))).toBe(true);
+    expect(hits(e).some((p) => p.part === "hit" && p.byThen.length > 0)).toBe(true);
+    expect(e.ifCleared?.then).toBe("again");
+    expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
+  });
+
+  it("v2-boss: the Ledger Cage's first turn, the Ragman's line said, a Debtor in front of him", () => {
+    const e = enc("v2-boss");
+    expect(e.turn).toBe(1);
+    expect(e.stage.line?.who).toEqual({ by: "enemy", enemy: "ragman" });
+    expect(e.enemies.map((x) => x.enemy)).toEqual(["debtor", "ragman"]);
+    expect(e.fightThrough).toBeNull();
+  });
+
+  it("v2-cellar: six rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {
+    const e = enc("v2-cellar");
+    expect(e.enemies.length).toBe(6);
+    expect(e.scene.intent?.nothing).toBe("noEffect");
+    expect(e.stage.people.map((p) => p.who)).toEqual(["bridget"]);
+  });
+});

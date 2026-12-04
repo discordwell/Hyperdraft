@@ -106,7 +106,7 @@ export function Title() {
     <MenuButton key="guided" control="guided" primary={firstLaunch} onClick={() => {
         // The guided cellar teaches spending itself, so the first run's spending note is not due (SPEC §11.2).
         store.markNotesSeen(["spending"]);
-        store.load(guidedSession(store.game, wineCellarExample));
+        store.load(guidedSession(store.pageGame, wineCellarExample));
       }} note="5 minutes. The rules beside you.">
       THE WINE CELLAR, GUIDED
     </MenuButton>

@@ -327,7 +327,7 @@ export function Card(props: CardProps) {
         {/* A Paired card keeps the PAIRED tab's strip at the text's foot, so the fit steps the text down rather than
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
-        <div ref={textRef} className="enc-text" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
+        <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
           <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
         </div>
       </div>

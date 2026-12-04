@@ -15,7 +15,7 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
   const done = keyOf(obs, "doneChoosing");
   const text = p.choice === "topdeck" ? `PUT ${p.remaining === 1 ? "A CARD" : `${p.remaining} CARDS`} ON TOP OF YOUR DRAW PILE` : `EXHAUST UP TO ${p.remaining} CARD${p.remaining === 1 ? "" : "S"}`;
   return (
-    <div data-region="choice-banner" role="dialog" aria-label={text} className="paper display" style={at({ x: layout.hand.x, y: layout.hand.y - 10, w: layout.hand.w, h: 44 }, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "0 4px 0 10px", fontSize: "var(--fs-lg)" })}>
+    <div data-region="choice-banner" data-words="prompt" role="dialog" aria-label={text} className="paper display" style={at({ x: layout.hand.x, y: layout.hand.y - 10, w: layout.hand.w, h: 44 }, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "0 4px 0 10px", fontSize: "var(--fs-lg)" })}>
       <span>{text} · PRESS CHOOSE ON A CARD, OR ITS NUMBER</span>
       {done !== null && (
         <ActionButton actionKey={done} style={{ minHeight: 36, height: 36, padding: "0 16px" }}>

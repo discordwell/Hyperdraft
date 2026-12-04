@@ -138,7 +138,6 @@ export type StoreDeps = {
 };
 
 export class Store {
-  readonly game: Game;
   readonly timeline: Timeline;
   private readonly deps: StoreDeps;
   private session: Session | null = null;
@@ -184,7 +183,6 @@ export class Store {
 
   constructor(deps: StoreDeps) {
     this.deps = deps;
-    this.game = deps.game;
     this.settings = readSettings(deps.storage);
     this.saveLoad = deps.storage === null ? { kind: "none", profile: NEW_CLIENT_PROFILE } : readSave(deps.storage, deps.game);
     this.timeline = new Timeline(deps.clock, { hp: 0, gold: 0, deck: [], encounter: null }, { strict: deps.strict });
@@ -192,6 +190,16 @@ export class Store {
     this.timeline.subscribe((d) => this.onCue(d));
     this.timeline.onSettle(() => this.onSettle());
     this.snap = this.build();
+  }
+
+  /** The game the screens read content from: the session's (a fixture may stage a case), else the page's. */
+  get game(): Game {
+    return this.session?.game ?? this.deps.game;
+  }
+
+  /** The game the page loaded, which every run, save and fixture but a staged one starts from. */
+  get pageGame(): Game {
+    return this.deps.game;
   }
 
   /** The client's one clock (SPEC §1 #18); the stage animates on it. */
@@ -338,7 +346,7 @@ export class Store {
     // The profile a finished run just updated lives on its session until the next save is read (SPEC §3.6).
     const profile = this.session !== null && this.session.mode === "run" ? this.session.profile : profileOf(this.saveLoad);
     const session = SessionClass.newRun(
-      this.game,
+      this.deps.game,
       { seed: opts.seed ?? this.deps.randomSeed(), difficulty, ...(opts.coldOpen === undefined ? {} : { coldOpen: opts.coldOpen }) },
       { mode, store: mode === "run" ? this.deps.storage : null, profile },
     );
@@ -348,7 +356,7 @@ export class Store {
 
   continueRun(): boolean {
     if (this.saveLoad.kind !== "ok") return false;
-    this.begin(SessionClass.resume(this.game, this.saveLoad.envelope, this.deps.storage), false);
+    this.begin(SessionClass.resume(this.deps.game, this.saveLoad.envelope, this.deps.storage), false);
     return true;
   }
 
@@ -360,7 +368,7 @@ export class Store {
   toTitle(): void {
     if (this.timeline.busy()) this.timeline.finish();
     this.appScreen = "title";
-    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.game);
+    if (this.deps.storage !== null) this.saveLoad = readSave(this.deps.storage, this.deps.game);
     this.session = null;
     this.shownObs = null;
     this.clearUi();
