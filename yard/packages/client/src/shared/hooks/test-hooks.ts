@@ -14,6 +14,7 @@ import { cellarSession, exampleSession, referenceSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
+import { mountSymbolSheet } from "./symbol-sheet.tsx";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -40,6 +41,8 @@ export interface YardHooks {
   cues(): Readonly<Record<string, number>>;
   /** Draws every card, plain and upgraded, at each size over the page, for measuring faces (gallery.tsx). */
   gallery(sizes: readonly GallerySize[], leadSizes?: readonly GallerySize[]): Promise<void>;
+  /** Draws the combat screen's symbols as one sheet over the page at the screen's scale `u` (symbol-sheet.tsx); returns each symbol's drawing. */
+  symbols(u?: number): ReturnType<typeof mountSymbolSheet>;
 }
 
 const frame = (): Promise<void> => new Promise((r) => requestAnimationFrame(() => r()));
@@ -162,6 +165,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     errors: () => [...consoleErrors, ...store.errors, ...store.timeline.errors, ...assetErrors],
     cues: () => ({ ...shownCues }),
     gallery: (sizes, leadSizes) => mountGallery(store, sizes, leadSizes),
+    symbols: (u) => mountSymbolSheet(u),
   };
   (window as unknown as { __yard: YardHooks }).__yard = hooks;
   return hooks;

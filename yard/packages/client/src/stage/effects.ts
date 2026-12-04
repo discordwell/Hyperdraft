@@ -9,7 +9,7 @@
 import type { StatusId } from "@yard/core";
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { svgUrl } from "../shared/assets/draw/seed.ts";
-import { statusGlyphs } from "../shared/theme/glyphs.ts";
+import { STATUS_SYMBOL, SYMBOLS } from "../shared/theme/symbols.ts";
 import { pixiColor, skin } from "../shared/theme/skin.ts";
 import type { Fx, Rig, Who } from "./director.ts";
 import { beat } from "./director.ts";
@@ -62,10 +62,11 @@ const stampTextures = new Map<string, Texture>();
 function stampTexture(glyph: StatusId): Texture {
   let t = stampTextures.get(glyph);
   if (t !== undefined) return t;
-  const p = statusGlyphs[glyph];
   const ink = skin.color.ink;
   const paper = skin.color.paper;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="-4 -4 32 32"><circle cx="12" cy="12" r="14.5" fill="${ink}" stroke="${paper}" stroke-width="2"/><path d="${p.d}" fill="${p.fill === true ? paper : "none"}" stroke="${paper}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // The status's symbol from the combat screen's table, in paper on the ink disc; its cut lines take the disc's ink.
+  const body = SYMBOLS[STATUS_SYMBOL[glyph]].svg.replaceAll("var(--cut)", ink);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="-4 -4 32 32"><circle cx="12" cy="12" r="14.5" fill="${ink}" stroke="${paper}" stroke-width="2"/><g transform="translate(3 3) scale(0.75)" fill="${paper}" color="${paper}">${body}</g></svg>`;
   const img = new Image();
   img.src = svgUrl(svg);
   const c = document.createElement("canvas");

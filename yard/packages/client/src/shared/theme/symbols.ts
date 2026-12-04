@@ -1,0 +1,520 @@
+// The combat screen's symbols (ui-v2 section 4, merged with the card symbols
+// the client already draws; audit 5.3 C1): one table, each symbol's drawing on
+// a 24 by 24 grid, its accessible name, and its tooltip's title and line. The
+// owner, 2026-12-04 (BRIEF 5.4): "I want the combat to be visual"; an intent
+// is "a symbol and a number", statuses sit under each character "Street
+// Fighter style", and hovering gives "a slight tooltip". Everything a sentence
+// used to say is reachable through these words.
+//
+// A drawing is SVG markup filled with `currentColor`; a cut line is stroked in
+// `var(--cut)`, the colour of whatever the symbol sits on, so a cut reads as a
+// gap in the shape. The skin decides the colours (skin.ts `symbol`) and the
+// pulp offset copy under each drawing; nothing here names a colour.
+//
+// Words are templates: `{n}` and the other names in braces are filled from the
+// observation by `words()`, which throws on a name it was not given, so a
+// tooltip never shows a brace. Test: test/shared/symbols.test.ts reads this
+// table; e2e/symbols.spec.ts draws it as a sheet and checks no two look alike.
+
+import type { CardSymbol, HowDone, PartView, StatusId } from "@yard/core";
+import { symbolGlyphs } from "./glyphs.ts";
+
+export type SymbolFamily = "attack" | "room" | "block" | "status" | "drinking" | "board" | "case" | "reward" | "you" | "table" | "card" | "symbol" | "step";
+
+export type SymbolDef = {
+  readonly family: SymbolFamily;
+  /** The drawing: SVG markup on a 24 by 24 grid. */
+  readonly svg: string;
+  /** What a screen reader says for the bare symbol. */
+  readonly name: string;
+  /** The tooltip's title, a template. */
+  readonly title: string;
+  /** The tooltip's one line, a template. */
+  readonly line: string;
+};
+
+const S = 'stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"';
+const CUT = (w = 1.4): string => `stroke="var(--cut)" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+/** The client's own card symbol silhouettes (glyphs.ts), so a card, a step tile and a tooltip draw one shape. */
+const card = (s: CardSymbol): string => `<path fill-rule="evenodd" d="${symbolGlyphs[s].solid!}"/>`;
+
+const ARRIVE_DOOR = `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M13.4 3.4 17.6 5v15.4l-4.2-1.4Z"/>`;
+const HEART = "M12 21.2C5 16.3 2.4 12.7 2.4 8.9A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.6 2.3c0 3.8-2.6 7.4-9.6 12.3Z";
+const TUMBLER = "M3.8 3.2h16.4l-1.9 18H5.7Zm2.3 2.1.6 6.3h10.6l.6-6.3Z";
+
+/** Every symbol, in the order the sheet shows them. */
+export const SYMBOLS = {
+  // --- harm: what an attack is done with (flavour, one meaning; ui-v2 D2), and damage from the room (rules 64, 66)
+  fist: {
+    family: "attack",
+    svg: `<path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M8.2 9.9v3.2M12.8 8.7v4.2M17.4 9.6v3.6M5.4 15.2c2.4-.4 5.4-.4 8.2.3" ${CUT(1.5)}/>`,
+    name: "Punch",
+    title: "Punch {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  knife: {
+    family: "attack",
+    svg: `<path d="M2.6 21.4 13.4 9.6l2.9 2.9L4.5 22.9c-.9.5-1.7.1-1.9-1.5Z"/><path d="M15.3 8.1 19.5 3.9c.9-.9 2.1-.9 2.8-.2.7.7.7 1.9-.2 2.8l-4.2 4.2Z"/><path d="M13.1 7.4l3.6 3.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    name: "Blade",
+    title: "Blade {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  club: {
+    family: "attack",
+    svg: `<path d="M4.2 19.8 16.2 7.8" ${S} stroke-width="4.6"/><circle cx="18.4" cy="5.6" r="3.2"/><path d="M11.4 3.2 10 5.1M22 12.2l-2 1" ${S} stroke-width="1.8"/>`,
+    name: "Club",
+    title: "Club {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  hook: {
+    family: "attack",
+    svg: `<path d="M15.5 22V9.2a5 5 0 0 0-10 0v1.6" ${S} stroke-width="3.6"/><path d="M15.5 13h4" ${S} stroke-width="2.2"/>`,
+    name: "Hook",
+    title: "Hook {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  bite: {
+    family: "attack",
+    // ui-v2 1.3: the mocks' bite read as a bar code; the jaws are drawn open with the fangs apart.
+    svg: `<path d="M2.4 5.4C6.6 2 17.4 2 21.6 5.4V8.2h-3.4l-1.6 5.2-1.6-5.2H9l-1.6 5.2-1.6-5.2H2.4Z"/><path d="M2.4 18.6c4.2 3.4 15 3.4 19.2 0v-2.8h-3.2l-1.1 3.4-1.1-3.4H7.8l-1.1 3.4-1.1-3.4H2.4Z"/>`,
+    name: "Bite",
+    title: "Bite {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  bottle: {
+    family: "attack",
+    svg: `<path d="M9.6 1.8h4.8v4.6c2.7 1.3 3.7 3.1 3.7 5.7v10H5.9v-10c0-2.6 1-4.4 3.7-5.7Z"/><path d="M8.2 13.2h7.6v4.4H8.2Z" ${CUT(1.4)}/>`,
+    name: "Bottle",
+    title: "Bottle {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  gun: {
+    family: "attack",
+    svg: `<path d="M2.8 12c0-2.9 2.5-5.2 6.2-5.2h7.8v10.4H9c-3.7 0-6.2-2.3-6.2-5.2Z"/><rect x="17.6" y="5.2" width="3.4" height="13.6" rx=".8"/><path d="M9.6 7.4v9.2" ${CUT(1.5)}/>`,
+    name: "Shot",
+    title: "Shot {n}",
+    line: "{n} damage to you, before your Block.",
+  },
+  flame: {
+    family: "room",
+    svg: `<path fill-rule="evenodd" d="M12 1.8c1.2 4.2 6.6 6.8 6.6 12.6a6.6 6.6 0 0 1-13.2 0c0-3.2 1.7-5.2 3.2-6.4.3 2.1 1.3 3.2 2.5 3.5C10.6 8 10.9 5 12 1.8Zm0 11.4c-1 1.6-2.6 2.6-2.6 4.5a2.6 2.6 0 0 0 5.2 0c0-1.9-1.6-2.9-2.6-4.5Z"/>`,
+    name: "Fire",
+    title: "Fire {n}",
+    line: "{n} damage to you from the room. Block stops it; no status changes it.",
+  },
+  water: {
+    family: "room",
+    svg: `<path d="M2 8.6q2.5-3.2 5 0t5 0 5 0 5 0M2 15.6q2.5-3.2 5 0t5 0 5 0 5 0" ${S} stroke-width="2.9"/>`,
+    name: "Cold water",
+    title: "Cold water {n}",
+    line: "{n} damage to you from the room. Block stops it; no status changes it.",
+  },
+  // --- a body's own state: Block (rule 78: not a status) and the four statuses
+  shield: {
+    family: "block",
+    svg: `<path d="M12 1.8 20.6 5v6.2c0 5.1-3.6 9.1-8.6 11-5-1.9-8.6-5.9-8.6-11V5Z"/>`,
+    name: "Block",
+    title: "Block {n}",
+    line: "Stops the next {n} damage. Gone when its owner's turn starts.",
+  },
+  exposed: {
+    family: "status",
+    svg: `<circle cx="12" cy="12" r="8.3" ${S} stroke-width="3.2"/><circle cx="12" cy="12" r="3.6"/>`,
+    name: "Exposed",
+    title: "Exposed {n}",
+    line: "Takes 50% more from attacks. Drops by 1 at the end of its turn.",
+  },
+  shaken: {
+    family: "status",
+    svg: `<path d="M3 5.5l3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6M3 11.7l3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6" ${S} stroke-width="2.3"/><rect x="6" y="18.4" width="12" height="3" rx="1"/>`,
+    name: "Shaken",
+    title: "Shaken {n}",
+    line: "Deals 25% less with attacks. Drops by 1 at the end of its turn.",
+  },
+  bleeding: {
+    family: "status",
+    svg: `<path d="M12 2.2c3.6 5.1 7.1 8.6 7.1 12.8a7.1 7.1 0 0 1-14.2 0c0-4.2 3.5-7.7 7.1-12.8Z"/><path d="M8.6 15.4a3.4 3.4 0 0 0 2.4 3.2" ${CUT(1.6)}/>`,
+    name: "Bleeding",
+    title: "Bleeding {n}",
+    line: "Loses {n} HP as its turn starts, then drops by 1. Block does not stop it.",
+  },
+  grit: {
+    family: "status",
+    svg: `<rect x="6" y="10.5" width="12" height="3" rx=".6"/><rect x="2.2" y="5.6" width="3.4" height="12.8" rx=".9"/><rect x="18.4" y="5.6" width="3.4" height="12.8" rx=".9"/><rect x="5" y="7.6" width="2.4" height="8.8" rx=".6"/><rect x="16.6" y="7.6" width="2.4" height="8.8" rx=".6"/>`,
+    name: "Grit",
+    title: "Grit {n}",
+    line: "+{n} damage on each hit of its attacks. Lasts the whole fight.",
+  },
+  // --- drinking's third design (BRIEF 5.3; ui-v2 D18)
+  drunk: {
+    family: "drinking",
+    svg: `<path fill-rule="evenodd" d="${TUMBLER}"/><rect x="12.6" y="8" width="3.4" height="3.4" rx=".5" transform="rotate(14 14.3 9.7)"/>`,
+    name: "Drunk",
+    title: "Drunk {n}",
+    line: "As your next turn starts, each Attack you draw misses on {m}% and each card loses its symbols on {d}%. Then one drink wears off.",
+  },
+  miss: {
+    family: "drinking",
+    svg: `<path d="M4 19.5C4.6 10.8 9.6 6.2 16.4 6" ${S} stroke-width="2.8"/><path d="M15 2.4 21.6 6.1 15.4 10.1Z"/><circle cx="16.6" cy="17.6" r="2.7" ${S} stroke-width="1.9"/><path d="M8.6 21.4l1.4-1.6M5.4 13l-1.8-.6" ${S} stroke-width="1.6"/>`,
+    name: "Misses",
+    title: "Misses this turn",
+    line: "This Attack deals no damage this turn. You can still spend it.",
+  },
+  dead: {
+    family: "drinking",
+    svg: `<path d="M12 3.2 20.8 12 12 20.8 3.2 12Z" ${S} stroke-width="2.4"/><path d="M4.2 19.8 19.8 4.2" ${S} stroke-width="2.8"/>`,
+    name: "No symbols",
+    title: "No symbols this turn",
+    line: "This card can't be spent this turn. You can still play it.",
+  },
+  refused: {
+    family: "drinking",
+    svg: `<path fill-rule="evenodd" d="${TUMBLER}" opacity=".55"/><path d="M3 21 21 3" ${S} stroke-width="3"/>`,
+    name: "He refuses",
+    title: "He refuses",
+    line: "Ten drinks in, he won't take another.",
+  },
+  // --- the board: who comes, who goes
+  arrive: {
+    family: "board",
+    svg: `${ARRIVE_DOOR}<path d="M12 12H3.2" ${S} stroke-width="2.6"/><path d="M2.4 12 7.4 7.8v8.4Z"/>`,
+    name: "Comes in",
+    title: "{names} come in",
+    line: "At the end of the enemy turn. They act next turn.",
+  },
+  again: {
+    family: "board",
+    // Ruling 6 / audit 6.6: the arrive glyph with a small loop: the door stays, and in place of the straight arrow a ring
+    // that comes round and points back in at the door.
+    svg: `${ARRIVE_DOOR}<path d="M10.6 8.6A4.9 4.9 0 1 0 10.4 15.6" ${S} stroke-width="2.6"/><path d="M8.8 12.8 13.6 15.6 9.2 19.2Z"/>`,
+    name: "Comes back",
+    title: "{names} come in again",
+    line: "Clear the room and they come back, as often as it is cleared.",
+  },
+  flee: {
+    family: "board",
+    svg: `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M2.8 12h9" ${S} stroke-width="2.6"/><path d="M13.2 12 8.2 7.8v8.4Z"/>`,
+    name: "Leaves",
+    title: "Leaves",
+    line: "Walks out of the fight.",
+  },
+  junk: {
+    family: "board",
+    svg: `<rect x="5" y="2.4" width="14" height="19.2" rx="2"/><path d="M12.6 2.6 10 8.4l3.4 2.6-2.8 4.8 1.8 2.4-1.4 3.4" ${CUT(1.6)}/>`,
+    name: "Junk",
+    title: "Junk",
+    line: "Puts a {card} into your {pile}. It can't be played or spent.",
+  },
+  gift: {
+    family: "board",
+    // Rule 144 (no Act 1 action uses it): a card into your hand, a card with a new card's spark at its corner.
+    svg: `<rect x="2.8" y="6.4" width="12.8" height="16" rx="1.6"/><path d="M9.2 10.6l-2.2 3.4 2.2 3.4 2.2-3.4Z" ${CUT(1.4)}/><path d="M18.8 .8l1.2 3.4 3.4 1.2-3.4 1.2-1.2 3.4-1.2-3.4-3.4-1.2 3.4-1.2Z"/>`,
+    name: "A card",
+    title: "A card",
+    line: "Puts a {card} into your hand.",
+  },
+  pour: {
+    family: "board",
+    svg: `<path fill-rule="evenodd" d="M2.8 6.4h12.4l-1.5 15H4.3Zm1.9 1.8.5 5.2h7.6l.5-5.2Z"/><path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`,
+    name: "Pours you one",
+    title: "Pours you one",
+    line: "+{n} to your drinks.",
+  },
+  hesitate: {
+    family: "board",
+    svg: `<rect x="5.6" y="4.4" width="4.2" height="15.2" rx="1"/><rect x="14.2" y="4.4" width="4.2" height="15.2" rx="1"/>`,
+    name: "Hesitates",
+    title: "Hesitates",
+    line: "Does nothing this turn.",
+  },
+  hidden: {
+    family: "board",
+    // V34f (Smoked Glasses): an enemy's intent not shown. A question mark on its own.
+    svg: `<path d="M7.6 8.4a4.4 4.4 0 1 1 6.6 3.8c-1.4.8-2.2 1.6-2.2 3.4" ${S} stroke-width="3.2"/><circle cx="12" cy="20" r="2"/>`,
+    name: "Hidden",
+    title: "Hidden",
+    line: "Your glasses hide what it will do.",
+  },
+  // --- the case
+  advance: {
+    family: "case",
+    svg: `<rect x="2" y="7.4" width="6" height="9.2" rx=".8"/><rect x="9.6" y="7.4" width="6" height="9.2" rx=".8" ${S} stroke-width="1.8"/><path d="M17.6 7.2 21.8 12l-4.2 4.8" ${S} stroke-width="2.4"/>`,
+    name: "Advance",
+    title: "Advance",
+    line: "Fills {n} of {rival}'s boxes. Full: {result}.",
+  },
+  rewrite: {
+    family: "case",
+    svg: `<path d="M3.4 20.6l1.2-5L16.2 4a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L8.4 19.4Z"/><path d="M14.6 5.6l3.8 3.8M4.6 15.6l3.8 3.8" ${CUT(1.4)}/>`,
+    name: "Rewrite",
+    title: "Rewrite",
+    line: "{step} becomes {to}. Progress on it stays.",
+  },
+  swap: {
+    family: "case",
+    svg: `<path d="M4 8h14" ${S} stroke-width="2.4"/><path d="M21 8 16 4v8Z"/><path d="M20 16H6" ${S} stroke-width="2.4"/><path d="M3 16l5-4v8Z"/>`,
+    name: "Changes a move",
+    title: "Changes a move",
+    line: "When this fills, {from} becomes {to}.",
+  },
+  ko: {
+    family: "case",
+    svg: `<path d="M12 .8l2.3 5 5.2-2-.9 5.4 5.2 1.6-4.4 3.2 3.3 4.4-5.5.2.6 5.4-4.8-2.6L12 25l-1.9-3.6-4.8 2.6.6-5.4-5.5-.2 3.3-4.4L-.6 10.8l5.2-1.6-.9-5.4 5.2 2Z" transform="translate(0 -.4) scale(1 .98)"/>`,
+    name: "Defeat",
+    title: "Defeat {name}",
+    line: "Fills once {name} is down, before or after this opens.",
+  },
+  tick: {
+    family: "case",
+    svg: `<path d="M3.6 12.6 9.4 18.4 20.6 6.4" ${S} stroke-width="3.6"/>`,
+    name: "Done",
+    title: "Done",
+    line: "This step is filled.",
+  },
+  chevron: {
+    family: "case",
+    svg: `<path d="M8 3.8 16.2 12 8 20.2" ${S} stroke-width="3.4"/>`,
+    name: "Then",
+    title: "Then",
+    line: "The next steps open when these are done.",
+  },
+  plus: {
+    family: "case",
+    svg: `<path d="M12 3.8v16.4M3.8 12h16.4" ${S} stroke-width="3.6"/>`,
+    name: "Together",
+    title: "Together",
+    line: "These steps are open at once. Do them in any order.",
+  },
+  or: {
+    family: "case",
+    // Audit 2.1 item 2 (the two-way step, rule 37): the band's slanted rule, one way on each side.
+    svg: `<path d="M15.6 2.4 8.4 21.6" ${S} stroke-width="3.4"/>`,
+    name: "Or",
+    title: "Either way",
+    line: "Either side fills this step: {ways}.",
+  },
+  hat: {
+    family: "case",
+    svg: `<path d="M2.4 16.2c3.2 1.6 16 1.6 19.2 0-1.1 2-4.3 3.3-9.6 3.3s-8.5-1.3-9.6-3.3Z"/><path d="M6.6 15.4 7.8 8.2c.3-2.2 2.1-3.4 4.2-3.4s3.9 1.2 4.2 3.4l1.2 7.2c-3.4.9-7.4.9-10.8 0Z"/><path d="M7.2 12.4c3.1.6 6.5.6 9.6 0" ${CUT(1.5)}/>`,
+    name: "Standing",
+    title: "Standing",
+    line: "{n} left to beat.",
+  },
+  folder: {
+    family: "case",
+    // A case folder tipped on its corner with a tick cut through it, so it never reads as the open book beside it in a tile.
+    svg: `<g transform="rotate(-16 12 12)"><path d="M3.2 6.4c0-.9.7-1.6 1.6-1.6h4.6l1.8 2.2h8c.9 0 1.6.7 1.6 1.6v9.8c0 .9-.7 1.6-1.6 1.6H4.8c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M8 13.4l2.6 2.6 5.4-5.4" ${CUT(2.2)}/></g>`,
+    name: "Passed",
+    title: "Passed",
+    line: "Beating everyone here closes the case. Nothing extra for it.",
+  },
+  meter: {
+    family: "case",
+    // Audit 2.1 item 3 (the rival's meter, rule 60): its boxes, three filled and one still open.
+    svg: `<rect x="2.6" y="2.6" width="8.4" height="8.4" rx="1"/><rect x="13" y="2.6" width="8.4" height="8.4" rx="1"/><rect x="2.6" y="13" width="8.4" height="8.4" rx="1"/><rect x="14.2" y="14.2" width="6" height="6" rx=".6" ${S} stroke-width="2.4"/>`,
+    name: "The rival's meter",
+    title: "{rival}: {filled} of {size}",
+    line: "Full: {result}.",
+  },
+  coin: {
+    family: "reward",
+    svg: `<circle cx="12" cy="12" r="9.8"/><path d="M15 8.9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6.2 1.7 6.2 4.8 0 1.4-1.3 2.4-3.2 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.2v13.6" ${CUT(1.7)}/>`,
+    name: "Gold",
+    title: "{n} gold",
+    line: "Paid when this fills.",
+  },
+  clue: {
+    family: "reward",
+    svg: `<path d="M5 5h14v16H5Z"/><circle cx="12" cy="4.6" r="2.6"/><path d="M8 11h8M8 14.6h8M8 18h5" ${CUT(1.4)}/>`,
+    name: "Clue",
+    title: "Clue",
+    line: "The story remembers this.",
+  },
+  // --- you
+  heart: {
+    family: "you",
+    svg: `<path d="${HEART}"/>`,
+    name: "HP you lose",
+    title: "−{n} if you end now",
+    line: "{sources}; your Block takes {b}.",
+  },
+  heal: {
+    family: "you",
+    // A heart and a plus: what you get back, in the grammar of pour and gift.
+    svg: `<path d="M8.2 21.4C3.4 18 1.6 15.5 1.6 12.9a3.4 3.4 0 0 1 6.6-1.6 3.4 3.4 0 0 1 6.6 1.6c0 2.6-1.8 5.1-6.6 8.5Z"/><path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`,
+    name: "Heal",
+    title: "Heal {n}",
+    line: "You get {n} HP back.",
+  },
+  first: {
+    family: "you",
+    svg: `<path d="M4 3.6h16" ${S} stroke-width="2.8"/><path d="M12 21V10.4" ${S} stroke-width="3"/><path d="M12 6.4l5.4 5.8H6.6Z"/>`,
+    name: "Fill this first",
+    title: "Fill this first",
+    line: "This turn's symbols go here before the case. Key O.",
+  },
+  next: {
+    family: "you",
+    svg: `<path d="M4.4 5.4 10.6 12l-6.2 6.6M12.4 5.4 18.6 12l-6.2 6.6" ${S} stroke-width="3"/>`,
+    name: "Next turn",
+    title: "Next turn",
+    line: "Happens as your next turn starts.",
+  },
+  // --- the table
+  deck: {
+    family: "table",
+    svg: `<rect x="7.6" y="2.6" width="12.4" height="16" rx="1.6"/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6" ${CUT(1.6)}/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6"/><path d="M10.2 10.2l2.4 3.4-2.4 3.4-2.4-3.4Z" ${CUT(1.4)}/>`,
+    name: "Draw pile",
+    title: "Draw pile, {n}",
+    line: "Order unknown except what you've seen. Key D.",
+  },
+  discard: {
+    family: "table",
+    svg: `<rect x="3.4" y="7.4" width="11.6" height="14.6" rx="1.4" transform="rotate(-14 9.2 14.7)"/><rect x="9.6" y="4.2" width="11.6" height="14.6" rx="1.4" transform="rotate(16 15.4 11.5)" ${CUT(1.8)}/><rect x="9.6" y="4.2" width="11.6" height="14.6" rx="1.4" transform="rotate(16 15.4 11.5)"/>`,
+    name: "Discard pile",
+    title: "Discard pile, {n}",
+    line: "Played and spent cards. Key X.",
+  },
+  eye: {
+    family: "table",
+    svg: `<path fill-rule="evenodd" d="M1.6 12C4.4 6.8 8 4.8 12 4.8s7.6 2 10.4 7.2C19.6 17.2 16 19.2 12 19.2S4.4 17.2 1.6 12Zm10.4 4.2a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Z"/><circle cx="12" cy="12" r="1.9"/>`,
+    name: "Seen on top",
+    title: "Seen on top, {n}",
+    line: "The next {n} cards you will draw, left to right.",
+  },
+  exhaust: {
+    family: "table",
+    svg: `<rect x="4.4" y="2.4" width="15.2" height="19.2" rx="1.8"/><path d="M12 7c.6 2.2 3.2 3.4 3.2 6.2a3.2 3.2 0 0 1-6.4 0c0-1.6.8-2.6 1.6-3.2.1 1 .6 1.6 1.2 1.7C11.3 10 11.5 8.6 12 7Z" fill="var(--cut)"/>`,
+    name: "Exhausted",
+    title: "Exhausted, {n}",
+    line: "Gone until the case ends.",
+  },
+  spend: {
+    family: "table",
+    svg: `<path d="M3 13.4v6.8h18v-6.8" ${S} stroke-width="2.6"/><path d="M12 16.6V5" ${S} stroke-width="2.8"/><path d="M12 1.8 17.2 7.4H6.8Z"/>`,
+    name: "Spend",
+    title: "Spend",
+    line: "Cards here put their symbols on the case when you end your turn. Key S.",
+  },
+  undo: {
+    family: "table",
+    svg: `<path d="M8.2 6.8h7a5.6 5.6 0 0 1 0 11.2H8.4" ${S} stroke-width="2.8"/><path d="M3 6.8 9.2 1.8v10Z"/>`,
+    name: "Undo",
+    title: "Undo",
+    line: "Take back your last action. Key Z.",
+  },
+  link: {
+    family: "card",
+    svg: `<rect x="1.8" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/><rect x="10.6" y="7.4" width="11.6" height="9.2" rx="4.6" ${S} stroke-width="2.6"/>`,
+    name: "Paired",
+    title: "Paired",
+    line: "Shares a symbol with a card beside it, so its Paired text applies.",
+  },
+  // --- the five symbols and the wild, as the cards draw them (BRIEF 1.4)
+  boot: { family: "symbol", svg: card("boot"), name: "Boot", title: "Boot", line: "Brute strength." },
+  lens: { family: "symbol", svg: card("lens"), name: "Lens", title: "Lens", line: "Looking." },
+  lips: { family: "symbol", svg: card("lips"), name: "Lips", title: "Lips", line: "Talking." },
+  key: { family: "symbol", svg: card("key"), name: "Key", title: "Key", line: "Getting in." },
+  book: { family: "symbol", svg: card("book"), name: "Book", title: "Book", line: "Knowing." },
+  wild: { family: "symbol", svg: card("wild"), name: "Wild", title: "Wild", line: "Counts as any one symbol." },
+  // --- a step's pips: one per symbol it asks (ui-v2 D9)
+  pip: { family: "step", svg: `<circle cx="12" cy="12" r="7.4" ${S} stroke-width="2.8"/>`, name: "To place", title: "{placed} of {count}", line: "One pip for each symbol this step needs." },
+  pipOn: { family: "step", svg: `<circle cx="12" cy="12" r="8.8"/>`, name: "Placed", title: "{placed} of {count}", line: "One pip for each symbol this step needs." },
+  pipGhost: {
+    family: "step",
+    svg: `<circle cx="12" cy="12" r="7.6" ${S} stroke-width="2.4" stroke-dasharray="3 2.8"/><circle cx="12" cy="12" r="4.6"/>`,
+    name: "Placed if you end now",
+    title: "+{n} if you end now",
+    line: "Your staged spend puts these here at the end of your turn.",
+  },
+} as const satisfies Readonly<Record<string, SymbolDef>>;
+
+export type SymbolName = keyof typeof SYMBOLS;
+
+export const SYMBOL_NAMES = Object.keys(SYMBOLS) as SymbolName[];
+
+/**
+ * Where symbols stand side by side and are read against each other: no two in one slot may look alike at fight size
+ * (e2e/symbols.spec.ts). A symbol in no two slots together with another is told apart by where it stands and the
+ * colour of what it sits on (a pip on a step tile and a shield on a plate).
+ */
+export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
+  /** An intent chip, its riders, a room chip, the tell, an on-fill tab. */
+  intent: ["fist", "knife", "club", "hook", "bite", "bottle", "gun", "flame", "water", "shield", "exposed", "shaken", "bleeding", "grit", "arrive", "again", "flee", "junk", "gift", "pour", "hesitate", "hidden", "advance", "rewrite", "swap", "heal", "clue", "coin"],
+  /** A status row under a body, Augie's with the Drunk chip and its two marks. Block is not a status (rule 78): its shield stands at the bar's left. */
+  status: ["exposed", "shaken", "bleeding", "grit", "drunk", "miss", "dead"],
+  /** A step tile, its on-fill tab and the band's joins. */
+  tile: ["boot", "lens", "lips", "key", "book", "wild", "ko", "tick", "or", "plus", "chevron", "hat", "folder", "meter", "coin", "clue", "arrive", "again", "flee", "swap", "rewrite", "heal", "first"],
+  /** A card's face and its symbol band; the refused glass replaces the Drunk chip at ten, so it shows on drink cards, never beside it. */
+  card: ["boot", "lens", "lips", "key", "book", "wild", "link", "miss", "dead", "refused"],
+  /** The table: the piles, the spend slots, undo. */
+  table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first"],
+  /** A step's pips. */
+  pips: ["pip", "pipOn", "pipGhost"],
+};
+
+/** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */
+export const HOW_SYMBOL: { readonly [H in HowDone]: SymbolName } = { fist: "fist", knife: "knife", club: "club", hook: "hook", bite: "bite", bottle: "bottle", gun: "gun", flame: "flame", water: "water" };
+
+export const STATUS_SYMBOL: { readonly [S in StatusId]: SymbolName } = { exposed: "exposed", shaken: "shaken", bleeding: "bleeding", grit: "grit" };
+
+export const CARD_SYMBOL: { readonly [S in CardSymbol]: SymbolName } = { boot: "boot", lens: "lens", lips: "lips", key: "key", book: "book", wild: "wild" };
+
+/** The symbol each part of an intent or an on-fill tab is drawn with (core parts.ts `PartView`); a hit with no `how` is test content's, drawn as a fist. */
+export function partSymbol(p: PartView): SymbolName {
+  switch (p.part) {
+    case "hit":
+      return p.how === null ? "fist" : HOW_SYMBOL[p.how];
+    case "block":
+      return "shield";
+    case "status":
+      return STATUS_SYMBOL[p.status];
+    case "arrives":
+    case "call":
+      return "arrive";
+    case "flees":
+      return "flee";
+    case "junk":
+      return "junk";
+    case "card":
+      return "gift";
+    case "drinks":
+      return "pour";
+    case "advance":
+      return "advance";
+    case "rewrite":
+      return "rewrite";
+    case "swap":
+      return "swap";
+    case "flag":
+      return "clue";
+    case "reward":
+      return p.grant.grant === "gold" ? "coin" : "clue";
+    case "heal":
+      return "heal";
+  }
+}
+
+/** A symbol's tooltip title and line with its names filled; a name the template uses and `values` lacks throws. */
+export function words(name: SymbolName, values: Readonly<Record<string, string | number>> = {}): { readonly title: string; readonly line: string } {
+  const fill = (t: string): string =>
+    t.replace(/\{(\w+)\}/g, (_, k: string) => {
+      const v = values[k];
+      if (v === undefined) throw new Error(`symbol ${name}'s words need {${k}}`);
+      return String(v);
+    });
+  const d: SymbolDef = SYMBOLS[name];
+  return { title: fill(d.title), line: fill(d.line) };
+}
+
+/** The names each template asks for, so a test can fill every one. */
+export function slots(name: SymbolName): readonly string[] {
+  const d: SymbolDef = SYMBOLS[name];
+  return [...new Set([...`${d.title} ${d.line}`.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))];
+}
+
+/**
+ * The sizes a symbol is drawn at (ui-v2 section 4, at 1440 by 900; scaled by `u = max(0.8, min(W/1440, H/900))`
+ * elsewhere, section 8): in an intent chip, a status chip, a step tile, on a card, and large for the sheet and label mode.
+ */
+export const SYMBOL_PX = { intent: 28, status: 19, tile: 22, card: 17, large: 52 } as const;

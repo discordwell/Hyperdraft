@@ -60,6 +60,18 @@ export const skinA: Skin = {
     // Skin A draws neither B's starburst nor its pennant; these keep the type whole.
     burst: { fill: AMBER, ring: PAPER, shadow: INK, numeral: INK, outline: PAPER, numeralShadow: INK, light: PAPER, shade: INK },
     pennant: { fill: INK, text: PAPER, shadow: INK, light: PAPER, shade: INK, hot: PAPER, onHot: INK, off: INK, onOff: PAPER },
+    // Ink and paper, the act's spot on what changes the case and on a status that helps; no offset copy.
+    symbol: {
+      offset: null,
+      harm: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      self: { fill: INK, text: PAPER, rim: PAPER, glyph: PAPER },
+      board: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      case: { fill: SPOT, text: INK, rim: INK, glyph: INK },
+      none: { fill: NONE, text: PAPER, rim: PAPER, glyph: PAPER },
+      hurt: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      help: { fill: INK, text: PAPER, rim: SPOT, glyph: PAPER },
+      pip: { on: SPOT, ghost: SPOT, ring: INK },
+    },
   },
   stage: {
     // B3's rain (art-runs/yard-noir/style/B3/scripts/compose.py RAIN_RGB): the new light's warm white.

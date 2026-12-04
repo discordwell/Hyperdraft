@@ -3,7 +3,7 @@
 // step text and the clip all use these. Paths are first drafts for the art
 // pass to refine; each is a distinct silhouette so no two read alike.
 
-import type { CardSymbol, StatusId } from "@yard/core";
+import type { CardSymbol } from "@yard/core";
 
 /**
  * `d` is stroked at 2 px. `solid`, when set, is what the UI draws instead: a
@@ -37,17 +37,6 @@ export const symbolGlyphs: { readonly [S in CardSymbol]: GlyphPath } = {
   book: { d: "M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1c3-2 6-2 9-1V5c-3-1-6-1-9 1z M12 6v14", solid: "M11.1 6.4C8.9 4.8 5.6 4.2 1.5 4.9v14.4c4.1-.6 7.4 0 9.6 1.5z M12.9 6.4c2.2-1.6 5.5-2.2 9.6-1.5v14.4c-4.1-.6-7.4 0-9.6 1.5z" },
   // An open diamond with four ticks: a wild.
   wild: { d: "M12 5l7 7l-7 7l-7-7z M12 1v2 M12 21v2 M1 12h2 M21 12h2", solid: "M12 3.2L20.8 12L12 20.8L3.2 12z M12 7.6L7.6 12L12 16.4L16.4 12z M10.9 0h2.2v2.4h-2.2z M10.9 21.6h2.2V24h-2.2z M0 10.9h2.4v2.2H0z M21.6 10.9H24v2.2h-2.4z" },
-};
-
-export const statusGlyphs: { readonly [S in StatusId]: GlyphPath } = {
-  // A taped fist.
-  grit: { d: "M6 10h12v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z M6 10V7h3v3 M9 7h3v3 M12 7h3v3 M15 7h3v3 M6 14h12" },
-  // An open coat.
-  exposed: { d: "M8 3l4 4l4-4l4 3v15h-6l-2-8l-2 8H4V6z" },
-  // Tremor lines.
-  shaken: { d: "M3 8l3-2l3 2l3-2l3 2l3-2l3 2 M3 13l3-2l3 2l3-2l3 2l3-2l3 2 M3 18l3-2l3 2l3-2l3 2l3-2l3 2" },
-  // A drop.
-  bleeding: { d: "M12 3c3 5 6 8 6 12a6 6 0 0 1-12 0c0-4 3-7 6-12z" },
 };
 
 export type IntentGlyph = "attack" | "block" | "buff" | "debuff" | "summon" | "flee" | "junk" | "rewrite" | "advance" | "hesitate" | "hidden";

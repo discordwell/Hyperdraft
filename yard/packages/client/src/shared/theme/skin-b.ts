@@ -86,6 +86,20 @@ export const skinB: Skin = {
     // B's END TURN as first shown (paint.py ribbon, B3 piles()): a red pennant, yellow letters on a dark offset. Armed
     // to kill, it turns yellow with deep red letters; disabled, slate.
     pennant: { fill: RED, text: YELLOW, shadow: CHARCOAL, light: PAPER, shade: CHARCOAL, hot: YELLOW, onHot: DEEP_RED, off: SLATE, onOff: CREAM },
+    // ui-v2's chips (final/tools/screen.css): red costs you, slate hardens the enemy, paper moves people, yellow is the
+    // case, a dashed rim does nothing now; a status that hurts its owner is paper in a red rim, one that helps slate in
+    // a yellow rim. Every symbol has a charcoal copy under it, offset, for the pulp-cover look.
+    symbol: {
+      offset: CHARCOAL,
+      harm: { fill: RED, text: CREAM, rim: CREAM, glyph: CREAM },
+      self: { fill: SLATE, text: CREAM, rim: CREAM, glyph: CREAM },
+      board: { fill: PAPER, text: INK, rim: INK, glyph: INK },
+      case: { fill: YELLOW, text: SLATE_DARK, rim: SLATE_DARK, glyph: SLATE_DARK },
+      none: { fill: `${SLATE_DARK}8C`, text: CREAM, rim: CREAM, glyph: CREAM },
+      hurt: { fill: PAPER, text: INK, rim: RED, glyph: RED },
+      help: { fill: SLATE, text: CREAM, rim: YELLOW, glyph: CREAM },
+      pip: { on: YELLOW, ghost: YELLOW, ring: SLATE_DARK },
+    },
   },
   stage: {
     // B3's rain (compose.py RAIN_RGB): the new light's warm white.

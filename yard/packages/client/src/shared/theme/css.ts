@@ -82,6 +82,18 @@ export function skinVars(skin: Skin): Readonly<Record<string, string>> {
     "--on-pennant-hot": c.pennant.onHot,
     "--pennant-off": c.pennant.off,
     "--on-pennant-off": c.pennant.onOff,
+    "--sym-offset": c.symbol.offset ?? "transparent",
+    ...Object.fromEntries(
+      (["harm", "self", "board", "case", "none", "hurt", "help"] as const).flatMap((k) => [
+        [`--chip-${k}`, c.symbol[k].fill],
+        [`--on-chip-${k}`, c.symbol[k].text],
+        [`--chip-${k}-rim`, c.symbol[k].rim],
+        [`--chip-${k}-glyph`, c.symbol[k].glyph],
+      ]),
+    ),
+    "--pip-on": c.symbol.pip.on,
+    "--pip-ghost": c.symbol.pip.ghost,
+    "--pip-ring": c.symbol.pip.ring,
     "--stage-shade": skin.stage.shade,
     "--stage-shadow": skin.stage.shadow,
     "--stage-shadow-alpha": String(skin.stage.shadowAlpha),

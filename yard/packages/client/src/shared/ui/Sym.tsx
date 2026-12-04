@@ -1,0 +1,135 @@
+// The combat screen's symbols and the small parts built from them (ui-v2
+// section 4, D1, D6, D7, D9, D11), drawn from theme/symbols.ts in the skin's
+// colours: a symbol, a chip of a family, a status chip, the heart tag, a pip
+// and the fist. Every part carries its accessible name; its tooltip words come
+// from the same table (`words`), so what the eye reads and what a screen
+// reader or a long-press reads cannot drift apart.
+
+import type { CSSProperties, ReactNode } from "react";
+import type { SymbolName } from "../theme/symbols.ts";
+import { SYMBOLS } from "../theme/symbols.ts";
+import { skin } from "../theme/skin.ts";
+
+/** The pulp offset of each symbol's copy (ui-v2 section 4: 1.2 by 1.4 at 24), in the symbol's own units. */
+const OFFSET = { x: 1.2, y: 1.4 } as const;
+
+/**
+ * One symbol at `size` pixels in the current colour, its cut lines in `--cut` (set by what it sits on). With `label` it
+ * is an image with that accessible name; without, decoration whose meaning the part around it carries.
+ */
+export function Sym(props: { readonly name: SymbolName; readonly size: number; readonly label?: string; readonly style?: CSSProperties }) {
+  const svg = SYMBOLS[props.name].svg;
+  return (
+    <svg
+      data-sym={props.name}
+      width={props.size}
+      height={props.size}
+      viewBox="0 0 24 24"
+      role={props.label === undefined ? "presentation" : "img"}
+      aria-label={props.label}
+      aria-hidden={props.label === undefined ? true : undefined}
+      style={{ flex: "none", overflow: "visible", ...props.style }}
+    >
+      {skin.color.symbol.offset !== null && <g transform={`translate(${OFFSET.x} ${OFFSET.y})`} style={{ color: "var(--sym-offset)" }} fill="currentColor" dangerouslySetInnerHTML={{ __html: svg }} />}
+      <g fill="currentColor" dangerouslySetInnerHTML={{ __html: svg }} />
+    </svg>
+  );
+}
+
+/** A chip's family (skin.ts `symbol`): whom it touches, read by colour before the glyph is (ui-v2 D1). */
+export type ChipFamily = "harm" | "self" | "board" | "case" | "none";
+
+/** Each family's colours, every one a skin token (skin.ts `symbol`); `--cut` is the fill, so a cut reads as a gap. */
+const FAMILY: { readonly [K in ChipFamily | "hurt" | "help"]: CSSProperties } = {
+  harm: { background: "var(--chip-harm)", color: "var(--on-chip-harm)", border: "2px solid var(--chip-harm-rim)", ...({ "--cut": "var(--chip-harm)", "--glyph": "var(--chip-harm-glyph)" } as CSSProperties) },
+  self: { background: "var(--chip-self)", color: "var(--on-chip-self)", border: "2px solid var(--chip-self-rim)", ...({ "--cut": "var(--chip-self)", "--glyph": "var(--chip-self-glyph)" } as CSSProperties) },
+  board: { background: "var(--chip-board)", color: "var(--on-chip-board)", border: "2px solid var(--chip-board-rim)", ...({ "--cut": "var(--chip-board)", "--glyph": "var(--chip-board-glyph)" } as CSSProperties) },
+  case: { background: "var(--chip-case)", color: "var(--on-chip-case)", border: "2px solid var(--chip-case-rim)", ...({ "--cut": "var(--chip-case)", "--glyph": "var(--chip-case-glyph)" } as CSSProperties) },
+  none: { background: "var(--chip-none)", color: "var(--on-chip-none)", border: "2px dashed var(--chip-none-rim)", ...({ "--cut": "var(--ink)", "--glyph": "var(--chip-none-glyph)" } as CSSProperties) },
+  hurt: { background: "var(--chip-hurt)", color: "var(--on-chip-hurt)", border: "2px solid var(--chip-hurt-rim)", ...({ "--cut": "var(--chip-hurt)", "--glyph": "var(--chip-hurt-glyph)" } as CSSProperties) },
+  help: { background: "var(--chip-help)", color: "var(--on-chip-help)", border: "2px solid var(--chip-help-rim)", ...({ "--cut": "var(--chip-help)", "--glyph": "var(--chip-help-glyph)" } as CSSProperties) },
+};
+
+/** A family's fill, text, rim, glyph and cut colours, for a part drawn outside this file (the symbol sheet). */
+export const chipColours = (k: ChipFamily | "hurt" | "help"): CSSProperties => FAMILY[k];
+
+const family = (k: ChipFamily | "hurt" | "help"): CSSProperties => ({ ...FAMILY[k], boxShadow: k === "none" ? "none" : "var(--shadow-hard)" });
+
+const NUMBER: CSSProperties = { fontFamily: "var(--font-display)", lineHeight: 1 };
+
+/**
+ * A chip: its symbol, a hit count ("2×", small, ui-v2 D3), its number (big), and riders after it. `scale` is the
+ * screen's `u` (1 at 1440 by 900). Its accessible name is `label`, the engine's words for what it shows.
+ */
+export function SymChip(props: { readonly family: ChipFamily; readonly sym: SymbolName; readonly n?: number | string; readonly times?: number; readonly label: string; readonly scale?: number; readonly children?: ReactNode }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-chip={props.family} role="img" aria-label={props.label} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", opacity: props.family === "none" ? 0.85 : 1 }}>
+      <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
+      {props.times !== undefined && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
+      {props.n !== undefined && <span style={{ ...NUMBER, fontSize: 34 * u }}>{props.n}</span>}
+      {props.children}
+    </span>
+  );
+}
+
+/** A status chip under a body (ui-v2 D6): `hurt` for one bad for its owner, `help` for one good for it. */
+export function StatusChip(props: { readonly sym: SymbolName; readonly n: number | string; readonly kind: "hurt" | "help"; readonly label: string; readonly scale?: number; readonly children?: ReactNode }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-status-chip={props.sym} role="img" aria-label={props.label} style={{ ...family(props.kind), display: "inline-flex", alignItems: "center", gap: 2 * u, height: 27 * u, padding: `0 ${5 * u}px 0 ${3 * u}px`, borderRadius: 5 * u, whiteSpace: "nowrap" }}>
+      <Sym name={props.sym} size={19 * u} style={{ color: "var(--glyph)" }} />
+      <span style={{ ...NUMBER, fontSize: 21 * u }}>{props.n}</span>
+      {props.children}
+    </span>
+  );
+}
+
+/**
+ * The heart tag at the end of Augie's bar (ui-v2 D7): what gets past his Block if he ends now; all blocked is the
+ * shield, and `unknown` adds "?" when a hidden intent or an unseen card can change it.
+ */
+export function HeartTag(props: { readonly loss: number; readonly unknown: boolean; readonly label: string; readonly scale?: number }) {
+  const u = props.scale ?? 1;
+  const blocked = props.loss === 0;
+  return (
+    <span data-heart-tag={props.loss} role="img" aria-label={props.label} style={{ ...family(blocked ? "self" : "harm"), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${7 * u}px 0 ${5 * u}px`, borderRadius: 5 * u }}>
+      <Sym name={blocked ? "shield" : "heart"} size={17 * u} style={{ color: "var(--glyph)" }} />
+      <span style={{ ...NUMBER, fontSize: 23 * u }}>
+        {blocked ? <Sym name="tick" size={15 * u} /> : `−${props.loss}`}
+        {props.unknown ? "?" : ""}
+      </span>
+    </span>
+  );
+}
+
+/** A step's pips (ui-v2 D9): placed, still to place, and the ghosts the staged spend will place. */
+export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-pips={`${props.placed}/${props.count}`} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 2 * u }}>
+      {Array.from({ length: props.count }, (_, i) => {
+        const name: SymbolName = i < props.placed ? "pipOn" : i < props.placed + props.ghost ? "pipGhost" : "pip";
+        return <Sym key={i} name={name} size={14 * u} style={{ color: name === "pip" ? "currentColor" : name === "pipOn" ? "var(--pip-on)" : "var(--pip-ghost)" }} />;
+      })}
+    </span>
+  );
+}
+
+/**
+ * The fist (ui-v2 D11; the maintainer's decision 5: drawn only once the last wave is in, lit): the way through by
+ * fighting is open, with a hat for each enemy standing.
+ */
+export function Fist(props: { readonly standing: number; readonly label: string; readonly scale?: number }) {
+  const u = props.scale ?? 1;
+  return (
+    <span data-fist={props.standing} role="img" aria-label={props.label} style={{ ...family("case"), display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2 * u, minWidth: 54 * u, height: 68 * u, padding: `${4 * u}px ${6 * u}px`, borderRadius: 7 * u }}>
+      <Sym name="fist" size={28 * u} style={{ color: "var(--glyph)" }} />
+      <span style={{ display: "inline-flex", gap: 1 * u }}>
+        {Array.from({ length: props.standing }, (_, i) => (
+          <Sym key={i} name="hat" size={13 * u} />
+        ))}
+      </span>
+    </span>
+  );
+}

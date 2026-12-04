@@ -28,6 +28,9 @@ export type SpotSet = {
 /** A fill and the text that stands on it. */
 export type Fill = { readonly fill: string; readonly text: string };
 
+/** A chip's fill, its number's colour, its rim, and its glyph's colour. */
+export type SymbolChip = Fill & { readonly rim: string; readonly glyph: string };
+
 /** How a part of the interface is built: skin A's ink-and-paper shapes, or skin B's painted pulp parts. */
 export type Parts = {
   /** END TURN: A's ruled box, or B's slanted pennant with a painted texture. */
@@ -112,6 +115,25 @@ export type Skin = {
     readonly burst: { readonly fill: string; readonly ring: string; readonly shadow: string; readonly numeral: string; readonly outline: string; readonly numeralShadow: string; readonly light: string; readonly shade: string };
     /** B's END TURN pennant: the cloth, its letters, its offset shadow, and the light and shade its paint takes. */
     readonly pennant: { readonly fill: string; readonly text: string; readonly shadow: string; readonly light: string; readonly shade: string; readonly hot: string; readonly onHot: string; readonly off: string; readonly onOff: string };
+    /**
+     * The combat screen's symbols and chips (ui-v2 D1, D6, D7, section 4; theme/symbols.ts draws the shapes). A chip's
+     * fill says whom it touches: `harm` costs you HP, a card or a drink; `self` makes the enemy harder; `board` brings
+     * someone in or sends someone out; `case` changes the case; `none` does nothing now (rule 155), its rim dashed. A
+     * status chip is `hurt` (Exposed, Shaken, Bleeding: bad for its owner) or `help` (Grit). `offset` is the colour of
+     * the pulp copy drawn under each symbol, or null for none.
+     */
+    readonly symbol: {
+      readonly offset: string | null;
+      readonly harm: SymbolChip;
+      readonly self: SymbolChip;
+      readonly board: SymbolChip;
+      readonly case: SymbolChip;
+      readonly none: SymbolChip;
+      readonly hurt: SymbolChip;
+      readonly help: SymbolChip;
+      /** A step's pips: a placed one's fill, a ghost's (the staged spend's), and the ring of one still to place. */
+      readonly pip: { readonly on: string; readonly ghost: string; readonly ring: string };
+    };
   };
   /**
    * Every colour the stage draws over the picture (the maintainer's ruling, 2026-12-03: the background is shown whole
