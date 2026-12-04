@@ -6,7 +6,7 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Trigger, WaveTurn } from "@yard/core";
+import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Line, Mark, Person, Trigger, WaveTurn } from "@yard/core";
 import { OPS_ALLOWED_IN, cardId, caseId, caseSteps, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { summon } from "../src/dsl.ts";
@@ -195,6 +195,68 @@ describe("an intent's how (ui-v2 D2, 2026-12-04): the screen draws the weapon on
   it("an intent's damage is aimed at you, so every hit is a part the screen draws", () => {
     const aimed = actions.flatMap(([n, a]) => opsIn(a.effect).flatMap((op) => (op.op === "damage" && op.target.sel !== "player" ? [n] : [])));
     expect(aimed).toEqual([]);
+  });
+});
+
+/**
+ * Lint 20's staging clauses (encounter v2 2.6 and 3.4), as far as content can say them: every person a picture stands
+ * or a line names is one the game knows; a line has at most 12 words (a beat has at most one, which the type holds);
+ * every spot lies on the picture; and a wave comes in by one of its picture's ways. That Augie's spots lie left of the
+ * largest row of enemies by his width (audit item 20) reads the screen's layout, so the redraw holds it.
+ */
+function stagingFaults(c: Content, def: CaseDef): string[] {
+  const out: string[] = [];
+  const known = (who: string) => c.people[who as never] !== undefined;
+  const onPicture = (m: Mark) => {
+    const x = typeof m === "number" ? m : m.x;
+    return x >= 0 && x <= 1 && (typeof m === "number" || (m.lift >= 0 && m.lift <= 1));
+  };
+  const line = (l: Line | null | undefined, where: string) => {
+    if (l === null || l === undefined) return;
+    if (l.who.by === "person" && !known(l.who.person)) out.push(`${where}: the line's speaker ${l.who.person} is no person`);
+    if (l.who.by === "enemy" && c.enemies[l.who.enemy] === undefined) out.push(`${where}: the line's speaker ${l.who.enemy} is no enemy`);
+    if (l.says.split(/\s+/).filter((w) => w.length > 0).length > 12) out.push(`${where}: the line "${l.says}" is over 12 words`);
+  };
+  const people = (ps: readonly Person[] | undefined, where: string) => {
+    for (const p of ps ?? []) {
+      if (!known(p.who)) out.push(`${where}: ${p.who} is no person`);
+      if (!onPicture(p.at)) out.push(`${where}: ${p.who} stands off the picture`);
+    }
+  };
+  line(def.opening, `${def.id} opening`);
+  people(def.people, def.id);
+  def.beats.forEach((b, i) => {
+    line(b.line, `${def.id} beat ${i + 1}`);
+    people(b.people, `${def.id} beat ${i + 1}`);
+    for (const s of b.steps) if (!onPicture(s.at)) out.push(`${def.id} ${s.key}: Augie's spot is off the picture`);
+  });
+  def.waves.forEach((w, i) => {
+    if (w.waits !== undefined && !onPicture(w.waits)) out.push(`${def.id} wave ${i + 1} waits off the picture`);
+    const ways = [def.place, ...def.beats.flatMap((b) => (b.place === undefined ? [] : [b.place]))].flatMap((p) => p.ways.map((x) => x.id));
+    if (w.via !== undefined && !ways.includes(w.via)) out.push(`${def.id} wave ${i + 1} comes in by ${w.via}, which no picture of its case has`);
+  });
+  return out;
+}
+
+describe("lint 20, staging: the picture holds who it names, a line is short, every spot is on the picture", () => {
+  it("holds for every case", () => {
+    expect(cases.flatMap((c) => stagingFaults(content, c))).toEqual([]);
+  });
+
+  it("catches an unknown person, a long line, a spot off the picture and a way in no picture has", () => {
+    const base = content.cases[OWNERS_ENCOUNTER]!;
+    const broken: CaseDef = {
+      ...base,
+      opening: { who: { by: "person", person: "nobody" as never }, says: "one two three four five six seven eight nine ten eleven twelve thirteen" },
+      people: [{ who: "bridget" as never, at: 1.4 }],
+      waves: [{ ...base.waves[0]!, via: "chute" as never }],
+    };
+    expect(stagingFaults(content, broken)).toEqual([
+      "wine_cellar opening: the line's speaker nobody is no person",
+      'wine_cellar opening: the line "one two three four five six seven eight nine ten eleven twelve thirteen" is over 12 words',
+      "wine_cellar: bridget stands off the picture",
+      "wine_cellar wave 1 comes in by chute, which no picture of its case has",
+    ]);
   });
 });
 

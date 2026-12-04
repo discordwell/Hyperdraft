@@ -49,3 +49,26 @@ Changed in the client, which still draws one row of step cards: the row is the b
 Browser tests: none changed. No acceptance shot is of a case with steps open together (S1, S2, S4 are the cold open and the wine cellar, one step a beat), so each should pass as it did; not run here.
 
 What the new screen must draw (C2, ui-v2 D9): the beats as trays, the open one lit with every step in it, a chevron between beats and "+" between the steps of one beat; a filled step inside a still-open beat stays stamped while its partner waits (Big Sal's ledger read with Sal standing); and, when no open step takes symbols (an open beat of Defeat steps alone, such as Defeat Big Sal after the ledger), the spend slots should say spends are lost, as the text screen's "No open step takes symbols" does. The preview's ghost pips can land on two steps of one beat in one spend (`client/test/shared/preview-beats.test.ts` holds the preview to the real step there).
+
+## A4, staging and the screen's data (2026-12-04)
+
+The observation now carries what ui-v2 section 7 asks for; `core2-observation.md` lists every new and removed field with an example. Rule 155 is the maintainer's decision 1: an action that would do nothing now is shown, `intent.nothing` set and every number in `intent.parts` 0, where before the intent was null and `EnemyView.idle` / `scene.idle` named it. `idle`, `IntentView.attack` and the by-then strings are gone.
+
+Changed in the client, which keeps drawing the old screen: `encounter/intent.ts` reads the first hit and the by-then words from `parts` for `IntentLane`, `Inspect`, `StageCanvas` and the teaching note; the dashed bubble and the Scene plaque's small line now draw an intent with `nothing` set (the same text the idle line showed); the Inspect panel adds "It does nothing now (rule 155)". `session.previewSpend` takes `placed` and `filled` from core's `spendLanding`, so the ghost rings no longer stop at a wave that comes in mid-spend. `beatOpened` and `stepWorked` are silent in every cue table.
+
+Browser tests changed or waiting for the new screen (not run here):
+
+| Test | Was | Now | The new screen must |
+|---|---|---|---|
+| `e2e/acceptance.spec.ts` S4 encounter-crowded | "The Scene plaque reads THE CELLAR with no intent line" (`scene.intent === null` with six rats standing) | Checks the plaque names the drain's Rats and `scene.intent.nothing === "noEffect"`: the pick is shown now | Draw the drain's arrival glyph dashed with 0 (ui-v2 r-crowded), not a line of words. |
+| Any shot of an enemy that will not live to act, or of Call the Boys / Class Is in Session / Call in a Debt at their cap | A dashed bubble from `EnemyView.idle` | The same dashed bubble from `intent.nothing`, the same words | Draw the intent's glyph dashed with 0 (D1), and its tooltip from `nothing` ("A Goon would come, but two are here"). |
+
+What the new screen must draw from the new fields (C1 to C4):
+- **The stage** (`stage`): the plate, mirrored when `place.mirror`, cut on `beatOpened.place`; Augie at `stage.augie.at` in its pose, walking on `stepWorked` and `beatOpened`; bystanders at `stage.people` (no plate, no ring, a dropped card springs back, hover "Not in the fight"); waiting figures at `stage.waiting`, darkened, the rim lit while `due`; the line bubble from `stage.line` until the next input. In Act 1 every case is still in the mechanical conversion (own plate, no people, no line, every spot 0.17), so the staged test case in `protocol/test/truth/stage.test.ts` is the fixture to build against.
+- **Intent chips** from `parts`: the weapon glyph from `hit.how`, "2×7" from `hits` and `perHit`, a rider chip per `status` part, the by-then mark from `byThen`, the door with faces for `arrives`, dashed with 0 when `nothing` is set.
+- **The tell** at `scene.tell.at` (null: the right edge), with the waiting figures' rims.
+- **The aim preview** (D13) from `ifCleared`: `next` with the faces in `comes`, `passed`, or `again`.
+- **The fist** (D11, decision 5) from `fightThrough`, only when it is not null.
+- **The heart tag** from `incoming` with `bySource` in its tooltip and a "?" when `unknown`.
+- **Step tiles** from `goals` (symbols and pips, or the burst with the face of `defeat.enemy`), `at` for the hovered tile's spot, and the tab of glyphs from `onFillParts`.
+- **Ghost pips** from `spendLanding` (already wired through `previewSpend`).
