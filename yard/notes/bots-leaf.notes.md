@@ -408,3 +408,26 @@ double_dealing: in deck, no value vs no card differ 300/300  act dmg B-A  +1.7 [
 ```
 - "valued vs no value" is the fix itself: the same deck, the Habit worth its probe in play against worth nothing (--habit-samples 0, as before). Playing them as valued now lowers act damage for Filing System (-5.7 [-6.7, -4.6]), Mean Drunk (-1.5 [-2.7, -0.2]) and Back Alley Rules (-1.3 [-2.2, -0.4]); Train of Thought and Rainy Day Fund sit inside zero; Double Dealing costs +1.3 [+0.4, +2.2]. Inferred for Double Dealing: its worth is case progress (a Fill a paired spend), and the leaf's progress weights (about 8 a symbol on a 3-symbol step) were fitted as a one-turn proxy; summed over the turns symbols count for, they over-price a Fill. Not fixed here.
 - "in deck, no value vs no card" says what holding the card costs when T2 never plays it: Mean Drunk +9.1 [+7.2, +11.0] is large and not the fight search's doing (the arm gives it no value); not investigated (inferred: outside packages/sim's fight code, perhaps the run policy's picks around a lips card).
+
+## 20:58 --prefer arms on dev[0..1000) (measured, vf, seeds where the arm differs)
+```
+in mean_drunk vs unforced          differ 109/1000  act dmg B-A  +3.6 [+1.9, +5.2]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.42%->0.92%
+in train_of_thought vs unforced    differ 138/1000  act dmg B-A  +1.4 [+0.1, +2.7]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.52%->0.46%
+in rainy_day_fund vs unforced      differ 125/1000  act dmg B-A  +1.5 [+0.2, +2.8]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.52%->0.35%
+in filing_system vs unforced       differ  66/1000  act dmg B-A  -2.7 [-4.9, -0.6]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.30%->0.20%
+in back_alley_rules vs unforced    differ  44/1000  act dmg B-A  +0.8 [-1.1, +2.7]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.50%->0.56%
+in double_dealing vs unforced      differ  41/1000  act dmg B-A  +2.6 [+0.6, +4.6]  wins B-A  +0.0 [+0.0, +0.0] pts  deaths 0->0  Reeling share 0.62%->0.63%
+```
+- Filing System, Back Alley Rules and Double Dealing are offered before the boss on 4-7% of seeds, so a --prefer arm reaches 41-66 differing seeds even at 1000; the --card arms (300 seeds each, all differing) are the 100-seed reading for them.
+- Mean Drunk costs +3.6 [+1.9, +5.2] forced in and doubles the Reeling share (0.42% -> 0.92%): T2 drinks to feed it. Valuing it is still better than not (--card: -1.5 [-2.7, -0.2]), and holding it costs most of the HP whether valued or not (+7.7 / +9.1), so the cost is the card in this act, not the leaf (inferred).
+
+## 20:58 the Roofs
+
+- dev[0..500) gave T2 +2.0 HP at the Roofs over 5 pairs (t interval with 4 df [0.0, 4.0]), the one cell where T2 looked weaker. Forced (acts.0.boss.variants=[], fallback the_roofs) on dev[0..150) (measured): base 6.9 -> vf 4.6 HP, -2.3 [-4.0, -0.6], deaths 4 -> 0, Act 1 wins 146 -> 150 (+2.7 [0.1, 5.3]). So the 5-pair reading was noise. The decomposition arms (Exposed 2, shrink 0, no Habit value) were stopped as not needed.
+
+## Summary (for the report)
+
+- Blind spot 1, Habits: valued in play by a probe (end the turn; G1 plays the next turn from one draw with and without the Habit on 3 samples; case-progress part over the turns symbols count for, the rest over the turns left at the deck's pace). T2's play rate rose for 14 of 18 Habits (Filing System 7 -> 34%, Con Artist 4 -> 23%, Rainy Day Fund 8 -> 29%, Mean Drunk 15 -> 50%); Case Board, Master Plan, Ahead of the Story and Bad Temper stay low, and their enablers are missing from Act 1 decks. Behaviour tests: Filing System and Con Artist played on Big Sal's turn 1; the Habit that closes the case spent, not played.
+- Blind spot 2, Stalling and arrivals: two leaf errors, not foresight. (a) an unfilled step's on-fill summons, and the summons of an action a fill swaps in, now count as enemies on the board; (b) the boss stall was blind spot 3's: 27 Shaken and 7 Exposed on a 6 HP Ragman held +60 in the leaf, so T2 never killed him. A better evaluation sufficed: no deeper search, and no Stalling-foresight term (a one-sided one would pay to keep the last enemy alive). Stalling 0.00 HP a fight in ja, jb and wav at every skill; the arrivals then cost 0.1-3.0 HP a fight and kill no one.
+- Blind spot 3: Exposed, Shaken and Bleeding stacks count only for the enemy's life at the pace; Exposed refit 2 -> 0.5 (sim:ab dev -1.33, confirm -1.22 act damage); Shaken unchanged (no effect); draws: a winner's curse (a turn begun with a draw delivered 7.9 HP-eq less than expected at 3 samples), fixed by valuing a chance play at its mean less one standard error (confirm -0.74 act damage); the bill with Rosa's Tab doubles Reeling and costs no HP, so no refit.
+- Whole picture against 954bee49 (via c1f32253): T2 dev500 wins 493 -> 500 (+1.4 [0.4, 2.4]), act damage -3.9 [-5.0, -2.7], boss deaths 7 -> 0; confirm200 190 -> 200 (+5.0 [2.0, 8.0]), act damage -5.9 [-8.3, -3.4], boss deaths 10 -> 0. mid: dev +0.0 points, act damage +0.7 [-1.1, 2.5]; confirm +0.0, -0.3. newcomer: dev +2.8 [-0.2, 5.8], -1.3 [-3.4, 0.7]; confirm +1.5, -2.5 [-5.6, 0.7]. Time a T2 run +20% (0.85 -> 1.03 s side by side), runs over 2.5 s 6 -> 12 of 300.
