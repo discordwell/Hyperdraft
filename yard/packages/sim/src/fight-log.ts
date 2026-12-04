@@ -18,13 +18,18 @@
 //   Defeat step current (a step with a Defeat way and no symbol way); and
 //   turns that started with any step that takes no symbols current (a Defeat
 //   step, where spends are lost: rules 28, 33).
+// - Waves (rules 176-182, encounter v2's A2): whether a won fight was cracked
+//   or passed by fighting; the turns that ended with exactly one enemy
+//   standing as the enemy turn began (ruling 8's gate on the keep-one habit),
+//   and of those the ones with a wave still to come; the HP lost to enemies a
+//   wave brought; and the turn the last wave first came in, and why.
 // - The bill (rules 165-172): turns that started with a bill, Blurred cards
 //   and Reeling as each turn started (read off the state, which the events do
 //   not carry), Attack cards that missed, and the enemy HP those misses cost:
 //   the same play on a copy that is not Reeling, as fork-meter.ts counts it.
 // Per run: HP as the boss started and as its fight ended, and off-duty days.
 
-import type { Action, CaseTier, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource } from "@yard/core";
+import type { Action, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
 import { billOf, cloneState, step } from "@yard/core";
 import type { RunRow } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
@@ -72,6 +77,21 @@ export type FightRow = {
   /** Turns that started with a step that takes no symbols current (Defeat or Survive), where spends are lost. */
   readonly noSymbolTurns: number;
   readonly bill: BillCounts;
+  readonly waves: WaveCounts;
+};
+
+/** Rules 176-182 in one fight. */
+export type WaveCounts = {
+  /** A won fight cracked (rule 39) or passed by fighting (rule 181); null for a loss. */
+  readonly way: EncounterWay | null;
+  /** Turns that reached an enemy turn, those that began it with exactly one enemy standing, and of those the ones with a later wave still to come. */
+  readonly turnEnds: number;
+  readonly oneLeft: number;
+  readonly oneLeftWaveToCome: number;
+  /** HP lost to the intents of enemies a later wave brought. */
+  readonly waveDmg: number;
+  /** The turn the case's last wave first came in, and why; null if it never came. */
+  readonly lastWave: { readonly turn: number; readonly why: WaveWhy } | null;
 };
 
 export type FightRunRow = {
@@ -90,7 +110,7 @@ export type FightRunRow = {
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
 
-type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | null };
+type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | null; readonly fromWave: boolean };
 
 type Fight = {
   readonly caseId: string;
@@ -119,6 +139,15 @@ type Fight = {
   reelingTurns: number;
   misses: number;
   missLost: number;
+  /** The case's later waves (CaseDef.waves), the ones that have come in, and the wave whose `arrived` events follow now. */
+  readonly waveCount: number;
+  readonly wavesCame: Set<number>;
+  waveMark: number | null;
+  turnEnds: number;
+  oneLeft: number;
+  oneLeftWaveToCome: number;
+  waveDmg: number;
+  lastWave: { turn: number; why: WaveWhy } | null;
 };
 
 /** What the walker is inside: the acting enemy or Scene, a play, a trigger's owner. */
@@ -188,6 +217,7 @@ export class FightLog {
       switch (entry.block) {
         case "enemyTurn":
           this.actQueue = this.fight === null ? [] : [...this.fight.order];
+          if (this.fight !== null) this.turnEnded(this.fight);
           break;
         case "enemyAct": {
           const actor = this.actorOf(entry.label);
@@ -223,7 +253,7 @@ export class FightLog {
         this.open(e.case, e.steps.map((st) => st.key));
         return;
       case "encounterEnded":
-        this.close(e.result, e.turn);
+        this.close(e.result, e.turn, e.way);
         return;
       case "day":
         this.act = e.act;
@@ -241,7 +271,14 @@ export class FightLog {
         break;
     }
     if (f === null) return;
+    // A later wave's enemies are the `arrived` events after its `waveIn`; an arrival during your turn shows its intent between them.
+    if (e.e !== "arrived" && e.e !== "intent" && e.e !== "waveIn") f.waveMark = null;
     switch (e.e) {
+      case "waveIn":
+        f.waveMark = e.wave;
+        f.wavesCame.add(e.wave);
+        if (e.wave === f.waveCount - 1 && f.lastWave === null) f.lastWave = { turn: f.turn, why: e.why };
+        return;
       case "turnStarted":
         if (e.turn > 1 && !f.progress) f.zero++;
         f.progress = false;
@@ -271,7 +308,7 @@ export class FightLog {
         return;
       }
       case "arrived":
-        f.units.set(e.enemy, { uid: e.enemy, def: e.def, intent: null });
+        f.units.set(e.enemy, { uid: e.enemy, def: e.def, intent: null, fromWave: f.waveMark !== null });
         f.order.push(e.enemy);
         return;
       case "intent":
@@ -290,12 +327,22 @@ export class FightLog {
     if (n <= 0) return;
     const k = cause === "bleeding" ? "Bleeding" : (ctx.source ?? "other");
     f.dmg[k] = (f.dmg[k] ?? 0) + n;
+    if (cause === "damage" && ctx.acting && ctx.actor?.fromWave === true) f.waveDmg += n;
+  }
+
+  /** Rule 180 and ruling 8's gate: a turn reached its enemy turn, with this many enemies standing as it began. */
+  private turnEnded(f: Fight): void {
+    if (f.waveCount === 0 && f.order.length === 0) return;
+    f.turnEnds++;
+    if (f.order.length !== 1) return;
+    f.oneLeft++;
+    if (f.wavesCame.size < f.waveCount) f.oneLeftWaveToCome++;
   }
 
   /** The fight in progress as a row, as if it ended now (won, at the HP now); null between fights. */
   openFight(): FightRow | null {
     const f = this.fight;
-    return f === null ? null : this.rowOf(f, "won", f.turn, this.hp);
+    return f === null ? null : this.rowOf(f, "won", f.turn, this.hp, null);
   }
 
   private open(caseId: string, keys: readonly string[]): void {
@@ -307,6 +354,7 @@ export class FightLog {
       turn: 0, zero: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
       units: new Map(), order: [], sceneIntent: null, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
+      waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null,
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
   }
@@ -326,7 +374,7 @@ export class FightLog {
       if (st.filled) f.filled[st.key] = 0;
     }
     for (const e of enc.enemies) {
-      f.units.set(e.uid, { uid: e.uid, def: e.enemy, intent: e.intent === null || e.intent.hesitate ? null : e.intent.action });
+      f.units.set(e.uid, { uid: e.uid, def: e.enemy, intent: e.intent === null || e.intent.hesitate ? null : e.intent.action, fromWave: e.origin.startsWith("w") });
       f.order.push(e.uid);
     }
     f.sceneIntent = enc.scene.intent?.action ?? null;
@@ -337,22 +385,23 @@ export class FightLog {
     }
   }
 
-  private close(result: "victory" | "loss", turn: number): void {
+  private close(result: "victory" | "loss", turn: number, way: EncounterWay | null): void {
     const f = this.fight;
     if (f === null) return;
     // As harness.ts books it: the turn the encounter ended on counts as played, and a won last turn is never zero.
     if (!f.progress && result !== "victory") f.zero++;
     const hpEnd = result === "loss" ? 0 : this.hp;
     if (f.tier === "boss" && this.bossEndHp === null) this.bossEndHp = hpEnd;
-    this.fights.push(this.rowOf(f, result === "victory" ? "won" : "lost", turn, hpEnd));
+    this.fights.push(this.rowOf(f, result === "victory" ? "won" : "lost", turn, hpEnd, way));
     this.fight = null;
   }
 
-  private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number): FightRow {
+  private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number, way: EncounterWay | null): FightRow {
     return {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
       steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
+      waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
     };
   }
 

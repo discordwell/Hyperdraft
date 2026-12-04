@@ -9,7 +9,7 @@ Task: step A2 of audit.md 5.1, waves, the tell, the cleared room and the way thr
 - [x] content: the 27 cases' waves, mechanically
 - [x] tests (audit 5.6 items 4, 5, 6 and the coin's hiding), lint 14
 - [x] bible text, wiki regenerated
-- [ ] measure
+- [x] measure
 
 ## The data (decided before building)
 
@@ -73,3 +73,31 @@ Known oddity (placeholder): a boss's returning Debtor walks back in after Read t
 - sim/test/stalemate: seed 7,003,430 (Night Shifts in the coal cellar) now ends: the deck kills the rats and passes the case on turn 6. Its it.fails mark came off; 3 seeds stay open.
 - sim/test/leaf "ja" arm: its premise (an empty board after the Buzzards) cannot happen now; the bulls come in at once. It also removes the optional step, since T2 spent the book on Tuesday's marks (optionalFirst) rather than fill the bedroll that brings two more enemies onto two bulls.
 - sim/test/rule129-probe names a wave's enemy by its wave too: a Goon a wave brings and a Goon Call the Boys brings on the same turn are different enemies (the probe matched them by turn and type).
+
+## Measurement: the expert (T2) on Act 1, 200 dev seeds, as the bots are (measured)
+
+`pnpm sim:fights --skill expert --runs 200 --seeds dev --workers 4 --task-size 25` (97 s wall, load 12-23); full table in `notes/core2-a2.fights.txt`. The fight log gained the wave columns for this (`sim/src/fight-log.ts` WaveCounts, `fight-table.ts` "Waves" section). Against A1's table on the same seeds (`notes/core2-a1.after-fights.txt`):
+
+| | A1 (no waves) | A2 |
+|---|---|---|
+| Runs won | 200/200 | 200/200 |
+| Act damage | 17.7 [16.5, 18.9] | 25.7 [24.1, 27.4] |
+| Normal: HP mean / median / P90 | 0.4 / 0 / 2 | 1.1 / 0 / 4 |
+| Normal: turns median, one-turn closes | 3, 5% | 3, 6% |
+| Elite: HP mean / P90, turns median | 7.0 / 15, 6 | 9.3 / 18, 6 |
+| Boss: HP mean / P90, turns median | 4.1 / 10, 7 | 4.8 / 10, 7 |
+
+- **Turns per case (median):** Twelve Dollars 6, Sorkin's Vault 7, Big Sal 6, Ledger Cage 7, the Jungle 4 (A1 3), Her Room 3, Night Court 3, Fulton 4, Anchor 2, wine cellar 2, Ashworth 2, Sorkin 2, Ninth Street 3, Tar Street 2, Gray Homburg 2, Water Tower 2.
+- **One-turn closes:** normal 6% (wine cellar 13%, Gray Homburg 22% of 27, Sorkin 14%, Water Tower 11%, Ashworth 8%, Tar Street 7%); elites and bosses 0%. Over the rulings' 5%; the cellar's bottle at 3 (B1) and the two tiers (retuning) are what the model sizes for it.
+- **Cracked against passed:** normal 41 of 1,077 won fights passed (4%): the Jungle 27, Water Tower 5, cellar 3, Ashworth 2, Gray Homburg 2, Sorkin 1, Her Room 1. Elites and bosses 0 (rule 182). Passed fights cost 0.73 HP over 3.7 turns (median 4) against cracked's 1.08 over 2.9 (median 3).
+- **HP by source, per fight:** normal 1.09 = 0.60 from enemies a later wave brought + 0.04 the room + 0.45 the first wave and the rest; elite 9.32 = 6.68 wave (the Peacoat is wave 2) + 2.64; boss 4.83 = 0.74 wave (the placeholder Debtors) + 4.08. Top sources: Jungle Yard Bull Club 1.6 a fight, Twelve Dollars Peacoat Two Swings 7.8 and Jostle 3.8, Big Sal Shakedown 2.7 and Goon Punch 2.1.
+- **The last wave:** came in 330 of 1,077 ordinary fights, first on turn 2.6 on average, 306 of them on a cleared room and 24 on their turn; every Jungle (Not a bull clears the room) and every Anchor (Haller's death clears it); elites 283 of 323 (181 on their turn, 102 cleared).
+- **Ruling 8's gate (report only, not acted on): turns that end with exactly one enemy standing**, read as each enemy turn begins: normal 81% of 1,955 turn ends (77% with a later wave still to come), elite 69% (54%), boss 96% (75%). Far over the gate's quarter. Inferred: most of it is the content, not a habit: the cold opens and chain cases stage one enemy at a time for lint 8 (Her Room 100%, Anchor 99%, Water Tower 99%, Night Court 97%), and the Ragman stands alone once Read the debts sends the Debtors off. Today's T2 does see the pull inside its turn search (the engine plays it), so some of it may be the habit too; a cleaner gate reads turns where the bot had lethal on the last enemy and left it standing, which is the bots run's measure.
+
+## What the simulated players now play badly (inferred, for the bots run)
+
+- The leaf knows a later wave only through the turn search: killing the last enemy plays the pull inside the turn, so T2 can see it; a wave due on its turn arrives after the leaf's horizon unless the tell is already on the board, and the coin is never sampled. Passing is not valued as a win: a fight-through line scores only its kills and HP.
+- T2 takes an open optional step first rather than fill a step whose on-fill brings enemies onto an occupied board (sim/test/leaf.test.ts "ja" arm, measured once); with nothing counting turns that is defensible, but it delays the case.
+- run-policy.ts (`policy.ts` caseHp) and loops.ts read only the first wave's HP (`def.enemies`); the run policy prices a case without its later waves. sim:fit should be rerun once the bots learn the model.
+- eval.ts caseTurnsLeft (A1's note) still reads a Defeat way's enemy on the board; a Defeat step whose enemy is in a later wave reads as done.
+- Fork 6 has a `wavesLater` arm (`tuning.waveOffset` 1); `pnpm sim:forks --forks 6` was not run here.

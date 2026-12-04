@@ -31,6 +31,23 @@ export type BillStat = {
   readonly lostPerMiss: number | null;
 };
 
+/** Rules 176-182 over a set of fights (encounter v2's A2). */
+export type WaveStat = {
+  /** Won fights, and of those the ones passed by fighting (rule 181). */
+  readonly won: number;
+  readonly passed: number;
+  /** Turns that reached an enemy turn; the share that began it with exactly one enemy standing, and with one standing and a later wave still to come (ruling 8's gate). */
+  readonly turnEnds: number;
+  readonly oneLeft: number;
+  readonly oneLeftWaveToCome: number;
+  /** HP lost to enemies a later wave brought, per fight. */
+  readonly waveDmg: number;
+  /** Fights the last wave came in, the mean turn it first came, and how many came on its turn, called, or on a cleared room. */
+  readonly lastCame: number;
+  readonly lastTurn: number;
+  readonly lastWhy: Readonly<Record<string, number>>;
+};
+
 export type FightStat = {
   /** A case id, or a kind. */
   readonly key: string;
@@ -53,6 +70,7 @@ export type FightStat = {
   /** Per step in the case's order; empty for a kind. */
   readonly steps: readonly StepStat[];
   readonly bill: BillStat;
+  readonly waves: WaveStat;
 };
 
 export type RunStat = {
@@ -118,6 +136,10 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
     }
   }
   const misses = sum(fs.map((f) => f.bill.misses));
+  const ends = sum(fs.map((f) => f.waves.turnEnds));
+  const last = fs.flatMap((f) => (f.waves.lastWave === null ? [] : [f.waves.lastWave]));
+  const lastWhy: Record<string, number> = {};
+  for (const l of last) lastWhy[l.why] = (lastWhy[l.why] ?? 0) + 1;
   return {
     key, tier, fights: n,
     deaths: fs.filter((f) => f.result === "lost").length,
@@ -137,6 +159,17 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
       reelingTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.reelingTurns)) / turnsPlayed,
       misses,
       lostPerMiss: misses === 0 ? null : sum(fs.map((f) => f.bill.missLost)) / misses,
+    },
+    waves: {
+      won: fs.filter((f) => f.result === "won").length,
+      passed: fs.filter((f) => f.waves.way === "passed").length,
+      turnEnds: ends,
+      oneLeft: ends === 0 ? 0 : sum(fs.map((f) => f.waves.oneLeft)) / ends,
+      oneLeftWaveToCome: ends === 0 ? 0 : sum(fs.map((f) => f.waves.oneLeftWaveToCome)) / ends,
+      waveDmg: n === 0 ? 0 : sum(fs.map((f) => f.waves.waveDmg)) / n,
+      lastCame: last.length,
+      lastTurn: last.length === 0 ? Number.NaN : sum(last.map((l) => l.turn)) / last.length,
+      lastWhy,
     },
   };
 }
@@ -338,6 +371,12 @@ function billLine(s: FightStat): string {
   return `bill turns ${pc(b.billTurns)}, Blurred ${b.blurred.toFixed(2)} a turn, Reeling ${pc(b.reelingTurns)} of turns, misses ${b.misses}${b.lostPerMiss === null ? "" : ` costing ${b.lostPerMiss.toFixed(1)} enemy HP each`}`;
 }
 
+function wavesLine(s: FightStat): string {
+  const w = s.waves;
+  const why = Object.entries(w.lastWhy).map(([k, v]) => `${k} ${v}`).join(", ");
+  return `passed ${w.passed} of ${w.won} won (${pc(w.passed / Math.max(1, w.won))}); one enemy standing at ${pc(w.oneLeft)} of ${w.turnEnds} turn ends (${pc(w.oneLeftWaveToCome)} with a wave still to come); HP to wave enemies ${w.waveDmg.toFixed(1)} a fight; last wave in ${w.lastCame} of ${s.fights}${w.lastCame === 0 ? "" : `, first on turn ${f1(w.lastTurn)} (${why})`}`;
+}
+
 function runLines(r: RunStat): string[] {
   const ad = Object.entries(r.actDamage).map(([a, m]) => `act ${a} ${f1(m.mean)} [${f1(m.lo)}, ${f1(m.hi)}]`).join(", ");
   return [
@@ -359,6 +398,8 @@ export function formatFightTable(t: FightTable, label: string): string {
   for (const s of t.cases) out.push(`  ${s.key}: ${stepsLine(s)}`);
   out.push("", "The bill:");
   for (const s of t.kinds) out.push(`  ${s.key}: ${billLine(s)}`);
+  out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing (ruling 8's gate), HP to wave enemies, the last wave:");
+  for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${wavesLine(s)}`);
   return out.join("\n");
 }
 

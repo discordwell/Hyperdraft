@@ -35,8 +35,35 @@ const sumOf = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
 const dmgOf = (f: FightRow) => sumOf(Object.values(f.dmg));
 
 describe("the fight log on whole T2 runs", () => {
-  const { rows, stats, offDuty } = logRuns(noir, seedsOf("dev", 3), { bot: "t2" });
+  // What the game said: each fight's way as its `encounterEnded` gave it, and each turn's board as its enemy turn began.
+  const ways: (string | null)[] = [];
+  const boards: number[] = [];
+  const { rows, stats, offDuty } = logRuns(noir, seedsOf("dev", 3), { bot: "t2" }, (s) => {
+    for (const e of flat(s.events)) if (e.e === "encounterEnded") ways.push(e.way);
+    if (s.action.t !== "endTurn" || s.before.screen.screen !== "encounter") return;
+    let board = s.before.screen.enc.enemies.length;
+    for (const block of s.events) {
+      if (block.block === "enemyTurn") {
+        boards.push(board);
+        break;
+      }
+      for (const e of flat([block])) board += e.e === "arrived" ? 1 : e.e === "defeated" ? -1 : 0;
+    }
+  });
   const fights = rows.flatMap((r) => r.fights);
+
+  // Encounter v2's A2: cracked against passed, and ruling 8's count of turns that end with one enemy standing.
+  it("books each fight's way, and the turns whose enemy turn began with one enemy standing, as the game gave them", () => {
+    expect(fights.map((f) => f.waves.way)).toEqual(ways);
+    const withEnemies = fights.filter((f) => noir.content.cases[f.case as keyof typeof noir.content.cases]!.waves.length > 0);
+    // A case with enemies never starts an enemy turn on an empty board (rule 180), so its turn ends are the boards with someone on them.
+    expect(sumOf(withEnemies.map((f) => f.waves.turnEnds))).toBe(boards.filter((b) => b > 0).length);
+    expect(sumOf(fights.map((f) => f.waves.oneLeft))).toBe(boards.filter((b) => b === 1).length);
+    for (const f of fights) {
+      expect(f.waves.waveDmg, f.case).toBeLessThanOrEqual(dmgOf(f));
+      if (f.waves.lastWave !== null) expect(f.waves.lastWave.turn, f.case).toBeLessThanOrEqual(f.turns);
+    }
+  });
 
   it("books every fight the harness books, with the same deaths, HP, turns and turns without progress", () => {
     for (const [id, e] of Object.entries(stats.encounters)) {
@@ -181,6 +208,7 @@ describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
     steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
+    waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null },
   });
   const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights });
 
