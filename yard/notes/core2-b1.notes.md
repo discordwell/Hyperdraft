@@ -12,8 +12,9 @@ Task: batch B1 of audit.md 5.2, the five proof cases rewritten by hand under enc
 - [x] gates, commit 1 (163e6df4; 159 files, 2792 tests + 3 expected fails; lint, wiki:check, client:build)
 - [x] text-game plays (10), below
 - [x] defect found playing: "Next: ." when a spend opens the last beat and closes the case (protocol narrate.ts), fixed with a regression test
-- [ ] measures with today's bots
-- [ ] notes, commit 2
+- [x] commit 2 (6893fcba): the narration fix, the plays, the client fixture, the story bible
+- [x] measures with today's bots (below; full tables in core2-b1.expert-fights.txt and core2-b1.mid-fights.txt)
+- [x] wider checks: `pnpm sim 300 60` 0 problems; `YARD_PROBE_SEEDS=40` rule 129 probe passes; `YARD_TWIN_SEEDS=10 YARD_TWIN_ENCOUNTERS=200` hidden twins pass
 
 ## What each case is now (as built)
 
@@ -61,3 +62,30 @@ Start states are T2's own runs entering each case (dev seeds): Her Room seed 1 (
 10. **The Ledger Cage, fought through (attack-only, never spending; the scripted fighter in `play/fighter.ts` after turn 1): the Ragman dead on turn 7 for 10 HP, then the pickers back on every clear (turns 7, 9, 10, 11; "The room is cleared: they come back."), 35 HP by turn 12, the case open.** Finding: unread, the Ragman's first pattern is weak once his Debtors die (Foreclose counts them, Call in a Debt brings one), so killing him before reading the debts cost 10 HP against the read-first line's 41.
 
 What did not match or read oddly (text game; the screen redraw is later): an arriving enemy's first intent is narrated "Ragpicker 2 changes its intent: now Hook 5" (since A2); the enemy list names a cast enemy "the Ragman's yard man (Mugger) 4" while the action wants "the Ragman's yard man 4" (as for every cast name before B1); a bystander leaving is not narrated, only gone from the screen.
+
+## The five cases under today's simulated players (measured, `pnpm sim:fights --runs 200 --seeds dev --workers 4 --task-size 25`, 133 s wall for the expert)
+
+Expert (T2), runs won 200 of 200, act damage 33.5 [31.6, 35.3] (A2: 25.7). HP lost per fight, with the HP-lost distribution (0 / 1 / 2-3 / 4-6 / 7-10 / 11-15 / 16-20 / 21+):
+
+| Case | Fights | Turns median (mean) | One-turn | HP mean / median / P90 | Clean (0-1) | 11+ | Distribution | Cracked / passed | Damage by source, per fight |
+|---|---|---|---|---|---|---|---|---|---|
+| Wine cellar | 134 | 3 (2.81) | 5% | 0.9 / 0 / 2 | 72% | 0% | 74/23/28/8/1/0/0/0 | 130 / 4 | Sewer Rat Bite 0.9 |
+| Her Room | 66 | 3 (3.05) | 0% | 1.7 / 1 / 5 | 71% | 0% | 19/28/4/15/0/0/0/0 | 66 / 0 | Ragpicker Hook 1.7 |
+| Tar Street | 87 | 3 (2.90) | 1% | 1.7 / 0 / 6 | 70% | 0% | 45/16/3/23/0/0/0/0 | 87 / 0 | the Fire 1.7 |
+| Big Sal | 123 | 11 (11.9) | 0% | 5.3 / 5 / 11 | 18% | 12% | 15/7/27/35/24/11/3/1 | 123 / 0 | Goon Punch 2.6, Shakedown 1.4, Mugger Swing 0.8, Grab 0.4 |
+| Ledger Cage | 153 | 7 (7.73) | 0% | 13.6 / 13 / 24 | 3% | 62% | 1/3/5/20/29/35/31/29 | 153 / 0 | Hooked Pole 8.2, Count It Twice 4.7, Ragpicker Hook 0.7, Debtor Shove 0.1 |
+
+Against A2's expert table on the same seeds: the wine cellar went from a median of 2 turns and 13% one-turn closes to 3 and 5%; Tar Street from 2 and 7% to 3 and 1%; Big Sal (A3) from 6 turns and 5.5 HP to 11 turns and 5.3 HP; the boss from 7 turns and 4.8 HP to 7 turns and 13.6 HP in the Ledger Cage (Sorkin's Vault, still mechanical but with the new Ragman: 9 turns, 11.5 HP).
+
+Mid (T2, fallible 10), runs won 168 of 200 (84%), act damage 73.6: the wine cellar 3 turns, 2.0 HP (P90 6); Her Room 3, 3.2 HP; Tar Street 3, 3.3 HP; Big Sal 12 turns, 14.2 HP (P90 22), no deaths; the Ledger Cage 9 turns, 24.5 HP (P90 40), 18 deaths in 145 (12%), with Sorkin's Vault 3 in 44: the boss is now the act's main killer for the mid player, with Twelve Dollars (10 in 180, unchanged by B1).
+
+Steps filled, expert, mean turn: the wine cellar 1.0, 1.9, 2.6, 2.8; Her Room 1.0 and 1.4 (together), 3.0; Tar Street 1.2, 2.0, 2.9; Big Sal's talk 9.9, the ledger 11.6, Sal 11.6; the Ledger Cage's read 1.8, cage 2.8, page 3.9, Ragman 7.2, chute 7.7.
+
+## What is off (reported, not retuned; the full retuning comes on bots that know the model)
+
+1. **Ordinary cases still cost the expert little** (0.9 to 1.7 HP, P90 2 to 6, nothing at 11+ in the three ordinary proof cases). The structure now gives the length the rulings ask (median 3, one-turn closes 0 to 5%); the cost is the two-tier numbers (encounter v2 decision 5), which are the retuning's. Not plainly broken: not resized.
+2. **Big Sal takes today's expert 11 turns** because T2 will not fill the talk that calls Sal (section above). A player who talks takes 5 (play 7). The bots' lesson, not the content's.
+3. **The Ledger Cage is under the boss band for the expert** (7 turns, 13.6 HP against 8 to 10 and 15 to 22) and on it for the mid player (9 turns, 24.5 HP, 12% deaths). Left as ruling 1 sized it.
+4. **The Ragman is weak before the read.** Unread, his pattern is Hooked Pole 10, Foreclose 4 per Debtor and Call in a Debt; with the Debtors killed, Foreclose is 0 and the Ragman fell for 10 HP in play 10, against 41 in play 9, which read first. The bots read first (turn 1.8), so the measures do not show it. Inferred: a deck that kills Debtors fights his first pattern, which the model meant to be the lesser fight. For the retuning: give Foreclose a floor or make the first pattern hit on its own.
+5. **A turn-1 read in the Ledger Cage** lets his opener bring a Debtor back after the others walked out (an opener swap was tried and dropped; see Decisions).
+6. **The wine cellar's way through by fighting barely exists** without a sweep card: 4 of 134 expert fights passed, and play 4 never cleared a refilling room. As the model says; not a defect.
