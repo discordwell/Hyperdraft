@@ -7,13 +7,16 @@
 // enemies that flee or fall first). A twin counts only when its observation is
 // the same. Then the PublicModel's key and samples, T2's plan key (planKey,
 // R25/R43) and the greedy bot's decision must be the same on both.
-// YARD_TWIN_SEEDS and YARD_TWIN_ENCOUNTERS set how many (fixes-check.md used 60 and 300).
+// YARD_TWIN_SEEDS and YARD_TWIN_ENCOUNTERS set how many (fixes-check.md used 60 and 300). YARD_TWIN_SKILL names a
+// skill (cli.ts SKILLS) to decide with in place of the greedy bot, so T2's Habit probe, its draws, the fallible dial
+// and the run spread are checked too (bots-check.md ran expert and newcomer).
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { cloneState, enemyDef, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { BOT_DEFAULTS, SearchBot, encounterState, planKey, publicModel, rand, randomEncounterSetup } from "../src/index.ts";
+import { BOT_DEFAULTS, SearchBot, encounterState, makeBot, parseFlags, planKey, publicModel, rand, randomEncounterSetup } from "../src/index.ts";
+import type { Bot } from "../src/index.ts";
 import { seedsOf } from "../src/seeds.ts";
 
 type Twin = { readonly kind: string; readonly state: GameState };
@@ -70,9 +73,12 @@ const ENCOUNTERS = M > 0 ? Array.from({ length: M }, (_, i) => 53_000_000 + i) :
 
 type Tally = { checked: Record<string, number>; skipped: Record<string, number>; diffs: string[] };
 
+const SKILL = process.env["YARD_TWIN_SKILL"];
+const newBot = (): Bot => (SKILL === undefined ? new SearchBot(noir, BOT_DEFAULTS, true) : makeBot(noir, parseFlags(["--skill", SKILL]).spec));
+
 /** Plays `state` to the end of its run (or encounter) with the greedy bot, checking every twin of every state on the way. */
 function playChecking(start: GameState, label: string, t: Tally): void {
-  const bot = new SearchBot(noir, BOT_DEFAULTS, true);
+  const bot = newBot();
   let state = start;
   bot.reset();
   for (let i = 0; i < 20_000 && state.screen.screen !== "over"; i++) {
