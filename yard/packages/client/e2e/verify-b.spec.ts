@@ -184,6 +184,10 @@ for (const size of SIZES)
       if (fight.big === "big_sal") {
         await expect(page.locator("[data-rider]").first(), "the Grab's Exposed rides on its chip").toBeVisible();
         await expect(page.locator("[data-by-then]").first(), "the by-then mark").toBeVisible();
+        // Screen look 1, defect 10: the mark was about 7 px at 1024 by 768; it is a status chip with its count by then.
+        const mark = (await page.locator("[data-by-then]").first().boundingBox())!;
+        expect(mark.height, "the by-then mark's height").toBeGreaterThanOrEqual(18);
+        expect(await page.locator("[data-by-then]").first().getAttribute("data-by-then-n")).not.toBeNull();
       }
       expect(errors).toEqual([]);
     });

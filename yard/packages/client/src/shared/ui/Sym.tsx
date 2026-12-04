@@ -75,29 +75,58 @@ export function SymChip(props: {
   readonly scale?: number;
   /** Drawn between the symbol and the number: the faces of who comes in. */
   readonly faces?: ReactNode;
-  /** A status, not as the screen shows it now, that the number counts: its glyph on the number's corner. */
-  readonly mark?: SymbolName | null;
+  /**
+   * A status, not as the screen shows it now, that the number counts: a small status chip on the number's corner with
+   * its count by then, struck out when it will be gone (ui-v2 D5; screen look 1, defect 10).
+   */
+  readonly mark?: { readonly sym: SymbolName; readonly n: number; readonly kind: "hurt" | "help" } | null;
+  /** Rule 155: the action would do nothing now; its glyph and faces are struck out. */
+  readonly struck?: boolean;
   readonly attrs?: PartAttrs;
   readonly children?: ReactNode;
 }) {
   const u = props.scale ?? 1;
   return (
     <span data-chip={props.family} role="img" aria-label={props.label} {...props.attrs} style={{ ...family(props.family), display: "inline-flex", alignItems: "center", gap: 3 * u, height: 42 * u, padding: `0 ${8 * u}px 0 ${6 * u}px`, borderRadius: 6 * u, whiteSpace: "nowrap", opacity: props.family === "none" ? 0.85 : 1 }}>
-      <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
-      {props.faces}
+      {props.struck === true ? (
+        <span data-struck="true" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 3 * u }}>
+          <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
+          {props.faces}
+          <Strike />
+        </span>
+      ) : (
+        <>
+          <Sym name={props.sym} size={28 * u} style={{ color: "var(--glyph)" }} />
+          {props.faces}
+        </>
+      )}
       {props.times != null && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
       {props.n != null && (
         <span style={{ ...NUMBER, fontSize: 34 * u, position: "relative" }}>
           {props.n}
           {props.mark != null && (
-            <span data-by-then={props.mark} style={{ ...family("hurt"), boxShadow: "none", position: "absolute", right: -10 * u, top: -9 * u, width: Math.max(16, 17 * u), height: Math.max(16, 17 * u), borderWidth: 1.5, borderRadius: "50%", display: "grid", placeItems: "center" }}>
-              <Sym name={props.mark} size={Math.max(12, 12 * u)} style={{ color: "var(--glyph)" }} />
+            <span data-by-then={props.mark.sym} data-by-then-n={props.mark.n} style={{ ...family(props.mark.kind), position: "absolute", left: "70%", top: -14 * u, height: Math.max(20, 22 * u), padding: `0 ${4 * u}px 0 ${2 * u}px`, borderRadius: 5 * u, display: "inline-flex", alignItems: "center", gap: 1 * u, whiteSpace: "nowrap" }}>
+              <span style={{ position: "relative", display: "inline-flex" }}>
+                <Sym name={props.mark.sym} size={Math.max(14, 16 * u)} style={{ color: "var(--glyph)" }} />
+                {props.mark.n === 0 && <Strike />}
+              </span>
+              {props.mark.n > 0 && <span style={{ ...NUMBER, fontSize: Math.max(15, 17 * u) }}>{props.mark.n}</span>}
             </span>
           )}
         </span>
       )}
       {props.children}
     </span>
+  );
+}
+
+/** A line struck through what it covers, in the current colour on a rim of the part's own fill (`--cut`): gone, or nothing now. */
+function Strike() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" preserveAspectRatio="none" style={{ position: "absolute", inset: "-6%", width: "112%", height: "112%", overflow: "visible", pointerEvents: "none" }}>
+      <path d="M2 22 22 2" stroke="var(--cut)" strokeWidth="5" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <path d="M2 22 22 2" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 

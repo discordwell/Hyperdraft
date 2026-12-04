@@ -47,7 +47,8 @@ describe("an intent's chips", () => {
     expect(grab.map(look)).toEqual([{ family: "harm", sym: "fist", times: null, n: "2", riders: ["exposed 2"], byThen: null, faces: [] }]);
     expect(grab[0]!.tip).toMatchObject({ title: "Grab 2 · Exposed 2", line: "2 damage to you, before your Block, then 2 Exposed on you." });
     const punch = chipsOf(e, "Goon", 1);
-    expect(punch.map((c) => [c.sym, c.byThen])).toEqual([["fist", "exposed"]]);
+    // The by-then mark carries the count the status will have by then (screen look 1, defect 10): the Grab's Exposed 2.
+    expect(punch.map((c) => [c.sym, c.byThen])).toEqual([["fist", { status: "exposed", stacks: 2 }]]);
     expect(punch[0]!.tip.math).toContain("your Exposed 2 by then (50% more)");
     // A Pickpocket ducking: slate, the shield and its Block, no harm.
     expect(chipsOf(e, "Pickpocket").map(look)).toEqual([{ family: "self", sym: "shield", times: null, n: "6", riders: [], byThen: null, faces: [] }]);
@@ -72,6 +73,28 @@ describe("an intent's chips", () => {
     const pick = intentChips(drain, { actor: null, you: cellar.statuses, meter: cellar.meter, stepName: (k) => k });
     expect(pick.map(look)).toEqual([{ family: "none", sym: "arrive", times: null, n: "0", riders: [], byThen: null, faces: ["sewer_rat"] }]);
     expect(pick[0]!.tip.line).toBe(`${drain.text}. Nothing this turn.`);
+    // Screen look 1, defect 10: the dashed 0 alone read as "empty"; the action is struck out as well, "does nothing now".
+    expect(pick[0]!.nothing).toBe(true);
+    expect(chipsOf(cellar, "Sewer Rat").every((c) => !c.nothing)).toBe(true);
+  });
+
+  // Screen look 1, defect 10: the by-then mark was the status's bare glyph, about 7 px, and did not say which way the
+  // status had moved; two Grabs wore the same mark for "your Exposed will be gone" and "will be 2". It is now a small
+  // status chip carrying the count by then, struck out when the status will be gone.
+  it("draws the by-then mark as the status with its count by then, and struck out when it will be gone", async () => {
+    await assets();
+    const t = testStore();
+    t.store.load(new Session(stagedGame, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    const markup = render(t.store);
+    const e = ref("v2-elite");
+    const marked = e.enemies.flatMap((x) => (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && p.byThen.length > 0 ? [p.byThen.find((b) => b.stacks > 0) ?? p.byThen[0]!] : [])));
+    expect(marked.length).toBeGreaterThan(0);
+    for (const b of marked) expect(tagsWith(markup, { "data-by-then": b.status, "data-by-then-n": String(b.stacks) }).length, `${b.status} ${b.stacks}`).toBeGreaterThan(0);
+    const t2 = testStore();
+    t2.store.load(new Session(stagedGame, referenceState("v2-cellar"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t2.clock.advance(400);
+    expect(tagsWith(render(t2.store), { "data-struck": "true" })).toHaveLength(1);
   });
 
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {

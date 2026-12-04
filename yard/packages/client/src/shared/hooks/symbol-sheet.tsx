@@ -117,11 +117,8 @@ function Sheet(props: { readonly u: number }) {
         <SymChip family="harm" sym="fist" n={2} label="Grab 2, then Exposed 2 on you" scale={u}>
           <StatusChip sym="exposed" n={2} kind="hurt" label="Exposed 2" scale={u * 0.85} />
         </SymChip>
-        <SymChip family="harm" sym="fist" n={7} label="Punch 7, counting the Exposed the Grab leaves" scale={u}>
-          <span style={{ marginLeft: -6 * u, marginTop: -26 * u }}>
-            <StatusChip sym="exposed" n="" kind="hurt" label="by then: Exposed" scale={u * 0.6} />
-          </span>
-        </SymChip>
+        <SymChip family="harm" sym="fist" n={7} label="Punch 7, counting the Exposed 2 the Grab leaves" scale={u} mark={{ sym: "exposed", n: 2, kind: "hurt" }} />
+        <SymChip family="harm" sym="fist" n={5} label="Punch 5, your Exposed gone by then" scale={u} mark={{ sym: "exposed", n: 0, kind: "hurt" }} />
         <SymChip family="harm" sym="water" n={3} label="Cold water 3" scale={u} />
         <SymChip family="self" sym="shield" n={12} label="Block 12 and Grit 2" scale={u}>
           <Sym name="grit" size={24 * u} />
@@ -133,7 +130,7 @@ function Sheet(props: { readonly u: number }) {
         <SymChip family="board" sym="again" n={2} label="2 Goons come in again" scale={u} />
         <SymChip family="board" sym="flee" label="Leaves" scale={u} />
         <SymChip family="case" sym="advance" n="+1" label="Advance 1" scale={u} />
-        <SymChip family="none" sym="arrive" n={0} label="1 Sewer Rat would come, but six are here: nothing now" scale={u} />
+        <SymChip family="none" sym="arrive" n={0} label="1 Sewer Rat would come, but six are here: nothing now" scale={u} struck />
         <SymChip family="none" sym="hesitate" label="Hesitates" scale={u} />
       </Row>
       <Row label="STATUS CHIPS">

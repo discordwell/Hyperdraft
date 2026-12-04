@@ -227,8 +227,9 @@ function Accepts(props: { readonly accepts: readonly CardSymbol[]; readonly u: n
 function Tab(props: { readonly parts: readonly TabPart[]; readonly act: number; readonly u: number }) {
   const out: ReactNode[] = [];
   props.parts.forEach((p, i) => {
-    out.push(<Sym key={`s${i}`} name={p.sym} size={16 * props.u} />);
-    for (const f of p.faces) out.push(<EnemyFace key={`f${i}${f}`} enemy={f} act={props.act} size={20 * props.u} />);
+    out.push(<Sym key={`s${i}`} name={p.sym} size={18 * props.u} />);
+    // Faces at a size that reads at 1024 by 768 (19 px; screen look 1, defect 10: at 16 they were blobs).
+    for (const f of p.faces) out.push(<EnemyFace key={`f${i}${f}`} enemy={f} act={props.act} size={24 * props.u} />);
   });
   return (
     <span className="enc-tab" data-tab={props.parts.map((p) => p.sym).join(" ")}>

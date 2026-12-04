@@ -38,6 +38,11 @@ const CUT = (w = 1.4): string => `stroke="var(--cut)" stroke-width="${w}" fill="
 /** The client's own card symbol silhouettes (glyphs.ts), so a card, a step tile and a tooltip draw one shape. */
 const card = (s: CardSymbol): string => `<path fill-rule="evenodd" d="${symbolGlyphs[s].solid!}"/>`;
 
+/** The plus a pour and a heal both wear: one grammar mark, "more of this", the one part two symbols of a slot may share. */
+const ADD = `<path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`;
+/** Marks of the symbols' grammar that several symbols wear on purpose (test/shared/symbols.test.ts lets them be shared). */
+export const SHARED_MARKS: readonly string[] = [ADD];
+
 const ARRIVE_DOOR = `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M13.4 3.4 17.6 5v15.4l-4.2-1.4Z"/>`;
 const HEART = "M12 21.2C5 16.3 2.4 12.7 2.4 8.9A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 9.6 2.3c0 3.8-2.6 7.4-9.6 12.3Z";
 const TUMBLER = "M3.8 3.2h16.4l-1.9 18H5.7Zm2.3 2.1.6 6.3h10.6l.6-6.3Z";
@@ -54,21 +59,24 @@ export const SYMBOLS = {
   },
   knife: {
     family: "attack",
-    svg: `<path d="M2.6 21.4 13.4 9.6l2.9 2.9L4.5 22.9c-.9.5-1.7.1-1.9-1.5Z"/><path d="M15.3 8.1 19.5 3.9c.9-.9 2.1-.9 2.8-.2.7.7.7 1.9-.2 2.8l-4.2 4.2Z"/><path d="M13.1 7.4l3.6 3.6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a dagger, its blade up and right over a crossguard and a grip, so it never reads as the club's one stroke.
+    svg: `<path d="M9.4 11.4C12.8 7.6 17.2 4.2 21.8 2.2 20 6.8 16.6 11.2 12.6 14.6Z"/><path d="M6.2 10.4 13.6 17.8" ${S} stroke-width="2.8"/><path d="M9.6 14.4 4.6 19.4" ${S} stroke-width="3.4"/><circle cx="3.6" cy="20.4" r="2"/>`,
     name: "Blade",
     title: "Blade {n}",
     line: "{n} damage to you, before your Block.",
   },
   club: {
     family: "attack",
-    svg: `<path d="M4.2 19.8 16.2 7.8" ${S} stroke-width="4.6"/><circle cx="18.4" cy="5.6" r="3.2"/><path d="M11.4 3.2 10 5.1M22 12.2l-2 1" ${S} stroke-width="1.8"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a cudgel thick at its head, swung down from the upper left, crossing the dagger's line.
+    svg: `<path d="M21.9 20.1 8 3.2A3.4 3.4 0 0 0 3.2 8L20.1 21.9Z"/><circle cx="21.6" cy="21.6" r="2"/><path d="M11.6 2.2l1 2.4M2.2 11.6l2.4 1" ${S} stroke-width="1.8"/>`,
     name: "Club",
     title: "Club {n}",
     line: "{n} damage to you, before your Block.",
   },
   hook: {
     family: "attack",
-    svg: `<path d="M15.5 22V9.2a5 5 0 0 0-10 0v1.6" ${S} stroke-width="3.6"/><path d="M15.5 13h4" ${S} stroke-width="2.2"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a cargo hook, an eye at its top and the curve and point at its foot, so it never reads as a question mark.
+    svg: `<circle cx="14.4" cy="4.4" r="2.6" ${S} stroke-width="2.2"/><path d="M14.4 7v7.6a5.2 5.2 0 0 1-10.4 0V12.4" ${S} stroke-width="3.2"/><path d="M1.6 13.2 4 7.6l2.4 5.6Z"/>`,
     name: "Hook",
     title: "Hook {n}",
     line: "{n} damage to you, before your Block.",
@@ -90,7 +98,8 @@ export const SYMBOLS = {
   },
   gun: {
     family: "attack",
-    svg: `<path d="M2.8 12c0-2.9 2.5-5.2 6.2-5.2h7.8v10.4H9c-3.7 0-6.2-2.3-6.2-5.2Z"/><rect x="17.6" y="5.2" width="3.4" height="13.6" rx=".8"/><path d="M9.6 7.4v9.2" ${CUT(1.5)}/>`,
+    // 2026-12-04 (screen look 1, defect 10): a bullet flying left, a pointed nose, its case and rim, and the streaks behind it (the owner: "a bullet symbol"), not a capsule.
+    svg: `<path d="M1 12c1.4-2.8 4-4.2 7.6-4.2v8.4C5 16.2 2.4 14.8 1 12Z"/><rect x="9.6" y="7.8" width="6" height="8.4" rx=".4"/><rect x="16.4" y="6.8" width="1.8" height="10.4" rx=".4"/><path d="M19.6 8.6h3.4M19.6 12h4M19.6 15.4h3.4" ${S} stroke-width="1.5"/>`,
     name: "Shot",
     title: "Shot {n}",
     line: "{n} damage to you, before your Block.",
@@ -104,7 +113,8 @@ export const SYMBOLS = {
   },
   water: {
     family: "room",
-    svg: `<path d="M2 8.6q2.5-3.2 5 0t5 0 5 0 5 0M2 15.6q2.5-3.2 5 0t5 0 5 0 5 0" ${S} stroke-width="2.9"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a breaking wave on the water. Two wavy lines read as dizzy or as smoke.
+    svg: `<path d="M1.4 14.2c2.2 0 3.6-1.8 4.8-4.2 1.8-3.6 5.6-6 9.6-4.6 1.8.6 3 1.8 3.4 3.2-1.4-1-3.6-1.2-5 .2-1.6 1.6-1 4.2 1 5 1.8.8 3.6-.2 5.4.2V19H1.4Z"/><path d="M1.4 21.6q2.6-2 5.2 0t5.2 0 5.2 0 5.2 0" ${S} stroke-width="1.8"/>`,
     name: "Cold water",
     title: "Cold water {n}",
     line: "{n} damage to you from the room. Block stops it; no status changes it.",
@@ -126,7 +136,8 @@ export const SYMBOLS = {
   },
   shaken: {
     family: "status",
-    svg: `<path d="M3 5.5l3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6M3 11.7l3 2.6 3-2.6 3 2.6 3-2.6 3 2.6 3-2.6" ${S} stroke-width="2.3"/><rect x="6" y="18.4" width="12" height="3" rx="1"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a frightened face, never the cold water's waves.
+    svg: `<circle cx="12" cy="12.2" r="8.4"/><ellipse cx="8.9" cy="10.8" rx="1.5" ry="1.9" fill="var(--cut)"/><ellipse cx="15.1" cy="10.8" rx="1.5" ry="1.9" fill="var(--cut)"/><ellipse cx="12" cy="16.2" rx="1.9" ry="2.2" fill="var(--cut)"/><path d="M6.4 7.8 10 6.2M17.6 7.8 14 6.2" ${CUT(1.5)}/>`,
     name: "Shaken",
     title: "Shaken {n}",
     line: "Deals 25% less with attacks. Drops by 1 at the end of its turn.",
@@ -140,7 +151,8 @@ export const SYMBOLS = {
   },
   grit: {
     family: "status",
-    svg: `<rect x="6" y="10.5" width="12" height="3" rx=".6"/><rect x="2.2" y="5.6" width="3.4" height="12.8" rx=".9"/><rect x="18.4" y="5.6" width="3.4" height="12.8" rx=".9"/><rect x="5" y="7.6" width="2.4" height="8.8" rx=".6"/><rect x="16.6" y="7.6" width="2.4" height="8.8" rx=".6"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a flexed arm, the strength it adds to every hit, never a bone.
+    svg: `<rect x="2" y="15.6" width="20.4" height="6.6" rx="3.3"/><ellipse cx="14.6" cy="15.4" rx="6.2" ry="5.4"/><path d="M2.4 19.4 3.4 8.2h5.6l.4 11.2Z"/><rect x="1.6" y="1.4" width="8.8" height="7.6" rx="3"/><path d="M3.6 5.2h4.8M9.6 11.4v6.4" ${CUT(1.3)}/>`,
     name: "Grit",
     title: "Grit {n}",
     line: "+{n} damage on each hit of its attacks. Lasts the whole fight.",
@@ -155,14 +167,18 @@ export const SYMBOLS = {
   },
   miss: {
     family: "drinking",
-    svg: `<path d="M4 19.5C4.6 10.8 9.6 6.2 16.4 6" ${S} stroke-width="2.8"/><path d="M15 2.4 21.6 6.1 15.4 10.1Z"/><circle cx="16.6" cy="17.6" r="2.7" ${S} stroke-width="1.9"/><path d="M8.6 21.4l1.4-1.6M5.4 13l-1.8-.6" ${S} stroke-width="1.6"/>`,
+    // 2026-12-04 (screen look 1, defect 10): the punch struck out, an Attack that lands nothing this turn.
+    svg: `<path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M3 3.4 21 20.6" stroke="var(--cut)" stroke-width="4.6" stroke-linecap="round"/><path d="M3 3.4 21 20.6" ${S} stroke-width="2.4"/>`,
     name: "Misses",
     title: "Misses this turn",
     line: "This Attack deals no damage this turn. You can still spend it.",
   },
   dead: {
     family: "drinking",
-    svg: `<path d="M12 3.2 20.8 12 12 20.8 3.2 12Z" ${S} stroke-width="2.4"/><path d="M4.2 19.8 19.8 4.2" ${S} stroke-width="2.8"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a card with the band of symbols at its foot crossed out. Fresh readers named it
+    // "a dead card whose symbols can't be spent"; a struck diamond read as a net or two blocks, and a card drawn in outline
+    // as a gadget.
+    svg: `<rect x="4.4" y="1.6" width="15.2" height="20.8" rx="2.2"/><path d="M4.6 11.4h14.8" ${CUT(1.6)}/><path d="M8 13.8l8 6.2M16 13.8l-8 6.2" ${CUT(2.4)}/>`,
     name: "No symbols",
     title: "No symbols this turn",
     line: "This card can't be spent this turn. You can still play it.",
@@ -177,7 +193,8 @@ export const SYMBOLS = {
   // --- the board: who comes, who goes
   arrive: {
     family: "board",
-    svg: `${ARRIVE_DOOR}<path d="M12 12H3.2" ${S} stroke-width="2.6"/><path d="M2.4 12 7.4 7.8v8.4Z"/>`,
+    // 2026-12-04 (screen look 1, defect 10): an arrow going in at a door. Drawn coming out of it, a fresh reader took it for someone leaving.
+    svg: `${ARRIVE_DOOR}<path d="M1.6 12h8.6" ${S} stroke-width="2.6"/><path d="M13 12 8 7.8v8.4Z"/>`,
     name: "Comes in",
     title: "{names} come in",
     line: "At the end of the enemy turn. They act next turn.",
@@ -185,22 +202,24 @@ export const SYMBOLS = {
   again: {
     family: "board",
     // Ruling 6 / audit 6.6: the arrive glyph with a small loop: the door stays, and in place of the straight arrow a ring
-    // that comes round and points back in at the door.
-    svg: `${ARRIVE_DOOR}<path d="M10.6 8.6A4.9 4.9 0 1 0 10.4 15.6" ${S} stroke-width="2.6"/><path d="M8.8 12.8 13.6 15.6 9.2 19.2Z"/>`,
+    // 2026-12-04 (screen look 1, defect 10): two arrows chasing round, "again", large enough to read at 15 px, never the arrive door with a smudge.
+    svg: `<path d="M19.4 9.4A7.8 7.8 0 0 0 5.2 7.6" ${S} stroke-width="2.8"/><path d="M2.6 3.8v6.6h6.6Z"/><path d="M4.6 14.6A7.8 7.8 0 0 0 18.8 16.4" ${S} stroke-width="2.8"/><path d="M21.4 20.2v-6.6h-6.6Z"/>`,
     name: "Comes back",
     title: "{names} come in again",
     line: "Clear the room and they come back, as often as it is cleared.",
   },
   flee: {
     family: "board",
-    svg: `<path d="M13.4 3h7.8v18h-7.8" ${S} stroke-width="2.4"/><path d="M2.8 12h9" ${S} stroke-width="2.6"/><path d="M13.2 12 8.2 7.8v8.4Z"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a figure running off, never the arrive door's mirror image.
+    svg: `<circle cx="15.8" cy="3.8" r="2.6"/><path d="M14 7.6 11 14" ${S} stroke-width="3.4"/><path d="M13.6 8.6 9.6 9.8 7.8 12.8M14 9l3.4 2.2 2.8-1.6" ${S} stroke-width="2.4"/><path d="M11 14l4.2 2.6-.8 5.2M11 14l-3 3.6H3.4" ${S} stroke-width="2.8"/>`,
     name: "Leaves",
     title: "Leaves",
     line: "Walks out of the fight.",
   },
   junk: {
     family: "board",
-    svg: `<rect x="5" y="2.4" width="14" height="19.2" rx="2"/><path d="M12.6 2.6 10 8.4l3.4 2.6-2.8 4.8 1.8 2.4-1.4 3.4" ${CUT(1.6)}/>`,
+    // 2026-12-04 (screen look 1, defect 10): a card crossed out, a dead card put in your pile, never the lightning a crack read as.
+    svg: `<g transform="rotate(-12 12 12)"><rect x="5.2" y="2.4" width="13.6" height="19.2" rx="2"/><path d="M8.6 7.8l6.8 8.4M15.4 7.8l-6.8 8.4" ${CUT(2.4)}/></g>`,
     name: "Junk",
     title: "Junk",
     line: "Puts a {card} into your {pile}. It can't be played or spent.",
@@ -215,7 +234,7 @@ export const SYMBOLS = {
   },
   pour: {
     family: "board",
-    svg: `<path fill-rule="evenodd" d="M2.8 6.4h12.4l-1.5 15H4.3Zm1.9 1.8.5 5.2h7.6l.5-5.2Z"/><path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`,
+    svg: `<path fill-rule="evenodd" d="M2.8 6.4h12.4l-1.5 15H4.3Zm1.9 1.8.5 5.2h7.6l.5-5.2Z"/>${ADD}`,
     name: "Pours you one",
     title: "Pours you one",
     line: "+{n} to your drinks.",
@@ -238,14 +257,16 @@ export const SYMBOLS = {
   // --- the case
   advance: {
     family: "case",
-    svg: `<rect x="2" y="7.4" width="6" height="9.2" rx=".8"/><rect x="9.6" y="7.4" width="6" height="9.2" rx=".8" ${S} stroke-width="1.8"/><path d="M17.6 7.2 21.8 12l-4.2 4.8" ${S} stroke-width="2.4"/>`,
+    // 2026-12-04 (screen look 1, defect 10): an arrow toward a flag, one step nearer the rival's goal, never a battery.
+    svg: `<path d="M17.4 22V2.4" ${S} stroke-width="2.2"/><path d="M18.4 2.4 23.4 5.6 18.4 8.8Z"/><path d="M1.6 14h8.6" ${S} stroke-width="2.8"/><path d="M14.6 14 9.4 9.6v8.8Z"/>`,
     name: "Advance",
     title: "Advance",
     line: "Fills {n} of {rival}'s boxes. Full: {result}.",
   },
   rewrite: {
     family: "case",
-    svg: `<path d="M3.4 20.6l1.2-5L16.2 4a2 2 0 0 1 2.8 0l1 1a2 2 0 0 1 0 2.8L8.4 19.4Z"/><path d="M14.6 5.6l3.8 3.8M4.6 15.6l3.8 3.8" ${CUT(1.4)}/>`,
+    // 2026-12-04 (screen look 1, defect 10): a pencil lying level over the line it writes, so it never points the dagger's or the club's way.
+    svg: `<path d="M7.2 9.2h11.4a2 2 0 0 1 2 2v1.6a2 2 0 0 1-2 2H7.2L2.2 12Z"/><path d="M7.6 9.4v5.2M16.8 9.4v5.2" ${CUT(1.3)}/><path d="M2.6 18.4h9.4" ${S} stroke-width="1.8"/>`,
     name: "Rewrite",
     title: "Rewrite",
     line: "{step} becomes {to}. Progress on it stays.",
@@ -295,7 +316,8 @@ export const SYMBOLS = {
   },
   hat: {
     family: "case",
-    svg: `<path d="M2.4 16.2c3.2 1.6 16 1.6 19.2 0-1.1 2-4.3 3.3-9.6 3.3s-8.5-1.3-9.6-3.3Z"/><path d="M6.6 15.4 7.8 8.2c.3-2.2 2.1-3.4 4.2-3.4s3.9 1.2 4.2 3.4l1.2 7.2c-3.4.9-7.4.9-10.8 0Z"/><path d="M7.2 12.4c3.1.6 6.5.6 9.6 0" ${CUT(1.5)}/>`,
+    // 2026-12-04 (screen look 1, defect 10): a person, one for each enemy standing; the fedora alone read as nothing.
+    svg: `<circle cx="12" cy="7" r="4.8"/><path d="M3 22.4c0-5.6 3.9-9 9-9s9 3.4 9 9Z"/>`,
     name: "Standing",
     title: "Standing",
     line: "{n} left to beat.",
@@ -341,7 +363,7 @@ export const SYMBOLS = {
   heal: {
     family: "you",
     // A heart and a plus: what you get back, in the grammar of pour and gift.
-    svg: `<path d="M8.2 21.4C3.4 18 1.6 15.5 1.6 12.9a3.4 3.4 0 0 1 6.6-1.6 3.4 3.4 0 0 1 6.6 1.6c0 2.6-1.8 5.1-6.6 8.5Z"/><path d="M19 2.2v7.6M15.2 6h7.6" ${S} stroke-width="2.4"/>`,
+    svg: `<path d="M8.2 21.4C3.4 18 1.6 15.5 1.6 12.9a3.4 3.4 0 0 1 6.6-1.6 3.4 3.4 0 0 1 6.6 1.6c0 2.6-1.8 5.1-6.6 8.5Z"/>${ADD}`,
     name: "Heal",
     title: "Heal {n}",
     line: "You get {n} HP back.",

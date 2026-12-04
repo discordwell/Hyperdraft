@@ -11,7 +11,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { symbolGlyphs } from "../../src/shared/theme/glyphs.ts";
 import type { SymbolName } from "../../src/shared/theme/symbols.ts";
-import { CARD_SYMBOL, HOW_SYMBOL, SLOTS, STATUS_SYMBOL, SYMBOLS, SYMBOL_NAMES, partSymbol, slots, words } from "../../src/shared/theme/symbols.ts";
+import { CARD_SYMBOL, HOW_SYMBOL, SHARED_MARKS, SLOTS, STATUS_SYMBOL, SYMBOLS, SYMBOL_NAMES, partSymbol, slots, words } from "../../src/shared/theme/symbols.ts";
 import { Sym } from "../../src/shared/ui/Sym.tsx";
 
 const filled = (name: SymbolName) => words(name, Object.fromEntries(slots(name).map((k) => [k, k === "names" ? "1 Ragpicker" : 2])));
@@ -28,6 +28,23 @@ describe("the symbol table", () => {
       // "A slight tooltip" (BRIEF 5.4): a title and one line, never a paragraph.
       expect(w.line.split(/\s+/).length, `${name}: ${w.line}`).toBeLessThanOrEqual(30);
     }
+  });
+
+  // Screen look 1, defect 10: arrive and flee were the same door with the arrow turned round, and arrive and again
+  // the same door with a smudge in place of the arrow; read side by side at fight size they were taken for one
+  // another. Two symbols that can stand in one slot never share a drawn part: each is its own object.
+  it("never lets two symbols that stand in one slot share a drawn part", () => {
+    const marks = new Set(SHARED_MARKS);
+    const parts = (name: SymbolName): Set<string> => new Set((SYMBOLS[name].svg.match(/<(path|rect|circle|ellipse)\b[^>]*>/g) ?? []).filter((x) => !marks.has(x)));
+    const shared: string[] = [];
+    for (const [slot, names] of Object.entries(SLOTS))
+      for (let i = 0; i < names.length; i++)
+        for (let j = i + 1; j < names.length; j++) {
+          const a = parts(names[i]!);
+          const both = [...parts(names[j]!)].filter((x) => a.has(x));
+          if (both.length > 0) shared.push(`${names[i]} and ${names[j]} (${slot}): ${both.join(" ")}`);
+        }
+    expect(shared).toEqual([]);
   });
 
   it("refuses to show a template with a name it was not given", () => {

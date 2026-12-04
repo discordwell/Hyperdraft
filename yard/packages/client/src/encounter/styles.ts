@@ -78,7 +78,7 @@ export const ENCOUNTER_CSS = `
 /* An on-fill tab hangs under its tile (layout/encounter.ts BAND.tab is its room). */
 .enc-tab {
   position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: 2px;
-  height: calc(24 * var(--u)); padding: 0 calc(5 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
+  height: calc(27 * var(--u)); padding: 0 calc(4 * var(--u)); background: var(--chip-board); color: var(--on-chip-board);
   border: 1.5px solid var(--chip-board-rim); border-top: none; border-radius: 0 0 calc(5 * var(--u)) calc(5 * var(--u)); --cut: var(--chip-board);
 }
 .enc-tile-mark { position: absolute; right: calc(3 * var(--u)); top: calc(3 * var(--u)); display: inline-flex; }

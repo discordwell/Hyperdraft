@@ -24,7 +24,7 @@ import { StatusChip, SymChip } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
 import type { Chip } from "./chips.ts";
-import { HIDDEN_CHIP, intentChips } from "./chips.ts";
+import { HIDDEN_CHIP, intentChips, statusKind } from "./chips.ts";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import type { Aim } from "./targeting.ts";
@@ -160,7 +160,8 @@ export function IntentChip(props: { readonly chip: Chip; readonly u: number; rea
       times={c.times}
       label={label}
       scale={u}
-      mark={c.byThen === null ? null : STATUS_SYMBOL[c.byThen]}
+      mark={c.byThen === null ? null : { sym: STATUS_SYMBOL[c.byThen.status], n: c.byThen.stacks, kind: statusKind(c.byThen.status) }}
+      struck={c.nothing}
       faces={
         c.faces.length === 0 ? undefined : (
           <span style={{ display: "inline-flex", marginRight: 2 * u }}>

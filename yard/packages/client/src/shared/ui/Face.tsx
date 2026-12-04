@@ -15,13 +15,15 @@ import { Sym } from "./Sym.tsx";
  */
 const HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
   ragpicker: [0.43, 0.22, 0.075],
-  mugger: [0.32, 0.2, 0.075],
+  // 2026-12-04 (screen look 1, defect 10): the Debtor and the Ragman cut to the face, not the cap: at a tab's size the
+  // wider cuts were 10 px blobs of hat.
+  mugger: [0.295, 0.225, 0.06],
   goon: [0.46, 0.11, 0.08],
   sewer_rat: [0.15, 0.5, 0.17],
   peacoat: [0.4, 0.1, 0.07],
   pickpocket: [0.47, 0.11, 0.08],
   big_sal: [0.47, 0.13, 0.075],
-  ragman: [0.45, 0.18, 0.08],
+  ragman: [0.465, 0.19, 0.062],
   yard_bull: [0.55, 0.11, 0.08],
 };
 

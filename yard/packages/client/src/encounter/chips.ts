@@ -29,8 +29,14 @@ export type Chip = {
   readonly times: number | null;
   /** The big number, as the engine gives it ("10", "+1", "0"), or null for a chip with none. */
   readonly n: string | null;
-  /** Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts; its glyph sits on the number's corner. */
-  readonly byThen: StatusId | null;
+  /**
+   * Rule 47 / ui-v2 D5: the status, not as the screen shows it now, that its number counts, and its count by then (0:
+   * gone). Drawn on the number's corner as a small status chip with that count, or struck out when it is gone (screen
+   * look 1, defect 10: a bare glyph about 7 px across did not say which way the status had moved).
+   */
+  readonly byThen: { readonly status: StatusId; readonly stacks: number } | null;
+  /** Rule 155: the action would do nothing now. Drawn dashed, its glyph struck out, with its true 0. */
+  readonly nothing: boolean;
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
   readonly faces: readonly EnemyId[];
@@ -117,7 +123,7 @@ function nothingLine(i: IntentView): string {
 
 /** One intent's chips, in the order its action does them (rule 68). */
 export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
-  if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, riders: [], faces: [], tip: words("hesitate"), hit: null }];
+  if (i.hesitate) return [{ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hesitate"), hit: null }];
   const none = i.nothing !== null;
   const out: Chip[] = [];
   const parts = i.parts;
@@ -125,7 +131,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
     const p = parts[k]!;
     const family = (f: ChipFamily): ChipFamily => (none ? "none" : f);
     const tip = (t: TipWords): TipWords => (none ? { title: i.name, line: nothingLine(i) } : t);
-    const plain = (f: ChipFamily, n: string | null, t: TipWords): Chip => ({ family: family(f), sym: partSymbol(p), times: null, n, byThen: null, riders: [], faces: [], tip: tip(t), hit: null });
+    const plain = (f: ChipFamily, n: string | null, t: TipWords): Chip => ({ family: family(f), sym: partSymbol(p), times: null, n, byThen: null, nothing: none, riders: [], faces: [], tip: tip(t), hit: null });
     switch (p.part) {
       case "hit": {
         // The statuses this action puts on you right after the hit ride on its chip (ui-v2 D4).
@@ -141,7 +147,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
           sym: partSymbol(p),
           times: p.hits > 1 ? p.hits : null,
           n: String(p.perHit),
-          byThen: marked === undefined ? null : marked.status,
+          byThen: marked === undefined ? null : { status: marked.status, stacks: marked.stacks },
+          nothing: none,
           riders,
           faces: [],
           tip: tip({ title, line: hitLine(p, riders), math: hitMath(p, ctx) }),
@@ -201,7 +208,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
     }
   }
   // An action whose parts are all invisible here (none in Act 1) still shows that it acts.
-  if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
+  if (out.length === 0) out.push({ family: "none", sym: "hesitate", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title: i.name, line: i.text }, hit: null });
   return out;
 }
 
@@ -212,7 +219,7 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
 export function tellChip(tell: TellView): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
-  return { family: "board", sym: "arrive", times: null, n: String(count), byThen: null, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
+  return { family: "board", sym: "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
 }
 
 /**
@@ -222,14 +229,14 @@ export function tellChip(tell: TellView): Chip {
  */
 export function aimChip(c: IfClearedView): Chip {
   const title = `Clears the room · ${c.text}`;
-  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, riders: [], faces: [], tip: { title, line: words("folder").line }, hit: null };
+  if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: words("folder").line }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
-  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
+  return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };
 }
 
 /** The chip shown for an enemy whose intent the Smoked Glasses hide (V34f). */
-export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, riders: [], faces: [], tip: words("hidden"), hit: null };
+export const HIDDEN_CHIP: Chip = { family: "none", sym: "hidden", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: words("hidden"), hit: null };
 
 /** A body's status chips in core's order, the count and the tooltip from the symbol table (ui-v2 D6). */
 export function statusChips(s: Statuses): { readonly status: StatusId; readonly n: number; readonly tip: TipWords }[] {

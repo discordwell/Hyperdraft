@@ -1,0 +1,58 @@
+1: criss-cross lattice over a cross, like a net, snare or barbed wire: Trapped or Pinned, can't escape and has fewer options
+2: two playing cards: draw cards, or your hand
+3: clenched fist: punch, a melee attack for damage
+4: arrow running to a flag on a pole: move to the next goal or case step, progress on the case track
+5: pencil: take a note or write down a clue; possibly edit or upgrade a card
+6: one slanted stroke: a tally mark counting steps, turns or clues
+7: open eye: watching or observing; the enemy studies you, or something is revealed or spotted
+8: flame: Burn, damage over time
+9: card with an X: a card is discarded, cancelled or jammed, or a junk card is added
+10: running figure: flee or escape the fight
+11: fist with a line through it: Disarmed, can't attack or attacks are weakened
+12: starburst: a bang, a big impact or stun; on yellow maybe a breakthrough in the case
+13: bullet with speed lines: gunshot, a ranged attack
+14: whiskey glass with an ice cube: a drink, the Tipsy or Drunk status
+15: tray with an arrow out of it: send something out, e.g. a card goes back out of your hand to the deck, or a tip-off is passed on
+16: 2x2 grid, one square hollow: case board or slots, 3 of 4 pieces in place, one still missing
+17: fanged jaws: bite, a savage attack (e.g. a guard dog)
+18: dagger: stab, a piercing attack, maybe causes bleeding
+19: frightened face: Scared or Shaken status
+20: pause bars: wait, skip a turn or stunned
+21: folder with a tick: case file checked, a step done or a clue confirmed
+22: person silhouette: a person in the case (suspect, witness or contact), or who an effect targets
+23: chain links: Linked or Bound; two characters or cards tied together (shared damage, chained effects)
+24: arrow up to a bar: escalate or max out, the enemy ramps up; or a card goes to the top of the deck
+25: swinging bat with motion marks: bludgeon, a heavy blunt hit, maybe a stun
+26: liquid drop: Bleed, losing health over time
+27: glass with a plus: pour a drink; drink to heal or buff, or a drink card is added
+28: two opposing arrows: swap, trade or change places or targets
+29: liquor bottle: smash or throw a bottle, or the enemy drinks for courage
+30: hook: a hook attack that grabs or pulls you in
+31: wave over water: a surge or sweep, an area attack that washes over everyone
+32: bullseye: Marked or Targeted; hits on them do more (vulnerable)
+33: question mark: unknown or hidden intent
+34: flexed arm: Strength, attacks hit harder
+35: glass struck through: Sober, Dry or Hangover; can't drink, or a drink bonus is gone
+36: heart with a plus: heal
+37: card with a sparkle: a new card is created or added, or a card is upgraded
+38: circling arrows: reshuffle, cycle, repeat or refresh
+39: arrow into a door frame: someone enters, reinforcements arrive
+40: curved back arrow: return or undo; a card goes back to your hand, or a retreat
+41: stack of cards: the deck or draw pile, or a card is copied
+42: double chevron: fast, acts first or acts twice, extra action
+43: clipboard with lines: case file or report, the list of case steps
+44: card with a flame: burn or exhaust a card, removed from play
+45: dollar coin: money, a bribe, payment or reward
+chip 1: attacks with a hook for 5, grabs or pulls you in
+chip 2: punches twice for 8 each, 16 in total
+chip 3: punches for 2 and puts 2 Marked on you
+chip 4: punches for 7; the corner badge says Marked 2 matters: most likely the 7 already counts the bonus from 2 Marked on the target, otherwise the hit also applies 2 Marked
+chip 5: punches for 5; the crossed-out bullseye on its corner says Marked doesn't count for this hit (no bonus), or the hit removes Marked
+chip 6: a surge for 3, probably hitting everyone or sweeping the field
+chip 7: blocks 12 and gains 2 Strength (the slate colour marks a defensive move)
+chip 8: calls in 1 reinforcement through the door
+chip 9: cycles or reshuffles 2: shuffles 2 cards in, or refreshes or repeats something, maybe in 2 turns
+chip 10: tries to flee or escape this turn
+chip 11: pushes its plan or the case track forward 1 step (the case clock ticks)
+chip 12: faded, dashed and struck through: would call reinforcements but has 0 left, so it won't happen
+chip 13: dashed pause: does nothing this turn (idle, or stunned and skipping); the dashes mean it's not a real action
