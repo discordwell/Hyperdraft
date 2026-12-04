@@ -786,9 +786,15 @@ are now measured rather than guessed. Details and every run are in
   that `pnpm sim:fit` (`sim/bin/fit.ts`, `sim/src/fit.ts`) refits after any
   content change: a census of play rates, then lookahead labels (each option
   of a card reward, board day or Fence screen taken on the same public
-  samples and the act played out by T2; survival first, then act damage),
-  then ridge regression toward prior weights, read on held-out seeds.
-  `--policy PATH` plays by another table. Notes: `notes/bots-scorer.notes.md`.
+  samples and the act played out by T2; survival first, then act damage,
+  plus `--carry` acts' worth of the build the act leaves, valued by weights
+  fitted to the act alone: with Act 1 the last act, act damage alone teaches
+  the bot to skip both elites), then ridge regression toward prior weights
+  (lambda by the one-standard-error rule; a feature with too little support,
+  and the missing-HP terms T2's labels cannot read, keep their priors), read
+  on held-out seeds. `--policy PATH|NAME` plays by another table
+  (`policy/newcomer.json` is the newcomer's; `policy/prior.json` holds the
+  priors). Notes: `notes/bots-scorer.notes.md`.
 - **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
   `sim/bin/tune-eval.ts`): encounter starts harvested from whole runs and
   replayed by each candidate from the same state, which removes the run-level
@@ -806,7 +812,21 @@ are now measured rather than guessed. Details and every run are in
   `TURN_BANDS` come from the measured gaps (`metrics.ts`).
 - **The skill dial** (`fallible`) picks uniformly among turn plans within
   epsilon HP-equivalents of the best; run decisions take the policy's best,
-  so the dial is fight skill alone (`sim/bin/dial.ts`).
+  so the dial is fight skill alone (`sim/bin/dial.ts`). The **run spread**
+  (`--run-temp T`) is its counterpart outside fights: on card rewards and
+  board days an option is taken with probability proportional to
+  exp(score / T), by a roll keyed by the public state.
+- **The named skills** (`--skill`, one table in `sim/src/cli.ts`): expert,
+  mid, newcomer, careless and greedy, each with what it is fitted to. The
+  newcomer is fitted to the model players (2026-12-04,
+  `notes/bots-calibrate.notes.md`): their runs are a record
+  (`sim/players/pilot-1.json`, made by `sim/bin/players-record.ts`, which
+  replays each log on the build it was played on and checks every hash);
+  its run policy table and spread are conditional logits on their own card
+  rewards and board days (`pnpm sim:calibrate --fit`), and its fight dial and
+  its rush at the case's named enemy (EVAL_WEIGHTS `defeatTarget`, 0 for
+  the expert) are fitted by playing their four seeds with many salts against
+  survival, HP and turns at each fight (`pnpm sim:calibrate`).
 - **Long jobs** run on a generic job pool (`sim/src/jobs.ts`: runs, harvest,
   fights, labels, forks). The pool starts fresh workers for each batch and
   they import the sources then, so a tuning run that lasts while the tree

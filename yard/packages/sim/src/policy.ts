@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
+import type { Action, Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -348,24 +348,115 @@ function scaled(x: Features, m: number, into: Features = {}): Features {
 // ---------------------------------------------------------------------------
 // The options
 
-/** Days the act has left after today, and the encounters the run can still play in them. */
-function daysLeft(game: Game, obs: Observation): number {
-  return Math.max(0, game.content.economy.daysPerAct - obs.run.day);
+/**
+ * What the board's scoring reads, and nothing else: the run's public numbers,
+ * the deck and relics, the open leads and the off-duty days left. The bot
+ * reads it off its observation (boardInput); a model player's recorded board
+ * (players.ts) gives the same, so both are scored alike.
+ */
+export type BoardInput = {
+  readonly day: number;
+  readonly hp: number;
+  readonly maxHp: number;
+  readonly gold: number;
+  readonly deck: readonly { readonly card: string; readonly upgraded: boolean }[];
+  /** The deck's symbol shares, as the screen prints its cards' symbols. */
+  readonly shares: Record<Sym, number>;
+  readonly relics: readonly string[];
+  readonly offDutyLeft: number;
+  readonly leads: readonly { readonly lead: string; readonly hints: readonly Sym[]; readonly lastDay: number; readonly soured: boolean; readonly redPencil: boolean }[];
+};
+
+export function boardInput(obs: Observation): BoardInput {
+  const s = obs.screen;
+  return {
+    day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
+    deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
+    offDutyLeft: s.view === "board" ? s.offDutyLeft : 0, leads: s.view === "board" ? s.leads : [],
+  };
 }
 
-/** The features of taking or buying a card into this deck. */
-function gainFeatures(game: Game, obs: Observation, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
+const isJunk = (game: Game, card: string): boolean => game.content.cards[card as keyof typeof game.content.cards]?.type === "junk";
+
+/** The features of each board action (follow a lead, go off duty, walk the beat; anything else empty). */
+export function boardFeatures(game: Game, b: BoardInput, actions: readonly Action[], p: RunPolicy): Features[] {
+  const left = Math.max(0, game.content.economy.daysPerAct - b.day);
+  const actShare = b.day / Math.max(1, game.content.economy.daysPerAct);
+  const urgency = b.offDutyLeft / Math.max(1, left + 1);
+  const hpFrac = b.maxHp === 0 ? 0 : b.hp / b.maxHp;
+  let study: Features | null = null;
+  let fence: Features | null = null;
+  return actions.map((a) => {
+    const x: Features = {};
+    if (a.t === "follow") {
+      const lead = b.leads.find((l) => l.lead === a.lead);
+      x["follow"] = 1;
+      if (lead !== undefined) {
+        const hint = lead.hints[a.route ?? 0];
+        if (hint !== undefined) add(x, "followHint", b.shares[hint] * 5);
+        if (lead.lastDay <= b.day) x["followExpiring"] = 1;
+        if (lead.soured) x["followSoured"] = 1;
+        if (lead.redPencil) {
+          x["elite"] = 1;
+          add(x, "eliteMiss", (1 - hpFrac) * 10);
+          // An elite met later meets a deck with more cards and upgrades in it.
+          add(x, "eliteDay", actShare);
+        }
+      }
+      add(x, "caseHp", caseHp(game, a.lead, a.route) / 10);
+    } else if (a.t === "offDuty") {
+      add(x, "urgency", urgency);
+      if (a.what === "rest") {
+        x["restBase"] = 1;
+        const heal = Math.min(b.maxHp - b.hp, Math.floor((b.maxHp * game.content.economy.restHeal) / 10000));
+        add(x, "rest", heal / Math.max(1, b.maxHp));
+        add(x, "restLow", Math.max(0, 0.5 - hpFrac) * 10);
+      } else if (a.what === "study") {
+        x["study"] = 1;
+        add(x, "studyDay", actShare);
+        if (!b.deck.some((c) => !c.upgraded && !isJunk(game, c.card))) x["studyNone"] = 1;
+        else scaled((study ??= studyFeatures(game, b.deck, p, studyUpgrades(game, b.relics), b.shares)), 1, x);
+      } else {
+        x["fence"] = 1;
+        scaled((fence ??= fenceFeatures(game, b, p)), 1, x);
+      }
+    } else if (a.t === "walkBeat") x["walk"] = 1;
+    return x;
+  });
+}
+
+/** The features of taking or buying a card into a deck of `deckSize` cards with these symbol shares on `day`. */
+function gainFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = cardFeatures(game, card, upgraded, rates, shares);
-  add(x, "takeDeck", Math.max(0, obs.run.deck.length - 16));
-  add(x, "takeDay", obs.run.day / Math.max(1, game.content.economy.daysPerAct));
+  add(x, "takeDeck", Math.max(0, deckSize - 16));
+  add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
   return x;
 }
 
+/** The symbol shares of a deck given as card ids, read from each card's printed symbols. */
+export function printedShares(game: Game, deck: readonly (readonly [string, boolean])[]): Record<Sym, number> {
+  return sharesOf(deck.map(([id]) => {
+    const d = game.content.cards[id as keyof typeof game.content.cards];
+    return d === undefined || d.type === "junk" ? [] : d.symbols;
+  }));
+}
+
+/**
+ * A card reward's options as the reward screen scores them (each take, then
+ * the skip last), for a deck of these cards (id, upgraded) on `day`: so a
+ * reward someone else saw, such as a model player's (players.ts), is scored
+ * as the bot would score it.
+ */
+export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates): Features[] {
+  const shares = printedShares(game, deck);
+  return [...options.map(([card, upgraded]) => ({ ...gainFeatures(game, deck.length, day, card, upgraded, rates, shares), take: 1 })), {}];
+}
+
 /** The value Study's upgrades add: the `left` best upgrade differences (only those that add value). */
-export function studyFeatures(game: Game, obs: Observation, p: RunPolicy, left: number, shares: Record<Sym, number>): Features {
+export function studyFeatures(game: Game, deck: BoardInput["deck"], p: RunPolicy, left: number, shares: Record<Sym, number>): Features {
   const diffs: { v: number; x: Features }[] = [];
-  for (const c of obs.run.deck) {
-    if (c.upgraded || c.type === "junk") continue;
+  for (const c of deck) {
+    if (c.upgraded || isJunk(game, c.card)) continue;
     const up = cardFeatures(game, c.card, true, p.rates, shares);
     const x = scaled(cardFeatures(game, c.card, false, p.rates, shares), -1, { ...up });
     diffs.push({ v: dot(p.weights, x), x });
@@ -377,10 +468,10 @@ export function studyFeatures(game: Game, obs: Observation, p: RunPolicy, left: 
 }
 
 /** Upgrades Study gives now: the economy's number with relics' changes (V32). */
-function studyUpgrades(game: Game, obs: Observation): number {
+function studyUpgrades(game: Game, relics: readonly string[]): number {
   let n = game.content.economy.studyUpgrades;
-  for (const r of obs.run.relics) {
-    const def = game.content.relics[r.relic];
+  for (const r of relics) {
+    const def = game.content.relics[r as keyof typeof game.content.relics];
     for (const s of def?.passives.statics ?? []) if (s.mod === "economy" && s.field === "studyUpgrades") n = s.set ?? n + (s.delta ?? 0);
   }
   return n;
@@ -398,30 +489,31 @@ type Buy = { readonly x: Features; readonly v: number; readonly group: "card" | 
  * item of its shelf is not, times every better item of the other shelf not
  * shown. The half-price slot is left out.
  */
-export function fenceFeatures(game: Game, obs: Observation, p: RunPolicy, shares: Record<Sym, number>): Features {
+export function fenceFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const eco = game.content.economy;
-  const gold = obs.run.gold;
-  const owned = new Set(obs.run.relics.map((r) => r.relic));
+  const gold = b.gold;
+  const shares = b.shares;
+  const owned = new Set(b.relics);
   const buys: Buy[] = [];
   const cardPool = Object.values(game.content.cards).filter((c) => c.type !== "junk" && (c.rarity === "common" || c.rarity === "uncommon" || c.rarity === "rare"));
   const relicPool = Object.values(game.content.relics).filter((r) => r.rarity !== "boss" && !owned.has(r.id));
   for (const c of cardPool) {
     const price = eco.cardPrice[c.rarity as "common" | "uncommon" | "rare"];
     if (price > gold) continue;
-    const x = buyCardFeatures(game, obs, c.id, false, price, p.rates, shares);
+    const x = buyCardFeatures(game, b.deck.length, b.day, c.id, false, price, p.rates, shares);
     buys.push({ x, v: dot(p.weights, x), group: "card" });
   }
   for (const r of relicPool) {
     const price = eco.relicPrice[r.rarity === "fence" ? "common" : (r.rarity as "common" | "uncommon" | "rare")];
     if (price > gold) continue;
-    const x = buyRelicFeatures(game, obs, r, price, p.rates);
+    const x = buyRelicFeatures(game, b.deck.length, b.day, r, price, p.rates);
     buys.push({ x, v: dot(p.weights, x), group: "relic" });
   }
   // Removal at its base price (the board does not show how many removals were bought).
   if (eco.removal.base <= gold) {
     let worst: Buy | null = null;
-    for (const c of obs.run.deck) {
-      const x = removeFeatures(game, obs, c.card, c.upgraded, eco.removal.base, p.rates, shares);
+    for (const c of b.deck) {
+      const x = removeFeatures(game, c.card, c.upgraded, eco.removal.base, p.rates, shares);
       const v = dot(p.weights, x);
       if (worst === null || v > worst.v) worst = { x, v, group: "remove" };
     }
@@ -449,22 +541,22 @@ export function fenceFeatures(game: Game, obs: Observation, p: RunPolicy, shares
   return out;
 }
 
-function buyCardFeatures(game: Game, obs: Observation, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
-  const x = gainFeatures(game, obs, card, upgraded, rates, shares);
+function buyCardFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+  const x = gainFeatures(game, deckSize, day, card, upgraded, rates, shares);
   add(x, "buyCard", 1);
   add(x, "price", price / 100);
   return x;
 }
 
-function buyRelicFeatures(game: Game, obs: Observation, def: RelicDef, price: number, rates: PlayRates): Features {
-  const x = relicFeatures(def, obs.run.deck.length, rates);
+function buyRelicFeatures(game: Game, deckSize: number, day: number, def: RelicDef, price: number, rates: PlayRates): Features {
+  const x = relicFeatures(def, deckSize, rates);
   add(x, "buyRelic", 1);
   add(x, "price", price / 100);
-  add(x, "takeDay", obs.run.day / Math.max(1, game.content.economy.daysPerAct));
+  add(x, "takeDay", day / Math.max(1, game.content.economy.daysPerAct));
   return x;
 }
 
-function removeFeatures(game: Game, obs: Observation, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
+function removeFeatures(game: Game, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
   const x = scaled(cardFeatures(game, card, upgraded, rates, shares), -1);
   add(x, "removeCard", 1);
   add(x, "price", price / 100);
@@ -490,52 +582,11 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
   const screen = obs.screen;
   const rates = p.rates;
   const shares = deckShares(obs);
-  const hpFrac = obs.run.maxHp === 0 ? 0 : obs.run.hp / obs.run.maxHp;
   switch (screen.view) {
     case "board": {
-      const left = daysLeft(game, obs);
-      const actShare = obs.run.day / Math.max(1, game.content.economy.daysPerAct);
-      const urgency = screen.offDutyLeft / Math.max(1, left + 1);
-      let study: Features | null = null;
-      let fence: Features | null = null;
-      return obs.legal.map((legal) => {
-        const a = legal.action;
-        const x: Features = {};
-        if (a.t === "follow") {
-          const lead = screen.leads.find((l) => l.lead === a.lead);
-          x["follow"] = 1;
-          if (lead !== undefined) {
-            const hint = lead.hints[a.route ?? 0];
-            if (hint !== undefined) add(x, "followHint", shares[hint] * 5);
-            if (lead.lastDay <= obs.run.day) x["followExpiring"] = 1;
-            if (lead.soured) x["followSoured"] = 1;
-            if (lead.redPencil) {
-              x["elite"] = 1;
-              add(x, "eliteMiss", (1 - hpFrac) * 10);
-              // An elite met later meets a deck with more cards and upgrades in it.
-              add(x, "eliteDay", actShare);
-            }
-          }
-          add(x, "caseHp", caseHp(game, a.lead, a.route) / 10);
-        } else if (a.t === "offDuty") {
-          add(x, "urgency", urgency);
-          if (a.what === "rest") {
-            x["restBase"] = 1;
-            const heal = Math.min(obs.run.maxHp - obs.run.hp, Math.floor((obs.run.maxHp * game.content.economy.restHeal) / 10000));
-            add(x, "rest", heal / Math.max(1, obs.run.maxHp));
-            add(x, "restLow", Math.max(0, 0.5 - hpFrac) * 10);
-          } else if (a.what === "study") {
-            x["study"] = 1;
-            add(x, "studyDay", actShare);
-            if (!obs.run.deck.some((c) => !c.upgraded && c.type !== "junk")) x["studyNone"] = 1;
-            else scaled((study ??= studyFeatures(game, obs, p, studyUpgrades(game, obs), shares)), 1, x);
-          } else {
-            x["fence"] = 1;
-            scaled((fence ??= fenceFeatures(game, obs, p, shares)), 1, x);
-          }
-        } else if (a.t === "walkBeat") x["walk"] = 1;
-        return { legal, x };
-      });
+      const b = boardInput(obs);
+      const xs = boardFeatures(game, b, obs.legal.map((l) => l.action), p);
+      return obs.legal.map((legal, i) => ({ legal, x: xs[i]! }));
     }
     case "reward": {
       if (screen.choice.choice === "card") {
@@ -545,7 +596,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           if (a.t === "skipCard") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];
           const view = choice.options.find((o) => o.card === a.card);
-          const x = gainFeatures(game, obs, a.card, view?.upgraded ?? false, rates, shares);
+          const x = gainFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares);
           x["take"] = 1;
           return [{ legal, x }];
         });
@@ -562,16 +613,16 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
         const a = legal.action;
         if (a.t === "buyCard") {
           const item = screen.cards.find((c) => c.card.card === a.card && !c.sold);
-          return { legal, x: item === undefined ? { unknown: 1 } : buyCardFeatures(game, obs, a.card, item.card.upgraded, item.price, rates, shares) };
+          return { legal, x: item === undefined ? { unknown: 1 } : buyCardFeatures(game, obs.run.deck.length, obs.run.day, a.card, item.card.upgraded, item.price, rates, shares) };
         }
         if (a.t === "buyRelic") {
           const item = screen.relics.find((r) => r.relic === a.relic && !r.sold);
           const def = game.content.relics[a.relic];
-          return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : buyRelicFeatures(game, obs, def, item.price, rates) };
+          return { legal, x: item === undefined || def === undefined ? { unknown: 1 } : buyRelicFeatures(game, obs.run.deck.length, obs.run.day, def, item.price, rates) };
         }
         if (a.t === "removeCard") {
           const card = obs.run.deck.find((c) => c.uid === a.card);
-          return { legal, x: card === undefined ? { unknown: 1 } : removeFeatures(game, obs, card.card, card.upgraded, screen.removalPrice, rates, shares) };
+          return { legal, x: card === undefined ? { unknown: 1 } : removeFeatures(game, card.card, card.upgraded, screen.removalPrice, rates, shares) };
         }
         return { legal, x: {} };
       });

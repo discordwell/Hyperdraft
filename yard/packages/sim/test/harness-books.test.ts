@@ -165,7 +165,7 @@ describe("the relic table", () => {
     const obs = observe(noir, at);
     if (obs.screen.view !== "reward" || obs.screen.choice.choice !== "bossRelic") throw new Error("expected a boss relic choice");
     const picked = (o: Observation) => {
-      const legal = o.legal.find((l) => l.key === runDecision(noir, o, BOT_DEFAULTS).key)!;
+      const legal = o.legal.find((l) => l.key === runDecision(noir, o, BOT_DEFAULTS, 0).key)!;
       return legal.action.t === "takeRelic" ? legal.action.relic : null;
     };
     const reversed: Observation = {

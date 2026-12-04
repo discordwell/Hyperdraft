@@ -30,16 +30,24 @@
 //   and Reeling as each turn started (read off the state, which the events do
 //   not carry), Attack cards that missed, and the enemy HP those misses cost:
 //   the same play on a copy that is not Reeling, as fork-meter.ts counts it.
-// Per run: HP as the boss started and as its fight ended, and off-duty days.
+// - What the plays were (players.ts PlayCounts): cards played and spent,
+//   Habits and drink cards played, and the turn each enemy type was first
+//   killed.
+// Per run: HP as the boss started and as its fight ended, off-duty days, each
+// card reward with its offer and the pick, and each Fence visit, in the
+// players' record's shapes (players.ts), so a bot's runs and the model
+// players' read alike; and the run's wall time and, for each Habit drawn, how
+// often it was drawn and played (from the run's own stats, harness.ts).
 
-import type { Action, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
+import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
 import { billOf, cloneState, progressSteps, step } from "@yard/core";
-import type { RunRow } from "./metrics.ts";
+import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { flat } from "./bot.ts";
 import type { Task } from "./task.ts";
+import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 
@@ -85,6 +93,7 @@ export type FightRow = {
   readonly noSymbolTurns: number;
   readonly bill: BillCounts;
   readonly waves: WaveCounts;
+  readonly play: PlayCounts;
 };
 
 /** Rules 176-182 in one fight. */
@@ -113,6 +122,13 @@ export type FightRunRow = {
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
   readonly follows: number;
   readonly fights: readonly FightRow[];
+  /** Card rewards (the offer, the deck it would join, the pick) and Fence visits, as the players' record keeps them. */
+  readonly picks: readonly CardPick[];
+  readonly fence: readonly FenceVisit[];
+  /** The run's wall time (harness.ts RunRow.seconds), for the time a run takes at a skill. */
+  readonly seconds: number;
+  /** For each Habit drawn in the run: times drawn and times played (the run's stats), for Habit play rates. */
+  readonly habits: Readonly<Record<string, { readonly drawn: number; readonly played: number }>>;
 };
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
@@ -160,6 +176,7 @@ type Fight = {
   oneLeftWaveToCome: number;
   waveDmg: number;
   lastWave: { turn: number; why: WaveWhy } | null;
+  readonly play: { plays: number; spent: number; habits: number; drinks: number; readonly kills: Record<string, number> };
 };
 
 /** What the walker is inside: the acting enemy or Scene, a play, a trigger's owner. */
@@ -176,6 +193,12 @@ export class FightLog {
   private bossEndHp: number | null = null;
   private offDuty = { rest: 0, study: 0, fence: 0 };
   private follows = 0;
+  private picks: CardPick[] = [];
+  private fence: FenceVisit[] = [];
+  /** The Fence visit under way, or null off the Fence screen. */
+  private visit: FenceVisit | null = null;
+  /** The tier of the last fight closed: what paid the next card reward. */
+  private lastTier: string | null = null;
   /** The enemies on the board as the enemy turn began, and how far `enemyAct` blocks have matched into it. */
   private actQueue: EnemyUid[] = [];
 
@@ -194,12 +217,24 @@ export class FightLog {
     this.bossEndHp = null;
     this.offDuty = { rest: 0, study: 0, fence: 0 };
     this.follows = 0;
+    this.picks = [];
+    this.fence = [];
+    this.visit = null;
+    this.lastTier = null;
     this.actQueue = [];
   }
 
   /** The finished run's row. */
-  finish(row: RunRow): FightRunRow {
-    return { seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows, fights: this.fights };
+  /** The run's row; `stats`, the stats the run was played into alone, gives its Habits' draws and plays. */
+  finish(row: RunRow, stats: Stats | null = null): FightRunRow {
+    const habits: Record<string, { drawn: number; played: number }> = {};
+    for (const [id, c] of Object.entries(stats?.cards ?? {})) {
+      if (this.game.content.cards[id as keyof typeof this.game.content.cards]?.type === "habit" && c.drawn > 0) habits[id] = { drawn: c.drawn, played: c.played };
+    }
+    return {
+      seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows,
+      fights: this.fights, picks: this.picks, fence: this.fence, seconds: row.seconds, habits,
+    };
   }
 
   readonly onStep = (s: StepSeen): void => {
@@ -211,7 +246,11 @@ export class FightLog {
     if (action.t === "follow") this.follows++;
     // The run's first encounter starts in newRun, with no step to carry its events: it is read off the state, as harness.ts opens it.
     if (this.fight === null && before.screen.screen === "encounter") this.adopt(before);
-    if (action.t === "play" && this.fight !== null) this.missed(s, action);
+    this.decision(before, action);
+    if (action.t === "play" && this.fight !== null) {
+      this.missed(s, action);
+      this.played(before, action.card);
+    }
     if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
     this.walk(s.events, { source: null, actor: null, acting: false });
     this.markBill(s.after);
@@ -308,7 +347,14 @@ export class FightLog {
       case "defeated":
         f.progress = true;
         if (e.e === "placed" && !e.optional) f.caseMoved = true;
-        if (e.e === "defeated") this.remove(f, e.enemy);
+        if (e.e === "defeated") {
+          const u = f.units.get(e.enemy);
+          if (e.how === "killed" && u !== undefined && f.play.kills[u.def] === undefined) f.play.kills[u.def] = f.turn;
+          this.remove(f, e.enemy);
+        }
+        return;
+      case "spent":
+        f.play.spent += e.cards.length;
         return;
       case "stepFilled": {
         if (e.optional) return;
@@ -372,6 +418,7 @@ export class FightLog {
       units: new Map(), order: [], sceneIntent: null, drunk: 0,
       billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
       waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null,
+      play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
   }
@@ -411,6 +458,7 @@ export class FightLog {
     const hpEnd = result === "loss" ? 0 : this.hp;
     if (f.tier === "boss" && this.bossEndHp === null) this.bossEndHp = hpEnd;
     this.fights.push(this.rowOf(f, result === "victory" ? "won" : "lost", turn, hpEnd, way));
+    this.lastTier = f.tier;
     this.fight = null;
   }
 
@@ -420,6 +468,7 @@ export class FightLog {
       steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
       bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
       waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
+      play: { ...f.play, kills: { ...f.play.kills } },
     };
   }
 
@@ -478,6 +527,36 @@ export class FightLog {
     if (enc.turnState.reeling) f.reelingTurns++;
   }
 
+  /** A card played: counted, and as a Habit or a drink card by what its definition says it is. */
+  private played(before: GameState, uid: CardUid): void {
+    const f = this.fight!;
+    const def = this.game.content.cards[before.run.deck[uid]?.card as keyof typeof this.game.content.cards];
+    f.play.plays++;
+    if (def?.type === "habit") f.play.habits++;
+    if (def !== undefined && def.type !== "junk" && def.archetype === "drink") f.play.drinks++;
+  }
+
+  /** A card reward's pick with its offer, and each Fence visit's stock and buys, as the players' record keeps them. */
+  private decision(before: GameState, action: Action): void {
+    const s = before.screen;
+    if (s.screen === "reward" && s.queue[0]?.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
+      const options = s.queue[0].options.map((o) => [o.card, o.upgraded] as const);
+      const deck = Object.values(before.run.deck).map((c) => [c.card, c.upgraded] as const);
+      this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card) });
+    }
+    if (s.screen !== "fence") {
+      this.visit = null;
+      return;
+    }
+    if (this.visit === null) {
+      this.visit = { day: before.run.day, gold: before.run.gold, cards: s.stock.cards.map((c) => [c.offer.card, c.offer.upgraded, c.price] as const), relics: s.stock.relics.map((r) => [r.relic, r.price] as const), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
+      this.fence.push(this.visit);
+    }
+    if (action.t === "buyCard") this.visit.bought.push(action.card);
+    if (action.t === "buyRelic") this.visit.bought.push(action.relic);
+    if (action.t === "removeCard") this.visit.removed.push(before.run.deck[action.card]?.card ?? "?");
+  }
+
   /** Rule 170: an Attack card played while Reeling misses; what it cost is the same play on a copy that is not Reeling. */
   private missed(s: StepSeen, action: Extract<Action, { t: "play" }>): void {
     const { before } = s;
@@ -509,8 +588,9 @@ export function fightLogRuns(game: Game, task: Task): FightRunRow[] {
   const rows: FightRunRow[] = [];
   for (const s of task.seeds) {
     log.begin();
-    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
-    rows.push(log.finish(row));
+    const stats = newStats();
+    const row = playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
+    rows.push(log.finish(row, stats));
   }
   return rows;
 }

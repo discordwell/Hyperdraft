@@ -86,7 +86,7 @@ export class EncounterSearchBot implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
       this.rest = [];
-      return runDecision(this.game, obs, this.o);
+      return runDecision(this.game, obs, this.o, model.key);
     }
     const legal = (a: Action): ActionKey => {
       const key = actionKey(a);

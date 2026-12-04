@@ -18,6 +18,12 @@ export type EvalWeights = {
   readonly hp: number;
   /** Per HP (and half per Block) left on enemies. */
   readonly enemyHp: number;
+  /**
+   * Per HP (and half per Block) left on an enemy an unfilled step's Defeat way names, on top of enemyHp: a
+   * style, not a skill. The model players went for the case's named enemy and killed Big Sal two turns sooner
+   * than T2 for the same HP (bots-calibrate notes, 2026-12-04); 0 for the expert, the newcomer's is fitted.
+   */
+  readonly defeatTarget: number;
   readonly enemyAlive: number;
   readonly enemyStatus: Statuses;
   readonly playerStatus: Statuses;
@@ -78,6 +84,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   loss: -1000,
   hp: 1,
   enemyHp: 0.6,
+  defeatTarget: 0,
   enemyAlive: 4,
   // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
@@ -372,15 +379,22 @@ function arrivals(es: EncSim, op: SummonOp): number {
 }
 
 /**
- * The liability (enemyHp and enemyAlive) of the enemies a step's on-fill effect brings: its summons, and once
- * each the summons of an action it swaps in (rule 139) for an actor on the board, as a Scene that starts
- * calling bulls.
+ * The liability of the enemies a step's on-fill effect brings: its summons, and once each the summons of an action
+ * it swaps in (rule 139) for an actor on the board, as a Scene that starts calling bulls. Each is priced as the
+ * leaf prices the same enemy on the board (enemyHp, enemyAlive, and defeatTarget when an unfilled Defeat way names
+ * it), so a fill moves nothing but where the enemy stands: priced lower here, a fill read as a loss of the
+ * difference and the newcomer, whose defeatTarget is 0.6, left the step unfilled until Stalling killed it
+ * (bots-check, 2026-12-04).
  */
-function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights): number {
+function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonly DefeatTarget[]): number {
   const { content } = es.game;
   const liability = (effect: Effect): number => {
     let v = 0;
-    for (const op of effect) if (op.op === "summon") v += arrivals(es, op) * (w.enemyHp * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    for (const op of effect) {
+      if (op.op !== "summon") continue;
+      const target = named.some((t) => defeats(t, { enemy: op.enemy, cast: op.cast?.cast === "fixed" ? op.cast.name : null }));
+      v += arrivals(es, op) * ((w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    }
     return v;
   };
   let v = liability(onFill);
@@ -486,14 +500,16 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   if (enc.outcome === "victory") return w.win + w.hp * hp;
   let v = w.hp * hp + caseValue(es, w);
   const pace = paceOf(es, w);
+  const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
-    v -= w.enemyHp * (e.hp + e.block * 0.5) + w.enemyAlive;
+    const target = named.some((t) => defeats(t, e));
+    v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (e.hp + e.block * 0.5) + w.enemyAlive;
     v += enemyStatusValue(e, w.enemyStatus, pace);
   }
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
-  for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w);
+  for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads

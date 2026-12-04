@@ -85,7 +85,14 @@ export type RunStat = {
   readonly fightsPerRun: number;
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
   readonly follows: number;
+  /** Wall seconds a run on its worker thread: mean, P90 by nearest rank, the slowest, and runs over 2.5 s. */
+  readonly seconds: { readonly mean: number; readonly p90: number; readonly max: number; readonly over: number };
+  /** Each Habit drawn: times drawn and played over every run, most drawn first. */
+  readonly habits: readonly (readonly [string, { readonly drawn: number; readonly played: number }])[];
 };
+
+/** The time limit a T2 run is held to (the bots-check task: a T2 run stays under 2.5 seconds). */
+export const RUN_SECONDS = 2.5;
 
 export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[] };
 
@@ -200,7 +207,26 @@ function runStat(rows: readonly FightRunRow[]): RunStat {
     fightsPerRun: per((r) => r.fights.length),
     offDuty: { rest: per((r) => r.offDuty.rest), study: per((r) => r.offDuty.study), fence: per((r) => r.offDuty.fence) },
     follows: per((r) => r.follows),
+    seconds: secondsOf(rows.map((r) => r.seconds ?? 0)),
+    habits: habitsOf(rows),
   };
+}
+
+function secondsOf(xs: readonly number[]): RunStat["seconds"] {
+  const s = [...xs].sort((a, b) => a - b);
+  const n = s.length;
+  return { mean: n === 0 ? 0 : sum(s) / n, p90: n === 0 ? 0 : s[Math.max(0, Math.ceil(0.9 * n) - 1)]!, max: n === 0 ? 0 : s[n - 1]!, over: s.filter((x) => x > RUN_SECONDS).length };
+}
+
+function habitsOf(rows: readonly FightRunRow[]): RunStat["habits"] {
+  const out = new Map<string, { drawn: number; played: number }>();
+  for (const r of rows) {
+    for (const [id, h] of Object.entries(r.habits ?? {})) {
+      const t = out.get(id) ?? { drawn: 0, played: 0 };
+      out.set(id, { drawn: t.drawn + h.drawn, played: t.played + h.played });
+    }
+  }
+  return [...out.entries()].sort((a, b) => b[1].drawn - a[1].drawn || (a[0] < b[0] ? -1 : 1));
 }
 
 /** Per kind and per case (worst mean HP lost first), and per run. `only` keeps the named cases. */
@@ -388,7 +414,13 @@ function runLines(r: RunStat): string[] {
     `act damage (HP lost over the act's fights, a death counting the HP going in): ${ad}`,
     `HP as the boss starts ${f1(r.bossHp.mean)} (${r.bossHp.n} runs); as the boss fight ends, before its heal (0 if it killed) ${f1(r.bossEndHp.mean)}`,
     `a run: leads followed ${r.follows.toFixed(2)}; off duty: Study ${r.offDuty.study.toFixed(2)}, Rest ${r.offDuty.rest.toFixed(2)}, Fence ${r.offDuty.fence.toFixed(2)}`,
+    `time a run on its thread: mean ${r.seconds.mean.toFixed(2)} s, P90 ${r.seconds.p90.toFixed(2)}, slowest ${r.seconds.max.toFixed(2)}; ${r.seconds.over} of ${r.runs} over ${RUN_SECONDS} s`,
   ];
+}
+
+function habitLines(r: RunStat): string[] {
+  if (r.habits.length === 0) return ["  none drawn"];
+  return r.habits.map(([id, h]) => `  ${id}: played ${h.played} of ${h.drawn} drawn (${pc(h.played / Math.max(1, h.drawn))})`);
 }
 
 export function formatFightTable(t: FightTable, label: string): string {
@@ -404,6 +436,8 @@ export function formatFightTable(t: FightTable, label: string): string {
   for (const s of t.kinds) out.push(`  ${s.key}: ${billLine(s)}`);
   out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing (ruling 8's gate), HP to wave enemies, the last wave:");
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${wavesLine(s)}`);
+  out.push("", "Habits, played of drawn (a card drawn again after a reshuffle counts again):");
+  out.push(...habitLines(t.runs));
   return out.join("\n");
 }
 

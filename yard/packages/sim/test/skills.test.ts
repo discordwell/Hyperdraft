@@ -17,28 +17,30 @@ describe("--skill", () => {
     }
   });
 
-  it("names the newcomer's flags: T2 at fallible 4 with the newcomer run policy", () => {
-    expect(parseFlags(["--skill", "newcomer"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 4, salt: 17 }, run: { study: 7.5, rest: 20 } });
+  it("names the newcomer's flags: T2 with the fitted dial, the rush at the named enemy, and the run policy and spread fitted to the players", () => {
+    expect(parseFlags(["--skill", "newcomer"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 7, salt: 17 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 17 } });
+    expect(parseFlags(["--skill", "careless"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 14, salt: 17 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 17 } });
     expect(parseFlags(["--skill", "mid"]).spec).toEqual({ bot: "t2", fallible: { epsilon: 10, salt: 17 } });
     expect(parseFlags(["--skill", "expert"]).spec).toEqual({ bot: "t2" });
     expect(parseFlags(["--skill", "greedy"]).spec).toEqual({ bot: "greedy" });
   });
 
   it("lets a later flag change one part of the skill and keeps the rest", () => {
-    const f = spelled("--skill newcomer --fallible 6 --archetype boot --tuning draw=6");
-    expect(f.spec).toEqual({ bot: "t2", archetype: "boot", fallible: { epsilon: 6, salt: 17 }, run: { study: 7.5, rest: 20 } });
+    const f = spelled("--skill newcomer --fallible 6 --archetype boot --tuning draw=6 --salt 3");
+    expect(f.spec).toEqual({ bot: "t2", archetype: "boot", fallible: { epsilon: 6, salt: 3 }, eval: { defeatTarget: 0.6 }, policy: "newcomer", spread: { temp: 4, salt: 3 } });
     expect(f.overrides.tuning).toEqual([{ path: ["draw"], value: 6 }]);
     // A flag before the skill is the skill's to change.
     expect(spelled("--fallible 6 --skill mid").spec.fallible?.epsilon).toBe(10);
   });
 
-  it("says which skill ran, and that the newcomer is provisional", () => {
-    expect(describeSpec(parseFlags(["--skill", "newcomer"]))).toMatch(/^newcomer \(provisional\): t2 fallible=4 run\.study=7\.5 run\.rest=20$/);
+  it("says which skill ran", () => {
+    expect(describeSpec(parseFlags(["--skill", "newcomer"]))).toBe("newcomer: t2 fallible=7 run-temp=4 eval.defeatTarget=0.6 policy=newcomer");
+    expect(describeSpec(parseFlags(["--skill", "newcomer", "--salt", "5"]))).toBe("newcomer: t2 fallible=7 run-temp=4 salt=5 eval.defeatTarget=0.6 policy=newcomer");
     expect(describeSpec(parseFlags(["--skill", "expert"]))).toBe("expert: t2");
   });
 
   it("refuses a skill the table does not hold", () => {
-    expect(() => parseFlags(["--skill", "novice"])).toThrow(/expert, mid, newcomer, greedy/);
+    expect(() => parseFlags(["--skill", "novice"])).toThrow(/expert, mid, newcomer, careless, greedy/);
   });
 });
 
