@@ -10,6 +10,8 @@ import type { ForkArmResult } from "./fork-meter.ts";
 import { forkArmJob } from "./fork-meter.ts";
 import type { CensusJob, CensusSums, FitLabel, FitLabelJob } from "./fit.ts";
 import { censusJob, fitLabelJob } from "./fit.ts";
+import type { BenchJob, BenchRow } from "./bench.ts";
+import { benchJob } from "./bench.ts";
 import type { Task, TaskResult } from "./task.ts";
 import { runTask } from "./task.ts";
 
@@ -23,6 +25,7 @@ export type JobMap = {
   forks: [ForkJob, ForkResult];
   forkArms: [Task, ForkArmResult];
   fightLog: [Task, FightLogResult];
+  bench: [BenchJob, BenchRow[]];
 };
 
 export type JobKind = keyof JobMap;
@@ -47,5 +50,7 @@ export function runJob(job: Job): Promise<unknown> {
       return forkArmJob(job.input);
     case "fightLog":
       return fightLogJob(job.input);
+    case "bench":
+      return benchJob(job.input);
   }
 }

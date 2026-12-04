@@ -229,7 +229,7 @@ export const DRAFT_FEATURES: readonly string[] = [...CARD_FEATURES.filter((k) =>
 
 /** The weights a board fit moves: following a lead, Rest, Study, the Fence, walking the beat (policy.ts boardFeatures). */
 export const BOARD_FEATURES: readonly string[] = [
-  "follow", "followHint", "followExpiring", "followSoured", "elite", "eliteMiss", "eliteDay", "caseHp", "restBase", "rest", "restLow", "study", "studyDay", "fence", "urgency", "walk",
+  "follow", "followHint", "followExpiring", "followSoured", "elite", "eliteDeath", "eliteCost", "eliteDay", "caseHp", "restBase", "rest", "restLow", "study", "studyDay", "fence", "urgency", "walk",
 ];
 
 /** Each board day of `runs` as the board scores it under policy `p` (Study's and the Fence's worth read with its weights): one feature vector per action and the one taken. */

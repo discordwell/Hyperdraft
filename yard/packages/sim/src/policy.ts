@@ -34,6 +34,11 @@ export type PlayRates = {
   readonly counts: Readonly<Record<string, number>>;
   readonly cond: Readonly<Record<string, number>>;
   readonly reach: readonly number[];
+  /**
+   * The HP a fight cost, by its case's tier, as LOSS_QUANTILES quantiles of the census's fights (each a 1/k chance;
+   * a death counting the HP going in): what an elite lead risks at the HP a run has (eliteRisk). Absent before a census.
+   */
+  readonly loss?: Readonly<Record<string, readonly number[]>>;
 };
 
 /** What the refit says about the table it wrote. */
@@ -385,6 +390,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
   const hpFrac = b.maxHp === 0 ? 0 : b.hp / b.maxHp;
   let study: Features | null = null;
   let fence: Features | null = null;
+  let relic: Features | null = null;
   return actions.map((a) => {
     const x: Features = {};
     if (a.t === "follow") {
@@ -396,8 +402,16 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
         if (lead.lastDay <= b.day) x["followExpiring"] = 1;
         if (lead.soured) x["followSoured"] = 1;
         if (lead.redPencil) {
+          // Elites as chosen risk (act1-rulings item 10; the owner, BRIEF 5.2, 2026-12-04: "because elites drop better
+          // gear (they drop artifacts, the things that you will need to empower your build), then you want to be playing
+          // a more risky Act 1 intentionally"): an elite lead is worth the relic it drops to this build, read as that
+          // relic's features (scored by the weights that score every card and relic), against what its fight risks at
+          // the HP the run has (eliteRisk), with no fixed HP line.
           x["elite"] = 1;
-          add(x, "eliteMiss", (1 - hpFrac) * 10);
+          scaled((relic ??= eliteRelicFeatures(game, b, p.rates)), 1, x);
+          const risk = eliteRisk(b.hp, p.rates);
+          add(x, "eliteDeath", risk.death);
+          add(x, "eliteCost", risk.cost / 10);
           // An elite met later meets a deck with more cards and upgrades in it.
           add(x, "eliteDay", actShare);
         }
@@ -422,6 +436,29 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
     } else if (a.t === "walkBeat") x["walk"] = 1;
     return x;
   });
+}
+
+/**
+ * The relic an elite case pays (rule 100: drawn evenly from the common, uncommon and rare relics the run does not own),
+ * as the mean of their features for this deck: what the elite's relic is worth to the build, in the units that score
+ * every card and relic.
+ */
+export function eliteRelicFeatures(game: Game, b: BoardInput, rates: PlayRates): Features {
+  const owned = new Set(b.relics);
+  const pool = Object.values(game.content.relics).filter((r) => (r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare") && !owned.has(r.id));
+  const out: Features = {};
+  for (const r of pool) scaled(relicFeatures(r, b.deck.length, rates), 1 / pool.length, out);
+  return out;
+}
+
+/**
+ * What an elite's fight risks at `hp`, from the census's elite fights (PlayRates.loss, each quantile a 1/k chance): the
+ * chance it costs `hp` or more, which is a death, and the HP it costs, a death counted at `hp`. No census, no risk read.
+ */
+export function eliteRisk(hp: number, rates: PlayRates): { readonly death: number; readonly cost: number } {
+  const q = rates.loss?.["elite"];
+  if (q === undefined || q.length === 0) return { death: 0, cost: 0 };
+  return { death: q.filter((x) => x >= hp).length / q.length, cost: q.reduce((a, x) => a + Math.min(x, hp), 0) / q.length };
 }
 
 /** The features of taking or buying a card into a deck of `deckSize` cards with these symbol shares on `day`. */
@@ -562,14 +599,19 @@ function removeFeatures(game: Game, card: string, upgraded: boolean, price: numb
   return x;
 }
 
-/** The case a follow leads to, and its enemies' HP as the case starts. */
-function caseHp(game: Game, lead: string, route: number | null): number {
+/**
+ * The case a follow leads to, and the HP of every enemy its waves bring (rule 176): the first wave and each later one,
+ * once each. Read from the first wave alone, a case with a hard last wave looked as easy as its opening (core2-check,
+ * the players' item 4).
+ */
+export function caseHp(game: Game, lead: string, route: number | null): number {
   const def = game.content.leads[lead as keyof typeof game.content.leads];
   if (def === undefined) return 0;
   const caseId = def.target.kind === "case" ? def.target.case : def.target.routes[route ?? 0]?.case;
   const c = caseId === undefined ? undefined : game.content.cases[caseId];
   if (c === undefined) return 0;
-  return c.enemies.reduce((s, e) => s + (game.content.enemies[e.enemy]?.hp ?? 0), 0);
+  const hp = (slots: readonly { readonly enemy: string }[]) => slots.reduce((s, e) => s + (game.content.enemies[e.enemy as keyof typeof game.content.enemies]?.hp ?? 0), 0);
+  return hp(c.enemies) + c.waves.reduce((s, w) => s + hp(w.enemies), 0);
 }
 
 /**
@@ -629,26 +671,4 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
     default:
       return obs.legal.map((legal) => ({ legal, x: {} }));
   }
-}
-
-/** What a run holds as an act ends: its cards (id, upgraded) for the rest of the run, its relics and its gold. */
-export type BuildEnd = { readonly deck: readonly (readonly [string, boolean])[]; readonly relics: readonly string[]; readonly gold: number };
-
-/**
- * What a build is worth to the policy for one more act like this one: each
- * card's value in that deck, each relic's, and the gold. The labels add it
- * to the act's own result (fit.ts `carry`), because in a run whose last act
- * is this one nothing a build leaves is worth anything, and an Act 1 policy
- * fitted to act damage alone learns to skip both elites (bots-scorer notes).
- */
-export function buildValue(game: Game, end: BuildEnd, p: RunPolicy): number {
-  const defs = end.deck.map(([id]) => game.content.cards[id as keyof typeof game.content.cards]);
-  const shares = sharesOf(defs.map((d) => (d === undefined || d.type === "junk" ? [] : d.symbols)));
-  let v = (p.weights["gold"] ?? 0) * end.gold;
-  for (const [id, up] of end.deck) v += dot(p.weights, cardFeatures(game, id, up, p.rates, shares));
-  for (const r of end.relics) {
-    const def = game.content.relics[r as keyof typeof game.content.relics];
-    if (def !== undefined) v += dot(p.weights, relicFeatures(def, end.deck.length, p.rates));
-  }
-  return v;
 }

@@ -76,6 +76,9 @@ export const SKILLS = {
   // spread fitted by conditional logit to their own card rewards and board days (pnpm sim:calibrate --fit), and the
   // fight dial (fallible) and their rush at the case's named enemy (eval defeatTarget) fitted by playing their own
   // seeds with many salts against their survival, HP and turns at each fight (pnpm sim:calibrate).
+  // UNCALIBRATED since encounter v2 (game2-players, 2026-12-04): the players played the old rules, and their dial and
+  // rush were never read again against them; its table is refit to their screens by its own command whenever the
+  // features change. A weaker player to read skill against, never a dial to tune to.
   newcomer: { flags: "--bot t2 --fallible 7 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
   // The newcomer's draft and days with twice its fight dial: a player who fights worse than the model players.
   // Fitted to nothing; a floor below the newcomer.

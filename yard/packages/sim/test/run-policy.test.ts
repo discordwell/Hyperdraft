@@ -14,8 +14,8 @@ import type { Action, Game, GameState, LegalAction, Observation, RelicId } from 
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
-  BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SearchBot, applyOverrides, botOptions, decisionsOf, fitWeights, makeBot, newStats, parseFlags,
-  playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
+  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, caseHp, decisionsOf, fitWeights,
+  makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
 } from "../src/index.ts";
 
 /** Plays greedy (G1) from a dev seed and returns every state on which `want` holds. */
@@ -111,7 +111,9 @@ describe("the run policy reads what things do", () => {
     expect(at(1000, never)).toBe(0);
   });
 
-  it("has no fixed HP line for an elite: an elite lead's score moves by the same amount for each HP", () => {
+  // Elites as chosen risk (act1-rulings item 10; game2-players, 2026-12-04): no fixed HP line. An elite lead is worth its
+  // relic to the build against what its fight risks at the HP the run has, read from the census's elite fights.
+  describe("takes an elite as a chosen risk", () => {
     const elite = boardObs.screen.view === "board" ? boardObs.screen.leads.find((l) => l.redPencil) : undefined;
     const obs: Observation =
       elite !== undefined || boardObs.screen.view !== "board"
@@ -119,9 +121,24 @@ describe("the run policy reads what things do", () => {
         : { ...boardObs, screen: { ...boardObs.screen, leads: boardObs.screen.leads.map((l, i) => (i === 0 ? { ...l, redPencil: true } : l)) } };
     const lead = obs.screen.view === "board" ? obs.screen.leads.find((l) => l.redPencil)! : null;
     const follow = obs.legal.find((l) => l.action.t === "follow" && l.action.lead === lead!.lead)!.action;
-    const steps: number[] = [];
-    for (let hp = 70; hp > 30; hp--) steps.push(scoreOf(noir, withRun(obs, { hp }), follow) - scoreOf(noir, withRun(obs, { hp: hp - 1 }), follow));
-    for (const s of steps) expect(s).toBeCloseTo(steps[0]!, 9);
+    // Elite fights that cost 8 to 27 HP, as the census reads them; and the prior's weights.
+    const rates = { ...RUN_POLICY.rates, loss: { elite: [8, 9, 10, 11, 12, 12, 13, 13, 14, 14, 15, 15, 16, 17, 18, 19, 20, 22, 24, 27] } };
+    const p: RunPolicy = { weights: PRIOR_WEIGHTS, rates };
+    const at = (hp: number, q: RunPolicy = p, game: Game = noir) => scoreOf(game, withRun(obs, { hp }), follow, q);
+
+    it("loses little for each HP while the fight cannot kill, and much for each HP once it can", () => {
+      const safe = at(70) - at(60);
+      const risky = at(25) - at(15);
+      expect(risky).toBeGreaterThan(3 * safe);
+      // No line: the score falls a little for each HP lost, never all at once.
+      for (let hp = 70; hp > 10; hp--) expect(at(hp) - at(hp - 1)).toBeLessThan(15);
+    });
+
+    it("is worth more when the relic it pays is worth more to the build", () => {
+      // Every relic an elite can pay blocks twice as much at the start of each encounter as Umbrella does.
+      const better = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", "umbrella", "passives", "triggers", "0", "effect", "0", "amount"], value: 40 }] });
+      expect(at(70, p, better)).toBeGreaterThan(at(70));
+    });
   });
 });
 
@@ -152,19 +169,57 @@ describe("sim:fit", () => {
     expect(fit.heldOut["all"]!.fitted.lost).toBeLessThan(fit.heldOut["all"]!.start.lost);
   });
 
-  it("counts what an act leaves: with carry, an option whose act ended holding a relic outranks one with the same act damage and none", () => {
+  it("counts what an act leaves on the stand-in bench: an option whose build does better there outranks one with the same act damage", () => {
     // Act 1 is the run's last act, so a policy fitted to act damage alone left both elites to go cold (they cost HP and pay in relics).
-    const deck = boardObs.run.deck.map((c) => [c.card, c.upgraded] as const);
-    const ends = (relics: string[]) => [0, 1].map(() => ({ deck, relics, gold: 0 }));
     const [a, b] = boardObs.legal;
     const label: FitLabel = {
       seed: 1, act: 1, day: boardObs.run.day, kind: "board", obs: boardObs,
-      options: [{ key: a!.key, values: [-5, -5], deaths: 0, ends: ends([]) }, { key: b!.key, values: [-5, -5], deaths: 0, ends: ends(["matchbook"]) }],
+      options: [{ key: a!.key, values: [-5, -5], deaths: 0, bench: [-20, -22] }, { key: b!.key, values: [-5, -5], deaths: 0, bench: [-12, -14] }],
     };
-    const [carried] = decisionsOf(noir, [label], RUN_POLICY, 1);
-    expect(carried!.rows[1]!.y).toBeGreaterThan(carried!.rows[0]!.y);
+    const [benched] = decisionsOf(noir, [label], RUN_POLICY, 1);
+    expect(benched!.rows[1]!.y).toBeGreaterThan(benched!.rows[0]!.y);
+    // One act of bench fights: eight of them at the bench's value of a fight.
+    expect(benched!.rows[1]!.y - benched!.rows[0]!.y).toBeCloseTo(8 * 8, 9);
     const [plain] = decisionsOf(noir, [label], RUN_POLICY, 0);
     expect(plain!.rows[1]!.y).toBe(plain!.rows[0]!.y);
+  });
+
+  it("values a build on the bench as the mean of its fights, and a dead run as every bench fight lost", () => {
+    const bench = benchGame(noir);
+    const build = { deck: noir.content.starterDeck.map((c) => [c, false] as const), relics: [] };
+    const results = benchBuild(bench, build, new SearchBot(bench, BOT_DEFAULTS, true), 0, BENCH.slice(0, 2));
+    expect(results.map((r) => r.fight)).toEqual(BENCH.slice(0, 2).map((f) => f.key));
+    expect(benchMean(results)).toBeCloseTo(results.reduce((a, r) => a - r.hpLost - (r.died ? BENCH_DEATH : 0), 0) / 2, 9);
+    expect(benchMean(null)).toBe(-(BENCH_HP + BENCH_DEATH));
+  }, 60_000);
+
+  // Bots-check D1 and D2 (2026-12-04): fitted with free signs, a free scry lowered every reward card's score, and a lead
+  // scored higher the more enemy HP its case held. The fit holds each such weight's sign.
+  it("never fits a benefit below zero or a lead's enemy HP above it, whatever its labels say", () => {
+    const rewards = [...seedsOf("dev", 3, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
+    // Labels in which the cards that scry did worst: a free fit would weigh scry below zero.
+    const labels: FitLabel[] = rewards.map((state, i) => {
+      const obs = observe(noir, state);
+      const x = new Map(runFeatures(noir, obs).map(({ key, x }) => [key, x]));
+      return { seed: i, act: 1, day: obs.run.day, kind: "card", obs, options: obs.legal.map((l) => {
+        const v = l.action.t === "skipCard" ? 0 : -10 * (x.get(l.key)!["scry"] ?? 0) + (x.get(l.key)!["block"] ?? 0);
+        return { key: l.key, values: [v, v], deaths: 0 };
+      }) };
+    });
+    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, () => false, { lambdas: [0.01], passes: 1, minPresent: 0 });
+    expect(fit.weights["scry"]).toBe(0);
+    expect(fit.weights["block"]!).toBeGreaterThan(0);
+    for (const [k, sign] of Object.entries(SIGNS)) expect(sign * (fit.weights[k] ?? 0), k).toBeGreaterThanOrEqual(0);
+  }, 60_000);
+
+  it("reads a lead's case by every wave its enemies come in, the first and the later ones", () => {
+    // Somebody's Been in Her Room: a Ragpicker (14), a second on turn 2, and a Ragpicker and a Mugger (26) last.
+    const lead = Object.values(noir.content.leads).find((l) => l.target.kind === "case" && l.target.case === "somebodys_been_in_her_room");
+    if (lead !== undefined) expect(caseHp(noir, lead.id, null)).toBe(14 + 14 + 14 + 26);
+    const anyLead = Object.values(noir.content.leads).find((l) => l.target.kind === "case")!;
+    const c = noir.content.cases[(anyLead.target as { case: string }).case as keyof typeof noir.content.cases]!;
+    const hp = (slots: readonly { enemy: string }[]) => slots.reduce((a, e) => a + noir.content.enemies[e.enemy as keyof typeof noir.content.enemies]!.hp, 0);
+    expect(caseHp(noir, anyLead.id, null)).toBe(hp(c.enemies) + c.waves.reduce((a, w) => a + hp(w.enemies), 0));
   });
 
   it("scores a rollout by the fight log's act damage: HP lost over the act's fights, a death counting the HP going in", () => {
@@ -181,7 +236,7 @@ describe("sim:fit", () => {
     const row = log.finish(playMeasuredRun(game, s, makeBot(game, spec), newStats(), { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep }));
     expect(r.lost).toBe(row.fights.reduce((a, f) => a + Math.max(0, f.hpStart - f.hpEnd), 0));
     expect(r.died).toBe(row.result === "lost");
-    // And it keeps the build the act left, for the fit's carry.
+    // And it keeps the build the act left, for the bench.
     expect(r.end === null).toBe(r.died);
   }, 30_000);
 

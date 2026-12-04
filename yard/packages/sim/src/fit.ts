@@ -12,18 +12,19 @@
 //    played to its end by T2 with the policy. An option's value on a sample is
 //    minus the HP lost over the act's fights from the decision on (a death
 //    counting the HP going in) minus `death` for a death: survival first, then
-//    act damage. The build the act leaves (cards, relics, gold) is kept with
-//    each sample, and the fit adds `carry` times its worth for one more act
-//    like this one (policy.ts buildValue): a run whose last act is Act 1 values
-//    nothing it leaves, and a policy fitted to act damage alone skips both
-//    elites (they cost HP and pay in relics).
+//    act damage. The build each sample's act leaves (cards, relics) is played
+//    on the STAND-IN bench (bench.ts), and the fit adds `benchActs` acts of
+//    bench fights at that build's bench value: a run whose last act is Act 1
+//    values nothing it leaves, and a policy fitted to act damage alone skips
+//    both elites (they cost HP and pay in relics). A run that died has no build:
+//    every bench fight counts as lost.
 // 3. The fit: ridge regression of each option's mean value less its
 //    decision's mean on its features less the decision's mean, toward prior
 //    weights, so a feature no label moves keeps its prior. Study's and the
 //    Fence's features depend on the card weights, so it alternates.
 
 import type { Action, ActionKey, CardUid, Difficulty, EnemyUid, Game, GameEvent, GameState, Observation } from "@yard/core";
-import { SYMBOLS, actionKey, defOf, evalCount, faceOf, newRun, observe, progressSteps, seed, step } from "@yard/core";
+import { SYMBOLS, actionKey, caseDef, defOf, evalCount, faceOf, newRun, observe, progressSteps, seed, step } from "@yard/core";
 import type { Bot, BotOptions } from "./bots.ts";
 import { SearchBot } from "./bots.ts";
 import { flat } from "./bot.ts";
@@ -31,8 +32,10 @@ import { hpAfterFight } from "./harness.ts";
 import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
-import type { BuildEnd, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { buildValue, optionFeatures } from "./policy.ts";
+import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
+import { optionFeatures } from "./policy.ts";
+import type { BenchBuild } from "./bench.ts";
+import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
 import { runChoice } from "./run-policy.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
@@ -50,6 +53,11 @@ export type FitParams = {
   /** Fence purchases labeled on a Fence screen: the policy's best this many, besides leaving. */
   readonly fenceBuys: number;
   /**
+   * Whether each sample's build is played on the STAND-IN bench (bench.ts) by G1 (the greedy bot), one shuffle a
+   * fight keyed by the sample, the same for every option, so the labels see what a decision leaves for later acts.
+   */
+  readonly bench: boolean;
+  /**
    * The share of board days (keyed by seed and day) on which the labeled run
    * goes to the Fence whatever its policy says, when it can buy something, so
    * Fence screens get labels even while the policy never goes (a policy that
@@ -59,10 +67,10 @@ export type FitParams = {
   readonly explore: number;
 };
 
-export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15 };
+export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15, bench: true };
 
-/** An option's act result on each sample, and the build each sample's act left (null for a death). */
-export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number; readonly ends?: readonly (BuildEnd | null)[] };
+/** An option's act result on each sample, and the bench's value (bench.ts benchMean) of the build each sample's act left. */
+export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number; readonly bench?: readonly number[] };
 
 export type FitLabel = {
   readonly seed: number;
@@ -113,7 +121,7 @@ export function labelOptions(game: Game, obs: Observation, o: BotOptions, p: Fit
  * the run died. Steps run without events; the step that ends a fight is run
  * again with them for the HP before the case's heal.
  */
-export function rollout(game: Game, start: GameState, first: Action, bot: Bot): { lost: number; died: boolean; end: BuildEnd | null } {
+export function rollout(game: Game, start: GameState, first: Action, bot: Bot): { lost: number; died: boolean; end: BenchBuild | null } {
   const act = start.run.act;
   let s = start;
   let action: Action | null = first;
@@ -144,7 +152,7 @@ export function rollout(game: Game, start: GameState, first: Action, bot: Bot): 
   }
   const died = s.screen.screen === "over" && s.screen.result === "lost";
   const deck = Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.upgraded] as const);
-  return { lost, died, end: died ? null : { deck, relics: [...s.run.relics], gold: s.run.gold } };
+  return { lost, died, end: died ? null : { deck, relics: [...s.run.relics] } };
 }
 
 /** Labels for every decision of the runs on `seeds`. */
@@ -152,6 +160,9 @@ export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
   const o: BotOptions = { ...botOptions(job.spec), run: job.policy };
   const player = new SearchBot(game, o);
   const roller = new SearchBot(game, { ...o, t2: { ...o.t2, ...job.params.rollout }, fallible: null, spread: null });
+  const bench = job.params.bench ? benchGame(game) : null;
+  const bencher = bench === null ? null : new SearchBot(bench, { ...o, fallible: null, spread: null }, true);
+  const benched = (end: BenchBuild | null, k: number): number => benchMean(end === null ? null : benchBuild(bench!, end, bencher!, k));
   const out: FitLabel[] = [];
   for (const sd of job.seeds) {
     let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
@@ -166,7 +177,12 @@ export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
           const samples = Array.from({ length: job.params.samples }, (_, k) => model.sample(1000 + k));
           const rows = options.map((action) => {
             const runs = samples.map((smp) => rollout(game, smp, action, roller));
-            return { key: actionKey(action), values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)), deaths: runs.filter((r) => r.died).length, ends: runs.map((r) => r.end) };
+            return {
+              key: actionKey(action),
+              values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)),
+              deaths: runs.filter((r) => r.died).length,
+              ...(bench === null ? {} : { bench: runs.map((r, k) => benched(r.end, k)) }),
+            };
           });
           // A choice with no consequence (every option alike on every sample) is no label.
           if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) out.push({ seed: sd, act: state.run.act, day: state.run.day, kind, obs, options: rows });
@@ -205,10 +221,12 @@ export type CensusSums = {
   cond: Record<string, [number, number]>;
   /** reach[n]: encounters whose last turn was n or later. */
   reach: number[];
+  /** HP each fight cost, by its case's tier (a death counting the HP going in, the heal after it not counted). */
+  loss: Record<string, number[]>;
 };
 
 function newSums(): CensusSums {
-  return { encounters: 0, turns: 0, plays: 0, hooks: {}, counts: {}, cond: {}, reach: [] };
+  return { encounters: 0, turns: 0, plays: 0, hooks: {}, counts: {}, cond: {}, reach: [], loss: {} };
 }
 
 const bump = (r: Record<string, number>, k: string, v = 1) => void (r[k] = (r[k] ?? 0) + v);
@@ -269,6 +287,8 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
     let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
     bot.reset();
     let inEnc = state.screen.screen === "encounter";
+    // The fight being played: its tier, the HP it started at, and the HP now.
+    let fight: { tier: string; start: number; hp: number } | null = state.screen.screen === "encounter" ? { tier: caseDef(game.content, state.screen.enc.caseId).tier, start: state.run.hp, hp: state.run.hp } : null;
     if (inEnc) {
       // The cold open starts inside newRun, whose events (its first turn's start) no step returns.
       sums.encounters++;
@@ -301,6 +321,10 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
             inEnc = true;
             sums.encounters++;
             mean(sums.cond, "meter", e.meter !== null ? 1 : 0);
+            fight = { tier: caseDef(game.content, e.case).tier, start: state.run.hp, hp: state.run.hp };
+            break;
+          case "hp":
+            if (fight !== null && e.unit.unit === "player") fight.hp = e.after;
             break;
           case "turnStarted":
             sums.turns++;
@@ -311,6 +335,8 @@ export function censusRuns(game: Game, job: CensusJob): CensusSums {
             inEnc = false;
             for (let n = 1; n <= e.turn; n++) sums.reach[n] = (sums.reach[n] ?? 0) + 1;
             if (e.result === "victory") bump(sums.hooks, "caseClosed");
+            if (fight !== null) (sums.loss[fight.tier] ??= []).push(e.result === "victory" ? Math.max(0, fight.start - fight.hp) : fight.start);
+            fight = null;
             break;
           case "cardMoved":
             if (inEnc && e.to === "hand" && (e.from === "window" || e.from === "unseen")) bump(sums.hooks, "cardDrawn");
@@ -371,6 +397,7 @@ export function ratesOf(parts: readonly CensusSums[], prior: PlayRates): PlayRat
       c[1] += n;
     }
     p.reach.forEach((v, n) => void (s.reach[n] = (s.reach[n] ?? 0) + (v ?? 0)));
+    for (const [k, xs] of Object.entries(p.loss ?? {})) (s.loss[k] ??= []).push(...xs);
   }
   const enc = Math.max(1, s.encounters);
   const r3 = (x: number) => Math.round(x * 1000) / 1000;
@@ -384,7 +411,18 @@ export function ratesOf(parts: readonly CensusSums[], prior: PlayRates): PlayRat
   for (const [k, [a, n]] of Object.entries(s.cond)) if (n > 0) cond[k] = r3(a / n);
   const reach = [1];
   for (let n = 1; n < Math.max(prior.reach.length, s.reach.length); n++) reach.push(r3((s.reach[n] ?? 0) / enc));
-  return { turns: r3(s.turns / enc), plays: r3(s.plays / enc), hooks, counts, cond, reach };
+  const loss: Record<string, readonly number[]> = { ...prior.loss };
+  for (const [k, xs] of Object.entries(s.loss)) if (xs.length > 0) loss[k] = quantiles(xs, LOSS_QUANTILES);
+  return { turns: r3(s.turns / enc), plays: r3(s.plays / enc), hooks, counts, cond, reach, loss };
+}
+
+/** How many quantiles of each tier's fight cost the table keeps (PlayRates.loss). */
+export const LOSS_QUANTILES = 20;
+
+/** The midpoints of `k` equal shares of `xs` sorted: k values that stand for the distribution, each a 1/k chance. */
+export function quantiles(xs: readonly number[], k: number): number[] {
+  const sorted = [...xs].sort((a, b) => a - b);
+  return Array.from({ length: k }, (_, i) => sorted[Math.min(sorted.length - 1, Math.floor(((i + 0.5) / k) * sorted.length))]!);
 }
 
 // ---------------------------------------------------------------------------
@@ -393,33 +431,33 @@ export function ratesOf(parts: readonly CensusSums[], prior: PlayRates): PlayRat
 /** Weights the fit leaves at their table value: the archetype preferences and the guards. */
 export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk", "gold"]);
 
-/** An option: its features, its value on each sample (the act's result plus carry times the build's worth), and their mean. */
+/** An option: its features, its value on each sample (the act's result plus the bench's), and their mean. */
 type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly y: number };
 type Decision = { readonly label: FitLabel; readonly rows: readonly Row[] };
 
 const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-/** An option's value on each sample: the act's result plus `carry` times what the build it left is worth under `p`. */
-export function labelValues(game: Game, o: LabelOption, p: RunPolicy, carry: number): number[] {
-  return o.values.map((v, k) => {
-    const end = o.ends?.[k] ?? null;
-    return carry === 0 || end === null ? v : v + carry * buildValue(game, end, p);
-  });
+/**
+ * An option's value on each sample: the act's result plus `benchActs` acts of later fights (BENCH_ACT_FIGHTS each) at
+ * the bench's value of the build the act left. How the two are weighed (game2-players, 2026-12-04): a build that
+ * leaves Act 1 meets Acts 2 and 3, sixteen fights, harder than Act 1's; the bench's fights stand for them one for one,
+ * and one act of them (benchActs 1) is counted, as the carry it replaces counted one act ahead, because the bench is a
+ * stand-in and its fights are played by the greedy bot. With labels that end at Act 1, a death costs the act's label
+ * 100 and the HP going in, and the bench every fight lost.
+ */
+export function labelValues(o: LabelOption, benchActs: number): number[] {
+  return o.values.map((v, k) => (benchActs === 0 || o.bench === undefined ? v : v + benchActs * BENCH_ACT_FIGHTS * o.bench[k]!));
 }
 
-/**
- * Each label's options with their features under `p` (Study's and the
- * Fence's read p's weights) and values with the build valued under `target`
- * (by default `p`), so two policies can be read against the same values.
- */
-export function decisionsOf(game: Game, labels: readonly FitLabel[], p: RunPolicy, carry = 0, target: RunPolicy = p): Decision[] {
+/** Each label's options with their features under `p` (Study's and the Fence's read p's weights) and their values with `benchActs` acts of bench fights. */
+export function decisionsOf(game: Game, labels: readonly FitLabel[], p: RunPolicy, benchActs = 0): Decision[] {
   const out: Decision[] = [];
   for (const label of labels) {
     const feats = new Map(optionFeatures(game, label.obs, p).map(({ legal, x }) => [legal.key, x]));
     const rows = label.options.flatMap((o) => {
       const x = feats.get(o.key);
       if (x === undefined) return [];
-      const vals = labelValues(game, o, target, carry);
+      const vals = labelValues(o, benchActs);
       return [{ key: o.key, x, vals, y: avg(vals) }];
     });
     if (rows.length >= 2) out.push({ label, rows });
@@ -463,10 +501,24 @@ function solve(A: number[][], b: number[]): number[] {
  */
 export const MIN_PRESENT = 25;
 
+/**
+ * The sign each weight must keep (bots-check D1 and D2, game2-players 2026-12-04): what a card does for you is worth
+ * zero or more, what it costs you zero or less, and a lead's enemy HP zero or less. Fitted with free signs, the labels'
+ * Act 1 noise put scry at -1.26 and every unnamed operation (topdeck, the pocket) at -1.29, so a free scry lowered every
+ * reward card's score; and a lead scored higher the more enemy HP its case held (caseHp +0.75), though rewards go by
+ * tier (rule 100), so no player takes the harder case for the same pay. A weight the labels push past zero is held at
+ * zero and the rest are fitted again (an active set).
+ */
+export const SIGNS: Readonly<Record<string, 1 | -1>> = {
+  dmg: 1, block: 1, draw: 1, scry: 1, energy: 1, debuff: 1, grit: 1, intent: 1, fill: 1, fillOptional: 1, spend: 1, heal: 1, misc: 1,
+  sym: 1, wild: 1, symFit: 1,
+  selfDmg: -1, selfDebuff: -1, enemyGrit: -1, cost: -1, drink: -1, caseHp: -1, eliteDeath: -1, eliteCost: -1,
+};
+
 export function ridge(decisions: readonly Decision[], names: readonly string[], prior: RunWeights, lambda: number, minPresent = MIN_PRESENT): RunWeights {
   const n = names.length;
   const index = new Map(names.map((k, i) => [k, i]));
-  const A = Array.from({ length: n }, () => new Array<number>(n).fill(0));
+  const G = Array.from({ length: n }, () => new Array<number>(n).fill(0));
   const b = new Array<number>(n).fill(0);
   const spread = new Array<number>(n).fill(0);
   const present = new Array<number>(n).fill(0);
@@ -494,19 +546,33 @@ export function ridge(decisions: readonly Decision[], names: readonly string[], 
         spread[i]! += v[i]! * v[i]!;
         sumAbs[i]! += Math.abs(v[i]!);
         present[i]!++;
-        for (const j of nz) A[i]![j]! += v[i]! * v[j]!;
+        for (const j of nz) G[i]![j]! += v[i]! * v[j]!;
       }
     }
   }
-  // A feature seen too seldom is held at its prior: its row and column are cleared and its change fixed at 0.
-  for (let i = 0; i < n; i++) {
-    if (spread[i]! === 0 || (sumAbs[i]! * sumAbs[i]!) / spread[i]! < minPresent) {
-      for (let j = 0; j < n; j++) A[i]![j]! = A[j]![i]! = 0;
-      A[i]![i]! = 1;
-      b[i]! = 0;
-    } else A[i]![i]! += lambda * (spread[i]! / present[i]!);
+  // A feature seen too seldom is held at its prior (its change fixed at 0); a signed one the fit pushes past zero is held at zero.
+  const fixed = new Map<number, number>();
+  for (let i = 0; i < n; i++) if (spread[i]! === 0 || (sumAbs[i]! * sumAbs[i]!) / spread[i]! < minPresent) fixed.set(i, 0);
+  let delta = new Array<number>(n).fill(0);
+  for (let round = 0; round <= n; round++) {
+    const A = G.map((row, i) => row.map((x, j) => (fixed.has(i) || fixed.has(j) ? (i === j ? 1 : 0) : x + (i === j ? lambda * (spread[i]! / present[i]!) : 0))));
+    const rhs = b.map((x, i) => {
+      const f = fixed.get(i);
+      if (f !== undefined) return f;
+      let r = x;
+      for (const [j, dj] of fixed) r -= G[i]![j]! * dj;
+      return r;
+    });
+    delta = solve(A, rhs);
+    let moved = false;
+    names.forEach((k, i) => {
+      const sign = SIGNS[k];
+      if (sign === undefined || fixed.has(i) || sign * ((prior[k] ?? 0) + delta[i]!) >= 0) return;
+      fixed.set(i, -(prior[k] ?? 0));
+      moved = true;
+    });
+    if (!moved) break;
   }
-  const delta = solve(A, b);
   const out: Record<string, number> = { ...prior };
   names.forEach((k, i) => (out[k] = Math.round(((prior[k] ?? 0) + delta[i]!) * 10000) / 10000));
   return out;
@@ -593,8 +659,6 @@ export type FitResult = {
   readonly heldOut: Readonly<Record<string, { readonly start: Agreement; readonly fitted: Agreement }>>;
   /** Lambdas tried, with the held-out value lost each gave (and its standard error). */
   readonly tried: readonly { readonly lambda: number; readonly lost: number; readonly lostSe: number; readonly r2: number }[];
-  /** With carry: the weights fitted to the act alone, which value the builds. */
-  readonly actWeights?: RunWeights;
 };
 
 /**
@@ -609,13 +673,9 @@ export function fitWeights(
   start: RunPolicy,
   prior: RunWeights,
   heldOut: (seed: number) => boolean,
-  opts: { lambdas: readonly number[]; passes: number; carry?: number; hold?: readonly string[]; minPresent?: number },
+  opts: { lambdas: readonly number[]; passes: number; benchActs?: number; hold?: readonly string[]; minPresent?: number },
 ): FitResult {
-  const carry = opts.carry ?? 0;
-  // The build is valued by weights fitted to the act alone, held fixed: valued by the weights being fitted, a
-  // card's label would hold its own weight, and with carry 1 the weights grow without end (w = e + w).
-  const act = carry === 0 ? null : fitWeights(game, labels, start, prior, heldOut, { ...opts, carry: 0 });
-  const target: RunPolicy | undefined = act === null ? undefined : { weights: act.weights, rates: start.rates };
+  const benchActs = opts.benchActs ?? 0;
   const names = Object.keys(prior).filter((k) => !UNFITTED.has(k) && !(opts.hold ?? []).includes(k));
   const train = labels.filter((l) => !heldOut(l.seed));
   const test = labels.filter((l) => heldOut(l.seed));
@@ -623,14 +683,14 @@ export function fitWeights(
     let w = start.weights;
     for (let pass = 0; pass < opts.passes; pass++) {
       const p = { weights: w, rates: start.rates };
-      w = ridge(decisionsOf(game, ls, p, carry, target ?? p), names, prior, lambda, opts.minPresent);
+      w = ridge(decisionsOf(game, ls, p, benchActs), names, prior, lambda, opts.minPresent);
     }
     return w;
   };
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
     const p = { weights: w, rates: start.rates };
-    const a = agreement(decisionsOf(game, test, p, carry, target ?? p), w);
+    const a = agreement(decisionsOf(game, test, p, benchActs), w);
     return { lambda, lost: a.lost, lostSe: a.lostSe, r2: a.r2, w };
   });
   // The one-standard-error rule: the largest lambda whose held-out loss is within one standard error of the least.
@@ -642,11 +702,10 @@ export function fitWeights(
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
     if (ls.length === 0) continue;
-    // Both read against the same values: the builds valued by the act-only weights (or by the fit's own, with no carry).
     const fitted = { weights: bestTry.w, rates: start.rates };
     heldOutReport[kind] = {
-      start: agreement(decisionsOf(game, ls, start, carry, target ?? fitted), start.weights),
-      fitted: agreement(decisionsOf(game, ls, fitted, carry, target ?? fitted), bestTry.w),
+      start: agreement(decisionsOf(game, ls, start, benchActs), start.weights),
+      fitted: agreement(decisionsOf(game, ls, fitted, benchActs), bestTry.w),
     };
   }
   return {
@@ -654,7 +713,6 @@ export function fitWeights(
     lambda: bestTry.lambda,
     heldOut: heldOutReport,
     tried: tried.map(({ lambda, lost, lostSe, r2 }) => ({ lambda, lost, lostSe, r2 })),
-    ...(act === null ? {} : { actWeights: act.weights }),
   };
 }
 
@@ -747,7 +805,7 @@ export function boardVerdicts(labels: readonly FitLabel[]): BoardVerdict[] {
     .sort((a, b) => a.option.localeCompare(b.option) || a.when.localeCompare(b.when));
 }
 
-/** The labels with each option's values replaced by the act's result plus `carry` times the build's worth under `p`. */
-export function withCarry(game: Game, labels: readonly FitLabel[], p: RunPolicy, carry: number): FitLabel[] {
-  return labels.map((l) => ({ ...l, options: l.options.map((o) => ({ ...o, values: labelValues(game, o, p, carry) })) }));
+/** The labels with each option's values replaced by the act's result plus `benchActs` acts of bench fights (labelValues). */
+export function withBench(labels: readonly FitLabel[], benchActs: number): FitLabel[] {
+  return labels.map((l) => ({ ...l, options: l.options.map((o) => ({ ...o, values: labelValues(o, benchActs) })) }));
 }

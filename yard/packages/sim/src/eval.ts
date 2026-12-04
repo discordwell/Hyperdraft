@@ -35,11 +35,20 @@ export type EvalWeights = {
    * It pays only once its beat opens, and the cards that would supply it later are still to come, so it is worth less
    * than a symbol on the open beat. The behaviour tests bracket it: at 0 T2 has no reason to spend what only a later
    * step takes (leaf.test.ts, the rag chute); at 0.35 and above it spends Old Grudge, Con Artist or Filing System on
-   * turn 1 of a long elite fight to hold their symbols for the ledger (new-content.test.ts, leaf.test.ts). A modelling
-   * choice inside that bracket for the players' step to refit, not a measured weight.
+   * turn 1 of a long elite fight to hold their symbols for the ledger (new-content.test.ts, leaf.test.ts). Refit by
+   * measurement inside that bracket (game2-players, 2026-12-04; expert, dev[0..200), paired): 0.3 against 0.1, act
+   * damage +0.7 [-0.2, 1.7], the boss +0.9 [0.2, 1.7] HP a run; so 0.1.
    */
   readonly heldProgress: number;
+  /**
+   * Times the liability of the waves still to come (wavesToCome): each priced as the same enemies on the board, times
+   * the chance it is in the room before the case closes. Fitted by measurement (game2-players notes).
+   */
+  readonly waves: number;
+  /** An optional step's reward that is not a heal or gold, such as a flag a later case reads (optionalWorth). */
   readonly optionalFilled: number;
+  /** HP a dollar an optional step pays is worth (optionalWorth). */
+  readonly optionalGold: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
   /**
@@ -101,8 +110,16 @@ export const EVAL_WEIGHTS: EvalWeights = {
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
   stepFilled: 14,
   stepProgress: 10,
-  heldProgress: 0.25,
+  heldProgress: 0.1,
+  // Measured (game2-players, 2026-12-04; expert, dev[0..200), paired): at 1 with a one-turn ramp act damage +0.9
+  // [-0.7, 2.4] (ordinary fights +0.9 HP a run, rushing to crack before the wave); at 0.5 with the two-turn ramp -0.2
+  // [-1.7, 1.3] (ordinary +0.6 [0.1, 1.1], elite -0.8 [-1.7, 0.2]). Neither makes the expert stronger in Act 1, where
+  // its last waves come in one ordinary fight in five and cost it about 2 HP when they do; 0.5 keeps the waves in
+  // sight for the elites' returning last waves and the coin's odds at no measured cost.
+  waves: 0.5,
   optionalFilled: 6,
+  // A guess (game2-players, 2026-12-04): ten dollars about an HP, a mild preference; the glovebox's 10 is the one case.
+  optionalGold: 0.1,
   meter: -8,
   // Drinking's third design (2026-12-04): starting values, guessed from the rules and fitted below.
   missScale: 1,
@@ -443,13 +460,68 @@ function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonl
   return v;
 }
 
+/** A wave's turn as the root saw it (WaveState.due): one turn, the two a coin not yet tossed chooses between, or none. */
+export type WaveDue = number | readonly [number, number] | null;
+
 /**
  * What a search knows at its root and values the same at every leaf (bots-leaf, 2026-12-03): for each Habit in
- * hand there, what it is worth in play (its value per turn times the turns the case has left after this one).
+ * hand there, what it is worth in play (its value per turn times the turns the case has left after this one); and
+ * each wave's turn as the root saw it (game2-players, 2026-12-04), so a coin tossed inside a leaf's enemy turn (rule
+ * 178), a roll the player cannot see at the root, is read at its public odds and not at the sample's result.
  */
-export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number> };
+export type LeafContext = { readonly habits: ReadonlyMap<CardUid, number>; readonly dues: readonly WaveDue[] | null };
 
-export const NO_CONTEXT: LeafContext = { habits: new Map() };
+export const NO_CONTEXT: LeafContext = { habits: new Map(), dues: null };
+
+/**
+ * The chance a wave still to come is in the room before the case closes: it comes in at the end of the enemy turn
+ * before its turn, so it is met if the case still needs more than the player turns left before then. The case's
+ * turns left are the pace's estimate (caseTurnsLeft), a turn either way, so the chance ramps over two turns around the boundary.
+ */
+function metChance(due: number, turn: number, turnsLeft: number): number {
+  const before = due - 1 - turn;
+  return Math.min(1, Math.max(0, (turnsLeft - before) / 2 + 0.5));
+}
+
+/**
+ * The liability of the waves still to come that come on their turn (rules 176 to 179; encounter v2 section 8 items 1
+ * to 3; game2-players, 2026-12-04): each priced as the same enemies on the board (fillArrivals), times the chance it
+ * is in the room before the case closes at the pace. A coin not yet tossed at the root is even odds on its two turns.
+ * Waves with no turn come by a step's call (priced with that step, fillArrivals) or by a cleared room, which the
+ * search plays within the turn. Left out, a kill that clears the room read as bringing a wave that would otherwise
+ * never come, so the expert left a last enemy it could kill standing at 44% of ordinary turn ends while the wave's own
+ * turn was coming anyway, and a fight toward passing showed no progress.
+ */
+export function wavesToCome(es: EncSim, w: EvalWeights, ctx: LeafContext, pace: Pace, named: readonly DefeatTarget[]): number {
+  const enc = es.enc;
+  if (enc.waves.length === 0 || w.waves === 0) return 0;
+  const { content } = es.game;
+  const kase = caseDef(content, enc.caseId);
+  const left = caseTurnsLeft(es, pace).turns;
+  // A wave an unfilled step's call brings (rule 138: the first still to come) is met whenever the case is cracked, and
+  // fillArrivals prices it with that step; here it would count twice.
+  let called = progressSteps(enc.progress).filter((s) => !s.filled && s.def.onFill.some((op) => op.op === "call")).length;
+  let v = 0;
+  enc.waves.forEach((st, i) => {
+    if (st.came > 0) return;
+    if (called > 0) {
+      called--;
+      return;
+    }
+    const due = ctx.dues?.[i] ?? st.due;
+    if (due === null || due === undefined) return;
+    const p = typeof due === "number" ? metChance(due, enc.turn, left) : (metChance(due[0], enc.turn, left) + metChance(due[1], enc.turn, left)) / 2;
+    if (p <= 0) return;
+    let cost = 0;
+    for (const slot of kase.waves[i]?.enemies ?? []) {
+      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+      const target = named.some((t) => defeats(t, { enemy: slot.enemy, cast: slot.cast?.cast === "fixed" ? slot.cast.name : null }));
+      cost += (w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, slot.enemy).hp + w.enemyAlive;
+    }
+    v += p * cost;
+  });
+  return w.waves * v;
+}
 
 // ---------------------------------------------------------------------------
 // The leaf
@@ -546,6 +618,21 @@ export function drunkCost(es: EncSim, w: EvalWeights): number {
 }
 
 /**
+ * What an optional step's reward is worth (rule 43), from what it does: a heal nothing more, since it has happened by
+ * the leaf and the HP it restored is in the leaf's HP; gold at `optionalGold` an HP a dollar; anything else (a flag a
+ * later case reads) at `optionalFilled`. At a flat value for every reward the expert shared the coffee at full HP
+ * (game2-b3) and filled an optional step before the case's own (core2-check, the players' item 7).
+ */
+function optionalWorth(reward: Effect, w: EvalWeights): number {
+  let v = 0;
+  for (const op of reward) {
+    if (op.op === "heal") continue;
+    v += op.op === "reward" && op.grant.grant === "gold" ? op.grant.amount * w.optionalGold : w.optionalFilled;
+  }
+  return v;
+}
+
+/**
  * The case's progress terms of a leaf: steps filled, the symbols on the open beat's steps (rule 183) and those held
  * for later steps (rule 28), the optional step, the rival's meter. A Habit's worth in play reads these apart from the
  * rest (turn-search.ts habitWorth).
@@ -583,7 +670,7 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
     }
   });
   const o = enc.progress.optional;
-  if (o !== null && o.filled) v += w.optionalFilled;
+  if (o !== null && o.filled) v += optionalWorth(o.def.reward, w);
   const m = enc.progress.meter;
   if (m !== null && m.size > 0 && !m.done) v += (w.meter * m.filled) / m.size;
   return v;
@@ -610,6 +697,7 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
   for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
+  v -= wavesToCome(es, w, ctx, pace, named);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
   // 2026-12-04, drinking's third design: the next turn reads this Drunk before it drops (rules 13, 165), and each
