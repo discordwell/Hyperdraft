@@ -9,7 +9,7 @@
 // Sal, called in by it, hit for 12 more; a closing spend kept chips that never
 // land; and a "?" stood on numbers that were certain.
 
-import type { EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey } from "@yard/core";
+import type { EncounterView, EndTurnPlan, IntentView, PartView, PlanActor, PlanUnknown, StatusId, StepKey, SymbolPool } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { stepsOf } from "./beats.ts";
@@ -120,30 +120,10 @@ function hand(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]):
   return { discards: rest.filter((h) => !plan.kept.includes(h.uid)).map((h) => h.name), keeps: rest.filter((h) => plan.kept.includes(h.uid)).map((h) => h.name) };
 }
 
-/** END TURN's line (SPEC §5.8): "fills 2 steps · -5 HP", or without the HP when the spend closes the case. */
-export function endTurnLine(plan: EndTurnPlan, enc: EncounterView): string {
-  const n = plan.landing.filled.filter((f) => !f.optional).length;
-  const fills = `fills ${n} step${n === 1 ? "" : "s"}`;
-  if (plan.closes) return fills;
-  const loss = plan.afterBlock;
-  const hp = plan.unknown.length > 0 ? (loss > 0 ? `at least -${loss} HP` : "HP not known") : loss === 0 ? "no HP lost" : `-${loss} HP`;
-  // SPEC §6.5: END TURN's line carries the next turn's chances while either is above 0 (rule 172).
-  const next = enc.drinking.next;
-  const drunk = next !== null && (next.miss > 0 || next.dead > 0) ? ` · DRUNK ${next.drunk}` : "";
-  return `${fills} · ${hp}${drunk}`;
-}
-
-/** The rest of what ending the turn does, as short badges: what lands on you, and what leaves your hand. */
-export function endTurnExtras(plan: EndTurnPlan, enc: EncounterView, staged: readonly number[]): string[] {
-  // Closing the case ends the encounter at once (rule 39): nothing lands and the hand does not matter.
-  if (plan.closes) return [];
-  const you = onYou(plan);
-  const h = hand(plan, enc, staged);
-  const out: string[] = [...you.statuses];
-  if (you.added > 0) out.push(`+${you.added} CARD${you.added === 1 ? "" : "S"} ADDED`);
-  if (h.discards.length > 0) out.push(`${h.discards.length} DISCARDED`);
-  if (h.keeps.length > 0) out.push(`${h.keeps.length} KEPT`);
-  return out;
+/** Symbols that go on no step, in words: "lens, lens and 1 wild". */
+export function poolWords(pool: SymbolPool): string {
+  const parts = [...pool.symbols, ...(pool.wilds > 0 ? [`${pool.wilds} wild`] : [])];
+  return and(parts);
 }
 
 /**
@@ -161,7 +141,8 @@ export function receiptRows(plan: EndTurnPlan, enc: EncounterView, staged: reado
   if (l.hunch > 0) rows.push(["HUNCH", `+${l.hunch} wild`]);
   if (l.floor > 0) rows.push(["FLOOR", `+${l.floor} wild`]);
   else if (enc.floorOff) rows.push(["FLOOR", "not this turn: something already went on a step"]);
-  if (l.lost > 0) rows.push(["LOST", `${l.lost} symbol${l.lost === 1 ? "" : "s"} no step can take`]);
+  if (l.held.symbols.length + l.held.wilds > 0) rows.push(["HELD", `${poolWords(l.held)}, placed as the next beat opens`]);
+  if (l.lost.symbols.length + l.lost.wilds > 0) rows.push(["LOST", `${poolWords(l.lost)}: no step left takes ${l.lost.symbols.length + l.lost.wilds === 1 ? "it" : "them"}`]);
   if (plan.closes) return rows;
   const h = hand(plan, enc, staged);
   if (h.discards.length > 0) rows.push(["HAND", `${h.discards.join(", ")} to the discard pile`]);

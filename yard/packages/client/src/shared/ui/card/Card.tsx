@@ -13,13 +13,18 @@
 // symbols; a few premium cards do both.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useId, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView } from "@yard/core";
+import { useLayoutEffect, useRef, useState } from "react";
+import type { CardFaceView, CardSymbol } from "@yard/core";
 import { useStore } from "../../app/context.tsx";
 import { skin } from "../../theme/skin.ts";
 import { Art } from "../Art.tsx";
 import { useFontsIn } from "../fonts.ts";
 import { Glyph, Symbols } from "../Glyph.tsx";
+import type { SymbolName } from "../../theme/symbols.ts";
+import { words } from "../../theme/symbols.ts";
+import { Sym, chipColours } from "../Sym.tsx";
+import type { TipWords } from "../Tip.tsx";
+import { useTip } from "../Tip.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
 import { installCardCss } from "./style.ts";
@@ -42,9 +47,53 @@ export type CardProps = {
   readonly tips?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
-  /** Rule 167: this turn's draw marked this Attack card to miss, so playing it now deals no damage. */
-  readonly misses?: boolean | undefined;
+  /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
+  readonly marks?: CardMarks | undefined;
 };
+
+/**
+ * What drinking put on a hand card (rules 166-170, 81; BRIEF 5.3, 2026-12-04): `miss` "misses" when this turn's draw
+ * marked this Attack to deal no damage, "paid" when Iron Liver's `missPaid` extra energy (in its cost) makes it hit;
+ * `dead` the symbols this turn's draw struck (it cannot be spent, or is spent as 1 wild under Rosa's Tab); `refused` a
+ * Drink card at the cap of 10.
+ */
+export type CardMarks = {
+  readonly miss: "misses" | "paid" | null;
+  readonly missPaid: number | null;
+  readonly dead: readonly CardSymbol[];
+  readonly deadSpendsWild: boolean;
+  readonly refused: boolean;
+};
+
+/** A stamp on a card's picture (ui-v2 D18): a round mark with its glyph, its words in a tooltip. */
+function Stamp(props: { readonly sym: SymbolName; readonly kind: "harm" | "hurt" | "help"; readonly tip: TipWords; readonly size: number; readonly attrs: Readonly<Record<`data-${string}`, string>>; readonly children?: ReactNode }) {
+  const tip = useTip(props.tip);
+  const s = props.size;
+  return (
+    <span
+      {...tip}
+      {...props.attrs}
+      role="img"
+      aria-label={`${props.tip.title}. ${props.tip.line}`}
+      className="enc-card-stamp"
+      style={{ ...chipColours(props.kind), width: s, height: s }}
+    >
+      <Sym name={props.sym} size={Math.max(12, s * 0.62)} style={{ color: "var(--glyph)" }} />
+      {props.children}
+    </span>
+  );
+}
+
+/** The PAIRED tab as the chain link (ui-v2's element table: "Paired is a chain link"), its words in a tooltip. */
+function PairedTab(props: { readonly bottom: number; readonly size: number }) {
+  const w = words("link");
+  const tip = useTip(w, { focusable: false });
+  return (
+    <span {...tip} className="enc-paired" data-paired-tab="true" role="img" aria-label={`${w.title}. ${w.line}`} style={{ bottom: props.bottom, ...({ "--cut": "var(--band)" } as object) }}>
+      <Sym name="link" size={props.size} />
+    </span>
+  );
+}
 
 /** Skin B's name bar and type tag colours, by card type. */
 export const BAR: { readonly [T in CardFaceView["type"]]: { readonly background: string; readonly color: string } } = {
@@ -204,6 +253,9 @@ export function Card(props: CardProps) {
   // A's window holds the whole 3:1 strip; B's is 2:1 and shows the strip's middle, as B3's cards crop the painting.
   const artH = Math.round(((w - 2 * pad) / (bar ? 2 : 3)) * ART_STEPS[now.art]!);
   const knocked = props.playable === false;
+  const marks = props.marks;
+  const dead = marks !== undefined && marks.dead.length > 0;
+  const stamp = narrow ? 30 : 36;
   const radius = Math.min(skin.cardRadius, w / 12);
   const typeTag = (
     <>
@@ -282,12 +334,12 @@ export function Card(props: CardProps) {
               <Art assetKey={`card/${f.card}`} act={props.act} />
             </div>
           </div>
-          {props.misses === true ? (
-            <span className="display enc-card-stamp" data-misses-stamp="true" style={{ fontSize: narrow ? 10 : 11 }}>
-              <span style={{ fontSize: narrow ? 15 : 18 }}>DRUNK</span>
-              THIS MISSES
-            </span>
+          {marks?.miss === "misses" ? (
+            <Stamp sym="miss" kind="harm" tip={words("miss")} size={stamp} attrs={{ "data-misses-stamp": "true" }} />
+          ) : marks?.miss === "paid" ? (
+            <Stamp sym="miss" kind="help" tip={{ title: "Paid to hit", line: `This turn's draw marked it to miss. Iron Liver's ${marks.missPaid ?? 1} extra energy, in its cost, makes it hit.` }} size={stamp} attrs={{ "data-miss-paid": "true" }} />
           ) : null}
+          {marks?.refused === true && <Stamp sym="refused" kind="hurt" tip={words("refused")} size={stamp} attrs={{ "data-refused-stamp": "true" }} />}
           {bar && (
             // B3's type tag (compose.py card): level, centred on the window's foot, in the type's colour.
             <span className="display enc-type-tag" style={BAR[f.type]}>
@@ -302,34 +354,56 @@ export function Card(props: CardProps) {
           <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
         </div>
       </div>
-      {paired && (
-        <span className="enc-paired display" data-paired-tab="true" style={{ bottom: band + 6 }}>
-          PAIRED
-        </span>
-      )}
+      {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
       {!junk &&
         (props.onSpend === undefined ? (
           <div className="enc-band" style={{ height: band }}>
-            <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
           </div>
         ) : (
           <button
             type="button"
             className="enc-band"
             data-spend={props.uid}
-            aria-label={`Spend ${f.name}: ${f.symbols.join(" ")}`}
+            aria-label={`Spend ${f.name}: ${f.symbols.join(" ") || "1 wild"}`}
             onClick={(e) => {
               e.stopPropagation();
               props.onSpend?.();
             }}
             style={{ height: band }}
           >
-            <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />
-            <span className="enc-band-say">SPEND ▸</span>
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} size={narrow ? 18 : 20} />}
+            <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
+              <Sym name="spend" size={narrow ? 15 : 17} />
+            </span>
           </button>
         ))}
       {tip !== null && <KeywordTip k={tip} />}
     </div>
+  );
+}
+
+/**
+ * Rule 168's dead symbols on the band (ui-v2 D18): the symbols this turn's draw struck, faded, a red stroke through
+ * each and the struck socket after them; under Rosa's Tab the wild it is spent as. Its words in a tooltip.
+ */
+function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }) {
+  const m = props.marks;
+  const w = words("dead");
+  const tip = useTip(m.deadSpendsWild ? { title: w.title, line: "Its symbols are dead this turn. Rosa's Tab: spent, it is 1 wild. You can still play it." } : w);
+  const s = props.size;
+  return (
+    <span {...tip} data-dead-symbols={m.dead.join(" ")} role="img" aria-label={`${w.title}: ${m.dead.join(" ")}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+      {m.dead.map((x, i) => (
+        <span key={i} data-dead-symbol={x} style={{ position: "relative", display: "inline-flex", opacity: 0.45 }}>
+          <Glyph glyph={{ set: "symbol", name: x }} size={s} />
+        </span>
+      ))}
+      <span style={{ display: "inline-flex", color: "var(--hot)" }}>
+        <Sym name="dead" size={s} />
+      </span>
+      {m.deadSpendsWild && <Glyph glyph={{ set: "symbol", name: "wild" }} size={s} />}
+    </span>
   );
 }
 

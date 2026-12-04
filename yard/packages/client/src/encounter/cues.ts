@@ -50,7 +50,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   status: (e) => (e.delta > 0 ? { fx: "pop", target: unitTarget(e.unit), text: `+${e.delta} ${e.status.toUpperCase()}`, dir: "up" } : null),
   energy: null,
   drunk: (e) => (e.delta > 0 ? { fx: "pop", target: "[data-region=drunk]", text: `DRUNK ${e.after}`, dir: "up" } : null),
-  spendLimit: (e) => ({ fx: "pop", target: "[data-region=spend-limit]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
+  spendLimit: (e) => ({ fx: "pop", target: "[data-region=clip]", text: `${e.delta > 0 ? "+" : ""}${e.delta} SPEND${Math.abs(e.delta) === 1 ? "" : "S"} ${e.lasts === "turn" ? "THIS TURN" : "THIS CASE"}`, dir: e.delta > 0 ? "up" : "down" }),
   arrived: null,
   waveIn: null,
   beatOpened: null,

@@ -19,8 +19,22 @@ const hits = (e: EncounterView) => e.enemies.flatMap((x) => (x.intent?.parts ?? 
 const marked = (s: EncounterView["statuses"]) => Object.values(s).some((n) => n > 0);
 
 describe("the reference states", () => {
-  it("lists six, each with a mock to compare against", () => {
-    expect(REFERENCES.map((r) => r.id)).toEqual(["v2-first-turn", "v2-tell", "v2-tell-after", "v2-elite", "v2-boss", "v2-cellar"]);
+  it("lists eight, each with a mock to compare against", () => {
+    expect(REFERENCES.map((r) => r.id)).toEqual(["v2-first-turn", "v2-tell", "v2-tell-after", "v2-elite", "v2-boss", "v2-cellar", "v2-drunk", "v2-refused"]);
+  });
+
+  it("v2-drunk: the turn after five drinks, read at 5 and dropped to 4, a miss and dead symbols rolled on the draw", () => {
+    const e = enc("v2-drunk");
+    expect([e.drunk, e.drinking.thisTurn.drunk]).toEqual([4, 5]);
+    expect(e.hand.filter((h) => h.miss === "misses").map((h) => h.name)).toEqual(["Needle Beer"]);
+    expect(e.hand.filter((h) => h.deadSymbols.length > 0).map((h) => [h.name, h.deadSymbols])).toEqual([["Case File", ["lens", "book"]]]);
+    expect(e.drinking.next).toMatchObject({ drunk: 4, miss: 2000, dead: 2000 });
+  });
+
+  it("v2-refused: ten drinks in, a Shot of Rye in hand he refuses (rule 81)", () => {
+    const e = enc("v2-refused");
+    expect([e.drunk, e.drinking.refuses]).toEqual([10, true]);
+    expect(e.hand.filter((h) => h.refused).map((h) => [h.name, h.playable])).toEqual([["Shot of Rye", false]]);
   });
 
   it("v2-first-turn: the cold open's first turn, the landlady in the doorway saying the opening line, the picker's tell at the window", () => {

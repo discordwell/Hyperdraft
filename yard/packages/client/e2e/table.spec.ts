@@ -1,0 +1,257 @@
+// The table and access (audit 5.3 C4; ui-v2 D18, D19, section 8; screen look
+// 1, defect 7 and the notes C4 owned), in the built page at the three sizes:
+// - the spend slots: as many as the spend limit, the staged card's symbols in
+//   its slot, what the staged spend holds for a later beat or loses as
+//   symbols, nothing under END TURN; photographed staged and at rest;
+// - drinking's marks: the Drunk chip with the next turn's chances, the miss
+//   stamp, the struck symbols, the refused glass, as the observation says;
+// - a click that selects a card never leaves a play control under the
+//   pointer; keycaps only once a key has been used;
+// - Tab reaches the relics before END TURN, and the spend slots and undo;
+// - label mode prints every tooltip's title under its part;
+// - every symbol and number at 12 pixels or more at 1024 by 768;
+// - the inspect panel: count first, the pattern, clear of Augie's plate and
+//   the hand, and what the plate's tooltip says the click shows.
+// Shots go to shots/v2/table-*.png.
+
+import { mkdirSync } from "node:fs";
+import type { Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import type { ReferenceId } from "../src/shared/hooks/reference.ts";
+import { hooks, watchErrors } from "./helpers.ts";
+
+const OUT = new URL("../shots/v2/", import.meta.url).pathname;
+const SIZES = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+] as const;
+
+type Y = { load(x: unknown): Promise<void>; stage(uids: readonly number[], first?: boolean): void; select(uid: number | null): void; settle(): Promise<void>; observation(): { screen: { view: string; hand: readonly { uid: number; name: string }[]; enemies: readonly { uid: number; name: string }[] } } };
+const y = (page: Page) => page.evaluate.bind(page);
+
+async function open(page: Page, id: ReferenceId, size: { readonly width: number; readonly height: number }): Promise<string[]> {
+  const errors = watchErrors(page);
+  await page.setViewportSize(size);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (h) => h.ready());
+  await hooks(page, (h) => h.setSpeed("instant"));
+  await page.evaluate((r) => (window as unknown as { __yard: Y }).__yard.load({ reference: r }), id);
+  await hooks(page, (h) => h.settle());
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.complete))).toBe(true);
+  return errors;
+}
+
+async function still(page: Page, name: string): Promise<void> {
+  mkdirSync(OUT, { recursive: true });
+  await hooks(page, (h) => h.clock.freeze());
+  await page.waitForTimeout(150);
+  const s = page.viewportSize()!;
+  await page.screenshot({ path: `${OUT}table-${name}-${s.width}x${s.height}.png` });
+  await hooks(page, (h) => h.clock.release());
+}
+
+/** The hand card uids by name, in hand order. */
+const handOf = (page: Page) => y(page)(() => (window as unknown as { __yard: Y }).__yard.observation().screen.hand.map((h) => ({ uid: h.uid, name: h.name })));
+
+const stage = async (page: Page, names: readonly string[]) => {
+  const hand = await handOf(page);
+  const uids = names.map((n) => hand.find((h) => h.name === n)!.uid);
+  await page.evaluate((u) => (window as unknown as { __yard: Y }).__yard.stage(u), uids);
+  await hooks(page, (h) => h.settle());
+};
+
+/** The symbols drawn in the clip's held tray or lost row. */
+const pool = (page: Page, which: "held" | "lost") => page.locator(`[data-${which}] [data-pool-symbol]`).evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["poolSymbol"]));
+
+test.describe("the spend slots", () => {
+  for (const size of SIZES) {
+    test(`at ${size.width} by ${size.height}: slots, the staged cards, held and lost symbols, nothing under END TURN`, async ({ page }) => {
+      const errors = await open(page, "v2-first-turn", size);
+      // At rest: one empty slot per spend, no words, nothing of a loss.
+      await expect(page.locator("button.enc-clip-slot")).toHaveCount(2);
+      await expect(page.locator("[data-lost]")).toHaveCount(0);
+      await expect(page.locator("[data-end-turn-line]")).toHaveCount(0);
+      await still(page, "first-turn-rest");
+      // Duck alone: its key is held for the stairs (rule 28, ruling 10), drawn as the key on the held tray.
+      await stage(page, ["Duck"]);
+      await expect(page.locator("[data-staged=true][data-slot='0'] [data-sym='key']")).toHaveCount(1);
+      expect(await pool(page, "held")).toEqual(["key"]);
+      await still(page, "first-turn-held");
+      await stage(page, ["Shot of Rye", "Case File"]);
+      await expect(page.locator("[data-staged=true][data-slot]")).toHaveCount(2);
+      await expect(page.locator("[data-ghost-uid]")).toHaveCount(2);
+      await still(page, "first-turn-staged");
+      // END TURN's tooltip carries the hand's fate.
+      await page.locator("[data-region=end-turn] button").hover();
+      await expect(page.locator("[data-receipt-row=HAND]")).toContainText("to the discard pile");
+      await still(page, "first-turn-forecast");
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("a spend no step takes is drawn lost, struck, and named in the forecast", async ({ page }) => {
+    const errors = await open(page, "v2-tell", SIZES[0]);
+    await stage(page, ["Case File"]);
+    expect(await pool(page, "lost")).toEqual(["lens", "book"]);
+    await still(page, "tell-lost");
+    await page.locator("[data-region=end-turn] button").hover();
+    await expect(page.locator("[data-receipt-row=LOST]")).toContainText("lens and book");
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe("drinking's marks", () => {
+  for (const size of SIZES) {
+    test(`at ${size.width} by ${size.height}: the Drunk chip, the miss stamp, the struck symbols, the refused glass`, async ({ page }) => {
+      let errors = await open(page, "v2-drunk", size);
+      await expect(page.locator("[data-region=drunk]")).toHaveText(/^4\s*20%\s*20%$/);
+      await expect(page.locator("[data-misses-stamp]")).toHaveCount(1);
+      await expect(page.locator("[data-dead-symbols='lens book']")).toHaveCount(1);
+      await still(page, "drunk");
+      await page.locator("[data-region=drunk]").hover();
+      await expect(page.locator("[data-tip-open]")).toContainText("Then it drops by 1.");
+      await still(page, "drunk-tip");
+      expect(errors).toEqual([]);
+      errors = await open(page, "v2-refused", size);
+      await expect(page.locator("[data-region=drunk][data-status-chip=refused]")).toHaveCount(1);
+      await expect(page.locator("[data-refused-stamp]")).toHaveCount(1);
+      await still(page, "refused");
+      expect(errors).toEqual([]);
+    });
+  }
+});
+
+test("a click that selects a card leaves no play control under the pointer, wherever on the card it lands", async ({ page }) => {
+  const errors = await open(page, "v2-drunk", SIZES[0]);
+  for (const name of ["Case File", "Jab", "Snoop"]) {
+    for (const at of [0.2, 0.55, 0.93]) {
+      await page.evaluate(() => (window as unknown as { __yard: Y }).__yard.select(null));
+      const hand = await handOf(page);
+      const uid = hand.find((h) => h.name === name)!.uid;
+      const card = page.locator(`[data-hand-uid='${uid}'] .enc-lift`);
+      const box = (await card.boundingBox())!;
+      const p = { x: box.x + box.width * 0.4, y: box.y + box.height * at };
+      // Case File's symbols are struck, so its band is no button: a press there selects it, as on any card's face.
+      await page.mouse.click(p.x, p.y);
+      await hooks(page, (h) => h.settle());
+      const controls = page.locator(`[data-card-controls='${uid}'] button`);
+      if ((await controls.count()) === 0) continue;
+      for (const b of await controls.all()) {
+        const r = (await b.boundingBox())!;
+        const under = p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height;
+        expect(under, `${name} pressed at ${at} of its height: a control under the pointer`).toBe(false);
+      }
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test("keycaps show only once a key has been used", async ({ page }) => {
+  const errors = await open(page, "v2-first-turn", SIZES[0]);
+  await page.mouse.click(700, 400);
+  expect(await page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).length)).toBe(0);
+  await page.keyboard.press("ArrowRight");
+  expect(await page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).length)).toBeGreaterThan(5);
+  await still(page, "keycaps");
+  await page.mouse.click(700, 400);
+  expect(await page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).length)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test("Tab reaches the relics before END TURN, and the spend slots and undo", async ({ page }) => {
+  const errors = await open(page, "v2-elite", SIZES[0]);
+  const order: string[] = [];
+  for (let i = 0; i < 120; i++) {
+    await page.keyboard.press("Tab");
+    const what = await page.evaluate(() => {
+      const a = document.activeElement as HTMLElement | null;
+      if (a === null || a === document.body) return "body";
+      if (a.classList.contains("relic-shelf")) return "relics";
+      if (a.closest("[data-region=end-turn]") !== null) return "end-turn";
+      if (a.dataset["slot"] !== undefined) return `slot${a.dataset["slot"]}`;
+      if (a.dataset["control"] === "undo") return "undo";
+      return a.tagName.toLowerCase();
+    });
+    order.push(what);
+    if (what === "end-turn") break;
+  }
+  expect(order).toContain("relics");
+  expect(order.indexOf("relics")).toBeLessThan(order.indexOf("end-turn"));
+  for (const x of ["slot0", "slot1", "undo"]) expect(order.indexOf(x), x).toBeGreaterThanOrEqual(0);
+  // A slot pressed from the keyboard with a card selected stages it.
+  const hand = await handOf(page);
+  const duck = hand.find((h) => h.name === "Duck")!.uid;
+  await page.evaluate((u) => (window as unknown as { __yard: Y }).__yard.select(u), duck);
+  await page.locator("button.enc-clip-slot[data-slot='0']").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(`[data-staged=true][data-card-uid='${duck}']`)).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("label mode prints each part's tooltip title under it, and goes again", async ({ page }) => {
+  const errors = await open(page, "v2-elite", SIZES[0]);
+  await page.keyboard.press("n");
+  await expect.poll(() => page.locator("[data-label]").count()).toBeGreaterThan(10);
+  const tips = await page.locator("[data-region=encounter] [data-tip]").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).map((e) => (e as HTMLElement).dataset["tip"]));
+  const labels = await page.locator("[data-label]").evaluateAll((els) => els.map((e) => (e as HTMLElement).dataset["label"]));
+  for (const l of labels) expect(tips).toContain(l);
+  for (const l of await page.locator("[data-label]").all()) expect(Number.parseFloat(await l.evaluate((e) => getComputedStyle(e).fontSize))).toBeGreaterThanOrEqual(12);
+  await still(page, "labels");
+  await page.keyboard.press("n");
+  await expect(page.locator("[data-label]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("every symbol and number on the combat screen is 12 pixels or more at 1024 by 768", async ({ page }) => {
+  const bad: string[] = [];
+  for (const id of ["v2-first-turn", "v2-elite", "v2-boss", "v2-cellar", "v2-drunk", "v2-refused"] as const) {
+    const errors = await open(page, id, SIZES[2]);
+    const small = await page.evaluate(() => {
+      const out: string[] = [];
+      const root = document.querySelector("[data-region=encounter]")!;
+      const scale = root.getBoundingClientRect().width / (root as HTMLElement).offsetWidth;
+      for (const el of root.querySelectorAll("svg[data-sym], svg[data-pip]")) {
+        if (!(el as SVGElement).checkVisibility({ visibilityProperty: true })) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && Math.min(r.width, r.height) < 12 * scale - 0.01) out.push(`${el.getAttribute("data-sym") ?? `pip ${el.getAttribute("data-pip")}`} ${r.width.toFixed(1)}`);
+      }
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
+        const t = (n.textContent ?? "").trim();
+        const el = n.parentElement;
+        if (!/\d/.test(t) || el === null || !el.checkVisibility({ visibilityProperty: true }) || el.closest("[data-words=rules], .keycap, [data-region=end-turn-forecast]") !== null) continue;
+        const fs = Number.parseFloat(getComputedStyle(el).fontSize) * scale;
+        if (fs < 12 * scale - 0.01) out.push(`"${t}" ${fs.toFixed(1)}px`);
+      }
+      return out;
+    });
+    bad.push(...small.map((s) => `${id}: ${s}`));
+    expect(errors).toEqual([]);
+  }
+  expect([...new Set(bad)]).toEqual([]);
+});
+
+test("the inspect panel: count first, the pattern, clear of Augie's plate and the hand, as the plate's tooltip says", async ({ page }) => {
+  for (const size of SIZES) {
+    const errors = await open(page, "v2-elite", size);
+    const peacoat = page.locator("[data-enemy-hp='34']");
+    await peacoat.hover();
+    await expect(page.locator("[data-tip-open]")).toContainText("what it does now, and its pattern");
+    await peacoat.click();
+    const panel = page.locator("[data-region=inspect]");
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("[data-inspect-now] [data-chip-sym=fist]")).toHaveText("2×8");
+    await expect(panel.locator("[data-inspect-pattern] [data-pattern-move]")).not.toHaveCount(0);
+    await expect(panel.locator("[data-pattern-move][data-now=true]")).not.toHaveCount(0);
+    const p = (await panel.boundingBox())!;
+    for (const region of ["[data-region=player-plate]", "[data-region=hand]"]) {
+      const r = (await page.locator(region).boundingBox())!;
+      const overlap = p.x < r.x + r.width && r.x < p.x + p.width && p.y < r.y + r.height && r.y < p.y + p.height;
+      expect(overlap, `${size.width}: the panel over ${region}`).toBe(false);
+    }
+    await still(page, "inspect");
+    expect(errors).toEqual([]);
+  }
+});

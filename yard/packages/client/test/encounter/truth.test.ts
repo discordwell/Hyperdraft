@@ -82,6 +82,46 @@ function drawnTag(markup: string): { readonly loss: number; readonly floor: bool
   return { loss: Number(tag.match(/data-heart-tag="(\d+)"/)![1]), floor: tag.includes('data-heart-floor="true"'), unknown: tag.match(/data-heart-unknown="([^"]+)"/)?.[1] ?? null };
 }
 
+/** The inner markup of the first element whose opening tag carries `attr`, or null. */
+function innerOf(markup: string, attr: string): string | null {
+  const at = markup.indexOf(attr);
+  if (at < 0) return null;
+  const open = markup.lastIndexOf("<", at);
+  const tag = markup.slice(open + 1).match(/^[a-z]+/)![0];
+  const start = markup.indexOf(">", at) + 1;
+  let depth = 1;
+  const re = new RegExp(`<(/?)${tag}\\b[^>]*>`, "g");
+  re.lastIndex = start;
+  for (let m = re.exec(markup); m !== null; m = re.exec(markup)) {
+    depth += m[1] === "/" ? -1 : 1;
+    if (depth === 0) return markup.slice(start, m.index);
+  }
+  return markup.slice(start);
+}
+
+/** The symbols the clip draws as held for a later beat and as lost, each as the page draws it ("wild" for a wild). */
+function drawnPools(markup: string): { readonly held: readonly string[]; readonly lost: readonly string[] } {
+  const syms = (inner: string | null): string[] => (inner === null ? [] : [...inner.matchAll(/data-pool-symbol="([a-z]+)"/g)].map((m) => m[1]!));
+  return { held: syms(innerOf(markup, "data-held=")), lost: syms(innerOf(markup, "data-lost=")) };
+}
+
+/** What the end of turn held for a later beat and lost (rule 28), as the events of the player's end of turn say. */
+function landedPools(events: readonly EventBlock[], heldBefore: { readonly symbols: readonly string[]; readonly wilds: number }): { readonly held: readonly string[]; readonly lost: readonly string[] } {
+  let held: readonly string[] = [...heldBefore.symbols, ...Array.from({ length: heldBefore.wilds }, () => "wild")];
+  const lost: string[] = [];
+  const walk = (entries: readonly LogEntry[]): void => {
+    for (const x of entries) {
+      if (isBlock(x)) {
+        if (x.block !== "enemyTurn") walk(x.children);
+      } else if (x.e === "held") held = [...x.symbols, ...Array.from({ length: x.wilds }, () => "wild")];
+      else if (x.e === "symbolsLost") lost.push(...x.symbols, ...Array.from({ length: x.wilds }, () => "wild"));
+    }
+  };
+  walk(events);
+  const order = ["boot", "lens", "lips", "key", "book", "wild"];
+  return { held, lost: lost.sort((a, b) => order.indexOf(a) - order.indexOf(b)) };
+}
+
 /** The heart tag's visible text, or "" for none. */
 function tagText(markup: string): string {
   const at = markup.indexOf("data-heart-tag=");
@@ -183,6 +223,9 @@ function shown(session: Session): Store {
   return t.store;
 }
 
+let heldSeen = 0;
+let lostSeen = 0;
+
 describe("the screen tells the truth (audit 5.6 item 7)", () => {
   for (const ref of REFERENCES) {
     it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, and ending the turn costs the heart tag's HP`, async () => {
@@ -208,12 +251,30 @@ describe("the screen tells the truth (audit 5.6 item 7)", () => {
           expect(after.lost, `${ref.id} ${l.key}: HP lost against the heart tag`).toBe(Math.min(o.run.hp, tag.loss));
           // Every row's hits in the order the rows act are the hits that land: the enemies left to right, then any arrival.
           expect(after.hits, `${ref.id} ${l.key}: hits against the chips`).toEqual([...drawn.values()].flat());
+          // Screen T1 (C4, 2026-12-04): what the staged spend will not place, drawn as symbols under the slots, is what
+          // the end of turn holds for a later beat and loses (rule 28, ruling 10); with nothing staged, what is held now.
+          const pools = drawnPools(markup);
+          const real = landedPools(r.events, o.screen.held);
+          if (l.action.spend.length > 0) {
+            expect(pools.held, `${ref.id} ${l.key}: held symbols drawn`).toEqual(real.held);
+            expect(pools.lost, `${ref.id} ${l.key}: lost symbols drawn`).toEqual(real.lost);
+            heldSeen += pools.held.length;
+            lostSeen += pools.lost.length;
+          } else {
+            expect(pools.lost, `${ref.id}: nothing staged, nothing said of a loss`).toEqual([]);
+            expect(pools.held, `${ref.id}: nothing staged, what is held now`).toEqual([...o.screen.held.symbols, ...Array.from({ length: o.screen.held.wilds }, () => "wild")]);
+          }
         }
         staged += l.action.spend.length > 0 ? 1 : 0;
       }
       expect(staged).toBeGreaterThan(0);
     });
   }
+
+  it("draws held and lost symbols somewhere among the reference states' spends", () => {
+    expect(heldSeen, "held symbols drawn").toBeGreaterThan(0);
+    expect(lostSeen, "lost symbols drawn").toBeGreaterThan(0);
+  });
 
   it("holds at every legal spend of every end of turn of played runs and encounters, with a player that fills steps", () => {
     let ends = 0;

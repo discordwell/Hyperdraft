@@ -1,24 +1,36 @@
-// The spend clip (SPEC §5.8): what ends the turn, in one place beside the
-// button that commits it. The header always shows the spend limit and how much
-// of it is used; a slot per spend holds a staged card drawn as its spend band;
-// the BOTH row, the kinds Hunch counts, the Floor and what
-// would be lost follow; then UNDO and END TURN with the line the spend preview
-// gives it. Pointing at END TURN, or focusing it, opens the whole forecast
-// above the clip. END TURN sends the legal end of turn whose spend equals the
-// staging; when the plan kills, it arms in two presses (§6.8). Every number
-// is the plan's (plan.ts, core's endTurnPlan).
+// The spend clip (SPEC §5.8; ui-v2 D19, mock 7a): what ends the turn, beside
+// the button that commits it, with no words at rest (the owner, 2026-12-04,
+// BRIEF 5.4: "there are way too many words ... I want the combat to be
+// visual"). The spend limit is the number of dashed slots, each with the spend
+// glyph; a staged card sits in its slot as a small card, its picture over its
+// symbols. Under the slots, as symbols, what the staged spend will not place:
+// those held for a later beat (rule 28, ruling 10) and those lost, and the
+// wilds Hunch and the Floor add. Undo is its glyph. END TURN is the owner's
+// pennant with nothing under it ("CLOSE THE CASE" when the staged spend closes
+// the case); pointing at it, or focusing it, opens the whole forecast above
+// the clip, the hand's fate at the end of the turn among its rows. END TURN
+// sends the legal end of turn whose spend equals the staging; when the plan
+// kills, it arms in two presses (§6.8). Every number and symbol is the plan's
+// (plan.ts, core's endTurnPlan).
 
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import type { CardSymbol, CardUid, EndTurnPlan } from "@yard/core";
+import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
+import { spendSlotRects } from "../shared/layout/encounter.ts";
 import { skin } from "../shared/theme/skin.ts";
+import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
+import type { SymbolName } from "../shared/theme/symbols.ts";
+import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
-import { Glyph, Symbols } from "../shared/ui/Glyph.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
-import { endTurnExtras, endTurnLine, receiptRows } from "./plan.ts";
+import { poolWords, receiptRows } from "./plan.ts";
 import type { EncounterModel } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -26,49 +38,37 @@ import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { PennantArt } from "./pulp.tsx";
 
-const KINDS: readonly CardSymbol[] = ["boot", "lens", "lips", "key", "book"];
+const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
 
 /**
  * END TURN's face: skin A's ruled box prints the label alone; skin B paints its pennant behind the label (owner
  * 2026-12-03: "I like the more stylised End Turn banner and 3/3"; encounter/pulp.tsx).
  */
-function EndFace(props: { readonly label: string; readonly state: PennantState; readonly w: number; readonly h: number }) {
-  if (skin.parts.endTurn !== "pennant") return <>{props.label}</>;
+function EndFace(props: { readonly label: string; readonly state: PennantState; readonly w: number; readonly h: number; readonly prompt: boolean }) {
+  const words = props.prompt ? { "data-words": "prompt" } : {};
+  if (skin.parts.endTurn !== "pennant") return <span {...words}>{props.label}</span>;
   return (
     <>
       <PennantArt w={props.w} h={props.h} state={props.state} />
       {/* A long label (the armed "THIS KILLS YOU. PRESS AGAIN") breaks onto two lines at a size that reads on the cloth. */}
-      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : undefined}>
+      <span className="pennant-label" data-long={props.label.length > 16 ? "true" : undefined} {...words}>
         {props.label}
+      </span>
+      <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: 6, top: -4 }}>
+        E
       </span>
     </>
   );
 }
 
-/** The clip's slots: one row of up to three across the clip, under the header. */
-/** The clip's header line ("SPEND AT END OF TURN" and the spend count) takes this much of its top. */
-const CLIP_HEADER = 26;
-
-export function clipSlots(clip: Rect, slotH: number, n: number): Rect[] {
-  const cols = Math.max(1, Math.min(3, n));
-  const pad = 8;
-  const w = (clip.w - pad * (cols + 1)) / cols;
-  return Array.from({ length: n }, (_, i) => ({ x: clip.x + pad + (i % cols) * (w + pad), y: clip.y + CLIP_HEADER + Math.floor(i / cols) * (slotH + pad), w, h: slotH }));
-}
-
-/** Where the rows under the slots (Drunk, Hunch, Floor, the forecast's badges) start: under the last slot, or under the header when a spend limit of 0 leaves no slot. */
-export function rowsTop(clip: Rect, slots: readonly Rect[]): number {
-  const last = slots[slots.length - 1];
-  return last === undefined ? clip.y + CLIP_HEADER : last.y + last.h + 6;
-}
-
-/** The whole forecast, standing on the clip's top edge over the stage's lower right. */
+/** The whole forecast, standing on the clip's top edge over the stage's lower right: END TURN's tooltip. */
 function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel; readonly staged: readonly CardUid[] }) {
   const { plan, m } = props;
   const spends = [...props.staged.map((u) => m.faceOf(u)), ...m.enc.bothSpends].filter((x) => x !== null);
   return (
     <div
       data-region="end-turn-forecast"
+      data-words="tooltip"
       className="paper enc-receipt"
       role="note"
       style={{ position: "absolute", left: m.layout.clip.x - 48, width: m.layout.clip.w + 48, bottom: m.layout.bottom.y + m.layout.bottom.h - m.layout.clip.y + 8, zIndex: "var(--z-inspect)", padding: "8px 10px", border: "var(--stroke) solid var(--ink)", boxShadow: "var(--shadow-hard)" }}
@@ -86,14 +86,131 @@ function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel
   );
 }
 
-export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly after: PlayAfter | null }) {
+/** A focusable part of the clip with its words in a tooltip. */
+function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readonly attrs?: Readonly<Record<`data-${string}`, string | number | undefined>>; readonly style?: CSSProperties; readonly children: ReactNode }) {
+  const tip = useTip(props.tip, { reduced: props.reduced });
+  return (
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...props.style }}>
+      {props.children}
+    </span>
+  );
+}
+
+/** Symbols a staged spend will not place, each drawn as the card draws it: `held` on a dashed tray, `lost` struck. */
+function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; readonly struck: boolean }) {
+  const all: CardSymbol[] = [...props.pool.symbols, ...Array.from({ length: props.pool.wilds }, () => "wild" as const)];
+  return (
+    <>
+      {all.map((s, i) => (
+        <span key={i} data-pool-symbol={s} style={{ position: "relative", display: "inline-flex", opacity: props.struck ? 0.55 : 1 }}>
+          <Sym name={CARD_SYMBOL[s]} size={props.size} />
+          {props.struck && (
+            <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+              <path d="M3 21 21 3" style={{ stroke: "var(--hot)", strokeWidth: 3.2, strokeLinecap: "round" }} />
+            </svg>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** A staged card in its slot: its picture over its symbols; its name and what pressing does in its tooltip. */
+function SlotCard(props: { readonly m: EncounterModel; readonly uid: CardUid; readonly r: Rect; readonly i: number; readonly hidden: boolean; readonly reduced: boolean }) {
+  const store = useStore();
+  const drag = dragOf(store);
+  const { m, uid, r } = props;
+  const face = m.faceOf(uid)!;
+  const tip = useTip({ title: face.name, line: `Spent for ${face.symbols.length === 0 ? "1 wild" : face.symbols.join(", ")} when you end your turn. Press to return it to your hand.` }, { reduced: props.reduced });
+  const band = Math.round(r.h * 0.36);
+  return (
+    <button
+      type="button"
+      {...tip}
+      className="enc-clip-card"
+      data-card-uid={uid}
+      data-staged="true"
+      data-slot={props.i}
+      aria-label={`${face.name}, staged to spend ${face.symbols.join(" ")}. Press to return it to the hand.`}
+      onClick={() => {
+        if (drag.swallowClick) return;
+        store.unstage(uid);
+      }}
+      onPointerDown={(e) => {
+        tip.onPointerDown(e);
+        startPress(store, () => currentModel(store), uid, "clip", e.nativeEvent, r);
+      }}
+      style={at(r, { zIndex: 3, padding: 0, visibility: props.hidden ? "hidden" : "visible", touchAction: "none", ...({ "--cut": "var(--band)" } as object) })}
+    >
+      <span style={{ position: "absolute", left: 3, right: 3, top: 3, bottom: band, overflow: "hidden", borderRadius: 2 }}>
+        <Art assetKey={`card/${face.card}`} act={m.act} />
+      </span>
+      <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: band, display: "flex", alignItems: "center", justifyContent: "center", gap: 1, background: "var(--band)", color: "var(--on-band)" }}>
+        {face.symbols.map((s, k) => (
+          <Sym key={k} name={CARD_SYMBOL[s]} size={Math.max(12, Math.min(band - 4, r.w / Math.max(1, face.symbols.length) - 2))} />
+        ))}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * An open slot: a dashed outline with the spend glyph. Pressed (or Enter on it) with a spendable card selected, it
+ * stages that card, so the slots are reachable by keyboard as by mouse. A slot this card would close (Under the
+ * Table) is cracked; one it would open is dotted with a plus.
+ */
+function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly closes: boolean; readonly opens: boolean; readonly u: number; readonly reduced: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  const selected = snap.selected;
+  const can = selected !== null && store.spendable().has(selected) && !snap.staging.spend.includes(selected);
+  const base = words("spend");
+  const w: TipWords = props.closes
+    ? { title: "Closed by this card", line: "Play it and you have one spend fewer this turn." }
+    : props.opens
+      ? { title: "Opened by this card", line: "Play it and you have one spend more this turn." }
+      : { title: `${base.title} ${props.i + 1}`, line: can ? `${base.line} Press to put the selected card here.` : base.line };
+  const tip = useTip(w, { reduced: props.reduced });
+  const { r } = props;
+  return (
+    <button
+      type="button"
+      {...tip}
+      className="enc-clip-slot"
+      data-slot={props.i}
+      data-cracked={props.closes ? "true" : undefined}
+      data-preview={props.closes || props.opens ? "true" : undefined}
+      aria-label={`${w.title}. ${w.line}`}
+      onClick={() => {
+        if (can && selected !== null) store.stage(selected as CardUid);
+      }}
+      style={at(r, { zIndex: 2, borderStyle: props.opens ? "dotted" : "dashed", ...({ "--cut": "var(--panel)" } as object) })}
+    >
+      {props.closes ? (
+        <svg width={r.w} height={r.h} style={{ position: "absolute", inset: 0 }} aria-hidden="true">
+          <path d={`M${r.w * 0.2} 0L${r.w * 0.42} ${r.h * 0.45}L${r.w * 0.33} ${r.h * 0.55}L${r.w * 0.6} ${r.h}`} style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 2.5 }} />
+        </svg>
+      ) : (
+        <Sym name={props.opens ? "plus" : "spend"} size={Math.max(12, 22 * props.u)} style={{ opacity: 0.8 }} />
+      )}
+      {props.i === 0 && (
+        <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
+          S
+        </span>
+      )}
+    </button>
+  );
+}
+
+export function SpendClip(props: { readonly m: EncounterModel; readonly plan: EndTurnPlan | null; readonly after: PlayAfter | null; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const drag = dragOf(store);
   const dragging = useSyncExternalStore(drag.subscribe, drag.get, drag.get);
   const [open, setOpen] = useState(false);
-  const { m, plan: f, after } = props;
-  const { enc, pv, layout } = m;
+  const { m, plan: f, after, reduced } = props;
+  const { enc, layout } = m;
+  const u = layout.u;
   const pending = m.live && enc.pending !== null;
   // The forecast is for the turn being planned: a press that ends the turn closes it, and it opens again
   // only when the pointer comes back to END TURN, so the next turn's board is not hidden under it.
@@ -101,9 +218,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const staged = snap.staging.spend;
   const limit = enc.spendLimit;
   const nSlots = Math.max(limit, staged.length, after?.spendLimit ?? 0);
-  const slots = clipSlots(layout.clip, layout.clipSlots[0]?.h ?? 64, nSlots);
-  const kinds = new Set<CardSymbol>();
-  for (const u of staged) for (const sym of m.faceOf(u)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
+  const slots = spendSlotRects(layout.clip, layout.spendSlot, nSlots);
+  const kinds = new Set<SymId>();
+  for (const uid of staged) for (const sym of m.faceOf(uid)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
   for (const b of enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
   const key = pending ? null : store.endTurnKey();
   const s = f?.landing ?? null;
@@ -114,137 +231,86 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const closes = f?.closes === true;
   // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
-  const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
-  // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's chances from the sampled result.
-  // It stands on the glasses' row, which the clip always has room for.
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";
   const pennant = skin.parts.endTurn === "pennant";
   const legal = key !== null && store.isLegal(key);
-  const top = rowsTop(layout.clip, slots);
+  const spending = staged.length + enc.bothSpends.length > 0;
+  // Rule 28 (ruling 10): what is held for a later beat once this spend is placed, or, with nothing staged, what earlier
+  // turns hold now; what the staged spend loses. Nothing is said about spends until a card is staged.
+  const held: SymbolPool = s !== null && spending ? s.held : enc.held;
+  const lost: SymbolPool | null = s !== null && spending && s.lost.symbols.length + s.lost.wilds > 0 ? s.lost : null;
+  const sym = Math.max(12, 20 * u);
+  const last = slots[slots.length - 1];
+  const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
   return (
     <>
-      <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })}>
-        <div className="enc-line" style={{ position: "absolute", left: 8, right: 8, top: 4, justifyContent: "space-between" }}>
-          <span>SPEND AT END OF TURN</span>
-          <span data-region="spend-limit" data-spend-limit={limit} className="enc-badge" aria-label={`${staged.length} of ${limit} spends used`}>
-            {staged.length} OF {limit} SPEND{limit === 1 ? "" : "S"}
-          </span>
-        </div>
-      </div>
+      <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
       {slots.map((r, i) => {
         const uid = staged[i];
-        const face = uid === undefined ? null : m.faceOf(uid);
-        const crack = i >= limit - cracked && i < limit;
-        const extra = i >= limit;
-        if (uid === undefined || face === null)
-          return (
-            <div key={`slot${i}`} className="enc-clip-slot" data-slot={i} data-cracked={crack ? "true" : undefined} data-preview={crack || extra ? "true" : undefined} style={at(r, { zIndex: 2, borderStyle: extra ? "dotted" : "dashed" })}>
-              {crack ? (
-                <svg width={r.w} height={r.h} style={{ position: "absolute", inset: 0 }} aria-hidden="true">
-                  <path d={`M${r.w * 0.2} 0L${r.w * 0.42} ${r.h * 0.45}L${r.w * 0.33} ${r.h * 0.55}L${r.w * 0.6} ${r.h}`} style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 2.5 }} />
-                </svg>
-              ) : null}
-              <span className="display small">{crack ? "CLOSED BY THIS CARD" : extra ? "OPENED BY THIS CARD" : `SPEND ${i + 1}`}</span>
-            </div>
-          );
-        return (
-          <button
-            type="button"
-            key={uid}
-            className="enc-clip-card"
-            data-card-uid={uid}
-            data-staged="true"
-            aria-label={`${face.name}, staged to spend ${face.symbols.join(" ")}. Press to return it to the hand.`}
-            onClick={() => {
-              if (drag.swallowClick) return;
-              store.unstage(uid);
-            }}
-            onPointerDown={(e) => startPress(store, () => currentModel(store), uid, "clip", e.nativeEvent, r)}
-            style={at(r, { zIndex: 3, transform: "rotate(-2deg)", visibility: dragging?.uid === uid ? "hidden" : "visible", touchAction: "none" })}
-          >
-            <span className="display" style={{ fontSize: r.w < 110 ? "var(--fs-sm)" : "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap", overflow: "hidden", maxWidth: "100%" }}>
-              {face.name}
-            </span>
-            <Symbols symbols={face.symbols} size={r.h < 64 ? 20 : 24} />
-          </button>
-        );
+        if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
+        return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
-      <div style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, display: "flex", flexDirection: "column", gap: 4, overflow: "hidden", zIndex: 2 }}>
-        {gained > 0 && (
-          <div className="enc-line" data-preview="true">
-            +{gained} SPEND{gained === 1 ? "" : "S"}
-          </div>
-        )}
-        {enc.bothSpends.length > 0 && (
-          <div className="enc-line" style={{ flexWrap: "wrap" }}>
-            <span className="enc-badge">BOTH</span>
-            {enc.bothSpends.map((b) => (
-              <span key={b.uid} data-both-uid={b.uid} style={{ display: "inline-flex", gap: 3, alignItems: "center" }}>
-                {b.name} <Symbols symbols={b.symbols} size={16} />
-              </span>
+      <div data-region="clip-rows" style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, display: "flex", flexWrap: "wrap", alignContent: "flex-start", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+        {enc.bothSpends.map((b) => (
+          <Part key={b.uid} tip={{ title: `${b.name}, Both`, line: `Played with Both, so its symbols (${b.symbols.join(", ") || "none"}) are spent too when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
+            <Sym name="link" size={sym} />
+            {b.symbols.map((x, k) => (
+              <Sym key={k} name={CARD_SYMBOL[x]} size={sym} />
             ))}
-          </div>
+          </Part>
+        ))}
+        {enc.nextPlayHasBoth && (
+          <Part tip={{ title: "Next card has Both", line: "The next card you play is spent too when you end your turn." }} reduced={reduced} attrs={{ "data-next-both": "true" }}>
+            <Sym name="link" size={sym} />
+            <Sym name="next" size={sym} />
+          </Part>
         )}
-        {enc.nextPlayHasBoth && <div className="enc-line">NEXT CARD PLAYED HAS BOTH</div>}
-        <div className="enc-line" style={{ justifyContent: "space-between" }}>
-          {/* Drunk and a drink's preview are Augie's Drunk chip and its ghost now (PlayerPlate.tsx, ui-v2 D18). */}
-          <span />
-          {(kinds.size >= 3 || (s !== null && s.hunch > 0)) && (
-            <span className="enc-line" data-hunch={kinds.size} aria-label={`Hunch: ${kinds.size} kinds shown: ${[...kinds].join(" ")}`}>
-              HUNCH
-              {KINDS.map((k) =>
-                kinds.has(k) ? (
-                  <Glyph key={k} glyph={{ set: "symbol", name: k }} size={15} title={k} />
-                ) : (
-                  <svg key={k} width={15} height={15} viewBox="0 0 15 15" aria-hidden="true">
-                    <circle cx={7.5} cy={7.5} r={5} style={{ fill: "none", stroke: "var(--paper)", strokeWidth: 1.5, strokeDasharray: "2 2" }} />
-                  </svg>
-                ),
-              )}
-              {s !== null && s.hunch > 0 && (
-                <span className="enc-badge" data-preview="true">
-                  +{s.hunch} WILD
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-        <div className="enc-line" style={{ flexWrap: "wrap" }}>
-          {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
-            <span className="enc-badge">NO FLOOR THIS TURN</span>
-          ) : s !== null && s.floor > 0 ? (
-            <span className="enc-badge" data-preview="true" data-floor="true">
-              FLOOR +{s.floor} WILD
-            </span>
-          ) : null}
-          {s !== null && s.lost > 0 && (
-            <span className="enc-badge" data-preview="true" data-lost={s.lost}>
-              {s.lost} LOST
-            </span>
-          )}
-        </div>
-        {f !== null && !pending && endTurnExtras(f, enc, staged).length > 0 && (
-          <div className="enc-line" data-end-turn-extras="true" style={{ flexWrap: "wrap", gap: 4, fontSize: "var(--fs-xs)" }} aria-label={`Ending the turn also: ${endTurnExtras(f, enc, staged).join(", ")}`}>
-            THEN
-            {endTurnExtras(f, enc, staged).map((x) => (
-              <span key={x} className="enc-badge" data-preview="true">
-                {x}
-              </span>
+        {held.symbols.length + held.wilds > 0 && (
+          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)} no open step takes ${held.symbols.length + held.wilds === 1 ? "is" : "are"} held, and go${held.symbols.length + held.wilds === 1 ? "es" : ""} on the case as the next beat opens (rule 28).` }} reduced={reduced} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dashed var(--paper)", borderRadius: 4 }}>
+            <PoolSyms pool={held} size={sym} struck={false} />
+            <Sym name="chevron" size={sym} />
+          </Part>
+        )}
+        {lost !== null && (
+          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}, so ${lost.symbols.length + lost.wilds === 1 ? "it is" : "they are"} lost (rule 28).` }} reduced={reduced} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+            <PoolSyms pool={lost} size={sym} struck />
+          </Part>
+        )}
+        {s !== null && s.hunch > 0 && (
+          // Rule 26 as the engine fired it: the kinds spent, and the wilds they give.
+          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `${kinds.size} kinds of symbol spent (${[...kinds].join(", ")}) give ${s.hunch} wild (rule 26).` }} reduced={reduced} attrs={{ "data-hunch": s.hunch }}>
+            {KINDS.map((k) => (
+              <Sym key={k} name={k as SymbolName} size={Math.max(12, 14 * u)} style={{ opacity: kinds.has(k) ? 1 : 0.3 }} />
             ))}
-          </div>
+            <span data-preview="true" style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
+              +{s.hunch}
+              <Sym name="wild" size={sym} />
+            </span>
+          </Part>
         )}
+        {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
+          <Part tip={{ title: "No Floor this turn", line: "Something already went onto the case this turn, so the Floor's wild cannot happen (rule 29)." }} reduced={reduced} attrs={{ "data-floor-off": "true" }}>
+            <PoolSyms pool={{ symbols: [], wilds: 1 }} size={sym} struck />
+          </Part>
+        ) : s !== null && s.floor > 0 ? (
+          <Part tip={{ title: `Floor +${s.floor} wild`, line: "The spend puts nothing else on the case, so the Floor gives a wild (rule 29)." }} reduced={reduced} attrs={{ "data-floor": s.floor, "data-preview": "true" }}>
+            +{s.floor}
+            <Sym name="wild" size={sym} />
+          </Part>
+        ) : null}
         {snap.status !== null && (
-          <div className="small" data-region="status" role="status">
+          <div className="small" data-region="status" data-words="prompt" role="status" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
             {snap.status}
           </div>
         )}
+        {asking && (
+          <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
+            End without spending? Your hand is discarded.
+          </span>
+        )}
       </div>
-      <div style={at({ x: layout.clip.x + 8, y: layout.endTurn.y, w: layout.endTurn.x - layout.clip.x - 16, h: layout.endTurn.h }, { display: "flex", zIndex: 2 })}>
-        <UiButton onClick={() => store.undo()} disabled={snap.undoDepth === 0} label={snap.undoDepth > 0 ? `Undo ${snap.undoDepth}` : "Nothing to undo"} data={{ control: "undo" }}>
-          <span style={{ whiteSpace: "nowrap", fontSize: layout.clip.w < 300 ? "var(--fs-md)" : undefined }}>UNDO{snap.undoDepth > 0 ? ` ${snap.undoDepth}` : ""}</span>
-        </UiButton>
-      </div>
+      <UndoButton m={m} reduced={reduced} />
       <div
         data-region="end-turn"
         data-guide={guideMarks(snap)?.end === true ? "end" : undefined}
@@ -274,7 +340,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             onClick={() => pressEndTurn(store, snap)}
             style={{ flex: 1, fontSize: "var(--fs-xl)" }}
           >
-            <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} />
+            <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </button>
         ) : asking ? (
           // Both buttons take the row's height, so the pennant's label stands in the middle of its cloth. Regression
@@ -284,25 +350,45 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
               BACK
             </UiButton>
             <ActionButton actionKey={key} className={pennant ? "pennant" : undefined} style={{ flex: 1, fontSize: "var(--fs-lg)", borderWidth: "var(--stroke)" }}>
-              <EndFace label="END ANYWAY" state={legal ? "ready" : "off"} w={layout.endTurn.w - 56} h={layout.endTurn.h} />
+              <EndFace label="END ANYWAY" state={legal ? "ready" : "off"} w={layout.endTurn.w - 56} h={layout.endTurn.h} prompt />
             </ActionButton>
           </div>
         ) : (
           <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} reason={pending ? "Finish the choice first." : undefined} style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
-            <EndFace label={label} state={armed ? "armed" : legal ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} />
+            <EndFace label={label} state={armed ? "armed" : legal ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </ActionButton>
-        )}
-      </div>
-      <div data-region="end-turn-line" className="small" style={{ position: "absolute", left: layout.clip.x + 8, width: layout.clip.w - 16, top: layout.endTurn.y + layout.endTurn.h + 2, textAlign: "right", lineHeight: 1.2, zIndex: 2, whiteSpace: "nowrap", overflow: "hidden" }}>
-        {pending ? (
-          "Finish the choice first."
-        ) : asking ? (
-          <span data-end-turn-ask="true">End without spending? Your hand is discarded.</span>
-        ) : f === null ? null : (
-          <span data-end-turn-line="true">{endTurnLine(f, enc)}</span>
         )}
       </div>
       {open && f !== null && !pending && <Receipt plan={f} m={m} staged={staged} />}
     </>
+  );
+}
+
+/** Undo as its glyph (ui-v2 D19), at the clip's foot left of END TURN; its words and key in its tooltip. */
+function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+  const store = useStore();
+  const snap = useSnap();
+  const { layout } = props.m;
+  const w = words("undo");
+  const tip = useTip(snap.undoDepth > 0 ? w : { title: "Nothing to undo", line: w.line }, { reduced: props.reduced });
+  const side = Math.min(layout.endTurn.h, 48 * layout.u);
+  return (
+    <button
+      type="button"
+      {...tip}
+      data-control="undo"
+      data-undo-depth={snap.undoDepth}
+      aria-label={snap.undoDepth > 0 ? `Undo ${snap.undoDepth}` : "Nothing to undo"}
+      aria-disabled={snap.undoDepth === 0 ? "true" : undefined}
+      onClick={() => {
+        if (snap.undoDepth > 0) store.undo();
+      }}
+      style={at({ x: layout.endTurn.x - side - 12, y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "grid", placeItems: "center", borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
+    >
+      <Sym name="undo" size={Math.max(12, side * 0.55)} />
+      <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
+        Z
+      </span>
+    </button>
   );
 }

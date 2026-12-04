@@ -96,8 +96,9 @@ button.enc-first[data-selected="true"] { background: var(--step-done); color: va
 .enc-box { box-sizing: border-box; width: calc(13 * var(--u)); height: calc(17 * var(--u)); border: 2px solid currentColor; border-radius: 2px; }
 .enc-box[data-box="filled"] { background: currentColor; }
 .enc-box[data-box="next"] { border-style: dashed; }
-.enc-clip-slot { border: var(--stroke-hair) dashed var(--paper); display: flex; align-items: center; justify-content: center; }
-.enc-clip-card { border: var(--stroke) solid var(--ink); background: var(--paper); color: var(--on-paper); text-transform: none; padding: 4px 6px; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 0; min-width: 0; }
+/* The spend slots (ui-v2 D19): a dashed outline with the spend glyph; a staged card is a small card in it. */
+button.enc-clip-slot { background: none; color: var(--paper); border: var(--stroke) dashed var(--paper); border-radius: var(--radius); display: grid; place-items: center; min-height: 0; min-width: 0; padding: 0; }
+button.enc-clip-card { border: var(--stroke) solid var(--card-frame); background: var(--card); color: var(--on-card); border-radius: var(--radius); overflow: hidden; min-height: 0; min-width: 0; transform: rotate(-2deg); }
 .enc-clip-card:hover { outline: var(--stroke) solid var(--spot); }
 .enc-line { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: var(--track-display); line-height: 1.1; }
 .enc-badge { padding: 0 5px; border: var(--stroke-hair) solid currentColor; }

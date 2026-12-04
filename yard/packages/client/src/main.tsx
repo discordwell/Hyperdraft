@@ -15,11 +15,13 @@ import { initAssets } from "./shared/assets/resolve.ts";
 import { installHooks } from "./shared/hooks/test-hooks.ts";
 import { browserStore } from "./shared/session/save.ts";
 import { installSkin } from "./shared/theme/css.ts";
+import { trackInput } from "./shared/app/input.ts";
 import { skin } from "./shared/theme/skin.ts";
 import { BrowserClock } from "./shared/timeline/clock.ts";
 import { installAudio } from "./audio/install.ts";
 
 installSkin(skin);
+trackInput();
 const clock = new BrowserClock();
 const store = new Store({
   game: noir,

@@ -90,8 +90,8 @@ export type GameEvent =
   | { readonly e: "floor"; readonly wilds: number }
   /** Symbols or wilds going onto a step. `optional` marks the optional step. */
   | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
-  /** Rule 28. */
-  | { readonly e: "symbolsLost"; readonly n: number }
+  /** Rule 28: what no step took and no later step needs, `n` of them: the real symbols in rule 1's order, and wilds. */
+  | { readonly e: "symbolsLost"; readonly n: number; readonly symbols: readonly Sym[]; readonly wilds: number }
   /**
    * Rule 28 (ruling 10, 2026-12-04): the symbols held for later steps changed: `added` held now (negative when taken
    * out to be placed as the next beat opens), and the held symbols after, real ones in rule 1's order and wilds.

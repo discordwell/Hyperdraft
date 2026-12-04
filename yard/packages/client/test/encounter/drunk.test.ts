@@ -10,7 +10,8 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Store } from "../../src/shared/app/store.ts";
-import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
+import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Mark } from "../../src/shared/timeline/cue.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 import { testStore } from "../shared/store-runs.ts";
@@ -52,47 +53,47 @@ function inner(markup: string, attr: string): string | null {
 }
 
 describe("drinking on the encounter screen", () => {
-  it("says the debuff and the next turn's Drunk in the observation's words on Augie's Drunk chip and on END TURN's line, at Drunk 5", async () => {
+  it("draws Drunk 5 as a status chip with its count and the next turn's two chances, its words in the tooltip, at both sizes", async () => {
     await assets();
     const store = at(NIGHT, 3);
     const e = enc(store);
     expect(e.drunk).toBe(5);
-    const next = e.drinking.next!;
-    expect(next.text).toBe("Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols");
+    expect(e.drinking.next).toMatchObject({ drunk: 5, miss: 4000, dead: 2000 });
     for (const [w, h] of [
       [1440, 900],
       [1024, 768],
     ] as const) {
       const markup = render(store, frameAt(w, h));
-      // One Drunk chip, its count the Drunk now, red-rimmed, its tooltip the debuff and the next turn's read.
+      // One Drunk chip, its count the Drunk now, red-rimmed, the next turn's miss and dead chances on it as glyphs.
       const chip = tagsWith(markup, { "data-region": "drunk" });
       expect(chip).toHaveLength(1);
       expect(chip[0]).toContain('data-drunk="5"');
-      expect(chip[0]).toContain('data-next-drunk="5"');
-      expect(chip[0]).toContain(`aria-label="Drunk 5. Drunk 5: 40% miss, 20% dead symbols. ${next.text}."`);
+      expect(chip[0]).toContain('data-drunk-miss="4000"');
+      expect(chip[0]).toContain('data-drunk-dead="2000"');
       expect(chip[0]).toContain("var(--chip-hurt)");
-      expect(inner(markup, 'data-end-turn-line="true"')).toMatch(/ · DRUNK 5$/);
-      // The glasses and the debuff's badge the chip replaced are gone.
+      expect(inner(markup, 'data-region="drunk"')).toBe("5 40% 20%");
+      // The tooltip: the chances as the next turn starts, and that it drops by one a turn.
+      expect(chip[0]).toContain('data-tip="Drunk 5"');
+      expect(chip[0]).toContain("aria-label=\"Drunk 5. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
+      // Nothing stands under END TURN any more (ui-v2 D19).
+      expect(markup).not.toContain("data-end-turn-line");
       expect(markup).not.toContain("enc-glass");
-      expect(markup).not.toContain("data-drunk-debuff");
     }
   });
 
-  it("shows nothing of the next turn and no debuff at Drunk 2", async () => {
+  it("shows no chances and no red rim at Drunk 2, and says it does nothing yet and drops by one a turn", async () => {
     await assets();
     const store = at(NIGHT, 1);
     expect(enc(store).drunk).toBe(2);
     expect(enc(store).drinking.next).toBeNull();
-    expect(enc(store).drinking.debuff).toBeNull();
     const markup = render(store);
-    expect(markup).not.toContain("data-next-drunk");
-    expect(inner(markup, 'data-end-turn-line="true"')).not.toContain("DRUNK");
-    // Under the free line the chip is not red-rimmed, and its tooltip says the count does nothing yet.
     const chip = tagsWith(markup, { "data-region": "drunk" });
     expect(chip).toHaveLength(1);
     expect(chip[0]).toContain('data-drunk="2"');
+    expect(chip[0]).not.toContain("data-drunk-miss");
     expect(chip[0]).toContain("var(--chip-board)");
-    expect(chip[0]).toContain(`aria-label="Drunk 2. Nothing at ${enc(store).drinking.free} or under."`);
+    expect(chip[0]).toContain(`aria-label="Drunk 2. Nothing happens at ${enc(store).drinking.free} or under. It drops by 1 as each of your turns starts."`);
+    expect(inner(markup, 'data-region="drunk"')).toBe("2");
   });
 
   it("previews a drink's Drunk and the next turn's chances as the Drunk chip's ghost, and says nothing of spends, Blur or Reeling", async () => {
@@ -108,24 +109,50 @@ describe("drinking on the encounter screen", () => {
     expect(text(markup)).not.toMatch(/FEWER SPEND|DRUNK STAYS|BLURRED|REELING|BILL/);
   });
 
-  it("stamps the Attack card marked to miss, and only that one", async () => {
+  it("stamps the Attack card rolled to miss and strikes the dead symbols on the band, exactly as the draw rolled them, with no words", async () => {
     await assets();
     const store = at(NIGHT, 4);
     const e = enc(store);
     expect(e.hand.filter((h) => h.miss === "misses").map((h) => h.name)).toEqual(["Needle Beer"]);
     expect(e.hand.filter((h) => h.deadSymbols.length > 0).map((h) => h.name)).toEqual(["Case File"]);
     const markup = render(store);
-    expect(tagsWith(markup, { "data-misses-stamp": "true" })).toHaveLength(1);
-    expect(inner(markup, 'data-misses-stamp="true"')).toBe("DRUNK THIS MISSES");
+    const stamp = tagsWith(markup, { "data-misses-stamp": "true" });
+    expect(stamp).toHaveLength(1);
+    expect(stamp[0]).toContain('data-tip="Misses this turn"');
+    expect(inner(markup, 'data-misses-stamp="true"')).toBe("");
+    const dead = tagsWith(markup, { "data-dead-symbols": "lens book" });
+    expect(dead).toHaveLength(1);
+    expect(tagsWith(markup, { "data-dead-symbol": "lens" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-dead-symbol": "book" })).toHaveLength(1);
+    expect(text(markup)).not.toMatch(/THIS MISSES|DRUNK THIS/);
   });
 
-  it("reads what Iron Liver and Rosa's Tab leave a marked card", () => {
-    const liver = enc(at("client-drunk-iron-liver", "end"));
-    const beer = liver.hand.find((h) => h.name === "Needle Beer")!;
-    expect([beer.miss, beer.cost, liver.drinking.relief.missPaid]).toEqual(["paid", 1, 1]);
-    const rosa = enc(at("client-drunk-rosas-tab", "end"));
-    expect(rosa.drinking.relief.deadSpendsWild).toBe(true);
-    expect(rosa.hand.find((h) => h.name === "Case File")!.deadSymbols).toEqual(["lens", "book"]);
+  it("marks Iron Liver's paid miss apart from a miss, and Rosa's Tab's dead card with the wild it spends as", async () => {
+    await assets();
+    const liver = at("client-drunk-iron-liver", "end");
+    const beer = enc(liver).hand.find((h) => h.name === "Needle Beer")!;
+    expect([beer.miss, beer.cost, enc(liver).drinking.relief.missPaid]).toEqual(["paid", 1, 1]);
+    const lm = render(liver);
+    expect(tagsWith(lm, { "data-miss-paid": "true" })).toHaveLength(1);
+    expect(tagsWith(lm, { "data-misses-stamp": "true" })).toHaveLength(0);
+    const rosa = at("client-drunk-rosas-tab", "end");
+    expect(enc(rosa).drinking.relief.deadSpendsWild).toBe(true);
+    expect(enc(rosa).hand.find((h) => h.name === "Case File")!.deadSymbols).toEqual(["lens", "book"]);
+    expect(inner(render(rosa), 'data-dead-symbols="lens book"')).toBe("");
+  });
+
+  it("at ten drinks: the refused glass in place of the Drunk glyph, and every drink in hand stamped refused and knocked out", async () => {
+    await assets();
+    const t = testStore();
+    t.store.load(referenceSession("v2-refused"));
+    t.clock.advance(400);
+    const markup = render(t.store);
+    expect(tagsWith(markup, { "data-region": "drunk", "data-status-chip": "refused" })).toHaveLength(1);
+    const shot = enc(t.store).hand.find((h) => h.name === "Shot of Rye")!;
+    expect([shot.refused, shot.playable]).toEqual([true, false]);
+    expect(tagsWith(markup, { "data-refused-stamp": "true" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-card": "shot_of_rye" }).length).toBe(1);
+    expect(legalOf(t.store.getSnapshot().obs, "play").some((l) => l.action.card === shot.uid)).toBe(false);
   });
 
   it("lays a miss at the play point of the Attack card it belongs to", () => {

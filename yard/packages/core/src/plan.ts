@@ -17,7 +17,7 @@
 // plan says so. What cannot be known is named in `unknown`, never guessed:
 // then `total` and `afterBlock` are the part that is known, a floor.
 
-import type { CardUid, EnemyId, EnemyUid, StepKey } from "./ids.ts";
+import type { ActionId, CardUid, EnemyId, EnemyUid, StepKey } from "./ids.ts";
 import type { Mark } from "./content.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
@@ -26,14 +26,21 @@ import type { IntentView } from "./observe.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
 import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
+import { actionDef, effectiveAction } from "./engine/intents.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import { hasStatic } from "./engine/triggers.ts";
 import { actionText } from "./text/render.ts";
+import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
 import { waitingSlots } from "./stage.ts";
+import type { Sym } from "./symbols.ts";
+import { inSymbolOrder } from "./symbols.ts";
 
 /** One step the spend puts symbols or wilds on: how many, and its count after. */
 export type StepLanding = { readonly step: StepKey; readonly optional: boolean; readonly adds: number; readonly after: number };
+
+/** Symbols that go onto no step this turn: the real ones in rule 1's order, and wilds. */
+export type SymbolPool = { readonly symbols: readonly Sym[]; readonly wilds: number };
 
 /** Where the spend's symbols go, read before the enemy turn: a step's call or a cleared room mid-spend leaves the rest of it to land as it would. */
 export type SpendLanding = {
@@ -46,9 +53,9 @@ export type SpendLanding = {
   /** Rule 29: the Floor's wilds. */
   readonly floor: number;
   /** Rule 28: symbols and wilds no step took and no later step needs. */
-  readonly lost: number;
+  readonly lost: SymbolPool;
   /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
-  readonly held: number;
+  readonly held: SymbolPool;
   /** False when a card you have not seen, drawn or shuffled at the end of your turn, decides some of it. */
   readonly certain: boolean;
 };
@@ -184,8 +191,9 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
   const filled: { step: StepKey; optional: boolean }[] = [];
   let hunch = 0;
   let floor = 0;
-  let lost = 0;
-  let held = es.enc.progress.held.symbols.length + es.enc.progress.held.wilds;
+  const lostSymbols: Sym[] = [];
+  let lostWilds = 0;
+  let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
   let certain = true;
   const fc = forecastTurn(es, {
     spend,
@@ -200,11 +208,46 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
       } else if (e.e === "stepFilled") filled.push({ step: e.step, optional: e.optional });
       else if (e.e === "hunch") hunch += e.wilds;
       else if (e.e === "floor") floor += e.wilds;
-      else if (e.e === "symbolsLost") lost += e.n;
-      else if (e.e === "held") held = e.symbols.length + e.wilds;
+      else if (e.e === "symbolsLost") {
+        lostSymbols.push(...e.symbols);
+        lostWilds += e.wilds;
+      } else if (e.e === "held") held = { symbols: [...e.symbols], wilds: e.wilds };
       else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, lost, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+  return { landing: { steps, filled, hunch, floor, lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+}
+
+/** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */
+export type PatternMove = {
+  readonly action: ActionId;
+  readonly name: string;
+  /** As printed ("Two Swings: deal 7 damage, twice"), before any status; for the tooltip. */
+  readonly text: string;
+  /** Its parts read as if it acted now: the screen draws their glyphs and hit counts, not their numbers, which a later turn's statuses change. */
+  readonly parts: readonly PartView[];
+};
+
+/**
+ * Rule 48: an enemy's pattern as the rules let a player know it (the wiki prints every pattern): the opener in order,
+ * then a cycle in order or a pick among options, each move as rule 139's swaps in force now make it.
+ */
+export type PatternView = { readonly opener: readonly PatternMove[]; readonly then: { readonly kind: "cycle" | "pick"; readonly moves: readonly PatternMove[] } };
+
+/** The pattern of the enemy `uid` on the board now (the inspect panel's), or null for none there. */
+export function enemyPattern(game: Game, state: GameState, uid: EnemyUid): PatternView | null {
+  if (state.screen.screen !== "encounter") return null;
+  const es = encSim({ game, state, log: quiet });
+  const e = enemyByUid(es, uid);
+  if (e === null) return null;
+  const pattern = enemyDef(game.content, e.enemy).pattern;
+  const actor = { actor: "enemy", uid } as const;
+  const move = (picked: ActionId): PatternMove => {
+    const def = actionDef(pattern, effectiveAction(es, actor, picked));
+    const ctx = { source: { src: "enemy", enemy: uid }, target: null, subject: null, paired: false } as const;
+    return { action: def.id, name: def.name, text: actionText({ game, combat: null }, def, "enemy"), parts: partsOf({ es, ctx, how: def.how ?? null, now: es }, def.effect) };
+  };
+  const then = pattern.then;
+  return { opener: pattern.opener.map(move), then: then.kind === "cycle" ? { kind: "cycle", moves: then.order.map(move) } : { kind: "pick", moves: then.options.map((o) => move(o.action)) } };
 }

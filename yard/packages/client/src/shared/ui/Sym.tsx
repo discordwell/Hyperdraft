@@ -90,8 +90,8 @@ export function SymChip(props: {
         <span style={{ ...NUMBER, fontSize: 34 * u, position: "relative" }}>
           {props.n}
           {props.mark != null && (
-            <span data-by-then={props.mark} style={{ ...family("hurt"), boxShadow: "none", position: "absolute", right: -10 * u, top: -9 * u, width: 17 * u, height: 17 * u, borderWidth: 1.5, borderRadius: "50%", display: "grid", placeItems: "center" }}>
-              <Sym name={props.mark} size={12 * u} style={{ color: "var(--glyph)" }} />
+            <span data-by-then={props.mark} style={{ ...family("hurt"), boxShadow: "none", position: "absolute", right: -10 * u, top: -9 * u, width: Math.max(16, 17 * u), height: Math.max(16, 17 * u), borderWidth: 1.5, borderRadius: "50%", display: "grid", placeItems: "center" }}>
+              <Sym name={props.mark} size={Math.max(12, 12 * u)} style={{ color: "var(--glyph)" }} />
             </span>
           )}
         </span>
@@ -144,7 +144,8 @@ export function HeartTag(props: { readonly loss: number; readonly causes?: React
  */
 export function Pips(props: { readonly count: number; readonly placed: number; readonly ghost: number; readonly label: string; readonly scale?: number }) {
   const u = props.scale ?? 1;
-  const px = 14 * u;
+  // Every symbol at 12 pixels or more (ui-v2 section 8's floor), 1024 by 768's pips included.
+  const px = Math.max(12, 14 * u);
   return (
     <span data-pips={`${props.placed}/${props.count}`} data-ghost={props.ghost} role="img" aria-label={props.label} style={{ display: "inline-flex", gap: 3 * u }}>
       {Array.from({ length: props.count }, (_, i) => {

@@ -128,6 +128,8 @@ export type Settings = {
   readonly playWhenMuted: boolean;
   /** The skin the page draws with from its next load (theme/skin.ts chooses it at start-up; `?skin=` overrides it). */
   readonly skin: SkinId;
+  /** Label mode (ui-v2 section 8): each symbol's name printed under it, for a player who wants words. */
+  readonly labels: boolean;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -138,6 +140,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notesSeen: [],
   playWhenMuted: false,
   skin: "B",
+  labels: false,
 };
 
 export function readSettings(store: KeyValueStore | null): Settings {

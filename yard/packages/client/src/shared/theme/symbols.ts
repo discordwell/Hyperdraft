@@ -365,8 +365,8 @@ export const SYMBOLS = {
     family: "table",
     svg: `<rect x="7.6" y="2.6" width="12.4" height="16" rx="1.6"/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6" ${CUT(1.6)}/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6"/><path d="M10.2 10.2l2.4 3.4-2.4 3.4-2.4-3.4Z" ${CUT(1.4)}/>`,
     name: "Draw pile",
-    title: "Draw pile, {n}",
-    line: "Order unknown except what you've seen. Key D.",
+    title: "Draw pile, {n} unseen",
+    line: "Their order is unknown. Cards seen on top stand under the eye. Key D.",
   },
   discard: {
     family: "table",

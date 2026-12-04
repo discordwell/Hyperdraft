@@ -25,18 +25,15 @@ div.enc-band { cursor: default; }
 .enc-band:hover .enc-band-say, .enc-band:focus-visible .enc-band-say { visibility: visible; }
 .enc-band:hover { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .enc-paired {
-  position: absolute; right: 6px; padding: 0 5px; background: var(--band); color: var(--on-band);
-  font-size: var(--fs-2xs); line-height: 15px; height: 15px;
+  position: absolute; right: 6px; padding: 1px 4px; display: inline-flex; background: var(--band); color: var(--on-band);
+  border-radius: 3px 3px 0 0;
 }
-/* Rules 166-170 on a hand card: a stamp across the picture window's foot, tilted as a rubber stamp lands. A Blur's is
-   ink over the smeared picture; Reeling's is the hot colour. */
+/* Rules 166-170 and 81 on a hand card (ui-v2 D18): a round stamp of the glyph on the picture's top right, tilted as a
+   rubber stamp lands: the miss in the harm red, Iron Liver's paid miss and the refused glass dashed. */
 .enc-card-stamp {
-  position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%) rotate(-5deg); z-index: 1;
-  display: flex; flex-direction: column; align-items: center; gap: 1px; width: 94%; padding: 1px 4px 2px;
-  border: var(--stroke-hair) solid var(--paper); box-shadow: var(--shadow-hard);
-  line-height: 1.05; text-align: center; letter-spacing: var(--track-display); pointer-events: none;
+  position: absolute; right: -6px; top: -6px; transform: rotate(-8deg); z-index: 1;
+  display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--paper); box-shadow: var(--shadow-hard);
 }
-.enc-card-stamp[data-misses-stamp] { background: var(--hot); color: var(--on-hot); border-color: var(--ink); }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 .enc-tip {
   position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);

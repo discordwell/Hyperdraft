@@ -23,6 +23,7 @@ import { FxLayer } from "./fx/FxLayer.tsx";
 import { fxOf } from "./fx/fx.ts";
 import { Hand } from "./Hand.tsx";
 import { InPlayRail } from "./InPlayRail.tsx";
+import { LabelLayer } from "./LabelLayer.tsx";
 import { LineBubble } from "./LineBubble.tsx";
 import { EncounterInspect } from "./Inspect.tsx";
 import { LeftColumn } from "./LeftColumn.tsx";
@@ -92,7 +93,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
     ? {
         obs: m.obs,
         firstRun: snap.profile.runsPlayed === 0,
-        spend: plan === null ? null : { lost: plan.plan.landing.lost, floorWilds: plan.plan.landing.floor },
+        spend: plan === null ? null : { lost: plan.plan.landing.lost.symbols.length + plan.plan.landing.lost.wilds, floorWilds: plan.plan.landing.floor },
         stagedKinds: kinds.size,
         drinkPastFree: after !== null && after.drunk > m.pv.drunk && after.drunk > drunkFree(store.game.content.tuning),
       }
@@ -116,15 +117,16 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
-      <LeftColumn m={m} after={after} />
+      <LeftColumn m={m} after={after} reduced={reducedMotion} />
       <Hand m={m} />
-      <SpendClip m={m} plan={plan?.plan ?? null} after={after} />
+      <SpendClip m={m} plan={plan?.plan ?? null} after={after} reduced={reducedMotion} />
       <ScryTray m={m} />
       <ChoiceBanner m={m} />
       <FxLayer act={m.act} />
       <DragLayer m={m} spendable={spendable} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} facts={facts} />
+      <LabelLayer />
       <TipLayer />
     </div>
   );

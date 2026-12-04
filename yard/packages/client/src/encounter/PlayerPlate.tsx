@@ -10,7 +10,10 @@
 // be known, the tag shows the known part and each cause (the arriver's face,
 // the hidden glyph, the draw pile), and its tooltip says why.
 
+import type { EncounterView } from "@yard/core";
+import { words } from "../shared/theme/symbols.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
 import { HeartTag, Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { useSnap } from "../shared/app/context.tsx";
@@ -19,6 +22,26 @@ import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 import { BlockShield, HpBar, HpNumbers, RowChip, StatusRow, bare } from "./PlateParts.tsx";
 import type { PlayAfter } from "./targeting.ts";
+
+/** Basis points as the chip prints them: "40%". */
+const pct = (bps: number): string => `${bps / 100}%`;
+
+/**
+ * The Drunk chip's glyph, rim, chances and words (rules 81, 165, 172; BRIEF 5.3: "a debuff that says both numbers"):
+ * the chances the next turn will roll as it starts if you end now (`drinking.next`, after end-of-turn effects and the
+ * Drunk the shown intents add), or none while both are 0; at the cap of 10 the refused glass.
+ */
+export function drunkChip(drinking: EncounterView["drinking"], drunk: number): { readonly sym: "drunk" | "refused"; readonly hurt: boolean; readonly chances: { readonly miss: number; readonly dead: number } | null; readonly mayRise: boolean; readonly tip: TipWords } {
+  const next = drinking.next;
+  const chances = next !== null && (next.miss > 0 || next.dead > 0) ? { miss: next.miss, dead: next.dead } : null;
+  const reads = next === null ? "" : next.drunk === drunk ? "" : ` It reads ${next.drunk} then, not ${drunk}: ${next.drunk > drunk ? "a move you can see pours you more first" : "something at the end of your turn takes some off"}.`;
+  const line =
+    next === null || chances === null
+      ? `Nothing happens at ${drinking.free} or under. It drops by 1 as each of your turns starts.`
+      : `As your next turn starts, each Attack you draw misses on ${pct(chances.miss)} and each card loses its symbols on ${pct(chances.dead)}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
+  const math = drinking.refuses ? words("refused").line : `At ${drinking.cap} he refuses another drink.`;
+  return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
+}
 
 function Tag(props: { readonly heart: Heart; readonly u: number; readonly act: number; readonly reduced: boolean }) {
   const { heart, u } = props;
@@ -46,13 +69,23 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const loss = heart?.loss ?? 0;
   const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
-  // Rules 165, 172 (the third design, BRIEF 5.3): the Drunk now and what the next turn reads, in the observation's words.
-  const drunkLine = [drinking.debuff, drinking.next?.text].filter((x): x is string => x !== null && x !== undefined).join(". ");
+  const d = drunkChip(drinking, pv.drunk);
   const extra = (
     <>
-      {/* Rules 80, 165, 172: Drunk, red-rimmed while its chances are above 0; its tooltip the debuff and the next turn's read. */}
+      {/* Rules 80, 81, 165, 172 (ui-v2 D18): Drunk like any status, its count the drinks in him now; red-rimmed with the
+          next turn's two chances on it while either is above 0; the refused glass at the cap. */}
       {(pv.drunk > 0 || drink !== null) && (
-        <RowChip sym="drunk" n={pv.drunk} kind={drinking.debuff !== null ? "hurt" : "board"} u={u} reduced={props.reduced} tip={{ title: `Drunk ${pv.drunk}`, line: drunkLine === "" ? `Nothing at ${drinking.free} or under.` : `${drunkLine}.` }} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-drunk": drinking.next?.drunk }} />
+        <RowChip sym={d.sym} n={pv.drunk} kind={d.hurt ? "hurt" : "board"} u={u} reduced={props.reduced} tip={d.tip} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-drunk": drinking.next?.drunk, "data-drunk-miss": d.chances?.miss, "data-drunk-dead": d.chances?.dead }}>
+          {d.chances !== null && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 1 * u, marginLeft: 3 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 16 * u), lineHeight: 1 }}>
+              <Sym name="miss" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)" }} />
+              {pct(d.chances.miss)}
+              <Sym name="dead" size={Math.max(12, 15 * u)} style={{ color: "var(--glyph)", marginLeft: 2 * u }} />
+              {pct(d.chances.dead)}
+              {d.mayRise && <Sym name="hidden" size={Math.max(12, 13 * u)} />}
+            </span>
+          )}
+        </RowChip>
       )}
       {drink !== null && (
         <RowChip

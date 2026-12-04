@@ -3,6 +3,7 @@
 // switches on the root's data-act attribute.
 
 import type { Skin, SpotAct } from "./skin.ts";
+import { KEYCAP_CSS } from "../app/input.ts";
 
 function spotVars(skin: Skin, act: SpotAct): string {
   const s = skin.color.acts[act];
@@ -189,6 +190,13 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .col { display: flex; flex-direction: column; gap: 6px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* ui-v2 D19: a key hint is a keycap, drawn only while the keyboard was the last input (shared/app/input.ts). */
+.keycap {
+  display: inline-flex; align-items: center; justify-content: center; height: 16px; min-width: 16px; padding: 0 3px;
+  font-family: var(--font-display); font-size: 12px; line-height: 16px; letter-spacing: 0; pointer-events: none;
+  background: var(--paper); color: var(--on-paper); border-radius: 3px; box-shadow: 0 0 0 1.5px var(--card-frame);
+}
+${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 `;
 }

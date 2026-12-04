@@ -281,8 +281,9 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     es.log.emit({ e: "held", added, symbols: [...keep.symbols], wilds: keep.wilds });
   }
   if (added > 0) es.enc.turnState.placed = true;
-  const lost = all.symbols.length + all.wilds - takeSize(keep);
-  if (lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
+  const lost = without(all, keep);
+  const lostN = lost.symbols.length + lost.wilds;
+  if (lostN > 0) es.log.emit({ e: "symbolsLost", n: lostN, symbols: inSymbolOrder(lost.symbols), wilds: lost.wilds });
   return placed;
 }
 

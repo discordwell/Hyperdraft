@@ -106,6 +106,8 @@ export type EncounterLayout = {
   readonly card: { readonly w: number; readonly h: number };
   readonly clip: Rect;
   readonly clipSlots: readonly Rect[];
+  /** One spend slot's size, for `spendSlotRects`. */
+  readonly spendSlot: { readonly w: number; readonly h: number };
   readonly endTurn: Rect;
 };
 
@@ -326,8 +328,8 @@ const N = {
   hand: { x: 168, w: 616 },
   card: { w: 120, h: 180 },
   clip: { x: 792, w: 220 },
-  // The clip's slots gave back the 12 px the bottom band lost when the slot numbers moved onto the cards.
-  slot: { w: 104, h: 44 },
+  // A spend slot holds a staged card as a small card: its picture over its symbols (ui-v2 D19, mock 7a).
+  slot: { w: 56, h: 74 },
   endTurn: { w: 140, h: 48 },
 } as const;
 
@@ -341,7 +343,7 @@ const W = {
   hand: { x: 256, w: 816 },
   card: { w: 152, h: 212 },
   clip: { x: 1088, w: 336 },
-  slot: { w: 156, h: 60 },
+  slot: { w: 78, h: 102 },
   endTurn: { w: 200, h: 56 },
 } as const;
 
@@ -372,6 +374,19 @@ const AUGIE_PLATE = { w: 340, left: 0.42 } as const;
 const SLOT_NO = 6;
 /** The gap between stacked regions. */
 const GAP = 4;
+
+/** The spend clip's inner margin. */
+const CLIP_PAD = 8;
+
+/**
+ * The spend slots (ui-v2 D19: "The spend limit is the number of dashed slots"): one row of up to three from the clip's
+ * top left, a fourth and more on the next row. The layout's `clipSlots` are the spend limit's; the clip draws more
+ * with the same call when a card would open one (rules 11 and 13 let the limit be 1 to 3, a card one more).
+ */
+export function spendSlotRects(clip: Rect, slot: { readonly w: number; readonly h: number }, n: number): Rect[] {
+  const perRow = Math.max(1, Math.min(3, Math.floor((clip.w - CLIP_PAD) / (slot.w + CLIP_PAD))));
+  return Array.from({ length: n }, (_, i) => rect(clip.x + CLIP_PAD + (i % perRow) * (slot.w + CLIP_PAD), clip.y + CLIP_PAD + Math.floor(i / perRow) * (slot.h + CLIP_PAD), slot.w, slot.h));
+}
 
 export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const x = (n: number, w: number) => lerp(n, w, f.fx);
@@ -491,13 +506,10 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
 
   const clip = bandRect(N.clip, W.clip);
   const slot = { w: x(N.slot.w, W.slot.w), h: y(N.slot.h, W.slot.h) };
-  const pad = 8;
-  const slotsPerRow = Math.max(1, Math.floor((clip.w - pad) / (slot.w + pad)));
-  const clipSlots = Array.from({ length: c.spendSlots }, (_, i) =>
-    rect(clip.x + pad + (i % slotsPerRow) * (slot.w + pad), clip.y + 28 + Math.floor(i / slotsPerRow) * (slot.h + pad), slot.w, slot.h),
-  );
+  const clipSlots = spendSlotRects(clip, slot, c.spendSlots);
   const et = { w: x(N.endTurn.w, W.endTurn.w), h: y(N.endTurn.h, W.endTurn.h) };
-  const endTurn = rect(clip.x + clip.w - et.w - pad, bottom(clip) - et.h - 22, et.w, et.h);
+  // Nothing stands under END TURN (ui-v2 D19), so it sits on the clip's foot.
+  const endTurn = rect(clip.x + clip.w - et.w - CLIP_PAD, bottom(clip) - et.h - CLIP_PAD, et.w, et.h);
 
   return {
     u,
@@ -531,6 +543,7 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
     card,
     clip,
     clipSlots,
+    spendSlot: slot,
     endTurn,
   };
 }

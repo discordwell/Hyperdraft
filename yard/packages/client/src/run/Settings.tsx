@@ -137,6 +137,17 @@ export function Settings() {
             </button>
           </div>
         </Group>
+        <Group title="NAMES" note="Prints each symbol's name under it on the case screen, for a player who wants words. Key N.">
+          <Choice
+            name="labels"
+            options={[
+              { v: "on", label: "ON" },
+              { v: "off", label: "OFF" },
+            ]}
+            value={s.labels ? "on" : "off"}
+            onPick={(v) => store.setSettings({ labels: v === "on" })}
+          />
+        </Group>
         <Group title="LOOK" note="The pulp cover or the first ink-and-paper look. The page reloads; the run is kept.">
           <Choice name="skin" options={SKIN_CHOICES} value={skin.id} onPick={(v) => v !== skin.id && switchSkin(() => store.setSettings({ skin: v }))} />
         </Group>

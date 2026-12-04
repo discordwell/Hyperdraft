@@ -64,7 +64,8 @@ export async function shown(page: Page): Promise<Shown> {
         block: plate?.querySelector("[data-block]") == null ? 0 : num(plate.querySelector("[data-block]"), "data-block"),
         heart: plate?.querySelector("[data-heart-tag]") == null ? null : num(plate.querySelector("[data-heart-tag]"), "data-heart-tag"),
         intents: all("[data-intent-of]").map((row) => ({ uid: num(row, "data-intent-of"), chips: all("[data-chip-sym]", row).map((c) => `${c.dataset["chipSym"]}:${c.dataset["chipN"] ?? ""}:${c.dataset["chipHits"] ?? ""}`) })),
-        spendLimit: num(document.querySelector("[data-spend-limit]"), "data-spend-limit"),
+        // The spend limit is the number of slots (ui-v2 D19): open or holding a staged card, and one a card would close.
+        spendLimit: all('[data-slot]:not([data-preview="true"]), [data-slot][data-cracked="true"]').length,
         steps: all("[data-step-key]:not([data-optional])").map((e) => ({ key: e.dataset["stepKey"]!, filled: e.dataset["filled"] === "true" })),
         remaining: document.querySelector("[data-remaining]") === null ? null : num(document.querySelector("[data-remaining]"), "data-remaining"),
       };

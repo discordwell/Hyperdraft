@@ -48,7 +48,7 @@ export function HpNumbers(props: { readonly hp: number; readonly max: number; re
       style={{ fontSize: 22 * props.u, lineHeight: 1, whiteSpace: "nowrap", flex: "none", ...(bare ? { color: "var(--on-plate)", textShadow: "1px 1px 0 var(--ground), -1px 0 0 var(--ground), 0 -1px 0 var(--ground)" } : {}) }}
     >
       {props.hp}
-      <span style={{ fontSize: 14 * props.u }}>/{props.max}</span>
+      <span style={{ fontSize: Math.max(12, 14 * props.u) }}>/{props.max}</span>
       {props.children}
     </span>
   );
@@ -75,9 +75,13 @@ function StatusPart(props: { readonly status: (typeof STATUSES)[number]; readonl
 }
 
 /** A chip of the status row that is not a status (the Drunk chip, Reeling, the next turn's marks) with its tooltip. */
-export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs }) {
+export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]; readonly n: number | string | null; readonly kind: "hurt" | "help" | "board"; readonly tip: TipWords; readonly u: number; readonly reduced: boolean; readonly ghost?: boolean; readonly attrs?: PartAttrs; readonly children?: ReactNode }) {
   const tip = useTip(props.tip, { reduced: props.reduced });
-  return <StatusChip sym={props.sym} n={props.n ?? ""} kind={props.kind} ghost={props.ghost === true} label={`${props.tip.title}. ${props.tip.line}`} scale={props.u} attrs={{ ...tip, ...props.attrs }} />;
+  return (
+    <StatusChip sym={props.sym} n={props.n ?? ""} kind={props.kind} ghost={props.ghost === true} label={`${props.tip.title}. ${props.tip.line}`} scale={props.u} attrs={{ ...tip, ...props.attrs }}>
+      {props.children}
+    </StatusChip>
+  );
 }
 
 /**

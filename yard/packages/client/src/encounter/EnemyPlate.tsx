@@ -85,7 +85,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const cast = known?.cast ?? null;
   const person = cast === null ? null : (CAST[cast] ?? null);
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
-  const tip = useTip({ title, line: `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}. Click for its pattern.` }, { reduced: props.reduced, focusable: aim === undefined });
+  const tip = useTip({ title, line: `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}. Click: what it does now, and its pattern.` }, { reduced: props.reduced, focusable: aim === undefined });
   if (r === undefined) return null;
   const inspect = () => store.inspect({ kind: "enemy", uid });
   const body = (

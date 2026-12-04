@@ -3,8 +3,7 @@
 // turn. A card shows at reading size with every word its text defines, in the
 // wiki's words; an enemy shows its statuses' rules and its intent's numbers.
 
-import { byThenWords, hitOf } from "./intent.ts";
-import type { CardFaceView, StatusId } from "@yard/core";
+import type { CardFaceView, EncounterView, PatternMove, StatusId } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { InspectTarget } from "../shared/app/store.ts";
 import { Inspect } from "../shared/ui/Inspect.tsx";
@@ -16,6 +15,13 @@ import { Emphasis } from "./emphasis.tsx";
 import type { EncounterModel } from "./model.ts";
 import { stepsOf } from "./beats.ts";
 import { StatusRow } from "./PlateParts.tsx";
+import { useStore } from "../shared/app/context.tsx";
+import { STATUS_SYMBOL } from "../shared/theme/symbols.ts";
+import { Sym, SymChip } from "../shared/ui/Sym.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import type { IntentContext } from "./chips.ts";
+import { intentChips } from "./chips.ts";
+import { IntentChip } from "./IntentChips.tsx";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
@@ -38,15 +44,97 @@ function Definitions(props: { readonly list: readonly Keyword[] }) {
 }
 
 /**
- * The panel stands in the stage's middle, between Augie and the enemies under the Scene's chips, so it hides neither
- * the case band, the Scene's chips, Augie nor the enemy being read; it may reach down over the hand, which waits while it is
- * open. Regressions (2026-12-03): VERIFY-client defect 9, it covered the Scene plaque; VERIFY-client-b, standing
- * over Augie it covered his head and shoulders.
+ * The panel stands under the case band, over the stage's middle, and ends above the plates' row, so it covers neither
+ * Augie's plate nor the hand (screen look 1, defect 7: at 1440 it was 150 px wide and covered his plate, his heart tag
+ * and two cards). Regressions (2026-12-03): VERIFY-client defect 9, it covered the Scene plaque; VERIFY-client-b,
+ * standing over Augie it covered his head and shoulders.
  */
 export function placeOf(m: EncounterModel) {
-  const b = m.layout.midStage;
-  const top = m.layout.scene.y + m.layout.scene.h + 8;
-  return { left: b.x, top, right: "auto", width: Math.min(360, b.w), maxHeight: m.layout.hand.y + m.layout.hand.h - top } as const;
+  const l = m.layout;
+  const width = Math.min(340 * Math.max(1, l.u), l.backdrop.w - 32);
+  const mid = l.midStage.x + l.midStage.w / 2;
+  const left = Math.max(16, Math.min(l.backdrop.w - width - 16, mid - width / 2));
+  const top = l.scene.y;
+  const floor = Math.min(l.playerPlate.y, ...l.enemyPlates.map((p) => p.y), l.hand.y) - 8;
+  return { left, top, right: "auto", width, maxHeight: Math.max(120, floor - top) } as const;
+}
+
+/** What one move of a pattern does, as chips with no numbers: a later turn's statuses change them; its words in a tooltip. */
+function MoveChips(props: { readonly move: PatternMove; readonly now: boolean; readonly m: EncounterModel; readonly ctx: IntentContext }) {
+  const { move, m } = props;
+  const u = Math.min(1, m.layout.u);
+  const chips = intentChips({ action: move.action, name: move.name, text: move.text, hesitate: false, nothing: null, parts: move.parts }, props.ctx);
+  const tip = useTip({ title: move.name, line: `${move.text}.${props.now ? " It shows this now." : ""}`, math: "Its numbers are read as it acts: the statuses then change them." }, { reduced: true });
+  return (
+    <span {...tip} data-pattern-move={move.action} data-now={props.now ? "true" : undefined} role="img" aria-label={`${move.name}: ${move.text}${props.now ? ", now" : ""}`} style={{ display: "inline-flex", gap: 3, padding: 3, borderRadius: 7, border: props.now ? "2px solid var(--ink)" : "2px solid transparent" }}>
+      {chips.map((c, i) => (
+        <SymChip key={i} family={c.family} sym={c.sym} times={c.times} n={null} label={c.tip.title} scale={u * 0.8}>
+          {c.riders.map((r) => (
+            <Sym key={r.status} name={STATUS_SYMBOL[r.status]} size={Math.max(12, 18 * u)} style={{ marginLeft: 2 }} />
+          ))}
+        </SymChip>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * An enemy's panel (screen look 1, defect 7): its HP and statuses, what it does now as the chips over its head draw
+ * it (count first, "2×8", the owner's order, ui-v2 D3), and its pattern in order as the rules let a player know it
+ * (rule 48; the wiki prints every pattern): the opener, then the cycle with its loop or the pick's options. A
+ * pattern's moves show their glyphs, not numbers, because a later turn's statuses change those.
+ */
+function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterView["enemies"][number] }) {
+  const store = useStore();
+  const { m, e } = props;
+  const u = Math.min(1, m.layout.u);
+  const i = e.intent;
+  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, stepName: (k) => stepsOf(m.enc.beats).find((x) => x.key === k)?.name ?? k };
+  const pattern = store.currentSession()?.pattern(e.uid) ?? null;
+  const statuses = STATUSES.filter((s) => e.statuses[s] > 0).flatMap((s) => {
+    const k = keyword(STATUS_NAME[s]);
+    return k === null ? [] : [k];
+  });
+  const now = (move: PatternMove): boolean => i !== null && move.action === i.action;
+  return (
+    <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)} place={placeOf(m)}>
+      {e.cast !== null && <div>{e.name}</div>}
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <span className="display" style={{ fontSize: "var(--fs-xl)" }}>
+          {e.hp}/{e.maxHp}
+        </span>
+        <StatusRow statuses={e.statuses} u={u} reduced />
+      </div>
+      {i !== null && (
+        <div data-inspect-now="true" style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <span className="display small">NOW</span>
+          {intentChips(i, ctx).map((c, k) => (
+            <IntentChip key={k} chip={c} u={u * 0.85} act={m.act} reduced />
+          ))}
+        </div>
+      )}
+      {pattern !== null && (
+        <div data-inspect-pattern={pattern.then.kind} style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", ...({ "--cut": "var(--paper)" } as object) }}>
+          <span className="display small">{pattern.then.kind === "cycle" ? "IN TURN" : "ONE OF"}</span>
+          {pattern.opener.map((mv, k) => (
+            <span key={`o${k}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+              <MoveChips move={mv} now={now(mv)} m={m} ctx={ctx} />
+              <Sym name="chevron" size={14} />
+            </span>
+          ))}
+          {pattern.then.moves.map((mv, k) => (
+            <span key={`t${k}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
+              {k > 0 && pattern.then.kind === "pick" && <span className="display small">/</span>}
+              <MoveChips move={mv} now={now(mv)} m={m} ctx={ctx} />
+              {pattern.then.kind === "cycle" && k < pattern.then.moves.length - 1 && <Sym name="chevron" size={14} />}
+            </span>
+          ))}
+          {pattern.then.kind === "cycle" && <Sym name="again" size={18} label="and again from the first" />}
+        </div>
+      )}
+      <Definitions list={statuses} />
+    </Inspect>
+  );
 }
 
 function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel }) {
@@ -70,36 +158,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   const { m, target } = props;
   if (target.kind === "enemy") {
     const e = m.enc.enemies.find((x) => x.uid === target.uid);
-    if (e === undefined) return null;
-    const i = e.intent;
-    const hit = i === null ? null : hitOf(i);
-    const statuses = STATUSES.filter((s) => e.statuses[s] > 0).flatMap((s) => {
-      const k = keyword(STATUS_NAME[s]);
-      return k === null ? [] : [k];
-    });
-    return (
-      <Inspect title={(e.cast ?? e.name).toUpperCase()} wiki={wiki(`enemies/${wikiSlug(e.enemy)}.html`)} place={placeOf(m)}>
-        {e.cast !== null && <div>{e.name}</div>}
-        <div className="display" style={{ fontSize: "var(--fs-xl)" }}>
-          {e.hp}/{e.maxHp}
-        </div>
-        <StatusRow statuses={e.statuses} u={1} reduced />
-        {i !== null && (
-          <div style={{ marginTop: 6 }}>
-            <div className="display">{i.name}</div>
-            <div>{i.text}</div>
-            {i.nothing !== null && <div className="small">It does nothing now (rule 155).</div>}
-            {hit !== null && (
-              <div>
-                {hit.perHit} damage, {hit.hits} hit{hit.hits === 1 ? "" : "s"}, before Block
-              </div>
-            )}
-            {byThenWords(i).length > 0 && <div className="small">Counts {byThenWords(i).join(", ")}, as they will be when it acts (rule 47).</div>}
-          </div>
-        )}
-        <Definitions list={statuses} />
-      </Inspect>
-    );
+    return e === undefined ? null : <EnemyPanel m={m} e={e} />;
   }
   if (target.kind === "card") {
     const f = m.faceOf(target.uid);

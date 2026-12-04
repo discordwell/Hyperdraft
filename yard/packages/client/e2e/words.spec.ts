@@ -16,8 +16,12 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
+import type { Action, GameState, Observation } from "@yard/core";
+import { observe, step } from "@yard/core";
+import { legalOf } from "../src/shared/app/legal.ts";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
-import { REFERENCES } from "../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceGame, referenceState } from "../src/shared/hooks/reference.ts";
+import { GREEDY, Player } from "./policy.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 import type { WordCount } from "./words.ts";
 import { MAX_AT_REST, atRest, countWords } from "./words.ts";
@@ -72,6 +76,70 @@ for (const ref of REFERENCES) {
     expect.soft(atRest(c), `${ref.id}: words at rest (screen ${c.words.screen.length} + cards ${c.words.cards.length}; rules text ${c.words.rules.length} beside): ${c.words.screen.join(" ")}`).toBeLessThanOrEqual(MAX_AT_REST);
     expect.soft(c.long, `${ref.id}: blocks of five words or more`).toEqual([]);
     expect.soft(c.clock, `${ref.id}: a turn number, Heat or data-turn`).toEqual([]);
+  });
+}
+
+/**
+ * Every settled screen of three played encounters (screen T1, 2026-12-04): the first case, the wine cellar and Big
+ * Sal's office, played from their first turn to their last by sim's greedy player for six turns and then a plain
+ * player that moves the case on (stage-play.spec.ts's), counted after every action once the replay has landed.
+ */
+const PLAYED: readonly { readonly id: "v2-first-turn" | "v2-cellar-open" | "v2-sal"; readonly name: string }[] = [
+  { id: "v2-first-turn", name: "the first case" },
+  { id: "v2-cellar-open", name: "the wine cellar" },
+  { id: "v2-sal", name: "Big Sal's office" },
+];
+
+function plain(obs: Observation): { readonly key: string; readonly action: Action } {
+  const s = obs.screen;
+  if (s.view !== "encounter") throw new Error("not an encounter");
+  if (s.pending !== null) return obs.legal[0]!;
+  const ends = legalOf(obs, "endTurn").filter((l) => !l.action.optionalFirst);
+  const best = ends.reduce((a, b) => (b.action.spend.length > a.action.spend.length ? b : a), ends[0]!);
+  const keep = new Set<number>(best.action.spend);
+  const weakest = [...s.enemies].sort((a, b) => a.hp - b.hp)[0]?.uid ?? null;
+  const plays = legalOf(obs, "play").filter((l) => !keep.has(l.action.card));
+  return plays.find((l) => l.action.target === weakest) ?? plays.find((l) => l.action.target === null) ?? best;
+}
+
+type Played = { readonly encounter: string; readonly screens: number; readonly atRest: readonly number[]; readonly max: number; readonly worst: string; readonly long: WordCount["long"] };
+
+for (const c of PLAYED) {
+  test(`${c.name}, played: at most ${MAX_AT_REST} words at rest on every settled screen`, async ({ page }) => {
+    const errors = await open(page, c.id, SIZES[0]);
+    await hooks(page, (y) => y.clock.release());
+    const game = referenceGame(c.id);
+    let state: GameState = referenceState(c.id);
+    const player = new Player(game, GREEDY);
+    const counts: number[] = [];
+    const long: WordCount["long"][number][] = [];
+    let worst = "";
+    let turn = 0;
+    for (let i = 0; i < 200; i++) {
+      const obs = observe(game, state);
+      if (obs.screen.view !== "encounter") break;
+      const w = await countWords(page);
+      counts.push(atRest(w));
+      long.push(...w.long);
+      if (atRest(w) >= Math.max(...counts)) worst = [...w.words.screen, "|", ...w.words.cards].join(" ");
+      const pick = turn < 6 ? player.next(state, obs) : plain(obs);
+      const r = step(game, state, pick.action, { events: false });
+      if (!r.ok) throw new Error(`${pick.key} refused in Node`);
+      state = r.state;
+      const done = await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), pick.key);
+      expect(done.ok, `${c.name}: ${pick.key}`).toBe(true);
+      await hooks(page, (y) => y.settle());
+      if (pick.action.t === "endTurn") turn++;
+    }
+    const row: Played = { encounter: c.name, screens: counts.length, atRest: counts, max: Math.max(...counts), worst, long };
+    mkdirSync(OUT, { recursive: true });
+    const file = `${OUT}words-played.json`;
+    const rows: Played[] = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Played[]).filter((x) => x.encounter !== row.encounter) : [];
+    writeFileSync(file, `${JSON.stringify([...rows, row], null, 1)}\n`);
+    expect(counts.length, `${c.name}: settled screens counted`).toBeGreaterThan(3);
+    expect.soft(row.max, `${c.name}: the most words at rest on a settled screen: ${worst}`).toBeLessThanOrEqual(MAX_AT_REST);
+    expect.soft(long, `${c.name}: blocks of five words or more`).toEqual([]);
+    expect(errors).toEqual([]);
   });
 }
 

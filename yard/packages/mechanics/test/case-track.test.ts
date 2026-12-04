@@ -470,11 +470,11 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     // Three kinds, so no Hunch (rule 26): the bottle holds 3 of the 4, and the boot is lost with the fourth.
     const u = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(3, "lens", "book")])], hand: [["boot"], ["lens", "lens"], ["book", "book"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 4 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 4, symbols: ["lens", "lens", "book", "book"], wilds: 0 }]);
     expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
     caseTrack.endTurnSpend(u.es, [u.uid(1), u.uid(2), u.uid(3)], false);
     expect(u.es.enc.progress.held).toEqual({ symbols: ["lens", "lens", "book"], wilds: 0 });
-    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }]);
+    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "book"], wilds: 0 }]);
   });
 
   it("rules 28, 33: symbols stop at a Defeat step that is not yet true; the step after it holds one, placed when the defeat opens its beat", () => {
@@ -527,7 +527,7 @@ describe("the Floor (rule 29)", () => {
   it("rule 29: two spent cards that put nothing on the case give 1 wild, placed on the case", () => {
     const t = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(2, "lens", "book")])], hand: [["key"], ["boot"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
-    expect(t.eventsOf("symbolsLost")[0]).toEqual({ e: "symbolsLost", n: 2 });
+    expect(t.eventsOf("symbolsLost")[0]).toEqual({ e: "symbolsLost", n: 2, symbols: ["boot", "key"], wilds: 0 });
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
     expect(t.progressOf()).toEqual(["done", "0"]);
     // The Floor comes after placement: the lost symbols are reported before the Floor's wild.
@@ -579,12 +579,12 @@ describe("the Floor (rule 29)", () => {
     const t = setup({ steps: [step("fight", [defeat(RAT)]), step("b", [sym(1, "key")])], hand: [["boot"], ["lens"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "lens"], wilds: 0 }]);
     expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 1 });
     const u = setup({ steps: [step("fight", [defeat(RAT)])], hand: [["boot"], ["lens"]], enemies: [RAT] });
     caseTrack.endTurnSpend(u.es, [u.uid(1), u.uid(2)], false);
     expect(u.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
-    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2 }, { e: "symbolsLost", n: 1 }]);
+    expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "lens"], wilds: 0 }, { e: "symbolsLost", n: 1, symbols: [], wilds: 1 }]);
   });
 });
 
@@ -820,7 +820,7 @@ describe("the optional step (rules 41-43)", () => {
     t.es.enc.progress.beats.push({ steps: [{ key: k("guard"), def: stepDef([defeat(RAT)]), placed: 0, filled: false }] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.es.enc.progress.optional).toMatchObject({ placed: 0, filled: false });
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["key"], wilds: 0 }]);
   });
 
   it("rule 42: the optional step takes the symbols that leave the most for the case", () => {
@@ -973,7 +973,7 @@ describe("Fill (rule 38)", () => {
     const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)])], enemies: [RAT] });
     caseOps.fill.execute({ op: "fill", n: 2 }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: [], wilds: 1 }]);
   });
 });
 

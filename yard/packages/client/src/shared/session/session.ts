@@ -7,8 +7,8 @@
 // Every accepted step and every undo writes the save synchronously (§3.5),
 // except in the guided cellar and fixtures, which never touch the slot.
 
-import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, Game, GameState, LogEntry, Observation, View } from "@yard/core";
-import { actionKey, endTurnPlan, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
+import type { Action, ActionKey, CardUid, Difficulty, EndTurnPlan, EnemyUid, Game, GameState, LogEntry, Observation, PatternView, View } from "@yard/core";
+import { actionKey, endTurnPlan, enemyPattern, newRun, observe, playerEvents, playerView, seed, step } from "@yard/core";
 import { actionNames, narrate } from "@yard/protocol";
 import type { Replay, ReplayKind } from "../timeline/timeline.ts";
 import type { BeatKind } from "../timeline/cue.ts";
@@ -263,6 +263,11 @@ export class Session {
   plan(spend: readonly CardUid[], optionalFirst: boolean): EndTurnPlan | null {
     const key = actionKey({ t: "endTurn", spend: [...spend].sort((a, b) => a - b), optionalFirst });
     return this.cached(`plan|${key}`, () => endTurnPlan(this.game, this.state, spend, optionalFirst));
+  }
+
+  /** Rule 48: an enemy's pattern as the rules let a player know it (core's enemyPattern): the inspect panel's. */
+  pattern(uid: EnemyUid): PatternView | null {
+    return this.cached(`pattern|${uid}`, () => enemyPattern(this.game, this.state, uid));
   }
 
   previewRest(): { readonly heal: number; readonly after: number } | null {

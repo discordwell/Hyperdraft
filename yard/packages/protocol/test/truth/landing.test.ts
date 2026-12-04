@@ -25,12 +25,13 @@ function endOfTurn(blocks: readonly EventBlock[]): GameEvent[] {
   return out;
 }
 
-function landed(events: readonly GameEvent[]) {
+function landed(events: readonly GameEvent[], heldBefore: { readonly symbols: readonly string[]; readonly wilds: number }) {
   const steps: { step: string; optional: boolean; adds: number; after: number }[] = [];
   const filled: { step: string; optional: boolean }[] = [];
   let hunch = 0;
   let floor = 0;
-  let lost = 0;
+  const lost = { symbols: [] as string[], wilds: 0 };
+  let held = { symbols: [...heldBefore.symbols], wilds: heldBefore.wilds };
   for (const e of events) {
     if (e.e === "placed") {
       let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
@@ -40,9 +41,15 @@ function landed(events: readonly GameEvent[]) {
     } else if (e.e === "stepFilled") filled.push({ step: e.step, optional: e.optional });
     else if (e.e === "hunch") hunch += e.wilds;
     else if (e.e === "floor") floor += e.wilds;
-    else if (e.e === "symbolsLost") lost += e.n;
+    else if (e.e === "symbolsLost") {
+      lost.symbols.push(...e.symbols);
+      lost.wilds += e.wilds;
+    } else if (e.e === "held") held = { symbols: [...e.symbols], wilds: e.wilds };
   }
-  return { steps, filled, hunch, floor, lost };
+  // Rule 1's order, as the landing gives them.
+  const order = ["boot", "lens", "lips", "key", "book"];
+  lost.symbols.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return { steps, filled, hunch, floor, lost, held };
 }
 
 describe("a staged spend lands where the engine says", () => {
@@ -69,8 +76,10 @@ describe("a staged spend lands where the engine says", () => {
           }
           const real = step(noir, s, l.action);
           if (!real.ok) throw new Error("rejected");
-          const got = landed(endOfTurn(real.events));
-          const want = { steps: shown.steps, filled: shown.filled, hunch: shown.hunch, floor: shown.floor, lost: shown.lost };
+          const enc = s.screen.screen === "encounter" ? s.screen.enc : null;
+          const got = landed(endOfTurn(real.events), enc?.progress.held ?? { symbols: [], wilds: 0 });
+          // Screen T1 (2026-12-04): the landing names the symbols held and lost, which the table draws as symbols.
+          const want = { steps: shown.steps, filled: shown.filled, hunch: shown.hunch, floor: shown.floor, lost: shown.lost, held: shown.held };
           if (JSON.stringify(got) !== JSON.stringify(want)) bad.push(`seed ${i}: ${l.key}: shown ${JSON.stringify(want)}, landed ${JSON.stringify(got)}`);
           const closed = real.state.screen.screen !== "encounter" && real.events.some((b) => JSON.stringify(b).includes('"result":"victory"'));
           if (plan.closes && !closed) bad.push(`seed ${i}: ${l.key}: shown closing the case, and it did not`);

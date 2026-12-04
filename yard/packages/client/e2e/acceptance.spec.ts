@@ -178,13 +178,14 @@ for (const size of [WIDE, NARROW]) {
       check(id, "The tell is the door chip with the Ragpicker's face and 1, with no words, where he comes in; its tooltip reads 1 Ragpicker comes in", (await tell.count()) === 1 && (await tell.locator("[data-face=ragpicker]").count()) === 1 && (await tell.getAttribute("data-tip")) === "1 Ragpicker comes in" && !/[A-Z]/i.test(await text(page, "[data-tell]")), await text(page, "[data-tell]"));
       const pp = await text(page, "[data-region=player-plate]");
       check(id, "Augie's plate reads 70/70 and the heart tag −5, with no words", pp.includes("70/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
+      // Audit 5.3 C4 (ui-v2 D19): the burst alone, the piles as a glyph and a count, no window while it is empty, no word.
       const left = await text(page, "[data-region=left-column]");
-      check(id, 'The left column shows energy 3, an empty window, "DRAW 5 UNSEEN" and "DISCARD 0", and no EXHAUSTED line', left.includes("3") && left.includes("DRAW 5 UNSEEN") && left.includes("DISCARD 0") && !left.includes("EXHAUSTED"), left);
+      check(id, "The left column shows the energy burst at 3, the draw pile 5 and the discard pile 0 as a glyph and a count, no window and no exhausted pile, and no words", (await page.locator("[data-energy='3']").count()) === 1 && (await page.locator("[data-pile=draw][data-pile-count='5']").count()) === 1 && (await page.locator("[data-pile=discard][data-pile-count='0']").count()) === 1 && (await page.locator("[data-pile=exhausted], [data-region=window]").count()) === 0 && !/[A-Z]/i.test(left), left);
       // Seed 1's cold open as core2 deals it (notes/screen-c1.notes.md, checked in Node).
       check(id, "The hand holds Jab, Shot of Rye, Jab, Duck, Case File in that order, with costs 1, 0, 1, 1, 1", JSON.stringify(e.hand.map((h) => [h.name, h.cost])) === JSON.stringify([["Jab", 1], ["Shot of Rye", 0], ["Jab", 1], ["Duck", 1], ["Case File", 1]]) && JSON.stringify(await page.locator("[data-hand-uid]").evaluateAll((els) => els.map((x) => x.getAttribute("data-hand-uid")))) === JSON.stringify(e.hand.map((h) => String(h.uid))));
-      const clip = await text(page, "[data-region=clip]");
-      // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks.
-      check(id, 'The clip shows "SPEND AT END OF TURN", two empty slots and END TURN; no Drunk chip yet', clip.includes("SPEND AT END OF TURN") && (await page.locator("[data-region=drunk]").count()) === 0 && (await text(page, "[data-region=end-turn]")).includes("END TURN"), clip);
+      // Drunk's glasses went with the redraw (ui-v2 D18): Augie's Drunk chip stands on his row only once he drinks. The
+      // clip's words went with audit 5.3 C4 (ui-v2 D19): the spend limit is the number of dashed slots.
+      check(id, "The clip shows two empty spend slots and END TURN with nothing under it; no Drunk chip yet", (await page.locator("button.enc-clip-slot").count()) === 2 && (await page.locator("[data-region=end-turn-line]").count()) === 0 && (await page.locator("[data-region=drunk]").count()) === 0 && (await text(page, "[data-region=end-turn]")).includes("END TURN"));
       await shoot(page, "S1-encounter-first");
       check("console", "No console error", errors.length === 0, errors.join("; "));
     }),
@@ -200,16 +201,14 @@ test("S2 encounter-staged", async ({ page }) =>
     await page.evaluate((u) => (window as unknown as { __yard: { stage(x: number[]): void } }).__yard.stage(u), [rye, file]);
     await page.waitForTimeout(100);
     const id = "S2 1440";
-    const clip = await text(page, "[data-region=clip]");
-    const inClip = (await page.locator("[data-staged=true]").allInnerTexts()).join(" | ");
-    check(id, "The clip's slots show SHOT OF RYE and CASE FILE", /SHOT OF RYE/i.test(inClip) && /CASE FILE/i.test(inClip), inClip);
+    check(id, "The clip's slots show Shot of Rye and Case File as small cards with their symbols", (await page.locator(`[data-staged=true][data-card-uid='${rye}'] [data-sym=lips]`).count()) === 1 && (await page.locator(`[data-staged=true][data-card-uid='${file}'] [data-sym=lens]`).count()) === 1);
     check(id, "The hand shows Jab, Duck, Jab", (await page.locator("[data-hand-uid]").count()) === 3, "staged cards keep an empty slot in the hand (a recorded departure)");
     const ghosts = await page.locator("[data-band] [data-step-key]").evaluateAll((els) => els.map((s) => [s.querySelectorAll("[data-pip=ghost]").length, (s as HTMLElement).dataset["ghostDone"] === "true"]));
     check(id, "The Landlady and The Loose Floorboard show every pip a ghost and are marked filled by the spend; Down the Stairs nothing", JSON.stringify(ghosts) === "[[1,true],[2,true],[0,false]]", JSON.stringify(ghosts));
-    const hunch = await text(page, "[data-hunch]");
-    check(id, "The HUNCH line names lens, lips and book, with no +1 WILD; no FLOOR line, no LOST", !clip.includes("+1 WILD") && !clip.includes("FLOOR") && !clip.includes("LOST"), hunch);
-    const line = await text(page, "[data-region=end-turn-line]");
-    check(id, 'END TURN\'s line reads "fills 2 steps · -5 HP"', line === "fills 2 steps · -5 HP", line);
+    check(id, "No Hunch wild, no Floor, nothing held or lost", (await page.locator("[data-hunch], [data-floor], [data-held], [data-lost]").count()) === 0);
+    check(id, "Nothing stands under END TURN; its forecast says what the end of the turn does to the hand", (await page.locator("[data-region=end-turn-line]").count()) === 0);
+    await page.locator("[data-region=end-turn] button").hover();
+    check(id, "The forecast's HAND row reads Jab, Jab, Duck to the discard pile", (await text(page, "[data-receipt-row=HAND]")).includes("Jab, Jab, Duck to the discard pile"), await text(page, "[data-receipt-row=HAND]"));
     await shoot(page, "S2-encounter-staged");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),
@@ -272,7 +271,7 @@ for (const size of [NARROW, WIDE]) {
         check(s5, "Its count equals the observation's pending.remaining", o5.pending?.choice === "scryPlace" && remaining === String(o5.pending.remaining), `${remaining}`);
         check(s5, "Gaps before, between and after the window's cards, with a DISCARD bin at the end", (await text(page, "[data-region=scry-tray]")).includes("DISCARD"));
         const endTurn = page.locator("[data-region=end-turn] button").first();
-        check(s5, 'END TURN is disabled and reads "Finish the choice first."', (await endTurn.isDisabled()) && (await text(page, "[data-region=end-turn-line]")).includes("Finish the choice first."));
+        check(s5, 'END TURN is disabled and its title says "Finish the choice first."', (await endTurn.isDisabled()) && (await endTurn.getAttribute("title")) === "Finish the choice first.");
         await shoot(page, "S5-encounter-scry");
       }
       check("console", "No console error", errors.length === 0, errors.join("; "));
@@ -308,7 +307,8 @@ test("S9 encounter-plays, S11 encounter-drunk", async ({ page }) =>
     const at9 = exampleAt("thirty-plays", (o) => o.screen.view === "encounter" && o.screen.plays !== null);
     errors = await open(page, WIDE, { example: "thirty-plays", at: at9 });
     e = enc(await obs(page));
-    check("S9 1440", "A line under the energy disc reads exactly plays.text", (await text(page, "[data-plays]")) === e.plays?.text, await text(page, "[data-plays]"));
+    // Audit 5.3 C4: the plays beside the burst as two numbers, plays.text in its tooltip and accessible name.
+    check("S9 1440", "Beside the burst, the plays as played/limit, plays.text in its words", (await text(page, "[data-plays]")).replace(/\s+/g, "") === `${e.plays?.played}/${e.plays?.limit}` && ((await page.locator("[data-plays]").getAttribute("aria-label")) ?? "").includes(e.plays?.text ?? "?"), await text(page, "[data-plays]"));
     await shoot(page, "S9-encounter-plays");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 

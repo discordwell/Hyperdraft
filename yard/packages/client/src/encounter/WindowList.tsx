@@ -1,57 +1,71 @@
-// The window (SPEC §4.2 `window`, rule 85): always shown, front first, one row
-// per card with cost, name and symbols. The front row never scrolls out. When
-// some legal end of turn spends the front card (Ahead of the Story), its row
-// grows a SPEND (§6.3 item 4).
+// The window (SPEC §4.2 `window`, rule 85; ui-v2 D19): the cards seen on top
+// of the draw pile, front first. Nothing while it is empty; with cards, the
+// eye and a small face per card: its cost and its symbols, its name and text
+// in its tooltip (the owner, 2026-12-04, BRIEF 5.4: "I don't want to read a
+// bunch of language if I don't have to"). When some legal end of turn spends
+// the front card (Ahead of the Story), the front face carries the spend glyph
+// (§6.3 item 4); staged, it stands dashed in the spend slots' colour.
 
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import { words } from "../shared/theme/symbols.ts";
 import { Symbols } from "../shared/ui/Glyph.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import type { EncounterModel } from "./model.ts";
 
-export function WindowList(props: { readonly m: EncounterModel; readonly rows: number }) {
+function Seen(props: { readonly m: EncounterModel; readonly uid: number; readonly i: number; readonly reduced: boolean }) {
   const store = useStore();
   const snap = useSnap();
-  const spendable = store.spendable();
-  const staged = new Set<number>(snap.staging.spend);
-  const rows = props.m.pv.window;
-  const row = (uid: number, i: number) => {
-    const f = props.m.faceOf(uid);
-    const canSpend = i === 0 && spendable.has(uid) && !staged.has(uid);
-    return (
-      <div
-        key={uid}
-        data-card-uid={uid}
-        data-window-index={i}
-        className="row"
-        onContextMenu={(e) => {
-          e.preventDefault();
-          store.inspect({ kind: "card", uid: uid as CardUid });
-        }}
-        style={{ gap: 4, height: 24, alignItems: "center", flexWrap: "nowrap", borderBottom: "var(--stroke-hair) dotted var(--paper)", fontSize: "var(--fs-xs)" }}
-      >
-        <span className="display" style={{ width: 14, textAlign: "center", flex: "none" }}>
-          {f?.cost ?? "✕"}
-        </span>
-        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", whiteSpace: "nowrap" }}>{f?.name}</span>
-        <Symbols symbols={f?.symbols ?? []} size={14} />
-        {i === 0 && staged.has(uid) && <span className="display small">IN THE CLIP</span>}
-        {canSpend && (
-          <button type="button" data-spend={uid} aria-label={`Spend ${f?.name ?? "the front card"} from the window`} onClick={() => store.stage(uid as CardUid)} style={{ minHeight: 22, minWidth: 0, padding: "0 4px", fontSize: "var(--fs-xs)" }}>
-            SPEND
-          </button>
-        )}
-      </div>
-    );
-  };
+  const { m, uid, i } = props;
+  const f = m.faceOf(uid);
+  const staged = snap.staging.spend.includes(uid as CardUid);
+  const canSpend = i === 0 && store.spendable().has(uid) && !staged;
+  const name = f?.name ?? "A card";
+  const line = `${i === 0 ? "On top: you draw it next." : `Drawn after the ${i} before it.`}${f === null ? "" : ` ${f.text}`}${staged ? " It is in a spend slot." : canSpend ? " Press its spend glyph to spend it from here." : ""}`;
+  const tip = useTip({ title: name, line }, { reduced: props.reduced });
+  const u = m.layout.u;
   return (
-    <div data-region="window" className="col" style={{ gap: 0, flex: 1, minHeight: 0 }}>
-      <div className="enc-line" style={{ justifyContent: "space-between" }}>
-        <span>WINDOW</span>
-        {rows.length > 0 && <span className="small">FRONT FIRST</span>}
-      </div>
-      {rows.length === 0 && <div className="small">nothing seen</div>}
-      {rows[0] !== undefined && row(rows[0], 0)}
-      {rows.length > 1 && <div style={{ maxHeight: (props.rows - 1) * 24, overflowY: "auto" }}>{rows.slice(1).map((uid, i) => row(uid, i + 1))}</div>}
+    <span
+      {...tip}
+      data-card-uid={uid}
+      data-window-index={i}
+      data-staged={staged ? "true" : undefined}
+      role="img"
+      aria-label={`${name}, seen ${i === 0 ? "on top" : `${i + 1} down`}`}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        store.inspect({ kind: "card", uid: uid as CardUid });
+      }}
+      style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, height: 28 * u, padding: `0 ${4 * u}px`, borderRadius: 4, background: "var(--card)", color: "var(--on-card)", border: `1.5px ${staged ? "dashed" : "solid"} var(--card-frame)`, opacity: staged ? 0.6 : 1 }}
+    >
+      <span className="display" style={{ fontSize: Math.max(12, 18 * u), lineHeight: 1, minWidth: 10 }}>
+        {f?.cost ?? "✕"}
+      </span>
+      <Symbols symbols={f?.symbols ?? []} size={Math.max(12, 16 * u)} />
+      {canSpend && (
+        <button type="button" data-spend={uid} aria-label={`Spend ${name} from the window`} onClick={() => store.stage(uid as CardUid)} style={{ minHeight: 0, minWidth: 0, height: 22 * u, width: 24 * u, padding: 0, display: "inline-grid", placeItems: "center", ...({ "--cut": "var(--btn)" } as object) }}>
+          <Sym name="spend" size={Math.max(12, 16 * u)} />
+        </button>
+      )}
+    </span>
+  );
+}
+
+export function WindowList(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
+  const rows = props.m.pv.window;
+  const u = props.m.layout.u;
+  const eye = useTip(words("eye", { n: rows.length }), { reduced: props.reduced });
+  if (rows.length === 0) return null;
+  return (
+    <div data-region="window" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 4 * u, minHeight: 0 }}>
+      <span {...eye} role="img" aria-label={`${words("eye", { n: rows.length }).title}. ${words("eye", { n: rows.length }).line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 20 * u), lineHeight: 1 }}>
+        <Sym name="eye" size={Math.max(12, 22 * u)} />
+        {rows.length}
+      </span>
+      {rows.map((uid, i) => (
+        <Seen key={uid} m={props.m} uid={uid} i={i} reduced={props.reduced} />
+      ))}
     </div>
   );
 }

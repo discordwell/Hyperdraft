@@ -20,6 +20,7 @@ import { exampleAction } from "../../run/teach/guided.ts";
 // The content's own shorthand, read by path as scenarios.ts reads the wiki's (it is not exported).
 import { wave } from "../../../../content-noir/src/dsl.ts";
 import { endTurn, inCase, play } from "../../../../wiki/src/examples/dsl.ts";
+import { nightAfter } from "../../../../wiki/src/examples/drunk.ts";
 
 const slot = (enemy: EnemySlot["enemy"], cast: EnemySlot["cast"] = null): EnemySlot => ({ enemy, cast, ownStep: null });
 
@@ -69,7 +70,7 @@ const crowdGame: Game = (() => {
 // ---------------------------------------------------------------------------
 // The states.
 
-export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar" | StageId;
+export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar" | "v2-drunk" | "v2-refused" | StageId;
 
 /** The stage's own states (screen C3), beside the six the word count measures: cases from their first turn, and the crowded picture. */
 export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim";
@@ -144,6 +145,29 @@ const cellar: Example = {
   script: [{ act: { do: "endTurn", spend: [], optionalFirst: false } }, { act: { do: "endTurn", spend: [], optionalFirst: false } }],
 };
 
+/**
+ * Drinking's third design on the screen (BRIEF 5.3; ui-v2 D18, mock 6): the wiki's five-drink night on its second
+ * turn, read at Drunk 5 and dropped to 4, this turn's draw marking Needle Beer to miss and Case File's symbols dead.
+ */
+const drunkTurn = { example: nightAfter, at: 4 } as const;
+
+/**
+ * Ten drinks in on Ninth Street (rule 81): four Bathtub Gins, a Case File that draws the fifth and another Case File,
+ * the fifth Gin to 10, and the second Case File drawing a Shot of Rye he refuses and a Jab.
+ */
+const refused: RunExample = {
+  kind: "run",
+  id: "v2-refused",
+  title: "Ten drinks in: he refuses another",
+  teaches: [],
+  setup: inCase("ninth_street_shakedown", {
+    deck: [card("GinA", "bathtub_gin"), card("GinB", "bathtub_gin"), card("GinC", "bathtub_gin"), card("GinD", "bathtub_gin"), card("FileA", "case_file"), card("GinE", "bathtub_gin"), card("FileB", "case_file"), card("Shot", "shot_of_rye"), card("Jab", "jab"), card("DuckA", "duck"), card("Snoop", "snoop"), card("DuckB", "duck")],
+    shuffles: [["GinA", "GinB", "GinC", "GinD", "FileA", "GinE", "FileB", "Shot", "Jab", "DuckA", "Snoop", "DuckB"]],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  }),
+  script: [play("GinA"), play("GinB"), play("GinC"), play("GinD"), play("FileA"), play("GinE"), play("FileB")],
+};
+
 const ROOM_RUN = { seed: 1, coldOpen: "somebodys_been_in_her_room" } as const;
 /** Seed 1's cold open, played slowly: the landlady's question on turn 1, the board on turn 2, the stairs at 1 of 3 on turn 3. */
 const TO_THE_TELL = ["endTurn:8", "play:4", "endTurn:6,10", "play:3", "play:2:e1", "endTurn:"];
@@ -155,6 +179,8 @@ export const REFERENCES: readonly Reference[] = [
   { id: "v2-elite", title: "An elite mid-fight", mock: "4-elite-mid-fight", start: { example: elite, at: elite.script.length } },
   { id: "v2-boss", title: "The boss", mock: "r-boss", start: { example: boss, at: 0 } },
   { id: "v2-cellar", title: "The crowded cellar", mock: "r-crowded", start: { example: cellar, at: cellar.script.length } },
+  { id: "v2-drunk", title: "Drunk 4 after five drinks: a miss and dead symbols rolled on the draw", mock: "6-five-drinks", start: drunkTurn },
+  { id: "v2-refused", title: "Ten drinks in: a drink in hand refused", mock: "6-five-drinks", start: { example: refused, at: refused.script.length } },
 ];
 
 /** Big Sal's office on its first turn: two Goons, Sal behind his desk saying his line. */
