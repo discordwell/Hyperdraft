@@ -81,6 +81,7 @@ export function caseOf(id: string, opts: { enemies?: EnemyDef["id"][]; steps: St
     tier: "normal",
     street: false,
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
+    waves: [],
     scene: opts.scene ?? { name: "Quiet", pattern: null },
     steps: opts.steps.map((s) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: [] })) as never,
     optional: null,

@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { actionText, capitalize, clauses, conditionText, hintSymbol, observe, rewardText, withVoice } from "@yard/core";
+import { actionText, andList, capitalize, caseSlots, clauses, conditionText, enemyCount, hintSymbol, observe, rewardText, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -31,6 +31,8 @@ export type CaseFacts = {
   readonly steps: readonly StepFacts[];
   /** The enemies on the board as it starts, with their character names and flags. */
   readonly enemies: readonly { readonly enemy: string; readonly name: string; readonly note: string | null }[];
+  /** Rules 176-182: each later wave as a sentence, in the case's order ("Turn 4 or 5, by a coin (rule 178): 1 Ragpicker comes in."). */
+  readonly waves: readonly string[];
   readonly scene: { readonly name: string; readonly behaviour: Behaviour | null };
   readonly optional: { readonly name: string; readonly text: string; readonly reward: string } | null;
   readonly rival: { readonly name: string; readonly meter: number; readonly advancedBy: string; readonly result: string } | null;
@@ -125,6 +127,26 @@ function stepNameOf(game: Game, key: string): string {
     if (step !== undefined) return step.name;
   }
   return key;
+}
+
+/**
+ * Rules 176-182 as the case's own sentences: when each later wave comes in on
+ * its own, who it brings, and what clearing the room does once it is the last.
+ */
+export function describeWaves(game: Game, c: CaseDef): string[] {
+  const tc = { game, combat: null } as const;
+  return c.waves.map((w, i) => {
+    const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
+    const when = own === null ? "When the room is cleared (rule 180)" : `${own}, or sooner if the room is cleared (rule 180)`;
+    const counts = new Map<string, number>();
+    for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
+    const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
+    const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} only ${flagClause(game, s.ifFlag, true)}`]));
+    const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
+    const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : " It is the last wave, and it comes in again each time the room is cleared (rule 182).";
+    const n = [...counts.values()].reduce((a, b) => a + b, 0);
+    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${last}`;
+  });
 }
 
 /** "the Mugger", but "The Butler" as named. */
@@ -230,6 +252,7 @@ export function caseFacts(game: Game): CaseFacts[] {
       hint: hintSymbol(c),
       steps,
       enemies,
+      waves: describeWaves(game, c),
       scene: { name: c.scene.name, behaviour: c.scene.pattern === null ? null : describeScene(game, c.scene.pattern) },
       optional: c.optional === null ? null : { name: c.optional.name, text: game.rules.caseTrack.describeGoal(game, c.optional.goal), reward: capitalize(clauses(you(game), c.optional.reward, { orders: true })) },
       rival:
@@ -297,6 +320,9 @@ export function flagFacts(game: Game): FlagFacts[] {
       if (c.rival !== null) for (const s of setsIn(c.rival.result)) if (s.flag === f.id) mark(setBy, `the rival's meter (“${c.rival.name}”) filling in ${c.name}`);
       for (const step of c.steps) for (const s of setsIn(step.onFill)) if (s.flag === f.id) mark(setBy, `filling the step “${step.name}” in ${c.name}`);
       for (const slot of c.enemies) if (slot.ifFlag === f.id) mark(changes, `${c.name} also starts with a ${enemyName(game, slot.enemy)}`);
+      c.waves.forEach((w, i) => {
+        for (const slot of w.enemies) if (slot.ifFlag === f.id) mark(changes, `in ${c.name}, ${i === c.waves.length - 1 ? "the last wave" : `wave ${i + 2}`} also brings a ${enemyName(game, slot.enemy)}`);
+      });
       for (const step of c.steps) for (const p of step.startProgress) if (p.flag === f.id) mark(changes, `in ${c.name}, the step “${step.name}” starts with ${p.amount} progress`);
       if (c.scene.pattern !== null) {
         for (const sw of c.scene.pattern.swaps) {

@@ -5,7 +5,7 @@
 import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty } from "@yard/core";
 import { caseId, stepKey } from "@yard/core";
 import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
-import { action, cycle, defeat, fleeAll, setFlag, step, summon, symbols } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, cycle, defeat, fleeAll, placeholderLastWave, setFlag, step, summon, symbols, wave } from "../dsl.ts";
 import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
@@ -25,14 +25,16 @@ const slot = (enemy: EnemySlot["enemy"]): EnemySlot => ({ enemy, cast: null, own
 const quiet = action("quiet", "Quiet", []);
 
 /**
- * "2 Ragpickers." The second comes up the stairs at the end of enemy turn 1,
- * so their Hooks alternate: turns 1 to 3 are 5, 5, 5. Two on the board from
- * the start hook together for 10 on turn 1, over the band's top of 8.
+ * "2 Ragpickers." The second is wave 2, up the stairs on turn 2 (it was the
+ * Scene's arrival on enemy turn 1), so their Hooks alternate: turns 1 to 3
+ * are 5, 5, 5. Two on the board from the start hook together for 10 on turn
+ * 1, over the band's top of 8.
  */
 export const somebodysBeenInHerRoom: CaseDef = {
   id: SOMEBODYS_BEEN_IN_HER_ROOM, name: "Somebody's Been in Her Room", act: 1, tier: "normal", street: false,
   enemies: [slot(RAGPICKER)],
-  scene: { name: "Dot's Room", pattern: cycle([action("up_the_stairs", "Up the stairs", [summon(RAGPICKER, 1)])], [quiet]) },
+  waves: [wave([slot(RAGPICKER)], 2), placeholderLastWave("normal", [slot(RAGPICKER)])],
+  scene: { name: "Dot's Room", pattern: null },
   steps: [
     step("the_landlady", "The landlady", [symbols(1, "lips")]),
     step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")]),
@@ -45,6 +47,7 @@ export const somebodysBeenInHerRoom: CaseDef = {
 export const nightCourt: CaseDef = {
   id: NIGHT_COURT, name: "Night Court", act: 1, tier: "normal", street: false,
   enemies: [slot(NIGHTBIRD), slot(PICKPOCKET)],
+  waves: [placeholderLastWave("normal", [slot(NIGHTBIRD), slot(PICKPOCKET)])],
   scene: { name: "Night Court", pattern: null },
   steps: [
     step("the_desk_sergeant", "The desk sergeant", [symbols(2, "lips", "key")]),
@@ -58,6 +61,7 @@ export const nightCourt: CaseDef = {
 export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
   enemies: [slot(PICKPOCKET), slot(MUGGER)],
+  waves: [placeholderLastWave("normal", [slot(PICKPOCKET), slot(MUGGER)])],
   scene: { name: "Fulton Street", pattern: null },
   steps: [
     step("spot_the_crew", "Spot the crew", [symbols(2, "lens", "lips")]),
@@ -71,26 +75,26 @@ export const fultonStreetAtDawn: CaseDef = {
 // The midpoint (day 4).
 
 const secondBuzzard = action("second_buzzard", "Another Buzzard", [summon(JUNGLE_BUZZARD, 1)]);
-const yardBulls = action("yard_bulls", "The yard bulls come through", [summon(YARD_BULL, 2)]);
 
 /**
  * "2 Jungle Buzzards. Scene: on turn 3, 2 Yard Bulls arrive." The second
  * Buzzard comes out of the bedrolls at the end of enemy turn 1, so their
  * Bottles alternate: turns 1 to 3 are 0, 7, 7 (two in step make 0, 14, 0).
  * If Not a bull fills first, the second Buzzard stays away with the first
- * (rule 139). fire_unanswered "adds a Goon to the Act 1 midpoint": the Goon
- * comes through with the yard bulls, so turns 1 to 3 stay in the band; a Goon
- * on the board from turn 1 put turn 2 at 12 or more.
+ * (rule 139), so it stays the Scene's, as encounter v2 6.6 keeps it. The yard
+ * bulls are the last wave (they were the Scene's on enemy turn 3), so talking
+ * the Buzzards off or killing them brings the bulls at once (rule 180).
+ * fire_unanswered "adds a Goon to the Act 1 midpoint": the Goon comes through
+ * with the yard bulls, so turns 1 to 3 stay in the band; a Goon on the board
+ * from turn 1 put turn 2 at 12 or more.
  */
 export const theJungleUnderTheViaduct: CaseDef = {
   id: THE_JUNGLE_UNDER_THE_VIADUCT, name: "The Jungle Under the Viaduct", act: 1, tier: "normal", street: false,
   enemies: [slot(JUNGLE_BUZZARD)],
+  waves: [wave([slot(YARD_BULL), slot(YARD_BULL), { ...slot(GOON), ifFlag: FIRE_UNANSWERED }], LAST_WAVE_TURN.normal)],
   scene: {
     name: "The Jungle",
-    pattern: cycle([secondBuzzard, quiet, yardBulls], [quiet], [
-      { when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: secondBuzzard, to: quiet },
-      { when: { swap: "flag", flag: FIRE_UNANSWERED }, from: yardBulls, to: action("yard_bulls_and_a_goon", "The yard bulls come through", [summon(YARD_BULL, 2), summon(GOON, 1)]) },
-    ]),
+    pattern: cycle([secondBuzzard], [quiet], [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: secondBuzzard, to: quiet }]),
   },
   steps: [
     step("not_a_bull", "Not a bull", [symbols(2, "lips")], { onFill: [fleeAll(JUNGLE_BUZZARD)] }),
@@ -105,7 +109,8 @@ export const theJungleUnderTheViaduct: CaseDef = {
 // The boss (day 12): the Ragman's Loft, three cases chosen by flags.
 
 /** The Ragman hides behind a Debtor wearing a face this run met; his Open the Ledger brings the second. */
-const ragmanEnemies: readonly EnemySlot[] = [{ enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null }, slot(RAGMAN)];
+const debtor: EnemySlot = { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null };
+const ragmanEnemies: readonly EnemySlot[] = [debtor, slot(RAGMAN)];
 const loft = { name: "The Ragman's Loft", pattern: null };
 
 /** "On fill of Read the debts, every Debtor walks out and he calls no more" (the swap is the Ragman's own, boss.ts). */
@@ -115,7 +120,10 @@ const defeatTheRagman: CaseStepDef = step("defeat_the_ragman", "Defeat the Ragma
 function bossCase(id: CaseDef["id"], name: string, steps: NonEmpty<CaseStepDef>): CaseDef {
   return {
     id, name, act: 1, tier: "boss", street: false,
-    enemies: ragmanEnemies, scene: loft, steps,
+    enemies: ragmanEnemies,
+    // A2's placeholder (dsl.ts): a Debtor, when his room is cleared and again each time after (rule 182).
+    waves: [placeholderLastWave("boss", [debtor])],
+    scene: loft, steps,
     optional: null, rival: null, onClose: [], followUps: [],
   };
 }

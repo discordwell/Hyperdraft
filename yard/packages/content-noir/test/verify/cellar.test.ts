@@ -138,7 +138,7 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(flatEvents(r.events).some((e) => e.e === "hit")).toBe(false);
     s = r.state;
     expect(s.screen.screen).toBe("reward");
-    expect(s.run.lastEncounter).toEqual({ case: "wine_cellar", result: "victory", turns: 3 });
+    expect(s.run.lastEncounter).toEqual({ case: "wine_cellar", result: "victory", way: "cracked", turns: 3 });
     // Rule 96: heal 5 capped at 70 (rule 98); 15 gold.
     expect(s.run.hp).toBe(70);
     expect(s.run.gold).toBe(114);

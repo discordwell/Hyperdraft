@@ -4,14 +4,15 @@
 // Ninth Street, Tar Street, Big Sal's office and the Ashworth study are part 1
 // section 6.5's samples.
 //
-// Enemy lineups and Scene openers are tuned so the first three turns sit in
-// part 1 section 3.3's Act 1 band (lint 8): where the story's lineup attacks
-// all at once, the Scene brings the same enemies in one at a time. Each case
-// notes how it differs from the story.
+// Enemy lineups and waves are tuned so the first three turns sit in part 1
+// section 3.3's Act 1 band (lint 8): where the story's lineup attacks all at
+// once, later waves bring the same enemies in one at a time (they were the
+// Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
+// Scene brought it on). Each case notes how it differs from the story.
 
 import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { action, always, cycle, damage, defeat, player, rewrite, rewritten, setFlag, step, summon, symbols } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, step, summon, symbols, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -42,8 +43,6 @@ export const A1_5 = leadId("a1_5_clean_pair_of_hands");
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const quiet = action("quiet", "Quiet", []);
-const bullOut = action("bull_out", "Another bull", [summon(E.yardBull, 1)]);
-const pickers = action("pickers", "The Ragman's people", [summon(E.ragpicker, 1)]);
 
 export const NINTH_STREET = caseId("ninth_street_shakedown");
 export const TAR_STREET = caseId("smoke_over_tar_street");
@@ -54,6 +53,7 @@ export const ANCHOR = caseId("closing_time_at_the_anchor");
 export const ninthStreet: CaseDef = {
   id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
   enemies: [slot(MUGGER), slot(PICKPOCKET)],
+  waves: [placeholderLastWave("normal", [slot(MUGGER), slot(PICKPOCKET)])],
   scene: { name: "Ninth Street", pattern: null },
   steps: [step("run_them_off", "Run them off", [symbols(5, "boot", "lips")])],
   optional: null, rival: null, onClose: [], followUps: [],
@@ -63,6 +63,7 @@ export const ninthStreet: CaseDef = {
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
   enemies: [],
+  waves: [],
   scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })]) },
   steps: [
     step("find_her", "Find her", [symbols(2, "lens", "lips")]),
@@ -75,13 +76,14 @@ export const tarStreet: CaseDef = {
 /**
  * Part 1 section 6.5: Big Sal and a Goon. Tuned for lint 8 (elite 9 to 14):
  * with one Goon turns 1 to 3 averaged 8.45, so a second of his boys comes in
- * from the door at the end of enemy turn 1 (Call the Boys then adds none
- * while two stand).
+ * from the door as wave 2, on turn 2 (Call the Boys then adds none while two
+ * stand).
  */
 export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
   enemies: [slot(BIG_SAL), slot(GOON)],
-  scene: { name: "The Back Office", pattern: cycle([action("from_the_door", "Another of his boys", [summon(GOON, 1)])], [quiet]) },
+  waves: [wave([slot(GOON)], 2), placeholderLastWave("elite", [slot(GOON)])],
+  scene: { name: "The Back Office", pattern: null },
   steps: [
     step("past_the_door", "Past the door", [symbols(3, "lips", "key")]),
     step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]),
@@ -93,6 +95,7 @@ export const bigSalOffice: CaseDef = {
 export const ashworthStudy: CaseDef = {
   id: ASHWORTH_STUDY, name: "The Ashworth Study", act: 1, tier: "normal", street: false,
   enemies: [slot(BUTLER), slot(GOON)],
+  waves: [placeholderLastWave("normal", [slot(GOON)])],
   scene: {
     name: "The Study",
     // On turn 2 the lights go out; otherwise nothing.
@@ -121,12 +124,13 @@ const HALLER = "Fritz Haller";
  * Story: 3 Goons, the first shown as Fritz Haller. Tuned for lint 8 (normal 4
  * to 8): any two Goons in step show 10 or more, and 3 showed 15 to 21, so
  * Haller drinks alone and his two friends come back to the bar at closing
- * time, at the end of enemy turn 3.
+ * time, the last wave (it was the Scene's on enemy turn 3).
  */
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
   enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
-  scene: { name: "The Anchor", pattern: cycle([quiet, quiet, action("closing_time", "Closing time", [summon(GOON, 2)])], [quiet]) },
+  waves: [wave([slot(GOON), slot(GOON)], LAST_WAVE_TURN.normal)],
+  scene: { name: "The Anchor", pattern: null },
   steps: [
     step("through_his_friends", "Through his friends", [symbols(3, "boot")]),
     step("defeat_haller", "Defeat Haller", [defeat({ cast: HALLER })]),
@@ -139,17 +143,15 @@ export const anchor: CaseDef = {
 
 /**
  * A1-3, chain 1 of 3. Story: 2 Yard Bulls, and 1 more on turn 3. Two bulls in
- * step club together (0, 16, 0), so one starts on the board and the Scene
- * sends the second out of the yard office on turn 1 and the third on turn 3:
- * incoming 0, 8, 8.
+ * step club together (0, 16, 0), so one starts on the board, the second comes
+ * out of the yard office on turn 2 and the third is the last wave (they were
+ * the Scene's on enemy turns 1 and 3): incoming 0, 8, 8.
  */
 export const waterTower: CaseDef = {
   id: WATER_TOWER, name: "Chalk on the Water Tower", act: 1, tier: "normal", street: false,
   enemies: [slot(E.yardBull)],
-  scene: {
-    name: "The Yard Office",
-    pattern: cycle([bullOut, quiet, bullOut], [quiet]),
-  },
+  waves: [wave([slot(E.yardBull)], 2), wave([slot(E.yardBull)], LAST_WAVE_TURN.normal)],
+  scene: { name: "The Yard Office", pattern: null },
   steps: [
     step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(2, "lens", "book")]),
     step("the_brakeman", "The brakeman", [symbols(1, "lips")]),
@@ -163,6 +165,7 @@ export const waterTower: CaseDef = {
 export const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
   enemies: [slot(E.sewerRat), slot(E.sewerRat)],
+  waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat)], 4)],
   scene: { name: "The Warehouse", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
   steps: [
     step("the_new_padlock", "The new padlock", [symbols(2, "key")]),
@@ -174,13 +177,15 @@ export const grayHomburg: CaseDef = {
 
 /**
  * A1-5, chain 3 of 3. Story: 2 Ragpickers, and 1 more on turn 3. Two in step
- * hook for 10 at once, so one starts on the board and the second arrives on
- * turn 1, the third on turn 3: incoming 5, 5, 5. Closing it names the dead man.
+ * hook for 10 at once, so one starts on the board, the second comes on turn 2
+ * and the third is the last wave (they were the Scene's on enemy turns 1 and
+ * 3): incoming 5, 5, 5. Closing it names the dead man.
  */
 export const cleanHands: CaseDef = {
   id: CLEAN_HANDS, name: "A Clean Pair of Hands", act: 1, tier: "normal", street: false,
   enemies: [slot(E.ragpicker)],
-  scene: { name: "The Morgue", pattern: cycle([pickers, quiet, pickers], [quiet]) },
+  waves: [wave([slot(E.ragpicker)], 2), wave([slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
+  scene: { name: "The Morgue", pattern: null },
   steps: [
     step("the_coal_door", "The coal door", [symbols(1, "key")]),
     step("the_coat_lining", "The coat lining", [symbols(2, "lens")]),
@@ -193,24 +198,19 @@ export const cleanHands: CaseDef = {
 
 /**
  * A1-8. Story: 2 Ragpickers and a Pickpocket from the start (14, 0, 14);
- * here a Ragpicker starts, the Pickpocket comes in the back on turn 1 and
- * the second Ragpicker on turn 3: incoming 5, 4, 5. The Ragman's runner
- * (Advance 1 each turn, meter 3) was the Scene; a meter is filled only by
- * enemies now (encounter v2, 2026-12-04), so he starts on the board as an
- * enemy who never attacks: the meter still fills on enemy turn 3 unless he
- * is stopped, and a deck that closes by turn 3 still beats him.
+ * here a Ragpicker starts, the Pickpocket comes in the back on turn 2 and
+ * the second Ragpicker is the last wave (they were the Scene's on enemy turns
+ * 1 and 3): incoming 5, 4, 5. The Ragman's runner (Advance 1 each turn, meter
+ * 3) was the Scene; a meter is filled only by enemies now (encounter v2,
+ * 2026-12-04), so he starts on the board as an enemy who never attacks: the
+ * meter still fills on enemy turn 3 unless he is stopped, and a deck that
+ * closes by turn 3 still beats him.
  */
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
   enemies: [slot(E.ragpicker), slot(RUNNER)],
-  scene: {
-    name: "The Back Room",
-    pattern: cycle([
-      action("in_the_back", "In the back", [summon(E.pickpocket, 1)]),
-      quiet,
-      action("pickers_back", "The pickers are back", [summon(E.ragpicker, 1)]),
-    ], [quiet]),
-  },
+  waves: [wave([slot(E.pickpocket)], 2), wave([slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
+  scene: { name: "The Back Room", pattern: null },
   steps: [
     step("past_the_denial", "Past the denial", [symbols(1, "lips", "book")]),
     step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(2, "book")]),
@@ -226,18 +226,17 @@ export const sorkin: CaseDef = {
  * A1-10, the late elite. Story: the Peacoat and 2 Goons, whose turn 1 is 24
  * against the elite top of 14. The Peacoat's Two Swings after Laugh It Off is
  * 18 alone, so he can act at most twice in the first three turns: he comes
- * down at the end of enemy turn 1, and the payday crowd is 2 Pickpockets
- * (8, 14, 8). The case opened with the crowd as a Survive step, so the Defeat
- * step could not fill before he came; Survive steps are gone (encounter v2,
- * 2026-12-04), and rule 35 now fills it only once he has been defeated.
+ * down laughing as wave 2, on turn 2 (he was the Scene's on enemy turn 1),
+ * and the payday crowd is 2 Pickpockets (8, 14, 8). The case opened with the
+ * crowd as a Survive step, so the Defeat step could not fill before he came;
+ * Survive steps are gone (encounter v2, 2026-12-04), and rule 35 now fills it
+ * only once he has been defeated.
  */
 export const twelveDollars: CaseDef = {
   id: TWELVE_DOLLARS, name: "Twelve Dollars and a Watch", act: 1, tier: "elite", street: false,
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
-  scene: {
-    name: "Under the Viaduct",
-    pattern: cycle([action("the_peacoat", "The Peacoat comes down laughing", [summon(E.peacoat, 1)])], [quiet]),
-  },
+  waves: [wave([slot(E.peacoat)], 2), placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket)])],
+  scene: { name: "Under the Viaduct", pattern: null },
   steps: [
     step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")]),
     step("defeat_the_peacoat", "Defeat the Peacoat", [defeat(E.peacoat)]),
@@ -254,6 +253,7 @@ export const twelveDollars: CaseDef = {
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
+  waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
   scene: { name: "The Cellar School", pattern: null },
   steps: [
     step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")]),

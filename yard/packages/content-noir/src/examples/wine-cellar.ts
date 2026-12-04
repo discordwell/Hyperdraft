@@ -1,5 +1,5 @@
 // Bible part 1 section 7.4: the wine cellar playtest as an executable example.
-// The stated randomness (three shuffles, three arrivals) is the setup; the
+// The stated randomness (three shuffles, three arrivals, the last wave's coin) is the setup; the
 // script is line C of turn 1 and the plays of turns 2 and 3. Every check is a
 // number the bible's replay states.
 
@@ -41,6 +41,8 @@ export const wineCellarExample: Example = {
       { actor: "scene", turn: 2, action: TWO_RATS },
       { actor: "scene", turn: 3, action: ONE_RAT },
     ],
+    // rng.coin[cellar,wave 2] = turn 5: the last wave's coin (rule 178), so no tell shows on turn 3 (rule 179).
+    coins: [{ wave: 0, later: true }],
     enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 },
   },
   script: [

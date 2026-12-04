@@ -139,7 +139,9 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     const who = e.cast === null ? `${e.name} ${e.uid}` : `${e.cast} (${e.name}) ${e.uid}`;
     lines.push(`  ${who}: HP ${e.hp}/${e.maxHp}, Block ${e.block}${st === "" ? "" : `, ${st}`}; ${intent(e.intent, e.idle, v.intentsHidden)}`);
   }
-  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, v.scene.idle, false)}`);
+  // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn (rule 179)`;
+  lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, v.scene.idle, false)}${tell}`);
   for (const id of statusesOnBoard(v)) if (known === undefined || !known.has(statusNoteKey(id))) lines.push(`Note: ${STATUS_NOTES[id]}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line.
   lines.push(v.intentsHidden && v.enemies.length > 0 ? "Incoming: unknown, enemy intents are hidden" : `Incoming: ${v.incoming.total}, ${v.incoming.afterBlock} after Block`);

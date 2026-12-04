@@ -50,7 +50,8 @@ describe("the manual", () => {
   // Tier 2 pilot 1, missing information 12: rule 48 puts each Scene's pattern on its wiki page, which a newcomer never sees.
   it("lists what every Act 1 Scene with a pattern does, beside its case", () => {
     const acting = model.cases.filter((c) => c.def.act === 1 && c.scene.behaviour !== null);
-    expect(acting.length).toBeGreaterThan(10);
+    // Eight since encounter v2's A2 (2026-12-04) turned the Scenes that staged arrivals into waves.
+    expect(acting.length).toBeGreaterThan(5);
     for (const c of acting) expect(md, c.def.name).toContain(`| ${c.scene.name} | ${c.def.name} | `);
   });
 

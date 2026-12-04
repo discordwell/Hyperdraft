@@ -72,11 +72,11 @@ const gritAndShaken: Example = {
   ],
 };
 
-/** Exposed on you multiplies an attack by 1.5 and rounds down; it drops at the end of your turn, so the Goon applies 2. */
+/** Exposed on you multiplies an attack by 1.5 and rounds down; it drops at the end of your turn, so the Goon applies 2. A wave told on turn 1 comes in at the end of enemy turn 1. */
 const exposedRounding: Example = {
   id: "exposed-rounds-down",
-  title: "Exposed, rounding down, and an arrival in the enemy turn",
-  teaches: [46, 47, 48, 51, 54, 55, 65, 74, 76, 154],
+  title: "Exposed, rounding down, and a wave on its turn",
+  teaches: [46, 47, 48, 51, 54, 55, 65, 74, 76, 154, 176, 177, 179],
   setup: {
     ...regular,
     case: BIG_SAL_OFFICE,
@@ -100,12 +100,14 @@ const exposedRounding: Example = {
       expect: [
         { check: "intent", actor: "Sal", is: "Shakedown 8" },
         { check: "intent", actor: "Goon", is: "Grab: 2 damage and 2 Exposed on you" },
-        { check: "intent", actor: "scene", is: "1 Goon arrives" },
+        // Wave 2, a Goon from the door, is due on turn 2: the Scene tells it during turn 1 (rule 179).
+        { check: "intent", actor: "scene", is: "none" },
+        { check: "tell", is: "1 Goon comes in" },
         { check: "incoming", is: 10 },
       ],
     },
     endTurn(),
-    // The Goon from the door arrives in the enemy turn and shows its intent at once (rule 54).
+    // The Goon from the door comes in at the end of enemy turn 1, after the Scene acts, and first acts on turn 2 (rules 51, 177).
     { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
     {
       expect: [

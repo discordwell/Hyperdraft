@@ -33,10 +33,6 @@
       "kind": "property",
       "why": "It compares two plays that differ in one choice, which one example cannot show. core's keyed-roll tests (packages/core/test/rng.test.ts) check it."
     },
-    "134": {
-      "kind": "retired",
-      "why": "Hard has no Heat turn to move since encounter v2 (2026-12-04); the number stays so later numbers do not move."
-    },
     "136": {
       "kind": "content",
       "why": "It is about Acts 2 and 3, which do not exist yet."
@@ -76,6 +72,10 @@
     "159": {
       "kind": "retired",
       "why": "Late Stalling went with Stalling (encounter v2, 2026-12-04); the number stays so later numbers do not move."
+    },
+    "175": {
+      "kind": "content",
+      "why": "It is kept for the opening line that encounter v2's staging step adds; no case opens with a line yet."
     }
   }
 }

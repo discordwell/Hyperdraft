@@ -22,6 +22,7 @@ import { showEnemyIntent, showIntents } from "./intents.ts";
 import { startPlayerTurn } from "./turn.ts";
 import { meterView, stepViews } from "../view.ts";
 import { blurPlayExtra, isBlurred, playCost } from "./bill.ts";
+import { checkCleared, initWaves, wayOf } from "./waves.ts";
 
 export type EncounterStart = {
   readonly caseId: CaseId;
@@ -114,6 +115,7 @@ export function startEncounter(sim: Sim, start: EncounterStart): void {
     arrived: [],
     defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+    waves: initWaves(def),
     progress: game.rules.caseTrack.init(game, def, run),
     swaps: flagSwaps(sim, start.caseId),
     turnState: freshTurnState(),
@@ -155,9 +157,10 @@ export function finishEncounter(es: EncSim): void {
   const { enc, run, log } = es;
   const result = enc.outcome;
   if (result === null) throw new Error("finishEncounter before the encounter ended");
+  const way = wayOf(enc);
   log.open("encounterEnd", result);
-  log.emit({ e: "encounterEnded", result, turn: enc.turn });
-  run.lastEncounter = { case: enc.caseId, result, turns: enc.turn };
+  log.emit({ e: "encounterEnded", result, way, turn: enc.turn });
+  run.lastEncounter = { case: enc.caseId, result, way, turns: enc.turn };
   // Rule 97: every card goes back to the deck, since the encounter's zones go
   // with its screen; temporary cards and Bruise-like Junk leave it (rule 144).
   for (const card of Object.values(run.deck)) {
@@ -309,7 +312,8 @@ function hasOp(effect: Effect, kind: OpKind): boolean {
 /**
  * Rule 69 after each hit: a player at 0 HP sets outcome "loss" (checked
  * first); enemies at 0 HP are removed (rule 58); then caseTrack.settle fills
- * Defeat steps and checks victory (rule 40). Then, on your turn and unless the
+ * Defeat steps and checks victory (rule 40); then whether the room is cleared
+ * (rules 180-182, engine/waves.ts). Then, on your turn and unless the
  * encounter was won, `enemyDefeated` fires once for each enemy removed here
  * and each in `fled` (V25); the running loop picks the triggers up.
  */
@@ -326,6 +330,7 @@ export function settle(es: EncSim, fled: readonly EnemyUid[] = []): void {
     gone.push(dead.uid);
   }
   es.game.rules.caseTrack.settle(es);
+  checkCleared(es);
   if (enc.outcome !== null || enc.phase !== "player" || enc.turn < 1) return;
   // Pushed in reverse, so the first defeated enemy's triggers run first.
   for (let i = gone.length - 1; i >= 0; i--) fireHook(es, { on: "enemyDefeated", enemy: gone[i]! });

@@ -62,7 +62,9 @@ export const rngKeys = {
   street: (act: ActNo, day: number) => key(`street/a${act}/${day}`),
   /** Rule 146: a cast name chosen from closed cases. */
   cast: (enc: EncounterKey, slot: number) => key(`cast/${enc}/${slot}`),
-  /** Rule 146 for an arrival that names a cast (SummonOp.cast), by the arrival's origin. */
+  /** Rule 178: the coin that puts a wave due on "turn N or N+1" in the room from one or the other, by the wave's place in its case. */
+  coin: (enc: EncounterKey, wave: number) => key(`coin/${enc}/w${wave}`),
+  /** Rule 146 for an arrival that names a cast (SummonOp.cast) and for a later wave's enemy (rule 176), by the arrival's origin. */
   arrivalCast: (enc: EncounterKey, origin: EnemyOrigin) => key(`cast/${enc}/arrival/${origin}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),

@@ -69,6 +69,7 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`gold ${view.gold}`, `gold ${check.is}`);
     case "ended":
       if (state.screen.screen === "encounter" || ended === null) return "the encounter has not ended";
+      if (check.way !== undefined) return differs(`ended ${ended.result} ${ended.way ?? "-"}`, `ended ${check.result} ${check.way}`);
       return differs(`ended ${ended.result}`, `ended ${check.result}`);
     case "turn":
       if (enc !== null) return differs(`turn ${enc.turn}`, `turn ${check.is}`);
@@ -117,6 +118,8 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`reeling ${seen!.bill.reeling}`, `reeling ${check.is}`);
     case "nextBill":
       return differs(`nextBill ${seen!.bill.next?.text ?? "none"}`, `nextBill ${check.is ?? "none"}`);
+    case "tell":
+      return differs(`tell ${seen!.scene.tell?.text ?? "none"}`, `tell ${check.is ?? "none"}`);
     case "optional": {
       const o = seen!.optional;
       if (o === null) return "no optional step";

@@ -66,7 +66,8 @@ export const cases = [
   }),
   caseOf("v4_rap", { enemies: [RAPPER], steps: [big] }),
   caseOf("v4_biter", { enemies: [BITER], steps: [big] }),
-  caseOf("v4_rats", { enemies: [enemyId("sewer_rat"), enemyId("sewer_rat"), enemyId("sewer_rat")], steps: [big] }),
+  // The post waits as a later wave, so the row of rats dying clears the room without passing the case (rules 180, 181).
+  caseOf("v4_rats", { enemies: [enemyId("sewer_rat"), enemyId("sewer_rat"), enemyId("sewer_rat")], waves: [{ enemies: [{ enemy: POST, cast: null, ownStep: null }], turn: null }], steps: [big] }),
   caseOf("v4_biters", { enemies: [BITER, BITER, BITER], steps: [big] }),
   caseOf("v4_scene", {
     enemies: [BITER, BITER],

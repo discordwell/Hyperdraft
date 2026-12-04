@@ -11,6 +11,10 @@
 // that land. An actor that never acts there (it flees or
 // falls first, or the case closes first) does nothing, so shows no intent.
 //
+// Rule 179 reads the same copy for the tell: who the waves due next turn
+// bring in at the end of the enemy turn, under rule 55's caps as they stand
+// then.
+//
 // Rule 172 reads the same copy for the bill: the Drunk your next turn starts
 // with (after your end-of-turn effects, such as Breath Mints, and the Drunk
 // the enemies that live to act add), and the Drunk the turn after it starts
@@ -24,7 +28,7 @@
 // rest of a paused card does not run in it. You never fall to 0 HP in it, so
 // every hit is counted.
 
-import type { EnemyUid } from "../ids.ts";
+import type { EnemyId, EnemyUid } from "../ids.ts";
 import type { ActionDef } from "../content.ts";
 import type { Effect, SummonOp } from "../ops.ts";
 import type { EncSim, EventLog } from "../rules.ts";
@@ -41,6 +45,7 @@ import { computeHit, isAttack } from "./damage.ts";
 import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
+import { toldWaves } from "./waves.ts";
 
 const quiet = createLog(false);
 
@@ -79,6 +84,8 @@ export type TurnForecast = {
    * adds more (`then`); null when the encounter ends before your next turn.
    */
   readonly drunk: { readonly next: number; readonly then: number } | null;
+  /** Rule 179: each enemy the waves due next turn bring in at the end of the enemy turn, in the order they come; empty when none is due. */
+  readonly comes: readonly EnemyId[];
 };
 
 /** An intent's numbers as it would run at `at` (rule 47): its first attack, its hits on you, and whether any part does something. */
@@ -135,6 +142,8 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let hits = 0;
   let pastBlock = 0;
   let drunk: TurnForecast["drunk"] = null;
+  const comes: EnemyId[] = [];
+  const told = new Set(toldWaves(es.enc));
 
   if (plays) {
     const state = cloneState(es.state);
@@ -142,6 +151,8 @@ export function forecastTurn(es: EncSim): TurnForecast {
     state.run.hp = UNHURT;
     let acting = false;
     let events = 0;
+    // Rule 179: a told wave's enemies are the `arrived` events right after its `waveIn`.
+    let wave = false;
     const log: EventLog = {
       enabled: true,
       emit(e) {
@@ -150,6 +161,9 @@ export function forecastTurn(es: EncSim): TurnForecast {
           hits += e.amount;
           pastBlock += e.amount - e.absorbed;
         }
+        if (e.e === "waveIn") wave = told.has(e.wave);
+        else if (e.e === "arrived" && wave) comes.push(e.def);
+        else wave = false;
       },
       open() {},
       close() {},
@@ -203,6 +217,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
     hits,
     pastBlock,
     drunk,
+    comes,
   };
 }
 

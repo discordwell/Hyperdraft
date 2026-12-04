@@ -9,6 +9,7 @@ import { rngKeys } from "../rng-keys.ts";
 import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
+import { tossCoins } from "./waves.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
 export const HESITATE: ActionDef = { id: actionId("hesitate"), name: "Hesitate", effect: [] };
@@ -87,12 +88,18 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
   return intent;
 }
 
-/** Rule 53 (and rule 95's first intents): every enemy and the Scene show their intents for `turn`. */
+/**
+ * Rule 53 (and rule 95's first intents): every enemy and the Scene show their
+ * intents for `turn`. As the Scene shows its, the coin of each wave due on
+ * "turn+1 or turn+2" is tossed (rule 178), so the tell of a wave due next turn
+ * shows with it (rule 179).
+ */
 export function showIntents(es: EncSim, turn: number): void {
   for (const e of es.enc.enemies) showEnemyIntent(es, e.uid, turn);
   const scene: IntentActor = { actor: "scene" };
   const pattern = patternOf(es.game, es, scene);
   es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
+  tossCoins(es, turn);
 }
 
 /** Shows one enemy's intent for `turn` (an arrival during the player's turn). */

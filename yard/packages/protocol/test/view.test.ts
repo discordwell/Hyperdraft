@@ -159,7 +159,7 @@ describe("foldEvents", () => {
     after.run.hp = 70;
     delete after.run.deck[uid(6)];
     const events: EventBlock[] = [
-      block("encounterEnd", [{ e: "encounterEnded", result: "victory", turn: 3 }, { e: "cardRemoved", card: uid(6) }]),
+      block("encounterEnd", [{ e: "encounterEnded", result: "victory", way: "cracked", turn: 3 }, { e: "cardRemoved", card: uid(6) }]),
       block("reward", [
         { e: "hp", unit: PLAYER, delta: 2, after: 70, cause: "heal" },
         { e: "gold", delta: 15, after: 114 },

@@ -70,11 +70,15 @@ describe("a Habit in play is worth what it does over the turns the case has left
 describe("filling a step is progress even when its fill brings enemies", () => {
   // The refuter's "ja" arm (act1-diagnosis.notes.md Batch 2): Dot's bedroll brings a Yard Bull and a Goon, and the
   // Scene's turn-3 bulls are gone. Under it T2 died in the Jungle in 30 of 100 runs, at full HP, to Stalling.
+  // Encounter v2's A2 (2026-12-04): an empty board cannot stay empty in a case with enemies (rule 180), so the bulls
+  // are the last wave and come in the moment the Buzzards are gone; the fill still brings two more. The optional step
+  // goes too, or T2 spends the book on Tuesday's marks first (rule 42) and leaves the fill for a later turn.
   const ja = applyOverrides(noir, {
     tuning: [],
     content: [
       parseOverride('cases.the_jungle_under_the_viaduct.steps.1.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]'),
       parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+      parseOverride("cases.the_jungle_under_the_viaduct.optional=null"),
     ],
   });
 
@@ -84,7 +88,8 @@ describe("filling a step is progress even when its fill brings enemies", () => {
     s = play(ja, s, 1, 1);
     s = play(ja, s, 2, 1);
     s = end(ja, s, [3, 4]);
-    expect(enc(s).enemies).toEqual([]);
+    // Encounter v2's A2 (2026-12-04): the Buzzards gone, the room is cleared and the yard bulls, the last wave, come in at once (rule 180).
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["yard_bull", "yard_bull"]);
     expect(enc(s).progress.steps[0]!.filled).toBe(true);
     const { after } = t2Turn(ja, s);
     expect(after.screen.screen === "encounter" ? enc(after).progress.steps[1]!.filled : true).toBe(true);

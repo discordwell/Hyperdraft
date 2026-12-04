@@ -57,6 +57,7 @@ export function buildExampleState(game: Game, setup: ExampleSetup): GameState {
     const who = pick.actor === "scene" ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyLabel(labels, pick.actor) } as const);
     forced[rngKeys.statedIntent(enc, who, pick.turn)] = { forced: "pick", action: pick.action };
   }
+  for (const coin of setup.coins ?? []) forced[rngKeys.coin(enc, coin.wave)] = { forced: "index", index: coin.later ? 1 : 0 };
 
   const run = initialRun(game, {
     seed: seed(0),

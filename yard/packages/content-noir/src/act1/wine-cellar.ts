@@ -3,7 +3,7 @@
 
 import type { CaseDef } from "@yard/core";
 import { actionId, caseId, leadId } from "@yard/core";
-import { step, symbols } from "../dsl.ts";
+import { placeholderLastWave, step, symbols } from "../dsl.ts";
 import { SEWER_RAT } from "./enemies.ts";
 
 export const WINE_CELLAR = caseId("wine_cellar");
@@ -19,6 +19,9 @@ export const wineCellar: CaseDef = {
   tier: "normal",
   street: false,
   enemies: [rat, rat, rat],
+  // A2's placeholder (dsl.ts): the first wave again, under the drain's cap of 6, on turn 4 or 5. Encounter v2 6.1's
+  // backup is the same wave: the drain backing up.
+  waves: [placeholderLastWave("normal", [rat, rat, rat], 6)],
   scene: {
     name: "The Cellar",
     pattern: {

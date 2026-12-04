@@ -189,6 +189,8 @@ export type RewardOp = { readonly op: "reward"; readonly grant: RewardGrant };
 export type HealOp = { readonly op: "heal"; readonly amount: Amount };
 /** Rule 139. */
 export type SwapActionOp = { readonly op: "swapAction"; readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
+/** Rules 138, 176: the next wave still to come comes in now; nothing when none is left. */
+export type CallOp = { readonly op: "call" };
 
 /**
  * Structure. "Paired: draw 2 cards instead." is `if(paired, then: [draw 2], else: [draw 1])`;
@@ -229,6 +231,7 @@ export type Op =
   | RewardOp
   | HealOp
   | SwapActionOp
+  | CallOp
   | IfOp;
 
 export type OpKind = Op["op"];
@@ -262,7 +265,7 @@ export const OPS_ALLOWED_IN = {
   passive: PASSIVE,
   spent: PASSIVE,
   intent: ["attack", "damage", "gainBlock", "applyStatus", "summon", "flee", "addJunk", "rewriteStep", "advance", "addDrunk", "addCard", "swapAction", "if"],
-  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "if"],
+  caseEffect: ["summon", "flee", "rewriteStep", "swapAction", "setFlag", "reward", "heal", "applyStatus", "addCard", "call", "if"],
   run: ["heal", "reward"],
 } as const satisfies Record<string, readonly OpKind[]>;
 

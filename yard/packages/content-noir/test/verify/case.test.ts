@@ -30,7 +30,8 @@ const cases = [
   caseOf("c_key", { enemies: [POST], steps: [{ key: "a", goals: S(3, "key") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_defeat_mid", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "d", goals: [defeat(DUMMY)] as never }, { key: "c", goals: S(2, "lens") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_pass", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: S(1, "lips", "lens") }, { key: "d", goals: [defeat(DUMMY)] as never }, { key: "c", goals: S(1, "lens") }, { key: "z", goals: S(9, "boot") }] }),
-  caseOf("c_twoway", { enemies: [DUMMY], steps: [{ key: "a", goals: [defeat(DUMMY), symbolsGoal(3, "boot", "lips")] as never }, { key: "z", goals: S(9, "book") }] }),
+  // The post stands so that defeating the dummy does not clear the room (rule 181 would pass the case).
+  caseOf("c_twoway", { enemies: [DUMMY, POST], steps: [{ key: "a", goals: [defeat(DUMMY), symbolsGoal(3, "boot", "lips")] as never }, { key: "z", goals: S(9, "book") }] }),
   caseOf("c_last_defeat", { enemies: [DUMMY, DUMMY], steps: [{ key: "d", goals: [defeat(DUMMY)] as never }] }),
   caseOf("c_fill", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }, { key: "b", goals: S(1, "key") }, { key: "z", goals: S(9, "boot") }] }),
   caseOf("c_last_fill", { enemies: [POST], steps: [{ key: "a", goals: S(1, "lips") }] }),

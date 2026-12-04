@@ -68,6 +68,7 @@ export function encounterState(): GameState {
     arrived: ["s0", "s1"] as never[],
     defeated: [],
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: null },
+    waves: [],
     progress: {
       steps: [
         { key: stepKey("calm_her"), def: symbolStep("Calm her", 1), placed: 1, filled: true },
@@ -90,7 +91,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 3,
+    schema: 4,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -192,7 +193,7 @@ export function encounterObservation(): Observation {
         intent: n === 2 ? { ...bite, text: "Bite 1", attack: { perHit: 1, hits: 1 } } : bite,
         idle: null,
       })),
-      scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null, byThen: [] }, idle: null },
+      scene: { name: "The Cellar", intent: { action: actionId("one_rat"), name: "Rats", text: "1 Sewer Rat arrives", hesitate: false, attack: null, byThen: [] }, idle: null, tell: null },
       steps: [
         { key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", placed: 1, size: 1, filled: true, current: false, onFill: null },
         { key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", placed: 1, size: 2, filled: false, current: true, onFill: null },

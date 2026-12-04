@@ -37,6 +37,7 @@ describe("tuning (section 9's forks)", () => {
       margin: null,
       substitution: null,
       pairs: true,
+      waveOffset: 0,
     });
     // The retired mirror the client still reads (2026-12-03) must agree with the tuning's cap.
     expect(game.content.economy.drunkCap).toBe(game.content.tuning.drunkCap);

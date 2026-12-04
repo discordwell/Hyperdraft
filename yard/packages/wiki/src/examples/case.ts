@@ -54,12 +54,15 @@ export const lastHit: RunExample = {
   ],
 };
 
-/** A step's on-fill effect happens before the turn's other symbols move on; a filled step can swap the Scene's action at once; fleeing is defeat; an optional step's flag. */
+/**
+ * A step's on-fill effect happens before the turn's other symbols move on; a filled step can swap the Scene's action at
+ * once; fleeing is defeat, and the Buzzards fleeing clears the room, so the last wave comes in at once; an optional step's flag.
+ */
 export const onFillAndSwap: RunExample = {
   kind: "run",
   id: "on-fill-and-swap",
-  title: "On-fill effects and a Scene that changes its mind",
-  teaches: [43, 103, 104, 138, 139],
+  title: "On-fill effects, a Scene that changes its mind, and a cleared room",
+  teaches: [43, 103, 104, 138, 139, 180],
   setup: inCase("the_jungle_under_the_viaduct", {
     deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")],
     shuffles: [
@@ -68,28 +71,32 @@ export const onFillAndSwap: RunExample = {
       ["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"],
       ["Duck", "SweetTalk", "Shot", "CaseFile", "Snoop"],
     ],
-    enemies: { Buzzard: 1 },
+    enemies: { Buzzard: 1, BullA: 2, BullB: 3 },
   }),
   script: [
     expect({ check: "enemies", are: ["Buzzard"] }, { check: "intent", actor: "scene", is: "1 Jungle Buzzard arrives" }),
+    // Not a bull fills: the Buzzard flees, the room is cleared and the yard bulls, the last wave, come in at once on Lantern Up (rules 138, 180).
     endTurn("SweetTalk", "Shot"),
-    after({ check: "case", steps: ["done", [0, 2], [0, 3]] }, { check: "enemies", are: [] }, { check: "hp", is: 70 }),
+    after({ check: "case", steps: ["done", [0, 2], [0, 3]] }, { check: "enemies", are: ["BullA", "BullB"] }, { check: "hp", is: 70 }),
     endTurnOptionalFirst("CaseFile", "Snoop"),
+    // The bulls club together for 8 each.
+    after({ check: "hp", is: 54 }),
     expect({ check: "case", steps: ["done", "done", [0, 3]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     endTurn("SweetTalk", "Shot"),
     endTurn("Duck", "SweetTalk"),
-    expect({ check: "ended", result: "victory" }, { check: "turn", is: 4 }, { check: "hp", is: 70 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    // Closed on turn 4 before the bulls club again, and healed 5 (rule 96).
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 4 }, { check: "hp", is: 59 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
 };
 
-/** A character's name over an enemy; an enemy that arrives later shows none. */
+/** A character's name over an enemy; an enemy that arrives later shows none; a coin puts the last wave on the first of its two turns, and the Scene tells it the turn before. */
 export const castNames: RunExample = {
   kind: "run",
   id: "cast-names",
-  title: "An enemy shown under a character's name",
-  teaches: [146],
+  title: "An enemy shown under a character's name, and a coin's wave",
+  teaches: [146, 178, 179],
   setup: inCase("closing_time_at_the_anchor", {
     deck: [card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("CaseFile", "case_file"), card("Gumshoe", "gumshoe")],
     shuffles: [["Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe"]],
@@ -101,13 +108,15 @@ export const castNames: RunExample = {
       { actor: "G2", turn: 4, action: punch },
       { actor: "G3", turn: 4, action: punch },
     ],
+    // Closing time, the last wave, is due on turn 4 or 5; its coin falls on 4, tossed as turn 3's intents show (rule 178).
+    coins: [{ wave: 0, later: false }],
     enemies: { Haller: 1, G2: 2, G3: 3 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Haller", is: "Fritz Haller" }),
+    expect({ check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "tell", is: null }),
     endTurn(),
     endTurn(),
-    expect({ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "2 Goons arrive" }),
+    expect({ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "none" }, { check: "tell", is: "2 Goons come in" }),
     endTurn(),
     after({ check: "enemies", are: ["Haller", "G2", "G3"] }),
     expect({ check: "turn", is: 4 }, { check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "cast", enemy: "G2", is: null }, { check: "cast", enemy: "G3", is: null }),
@@ -232,6 +241,95 @@ export const hardCase: RunExample = {
   script: [expect({ check: "enemyHp", enemy: "Sal", is: 62 }, { check: "enemyHp", enemy: "Goon", is: 14 })],
 };
 
+/**
+ * The way through by fighting (the owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass
+ * just by fighting."): the room cleared brings the last wave at once, and clearing it again passes the case for the
+ * same rewards as cracking it.
+ */
+export const passedByFighting: RunExample = {
+  kind: "run",
+  id: "passed-by-fighting",
+  title: "A case passed by fighting",
+  teaches: [39, 180, 181],
+  setup: inCase("rats_in_the_coal_cellar_act1", {
+    hp: 60,
+    deck: [card("Shot", "shot_of_rye"), card("BrawlA", "bar_brawl"), card("BrawlB", "bar_brawl"), card("Duck", "duck"), card("Jab", "jab")],
+    shuffles: [["Shot", "BrawlA", "BrawlB", "Duck", "Jab"]],
+    enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 },
+  }),
+  script: [
+    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 2], [0, 3]] }),
+    play("Shot"),
+    // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more, comes in at once (rule 180).
+    play("BrawlA"),
+    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 2], [0, 3]] }),
+    // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
+    play("BrawlB"),
+    expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }),
+  ],
+};
+
+/** An elite's last wave comes back each time its room is cleared, so Big Sal's ledger still has to be read. */
+export const eliteWaveAgain: RunExample = {
+  kind: "run",
+  id: "elite-last-wave-again",
+  title: "An elite's last wave comes back",
+  teaches: [176, 180, 182],
+  setup: inCase("big_sals_back_office", {
+    deck: [card("Shot", "shot_of_rye"), card("Bourbon", "bourbon"), card("HayA", "haymaker", true), card("HayB", "haymaker", true), card("HayC", "haymaker", true)],
+    shuffles: [
+      ["Shot", "Bourbon", "HayA", "HayB", "HayC"],
+      ["Shot", "Bourbon", "HayA", "HayB", "HayC"],
+    ],
+    picks: [{ actor: "Goon", turn: 1, action: punch }],
+    enemies: { Sal: 1, Goon: 2, DoorGoon: 3, LastA: 4, LastB: 5 },
+  }),
+  script: [
+    play("Shot"),
+    play("Bourbon"),
+    play("HayA", "Sal"),
+    play("HayB", "Sal"),
+    play("HayC", "Sal"),
+    expect({ check: "enemies", are: ["Goon"] }, { check: "tell", is: "1 Goon comes in" }),
+    endTurn(),
+    after({ check: "enemies", are: ["Goon", "DoorGoon"] }),
+    play("Shot"),
+    play("Bourbon"),
+    play("HayA", "Goon"),
+    // Both Goons down: the room is cleared, and the last wave comes in at once, before its own turn (rule 180).
+    play("HayB", "DoorGoon"),
+    expect({ check: "enemies", are: ["LastA"] }),
+    // Cleared again with no wave left to come: an elite case is not passed, and its last wave comes in again (rule 182).
+    play("HayC", "LastA"),
+    expect({ check: "enemies", are: ["LastB"] }, { check: "screen", is: "encounter" }, { check: "case", steps: [[0, 3], "open", [0, 3]] }),
+  ],
+};
+
+/** On Hard every wave comes 1 turn earlier, never before turn 2, so the told turn moves and the set turn 2 stays. */
+export const hardWaves: RunExample = {
+  kind: "run",
+  id: "hard-waves",
+  title: "Waves on Hard",
+  teaches: [134, 178, 179],
+  setup: inCase("somebodys_been_in_her_room", {
+    difficulty: "hard",
+    day: 1,
+    deck: [card("DuckA", "duck"), card("DuckB", "duck"), card("Snoop", "snoop"), card("CaseFile", "case_file"), card("Jab", "jab")],
+    shuffles: [["DuckA", "DuckB", "Snoop", "CaseFile", "Jab"], ["DuckA", "DuckB", "Snoop", "CaseFile", "Jab"]],
+    // The last wave, due on turn 4 or 5 on Regular, is due on 3 or 4 on Hard; its coin falls on 3, tossed as turn 2's intents show (rule 178).
+    coins: [{ wave: 1, later: false }],
+    enemies: { Picker: 1, Second: 2, Last: 3 },
+  }),
+  script: [
+    // Wave 2's turn 2 is as early as a wave can be (rule 134), so it is told on turn 1 as on Regular.
+    expect({ check: "turn", is: 1 }, { check: "tell", is: "1 Ragpicker comes in" }),
+    endTurn(),
+    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "tell", is: "1 Ragpicker comes in" }),
+    endTurn(),
+    expect({ check: "turn", is: 3 }, { check: "enemies", are: ["Picker", "Second", "Last"] }, { check: "tell", is: null }),
+  ],
+};
+
 /** At 0 HP the run is lost. */
 export const lastHp: RunExample = {
   kind: "run",
@@ -248,4 +346,4 @@ export const lastHp: RunExample = {
 };
 
 
-export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp];
+export const caseExamples: readonly RunExample[] = [defeatStep, lastHit, onFillAndSwap, castNames, rivalDown, rivalFills, partsInOrder, rags, hardCase, lastHp, passedByFighting, eliteWaveAgain, hardWaves];

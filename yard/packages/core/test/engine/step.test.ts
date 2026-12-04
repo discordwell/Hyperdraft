@@ -122,7 +122,7 @@ describe("step", () => {
     const result = step(game, s, { t: "play", card: uid(1), target: e(1) });
     if (!result.ok) throw new Error("rejected");
     expect(result.state.screen.screen).toBe("board");
-    expect(result.state.run.lastEncounter).toEqual({ case: K.fight, result: "victory", turns: 1 });
+    expect(result.state.run.lastEncounter).toEqual({ case: K.fight, result: "victory", way: "cracked", turns: 1 });
     expect(result.events.map((b) => b.block)).toEqual(["play", "encounterEnd"]);
   });
 

@@ -163,7 +163,7 @@ describe("rules 83 and 143: a bill never paid, and one an enemy runs up", () => 
     expect(enc(s).player.drunk).toBe(4);
     // Sweet Talk's lips fills the last step: the case closes on the drinking turn.
     s = end(G, s, [1]);
-    expect(s.run.lastEncounter).toEqual({ case: caseId("wine_cellar"), result: "victory", turns: 1 });
+    expect(s.run.lastEncounter).toEqual({ case: caseId("wine_cellar"), result: "victory", way: "cracked", turns: 1 });
     s = act(G, s, { t: "skipCard" }).state;
     const follow = legalActions(G, s).find((a) => a.action.t === "follow");
     s = act(G, s, follow!.action).state;

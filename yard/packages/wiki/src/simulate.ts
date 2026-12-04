@@ -49,6 +49,8 @@ function arenaCase(enemy: EnemyId, act: 1 | 2 | 3): CaseDef {
     tier: "normal",
     street: false,
     enemies: [{ enemy, cast: null, ownStep: null }],
+    // No later wave: an arena watches one enemy's pattern, and a fight that kills it is passed (rule 181).
+    waves: [],
     scene: { name: "Arena", pattern: null },
     // More symbols than TURN_CAP turns can place, so the fight runs to the cap.
     steps: [{ key: stepKey("wiki_arena_hold"), name: "Hold on", goals: [{ goal: "symbols", accepts: ["boot"], count: 999 }], onFill: [], startProgress: [] }],

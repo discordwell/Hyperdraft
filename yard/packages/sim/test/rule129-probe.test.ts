@@ -194,6 +194,9 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
     if (!r.ok) throw new Error("rejected");
     for (const roll of cap.log) t.rolls.push({ ...roll, at: i });
     const where = before.screen.screen === "encounter" ? null : `a${before.run.act}d${before.run.day}:${before.screen.screen}`;
+    // A later wave's enemies (rule 176) are its `arrived` events right after its `waveIn`: named by the wave too, since
+    // a wave's Goon and a Goon a summon brings on the same turn are different enemies.
+    let wave: number | null = null;
     for (const e of flat(r.events)) {
       if (e.e === "encounterStarted") {
         encCase = e.case;
@@ -201,7 +204,9 @@ function play(runSeed: number, kind: ForkKind | null, at: number, skip: boolean)
       }
       if (e.e === "turnStarted") turn = e.turn;
       if (e.e === "day") encCase = null;
-      if (e.e === "arrived" && encCase !== null) t.enemies.set(`${encCase}|${r.state.run.day}|${e.enemy}`, name(`${encCase}:t${turn}:${e.def}`));
+      if (e.e === "arrived" && encCase !== null) t.enemies.set(`${encCase}|${r.state.run.day}|${e.enemy}`, name(`${encCase}:t${turn}:${wave === null ? "" : `w${wave}:`}${e.def}`));
+      if (e.e === "waveIn") wave = e.wave;
+      else if (e.e !== "arrived") wave = null;
       if (e.e === "cardGained") {
         const ctx = encCase !== null && where === null ? `${encCase}:t${turn}` : (where ?? `${encCase}:t${turn}`);
         t.cards.set(e.card, name(`${ctx}:${e.def}${e.upgraded ? "+" : ""}`));

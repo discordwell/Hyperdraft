@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { cardUid } from "@yard/core";
 import { begin, end, endR, energy, enc, hand, hp, my, ok, paired, placed, play, scryAllBack, spendLimit, st, up, windowOf } from "./fixture.ts";
 import { flat } from "./enemy-sim.ts";
+import { POST } from "../verify/helpers.ts";
 
 const PAD = Array(14).fill("f_none");
 
@@ -30,7 +31,7 @@ describe("part 4 section 11 pairings", () => {
   it("3. Back Alley Rules + Bar Brawl: the row of rats dies and each kill gives 1 energy and 1 card", () => {
     let s = play(begin("v4_rats", ["back_alley_rules", "bar_brawl", "f_none", "f_none", "f_none"], { pad: PAD }), 1);
     s = play(s, 2);
-    expect(enc(s).enemies.length).toBe(0);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([POST]);
     expect(energy(s)).toBe(0 + 3);
     expect(hand(s).length).toBe(3 + 3);
   });

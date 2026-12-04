@@ -191,7 +191,7 @@ const ECONOMY: Content["economy"] = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 /** A card that would add Drunk and energy if its text ran (rule 10 checks it never does when spent). */
@@ -290,6 +290,7 @@ function setup(spec: Spec) {
     tier: "normal",
     street: false,
     enemies: [],
+    waves: [],
     scene: { name: "Scene", pattern: null },
     steps: spec.steps,
     optional: spec.optional ?? null,
@@ -368,6 +369,7 @@ function setup(spec: Spec) {
     arrived: enemies.map((e) => e.origin),
     defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+    waves: [],
     progress: initCase(game, caseDef, run),
     swaps: [],
     turnState: { ...freshTurnState(), bothPlayed: uids.slice(hand.length) },
@@ -378,7 +380,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 3, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 4, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,

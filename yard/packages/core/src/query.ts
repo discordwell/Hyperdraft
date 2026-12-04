@@ -1,7 +1,7 @@
 // Questions about content that more than one package asks: every operation
 // inside an effect, and every enemy type a case can bring.
 
-import type { CaseDef, Content, PatternDef, StepDef } from "./content.ts";
+import type { CaseDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
 import type { EnemyId } from "./ids.ts";
 import type { Effect, Op, Trigger } from "./ops.ts";
 
@@ -37,7 +37,12 @@ export function caseEffects(def: CaseDef): Effect[] {
   ];
 }
 
-/** Every enemy type a case can bring: its slots, and every summon in its effects and in the patterns and triggers of the enemies it brings. */
+/** Every enemy slot of a case: its first wave, then its later waves in order (rule 176). */
+export function caseSlots(def: CaseDef): EnemySlot[] {
+  return [...def.enemies, ...def.waves.flatMap((w) => w.enemies)];
+}
+
+/** Every enemy type a case can bring: its waves' slots, and every summon in its effects and in the patterns and triggers of the enemies it brings. */
 export function enemiesOfCase(content: Content, def: CaseDef): ReadonlySet<EnemyId> {
   const found = new Set<EnemyId>();
   const scan = (effects: readonly Effect[]): void => {
@@ -49,7 +54,7 @@ export function enemiesOfCase(content: Content, def: CaseDef): ReadonlySet<Enemy
     const enemy = content.enemies[id];
     if (enemy !== undefined) scan([...patternEffects(enemy.pattern), ...triggerEffects(enemy.triggers)]);
   };
-  for (const slot of def.enemies) add(slot.enemy);
+  for (const slot of caseSlots(def)) add(slot.enemy);
   scan(caseEffects(def));
   return found;
 }

@@ -166,7 +166,8 @@ for (const size of [WIDE, NARROW]) {
       const plate = await text(page, "[data-enemy-uid]");
       check(id, 'The bubble "Hook 5" with the fist icon, and the plate "RAGPICKER 14/14"', bubble.includes("Hook 5") && /RAGPICKER/i.test(plate) && plate.includes("14/14"), `${bubble} | ${plate}`);
       const scene = await text(page, "[data-region=scene]");
-      check(id, 'The Scene plaque reads "DOT\'S ROOM" and "1 Ragpicker arrives"', /DOT'S ROOM/i.test(scene) && scene.includes("1 Ragpicker arrives"), scene);
+      // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2, notes/core2-client-asks.md).
+      check(id, 'The Scene plaque reads "DOT\'S ROOM" and the tell "1 Ragpicker comes in"', /DOT'S ROOM/i.test(scene) && scene.includes("1 Ragpicker comes in"), scene);
       const pp = await text(page, "[data-region=player-plate]");
       check(id, 'The player plate reads HP 70/70 and "INCOMING 5 · 5 PAST BLOCK"', pp.includes("HP 70/70") && pp.includes("INCOMING 5 · 5 PAST BLOCK"), pp);
       const left = await text(page, "[data-region=left-column]");

@@ -21,8 +21,9 @@ import type {
   Rules,
   StepGoals,
   Sym,
+  WaveTurn,
 } from "../../src/index.ts";
-import { caseId, cardId, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
+import { caseId, cardId, enemyId, flagId, leadId, relicId, seed, stepKey } from "../../src/ids.ts";
 import { SCHEMA } from "../../src/state.ts";
 import { encSim } from "../../src/engine/lookup.ts";
 import { initialRun } from "../../src/run/new-run.ts";
@@ -58,7 +59,7 @@ export const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 const face = { cost: 1, keywords: [], effect: [] };
@@ -104,6 +105,8 @@ export type CaseOpts = {
   readonly followUps?: readonly string[];
   /** Flags the case reads: its first step starts with 1 for each (rule 141). */
   readonly reads?: readonly string[];
+  /** Rules 176-178: the later waves' turns, each a wave of one Goon. */
+  readonly waves?: readonly WaveTurn[];
 };
 
 export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
@@ -116,7 +119,8 @@ export function mkCase(id: string, o: CaseOpts = {}): CaseDef {
     act: o.act ?? 1,
     tier: o.tier ?? "normal",
     street: o.street ?? false,
-    enemies: [],
+    enemies: o.waves === undefined ? [] : [{ enemy: enemyId("goon"), cast: null, ownStep: null }],
+    waves: (o.waves ?? []).map((turn) => ({ enemies: [{ enemy: enemyId("goon"), cast: null, ownStep: null }], turn })),
     scene: { name: "none", pattern: null },
     steps: [steps[0]!, ...steps.slice(1)],
     optional: null,

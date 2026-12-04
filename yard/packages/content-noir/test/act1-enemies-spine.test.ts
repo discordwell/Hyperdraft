@@ -99,7 +99,7 @@ function endTurn(s: GameState, spend: number[] = []): GameState {
   return r.state;
 }
 
-type Seen = { hp: number; incoming: number; intents: (string | null)[]; scene: string | null; enemies: string[] };
+type Seen = { hp: number; incoming: number; intents: (string | null)[]; scene: string | null; tell: string | null; enemies: string[] };
 
 /** What the screen shows at the start of each of `turns` turns, ending each turn with no spend. */
 function watch(s: GameState, turns: number): { log: Seen[]; s: GameState } {
@@ -112,6 +112,7 @@ function watch(s: GameState, turns: number): { log: Seen[]; s: GameState } {
       incoming: o.screen.incoming.total,
       intents: o.screen.enemies.map((e) => e.intent?.text ?? null),
       scene: o.screen.scene.intent?.text ?? null,
+      tell: o.screen.scene.tell?.text ?? null,
       enemies: o.screen.enemies.map((e) => e.cast ?? e.name),
     });
     s = endTurn(s);
@@ -437,38 +438,40 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
 
 describe("Night Court: the Nightbird's whistle brings a Mack shown as Leon Hatch", () => {
   it("Leon Hatch arrives in the enemy turn 1 and first acts on turn 2", () => {
-    const { log } = watch(begin(NIGHT_COURT), 4);
-    expect(col(log, "enemies")).toEqual([["Nightbird", "Pickpocket"], ["Nightbird", "Pickpocket", "Leon Hatch"], ["Nightbird", "Pickpocket", "Leon Hatch"], ["Nightbird", "Pickpocket", "Leon Hatch"]]);
+    const { log } = watch(begin(NIGHT_COURT), 3);
+    expect(col(log, "enemies")).toEqual([["Nightbird", "Pickpocket"], ["Nightbird", "Pickpocket", "Leon Hatch"], ["Nightbird", "Pickpocket", "Leon Hatch"]]);
     expect(log[1]!.intents).toEqual(["Distract: 2 Exposed on you", "Duck Away: gains 6 Block", "Razor: 7 damage and 2 Bleeding on you"]);
   });
 
-  it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58)", () => {
-    const { s } = watch(begin(NIGHT_COURT), 4);
-    expect(enc(s).enemies.map((e) => e.cast ?? e.enemy)).toEqual([PICKPOCKET, "Leon Hatch"]);
+  it("the Nightbird walks out in the enemy turn 4 (she flees, rule 58), as the last wave (A2's placeholder, a Nightbird and a Pickpocket) comes in on its coin's turn 4", () => {
+    const { log, s } = watch(begin(NIGHT_COURT), 4);
+    expect(col(log, "tell")).toEqual([null, null, "1 Nightbird and 1 Pickpocket come in", null]);
+    expect(enc(s).enemies.map((e) => e.cast ?? e.enemy)).toEqual([PICKPOCKET, "Leon Hatch", NIGHTBIRD, PICKPOCKET]);
   });
 });
 
 describe("The Jungle Under the Viaduct (the midpoint)", () => {
-  it("a second Buzzard comes at the end of enemy turn 1; the yard bulls come through on turn 3 and first act on turn 4", () => {
-    const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT), 4);
-    expect(col(log, "scene")).toEqual(["1 Jungle Buzzard arrives", null, "2 Yard Bulls arrive", null]);
-    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit"], ["Bottle 7", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit"]]);
-    expect(col(log, "enemies")[3]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull"]);
+  it("a second Buzzard comes at the end of enemy turn 1; the yard bulls are the last wave, told the turn before they come in on their coin's turn (5 on this seed)", () => {
+    const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT), 5);
+    expect(col(log, "scene")).toEqual(["1 Jungle Buzzard arrives", null, null, null, null]);
+    expect(col(log, "tell")).toEqual([null, null, null, "2 Yard Bulls come in", null]);
+    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit"], ["Bottle 7", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 9"]]);
+    expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull"]);
   });
 
   it("with fire_unanswered a Goon comes through with them", () => {
-    const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT, { flags: [FIRE_UNANSWERED] }), 4);
-    expect(col(log, "scene")).toEqual(["1 Jungle Buzzard arrives", null, "2 Yard Bulls arrive and 1 Goon arrives", null]);
-    expect(col(log, "enemies")[3]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull", "Goon"]);
-    expect(col(log, "enemies")[2]).toHaveLength(2);
+    const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT, { flags: [FIRE_UNANSWERED] }), 5);
+    expect(col(log, "tell")).toEqual([null, null, null, "2 Yard Bulls and 1 Goon come in", null]);
+    expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull", "Goon"]);
+    expect(col(log, "enemies")[3]).toHaveLength(2);
   });
 
-  it("Not a bull: on fill, the Buzzards leave, and the second one no longer comes", () => {
+  it("Not a bull: on fill, the Buzzards leave, which clears the room, so the yard bulls come in at once (rule 180) and the second Buzzard no longer comes", () => {
     const deck = ["t_lips", "t_lips", ...Array<string>(8).fill("duck")];
     const s = endTurn(start(g, { case: THE_JUNGLE_UNDER_THE_VIADUCT, deck }), [1, 2]);
-    expect(enc(s).enemies).toEqual([]);
+    expect(enc(s).enemies.map((e) => e.enemy)).toEqual([YARD_BULL, YARD_BULL]);
     expect(enc(s).progress.steps[0]!.filled).toBe(true);
-    // Nothing attacked in that enemy turn: they left before it began.
+    // Nothing attacked in that enemy turn: the Buzzards left before it began, and the bulls came in on Lantern Up.
     expect(s.run.hp).toBe(70);
   });
 
@@ -485,9 +488,10 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
 });
 
 describe("Somebody's Been in Her Room and Fulton Street at Dawn", () => {
-  it("Her Room: the second Ragpicker comes up the stairs at the end of enemy turn 1, so their Hooks alternate", () => {
+  it("Her Room: the second Ragpicker is wave 2, told on turn 1 and up the stairs on turn 2, so their Hooks alternate", () => {
     const { log } = watch(begin(SOMEBODYS_BEEN_IN_HER_ROOM), 3);
-    expect(col(log, "scene")).toEqual(["1 Ragpicker arrives", null, null]);
+    expect(col(log, "scene")).toEqual([null, null, null]);
+    expect(col(log, "tell")).toEqual(["1 Ragpicker comes in", null, null]);
     expect(log.map((l) => l.intents)).toEqual([["Hook 5"], ["Rags: adds a Bruise to your discard pile", "Hook 5"], ["Hook 5", "Rags: adds a Bruise to your discard pile"]]);
   });
 

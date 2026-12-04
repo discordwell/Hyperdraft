@@ -6,6 +6,7 @@ import { enemyByUid, enemyDef } from "./lookup.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
 import { actionDef, patternOf, showIntents } from "./intents.ts";
 import { runEffect } from "./interpreter.ts";
+import { wavesOnTheirTurn } from "./waves.ts";
 
 /**
  * Lets the screen's forecast (forecast.ts) watch the enemy turn: each actor as
@@ -18,11 +19,12 @@ export type ActWatch = (es: EncSim, actor: IntentActor, at: "comes" | "runs" | "
 /**
  * Rule 51, in order: each enemy on the board when the turn began acts left to
  * right (rule 52: Block removed, Bleeding, then its intent, Hesitate doing
- * nothing); then the Scene acts. Then rule 53: every enemy's Exposed and
- * Shaken drop by 1, and every enemy and the Scene show their next intents.
- * Stops at once if the encounter ends. Nothing here reads the turn's number:
- * Heat and Stalling went with encounter v2 (the owner, 2026-12-04: "I don't
- * want a timer.").
+ * nothing); then the Scene acts; then the wave whose turn is the next one
+ * comes in (rule 177, engine/waves.ts). Then rule 53: every enemy's Exposed
+ * and Shaken drop by 1, and every enemy and the Scene show their next
+ * intents. Stops at once if the encounter ends. Nothing here counts turns
+ * toward a penalty: Heat and Stalling went with encounter v2 (the owner,
+ * 2026-12-04: "I don't want a timer."), and a wave's turn is its own.
  */
 export function runEnemyTurn(es: EncSim, watch?: ActWatch): void {
   const { enc, log } = es;
@@ -72,6 +74,10 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
     log.close();
     if (enc.outcome !== null) return;
   }
+
+  // Rules 51 and 177: a wave due next turn comes in now, shows its first intents with the others and acts next enemy turn.
+  wavesOnTheirTurn(es);
+  if (enc.outcome !== null) return;
 
   // Rule 53, in order.
   decayStatuses(es, "enemies");

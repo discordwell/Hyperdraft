@@ -13,7 +13,7 @@ const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseI
 
 describe("Scene sentences", () => {
   it("say what the Scene does on which turn, and that it does nothing otherwise", () => {
-    expect(scene("closing_time_at_the_anchor")).toEqual(["Turn 3: 2 Goons arrive.", "On other turns it does nothing."]);
+    expect(scene("ashworth_study")).toEqual(["Turn 2: The lights go out: Rewrite step 2 to 3 of lens.", "On other turns it does nothing."]);
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
@@ -32,6 +32,23 @@ describe("Scene sentences", () => {
       "From turn 2 on, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 65%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 35%).",
       "It never does Rats twice in a row.",
     ]);
+  });
+});
+
+describe("wave sentences (rules 176-182)", () => {
+  const facts = caseFacts(noir);
+  const waves = (id: string) => facts.find((c) => c.def.id === id)!.waves;
+
+  it("say when each later wave comes in on its own, who it brings, and what clearing the room does after the last", () => {
+    expect(waves("somebodys_been_in_her_room")).toEqual([
+      "Turn 2, or sooner if the room is cleared (rule 180): 1 Ragpicker comes in.",
+      "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker comes in. It is the last wave: clear the room after it and the case is passed (rule 181).",
+    ]);
+    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats come in, none once 6 of its kind stand (rule 55).");
+    expect(waves("big_sals_back_office")[1]).toMatch(/^Turn 5 or 6, .*: 1 Goon comes in\. It is the last wave, and it comes in again each time the room is cleared \(rule 182\)\.$/);
+    expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 1 Debtor comes in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
+    expect(waves("the_jungle_under_the_viaduct")[0]).toContain("2 Yard Bulls and 1 Goon come in (the Goon only if nobody answered the fire on Tar Street)");
+    expect(waves("smoke_over_tar_street")).toEqual([]);
   });
 });
 

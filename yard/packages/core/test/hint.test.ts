@@ -12,6 +12,7 @@ const stepOf = (goals: StepGoals, i: number): CaseStepDef => ({ key: stepKey(`s$
 function caseOf(steps: readonly [StepGoals, ...StepGoals[]], optional: SymbolsGoal | null = null): CaseDef {
   return {
     id: caseId("probe"), name: "probe", act: 1, tier: "normal", street: false, enemies: [],
+    waves: [],
     scene: { name: "none", pattern: null },
     steps: [stepOf(steps[0], 0), ...steps.slice(1).map((goals, i) => stepOf(goals, i + 1))],
     optional: optional === null ? null : { key: stepKey("opt"), name: "opt", goal: optional, reward: [] },

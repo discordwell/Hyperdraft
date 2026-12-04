@@ -194,11 +194,27 @@ export type EnemySlot = {
   readonly cast: CastRef | null;
   /** Rule 142: the step "its case's step" means for this enemy. */
   readonly ownStep: StepKey | null;
-  /** The enemy is there only if this flag is set when the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
+  /** The enemy is there only if this flag is set when its wave comes in, the first wave as the encounter starts ("the midpoint case gains a Goon"; rule 105 shows it). */
   readonly ifFlag?: FlagId;
 };
 
 export type CaseTier = "normal" | "elite" | "boss";
+
+/**
+ * Rules 176-178: a set turn ("turn 2"), the two turns a coin chooses between
+ * ("turn 4 or 5", rule 178), or null when only a step's call or a cleared
+ * room brings the wave.
+ */
+export type WaveTurn = number | readonly [number, number] | null;
+
+/** Rules 176-182: a later wave of a case's enemies. */
+export type WaveDef = {
+  readonly enemies: NonEmpty<EnemySlot>;
+  /** Rule 177: the first turn it is in the room. */
+  readonly turn: WaveTurn;
+  /** Rule 55 for its enemies: none comes once this many of its type stand. */
+  readonly upTo?: number;
+};
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -208,7 +224,10 @@ export type CaseDef = {
   readonly tier: CaseTier;
   /** Rule 122: street cases may be played more than once. */
   readonly street: boolean;
+  /** Rule 176: the first wave, on the board as your first turn starts. */
   readonly enemies: readonly EnemySlot[];
+  /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
+  readonly waves: readonly WaveDef[];
   readonly scene: SceneDef;
   readonly steps: NonEmpty<CaseStepDef>;
   readonly optional: OptionalStepDef | null;
@@ -317,6 +336,7 @@ export type Economy = {
     readonly elites: number; // 3 (rule 132)
     readonly firstEliteBy: number; // day 10 (rule 132)
     readonly largestStepExtra: number; // +1 in acts 2 and 3 (rule 136)
+    readonly waveEarlier: number; // 1 (rule 134)
   };
 };
 
@@ -363,6 +383,8 @@ export type Tuning = {
   readonly substitution?: number | null;
   /** Fork 8: false turns pairs off (rule 91 never pairs a drawn card, and nothing makes a card Paired). */
   readonly pairs?: boolean;
+  /** Fork 6's alternative: every wave's turn this many turns later (negative: earlier), never before turn 2 (rules 134, 177). Absent is 0. */
+  readonly waveOffset?: number;
 };
 
 // ---------------------------------------------------------------------------

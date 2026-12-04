@@ -73,7 +73,9 @@
         42,
         43,
         44,
-        45
+        45,
+        181,
+        182
       ]
     },
     {
@@ -101,7 +103,12 @@
         153,
         154,
         155,
-        159
+        159,
+        176,
+        177,
+        178,
+        179,
+        180
       ]
     },
     {
@@ -262,7 +269,8 @@
         148,
         149,
         150,
-        161
+        161,
+        175
       ]
     }
   ],
@@ -566,12 +574,10 @@
     {
       "n": 36,
       "section": "2.4",
-      "text": "(Retired: Survive steps are gone, and rule 35 holds a Defeat step until its enemy has been defeated.)",
+      "text": "(Retired with Survive steps.)",
       "order": false,
       "terms": [],
-      "cites": [
-        35
-      ]
+      "cites": []
     },
     {
       "n": 37,
@@ -596,20 +602,24 @@
     {
       "n": 39,
       "section": "2.4",
-      "text": "**Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, and nothing else happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
+      "text": "**Victory:** the encounter ends the moment the last step fills and its own on-fill effect has happened, or the case is passed (rule 181), and nothing else happens after that, not even a \"when any step fills\" reaction or the rest of the effect that filled it.",
       "order": false,
       "terms": [
         "Victory"
       ],
-      "cites": []
+      "cites": [
+        181
+      ]
     },
     {
       "n": 40,
       "section": "2.4",
-      "text": "The game checks for victory after every hit, every step that fills and every enemy that is defeated.",
+      "text": "The game checks for victory after every hit, every step that fills and every enemy that is defeated or flees, and then whether the room is cleared (rule 180).",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        180
+      ]
     },
     {
       "n": 41,
@@ -690,7 +700,7 @@
     {
       "n": 50,
       "section": "2.5",
-      "text": "(Retired: there is no Heat turn to show, and nothing counts turns toward a penalty.)",
+      "text": "(Retired with Heat.)",
       "order": false,
       "terms": [],
       "cites": []
@@ -698,10 +708,12 @@
     {
       "n": 51,
       "section": "2.5",
-      "text": "The enemy turn goes in this order: each enemy acts, one at a time from left to right, and then the Scene acts.",
+      "text": "The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        177
+      ]
     },
     {
       "n": 52,
@@ -714,7 +726,7 @@
     {
       "n": 53,
       "section": "2.5",
-      "text": "After the Scene acts, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
+      "text": "After the Scene acts and any wave comes in, every enemy's Exposed and Shaken drop by 1, and then every enemy and the Scene show their next intents.",
       "order": true,
       "terms": [],
       "cites": []
@@ -848,10 +860,12 @@
     {
       "n": 69,
       "section": "2.6",
-      "text": "After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, and then checks for victory.",
+      "text": "After each hit, the game first checks whether you are at 0 HP, then removes defeated enemies and fills any Defeat step they complete, then checks for victory, and then whether the room is cleared (rule 180).",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        180
+      ]
     },
     {
       "n": 70,
@@ -1384,7 +1398,7 @@
     {
       "n": 129,
       "section": "2.13",
-      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.",
+      "text": "Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn, a wave's coin by encounter and wave), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1426,7 +1440,7 @@
     {
       "n": 134,
       "section": "2.14",
-      "text": "(Retired: there is no Heat turn for Hard to move.)",
+      "text": "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1458,13 +1472,14 @@
     {
       "n": 138,
       "section": "2.15",
-      "text": "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
+      "text": "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
       "order": true,
       "terms": [
         "on-fill"
       ],
       "cites": [
-        139
+        139,
+        176
       ]
     },
     {
@@ -1550,7 +1565,7 @@
     {
       "n": 148,
       "section": "2.15",
-      "text": "The harder version of a soured lead is its case with its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
+      "text": "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.",
       "order": false,
       "terms": [],
       "cites": [
@@ -1594,7 +1609,7 @@
     {
       "n": 153,
       "section": "2.5",
-      "text": "(Retired: Stalling is gone, and an empty board costs nothing.)",
+      "text": "(Retired with Stalling.)",
       "order": false,
       "terms": [],
       "cites": []
@@ -1793,6 +1808,74 @@
       "cites": [
         91
       ]
+    },
+    {
+      "n": 175,
+      "section": "2.15",
+      "text": "(Kept for the opening line.)",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 176,
+      "section": "2.5",
+      "text": "**Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.",
+      "order": false,
+      "terms": [
+        "Waves"
+      ],
+      "cites": []
+    },
+    {
+      "n": 177,
+      "section": "2.5",
+      "text": "A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 178,
+      "section": "2.5",
+      "text": "A wave due on \"turn N or N+1\" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 179,
+      "section": "2.5",
+      "text": "The tell: during the turn before a wave comes in on its turn, the Scene's intent shows who comes and how many.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 180,
+      "section": "2.5",
+      "text": "The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.",
+      "order": false,
+      "terms": [],
+      "cites": []
+    },
+    {
+      "n": 181,
+      "section": "2.4",
+      "text": "**Passing by fighting:** when an ordinary case's room is cleared and no wave is left to come, the case is passed: it closes as if its last step had filled, with the same rewards.",
+      "order": false,
+      "terms": [
+        "Passing by fighting"
+      ],
+      "cites": []
+    },
+    {
+      "n": 182,
+      "section": "2.4",
+      "text": "An elite or boss case is never passed: when its room is cleared and no wave is left to come, its last wave comes in again.",
+      "order": false,
+      "terms": [],
+      "cites": []
     }
   ]
 }

@@ -2,7 +2,7 @@
 // 133, 135-137, 148). Unit: run layer (U5).
 
 import type { CaseId } from "../ids.ts";
-import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal } from "../content.ts";
+import type { CaseDef, CaseStepDef, EnemyDef, LeadDef, StepGoals, SymbolsGoal, WaveTurn } from "../content.ts";
 import type { Game } from "../rules.ts";
 import type { RunState } from "../state.ts";
 import { caseDef } from "../engine/lookup.ts";
@@ -35,17 +35,35 @@ function withExtraSymbols(step: CaseStepDef, extra: number): CaseStepDef {
 }
 
 /**
- * The case as played: the largest symbol step +1 on Hard in Acts 2 and 3
- * (136) and when soured (148), the two adding up. "Largest" ties go to the
- * earliest step.
+ * Rules 134, 148 and Fork 6's offset: a wave's turn `by` turns later
+ * (negative: earlier), never before turn 2; a coin's two turns that meet
+ * become one.
+ */
+export function shiftedTurn(turn: WaveTurn, by: number): WaveTurn {
+  if (turn === null) return null;
+  const at = (n: number) => Math.max(2, n + by);
+  if (typeof turn === "number") return at(turn);
+  const first = at(turn[0]);
+  const second = at(turn[1]);
+  return first === second ? first : [first, second];
+}
+
+/**
+ * The case as played: every wave's turn 1 earlier on Hard (134) and 1 earlier
+ * when soured (148), moved by Fork 6's `waveOffset`, never before turn 2; and
+ * the largest symbol step +1 on Hard in Acts 2 and 3 (136) and when soured
+ * (148), the two adding up. "Largest" ties go to the earliest step.
  */
 export function effectiveCase(game: Game, run: RunState, caseId: CaseId, soured: boolean): CaseDef {
   const def = caseDef(game.content, caseId);
-  const extra = (run.difficulty === "hard" && run.act >= 2 ? game.content.economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
-  if (extra === 0) return def;
-  const largest = largestSymbolStep(def.steps);
-  const [first, ...rest] = def.steps.map((step, i) => (i === largest ? withExtraSymbols(step, extra) : step));
-  return { ...def, steps: [first!, ...rest] };
+  const { economy, tuning } = game.content;
+  const later = (tuning.waveOffset ?? 0) - (run.difficulty === "hard" ? economy.hard.waveEarlier : 0) - (soured ? 1 : 0);
+  const moved = later === 0 ? def : { ...def, waves: def.waves.map((w) => ({ ...w, turn: shiftedTurn(w.turn, later) })) };
+  const extra = (run.difficulty === "hard" && run.act >= 2 ? economy.hard.largestStepExtra : 0) + (soured ? 1 : 0);
+  if (extra === 0) return moved;
+  const largest = largestSymbolStep(moved.steps);
+  const [first, ...rest] = moved.steps.map((step, i) => (i === largest ? withExtraSymbols(step, extra) : step));
+  return { ...moved, steps: [first!, ...rest] };
 }
 
 /** Rule 137: elites and bosses +10% HP on Hard, rounded up. The enemy's own role decides, so a Goon in an elite's case keeps its HP. */

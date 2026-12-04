@@ -10,7 +10,7 @@ import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow, rollFrom } from "../rng.ts";
 import { caseDef, leadDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
-import { caseEffects, enemiesOfCase, opsIn } from "../query.ts";
+import { caseEffects, caseSlots, enemiesOfCase, opsIn } from "../query.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 
@@ -131,7 +131,7 @@ function caseReads(game: Game, def: CaseDef): Set<FlagId> {
   const out = new Set<FlagId>();
   const enemies = [...enemiesOfCase(content, def)].map((id) => content.enemies[id]!);
   for (const p of [def.scene.pattern, ...enemies.map((e) => e.pattern)]) for (const s of p?.swaps ?? []) if (s.when.swap === "flag") out.add(s.when.flag);
-  for (const slot of def.enemies) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
+  for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) out.add(slot.ifFlag);
   for (const s of def.steps) for (const sp of s.startProgress) out.add(sp.flag);
   const conditions = [
     ...[...caseEffects(def), ...enemies.flatMap((e) => [...e.pattern.actions.map((a) => a.effect), ...e.triggers.map((t) => t.effect)])].flatMap((e) =>

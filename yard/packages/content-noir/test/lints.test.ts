@@ -6,8 +6,8 @@
 
 import { writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Trigger } from "@yard/core";
-import { OPS_ALLOWED_IN, cardId, caseId, loopsIn, opsIn, relicId } from "@yard/core";
+import type { CardDef, CaseDef, CaseId, Content, Effect, FlagId, Trigger, WaveTurn } from "@yard/core";
+import { OPS_ALLOWED_IN, cardId, caseId, loopsIn, opsIn, relicId, shiftedTurn } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { summon } from "../src/dsl.ts";
 import { YARD_BULL } from "../src/act1/enemies.ts";
@@ -62,7 +62,13 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
  * reading until the list says so, so a step that brings enemies too early
  * shows here even though lint 8 cannot see it.
  */
-const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {};
+const OVER_WITH_FAST_FILLS: Readonly<Record<string, number>> = {
+  // Encounter v2's A2 (2026-12-04): Not a bull sends the Buzzards off on turn 1, which clears the room, so the yard bulls,
+  // the last wave, come in at once (rule 180) and club together on turn 2. Encounter v2 6.6 wants it ("every line meets
+  // the bulls"); their numbers, and lint 8's reading of a wave pulled early, are the retuning's and A5's.
+  the_jungle_under_the_viaduct: 16,
+  "the_jungle_under_the_viaduct with fire_unanswered": 31,
+};
 
 describe("lint 8 with fast fills: incoming over the first 3 turns when every step fills at the earliest turn", () => {
   it("reads the starting deck's fast pace: Case File and Gumshoe spent; Shot of Rye, Rough Up and two Jabs played", () => {
@@ -87,6 +93,76 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
     expect(Object.fromEntries(rows.filter((r) => r.fast > r.top).map((r) => [r.version, r.fast]))).toEqual(OVER_WITH_FAST_FILLS);
   }, 300_000);
+});
+
+/**
+ * Lint 14's exception (the maintainer's ruling 7, 2026-12-04): a case whose own mechanism is its pressure may have no
+ * later wave if its one-turn closes stay under 5% (the owner, BRIEF 1.4: "Sometimes no new enemies arrive."). No Act 1
+ * case uses it until the tiers are measured.
+ */
+const LINT_14_EXCEPTIONS: ReadonlySet<string> = new Set();
+
+/** The turns a wave can come in on by its own turn (rules 177, 178); none for a wave only a call or a cleared room brings. */
+const turnsOf = (turn: WaveTurn): number[] => (turn === null ? [] : typeof turn === "number" ? [turn] : [...turn]);
+
+/** Every case's breaks of lint 14, on Regular, on Hard (rule 134) and, for a case a lead can sour into, soured (rule 148) too. */
+function lint14(all: readonly CaseDef[], soursTo: ReadonlySet<string>): string[] {
+  const bad: string[] = [];
+  for (const c of all) {
+    const brings = c.enemies.length > 0;
+    if (!brings) {
+      if (c.waves.length > 0) bad.push(`${c.id}: waves but no first wave`);
+      continue;
+    }
+    const last = c.waves.at(-1);
+    if (last === undefined) {
+      if (!LINT_14_EXCEPTIONS.has(c.id)) bad.push(`${c.id}: no last wave`);
+      continue;
+    }
+    const turns = turnsOf(last.turn);
+    if (c.tier === "boss") {
+      if (last.turn !== null) bad.push(`${c.id}: a boss's last wave comes only when his room is cleared`);
+    } else {
+      const [early, late] = c.tier === "elite" ? [5, 6] : [4, 5];
+      if (turns.length === 0 || Math.min(...turns) < early || Math.max(...turns) < late) bad.push(`${c.id}: its last wave is due before turn ${early} or ${late}`);
+    }
+    const shifts = [0, -1, ...(soursTo.has(c.id) ? [-1, -2] : [])];
+    for (const by of new Set(shifts)) {
+      const seen = new Map<number, number>();
+      c.waves.forEach((w, i) => {
+        for (const t of turnsOf(shiftedTurn(w.turn, by))) {
+          const other = seen.get(t);
+          if (other !== undefined && other !== i) bad.push(`${c.id}: waves ${other + 2} and ${i + 2} can both come in on turn ${t}${by === 0 ? "" : ` (${by} turns)`}`);
+          seen.set(t, i);
+        }
+      });
+    }
+  }
+  return [...new Set(bad)];
+}
+
+describe("lint 14: every case with enemies has a last wave, no earlier than turn 4 or 5 (an elite's 5 or 6, a boss's when his room is cleared), and no two waves come in on one turn", () => {
+  const soursTo = new Set(Object.values(content.leads).flatMap((l) => (l.cold.cold !== "sour" ? [] : l.target.kind === "case" ? [l.target.case] : l.target.routes.map((r) => r.case))));
+
+  it("holds for every case, on Regular, on Hard and soured", () => {
+    expect(lint14(cases, soursTo)).toEqual([]);
+  });
+
+  it("catches a last wave due too early, a missing last wave, a boss's on a turn, and two waves on one turn", () => {
+    const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
+    const goon = anchor.enemies[0]!;
+    const early: CaseDef = { ...anchor, id: caseId("t_early"), waves: [{ enemies: [goon], turn: [3, 4] }] };
+    const none: CaseDef = { ...anchor, id: caseId("t_none"), waves: [] };
+    const boss: CaseDef = { ...anchor, id: caseId("t_boss"), tier: "boss", waves: [{ enemies: [goon], turn: 5 }] };
+    const clash: CaseDef = { ...anchor, id: caseId("t_clash"), waves: [{ enemies: [goon], turn: 4 }, { enemies: [goon], turn: [4, 5] }] };
+    expect(lint14([early, none, boss, clash], new Set())).toEqual([
+      "t_early: its last wave is due before turn 4 or 5",
+      "t_none: no last wave",
+      "t_boss: a boss's last wave comes only when his room is cleared",
+      "t_clash: waves 2 and 3 can both come in on turn 4",
+      "t_clash: waves 2 and 3 can both come in on turn 3 (-1 turns)",
+    ]);
+  });
 });
 
 describe("lint 3: no card has Drink above 2", () => {

@@ -1,6 +1,8 @@
 // The Scene plaque (SPEC §4.2 `scene`): the Scene's name, and its intent's
-// words when it has one (or the do-nothing action it would act with, rule 155).
-// Its Stalling line went with Stalling (encounter v2, 2026-12-04).
+// words when it has one (or the do-nothing action it would act with, rule 155),
+// then the tell of a wave due next turn (rule 179, encounter v2's A2): its
+// words until the redrawn screen draws the door with faces. Its Stalling line
+// went with Stalling (encounter v2, 2026-12-04).
 
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -19,7 +21,8 @@ export function ScenePlaque(props: { readonly m: EncounterModel }) {
   const sizes = narrow ? NARROW : WIDE;
   const ref = useRef<HTMLDivElement>(null);
   const fonts = useFontsIn();
-  const key = `${enc.scene.name}|${intent?.text ?? enc.scene.idle ?? ""}|${layout.scene.w}x${layout.scene.h}|${fonts}`;
+  const tell = enc.scene.tell;
+  const key = `${enc.scene.name}|${intent?.text ?? enc.scene.idle ?? ""}|${tell?.text ?? ""}|${layout.scene.w}x${layout.scene.h}|${fonts}`;
   const [fit, setFit] = useState({ key: "", at: 0 });
   const step = fit.key === key ? fit.at : 0;
   useLayoutEffect(() => {
@@ -39,6 +42,11 @@ export function ScenePlaque(props: { readonly m: EncounterModel }) {
       ) : enc.scene.idle !== null ? (
         <div data-idle="true" style={{ fontSize: `min(var(--fs-xs), ${size.text})` }}>
           {enc.scene.idle}
+        </div>
+      ) : null}
+      {tell !== null ? (
+        <div data-tell="true" style={{ fontSize: size.text, lineHeight: 1.2 }}>
+          {tell.text}
         </div>
       ) : null}
     </div>

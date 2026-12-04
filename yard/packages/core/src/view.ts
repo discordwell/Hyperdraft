@@ -279,6 +279,7 @@ function apply(v: MView, ev: GameEvent): void {
       v.gold = ev.after;
       return;
     case "handFull":
+    case "waveIn":
     case "cardUpgraded":
     case "hit":
     case "spendLimit":

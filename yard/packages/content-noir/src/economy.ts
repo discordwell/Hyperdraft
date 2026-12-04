@@ -31,7 +31,7 @@ export const economy: Economy = {
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 /** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */
@@ -52,4 +52,5 @@ export const tuning: Tuning = {
   margin: null,
   substitution: null,
   pairs: true,
+  waveOffset: 0,
 };

@@ -90,6 +90,7 @@ const testCase: CaseDef = {
     { enemy: RAT, cast: null, ownStep: null },
     { enemy: GOON, cast: { cast: "fixed", name: "Vinnie" }, ownStep: stepKey("second") },
   ],
+  waves: [],
   scene: { name: "The Room", pattern: null },
   steps: [
     { key: stepKey("first"), name: "First", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], onFill: [], startProgress: [] },
@@ -230,6 +231,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     arrived: enemies.map((e) => e.origin),
     defeated: [],
     scene: { cursor: { taken: 0, lastPick: null, prevPick: null }, intent: null },
+    waves: [],
     progress: {
       steps: content.cases[CASE]!.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })),
       optional: null,
@@ -244,7 +246,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
     pending: null,
   };
   const state: GameState = {
-    schema: 3,
+    schema: 4,
     contentHash: "test",
     run: {
       seed: seed(1),

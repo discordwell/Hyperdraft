@@ -6,6 +6,7 @@ import type { CaseDef, EnemyDef } from "../../src/index.ts";
 import { actionId, cardId, enemyId, relicId, seed } from "../../src/ids.ts";
 import { effectiveCase, enemyMaxHp, symbolsWay, healAfterBoss, healAfterCase, leadLifespan } from "../../src/run/difficulty.ts";
 import { hasFlag, setFlag } from "../../src/run/flags.ts";
+import { withTuning } from "../../src/rules.ts";
 import { NEW_PROFILE, initialRun, newRun, profileAfterRun } from "../../src/run/new-run.ts";
 import { resetFakes, rolls, script, started } from "./fakes.ts";
 import { C, F, mkAct, mkCase, mkLead, sim, sym, world } from "./world.ts";
@@ -25,6 +26,7 @@ const cases = [
   mkCase("street3", { steps: [[sym(2, "boot")], [sym(3, "lens")], [sym(3, "key")], [sym(1, "lips")]] }),
   mkCase("run_off", { steps: [[{ goal: "defeat", enemy: enemyId("ragpicker") }, sym(5, "boot", "lips")]] }),
   mkCase("sal", { tier: "elite", steps: [[sym(3, "key", "lips")], [{ goal: "defeat", enemy: enemyId("big_sal") }], [sym(3, "lens", "book")]] }),
+  mkCase("waves", { waves: [2, [3, 4], [4, 5], null] }),
 ];
 const game = world({ cases, acts: [mkAct(), mkAct({ act: 2, coldOpens: ["cold"] }), mkAct({ act: 3, coldOpens: ["cold"] })] });
 
@@ -99,8 +101,25 @@ describe("souring (rule 148)", () => {
     expect(sizes(def)).toEqual([2, 5, 3, 1]);
   });
 
-  it("Hard moves nothing in Act 1 and a case not soured is the content's own (Heat is gone, encounter v2, 2026-12-04)", () => {
-    expect(effectiveCase(game, runAt("hard", 1), C("sal"), false)).toBe(game.content.cases[C("sal")]);
+  it("a case on Regular and not soured is the content's own", () => {
+    expect(effectiveCase(game, runAt("regular", 1), C("sal"), false)).toBe(game.content.cases[C("sal")]);
+  });
+
+  const turns = (def: CaseDef) => def.waves.map((w) => w.turn);
+
+  it("rule 134: on Hard every wave's turn comes 1 turn earlier, never before turn 2", () => {
+    expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), false))).toEqual([2, [2, 3], [3, 4], null]);
+  });
+
+  it("rule 148: a soured case's waves come 1 turn earlier on top of Hard's, never before turn 2, and a coin whose two turns meet is one turn", () => {
+    expect(turns(effectiveCase(game, runAt("regular", 1), C("waves"), true))).toEqual([2, [2, 3], [3, 4], null]);
+    expect(turns(effectiveCase(game, runAt("hard", 1), C("waves"), true))).toEqual([2, 2, [2, 3], null]);
+  });
+
+  it("Fork 6's waveOffset moves every wave later, before Hard takes its turn off", () => {
+    const later = withTuning(game, { waveOffset: 1 });
+    expect(turns(effectiveCase(later, runAt("regular", 1), C("waves"), false))).toEqual([3, [4, 5], [5, 6], null]);
+    expect(turns(effectiveCase(later, runAt("hard", 1), C("waves"), false))).toEqual([2, [3, 4], [4, 5], null]);
   });
 
   it("leaves the content's case untouched", () => {

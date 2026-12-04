@@ -63,6 +63,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
   drunk: () => fixed(250),
   spendLimit: () => fixed(300),
   arrived: () => fixed(350),
+  waveIn: () => fixed(0),
   defeated: (e) => fixed(e.how === "killed" ? 400 : 350),
   triggered: () => fixed(250),
   // Bubbles flip together: an intent right after another starts with it.

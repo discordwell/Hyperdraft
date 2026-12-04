@@ -4,6 +4,7 @@
 // labels and navigation are the only words written here.
 
 import type { PatternDef } from "@yard/core";
+import { caseSlots } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -251,7 +252,10 @@ function startsBeside(model: Model, from: string, e: EnemyFacts): string {
 function enemyPage(model: Model, e: EnemyFacts, claims: ClaimResults | null, seeds: number): string {
   const from = enemyPath(e);
   const d = e.def;
-  const views = model.examples.filter((v) => [...v.cases].some((id) => model.game.content.cases[id]?.enemies.some((s) => s.enemy === d.id) === true));
+  const views = model.examples.filter((v) => [...v.cases].some((id) => {
+    const c = model.game.content.cases[id];
+    return c !== undefined && caseSlots(c).some((s) => s.enemy === d.id);
+  }));
   const inner = `<dl class="facts">
 <dt>Act</dt><dd>${d.acts.map((n) => a(from, actPath(n), `Act ${n}`)).join(", ")}</dd>
 <dt>Role</dt><dd>${esc(cap(d.role))}</dd>
@@ -326,7 +330,7 @@ function actRoster(model: Model, act: number): string {
 
 /** The cases an enemy starts in, behind a spoiler fold: case pages hold what the lead board hides. */
 function metIn(model: Model, from: string, e: EnemyFacts): string {
-  const cases = model.cases.filter((c) => c.def.enemies.some((s) => s.enemy === e.def.id));
+  const cases = model.cases.filter((c) => caseSlots(c.def).some((s) => s.enemy === e.def.id));
   if (cases.length === 0) return "";
   const byAct = new Map<number, CaseFacts[]>();
   for (const c of cases) byAct.set(c.def.act, [...(byAct.get(c.def.act) ?? []), c]);
@@ -384,9 +388,12 @@ function caseBody(model: Model, from: string, c: CaseFacts, claims: ClaimResults
 <dt>Pays</dt><dd>${esc(c.reward)}${d.tier === "boss" ? `, and after an Act 1 or Act 2 boss more besides (${a(from, rulePath(model.book, 101), "rule 101", "rule-ref")})` : ""}; you also heal ${eco.healAfterCase.regular} HP (Hard ${eco.healAfterCase.hard})</dd>
 <dt>Starts with</dt><dd>${enemies}</dd>
 </dl>`;
+  // Rules 176-182: the later waves, each with when it comes in on its own.
+  const waves = c.waves.length === 0 ? "" : `<h2>More come in</h2><ul>${c.waves.map((w) => `<li>${flagLinks(model, from, w)}</li>`).join("")}</ul>`;
   return `${facts}
 <h2>Steps</h2>
 <ol class="steps">${steps}</ol>
+${waves}
 ${c.optional === null ? "" : `<h2>Optional step</h2><p><strong>${esc(c.optional.name)}</strong>: ${esc(c.optional.text)}. When it fills: ${flagLinks(model, from, c.optional.reward)}.</p>`}
 ${c.rival === null ? "" : `<h2>Rival</h2><p><strong>${esc(c.rival.name)}</strong>: a meter of ${c.rival.meter} boxes, filled by the Advance intents of ${esc(c.rival.advancedBy)}. When it fills: ${flagLinks(model, from, c.rival.result)}.</p>`}
 <h2>The Scene: ${esc(c.scene.name)}</h2>

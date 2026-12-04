@@ -57,7 +57,7 @@ const isBlock = (n: Node): n is EventBlock => (n as EventBlock).block !== undefi
 
 export function playFight(game: Game, caseId: string, n: number, opts: { difficulty: "regular" | "hard"; policy: "passive" | "random" | "duck"; flags?: string[] }): Fight {
   const run = initialRun(game, { seed: seed(n), difficulty: opts.difficulty, forced: {}, flags: (opts.flags ?? []) as never });
-  let state: GameState = { schema: 3, contentHash: "", run, screen: { screen: "board" } } as GameState;
+  let state: GameState = { schema: 4, contentHash: "", run, screen: { screen: "board" } } as GameState;
   const log = createLog(true);
   startEncounter({ game, state, log }, { caseId: caseId as CaseId, soured: false, street: null });
   // contentHash: copy from a fresh newRun-like state so step accepts it.
@@ -68,10 +68,12 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
   const filled = new Map<string, number>();
   const enc = () => (state.screen.screen === "encounter" ? state.screen.enc : null);
 
-  const recordShown = () => {
+  // `onlyNew`: an enemy that came in during your turn (a wave the room's clearing brought, rule 180) shows its first intent at once (rule 54).
+  const recordShown = (onlyNew = false) => {
     const e = enc();
     if (e === null) return;
     for (const x of e.enemies) {
+      if (onlyNew && shownSeq.has(x.uid)) continue;
       const def = enemyDef(game.content, x.enemy);
       const name = x.intent === null ? "(none)" : x.intent.hesitate ? "Hesitate" : def.pattern.actions.find((a) => a.id === x.intent!.action)?.name ?? "?";
       const rec = shownSeq.get(x.uid) ?? { enemy: x.enemy as string, seq: [], arrivedTurn: e.turn, maxHp: x.maxHp };
@@ -101,6 +103,16 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
       const before = JSON.parse(JSON.stringify(e)) as typeof e;
       const res = step(game, state, action);
       if (!res.ok) throw new Error(`rejected ${JSON.stringify(action)}`);
+      // An enemy that came in during the end of your turn (a wave a step's on-fill effect brought, rules 138, 180) showed its first intent then (rule 54).
+      for (const b of res.events.filter((x) => x.block === "endTurn")) {
+        for (const ev of flat([b])) {
+          if (ev.e !== "intent" || ev.actor === null || shownSeq.has(ev.actor) || before.enemies.some((x) => x.uid === ev.actor)) continue;
+          const arrived = flat([b]).find((x) => x.e === "arrived" && x.enemy === ev.actor);
+          if (arrived === undefined || arrived.e !== "arrived") continue;
+          const def = enemyDef(game.content, arrived.def);
+          shownSeq.set(ev.actor, { enemy: arrived.def as string, seq: [ev.hesitate ? "Hesitate" : (def.pattern.actions.find((a) => a.id === ev.action)?.name ?? "?")], arrivedTurn: before.turn, maxHp: arrived.hp });
+        }
+      }
       parseEnemyTurn(game, before, res.events, executed, shown);
       for (const ev of flat(res.events)) if (ev.e === "stepFilled") filled.set(stepName(before, ev.step as string), before.turn);
       state = res.state;
@@ -110,6 +122,7 @@ export function playFight(game: Game, caseId: string, n: number, opts: { difficu
       if (!res.ok) throw new Error(`rejected ${JSON.stringify(action)}`);
       for (const ev of flat(res.events)) if (ev.e === "stepFilled") filled.set(stepName(e, ev.step as string), e.turn);
       state = res.state;
+      recordShown(true);
     }
   }
   const result = state.screen.screen === "encounter" ? (state.screen.enc.outcome ?? "cap") : state.screen.screen;
@@ -167,6 +180,10 @@ function parseEnemyTurn(game: Game, before: EncSnap, blocks: readonly Node[], ou
       en.set(ev["enemy"] as number, { enemy: ev["def"] as string, st: {} });
     } else if (ev.e === "defeated") {
       en.delete(ev["enemy"] as number);
+    } else if (ev.e === "intent" && ev["actor"] !== null && !intents.has(ev["actor"] as number)) {
+      // An enemy that came in at the end of your turn (a wave, rules 138, 180) shows its intent then and acts on it (rule 54).
+      const who = en.get(ev["actor"] as number);
+      if (who !== undefined) intents.set(ev["actor"] as number, ev["hesitate"] === true ? "Hesitate" : (enemyDef(game.content, who.enemy as never).pattern.actions.find((a) => a.id === ev["action"])?.name ?? "?"));
     }
   };
   const walk = (n: Node) => {

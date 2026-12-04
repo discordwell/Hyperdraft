@@ -1,0 +1,219 @@
+// Encounter v2's waves and the way through by fighting (rules 176-182; audit.md
+// 5.6 tests 4, 5 and 6), on what a player sees or a call returns. The owner,
+// 2026-12-04: "Maybe around turn 5, more or harder enemies show up. If you
+// beat them you don't get anything extra but you can pass just by fighting."
+
+import { describe, expect, it } from "vitest";
+import type { CaseDef, CaseId, EncounterView, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
+import { caseId, cardId, cloneState, indexById, observe, rngKeys, step } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import type { EncounterSetup, Policy } from "../src/index.ts";
+import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
+
+/** A deck of upgraded Jabs: 9 damage for 1 energy, and nothing to spend but boots. */
+const JABS = Array.from({ length: 10 }, () => ({ card: cardId("jab"), upgraded: true }));
+
+function setup(c: string, deck: EncounterSetup["deck"] = JABS, hp = 70): EncounterSetup {
+  return { caseId: caseId(c), difficulty: "regular", soured: false, deck, relics: [], flags: [], hp };
+}
+
+/** Attacks only: each play is an Attack on the enemy with the least HP (the leftmost on a tie); with none left to play, ends the turn spending nothing. */
+const attackOnly: Policy = (_r, legal, state) => {
+  const enc = state.screen.screen === "encounter" ? state.screen.enc : null;
+  const hp = (l: LegalAction) => (l.action.t === "play" && l.action.target !== null ? (enc?.enemies.find((e) => e.uid === (l.action as { target: number }).target)?.hp ?? 0) : Infinity);
+  const plays = legal.filter((l) => l.action.t === "play" && l.action.target !== null).sort((a, b) => hp(a) - hp(b));
+  return plays[0] ?? legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!;
+};
+
+const flat = (entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] => {
+  for (const e of entries) {
+    if ("block" in e) flat(e.children, out);
+    else out.push(e);
+  }
+  return out;
+};
+
+/** Plays a policy with every Tier 0 check, keeping the events. */
+function playLogged(start: GameState, policy: Policy, cap = 400): { readonly final: GameState; readonly events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  const r = rand(1);
+  let state = start;
+  for (let i = 0; i < cap && state.screen.screen === "encounter"; i++) {
+    const legal = observe(noir, state).legal;
+    const result = tier0Step(noir, state, policy(r, legal, state, noir), false);
+    events.push(...flat(result.events));
+    state = result.state;
+  }
+  return { final: state, events };
+}
+
+const view = (s: GameState): EncounterView => {
+  const v = observe(noir, s).screen;
+  if (v.view !== "encounter") throw new Error("not in an encounter");
+  return v;
+};
+
+const endTurn = (s: GameState): GameState => {
+  const r = step(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
+  if (!r.ok) throw new Error("rejected");
+  return r.state;
+};
+
+const enc = (s: GameState) => {
+  if (s.screen.screen !== "encounter") throw new Error("not in an encounter");
+  return s.screen.enc;
+};
+
+/** The state with a wave's coin stated (rule 178): 0 for the earlier turn, 1 for the later. */
+function withCoin(s: GameState, wave: number, index: 0 | 1): GameState {
+  const out = cloneState(s);
+  out.run = { ...out.run, forced: { ...out.run.forced, [rngKeys.coin(enc(s).key, wave)]: { forced: "index", index } } };
+  return out;
+}
+
+describe("rule 181: an ordinary case is passed by fighting", () => {
+  const ordinary = Object.values(noir.content.cases).filter((c) => c.tier === "normal" && c.enemies.length > 0);
+
+  // Lint 1's Tier 0 check, its fighting half (encounter v2 3.4): a bot that only attacks passes every ordinary case with enemies.
+  it.each(ordinary.map((c) => [c.name, c.id] as const))("an attack-only bot passes %s", (_name, id) => {
+    const r = playEncounter(noir, encounterState(noir, setup(id), 1), rand(1), { cap: 2000, deep: false, policy: attackOnly });
+    expect(r.outcome).toBe("victory");
+    expect(r.final.run.lastEncounter?.way).toBe("passed");
+  });
+
+  /** Closes `c` with `deck` under `policy` from 60 HP and returns what the player sees as it closes: the end of the encounter, then the reward. */
+  function close(c: string, deck: EncounterSetup["deck"], policy: Policy, flags: EncounterSetup["flags"] = []) {
+    const start = encounterState(noir, { ...setup(c, deck, 60), flags }, 1);
+    const { final, events } = playLogged(start, policy);
+    const ended = events.find((e): e is Extract<GameEvent, { e: "encounterEnded" }> => e.e === "encounterEnded")!;
+    const healed = events.reduce((n, e) => n + (e.e === "hp" && e.cause === "heal" ? e.delta : 0), 0);
+    const o: Observation = observe(noir, final);
+    return {
+      way: ended.way,
+      gold: final.run.gold - 99,
+      healed,
+      reward: o.screen.view === "reward" ? o.screen.choice.choice : null,
+      offered: o.screen.view === "reward" && o.screen.choice.choice === "card" ? o.screen.choice.options.length : 0,
+      flags: [...final.run.flags].sort(),
+    };
+  }
+
+  /** Spends only: each turn ends spending the first legal set of two cards, or one, playing nothing. */
+  const spendOnly: Policy = (_r, legal) => {
+    const ends = legal.filter((l) => l.action.t === "endTurn" && !l.action.optionalFirst);
+    return [...ends].sort((a, b) => (b.action.t === "endTurn" ? b.action.spend.length : 0) - (a.action.t === "endTurn" ? a.action.spend.length : 0))[0]!;
+  };
+  const WILD = Array.from({ length: 10 }, () => ({ card: cardId("bathtub_gin"), upgraded: false }));
+
+  it("an attack-only line passes Somebody's Been in Her Room with the heal, gold and card reward cracking it gives", () => {
+    const passed = close("somebodys_been_in_her_room", JABS, attackOnly);
+    const cracked = close("somebodys_been_in_her_room", WILD, spendOnly);
+    expect(passed.way).toBe("passed");
+    expect(cracked.way).toBe("cracked");
+    expect({ ...passed, way: null }).toEqual({ ...cracked, way: null });
+    expect(passed).toMatchObject({ gold: 15, healed: 5, reward: "card", offered: 3 });
+  });
+
+  it("passing the Anchor by fighting sets letter_found, its on-close flag (the owner's docks route: \"beat it out of him\")", () => {
+    const passed = close("closing_time_at_the_anchor", JABS, attackOnly);
+    expect(passed.way).toBe("passed");
+    expect(passed.flags).toEqual(["letter_found"]);
+  });
+
+  it("an optional step left unfilled pays nothing: passing the Jungle never sets tuesday_taught", () => {
+    const { final } = playLogged(encounterState(noir, setup("the_jungle_under_the_viaduct"), 1), attackOnly);
+    expect(final.run.lastEncounter?.way).toBe("passed");
+    expect(final.run.flags).not.toContain("tuesday_taught");
+  });
+});
+
+describe("rule 182: an elite's last wave comes back, so its case is never passed", () => {
+  it("the attack-only line in Big Sal's office, the ledger unread, brings the last wave back and never closes", () => {
+    const { final, events } = playLogged(encounterState(noir, setup("big_sals_back_office", JABS, 70), 1), attackOnly, 120);
+    const why = events.flatMap((e) => (e.e === "waveIn" ? [e.why] : []));
+    expect(events.some((e) => e.e === "defeated" && e.enemy === 1)).toBe(true);
+    expect(why.filter((w) => w === "again").length).toBeGreaterThanOrEqual(2);
+    expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
+    // Never an empty board while it is open (rule 180): every Tier 0 step above checked it.
+    if (final.screen.screen === "encounter") expect(enc(final).enemies.length).toBeGreaterThan(0);
+  });
+});
+
+describe("rules 176-180: a cleared room brings only the next wave, and the last keeps its own turn", () => {
+  // The break model-rules had (encounter-v2 1.3): kill the first picker on turn 1 and the hard wave walks in at the end of turn 1.
+  it.each([
+    [0, 4],
+    [1, 5],
+  ] as const)("killing the first Ragpicker on turn 1 brings only wave 2; the last wave, its coin at %i, comes in on turn %i", (coin, turn) => {
+    let s = withCoin(encounterState(noir, setup("somebodys_been_in_her_room"), 1), 1, coin);
+    const before = enc(s).enemies[0]!.uid;
+    // Two Jabs: 18 into the 14-HP picker.
+    for (let i = 0; i < 2; i++) {
+      const r = step(noir, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: enc(s).enemies[0]!.uid });
+      if (!r.ok) throw new Error("rejected");
+      s = r.state;
+    }
+    expect(enc(s).enemies.some((e) => e.uid === before)).toBe(false);
+    // Wave 2 is in, at once and alone (rule 180), and shows its intent for this enemy turn (rule 54).
+    expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker"]);
+    expect(view(s).enemies[0]!.intent).not.toBeNull();
+    const seen: number[] = [];
+    while (enc(s).turn < turn) {
+      s = endTurn(s);
+      seen.push(view(s).enemies.length);
+    }
+    // One picker until the last wave's own turn, then two.
+    expect(seen).toEqual([...Array<number>(turn - 2).fill(1), 2]);
+  });
+});
+
+describe("rule 178: the coin's result is not on the screen before its tell", () => {
+  it("both falls of the coin show the same screen until the intents of the turn before the first, and then only the earlier one shows its tell", () => {
+    const start = encounterState(noir, setup("closing_time_at_the_anchor", Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }))), 1);
+    let early = withCoin(start, 0, 0);
+    let late = withCoin(start, 0, 1);
+    const shown: [EncounterView, EncounterView][] = [];
+    for (let t = 1; t <= 4; t++) {
+      shown.push([view(early), view(late)]);
+      early = endTurn(early);
+      late = endTurn(late);
+    }
+    // Turns 1 and 2: nothing tells them apart, and no tell shows.
+    for (const [a, b] of shown.slice(0, 2)) {
+      expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+      expect(a.scene.tell).toBeNull();
+    }
+    // Turn 3: the coin was tossed as its intents showed. Heads (turn 4) tells; tails (turn 5) shows nothing.
+    expect(shown[2]![0].scene.tell?.text).toBe("2 Goons come in");
+    expect(shown[2]![1].scene.tell).toBeNull();
+    // Turn 4: heads is in the room; tails tells now.
+    expect(shown[3]![0].enemies).toHaveLength(3);
+    expect(shown[3]![1].scene.tell?.text).toBe("2 Goons come in");
+  });
+
+  it("an observation's JSON holds no wave's turn: two states whose only difference is a later wave's due turn observe the same", () => {
+    const s = encounterState(noir, setup("closing_time_at_the_anchor"), 1);
+    const other = cloneState(s);
+    enc(other).waves[0]!.due = 5;
+    const own = cloneState(s);
+    enc(own).waves[0]!.due = [4, 5];
+    expect(JSON.stringify(observe(noir, other))).toBe(JSON.stringify(observe(noir, own)));
+  });
+});
+
+describe("rule 180's Tier 0 check: no enemy turn starts on an empty board in a case with enemies", () => {
+  it("catches an elite case with no wave left to bring, whose cleared room stays empty", () => {
+    const sal = noir.content.cases[caseId("big_sals_back_office")]!;
+    const bare: CaseDef = { ...sal, id: "t_bare_elite" as CaseId, enemies: [{ enemy: sal.enemies[1]!.enemy, cast: null, ownStep: null }], waves: [] };
+    const game = { ...noir, content: { ...noir.content, cases: { ...noir.content.cases, ...indexById([bare]) } } };
+    let s = encounterState(game, setup("t_bare_elite"), 1);
+    for (let i = 0; i < 2; i++) {
+      const r = step(game, s, { t: "play", card: enc(s).piles.hand[0]!.uid, target: enc(s).enemies[0]!.uid });
+      if (!r.ok) throw new Error("rejected");
+      s = r.state;
+    }
+    expect(enc(s).enemies).toEqual([]);
+    const end = observe(game, s).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!;
+    expect(() => tier0Step(game, s, end, false)).toThrow(InvariantError);
+  });
+});

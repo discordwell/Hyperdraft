@@ -6,7 +6,7 @@
 // sentence is written from a typed check, so the words under an example are
 // exactly what the build verified.
 
-import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedPick, StepCheck } from "@yard/core";
+import type { Action, CardDef, CaseId, Check, DeckEntry, EventBlock, Example, ExampleAction, ExampleFailure, Game, GameState, RunAction, RunCheck, RunExample, RunExampleSetup, StatedCoin, StatedPick, StepCheck } from "@yard/core";
 import { actionText as renderAction, buildExampleState, caseDef, cardUid, enemyUid, observe, runExample, runRunExample, statusName, step, withVoice } from "@yard/core";
 import { narrate } from "@yard/protocol";
 
@@ -203,7 +203,8 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
     case "hand":
       return check.is.length === 0 ? "Your hand is empty." : `Your hand, left to right: ${check.is.map(names).join(", ")}.`;
     case "ended":
-      return check.result === "victory" ? "The encounter ends in victory." : "The encounter ends in a loss.";
+      if (check.result === "loss") return "The encounter ends in a loss.";
+      return check.way === undefined ? "The encounter ends in victory." : check.way === "cracked" ? "The case is cracked: the encounter ends in victory." : "The case is passed by fighting: the encounter ends in victory, with the same rewards.";
     case "turn":
       return `It is turn ${check.is}.`;
     case "status":
@@ -232,6 +233,8 @@ export function checkSentence(game: Game, names: CardNames, caseId: CaseId | nul
       return check.is ? "You are Reeling: your first Attack card this turn misses." : "You are not Reeling.";
     case "nextBill":
       return check.is === null ? "The screen shows no bill for next turn." : `The screen shows “${check.is}”.`;
+    case "tell":
+      return check.is === null ? "No wave comes in at the end of this enemy turn." : `The Scene's tell: “${check.is}” at the end of this enemy turn.`;
     case "meter":
       return `The rival's meter has ${check.is} ${check.is === 1 ? "box" : "boxes"} filled.`;
     case "optional":
@@ -324,10 +327,16 @@ function pickedText(game: Game, caseId: CaseId, actor: string, action: string): 
   return action;
 }
 
-function rollLines(game: Game, caseId: CaseId, shuffles: readonly (readonly string[])[], picks: readonly StatedPick[]): string[] {
+function rollLines(game: Game, caseId: CaseId, shuffles: readonly (readonly string[])[], picks: readonly StatedPick[], coins: readonly StatedCoin[] = []): string[] {
   const lines: string[] = [];
   shuffles.forEach((order, i) => lines.push(`Shuffle ${i + 1}, top card first: ${order.join(", ")}.`));
   for (const p of picks) lines.push(`${p.actor === "scene" ? "The Scene" : p.actor} picks “${pickedText(game, caseId, p.actor, p.action)}” for turn ${p.turn}.`);
+  // Rule 178: a coin names the turn its wave falls on.
+  for (const c of coins) {
+    const turn = caseDef(game.content, caseId).waves[c.wave]?.turn;
+    const on = Array.isArray(turn) ? `turn ${c.later ? turn[1] : turn[0]}` : c.later ? "its later turn" : "its earlier turn";
+    lines.push(`The coin for wave ${c.wave + 2} falls on ${on}.`);
+  }
   return lines;
 }
 
@@ -345,7 +354,7 @@ function encounterSetupLines(game: Game, names: CardNames, ex: Example): string[
   lines.push(`Deck: ${s.deck.map((d) => names(d.label)).join(", ")}.`);
   if (s.relics.length > 0) lines.push(`Relics: ${s.relics.map((r) => game.content.relics[r]?.name ?? r).join(", ")}.`);
   if (s.flags.length > 0) lines.push(`Flags set: ${flagText(game, s.flags)}.`);
-  lines.push(...rollLines(game, s.case, s.shuffles, s.picks));
+  lines.push(...rollLines(game, s.case, s.shuffles, s.picks, s.coins));
   return lines;
 }
 
@@ -442,7 +451,7 @@ function runSetupLines(game: Game, names: CardNames, setup: RunExampleSetup, dec
   if (setup.offDutyLeft !== undefined) lines.push(`Off-duty actions left this act: ${setup.offDutyLeft}.`);
   if ((setup.removals ?? 0) > 0) lines.push(`Removals bought this run: ${setup.removals}.`);
   for (const e of setup.encounters ?? []) {
-    const rolls = rollLines(game, e.case, e.shuffles, e.picks);
+    const rolls = rollLines(game, e.case, e.shuffles, e.picks, e.coins);
     if (rolls.length > 0) lines.push(`In ${caseName(game, e.case)}${e.day === null ? "" : ` on day ${e.day}`}: ${rolls.map((r) => r.replace(/\.$/, "")).join("; ")}.`);
   }
   lines.push(`Rolls not stated come from seed ${setup.seed}.`);

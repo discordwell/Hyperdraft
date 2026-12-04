@@ -28,7 +28,7 @@ import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
-import { capitalize, statusName, withVoice } from "./text/grammar.ts";
+import { andList, capitalize, enemyCount, statusName, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
@@ -75,6 +75,18 @@ export type IntentView = {
    */
   readonly byThen: readonly string[];
 };
+
+/** Rule 179: enemies of one type a wave brings in, and how many. */
+export type ArrivalView = { readonly enemy: EnemyId; readonly name: string; readonly count: number };
+
+/**
+ * Rule 179, the tell: during the turn before a wave comes in on its turn, who
+ * it brings at the end of the enemy turn and how many, if you end your turn
+ * now ("2 Yard Bulls and 1 Goon come in"); null when no wave is due next
+ * turn. A wave due on "turn N or N+1" shows nothing until its coin is tossed
+ * as the intents of turn N-1 are shown (rule 178), and then only if it fell on N.
+ */
+export type TellView = { readonly arrivals: readonly ArrivalView[]; readonly text: string };
 
 export type EnemyView = {
   readonly uid: EnemyUid;
@@ -182,7 +194,7 @@ export type EncounterView = {
   readonly exhausted: readonly CardView[];
   readonly habits: readonly CardView[];
   readonly enemies: readonly EnemyView[];
-  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly idle: string | null };
+  readonly scene: { readonly name: string; readonly intent: IntentView | null; readonly idle: string | null; readonly tell: TellView | null };
   readonly steps: readonly StepView[];
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
   readonly optional: (StepView & { readonly reward: string }) | null;
@@ -396,6 +408,19 @@ function statusesByThen(now: EncSim, f: ActorForecast): string[] {
   return out;
 }
 
+/** Rule 179: the told waves' enemies, by type in the order they first come. */
+function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
+  if (comes.length === 0) return null;
+  const arrivals: ArrivalView[] = [];
+  for (const enemy of comes) {
+    const at = arrivals.findIndex((a) => a.enemy === enemy);
+    if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
+    else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
+  }
+  const tc: TextCtx = { game: es.game, combat: null };
+  return { arrivals, text: capitalize(`${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${comes.length === 1 ? "comes" : "come"} in`) };
+}
+
 // ---------------------------------------------------------------------------
 // The bill (rules 165-172)
 
@@ -539,7 +564,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     exhausted: enc.piles.exhausted.map(cview),
     habits: enc.piles.habits.map((uid) => combatCardView(es, uid, "habits")),
     enemies,
-    scene: { name: kase.scene.name, intent: scene, idle: idleAction(es, fc.scene, false) },
+    scene: { name: kase.scene.name, intent: scene, idle: idleAction(es, fc.scene, false), tell: tellView(es, fc.comes) },
     steps,
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },

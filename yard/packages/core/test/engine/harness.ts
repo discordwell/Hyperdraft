@@ -45,7 +45,7 @@ export const economy: Economy = {
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 2500, 5000], offerSize: 3,
   daysPerAct: 12, offDutyPerAct: 4, leadsOnDay2: 3, leadCap: 4, studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1 },
+  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
 
 const chosen = { sel: "chosen" } as const;
@@ -182,6 +182,7 @@ function caseOf(id: typeof K.plain, scene: CaseDef["scene"], enemySlots: EnemyId
   return {
     id, name: id, act: 1, tier: "normal", street: false,
     enemies: enemySlots.map((enemy) => ({ enemy, cast: null, ownStep: null })),
+    waves: [],
     scene, steps, optional: null, rival: null, onClose: [], followUps: [],
   };
 }
@@ -190,7 +191,8 @@ const symbolsStep = { key: stepKey("s1"), name: "Step one", goals: [{ goal: "sym
 const defeatDummy = { key: stepKey("s1"), name: "Defeat the dummy", goals: [{ goal: "defeat", enemy: E.dummy }], onFill: [], startProgress: [] } as const;
 
 const cases: CaseDef[] = [
-  caseOf(K.plain, { name: "Quiet", pattern: null }, [E.dummy], [symbolsStep]),
+  // No enemy of its own, so a test's board may be empty without clearing a room (rules 180-181 read the case's enemies).
+  caseOf(K.plain, { name: "Quiet", pattern: null }, [], [symbolsStep]),
   caseOf(K.rats, { name: "Cellar", pattern: cycle([act(A.rats, [{ op: "summon", enemy: E.rat, count: 1, upTo: 6 }])], [A.rats]) }, [E.rat, E.rat], [symbolsStep]),
   caseOf(K.fight, { name: "Smoke", pattern: cycle([act(A.smoke, [{ op: "damage", amount: 2, times: 1, target: { sel: "player" } }])], [A.smoke]) }, [E.dummy], [defeatDummy]),
   caseOf(K.study, { name: "Study", pattern: null }, [E.butler], [symbolsStep]),
@@ -417,13 +419,14 @@ export function encounterState(spec: Spec = {}): EncounterState {
     piles: { window: [], unseen: uids(spec.unseen), hand: uids(spec.hand).map((uid) => ({ uid, paired: false })), discard: uids(spec.discard), exhausted: [], habits: uids(spec.habits), resolving: null },
     enemies: enemyList, arrived: enemyList.map((e) => e.origin), defeated: [],
     scene: { cursor: { taken: 1, lastPick: null, prevPick: null }, intent: spec.sceneIntent === undefined || spec.sceneIntent === null ? null : { action: spec.sceneIntent, hesitate: false } },
+    waves: [],
     progress: caseTrack.init(game, def, runState(spec)),
     swaps: [], turnState: freshTurnState(), encounterSpendDelta: 0, shuffles: 1, bonusRewards: [], delayed: [], pending: null,
   };
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 3, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 4, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

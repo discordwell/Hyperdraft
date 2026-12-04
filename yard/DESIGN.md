@@ -610,6 +610,21 @@ the engine and its tests changed to match (marked **Ruled**).
   reader. Rule 35 fills a Defeat step once its enemy has been defeated
   (`EncounterState.defeated`). The turn stays in the state for relics, the log
   and the bots; nothing shows it as a clock.
+- **Encounter v2's A2 (2026-12-04): waves** (rules 176-182, `engine/waves.ts`).
+  `CaseDef.waves` lists a case's later waves (`WaveDef`: enemies, a set turn,
+  "N or N+1" or none, and rule 55's `upTo`); `EncounterState.waves` holds each
+  one's `due` turn after Hard, souring and Fork 6's `waveOffset`
+  (`run/difficulty.ts effectiveCase`), and how many times it `came`. A coin's
+  pair stays in the state until `showIntents` of the turn before tosses it
+  (`rngKeys.coin`, rule 129), so no sample reads it early. Waves come in on
+  their turn after the Scene acts (rule 51), on a step's `call` (rule 138), or
+  from `settle`'s cleared-room check after the victory check (rules 40, 69,
+  180); an ordinary case then passes (victory with a step left unfilled, so
+  `wayOf` derives "cracked" or "passed" and nothing stores it) and an elite's
+  or boss's last wave comes again. A wave's enemy is named `w<i>s<slot>`
+  (`w<i>r<k>s<slot>` when it comes again), so its rolls do not move with when
+  it came. The tell (rule 179) is read from the forecast's copy of the enemy
+  turn (`TurnForecast.comes`), so rule 55's caps count as they will.
 - **The calendar's fixed numbers** (midpoint day 4, soured leads open 2 days,
   2 elites on Regular, the elite day windows) stay named constants in
   `run/leads.ts`: they are rules, not tuning.
@@ -688,7 +703,8 @@ Tier 0 check).
   cufflink) must stay under the top; a flag the player earned may take it below
   the bottom. The wine cellar is lint 8's one exception, as it is lint 2's.
   Two samples were staged to fit: the Anchor's friends arrive at closing time
-  (enemy turn 3), and a second Goon comes into Big Sal's office on enemy turn 1.
+  (now its last wave, turn 4 or 5), and a second Goon comes into Big Sal's
+  office (now wave 2, on turn 2).
 - **Chains.** Part 1's "at most 2 chain starters" counts the cases that start a
   chain, since a pool case may have two lead texts.
 - **Open for the owner** (ruled on 2026-12-03, section 5.4). No rule ended a fight that a deck can neither close nor
@@ -696,7 +712,8 @@ Tier 0 check).
   with no damage meets a Defeat step behind stacking Block (Talk Him Down's
   Shaken, Iron Jaw's Grit), and swarm arrivals start at 0. Rule 159 answered it
   until encounter v2 deleted it with Heat (2026-12-04); `sim/test/stalemate.test.ts`
-  holds the open seeds. Free draw cards in a thin deck (Pick the Lock,
+  holds the open seeds. Encounter v2's waves (A2) end the Night Shift one: the
+  deck kills the rats and passes the case by fighting (rule 181). Free draw cards in a thin deck (Pick the Lock,
   Night Owl, a Paired Inside Man) can also loop without end, which with
   Combination is unbounded damage.
 

@@ -24,7 +24,7 @@
 // comes as early as any player could bring it.
 
 import type { CaseDef, CaseTier, Content, Effect, EnemyUid, FlagId, Game, GameState, Goal } from "@yard/core";
-import { SCHEMA, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
+import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
 
 /** Part 1 section 3.3's incoming bands, Act 1. */
 export const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = {
@@ -157,11 +157,11 @@ export function incomingFast(game: Game, c: CaseDef, runSeed: number, flags: rea
   return out;
 }
 
-/** Every flag a case's start reads (Scene and enemy swaps, enemy slots, start progress), so lint 8 measures each version of the case. */
+/** Every flag a case's start reads (Scene and enemy swaps, enemy slots of every wave, start progress), so lint 8 measures each version of the case. */
 export function startFlags(content: Content, c: CaseDef): FlagId[] {
   const flags = new Set<FlagId>();
-  for (const p of [c.scene.pattern, ...c.enemies.map((s) => content.enemies[s.enemy]!.pattern)]) for (const sw of p?.swaps ?? []) if (sw.when.swap === "flag") flags.add(sw.when.flag);
-  for (const s of c.enemies) if (s.ifFlag !== undefined) flags.add(s.ifFlag);
+  for (const p of [c.scene.pattern, ...caseSlots(c).map((s) => content.enemies[s.enemy]!.pattern)]) for (const sw of p?.swaps ?? []) if (sw.when.swap === "flag") flags.add(sw.when.flag);
+  for (const s of caseSlots(c)) if (s.ifFlag !== undefined) flags.add(s.ifFlag);
   return [...flags];
 }
 

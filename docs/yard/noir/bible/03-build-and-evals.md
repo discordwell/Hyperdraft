@@ -128,12 +128,14 @@ run declares itself converged.
 **Tier 0, does it work.** Runs on every change.
 - Property tests pick random legal actions: replays match, state survives a
   save and load, no card is lost, no state lacks a legal action, events add up
-  to the new state.
+  to the new state, and no enemy turn of a case with enemies starts on an empty
+  board (part 1 rule 180).
 - Every example passes. Every card, relic and enemy intent fires in a scripted
   fight.
-- Lints from part 1: a one-symbol deck can close every case; every case's
+- Lints from part 1: a one-symbol deck can close every case; a bot that only
+  attacks passes every ordinary case with enemies (rule 181); every case's
   incoming damage sits in its act's band; no step has a single route unless
-  wilds can reach it.
+  wilds can reach it; every case with enemies has a last wave (lint 14).
 - Every mechanic has a counter (steps filled, Hunch fired, pairs formed, Drunk
   reached, scry depth, Floor used) that self-play must move above zero.
 

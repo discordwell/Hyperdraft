@@ -24,6 +24,12 @@ export type TriggerSource =
 /** A step as a client draws it. `size` is the symbol goal's count, or null; a Rewrite changes it. */
 export type TrackStep = { readonly key: StepKey; readonly placed: number; readonly size: number | null; readonly filled: boolean };
 
+/** Why a wave comes in (rules 176, 180, 182). */
+export type WaveWhy = "turn" | "called" | "cleared" | "again";
+
+/** How a won encounter ended: its last step filled (rule 39), or its room cleared with no wave left (rule 181). */
+export type EncounterWay = "cracked" | "passed";
+
 export type UnitRef = { readonly unit: "player" } | { readonly unit: "enemy"; readonly uid: EnemyUid };
 
 /** Where a card is. `revealed` is a card a scry is placing; `deck` is outside an encounter. */
@@ -55,6 +61,12 @@ export type GameEvent =
   | { readonly e: "spendLimit"; readonly delta: number; readonly lasts: "turn" | "encounter" }
   | { readonly e: "arrived"; readonly enemy: EnemyUid; readonly def: EnemyId; readonly hp: number; readonly cast: string | null }
   | { readonly e: "defeated"; readonly enemy: EnemyUid; readonly how: "killed" | "fled" }
+  /**
+   * Rules 176-182: a later wave (its place in the case's waves) comes in, and why: on its turn, called by a
+   * step's on-fill effect, because the room was cleared, or an elite's or boss's last wave again. Its enemies'
+   * `arrived` events follow.
+   */
+  | { readonly e: "waveIn"; readonly wave: number; readonly why: WaveWhy }
   /** A relic's, Habit's or enemy's trigger fires (rule 79), so a client can flash it. */
   | { readonly e: "triggered"; readonly by: TriggerSource; readonly on: Trigger["on"] }
   /** Rule 46 / 53: an intent shown. `actor` null is the Scene. */
@@ -75,7 +87,8 @@ export type GameEvent =
   /** The case track as it starts (rule 141's starting progress included), so a client can draw it. */
   | { readonly e: "encounterStarted"; readonly case: CaseId; readonly steps: readonly TrackStep[]; readonly meter: number | null }
   | { readonly e: "turnStarted"; readonly turn: number }
-  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly turn: number }
+  /** `way`: a victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
+  | { readonly e: "encounterEnded"; readonly result: "victory" | "loss"; readonly way: EncounterWay | null; readonly turn: number }
   // The run
   | { readonly e: "gold"; readonly delta: number; readonly after: number }
   | { readonly e: "flag"; readonly flag: FlagId }

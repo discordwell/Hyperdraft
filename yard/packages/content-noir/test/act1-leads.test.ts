@@ -227,7 +227,7 @@ function board(c: CaseId, n: number): string[][] {
 const deckOf = (...cards: string[]): string[] => cards;
 
 describe("Chalk on the Water Tower (story A1-3)", () => {
-  it("one Yard Bull starts; the Scene sends another out on turn 1 and a third on turn 3", () => {
+  it("one Yard Bull starts; a second comes out as wave 2 on turn 2 and the third is the last wave, on turn 4 or 5 (4 on this seed)", () => {
     expect(enemiesOf(begin(C.WATER_TOWER, 1, STARTER))).toEqual(["yard_bull"]);
     expect(board(C.WATER_TOWER, 4).map((b) => b.length)).toEqual([2, 2, 3, 3]);
   });
@@ -272,7 +272,7 @@ describe("The Gray Homburg (story A1-4)", () => {
 });
 
 describe("A Clean Pair of Hands (story A1-5)", () => {
-  it("one Ragpicker starts; another arrives on turn 1 and a third on turn 3", () => {
+  it("one Ragpicker starts; another comes as wave 2 on turn 2 and a third is the last wave, on turn 4 or 5 (4 on this seed)", () => {
     expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 3, 3]);
   });
   it("closing it sets joe_named", () => {
@@ -283,8 +283,9 @@ describe("A Clean Pair of Hands (story A1-5)", () => {
 });
 
 describe("Sorkin Writes Everything Down (story A1-8)", () => {
-  it("a Ragpicker and the runner start, the Pickpocket comes in the back on turn 1 and a second Ragpicker on turn 3", () => {
-    expect(board(C.SORKIN, 3)).toEqual([["ragpicker", "runner", "pickpocket"], ["ragpicker", "runner", "pickpocket"], ["ragpicker", "runner", "pickpocket", "ragpicker"]]);
+  it("a Ragpicker and the runner start, the Pickpocket comes in the back as wave 2 on turn 2 and a second Ragpicker is the last wave, on turn 4 or 5 (5 on this seed)", () => {
+    const first = ["ragpicker", "runner", "pickpocket"];
+    expect(board(C.SORKIN, 4)).toEqual([first, first, first, [...first, "ragpicker"]]);
   });
   // Encounter v2's A1 (2026-12-04): the runner was the Scene filling the meter; now he is an enemy, and stopping him stops it.
   it("the runner fills the meter by 1 each enemy turn and, full on turn 3, sets ragman_warned", () => {
@@ -354,7 +355,7 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
 });
 
 describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
-  it("2 Pickpockets start; the Peacoat comes down at the end of enemy turn 1, once", () => {
+  it("2 Pickpockets start; the Peacoat comes down as wave 2, at the end of enemy turn 1, once", () => {
     expect(enemiesOf(begin(C.TWELVE_DOLLARS, 1, STARTER))).toEqual(["pickpocket", "pickpocket"]);
     expect(board(C.TWELVE_DOLLARS, 3)).toEqual([["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"], ["pickpocket", "pickpocket", "peacoat"]]);
   });
@@ -427,14 +428,14 @@ describe("street cases", () => {
     expect(won(s)).toBe(true);
   });
   // Encounter v2's A1 (2026-12-04): the Scene fills no meter, so the wagon is the Scene's own arrival on the turn the meter filled.
-  it("The Paddy Wagon: the wagon pulls up on enemy turn 3 and a Yard Bull arrives; there is no meter", () => {
+  it("The Paddy Wagon: the wagon is the last wave, a Yard Bull on turn 4 or 5 (5 on this seed); there is no meter", () => {
     let s = begin(S.PADDY_WAGON, 1, STARTER);
     const seen: number[] = [];
-    for (let t = 1; t <= 3; t++) {
+    for (let t = 1; t <= 4; t++) {
       s = pass(s);
       seen.push(enemiesOf(s).length);
     }
-    expect(seen).toEqual([2, 2, 3]);
+    expect(seen).toEqual([2, 2, 2, 3]);
     expect(view(s).meter).toBe(null);
     expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull"]);
   });
@@ -446,8 +447,8 @@ describe("street cases", () => {
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "ragpicker")!.uid);
     expect(won(s)).toBe(true);
   });
-  it("Coffee in the Jungle: a rat gets in on turn 2; sharing the coffee heals 4", () => {
-    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 3]);
+  it("Coffee in the Jungle: a rat gets in as wave 2 on turn 3, and the last wave comes on turn 4 or 5 (4 on this seed); sharing the coffee heals 4", () => {
+    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 5]);
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
     // Turn 1's Jostle lands 4 after the heal.
     expect(end(game, s0, [1, 2], true).run.hp).toBe(60);
@@ -547,12 +548,6 @@ describe("engine text", () => {
   const tc = { game, combat: null };
   it("Scene intents", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
-    expect(scene(C.waterTower, "bull_out")).toBe("1 Yard Bull arrives");
-    expect(scene(C.cleanHands, "pickers")).toBe("1 Ragpicker arrives");
-    expect(scene(C.sorkin, "in_the_back")).toBe("1 Pickpocket arrives");
-    expect(scene(C.sorkin, "pickers_back")).toBe("1 Ragpicker arrives");
-    expect(scene(S.paddyWagon, "the_wagon_pulls_up")).toBe("1 Yard Bull arrives");
-    expect(scene(C.twelveDollars, "the_peacoat")).toBe("The Peacoat arrives");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 4 damage to you");
     expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 4 of key or book");
   });

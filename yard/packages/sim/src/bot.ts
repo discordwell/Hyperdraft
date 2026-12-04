@@ -261,6 +261,31 @@ function forecastHeld(shown: number, events: readonly LogEntry[], next: GameStat
   return landed === shown;
 }
 
+/**
+ * Rule 180 (encounter v2, 2026-12-04): in a case with enemies an enemy turn
+ * never starts on an empty board, since a cleared room brings the next wave,
+ * passes the case, or brings an elite's or boss's last wave back. Counts the
+ * board from `before` through the step's events up to the enemy turn's block.
+ */
+function emptyEnemyTurn(game: Game, before: GameState, events: readonly LogEntry[]): string | null {
+  if (before.screen.screen !== "encounter") return null;
+  const enc = before.screen.enc;
+  const def = game.content.cases[enc.caseId];
+  if (def === undefined || (def.enemies.length === 0 && def.waves.length === 0)) return null;
+  let board = enc.enemies.length;
+  const walk = (entries: readonly LogEntry[]): boolean => {
+    for (const entry of entries) {
+      if ("block" in entry) {
+        if (entry.block === "enemyTurn") return true;
+        if (walk(entry.children)) return true;
+      } else if (entry.e === "arrived") board += 1;
+      else if (entry.e === "defeated") board -= 1;
+    }
+    return false;
+  };
+  return walk(events) && board === 0 ? `an enemy turn of ${def.id} started with no enemy on the board` : null;
+}
+
 /** Rule 116: the board never holds more than the cap of leads that are not follow-ups. */
 function overCap(game: Game, state: GameState): string | null {
   const n = capped(game, state.run).length;
@@ -269,8 +294,9 @@ function overCap(game: Game, state: GameState): string | null {
 
 /**
  * One step with every Tier 0 check: legal, accepted, events fold to the new
- * view, no card lost, HP in bounds, JSON round trip, the lead cap, and
- * Incoming against what landed. Throws InvariantError on any failure.
+ * view, no card lost, HP in bounds, JSON round trip, the lead cap, no enemy
+ * turn on an empty board (rule 180), and Incoming against what landed.
+ * Throws InvariantError on any failure.
  */
 export function tier0Step(game: Game, state: GameState, chosen: LegalAction, deep: boolean): { readonly state: GameState; readonly events: readonly EventBlock[]; readonly forecastChecked: boolean } {
   const shown = chosen.action.t === "endTurn" && state.screen.screen === "encounter" ? observe(game, state).screen : null;
@@ -280,6 +306,8 @@ export function tier0Step(game: Game, state: GameState, chosen: LegalAction, dee
   if (next.run.hp < 0 || next.run.hp > next.run.maxHp) throw new InvariantError(`hp ${next.run.hp} out of bounds`);
   const over = overCap(game, next);
   if (over !== null) throw new InvariantError(over);
+  const empty = emptyEnemyTurn(game, state, result.events);
+  if (empty !== null) throw new InvariantError(empty);
   let forecastChecked = false;
   if (shown !== null && shown.view === "encounter" && !shown.intentsHidden) {
     const held = forecastHeld(shown.incoming.total, result.events, next);

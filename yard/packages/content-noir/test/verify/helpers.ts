@@ -80,6 +80,7 @@ export function caseOf(id: string, opts: {
   scene?: CaseDef["scene"];
   optional?: CaseDef["optional"];
   rival?: CaseDef["rival"];
+  waves?: CaseDef["waves"];
 }): CaseDef {
   return {
     id: caseId(id),
@@ -88,6 +89,7 @@ export function caseOf(id: string, opts: {
     tier: "normal",
     street: false,
     enemies: (opts.enemies ?? []).map((e) => ({ enemy: e, cast: null, ownStep: null })),
+    waves: opts.waves ?? [],
     scene: opts.scene ?? { name: "Quiet", pattern: null },
     steps: opts.steps.map((s) => ({ key: stepKey(s.key), name: s.key, goals: s.goals, onFill: s.onFill ?? [], startProgress: (s.startProgress ?? []) as never })) as never,
     optional: opts.optional ?? null,

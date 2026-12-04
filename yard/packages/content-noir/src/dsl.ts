@@ -1,7 +1,7 @@
 // Small builders that keep content readable. Data only: each returns a plain
 // object of a core content type. Unit: noir content (U6).
 
-import type { ActionDef, Amount, CardFace, CaseStepDef, DamageOp, DefeatGoal, DefeatTarget, EnemyId, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal } from "@yard/core";
+import type { ActionDef, Amount, CardFace, CaseStepDef, CaseTier, DamageOp, DefeatGoal, DefeatTarget, EnemyId, EnemySlot, Effect, FlagId, Keyword, NonEmpty, Op, PatternDef, PatternSwap, PickOption, StatusId, StepDef, StepGoals, Sym, SymbolsGoal, WaveDef, WaveTurn } from "@yard/core";
 import { actionId, stepKey } from "@yard/core";
 
 export const chosen = { sel: "chosen" } as const;
@@ -108,4 +108,25 @@ export function pick(opener: readonly ActionDef[], options: NonEmpty<{ readonly 
     then: { kind: "pick", options: [option(first), ...rest.map(option)] },
     swaps: [],
   };
+}
+
+/** Rules 176-178: a later wave: its enemies, its turn (a set turn, [N, N + 1] by the coin, or null) and rule 55's cap. */
+export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number): WaveDef {
+  return upTo === undefined ? { enemies, turn } : { enemies, turn, upTo };
+}
+
+/**
+ * Encounter v2 2.2: the last wave's turn by tier. An ordinary case's is in the room on turn 4 or 5 and an elite's on
+ * turn 5 or 6 (rule 178's coin); a boss's comes only when his room is cleared. The owner, 2026-12-04: "Maybe around
+ * turn 5, more or harder enemies show up." and "I don't think a hard 5-turn clock is the correct approach necessarily."
+ */
+export const LAST_WAVE_TURN: Readonly<Record<CaseTier, WaveTurn>> = { normal: [4, 5], elite: [5, 6], boss: null };
+
+/**
+ * A case's last wave until encounter v2's content batches rewrite the case by hand (audit 5.2): step A2's mechanical
+ * placeholder. Its enemies are the case's first wave again without the ones a Defeat step or way or a rival names,
+ * under the cap of the Scene's own arrivals of that enemy, if any (`upTo`); its turn is LAST_WAVE_TURN's for the tier.
+ */
+export function placeholderLastWave(tier: CaseTier, enemies: NonEmpty<EnemySlot>, upTo?: number): WaveDef {
+  return wave(enemies, LAST_WAVE_TURN[tier], upTo);
 }

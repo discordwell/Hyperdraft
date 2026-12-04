@@ -109,8 +109,8 @@ describe("the cue table's cases (SPEC §8.5)", () => {
   });
 
   it("a loss stops the music; CASE CLOSED ducks it 9 dB", () => {
-    expect(soundsFor({ e: "encounterEnded", result: "loss", turn: 4 }, ctx())[0]).toEqual({ id: "run.lost", stopMusic: true });
-    expect(soundsFor({ e: "encounterEnded", result: "victory", turn: 4 }, ctx())[0]).toEqual({ id: "case.closed", duck: -9 });
+    expect(soundsFor({ e: "encounterEnded", result: "loss", way: null, turn: 4 }, ctx())[0]).toEqual({ id: "run.lost", stopMusic: true });
+    expect(soundsFor({ e: "encounterEnded", result: "victory", way: "cracked", turn: 4 }, ctx())[0]).toEqual({ id: "case.closed", duck: -9 });
   });
 
   it("a consequence burns the lead and types its cold text", () => {

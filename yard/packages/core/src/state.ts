@@ -8,16 +8,17 @@
 import type { ActionId, CardId, CardOrigin, CardUid, CaseId, EnemyId, EnemyOrigin, EnemyUid, FlagId, LeadId, RelicId, Seed, StepKey } from "./ids.ts";
 import type { ActNo, CaseTier, Difficulty, OptionalStepDef, StepDef } from "./content.ts";
 import type { ActorRef, Condition, Effect, RewardGrant, Trigger } from "./ops.ts";
-import type { TriggerSource } from "./events.ts";
+import type { EncounterWay, TriggerSource } from "./events.ts";
 import type { Statuses } from "./statuses.ts";
 import type { Sym } from "./symbols.ts";
 import type { EncounterKey, RngKey } from "./rng-keys.ts";
 
 /**
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
- * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35).
+ * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35);
+ * 4 added the waves still to come (rules 176-182).
  */
-export const SCHEMA = 3;
+export const SCHEMA = 4;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -70,6 +71,8 @@ export type OpenLead = {
 export type EncounterResult = {
   readonly case: CaseId;
   readonly result: "victory" | "loss";
+  /** A victory cracked the case (rule 39) or passed it by fighting (rule 181); null for a loss. */
+  readonly way: EncounterWay | null;
   /** The turn number the encounter ended on. */
   readonly turns: number;
 };
@@ -225,6 +228,23 @@ export type CaseProgress = {
   meter: MeterState | null;
 };
 
+/**
+ * Rules 176-182: one of the case's later waves (CaseDef.waves, same index).
+ * The first wave still to come is the first with `came` 0.
+ */
+export type WaveState = {
+  /**
+   * The turn it comes in on its own (rule 177), after Hard, souring and the
+   * tuning (rules 134, 148): one turn, the two turns its coin chooses between
+   * until the coin is tossed as the intents of the turn before the first are
+   * shown (rule 178), or null when only a step's call or a cleared room
+   * brings it.
+   */
+  due: number | readonly [number, number] | null;
+  /** How many times it has come in: an elite's or boss's last wave comes in again each time its room is cleared (rule 182). */
+  came: number;
+};
+
 /** Rule 139, from a `swapAction` operation. Pattern-declared swaps are derived from state instead. */
 export type ActiveSwap = { readonly actor: ActorRef; readonly from: ActionId; readonly to: ActionId };
 
@@ -344,6 +364,8 @@ export type EncounterState = {
   /** Rule 35: every enemy defeated so far (rule 58: a fled one included), in order, so a Defeat step fills on a kill made before it became current. */
   defeated: { readonly enemy: EnemyId; readonly cast: string | null }[];
   scene: SceneState;
+  /** Rules 176-182: the case's later waves, in the case's order. */
+  waves: WaveState[];
   progress: CaseProgress;
   swaps: ActiveSwap[];
   turnState: TurnState;

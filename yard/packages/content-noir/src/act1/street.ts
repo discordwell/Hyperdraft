@@ -10,7 +10,7 @@
 
 import type { CaseDef, EnemyId, EnemySlot, LeadDef, NonEmpty } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { action, always, cycle, damage, defeat, fleeAll, player, rewrite, rewritten, step, summon, symbols } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, fleeAll, placeholderLastWave, player, rewrite, rewritten, step, summon, symbols, wave } from "../dsl.ts";
 import { E } from "./cases.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -29,6 +29,7 @@ export const TROLLEY_DIPS = caseId("dips_on_the_trolley_act1");
 export const shellGame: CaseDef = {
   id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
   enemies: [slot(E.pickpocket), slot(E.mugger)],
+  waves: [placeholderLastWave("normal", [slot(E.pickpocket), slot(E.mugger)])],
   scene: { name: "Cable and Ninth", pattern: null },
   steps: [
     step("watch_his_hands", "Watch his hands", [symbols(2, "lens", "key")], { onFill: [fleeAll(E.pickpocket)] }),
@@ -41,6 +42,7 @@ export const shellGame: CaseDef = {
 export const coalCellar: CaseDef = {
   id: COAL_CELLAR, name: "Rats in the Coal Cellar", act: 1, tier: "normal", street: true,
   enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
+  waves: [placeholderLastWave("normal", [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)], 4)],
   scene: { name: "The Coal Chute", pattern: always("rats", "Rats", [summon(E.sewerRat, 1, 4)]) },
   steps: [
     step("the_furnace", "The furnace", [symbols(2, "boot", "key")]),
@@ -53,6 +55,7 @@ export const coalCellar: CaseDef = {
 export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
   enemies: [],
+  waves: [],
   scene: { name: "The Cold Water", pattern: always("cold_water", "Cold water", [damage(4, { target: player })]) },
   steps: [
     step("the_cab_door", "The cab door", [symbols(2, "boot", "key")]),
@@ -71,6 +74,7 @@ export const truckOffThePier: CaseDef = {
 export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
   enemies: [slot(E.mugger), slot(E.mugger)],
+  waves: [placeholderLastWave("normal", [slot(E.mugger), slot(E.mugger)])],
   scene: { name: "Outside the Anchor", pattern: null },
   steps: [
     step("get_between_them", "Get between them", [symbols(2, "lips", "key")]),
@@ -80,14 +84,16 @@ export const twoDrunks: CaseDef = {
 };
 
 /**
- * A race: the wagon pulls up on enemy turn 3 and another Yard Bull comes. It was a rival meter of
- * 3 the Scene filled by 1 a turn; a meter is filled only by enemies now (encounter v2, 2026-12-04),
- * so the Scene brings the bull on the turn the meter filled. Incoming 5, 8, 5.
+ * A race: the wagon pulls up and another Yard Bull comes. It was a rival meter of 3 the Scene
+ * filled by 1 a turn; a meter is filled only by enemies now (encounter v2, 2026-12-04), so the
+ * wagon is the last wave (A2: the Scene's arrival on enemy turn 3, the turn the meter filled,
+ * becomes the last wave's turn 4 or 5). Incoming 5, 8, 5.
  */
 export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   enemies: [slot(E.yardBull), slot(E.pickpocket)],
-  scene: { name: "The Wagon", pattern: cycle([quiet, quiet, action("the_wagon_pulls_up", "The wagon pulls up", [summon(E.yardBull, 1)])], [quiet]) },
+  waves: [wave([slot(E.yardBull)], LAST_WAVE_TURN.normal)],
+  scene: { name: "The Wagon", pattern: null },
   steps: [
     step("the_drifters_story", "The drifter's story", [symbols(2, "lens", "lips")]),
     step("out_past_the_boxcars", "Out past the boxcars", [symbols(3, "boot", "key")]),
@@ -99,6 +105,7 @@ export const paddyWagon: CaseDef = {
 export const ragmansCart: CaseDef = {
   id: RAGMANS_CART, name: "The Ragman's Cart", act: 1, tier: "normal", street: true,
   enemies: [slot(E.ragpicker), slot(E.yardBull)],
+  waves: [placeholderLastWave("normal", [slot(E.yardBull)])],
   scene: { name: "Pier Nine", pattern: null },
   steps: [
     step("which_cart", "Which cart", [symbols(2, "lens", "book")]),
@@ -107,11 +114,12 @@ export const ragmansCart: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-/** A heal on the side: the optional step shares the coffee. A rat gets into the bindles on turn 2. Incoming 4, 7, 6. */
+/** A heal on the side: the optional step shares the coffee. A rat gets into the bindles, wave 2 on turn 3 (it was the Scene's on enemy turn 2). Incoming 4, 7, 6. */
 export const jungleCoffee: CaseDef = {
   id: JUNGLE_COFFEE, name: "Coffee in the Jungle", act: 1, tier: "normal", street: true,
   enemies: [slot(E.jungleBuzzard), slot(E.pickpocket)],
-  scene: { name: "The Jungle", pattern: cycle([quiet, action("a_rat", "A rat in the bindles", [summon(E.sewerRat, 1)])], [quiet]) },
+  waves: [wave([slot(E.sewerRat)], 3), placeholderLastWave("normal", [slot(E.jungleBuzzard), slot(E.pickpocket)])],
+  scene: { name: "The Jungle", pattern: null },
   steps: [
     step("ask_after_the_new_man", "Ask after the new man", [symbols(2, "lips", "book")]),
     step("off_his_bindle", "Off his bindle", [symbols(3, "boot", "lens")]),
@@ -124,6 +132,7 @@ export const jungleCoffee: CaseDef = {
 export const trolleyDips: CaseDef = {
   id: TROLLEY_DIPS, name: "Dips on the Trolley", act: 1, tier: "normal", street: true,
   enemies: [slot(E.pickpocket), slot(E.pickpocket)],
+  waves: [placeholderLastWave("normal", [slot(E.pickpocket), slot(E.pickpocket)])],
   scene: {
     name: "The Trolley",
     pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(4, "key", "book")]))])], [quiet]),

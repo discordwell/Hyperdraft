@@ -16,7 +16,7 @@
 // one that does are left out, which keeps the search small.
 
 import type { CaseDef, CaseId, Condition, Content, Effect, FlagId, LeadDef, LeadId, PatternSwap } from "@yard/core";
-import { caseEffects, enemiesOfCase, opsIn } from "@yard/core";
+import { caseEffects, caseSlots, enemiesOfCase, opsIn } from "@yard/core";
 
 /** Where a read or a write is, as the lint names it. */
 type Site = string;
@@ -46,7 +46,7 @@ function caseFlags(content: Content, def: CaseDef): CaseFlags {
   };
   swaps(`case ${def.id} scene swap`, def.scene.pattern?.swaps ?? []);
   for (const e of enemies) swaps(`enemy ${e.id} swap`, e.pattern.swaps);
-  for (const slot of def.enemies) if (slot.ifFlag !== undefined) starts.push({ flag: slot.ifFlag, site: `case ${def.id} enemy ${slot.enemy} if` });
+  for (const slot of caseSlots(def)) if (slot.ifFlag !== undefined) starts.push({ flag: slot.ifFlag, site: `case ${def.id} enemy ${slot.enemy} if` });
   for (const s of def.steps) for (const sp of s.startProgress) starts.push({ flag: sp.flag, site: `case ${def.id} step ${s.key} start` });
   const maybe: { site: Site; effect: Effect }[] = [];
   const add = (site: Site, effect: Effect) => {

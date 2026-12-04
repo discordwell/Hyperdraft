@@ -127,6 +127,7 @@ function forcedRolls(game: Game, setup: RunExampleSetup, labels: RunLabels): Par
       const who = n === null || n === undefined ? ({ actor: "scene" } as const) : ({ actor: "enemy", uid: enemyUid(n) } as const);
       forced[rngKeys.statedIntent(key, who, pick.turn)] = { forced: "pick", action: pick.action };
     }
+    for (const coin of e.coins ?? []) forced[rngKeys.coin(key, coin.wave)] = { forced: "index", index: coin.later ? 1 : 0 };
   }
   return forced;
 }

@@ -91,6 +91,7 @@ export const ARMS = {
   floorEnergy: { id: "floorEnergy", label: "C's pay 2 energy (Floor at 1 spent card for 2 energy)", tuning: [t("floor", { minSpent: 1, wilds: 1, energy: 2 })] },
   printedWilds: { id: "printedWilds", label: "printed wilds (Duck shows a wild; no Floor)", tuning: [t("floor", null)], content: () => [{ path: ["cards", "duck", "symbols"], value: ["wild"] }] },
   spendsWeaker: { id: "spendsWeaker", label: "extra spends 1 weaker", content: spendsOneWeaker },
+  wavesLater: { id: "wavesLater", label: "every wave 1 turn later", tuning: [t("waveOffset", 1)] },
   ebHp: { id: "ebHp", label: "elite and boss HP x0.8", content: eliteBossHp },
   ebCase: { id: "ebCase", label: "elite and boss largest symbol step -1", content: eliteBossCaseSmaller },
   pairsOff: { id: "pairsOff", label: "pairs off", tuning: [t("pairs", false)] },
@@ -122,7 +123,7 @@ export const FORKS: readonly ForkDef[] = [
     ],
   },
   { n: 4, title: "Floor", arms: [ARMS.default, ARMS.floorOff, ARMS.substitution, ARMS.floorEnergy, ARMS.printedWilds].map((arm) => ({ arm, decks: ALL_DECKS })) },
-  { n: 6, title: "Extra spends", arms: [ARMS.default, ARMS.spendsWeaker].map((arm) => ({ arm, decks: natural })) },
+  { n: 6, title: "Extra spends, waves", arms: [ARMS.default, ARMS.spendsWeaker, ARMS.wavesLater].map((arm) => ({ arm, decks: natural })) },
   { n: 7, title: "Elite and boss length", arms: [ARMS.default, ARMS.ebHp, ARMS.ebCase].map((arm) => ({ arm, decks: natural })) },
   { n: 8, title: "Pairs", arms: [ARMS.default, ARMS.pairsOff].map((arm) => ({ arm, decks: ["natural", "key"] as const })) },
 ];

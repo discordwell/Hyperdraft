@@ -9,6 +9,7 @@
 import type { ActionId, CardId, CaseId, FlagId, LeadId, RelicId } from "../ids.ts";
 import type { Difficulty, Rarity, RelicRarity } from "../content.ts";
 import type { StatusId } from "../statuses.ts";
+import type { EncounterWay } from "../events.ts";
 import type { Sym } from "../symbols.ts";
 
 /** A label for a deck card in the example, such as "JabA". */
@@ -21,6 +22,9 @@ export type DeckEntry = { readonly label: CardLabel; readonly card: CardId; read
 
 /** Stated random picks: which action an actor's pattern picks for a turn (rule 48). */
 export type StatedPick = { readonly actor: "scene" | EnemyLabel; readonly turn: number; readonly action: ActionId };
+
+/** A stated coin (rule 178): the wave at this place in its case's waves comes in on the later of its two turns, or the earlier. */
+export type StatedCoin = { readonly wave: number; readonly later: boolean };
 
 export type ExampleSetup = {
   /** The case to start. Built with run/new-run.ts initialRun and encounter.startEncounter. */
@@ -39,6 +43,8 @@ export type ExampleSetup = {
    */
   readonly shuffles: readonly (readonly CardLabel[])[];
   readonly picks: readonly StatedPick[];
+  /** Rule 178's coins; a wave's coin not stated is rolled on the seed. */
+  readonly coins?: readonly StatedCoin[];
   /** Enemy label -> arrival order in the encounter (its EnemyUid). */
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
 };
@@ -52,7 +58,7 @@ export type ExampleAction =
 export type StepCheck = "done" | "open" | readonly [number, number];
 
 /** Checks that read what the player sees (observe), so they go in an `expect`, never in an `afterEnemyTurn`. */
-export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "blurred", "reeling", "nextBill"]);
+export const OBSERVED_CHECKS: ReadonlySet<Check["check"]> = new Set(["intent", "incoming", "canPlay", "spendLimit", "optional", "canSpend", "cast", "nextTurn", "blurred", "reeling", "nextBill", "tell"]);
 
 export type Check =
   | { readonly check: "case"; readonly steps: readonly StepCheck[] }
@@ -67,12 +73,14 @@ export type Check =
   | { readonly check: "paired"; readonly are: readonly CardLabel[] }
   /** The hand, left to right. */
   | { readonly check: "hand"; readonly is: readonly CardLabel[] }
-  /** The encounter ended this way (read from run.lastEncounter). */
-  | { readonly check: "ended"; readonly result: "victory" | "loss" }
+  /** The encounter ended this way (read from run.lastEncounter), and a victory by cracking the case or passing it by fighting (rules 39, 181) if `way` is given. */
+  | { readonly check: "ended"; readonly result: "victory" | "loss"; readonly way?: EncounterWay }
   /** The current turn, or the turn the encounter ended on once it has. */
   | { readonly check: "turn"; readonly is: number }
   /** A unit's stacks of one status (rule 78). */
   | { readonly check: "status"; readonly unit: "player" | EnemyLabel; readonly status: StatusId; readonly is: number }
+  /** The Scene's tell (rule 179), the wave that comes in at the end of this enemy turn ("2 Yard Bulls come in"), or null for none. `expect` only. */
+  | { readonly check: "tell"; readonly is: string | null }
   /** The intent an enemy or the Scene shows, as text with rule 47's numbers ("Bite 2", "1 Sewer Rat arrives"). `expect` only. */
   | { readonly check: "intent"; readonly actor: "scene" | EnemyLabel; readonly is: string }
   /** The sum of the shown intents' damage to you (observe's incoming total), and if given what is left after your Block (rule 154). `expect` only. */
@@ -163,6 +171,8 @@ export type StatedEncounter = {
   readonly day: number | null;
   readonly shuffles: readonly (readonly CardLabel[])[];
   readonly picks: readonly StatedPick[];
+  /** Rule 178's coins; a wave's coin not stated is rolled on the seed. */
+  readonly coins?: readonly StatedCoin[];
   readonly enemies: Readonly<Record<EnemyLabel, number>>;
 };
 

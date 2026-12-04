@@ -24,3 +24,18 @@ New things the screen draws today with no change, which the redraw should keep i
 - **The Paddy Wagon** has no rival meter now; the wagon is the Scene's arrival on enemy turn 3 ("1 Yard Bull arrives").
 - **Two Drunks Swinging**'s last step is "Break it up: 3 of boot or lips".
 - **Steps** no longer have a Survive way, and a Defeat way always names one enemy ("Defeat the Ragpicker, or 3 of lips or book").
+
+## A2, waves and the way through by fighting (2026-12-04)
+
+The core now brings a case's enemies in waves (rules 176-182). `EncounterView.scene.tell` is the Scene's tell (rule 179): during the turn before a wave comes in on its turn, `{ arrivals: [{ enemy, name, count }], text: "2 Yard Bulls come in" }`, else null. A new event `waveIn { wave, why: "turn" | "called" | "cleared" | "again" }` comes before the wave's `arrived` events, and `encounterEnded.way` is "cracked" or "passed" (null on a loss). An enemy can now arrive during your turn: killing the last enemy brings the next wave at once (rule 180), with its intent shown at once (rule 54).
+
+Changed in the client: the Scene plaque draws the tell's words on a line under the Scene's intent (`ScenePlaque.tsx`, `data-tell`), so the screen tells the truth until the redraw. `waveIn` is silent and has no stage or fx cue (`audio/cues.ts`, `stage/cues.ts`, `encounter/cues.ts`, `run/cues.ts`, `timeline/durations.ts`); `cue-rows.ts` has a `waveIn` row for the census.
+
+Browser tests changed or waiting for the new screen (not run here):
+
+| Test | Was | Now | The new screen must |
+|---|---|---|---|
+| `e2e/acceptance.spec.ts` S1 | The Scene plaque reads "1 Ragpicker arrives" (the second picker was the Scene's) | Reads the tell "1 Ragpicker comes in" in the plaque | Draw the tell as the door with the picker's face and "1" (ui-v2 D12), not words; S1 then checks the door. |
+| `e2e/verify-b.spec.ts` "the Scene plaque says all it says" (`client-sorkin-runner`) | The plaque held "The runner: 1 Pickpocket arrives and Advance 1" | Waiting: since A1 the runner is an enemy, and since A2 the Pickpocket is wave 2, so the plaque holds "The Back Room" and the tell "1 Pickpocket comes in"; "Advance 1" is the runner's bubble | Draw the rival meter (audit 2.1 item 3) and the tell; the test should check the runner's bubble and the tell instead. |
+| `e2e/verify-b.spec.ts` on the `client-viaduct-filled` scenario | Not a bull filled on turn 1 left an empty board | Filling it clears the room, so two Yard Bulls come in at once and stand on the fight line | Nothing new for the on-fill line it measures; the redraw should show the bulls walking in. |
+| `e2e/act1.spec.ts` (the won run) and `e2e/run-screens.spec.ts` | Played against Scene arrivals | Waves arrive on their turns and on a cleared room, also during your turn; a case can end "passed" | Show an arrival during your turn (the stage director gets `arrived` inside a `play` block), and the passed stamp (`encounterEnded.way`). |
