@@ -57,6 +57,20 @@ export type RunPolicy = { readonly weights: RunWeights; readonly rates: PlayRate
 // ---------------------------------------------------------------------------
 // Features of what a card, a Habit or a relic does
 
+/**
+ * The sign each weight must keep (bots-check D1 and D2, game2-players 2026-12-04): what a card does for you is worth
+ * zero or more, what it costs you zero or less, and a lead's enemy HP zero or less. Fitted with free signs, the labels'
+ * Act 1 noise put scry at -1.26 and every unnamed operation (topdeck, the pocket) at -1.29, so a free scry lowered every
+ * reward card's score; and a lead scored higher the more enemy HP its case held (caseHp +0.75), though rewards go by
+ * tier (rule 100), so no player takes the harder case for the same pay. A weight the labels push past zero is held at
+ * zero and the rest are fitted again (an active set).
+ */
+export const SIGNS: Readonly<Record<string, 1 | -1>> = {
+  dmg: 1, block: 1, draw: 1, scry: 1, energy: 1, debuff: 1, grit: 1, intent: 1, fill: 1, fillOptional: 1, spend: 1, heal: 1, misc: 1,
+  sym: 1, wild: 1, symFit: 1,
+  selfDmg: -1, selfDebuff: -1, enemyGrit: -1, cost: -1, drink: -1, caseHp: -1, eliteDeath: -1, eliteCost: -1,
+};
+
 /** The card-value features, which the take, buy, remove, Study and relic options share. */
 export const CARD_FEATURES = [
   "dmg", "selfDmg", "block", "draw", "scry", "energy", "debuff", "selfDebuff", "grit", "enemyGrit", "intent", "fill", "fillOptional",

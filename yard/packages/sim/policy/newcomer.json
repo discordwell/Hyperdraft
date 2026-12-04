@@ -7,119 +7,119 @@
   "temp": 4,
   "draft": {
    "n": 124,
-   "ridge": 1,
+   "ridge": 0.3,
    "readings": [
     {
      "ridge": 100,
-     "logLik": -1.1830084598695285,
-     "se": 0.04689272408447827,
+     "logLik": -1.1741939175502938,
+     "se": 0.035186017890768154,
      "agree": 0.5403225806451613
     },
     {
      "ridge": 30,
-     "logLik": -1.1754593122062031,
-     "se": 0.04551477975270393,
-     "agree": 0.5725806451612904
-    },
-    {
-     "ridge": 10,
-     "logLik": -1.1607847125165986,
-     "se": 0.0425178911487367,
+     "logLik": -1.1666585478366118,
+     "se": 0.03363176418593111,
      "agree": 0.5645161290322581
     },
     {
+     "ridge": 10,
+     "logLik": -1.1519033253917887,
+     "se": 0.03026091508870487,
+     "agree": 0.5725806451612904
+    },
+    {
      "ridge": 3,
-     "logLik": -1.1369330226200192,
-     "se": 0.03628888199297335,
+     "logLik": -1.1275802293374961,
+     "se": 0.023358915657097547,
      "agree": 0.5645161290322581
     },
     {
      "ridge": 1,
-     "logLik": -1.1124384364608981,
-     "se": 0.02724819461196876,
-     "agree": 0.5
+     "logLik": -1.1022846414578262,
+     "se": 0.013639970371163879,
+     "agree": 0.5161290322580645
     },
     {
      "ridge": 0.3,
-     "logLik": -1.0902978976199256,
-     "se": 0.013778371819091879,
-     "agree": 0.49193548387096775
+     "logLik": -1.0800086132550955,
+     "se": 0,
+     "agree": 0.532258064516129
     },
     {
      "ridge": 0.1,
-     "logLik": -1.0862786257071475,
-     "se": 0,
-     "agree": 0.4838709677419355
+     "logLik": -1.0831887606604422,
+     "se": 0.011832579570015359,
+     "agree": 0.5
     },
     {
      "ridge": 0.03,
-     "logLik": -1.1002833016814033,
-     "se": 0.012443137091181708,
-     "agree": 0.4838709677419355
+     "logLik": -1.094504010692405,
+     "se": 0.02198792300206373,
+     "agree": 0.49193548387096775
     },
     {
      "ridge": 0.01,
-     "logLik": -1.1150512751265056,
-     "se": 0.019651646377475396,
-     "agree": 0.5
+     "logLik": -1.106618559722341,
+     "se": 0.028132617317963304,
+     "agree": 0.5161290322580645
     }
    ]
   },
   "board": {
    "n": 133,
-   "ridge": 0.01,
+   "ridge": 0.1,
    "readings": [
     {
      "ridge": 100,
-     "logLik": -1.7950265593287864,
-     "se": 0.08450601615770553,
-     "agree": 0.3308270676691729
+     "logLik": -2.207944467667982,
+     "se": 0.11626154438195435,
+     "agree": 0.22556390977443608
     },
     {
      "ridge": 30,
-     "logLik": -1.788652938298165,
-     "se": 0.08358707062418182,
-     "agree": 0.3308270676691729
+     "logLik": -2.0632550258110762,
+     "se": 0.10567484120872189,
+     "agree": 0.22556390977443608
     },
     {
      "ridge": 10,
-     "logLik": -1.7722950195999596,
-     "se": 0.08120382467035703,
-     "agree": 0.3609022556390977
+     "logLik": -1.8435216834477206,
+     "se": 0.0878803577833227,
+     "agree": 0.22556390977443608
     },
     {
      "ridge": 3,
-     "logLik": -1.728173419987507,
-     "se": 0.07467642244760876,
-     "agree": 0.38345864661654133
+     "logLik": -1.6154847118466578,
+     "se": 0.06540244216011017,
+     "agree": 0.45864661654135336
     },
     {
      "ridge": 1,
-     "logLik": -1.6551292615135136,
-     "se": 0.06361759139801412,
-     "agree": 0.3684210526315789
+     "logLik": -1.4991874665394092,
+     "se": 0.0508726310003246,
+     "agree": 0.5263157894736842
     },
     {
      "ridge": 0.3,
-     "logLik": -1.5653750977858527,
-     "se": 0.04851242942456827,
-     "agree": 0.42857142857142855
+     "logLik": -1.4316967126662128,
+     "se": 0.037669062697643294,
+     "agree": 0.5338345864661654
     },
     {
      "ridge": 0.1,
-     "logLik": -1.4994596001329554,
-     "se": 0.03379738276745326,
-     "agree": 0.44360902255639095
+     "logLik": -1.392013795151782,
+     "se": 0.0236458742863329,
+     "agree": 0.556390977443609
     },
     {
      "ridge": 0.03,
-     "logLik": -1.4395685764087476,
-     "se": 0.015027888710937293,
+     "logLik": -1.3715966734945637,
+     "se": 0.00942371642515898,
      "agree": 0.5413533834586466
     },
     {
      "ridge": 0.01,
-     "logLik": -1.4103835691381383,
+     "logLik": -1.369726508211887,
      "se": 0,
      "agree": 0.5338345864661654
     }
@@ -127,121 +127,120 @@
   }
  },
  "weights": {
-  "dmg": 0.9553,
+  "dmg": 1.0108,
   "selfDmg": -0.875,
-  "block": 0.814,
-  "draw": 2.7659,
-  "scry": 0.4115,
-  "energy": 2.8313,
-  "debuff": 2.4684,
+  "block": 0.8274,
+  "draw": 2.6499,
+  "scry": 0,
+  "energy": 2.1107,
+  "debuff": 2.3392,
   "selfDebuff": -2.625,
-  "grit": 2.8719,
+  "grit": 1.9805,
   "enemyGrit": -3.5,
-  "intent": 5.5236,
-  "fill": 4.3096,
+  "intent": 5.9491,
+  "fill": 4.9664,
   "fillOptional": 3.5,
-  "spend": 3.5356,
+  "spend": 3.5753,
   "heal": 0.875,
   "gold": 0.02,
-  "drink": -1.5077,
-  "misc": 0.7097,
-  "cost": -1.5685,
-  "exhaust": 0.3053,
-  "habit": 1.3326,
-  "sym": 1.2732,
-  "wild": 2.7209,
-  "symFit": 4.8172,
+  "drink": -1.6154,
+  "misc": 0.4504,
+  "cost": -1.7902,
+  "exhaust": 0.5386,
+  "habit": 0.3295,
+  "sym": 1.7804,
+  "wild": 4.3712,
+  "symFit": 5.2686,
   "junk": -20,
-  "take": -1.3926,
-  "takeDeck": -0.33,
-  "takeDay": 0.3481,
-  "buyCard": 1.2567,
-  "buyRelic": 0,
-  "removeCard": 1.623,
-  "price": -5.499,
+  "take": -1.0106,
+  "takeDeck": -0.2313,
+  "takeDay": -0.0999,
+  "buyCard": -4.9642,
+  "buyRelic": -0.4173,
+  "removeCard": 6.4219,
+  "price": 0.5827,
   "unknown": -100,
-  "follow": 18.0664,
-  "followHint": 4.6761,
-  "followExpiring": 8.8633,
-  "followSoured": -3.119,
-  "elite": -19.6839,
-  "eliteMiss": -3,
-  "eliteDay": 13.0224,
-  "caseHp": -0.3031,
-  "restBase": -8.1804,
-  "rest": 83.116,
-  "restLow": 14.2016,
-  "study": -2.0255,
-  "studyDay": 7.1414,
+  "follow": 11.4218,
+  "followHint": 5.3773,
+  "followExpiring": 6.6742,
+  "followSoured": -1.3388,
+  "elite": 4.2534,
+  "eliteDay": 5.5645,
+  "caseHp": -0.1096,
+  "eliteDeath": -130,
+  "eliteCost": -8.9287,
+  "restBase": -1.671,
+  "rest": 62.6587,
+  "restLow": 3.1972,
+  "study": 0.801,
+  "studyDay": 1.7164,
   "studyNone": -60,
-  "fence": 0.839,
-  "urgency": 16.9462,
+  "fence": 0.776,
+  "urgency": 8.1182,
   "walk": 0,
   "home": 5,
-  "off": -6,
-  "eliteCost": 8.9525
+  "off": -6
  },
  "rates": {
-  "turns": 3.634,
-  "plays": 10.1,
+  "turns": 3.809,
+  "plays": 9.828,
   "hooks": {
-   "turnStart": 3.634,
-   "turnEnd": 3.634,
+   "turnStart": 3.809,
+   "turnEnd": 3.809,
    "encounterStart": 1,
-   "cardDrawn": 22.178,
-   "cardDrawnPaired": 6.478,
-   "cardSpent": 4.919,
-   "statusApplied.enemy": 2.641,
-   "statusApplied.player": 0.269,
-   "hunch": 0.369,
-   "floor": 0.309,
-   "drinkPlayed": 1.684,
+   "cardDrawn": 21.281,
+   "cardDrawnPaired": 6.556,
+   "cardSpent": 5.716,
+   "statusApplied.enemy": 2.859,
+   "statusApplied.player": 0.434,
+   "hunch": 0.275,
+   "floor": 0.416,
+   "drinkPlayed": 1.266,
    "cardMissed": 0.05,
-   "scried": 0.863,
-   "enemyDefeated": 2.003,
-   "playerStepFilled": 2.234,
-   "playerStepFilled.optional": 0.056,
+   "scried": 0.866,
+   "enemyDefeated": 2.178,
+   "playerStepFilled": 1.825,
+   "playerStepFilled.optional": 0.125,
    "caseClosed": 1,
-   "meterFull": 0.006
+   "meterFull": 0.013
   },
   "counts": {
-   "windowSize": 0.086,
-   "drunk": 0.439,
-   "turn": 2.699,
-   "differentSymbols.otherCards": 3.109,
-   "differentSymbols.hand": 3.633,
-   "differentSymbols.window": 0.098,
-   "differentStatusesOn": 0.988,
-   "statusStacks": 0.451,
-   "filledSteps": 0.903,
-   "enemies": 1.363,
+   "windowSize": 0.051,
+   "drunk": 0.364,
+   "turn": 2.885,
+   "differentSymbols.otherCards": 2.974,
+   "differentSymbols.hand": 3.501,
+   "differentSymbols.window": 0.064,
+   "differentStatusesOn": 0.725,
+   "statusStacks": 0.324,
+   "filledSteps": 1.004,
+   "enemies": 1.659,
    "enemiesNamed": 1,
-   "energy": 1.13,
-   "playedThisTurn": 1.569,
-   "playedThisTurn.drink": 0.338,
-   "pairedInHand": 1.608,
-   "exhausted": 0.152
+   "energy": 1.091,
+   "playedThisTurn": 1.327,
+   "playedThisTurn.drink": 0.223,
+   "pairedInHand": 1.599,
+   "exhausted": 0.161
   },
   "cond": {
-   "paired": 0.477,
-   "targetDefeated": 0.298,
-   "reeling": 0,
-   "meter": 0.047
+   "paired": 0.494,
+   "targetDefeated": 0.289,
+   "meter": 0.106
   },
   "reach": [
    1,
    1,
-   0.913,
-   0.581,
-   0.378,
-   0.303,
-   0.244,
-   0.141,
-   0.047,
+   0.994,
+   0.863,
+   0.366,
+   0.172,
+   0.134,
+   0.109,
+   0.088,
+   0.05,
    0.022,
    0.006,
-   0,
-   0
+   0.006
   ],
   "loss": {
    "normal": [

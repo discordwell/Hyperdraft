@@ -33,7 +33,7 @@ import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { optionFeatures } from "./policy.ts";
+import { SIGNS, optionFeatures } from "./policy.ts";
 import type { BenchBuild } from "./bench.ts";
 import { BENCH_ACT_FIGHTS, benchBuild, benchGame, benchMean } from "./bench.ts";
 import { runChoice } from "./run-policy.ts";
@@ -440,10 +440,11 @@ const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(
 /**
  * An option's value on each sample: the act's result plus `benchActs` acts of later fights (BENCH_ACT_FIGHTS each) at
  * the bench's value of the build the act left. How the two are weighed (game2-players, 2026-12-04): a build that
- * leaves Act 1 meets Acts 2 and 3, sixteen fights, harder than Act 1's; the bench's fights stand for them one for one,
- * and one act of them (benchActs 1) is counted, as the carry it replaces counted one act ahead, because the bench is a
- * stand-in and its fights are played by the greedy bot. With labels that end at Act 1, a death costs the act's label
- * 100 and the HP going in, and the bench every fight lost.
+ * leaves Act 1 meets Acts 2 and 3, sixteen fights harder than Act 1's, and the bench's fights stand for them one for
+ * one, so one act (benchActs 1) is what the stand-in means. Measured, the labels' bench (G1 on one shuffle a sample)
+ * is too noisy and too biased (G1 uses no draw or energy) to fit on: tables fitted at 1, 0.25 and 0 and played by the
+ * T2 expert did best on the act and no worse on the T2-played bench at 0, which bin/fit.ts makes the default; the
+ * bench then judges the fitted table. A death costs the act's label 100 and the HP going in, and the bench every fight.
  */
 export function labelValues(o: LabelOption, benchActs: number): number[] {
   return o.values.map((v, k) => (benchActs === 0 || o.bench === undefined ? v : v + benchActs * BENCH_ACT_FIGHTS * o.bench[k]!));
@@ -500,20 +501,6 @@ function solve(A: number[][], b: number[]): number[] {
  * by Rest, a T2 board day being at 67 of 70 HP) counts as about two.
  */
 export const MIN_PRESENT = 25;
-
-/**
- * The sign each weight must keep (bots-check D1 and D2, game2-players 2026-12-04): what a card does for you is worth
- * zero or more, what it costs you zero or less, and a lead's enemy HP zero or less. Fitted with free signs, the labels'
- * Act 1 noise put scry at -1.26 and every unnamed operation (topdeck, the pocket) at -1.29, so a free scry lowered every
- * reward card's score; and a lead scored higher the more enemy HP its case held (caseHp +0.75), though rewards go by
- * tier (rule 100), so no player takes the harder case for the same pay. A weight the labels push past zero is held at
- * zero and the rest are fitted again (an active set).
- */
-export const SIGNS: Readonly<Record<string, 1 | -1>> = {
-  dmg: 1, block: 1, draw: 1, scry: 1, energy: 1, debuff: 1, grit: 1, intent: 1, fill: 1, fillOptional: 1, spend: 1, heal: 1, misc: 1,
-  sym: 1, wild: 1, symFit: 1,
-  selfDmg: -1, selfDebuff: -1, enemyGrit: -1, cost: -1, drink: -1, caseHp: -1, eliteDeath: -1, eliteCost: -1,
-};
 
 export function ridge(decisions: readonly Decision[], names: readonly string[], prior: RunWeights, lambda: number, minPresent = MIN_PRESENT): RunWeights {
   const n = names.length;

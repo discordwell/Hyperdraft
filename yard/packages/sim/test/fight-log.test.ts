@@ -124,6 +124,11 @@ describe("the fight log on whole T2 runs", () => {
     expect(sumOf(rows.map((r) => r.offDuty.study))).toBe(offDuty["study"] ?? 0);
     expect(sumOf(rows.map((r) => r.offDuty.rest))).toBe(offDuty["rest"] ?? 0);
     expect(sumOf(rows.map((r) => r.offDuty.fence))).toBe(offDuty["fence"] ?? 0);
+    // Each off-duty day with its day and the run's HP as it was taken.
+    for (const r of rows) {
+      expect(r.offDutyDays.length).toBe(r.offDuty.study + r.offDuty.rest + r.offDuty.fence);
+      for (const d of r.offDutyDays) expect(d.hp).toBeGreaterThan(0);
+    }
   });
 
   it("pairs an arm with itself to no difference anywhere", () => {
@@ -274,7 +279,7 @@ describe("pairing two arms", () => {
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
     build: { cards: 10, upgraded: 0, relics: 0, home: null },
   });
-  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {}, leadsSeen: [] });
+  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, offDutyDays: [{ what: "study", day: 3, hp: 70 }], follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {}, leadsSeen: [] });
 
   it("pairs each case's fights by seed and gives B minus A", () => {
     const a = [run(1, [fight("sal", 10, 7)]), run(2, [fight("sal", 20, 9), fight("peacoat", 5, 5)]), run(3, [fight("peacoat", 8, 6)])];

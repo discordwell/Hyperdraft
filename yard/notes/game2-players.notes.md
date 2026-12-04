@@ -103,3 +103,71 @@ What the two runs say about the expert (inferred): no fight where it does what a
 the pre-load line at the boss (rulings open item 2) as I did. The gap between us is run planning: it Studies four times
 and takes fewer fights; I took more cases, the Fence, and every elite offered, and paid for it at the boss. That is a
 judgment the refit's labels (act damage plus the bench) decide, not a defect.
+
+## Step 2 committed: affd9c11, the retuning's instruments
+
+- Each fight row books the build it was met with (cards past the starter, upgrades, relics, home symbol).
+- `sim:fights` prints ordinary fights against the act1-rulings' lines and Slay the Spire's row: clean share, median,
+  mean, P90, 11+, deaths, turns median and mean, one-turn closes; the growth thirds (each case's fights split by growth
+  as met, pooled); passing by the deck's home symbol. Test: `fight-log.test.ts` "ordinary fights against the rulings' lines".
+- `pnpm sim:spread`: each followed ordinary case played again from its board on other shuffles (the run seed changed
+  before the follow, so every shuffle and roll of the fight differs and nothing else): spread within a fight against
+  between fights. Test: `spread.test.ts`.
+- The refit runs on a snapshot of 98e4bca1 (`gp/snap1`, `gp/fit1`), started 14:01 at load 30 to 160 (other sessions).
+
+## Decisions on the merge's list for the players (each with its reason)
+
+- Talking terms with Big Sal: no defect left at the head (talk terms filled on turn 1.5 on average; traced above).
+- The wave `call` in fillArrivals: priced since game2-b3 (the vault stall); kept, and wavesToCome leaves a wave a call
+  brings to it so nothing counts twice.
+- caseHp: reads every wave; its sign held at zero or less by the fit (D2).
+- The run policy refit: running (below). D1 is held by the fit's signs; D4's Fence-for-Study trade is now judged by the
+  bench in the labels, not by the carry estimate (buildValue) that was the only thing paying for it.
+- heldProgress: refit by measurement to 0.1 (above).
+- The newcomer: its table refit by its own command for the new board features; its fight dial and rush not re-read;
+  UNCALIBRATED, kept as a weaker player.
+- The held-symbol line (pre-load later steps, then fill the step that brings enemies so the case closes before they
+  act): the leaf treats it as legal play. The expert finds it at the boss (traced, seed 1000004), and I used it by
+  hand in both runs: a competent player does it. Whether the game should allow it is the maintainer's open item 2.
+- Sacramental Wine forced in still costs the expert (game2-drink): not re-measured here; still open.
+
+## The refit (measured; `gp/fit1`, `gp/fit1-report-*.txt`)
+
+- `pnpm sim:fit --workers 4` on the snapshot of 98e4bca1: census 40 runs (16 s); round 1, 745 labeled decisions from 40
+  runs of dev[5000..5040), 4 samples each, in 2 h 49 min at load 20 to 160 (other sessions). Round 2 (20 more runs
+  played by round 1's table) was stopped: at that pace it was 1.5 to 2 hours more. The tables below are round 1's,
+  written by `sim:fit --rounds 1 --refit --bench-acts X` from the saved labels.
+- The labels are noisy, and the bench's part most: on one sample, two options' act results differ with an SD of 17.7
+  HP; eight times their G1 bench values differ with an SD of 102 (G1 dies often in the bench's elite fights, each
+  death -170). The labels' split-half agreement is 27 to 29%, and the fit takes the largest lambda tried (1000) at
+  every bench weight, so the weights stay near their priors.
+- G1 plays the bench, and that bends what it values: at one act of bench (benchActs 1) draw and energy fit to 0 and
+  damage, Block and intents rise (G1 plays one card at a time and uses no draw); at 0.25 they are 1.5 and 1.4; with
+  the act alone 2.1 and 2.4.
+- Every table holds the signs: scry 0 or above (was -1.26), misc 0 (was -1.29), caseHp 0 or below (was +0.75).
+- How the weight between the act and the bench is set: by the stand-in's meaning, one act of later fights (benchActs
+  1); and, because G1 is a biased and noisy judge, each candidate table is played by the T2 expert on the act and on
+  the T2-played bench, and the weight kept is the one whose expert does best on both (below).
+
+## The table kept, and why (measured; `gp/ev-*.txt`, `gp/bench-t*.txt`)
+
+Each candidate played by the T2 expert on dev[0..200) (act) and its leaving builds on the T2-played bench, 40 builds
+of dev[200..240), 2 shuffles a fight; paired by seed:
+
+| table (labels' bench weight) | act damage | elite fights / 200 runs | Study / Fence a run | leaving build | bench value |
+|---|---|---|---|---|---|
+| the table before (98e4bca1) | 43.4 | 288 | 3 / 1 (about) | 18.3 cards, 7.3 up, 2.5 relics | -9.8 [-10.7, -8.8] |
+| refit, 1 | 19.9 | 0 | +0.45 Study, +0.13 Fence over 0.25 | 17.0 cards, 6.2 up, 1.0 relic | -13.5 [-15.9, -11.1] |
+| refit, 0.25 | 19.4 | 1 | | 17.1 cards, 7.5 up, 1.0 relic | -10.6 [-12.0, -9.3] |
+| refit, 0 (kept) | 14.2 | 4 | Study -0.68, Fence +0.88 against 0.25 | 16.9 cards, 6.0 up, 1.0 relic | -10.0 [-11.9, -8.0] |
+
+Paired: 0.25 less 0, act damage +5.1 [3.5, 6.8], bench -0.7 [-2.9, 1.5]; 1 less 0, bench -3.6 [-6.7, -0.4]; the table
+before less 0, act damage +29.2 [26.7, 31.7], bench +0.2 [-1.8, 2.2]. All won every run.
+- Kept: the refit at 0, the best on the act and no worse on the bench; `sim:fit`'s default is now 0, with the reason
+  in bin/fit.ts and fit.ts labelValues.
+- The finding it carries, for the retuning (measured): **every refit learned to skip both elites**, and the safe route
+  is as good on the bench (-10.0 against the risky table's -9.8, +0.2 [-1.8, 2.2]) while it saves 29 HP of Act 1.
+  act1-rulings: "If the safe route is as good, relics are too weak or elites too cheap to skip: fix that." The labels
+  see an elite cost 11 more HP than an ordinary case and its random relic (rule 100) earn nothing measurable later.
+- The newcomer's table refit again by its own command on the new rates, its pick fit holding the same signs (scry
+  -0.15 free, 0 held): cards held-out -1.080, board -1.392 (both better than the -1.105 and -1.41 the test reads).

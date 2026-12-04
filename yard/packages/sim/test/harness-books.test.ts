@@ -44,10 +44,10 @@ const flat = (entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] 
 
 type Played = { row: RunRow; stats: ReturnType<typeof newStats>; steps: StepSeen[] };
 
-function playOne(runSeed: number, bot: Bot): Played {
+function playOne(runSeed: number, bot: Bot, relics: readonly string[] = []): Played {
   const stats = newStats();
   const steps: StepSeen[] = [];
-  const row = playMeasuredRun(noir, runSeed, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (s) => steps.push(s) });
+  const row = playMeasuredRun(noir, runSeed, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (s) => steps.push(s), relics });
   return { row, stats, steps };
 }
 
@@ -142,7 +142,9 @@ describe("the relic table", () => {
   // Act 1 the last act, a boss relic is taken after the last fight of a won
   // run, so it shows 100% "won when held" without ever being held in a fight.
   it("R27: a boss relic taken after the run's last fight is not counted as held in a run", () => {
-    const { row, stats, steps } = playOne(1_000_003, greedy());
+    // The run holds Umbrella from its start, so it ends with a relic held in every fight whether or not it takes an
+    // elite (the refit of game2-players, 2026-12-04, skips them).
+    const { row, stats, steps } = playOne(1_000_003, greedy(), ["umbrella"]);
     expect(row.result).toBe("won");
     const bossRelics = Object.values(noir.content.relics).filter((r) => r.rarity === "boss").map((r) => r.id);
     const taken = bossRelics.filter((id) => (stats.relics[id]?.taken ?? 0) > 0);

@@ -14,7 +14,8 @@ import type { Action, Game, GameState, LegalAction, Observation, RelicId } from 
 import { noir } from "@yard/content-noir";
 import type { FitLabel, RunPolicy } from "../src/index.ts";
 import {
-  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, caseHp, decisionsOf, fitWeights,
+  BENCH, BENCH_DEATH, BENCH_HP, BOT_DEFAULTS, FightLog, PRIOR_WEIGHTS, RUN_POLICY, SIGNS, SearchBot, applyOverrides, benchBuild, benchGame, benchMean, botOptions, cardFeatures, caseHp, decisionsOf,
+  deckShares, dot, eliteRisk, fitPicks, fitWeights,
   makeBot, newStats, parseFlags, playMeasuredRun, publicModel, rollout, runChoice, runFeatures, scoreRunActions, seedsOf, splitFlags,
 } from "../src/index.ts";
 
@@ -142,6 +143,37 @@ describe("the run policy reads what things do", () => {
   });
 });
 
+// The table the expert plays by is the refit's (bots-check's test gap: swapping in another table failed no run-policy
+// test). Each test reads a behaviour the refit owes: a free benefit never lowers a card's score (D1), and an elite lead
+// is read against its fight's measured risk.
+describe("the shipped table", () => {
+  const FREE: readonly [string, unknown][] = [
+    ["scry 1", { op: "scry", n: 1 }],
+    ["topdeck 1", { op: "topdeck", n: 1 }],
+  ];
+  const cards = Object.values(noir.content.cards).flatMap((c) => (c.type === "junk" || c.rarity === "starter" || c.rarity === "special" ? [] : [c]));
+  const shares = deckShares(boardObs);
+  const score = (game: Game, id: string) => dot(RUN_POLICY.weights, cardFeatures(game, id, false, RUN_POLICY.rates, shares));
+
+  it("never scores a reward card lower for a free scry, topdeck or the pocket keyword on it", () => {
+    for (const c of cards) {
+      const base = score(noir, c.id);
+      for (const [name, op] of FREE) {
+        const more = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", c.id, "base", "effect"], value: [...c.base.effect, op] }] });
+        expect(score(more, c.id), `${c.id} with ${name}`).toBeGreaterThanOrEqual(base - 1e-9);
+      }
+      const pocket = applyOverrides(noir, { tuning: [], content: [{ path: ["cards", c.id, "base", "keywords"], value: [...c.base.keywords, "pocket"] }] });
+      expect(score(pocket, c.id), `${c.id} with pocket`).toBeGreaterThanOrEqual(base - 1e-9);
+    }
+  });
+
+  it("reads an elite's risk from the census's elite fights: a fight that cannot kill at full HP can at a low one", () => {
+    expect(RUN_POLICY.rates.loss?.["elite"]?.length).toBeGreaterThan(0);
+    expect(eliteRisk(70, RUN_POLICY.rates).death).toBe(0);
+    expect(eliteRisk(12, RUN_POLICY.rates).death).toBeGreaterThan(0);
+  });
+});
+
 describe("sim:fit", () => {
   it("fits to its labels: where the labels say only Block matters, the fitted policy takes the option with the most Block", () => {
     // Five runs: today's T2 dies in Big Sal's office on two of the first three (it will not fill Talk terms, which calls
@@ -211,6 +243,13 @@ describe("sim:fit", () => {
     expect(fit.weights["block"]!).toBeGreaterThan(0);
     for (const [k, sign] of Object.entries(SIGNS)) expect(sign * (fit.weights[k] ?? 0), k).toBeGreaterThanOrEqual(0);
   }, 60_000);
+
+  it("fits the players' picks with the same signs: a benefit the picks shun is held at zero", () => {
+    // Options with Block or a scry; the picks always take the option without the scry.
+    const rows = Array.from({ length: 40 }, (_, i) => ({ xs: [{ block: 3 + (i % 3), scry: 2 }, { block: 2 + (i % 2) }, {}], chosen: 1 }));
+    const w = fitPicks(rows, PRIOR_WEIGHTS, 4, 0.01, ["block", "scry"]);
+    expect(w["scry"]).toBe(0);
+  });
 
   it("reads a lead's case by every wave its enemies come in, the first and the later ones", () => {
     // Somebody's Been in Her Room: a Ragpicker (14), a second on turn 2, and a Ragpicker and a Mugger (26) last.

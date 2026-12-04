@@ -98,6 +98,8 @@ export type RunStat = {
   readonly bossEndHp: Mean;
   readonly fightsPerRun: number;
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
+  /** Each off-duty action: how many in all, and the HP and day it was taken at (means). */
+  readonly offDutyAt: Readonly<Record<string, { readonly n: number; readonly hp: number; readonly day: number }>>;
   readonly follows: number;
   /** Wall seconds a run on its worker thread: mean, P90 by nearest rank, the slowest, and runs over 2.5 s. */
   readonly seconds: { readonly mean: number; readonly p90: number; readonly max: number; readonly over: number };
@@ -285,10 +287,26 @@ function runStat(rows: readonly FightRunRow[]): RunStat {
     bossEndHp: meanOf(rows.flatMap((r) => (r.bossEndHp === null ? [] : [r.bossEndHp]))),
     fightsPerRun: per((r) => r.fights.length),
     offDuty: { rest: per((r) => r.offDuty.rest), study: per((r) => r.offDuty.study), fence: per((r) => r.offDuty.fence) },
+    offDutyAt: offDutyAtOf(rows),
     follows: per((r) => r.follows),
     seconds: secondsOf(rows.map((r) => r.seconds ?? 0)),
     habits: habitsOf(rows),
   };
+}
+
+function offDutyAtOf(rows: readonly FightRunRow[]): RunStat["offDutyAt"] {
+  const out: Record<string, { n: number; hp: number; day: number }> = {};
+  for (const d of rows.flatMap((r) => r.offDutyDays ?? [])) {
+    const e = (out[d.what] ??= { n: 0, hp: 0, day: 0 });
+    e.n++;
+    e.hp += d.hp;
+    e.day += d.day;
+  }
+  for (const e of Object.values(out)) {
+    e.hp /= e.n;
+    e.day /= e.n;
+  }
+  return out;
 }
 
 function secondsOf(xs: readonly number[]): RunStat["seconds"] {
@@ -535,6 +553,7 @@ function runLines(r: RunStat): string[] {
     `act damage (HP lost over the act's fights, a death counting the HP going in): ${ad}`,
     `HP as the boss starts ${f1(r.bossHp.mean)} (${r.bossHp.n} runs); as the boss fight ends, before its heal (0 if it killed) ${f1(r.bossEndHp.mean)}`,
     `a run: leads followed ${r.follows.toFixed(2)}; off duty: Study ${r.offDuty.study.toFixed(2)}, Rest ${r.offDuty.rest.toFixed(2)}, Fence ${r.offDuty.fence.toFixed(2)}`,
+    `off-duty days as taken (mean HP, mean day): ${Object.entries(r.offDutyAt).map(([k, e]) => `${k} ${e.n} at HP ${f1(e.hp)}, day ${f1(e.day)}`).join("; ") || "none"}`,
     `time a run on its thread: mean ${r.seconds.mean.toFixed(2)} s, P90 ${r.seconds.p90.toFixed(2)}, slowest ${r.seconds.max.toFixed(2)}; ${r.seconds.over} of ${r.runs} over ${RUN_SECONDS} s`,
   ];
 }

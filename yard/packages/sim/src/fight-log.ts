@@ -167,6 +167,8 @@ export type FightRunRow = {
   readonly bossEndHp: number | null;
   /** Off-duty days taken (rule 109), and leads followed. */
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
+  /** Each off-duty day: what it was, its day and the HP the run had (act1-rulings: Rest on the day it is needed). */
+  readonly offDutyDays: readonly { readonly what: string; readonly day: number; readonly hp: number }[];
   readonly follows: number;
   readonly fights: readonly FightRow[];
   /** Card rewards (the offer, the deck it would join, the pick) and Fence visits, as the players' record keeps them. */
@@ -250,6 +252,7 @@ export class FightLog {
   private bossHp: number | null = null;
   private bossEndHp: number | null = null;
   private offDuty = { rest: 0, study: 0, fence: 0 };
+  private offDutyDays: { what: string; day: number; hp: number }[] = [];
   private follows = 0;
   private leadsSeen: string[] = [];
   private picks: CardPick[] = [];
@@ -275,6 +278,7 @@ export class FightLog {
     this.bossHp = null;
     this.bossEndHp = null;
     this.offDuty = { rest: 0, study: 0, fence: 0 };
+    this.offDutyDays = [];
     this.follows = 0;
     this.leadsSeen = [];
     this.picks = [];
@@ -292,7 +296,7 @@ export class FightLog {
       if (this.game.content.cards[id as keyof typeof this.game.content.cards]?.type === "habit" && c.drawn > 0) habits[id] = { drawn: c.drawn, played: c.played };
     }
     return {
-      seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows,
+      seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, offDutyDays: [...this.offDutyDays], follows: this.follows,
       fights: this.fights, picks: this.picks, fence: this.fence, seconds: row.seconds, habits, leadsSeen: [...this.leadsSeen],
     };
   }
@@ -303,7 +307,10 @@ export class FightLog {
     this.act = before.run.act;
     this.day = before.run.day;
     this.run = before.run;
-    if (action.t === "offDuty") this.offDuty[action.what]++;
+    if (action.t === "offDuty") {
+      this.offDuty[action.what]++;
+      this.offDutyDays.push({ what: action.what, day: before.run.day, hp: before.run.hp });
+    }
     if (action.t === "follow") this.follows++;
     // The run's first encounter starts in newRun, with no step to carry its events: it is read off the state, as harness.ts opens it.
     if (this.fight === null && before.screen.screen === "encounter") this.adopt(before);
