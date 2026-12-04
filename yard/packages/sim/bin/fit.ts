@@ -4,7 +4,7 @@
 //
 //   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 4] [--workers 4] [--dir DIR] [--write PATH]
 //                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300] [--passes 2]
-//                [--death 100] [--la-beam N] [--la-nodes N] [--refit]
+//                [--death 100] [--carry 1] [--la-beam N] [--la-nodes N] [--refit]
 //                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
 //
 // Stages, each saved under --dir and skipped when its file is there, so a
@@ -19,16 +19,18 @@
 //
 // Held out: every --holdout-th seed's labels are left out of the fit that picks lambda, and the fit is
 // read on them against the start table. --refit drops the fitted tables and fits again from the labels.
+// --carry (fit time, default 1): an option's value adds this many acts' worth of the build its act left
+// (cards, relics, gold, valued by the policy itself), so what Act 1 leaves for later acts counts.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agreement, CensusSums, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
-import { FIT_DEFAULTS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, applyOverrides, boardVerdicts, cardVerdicts, chunk, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf } from "../src/index.ts";
+import { FIT_DEFAULTS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, applyOverrides, boardVerdicts, cardVerdicts, chunk, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withCarry } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
 const own: Record<string, string> = {};
-const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death"];
+const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--carry"];
 const rest: string[] = [];
 let refit = false;
 for (let i = 0; i < argv.length; i++) {
@@ -53,6 +55,7 @@ const censusRuns = Number(own["census-runs"] ?? 40);
 const holdout = Number(own["holdout"] ?? 5);
 const lambdas = (own["lambdas"] ?? "3,10,30,100,300").split(",").map(Number);
 const passes = Number(own["passes"] ?? 2);
+const carry = Number(own["carry"] ?? 1);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
 const write = resolve(own["write"] ?? (overridden ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
@@ -125,7 +128,7 @@ for (let r = 1; r <= rounds; r++) {
     continue;
   }
   const holdSet = new Set([...new Set(labels.map((l) => l.seed))].sort((a, b) => a - b).filter((_, i) => i % holdout === 0));
-  result = fitWeights(game, labels, { weights: start.weights, rates }, PRIOR_WEIGHTS, (s) => holdSet.has(s), { lambdas, passes });
+  result = fitWeights(game, labels, { weights: start.weights, rates }, PRIOR_WEIGHTS, (s) => holdSet.has(s), { lambdas, passes, carry });
   policy = { weights: result.weights, rates };
   writeFileSync(tablePath, JSON.stringify({ version: 1, about: {}, weights: result.weights, rates, fit: result }));
   log(`round ${r}: fitted (lambda ${result.lambda})`);
@@ -154,16 +157,23 @@ if (result !== null) {
     labels: `${labels.length} decisions from ${roundFrom(rounds + 1) - from} runs of ${flags.pool}[${from}..${roundFrom(rounds + 1)}) in ${rounds} round(s), ${samples} samples each`,
     census: `${censusRuns} runs of ${flags.pool}[${from + 2000}..${from + 2000 + censusRuns})`,
     lambda: result.lambda,
+    carry,
     heldOut: Object.fromEntries(Object.entries(result.heldOut).map(([k, h]) => [k, { n: h.fitted.n, lostStart: +h.start.lost.toFixed(3), lostFit: +h.fitted.lost.toFixed(3), lostRandom: +h.fitted.lostRandom.toFixed(3), strictFit: +h.fitted.strict.toFixed(3), splitHalf: +h.fitted.splitHalf.toFixed(3) }])),
   };
   // What the labels say of each reward card and of each board option, beside what each table does on the same decisions.
   const fitted: RunPolicy = { weights: result.weights, rates };
-  const cards = cardVerdicts(game, labels, { start: { weights: start.weights, rates }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
-  const tsv = ["card\toffers\tlookahead take-skip\tse\tlookahead best\tstart picks\tfit picks", ...cards.map((c) => `${c.card}\t${c.offers}\t${c.takeLessSkip.toFixed(2)}\t${c.se.toFixed(2)}\t${pc(c.lookaheadBest)}\t${pc(c.picked["start"] ?? 0)}\t${pc(c.picked["fit"] ?? 0)}`)];
+  // The labels as the fit read them: the act's result plus carry times the build's worth under the fitted table.
+  const objective = withCarry(game, labels, fitted, carry);
+  const raw = new Map(cardVerdicts(game, labels, {}).map((c) => [c.card, c]));
+  const cards = cardVerdicts(game, objective, { start: { weights: start.weights, rates }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
+  const tsv = [
+    "card\toffers\ttake-skip\tse\ttake-skip, act damage only\tse\tlookahead best\tstart picks\tfit picks",
+    ...cards.map((c) => `${c.card}\t${c.offers}\t${c.takeLessSkip.toFixed(2)}\t${c.se.toFixed(2)}\t${raw.get(c.card)?.takeLessSkip.toFixed(2)}\t${raw.get(c.card)?.se.toFixed(2)}\t${pc(c.lookaheadBest)}\t${pc(c.picked["start"] ?? 0)}\t${pc(c.picked["fit"] ?? 0)}`),
+  ];
   writeFileSync(join(dir, "cards.tsv"), tsv.join("\n") + "\n");
-  const boardRows = boardVerdicts(labels);
+  const boardRows = boardVerdicts(objective);
   writeFileSync(join(dir, "board.tsv"), ["option\twhen\tn\tless best lead\tse\tbest", ...boardRows.map((b) => `${b.option}\t${b.when}\t${b.n}\t${b.lessBestLead.toFixed(2)}\t${b.se.toFixed(2)}\t${pc(b.best)}`)].join("\n") + "\n");
-  console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage, + is better), by day and HP:`);
+  console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage plus ${carry} x the build's worth, + is better), by day and HP:`);
   for (const b of boardRows) console.log(`  ${b.option.padEnd(10)} ${b.when.padEnd(22)} n ${String(b.n).padStart(4)}  ${b.lessBestLead >= 0 ? "+" : ""}${b.lessBestLead.toFixed(2)} +- ${(1.96 * b.se).toFixed(2)}  best ${pc(b.best)}`);
   console.log(`Per-card lookahead verdicts and picks: ${join(dir, "cards.tsv")}`);
   const table: PolicyTable = { version: 1, about, weights: result.weights, rates };

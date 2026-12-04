@@ -12,7 +12,11 @@
 //    played to its end by T2 with the policy. An option's value on a sample is
 //    minus the HP lost over the act's fights from the decision on (a death
 //    counting the HP going in) minus `death` for a death: survival first, then
-//    act damage.
+//    act damage. The build the act leaves (cards, relics, gold) is kept with
+//    each sample, and the fit adds `carry` times its worth for one more act
+//    like this one (policy.ts buildValue): a run whose last act is Act 1 values
+//    nothing it leaves, and a policy fitted to act damage alone skips both
+//    elites (they cost HP and pay in relics).
 // 3. The fit: ridge regression of each option's mean value less its
 //    decision's mean on its features less the decision's mean, toward prior
 //    weights, so a feature no label moves keeps its prior. Study's and the
@@ -27,8 +31,8 @@ import { hpAfterFight } from "./harness.ts";
 import { mix, publicModel, simIn, unit } from "./model.ts";
 import type { Overrides } from "./overrides.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
-import type { Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { optionFeatures } from "./policy.ts";
+import type { BuildEnd, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
+import { buildValue, optionFeatures } from "./policy.ts";
 import { runChoice } from "./run-policy.ts";
 import type { BotSpec, GameRef } from "./task.ts";
 import { botOptions, loadGame, makeBot } from "./task.ts";
@@ -57,7 +61,8 @@ export type FitParams = {
 
 export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15 };
 
-export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number };
+/** An option's act result on each sample, and the build each sample's act left (null for a death). */
+export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number; readonly ends?: readonly (BuildEnd | null)[] };
 
 export type FitLabel = {
   readonly seed: number;
@@ -108,7 +113,7 @@ export function labelOptions(game: Game, obs: Observation, o: BotOptions, p: Fit
  * the run died. Steps run without events; the step that ends a fight is run
  * again with them for the HP before the case's heal.
  */
-export function rollout(game: Game, start: GameState, first: Action, bot: Bot): { lost: number; died: boolean } {
+export function rollout(game: Game, start: GameState, first: Action, bot: Bot): { lost: number; died: boolean; end: BuildEnd | null } {
   const act = start.run.act;
   let s = start;
   let action: Action | null = first;
@@ -137,7 +142,9 @@ export function rollout(game: Game, start: GameState, first: Action, bot: Bot): 
     action = null;
     if (s.screen.screen === "over" || s.run.act !== act) break;
   }
-  return { lost, died: s.screen.screen === "over" && s.screen.result === "lost" };
+  const died = s.screen.screen === "over" && s.screen.result === "lost";
+  const deck = Object.values(s.run.deck).filter((c) => c.lifetime === "run").map((c) => [c.card, c.upgraded] as const);
+  return { lost, died, end: died ? null : { deck, relics: [...s.run.relics], gold: s.run.gold } };
 }
 
 /** Labels for every decision of the runs on `seeds`. */
@@ -159,7 +166,7 @@ export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
           const samples = Array.from({ length: job.params.samples }, (_, k) => model.sample(1000 + k));
           const rows = options.map((action) => {
             const runs = samples.map((smp) => rollout(game, smp, action, roller));
-            return { key: actionKey(action), values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)), deaths: runs.filter((r) => r.died).length };
+            return { key: actionKey(action), values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)), deaths: runs.filter((r) => r.died).length, ends: runs.map((r) => r.end) };
           });
           // A choice with no consequence (every option alike on every sample) is no label.
           if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) out.push({ seed: sd, act: state.run.act, day: state.run.day, kind, obs, options: rows });
@@ -387,19 +394,34 @@ export function ratesOf(parts: readonly CensusSums[], prior: PlayRates): PlayRat
 /** Weights the fit leaves at their table value: the archetype preferences and the guards. */
 export const UNFITTED = new Set(["home", "off", "unknown", "studyNone", "junk"]);
 
-type Row = { readonly key: ActionKey; readonly x: Features; readonly y: number };
+/** An option: its features, its value on each sample (the act's result plus carry times the build's worth), and their mean. */
+type Row = { readonly key: ActionKey; readonly x: Features; readonly vals: readonly number[]; readonly y: number };
 type Decision = { readonly label: FitLabel; readonly rows: readonly Row[] };
 
 const avg = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
 
-/** Each label's options with their features under `p` (study's and the Fence's read p's weights) and mean values. */
-export function decisionsOf(game: Game, labels: readonly FitLabel[], p: RunPolicy): Decision[] {
+/** An option's value on each sample: the act's result plus `carry` times what the build it left is worth under `p`. */
+export function labelValues(game: Game, o: LabelOption, p: RunPolicy, carry: number): number[] {
+  return o.values.map((v, k) => {
+    const end = o.ends?.[k] ?? null;
+    return carry === 0 || end === null ? v : v + carry * buildValue(game, end, p);
+  });
+}
+
+/**
+ * Each label's options with their features under `p` (Study's and the
+ * Fence's read p's weights) and values with the build valued under `target`
+ * (by default `p`), so two policies can be read against the same values.
+ */
+export function decisionsOf(game: Game, labels: readonly FitLabel[], p: RunPolicy, carry = 0, target: RunPolicy = p): Decision[] {
   const out: Decision[] = [];
   for (const label of labels) {
     const feats = new Map(optionFeatures(game, label.obs, p).map(({ legal, x }) => [legal.key, x]));
     const rows = label.options.flatMap((o) => {
       const x = feats.get(o.key);
-      return x === undefined ? [] : [{ key: o.key, x, y: avg(o.values) }];
+      if (x === undefined) return [];
+      const vals = labelValues(game, o, target, carry);
+      return [{ key: o.key, x, vals, y: avg(vals) }];
     });
     if (rows.length >= 2) out.push({ label, rows });
   }
@@ -521,17 +543,16 @@ export function agreement(decisions: readonly Decision[], w: RunWeights): Agreem
     lost += ys[best]! - ys[pick]!;
     lostRandom += ys[best]! - avg(ys);
     if (pick === best) strict++;
-    const vb = d.label.options.find((o) => o.key === d.rows[best]!.key)!.values;
-    const vp = d.label.options.find((o) => o.key === d.rows[pick]!.key)!.values;
+    const vb = d.rows[best]!.vals;
+    const vp = d.rows[pick]!.vals;
     const diff = vb.map((v, k) => v - vp[k]!);
     const md = avg(diff);
     const sd = Math.sqrt(diff.reduce((a, x) => a + (x - md) ** 2, 0) / Math.max(1, diff.length - 1));
     if (pick === best || md <= (2 * sd) / Math.sqrt(diff.length)) tied++;
     const h = Math.floor(vb.length / 2);
     if (h > 0) {
-      const vals = d.rows.map((r) => d.label.options.find((o) => o.key === r.key)!.values);
-      const first = vals.map((v) => avg(v.slice(0, h)));
-      const second = vals.map((v) => avg(v.slice(h)));
+      const first = d.rows.map((r) => avg(r.vals.slice(0, h)));
+      const second = d.rows.map((r) => avg(r.vals.slice(h)));
       halves++;
       if (argmax(first) === argmax(second)) half++;
     }
@@ -561,18 +582,22 @@ export type FitResult = {
  * that lost the least held-out value. Study's and the Fence's features are
  * recomputed from the weights between `passes`.
  */
-export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPolicy, prior: RunWeights, heldOut: (seed: number) => boolean, opts: { lambdas: readonly number[]; passes: number }): FitResult {
+export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPolicy, prior: RunWeights, heldOut: (seed: number) => boolean, opts: { lambdas: readonly number[]; passes: number; carry?: number }): FitResult {
+  const carry = opts.carry ?? 0;
   const names = Object.keys(prior).filter((k) => !UNFITTED.has(k));
   const train = labels.filter((l) => !heldOut(l.seed));
   const test = labels.filter((l) => heldOut(l.seed));
   const fitOn = (ls: readonly FitLabel[], lambda: number): RunWeights => {
     let w = start.weights;
-    for (let pass = 0; pass < opts.passes; pass++) w = ridge(decisionsOf(game, ls, { weights: w, rates: start.rates }), names, prior, lambda);
+    for (let pass = 0; pass < opts.passes; pass++) {
+      const p = { weights: w, rates: start.rates };
+      w = ridge(decisionsOf(game, ls, p, carry), names, prior, lambda);
+    }
     return w;
   };
   const tried = opts.lambdas.map((lambda) => {
     const w = fitOn(train, lambda);
-    const a = agreement(decisionsOf(game, test, { weights: w, rates: start.rates }), w);
+    const a = agreement(decisionsOf(game, test, { weights: w, rates: start.rates }, carry), w);
     return { lambda, lost: a.lost, r2: a.r2, w };
   });
   const bestTry = tried.reduce((a, b) => (b.lost < a.lost - 1e-9 ? b : a));
@@ -580,9 +605,11 @@ export function fitWeights(game: Game, labels: readonly FitLabel[], start: RunPo
   for (const kind of ["all", "card", "board", "fence"] as const) {
     const ls = test.filter((l) => kind === "all" || l.kind === kind);
     if (ls.length === 0) continue;
+    // Both read against the values the fit's own weights give the builds, so they face the same targets.
+    const fitted = { weights: bestTry.w, rates: start.rates };
     heldOutReport[kind] = {
-      start: agreement(decisionsOf(game, ls, start), start.weights),
-      fitted: agreement(decisionsOf(game, ls, { weights: bestTry.w, rates: start.rates }), bestTry.w),
+      start: agreement(decisionsOf(game, ls, start, carry, fitted), start.weights),
+      fitted: agreement(decisionsOf(game, ls, fitted, carry), bestTry.w),
     };
   }
   return { weights: fitOn(labels, bestTry.lambda), lambda: bestTry.lambda, heldOut: heldOutReport, tried: tried.map(({ lambda, lost, r2 }) => ({ lambda, lost, r2 })) };
@@ -675,4 +702,9 @@ export function boardVerdicts(labels: readonly FitLabel[]): BoardVerdict[] {
       return { option, when, n: g.n, lessBestLead: m, se: sd / Math.sqrt(Math.max(1, g.d.length)), best: g.best / g.n };
     })
     .sort((a, b) => a.option.localeCompare(b.option) || a.when.localeCompare(b.when));
+}
+
+/** The labels with each option's values replaced by the act's result plus `carry` times the build's worth under `p`. */
+export function withCarry(game: Game, labels: readonly FitLabel[], p: RunPolicy, carry: number): FitLabel[] {
+  return labels.map((l) => ({ ...l, options: l.options.map((o) => ({ ...o, values: labelValues(game, o, p, carry) })) }));
 }

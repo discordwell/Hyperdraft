@@ -11,7 +11,7 @@
 // its hook fires, so one set of weights prices cards, upgrades, Habits and
 // relics.
 
-import type { Amount, CardDef, CardFace, Condition, Count, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
+import type { Amount, CardDef, CardFace, CardSymbol, Condition, Count, Effect, Game, LegalAction, Observation, Passives, RelicDef, StaticMod, Sym } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
 
 /** A sparse feature vector. */
@@ -259,10 +259,15 @@ function passiveFeatures(p: Passives, perFire: (hook: string) => number, perTurn
 
 /** Symbols in the deck, by kind, as shares of all non-wild symbols. */
 export function deckShares(obs: Observation): Record<Sym, number> {
+  return sharesOf(obs.run.deck.map((c) => c.symbols));
+}
+
+/** The shares of each symbol among these cards' non-wild symbols. */
+export function sharesOf(cards: readonly (readonly CardSymbol[])[]): Record<Sym, number> {
   const counts: Partial<Record<Sym, number>> = {};
   let total = 0;
-  for (const c of obs.run.deck)
-    for (const s of c.symbols) {
+  for (const symbols of cards)
+    for (const s of symbols) {
       if (s === "wild") continue;
       counts[s] = (counts[s] ?? 0) + 1;
       total++;
@@ -307,8 +312,8 @@ function faceFeatures(def: CardDef, upgraded: boolean, rates: PlayRates): Featur
   return x;
 }
 
-/** A card's features in this deck: what it does, and its symbols' share of the deck's. */
-export function cardFeatures(game: Game, card: string, upgraded: boolean, obs: Observation, rates: PlayRates, shares = deckShares(obs)): Features {
+/** A card's features in a deck with these symbol shares: what it does, and its symbols' share of the deck's. */
+export function cardFeatures(game: Game, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
   const def = game.content.cards[card as keyof typeof game.content.cards];
   if (def === undefined) return { junk: 1 };
   const x = { ...faceFeatures(def, upgraded, rates) };
@@ -350,7 +355,7 @@ function daysLeft(game: Game, obs: Observation): number {
 
 /** The features of taking or buying a card into this deck. */
 function gainFeatures(game: Game, obs: Observation, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
-  const x = cardFeatures(game, card, upgraded, obs, rates, shares);
+  const x = cardFeatures(game, card, upgraded, rates, shares);
   add(x, "takeDeck", Math.max(0, obs.run.deck.length - 16));
   add(x, "takeDay", obs.run.day / Math.max(1, game.content.economy.daysPerAct));
   return x;
@@ -361,8 +366,8 @@ export function studyFeatures(game: Game, obs: Observation, p: RunPolicy, left: 
   const diffs: { v: number; x: Features }[] = [];
   for (const c of obs.run.deck) {
     if (c.upgraded || c.type === "junk") continue;
-    const up = cardFeatures(game, c.card, true, obs, p.rates, shares);
-    const x = scaled(cardFeatures(game, c.card, false, obs, p.rates, shares), -1, { ...up });
+    const up = cardFeatures(game, c.card, true, p.rates, shares);
+    const x = scaled(cardFeatures(game, c.card, false, p.rates, shares), -1, { ...up });
     diffs.push({ v: dot(p.weights, x), x });
   }
   diffs.sort((a, b) => b.v - a.v);
@@ -460,7 +465,7 @@ function buyRelicFeatures(game: Game, obs: Observation, def: RelicDef, price: nu
 }
 
 function removeFeatures(game: Game, obs: Observation, card: string, upgraded: boolean, price: number, rates: PlayRates, shares: Record<Sym, number>): Features {
-  const x = scaled(cardFeatures(game, card, upgraded, obs, rates, shares), -1);
+  const x = scaled(cardFeatures(game, card, upgraded, rates, shares), -1);
   add(x, "removeCard", 1);
   add(x, "price", price / 100);
   return x;
@@ -489,6 +494,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
   switch (screen.view) {
     case "board": {
       const left = daysLeft(game, obs);
+      const actShare = obs.run.day / Math.max(1, game.content.economy.daysPerAct);
       const urgency = screen.offDutyLeft / Math.max(1, left + 1);
       let study: Features | null = null;
       let fence: Features | null = null;
@@ -506,6 +512,8 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
             if (lead.redPencil) {
               x["elite"] = 1;
               add(x, "eliteMiss", (1 - hpFrac) * 10);
+              // An elite met later meets a deck with more cards and upgrades in it.
+              add(x, "eliteDay", actShare);
             }
           }
           add(x, "caseHp", caseHp(game, a.lead, a.route) / 10);
@@ -518,6 +526,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
             add(x, "restLow", Math.max(0, 0.5 - hpFrac) * 10);
           } else if (a.what === "study") {
             x["study"] = 1;
+            add(x, "studyDay", actShare);
             if (!obs.run.deck.some((c) => !c.upgraded && c.type !== "junk")) x["studyNone"] = 1;
             else scaled((study ??= studyFeatures(game, obs, p, studyUpgrades(game, obs), shares)), 1, x);
           } else {
@@ -570,4 +579,26 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
     default:
       return obs.legal.map((legal) => ({ legal, x: {} }));
   }
+}
+
+/** What a run holds as an act ends: its cards (id, upgraded) for the rest of the run, its relics and its gold. */
+export type BuildEnd = { readonly deck: readonly (readonly [string, boolean])[]; readonly relics: readonly string[]; readonly gold: number };
+
+/**
+ * What a build is worth to the policy for one more act like this one: each
+ * card's value in that deck, each relic's, and the gold. The labels add it
+ * to the act's own result (fit.ts `carry`), because in a run whose last act
+ * is this one nothing a build leaves is worth anything, and an Act 1 policy
+ * fitted to act damage alone learns to skip both elites (bots-scorer notes).
+ */
+export function buildValue(game: Game, end: BuildEnd, p: RunPolicy): number {
+  const defs = end.deck.map(([id]) => game.content.cards[id as keyof typeof game.content.cards]);
+  const shares = sharesOf(defs.map((d) => (d === undefined || d.type === "junk" ? [] : d.symbols)));
+  let v = (p.weights["gold"] ?? 0) * end.gold;
+  for (const [id, up] of end.deck) v += dot(p.weights, cardFeatures(game, id, up, p.rates, shares));
+  for (const r of end.relics) {
+    const def = game.content.relics[r as keyof typeof game.content.relics];
+    if (def !== undefined) v += dot(p.weights, relicFeatures(def, end.deck.length, p.rates));
+  }
+  return v;
 }

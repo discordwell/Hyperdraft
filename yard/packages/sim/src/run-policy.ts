@@ -37,8 +37,8 @@ export const PRIOR_WEIGHTS: RunWeights = {
   // Taking, buying and removing.
   take: -2, takeDeck: -0.4, takeDay: 0, buyCard: -6.75, buyRelic: 0, removeCard: 3, price: -0.06, unknown: -100,
   // The board.
-  follow: 5, followHint: 2.1875, followExpiring: 1, followSoured: -3, elite: 3, eliteMiss: -3, caseHp: 0,
-  restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyNone: -60, fence: 0, urgency: 0, walk: 0,
+  follow: 5, followHint: 2.1875, followExpiring: 1, followSoured: -3, elite: 3, eliteMiss: -3, eliteDay: 0, caseHp: 0,
+  restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
   // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none.
   home: 5, off: -6,
 };
@@ -104,7 +104,7 @@ export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
-      const diff = dot(w, cardFeatures(game, card.card, true, obs, p.rates, shares)) - dot(w, cardFeatures(game, card.card, false, obs, p.rates, shares));
+      const diff = dot(w, cardFeatures(game, card.card, true, p.rates, shares)) - dot(w, cardFeatures(game, card.card, false, p.rates, shares));
       return { legal, score: 1000 + diff };
     });
   }
