@@ -60,3 +60,10 @@ this worktree: no game behaviour changes, nothing in sim or content.
 - Gates: pnpm typecheck clean; pnpm lint 20/20; pnpm wiki:check all ok (55 examples, 160 of 174 rules). pnpm test
   under load 165: 2653 passed, 5 timed out at 5000 ms (act1-leads, upgrades, players cli, fork-meter, client replay);
   each file rerun alone passed (176, 110, 3, 7, 2). Full e2e on 4791: see below.
+- Final. Full `YARD_E2E_PORT=4791 pnpm client:e2e` (build included) at fc356e15's tree less the export trim: 103 of
+  103 passed in 30.1 min; acceptance 233 pass, 0 fail, 70 to look at; act1's cue census whole. `pnpm test` at head
+  (load 11): 137 files, 2658 tests, all passed. typecheck, lint (20), wiki:check clean at head. Shots in
+  packages/client/shots/skin-b/ (B and A at 1440 and 1024; B at 1280 for the bill and the big fights).
+- Left for others: core's `drunkStays` is now read by nobody (core may drop it; additive-only here); SPEC §4.2's field
+  table has no rows for `energyPerTurn` or `bill`; engine/turn.ts and observe.ts each say rule 13's sum (a truth test
+  holds them together; one helper once the sim runs allow a core edit).
