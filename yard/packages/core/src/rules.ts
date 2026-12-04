@@ -81,7 +81,7 @@ export type OpRegistry = { readonly [K in OpKind]: OpModule<K> };
 
 /** Operations whose modules live in mechanics/case and mechanics/drink. */
 export type CaseOpKind = "fill" | "spendLimit" | "rewriteStep" | "advance" | "meter";
-export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "endReeling";
+export type DrinkOpKind = "drink" | "setDrunk" | "addDrunk" | "restoreSymbols";
 export type CoreOpKind = Exclude<OpKind, CaseOpKind | DrinkOpKind>;
 export type CoreOps = { readonly [K in CoreOpKind]: OpModule<K> };
 export type CaseOps = { readonly [K in CaseOpKind]: OpModule<K> };
@@ -117,14 +117,14 @@ export type CaseTrack = {
 };
 
 /**
- * Drinking's engine slot (mechanics/drink). Rules 80-83, 143. The bill that
- * Drunk runs up (rules 165-172) is the engine's own (engine/bill.ts), as
- * Paired is: Blurred and Reeling are marks every play and spend reads.
+ * Drinking's engine slot (mechanics/drink). Rules 80-83, 143. Drunk's two
+ * costs (rules 165-174) are the engine's own (engine/drunk.ts), as Paired is:
+ * a miss and dead symbols are marks every play and spend reads.
  */
 export type DrinkRules = {
-  /** Rule 81: false if playing this face would take Drunk above the cap. */
+  /** Rule 81: false for a Drink card while your Drunk is at the cap, where you refuse another drink. */
   readonly canPlay: (es: EncSim, face: CardFace) => boolean;
-  /** Rule 13's "your Drunk drops by 1 (never below 0)", just after the bill has read it. */
+  /** Rule 13's "your Drunk drops by 1 (never below 0)", just after it has been read (rule 165). */
   readonly turnStart: (es: EncSim) => void;
 };
 

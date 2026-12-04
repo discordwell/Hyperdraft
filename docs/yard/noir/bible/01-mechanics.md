@@ -10,9 +10,9 @@ Base: mechanics draft B, chosen by all three judges. Section 11 lists every graf
 
 **The choice.** A card is played for its effect or spent for its symbols, never both, except a few premium cards marked Both. With 5 cards, 3 energy and 2 spends, a hand is usually used up exactly, so most turns ask which two cards the case needs more than the fight does.
 
-**The encounter.** Every encounter has a case: steps in beats, each beat's steps open together and the beats one after another, so steps in order are one to a beat **[owner, 2026-12-04: "For each case you have to decide also whether the actions need to be done concurrently or they can be done in parallel."]**. A step asks for symbols ("2 of key") or a kill ("Defeat Big Sal"). The enemies come in waves: the first is in the room from turn 1, later ones on their own turns, the last around turn 5 **[owner, 2026-12-04: "Maybe around turn 5, more or harder enemies show up."]**, and the next comes in at once whenever the room is cleared. The encounter ends the moment the last step fills, or when an ordinary case's room is cleared with no wave left to come: the case is passed by fighting, for the same rewards **[owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting."]**. An elite's or boss's last wave comes back instead, so its symbols still have to be done. The Scene acts through intents: rats arrive, a fire spreads, a step is rewritten, a wave is at the door. Nothing in an encounter counts turns toward a penalty **[owner, 2026-12-04: "I don't want a timer."]**. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
+**The encounter.** Every encounter has a case: steps in beats, each beat's steps open together and the beats one after another, so steps in order are one to a beat **[owner, 2026-12-04: "For each case you have to decide also whether the actions need to be done concurrently or they can be done in parallel."]**. A step asks for symbols ("2 of key"). An elite's or boss's case also asks for his defeat ("Defeat Big Sal"), in a beat beside a symbol step, and an ordinary step may take one named enemy's defeat in place of its symbols. The enemies come in waves: the first is in the room from turn 1, later ones on their own turns, and the last, larger or harder, on turn 4 or 5 in an ordinary case, on turn 5 or 6 in an elite's, and in a boss's only once his room is cleared **[owner, 2026-12-04: "Maybe around turn 5, more or harder enemies show up."]**. Whenever the room is cleared the next wave comes in at once, and a wave that comes on its own turn shows who is coming the turn before. The encounter ends the moment the last step fills, or when an ordinary case's room is cleared with no wave left to come: the case is passed by fighting, for the same rewards **[owner, 2026-12-04: "If you beat them you don't get anything extra but you can pass just by fighting."]**. An elite's or boss's last wave comes back instead, so its symbols still have to be done **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**. The Scene, the room itself, acts through intents: rats arrive, a fire spreads, a step is rewritten. Nothing in an encounter counts turns toward a penalty **[owner, 2026-12-04: "I don't want a timer."]**. A talk that would not happen in a fight is the case's opening line, said before turn 1 **[owner, 2026-12-04: "it might make sense to simply start the confrontation afterwards"]**, and a person a step names stands in the picture, out of the fight **[owner, 2026-12-04: "If someone's mentioned in the background, like the maid or the landlady, they should have slight animation"]**. Two spent cards that can put nothing on the case still earn one wild, so no deck is locked out.
 
-**Drink.** Drinks are the energy cards, and they cost nothing on the turn you drink: you pay as your next turn starts **[owner, 2026-12-03]**. Your Drunk is read then, before it drops by 1, and each point above 2 gives each card you draw as the turn starts a 20% chance to come up Blurred (it cannot be played or spent that turn) and you a 25% chance to be Reeling (your first Attack misses). So a night at Drunk 4 is paid over two turns, a fight you end on the drinking turn is never paid for, and the bill is rolled and shown before you act, so you can plan round it.
+**Drink.** Drinks are cards stronger than others of their cost, most of them energy, and a drink does nothing to you on the turn you take it **[owner, 2026-12-04: "alcohol takes a turn to start affecting you"]**. As your next turn starts your Drunk, the drinks in you, is read before it drops by 1. Up to 2 nothing happens; from 3 each Attack card you draw may miss, and from 4 each card may have dead symbols, the two rising 20 points in turn to 80% and 80% at 10 **[owner, 2026-12-04: "At 3 drinks it's just a 20% chance to miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a symbol. At 5 drinks it's a 40/20, etc."]**, and at 10 you refuse another **[owner, 2026-12-04: "You refuse to drink any more once you've hit ten."]**. Each card is marked as it is drawn, so you see what will miss before you act; an Attack that will miss can still be spent, and a card with dead symbols can still be played. A fight you end on the drinking turn is never read.
 
 **The day, the act, the run.** Each day you follow one lead or take one off-duty action (Rest, Study, the Fence). A lead shows a hint text, one hint symbol, its reward, its last open day, what going cold will do, and a red pencil if an elite waits inside. An act is 12 days: a fixed cold open, 10 free days (at most 4 off duty) and the boss, so 8 encounters with all actions taken. Three acts (the street, the mob, the cult) make a 24-encounter win of about 75 minutes. Health carries over, and death ends the run.
 
@@ -40,7 +40,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.2 The turn
 
 12. Turn 1 is your first turn in an encounter, and each turn number covers your turn and the enemy turn after it.
-13. **(order)** Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read for your bill (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for Blur as it joins your hand (rule 166), you are rolled for Reeling (rule 169), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.
+13. **(order)** Your turn starts in this order: your Block is removed (except on turn 1, so Block gained as the encounter starts lasts through your first turn), you lose HP to Bleeding, your Drunk is read (rule 165), your Drunk drops by 1 (never below 0), your energy is set to 3, you draw 5 cards, more or fewer if an effect changes your draw each turn, and each that is not Junk is rolled for a miss and for dead symbols as it joins your hand (rule 166), then start-of-turn effects happen, relics in the order you got them and then Habits in the order you played them, and then effects stored for this turn happen.
 14. Your hand is a row, and each card you draw goes to its right end.
 15. You may play cards in any order while you have the energy to pay for them, and you end your turn when you choose.
 16. A card you play leaves your hand at once and reaches your discard pile only after its text has finished.
@@ -53,26 +53,26 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 160. You can play at most 30 cards in one turn.
 162. Effects that happen next turn are shown until they happen.
 164. "Cards you played this turn" never counts the card that reads it.
-173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk and, while you are Reeling, misses before Hair of the Dog can end your Reeling.
+173. Effects that watch for a card you play, such as "Whenever you play a Drink card", happen after its text has finished (rule 16), so Needle Beer's own hit takes no Grit from Mean Drunk.
 
 ### 2.3 Spending
 
 22. At the end of your turn you may spend cards from your hand, up to your spend limit.
-23. Your spend limit is 2, plus any increases and minus any decreases, and never below 0.
+23. Your spend limit is 2, plus any increases and minus any decreases, and never below 1.
 24. A change to your spend limit lasts only for the current turn unless it says otherwise.
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
-28. Symbols the case cannot use this turn are lost.
-29. **Floor:** if you spent 2 or more cards, Both cards included, and nothing at all went onto a step this turn, you get 1 wild, which is placed on the case.
+28. Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.
+29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.
 
 ### 2.4 The case
 
 30. Every encounter has a case: its steps, in beats that open one after another (rule 183).
-183. A case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.
+183. **Beats:** a case's steps come in beats: every step of the open beat takes progress in any order, and the next beat opens when they have all filled.
 31. Only the steps of the open beat can take progress.
 32. A symbol step asks for a number of symbols and lists the ones it accepts, such as "2 of lens or book".
-33. When a beat's last step fills, your symbols left this turn move on to the next beat, and they are lost if no step there takes them.
+33. When a beat's last step fills, the rest of your symbols, and any held, go to the next beat.
 34. Progress on a step stays until the encounter ends.
 35. A Defeat step or way fills when its beat is open and the one enemy it names has been defeated, before or after the beat opened.
 36. (Retired with Survive steps.)
@@ -93,7 +93,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 46. Enemies stand in a row, and each shows its intent: what it will do on the next enemy turn.
 47. The number in a shown intent is the hit as it will land if you end your turn now: it counts your statuses after your Exposed and Shaken drop at the end of your turn, the enemy's Grit, and the statuses that the intents before it in that enemy turn apply.
 48. Each enemy and each Scene follows a fixed pattern given in plain sentences on its wiki page, and any random choice in it is made when the intent is shown, never when it acts.
-49. Every encounter has a Scene, which shows an intent each turn, such as "1 or 2 Sewer Rats arrive" or "Fire: 3 damage to you", and which cards cannot target.
+49. Every encounter has a Scene, which shows an intent each turn, such as "1 Sewer Rat arrives" or "Fire: 4 damage to you", and which cards cannot target.
 50. (Retired with Heat.)
 51. **(order)** The enemy turn goes in this order: each enemy acts, one at a time from left to right; the Scene acts; and then a wave due on the next turn comes in (rule 177).
 52. **(order)** Each enemy acts in this order: its Block is removed, it loses HP to Bleeding, and then it does its intent.
@@ -113,11 +113,11 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 155. An intent shows its action as a glyph and a number, an arrival shows who and how many, and an action that would do nothing if you end your turn now, as one does whose enemy will not live to act, shows its glyph dashed with 0.
 159. (Retired with Stalling.)
 176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.
-177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn.
+177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.
 178. A wave due on "turn N or N+1" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.
-179. The tell: during the turn before a wave comes in on its turn, the Scene's intent shows who comes and how many.
+179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes and how many, and where from.
 180. The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.
-184. A person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.
+184. **Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.
 
 ### 2.6 Damage and statuses
 
@@ -135,26 +135,26 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 75. **Shaken** makes its owner deal 25% less attack damage.
 76. Exposed and Shaken each lose 1 stack at the end of their owner's side's turn: yours at the end of your turn, and enemies' after the Scene acts.
 77. **Bleeding** makes its owner lose HP equal to its stacks when the owner's turn starts (for an enemy, when it acts), then loses 1 stack, and Block does not stop it.
-78. The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72), Drunk (rule 80), Blurred (rule 166) and Reeling (rule 169) are not statuses.
+78. The statuses are Grit, Exposed, Shaken and Bleeding, and statuses of the same name add their stacks together, while Block (rule 72) and Drunk (rule 80) are not statuses, though Drunk shows under you as a debuff while it costs something (rule 172), and a card's miss and dead symbols (rules 167, 168) are marks on the card.
 79. Each status an effect applies triggers whatever watches for it before the next status is applied, while applying 0 stacks applies nothing and a status a rule adds triggers nothing.
 156. A status "you apply" is one from your cards, Habits or relics, while an effect that watches for statuses put on you, and any enemy's effect that watches for statuses, counts a status from anyone, unless it names an enemy.
 
 ### 2.7 Drink
 
 80. A card with **Drink N** adds N Drunk when you play it, and "Drink" alone means Drink 1.
-81. You cannot play a Drink card that would take your Drunk above 4, so a Drink card that adds no Drunk, such as the one Hip Flask makes free, can be played at any Drunk.
-82. Your Drunk drops by 1 at the start of your turn, just after your bill has read it (rule 13).
-83. Your Drunk resets to 0 when an encounter ends, so Drunk you have not paid for by then is never paid.
+81. At 10 Drunk you refuse another drink: you cannot play a Drink card, even one that adds no Drunk, such as the one Hip Flask makes free, and your Drunk never goes above 10.
+82. Your Drunk drops by 1 at the start of your turn, just after it is read (rules 13, 165).
+83. Your Drunk resets to 0 when an encounter ends, so Drunk no turn has read by then costs nothing.
 84. (Retired; see rules 165 to 172.)
-165. **Bill:** your bill is your Drunk as your turn starts, read before it drops (rule 13), minus 2 and never below 0, so it is 1 at Drunk 3 and 2 at Drunk 4.
-166. **Blurred:** each card other than Junk that you draw in rule 13's draw comes up Blurred on a chance of 20% for each point of your bill, each card rolled on its own.
-167. A Blurred card cannot be played or spent, and its Blur ends when your turn has ended (after rule 21) or when it leaves your hand.
-168. Only rule 13's draw is rolled for Blur, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn are never Blurred.
-169. **Reeling:** as your turn starts you are Reeling on a chance of 25% for each point of your bill, and while you are Reeling the first Attack card you play **misses**.
-170. A card that misses deals no damage, does the rest of its text and still counts as a played card, and your Reeling ends once a card has missed, an effect ends it, or your turn has ended.
-171. **(order)** Blur and Reeling are rolled only as your turn starts, each by its own keyed roll (rule 129), and shown before you act, and while you are Reeling each Attack card in your hand says it will miss.
-172. Through your turn and the enemy turn after it, the screen shows the bill your next turn will start with if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that bill's chances and the bill of the turn after it if you drink no more, such as "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", adding "if no enemy adds Drunk" when an enemy can (rule 143), warns when hidden intents may add more, and shows no bill when the encounter will end before your next turn.
-174. A Blurred card is otherwise a card in your hand like any other: it keeps its symbols and its pair (rule 91), it counts wherever your hand is counted or read, such as by Theory, and an effect may move it out of your hand.
+165. As your turn starts your Drunk is read, before it drops (rule 13): up to 2 it does nothing, and from 3 it gives each Attack card of rule 13's draw a chance to **miss** and from 4 each card a chance that its symbols are **dead**, the two rising 20 points in turn, the miss first: 20% and 0% at 3, 20% and 20% at 4, 40% and 20% at 5, 40% and 40% at 6, and so on to 80% and 80% at 10.
+166. Each card other than Junk that you draw in rule 13's draw is rolled as it joins your hand, an Attack card for a miss and every card for dead symbols, each by its own roll, before its pair is checked (rule 91).
+167. An Attack card marked to miss deals no damage when you play it, does the rest of its text and still counts as a played card, and it can still be spent.
+168. A card whose symbols are dead shows no symbols: it cannot be spent, it shares no symbol for a pair (rule 92) and adds no kind where symbols are counted, and a Both card played with dead symbols spends nothing at the end of the turn (rule 7); it can still be played, and an effect may give its symbols back.
+169. Only rule 13's draw is rolled, so a card kept in your hand from the turn before, a card added to your hand, a card drawn by a start-of-turn or next-turn effect, such as Union Card's, and a card drawn later in the turn never miss and never have dead symbols.
+170. **(order)** A card's two rolls are keyed by encounter, turn and its place in rule 13's draw (rule 129), made as it is drawn and never when it is played, and its marks show before you act: an Attack card that will miss says "Miss" where its damage would be, and a card with dead symbols shows none.
+171. A card's miss and dead symbols end when your turn has ended (after rule 21) or when it leaves your hand, so a card kept in your hand is clear the next turn.
+172. While your Drunk gives either chance, the screen shows under you a debuff with your Drunk and both its chances, such as "Drunk 5: 40% miss, 20% dead symbols"; and through your turn and the enemy turn after it, it shows the Drunk your next turn will read if you end your turn now, worked out as Incoming is (rules 47 and 154): after your end-of-turn effects, such as Breath Mints, and with the Drunk added by the shown intents of enemies that will live to act; it gives that Drunk's chances and the Drunk of the turn after it if you drink no more, such as "Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols", adding "if no enemy adds Drunk" when an enemy can (rule 143), warns when hidden intents may add more, and shows nothing when the encounter will end before your next turn.
+174. A card marked to miss or with dead symbols is otherwise a card in your hand like any other: it counts wherever your hand's cards are counted, and an effect may move it out of your hand.
 
 ### 2.8 Scry and the window
 
@@ -177,7 +177,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 ### 2.10 Encounters and the run
 
 95. **(order)** An encounter starts in this order: the opening line, if any, is said; your deck is shuffled to form your draw pile; your Drunk, Block and statuses are cleared; start-of-encounter effects happen in the order you got them; every enemy and the Scene show their first intents; and your first turn starts.
-175. A case may open with a line, and a beat may say one as it opens; it shows until your next action and is never a turn.
+175. A case may open with a line, and a beat may say one as it opens, unless its speaker is an enemy neither on the board nor waiting to come in; it shows until your next action and is never a turn.
 96. **(order)** When you close a case, you heal 5 HP, gain its gold, take any relic, choose 1 of 3 cards or skip, and then its follow-up leads join the board.
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
@@ -215,13 +215,13 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 123. A card reward offers 3 different cards, each common, uncommon or rare at 60/37/3% after a normal case and 50/40/10% after an elite case.
 124. **Rare pity:** a bonus that starts at −5 points rises by 1 for each common card offered and resets to −5 when a rare is offered, and it is added to the rare chance and taken from the common chance, the rare chance never going below 0, so the three chances always add up to 100%.
 125. In Act 2 each common or uncommon card offered has a 25% chance to come upgraded, and in Act 3 a 50% chance.
-126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, with new stock on every visit.
+126. The Fence sells 6 cards at rule 123's odds after a normal case without pity, one of them at half price, 3 relics from the relics you do not own other than boss relics, and one card removal, never of your last Attack card, with new stock on every visit.
 127. Cards cost 50, 75 or 150 gold by rarity, relics 150, 250 or 300 (a Fence-only relic 150), and a removal 75 plus 25 for each removal already bought this run.
 128. You start each run with 99 gold.
 
 ### 2.13 Randomness
 
-129. Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a Blur by encounter, turn and place in rule 13's draw, Reeling by encounter and turn, a wave's coin by encounter and wave), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.
+129. Each random roll comes from its own stream, named for what it decides (a shuffle by encounter and shuffle count, an intent by encounter, actor and turn, the Scene's arrivals included, a card offer by case, the Fence by act and visit, a new lead by act and day, a miss and dead symbols each by encounter, turn and place in rule 13's draw, a wave's coin by encounter and wave), and a shuffle or a draw from a pool gives each card or candidate its own roll, so a choice you make never changes how an unrelated roll falls, nor does the order your cards reached a pile.
 
 ### 2.14 Difficulty
 
@@ -243,13 +243,13 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 140. **(order)** An enemy whose text says "when any step fills" does that after each step's own on-fill effect.
 141. A step can start the encounter with symbols on it, up to its size, for each named flag that is set.
 142. An enemy's Rewrite aimed at "its case's step" aims at the step its case names for that enemy, and an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.
-143. Some enemy intents add Drunk to you, never taking it above 4, and your next bill reads it like any other Drunk.
+143. Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
 145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.
 146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does.
 147. A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.
 148. The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.
-149. Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left.
+149. Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left or when the lead drawn names a case already on the board.
 150. Your **profile** records how many runs you have finished and how far each got; it chooses only the Room 9 scene and Act 1's cold-open variant (an unseen one first), and a seeded replay names that variant, so the profile never changes what a seed deals.
 161. Without a profile, as in a simulation, Act 1's cold-open variant is chosen by a roll on the run's seed.
 
@@ -262,7 +262,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 | Max HP | 70 | R: spire-economy rec 3 |
 | Energy, draw, hand cap | 3, 5, 10 | R: spire-economy rec 1 |
 | Spend limit | 2 | J; Fork 1 |
-| Drunk | free to 2, cap 4, −1 a turn; each point above 2, read as the next turn starts: 20% Blur per card of that turn's draw, 25% Reeling | owner (2026-12-03); J: starting values in core `tuning`, Fork 3 |
+| Drunk | free to 2, refused at 10, −1 a turn; read as the next turn starts: each Attack of that draw misses and each card's symbols are dead on 20/0 at 3, 20/20 at 4, 40/20 at 5, 40/40 at 6, up to 80/80 at 10 | owner (2026-12-04, BRIEF 5.3); the tables in core `tuning` |
 | Hunch | 4 different symbols → 1 wild, 5 → 2 | J; Fork 2 |
 | Floor | 2+ spent, nothing placed → 1 wild | J, all judges; Fork 4 |
 | Heal after a case | 5 (Hard 3) | D: Burning Blood returns 0.40–0.45 of max HP per act (gap-spire-run-data F4); 5 × 8 cases, less overheal |
@@ -302,7 +302,7 @@ Spire's first-run wins take 85 minutes against 63, which would put a first win h
 
 ### 3.3 Case budgets per act
 
-Enemy HP counts every enemy over a typical case, arrivals included, at 0.7 of Spire's budget, since about 40% of cards are spent, not played **[J; spire-economy rec 5]**. Incoming is the sum of shown intents in each of the first 3 turns. Turns, HP loss and hazards are newcomer targets **[R: gap-spire-run-data recs 3, 5, 6]**. Case sizes assume 2 symbols a turn early and 2.5 later **[D]**.
+Enemy HP counts every enemy over a typical case, every wave and arrival included, at 0.7 of Spire's budget, since about 40% of cards are spent, not played **[J; spire-economy rec 5]**. Incoming is the sum of shown intents in each of the first 3 turns with no wave brought early (lint 8). Turns, HP loss and hazards are newcomer targets **[R: gap-spire-run-data recs 3, 5, 6]**. Case sizes assume 2 symbols a turn early and 2.5 later **[D]**.
 
 **Act 1, the street**
 
@@ -311,8 +311,8 @@ Enemy HP counts every enemy over a typical case, arrivals included, at 0.7 of Sp
 | Enemy HP on board | 18–35 in the first 3 cases, 28–53 later | 60–84 | 100–170 |
 | Incoming per turn | 4–8 | 9–14 | 10–16 |
 | Single hit | 2–8 | 8–14 | 10–16 |
-| Case | 4–7 symbols in 2–4 steps, or Defeat | 6–8 symbols + Defeat, 3–4 steps | 12–14 symbols + Defeat, 5 steps |
-| Last wave (rules 176-182) | turn 4 or 5 | turn 5 or 6, again each time the room is cleared | when the room is cleared, and again each time |
+| Case | 4–7 symbols in 2–4 steps | 6–8 symbols + Defeat, 3–4 steps | 12–14 symbols + Defeat, 5 steps |
+| Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
 | Turns to close | 3 | 5–6 | 8–10 |
 | Median HP lost | 3–8% | 20–30% | 35–45% |
 | Death hazard | 0.25% | 3% | 13% |
@@ -324,8 +324,8 @@ Enemy HP counts every enemy over a typical case, arrivals included, at 0.7 of Sp
 | Enemy HP on board | 49–108 | 105–126 | 200–290 |
 | Incoming per turn | 9–15 | 14–20 | 16–24 |
 | Single hit | 8–14 | 12–20 | 16–22 |
-| Case | 6–9 symbols in 3–4 steps, or Defeat | 9–11 symbols + Defeat, 4 steps | 15–17 symbols + Defeat, 5 steps |
-| Last wave (rules 176-182) | turn 4 or 5 | turn 5 or 6, again each time the room is cleared | when the room is cleared, and again each time |
+| Case | 6–9 symbols in 3–4 steps | 9–11 symbols + Defeat, 4 steps | 15–17 symbols + Defeat, 5 steps |
+| Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
 | Turns to close | 4–5 | 5–6 | 9–10 |
 | Median HP lost | 10–15% | 20–30% | 40–50% |
 | Death hazard | 2.4% | 10% | 19% |
@@ -337,8 +337,8 @@ Enemy HP counts every enemy over a typical case, arrivals included, at 0.7 of Sp
 | Enemy HP on board | 67–119 | 130–161 | 315–420 |
 | Incoming per turn | 12–18 | 16–24 | 20–30 |
 | Single hit | 10–18 | 15–25 | 18–30 |
-| Case | 8–10 symbols in 3–5 steps, or Defeat | 10–12 symbols + Defeat, 4 steps | 16–18 symbols + Defeat, 5 steps |
-| Last wave (rules 176-182) | turn 4 or 5 | turn 5 or 6, again each time the room is cleared | when the room is cleared, and again each time |
+| Case | 8–10 symbols in 3–5 steps | 10–12 symbols + Defeat, 4 steps | 16–18 symbols + Defeat, 5 steps |
+| Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
 | Turns to close | 4–5 | 5–6 | 9–10 |
 | Median HP lost | 10–15% | 20–30% | 40–50% |
 | Death hazard | 2.0% | 9.5% | 24% |
@@ -349,10 +349,10 @@ The hazards multiply to 80/57/55% act survival, one win in four **[R: gap-spire-
 
 Five archetypes, one per symbol, each of 13 cards (4 common, 6 uncommon, 3 rare) with about 40% of its symbols on its home symbol. Ten bridges, one per pair of archetypes, carry both home symbols and an effect both decks want. With 25 neutral cards (8 of them drinks) they make the 100 **[R: card-craft R1, R2]**. Drinking is not an archetype: relics carry it into whichever deck finds them. Every payoff reads a game quantity (Grit, Exposed, statuses on a target, window size, Drunk, Paired, different symbols in hand, the spend limit), never a card name, and enablers never mention their payoffs.
 
-- **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Drinks for the turn that kills, often ending the fight before the bill comes, and on a Reeling turn throws its cheapest punch first. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
+- **Bruiser (boot).** Wins Defeat cases by killing and closes symbol steps late with boots. Drinks for the turn that kills, often ending the fight before the next turn reads it, and spends a punch marked to miss rather than throw it. Enablers: Knuckle Up, Brass Knuckles, Exposed from anyone. Payoffs: Flurry and Bar Brawl, which never mention Grit, yet every hit adds it. Bridges: Grifter's Exposed; Dutch Courage turns Drunk into Grit.
 - **Legwork (lens).** Builds a long known window, then draws the exact hand the case needs. Enablers: Snoop, Canvass, Pocket Loupe. Payoffs: Paper Trail, and every draw card, because it draws known cards. Bridges: the window sets draw order, building Fixer's pairs and Scholar's four symbols.
 - **Grifter (lips).** Weakens and stalls enemies while the case is cracked, and turns a rival's Advance into Hesitate. Enablers: Shaken, Exposed, Bleeding, Bluff. Payoffs: Con Artist; Every Angle and Rap Sheet, which pay for different statuses, the status-variety answer to relics that push one buff. Bridges: Exposed feeds Bruiser; "boot or lips" steps let it close fights by talking.
-- **Fixer (key).** Controls the hand with pairs, held cards and extra spends. Enablers: Pick the Lock, Grease Palm, two-symbol cards, Pocket. Payoffs: Inside Man, Double Cross, Ace in the Hole, Master Plan. A Pocket card sits at the left of the next hand and pairs with the first card drawn, and no card says so. Bridges: Legwork's window chooses pairs; a card kept in hand from the turn before is never Blurred (rule 168), so Fixer's held cards are the part of a hand the bill cannot touch, which ties Fixer to drinking relics.
+- **Fixer (key).** Controls the hand with pairs, held cards and extra spends. Enablers: Pick the Lock, Grease Palm, two-symbol cards, Pocket. Payoffs: Inside Man, Double Cross, Ace in the Hole, Master Plan. A Pocket card sits at the left of the next hand and pairs with the first card drawn, and no card says so. Bridges: Legwork's window chooses pairs; a card kept in hand from the turn before is never marked (rule 169), so Fixer's held cards are the part of a hand Drunk cannot touch, which ties Fixer to drinking.
 - **Scholar (book).** Spends varied symbols for Hunch wilds. Enablers: Cross-Reference, Deduce, Little Black Book. Payoffs: Theory, Eureka. Bridges: Hunch needs four different symbols, so Scholar wants a little of every archetype, which is the owner's variety mechanism. Weak in fights, it leans on "boot or lips" steps and the Floor.
 
 ## 5. The content plan
@@ -380,20 +380,30 @@ Variant cases split by measured exposure, 4 : 3.1 : 1.7 **[R: gap-spire-run-data
 Each case is reachable from 1 or 2 lead texts **[R: leads-and-narrative R8]**, and Act 3 fills the rest of its 12 offers with street leads.
 
 **Authoring lints.** The build fails content that breaks these.
-1. Every case can be closed by a deck of one symbol, through the Floor or a Defeat route; a Tier 0 bot proves it per case.
+1. Every case can be closed by a deck of one symbol, through the Floor, a Defeat step or by passing it (rule 181); a Tier 0 bot proves it per case, a boss's with the deck upgraded. Tier 0 also plays a bot that only spends, which closes every case or dies within 40 turns, and a bot that only attacks, which passes every ordinary case with enemies.
 2. A case's last beat asks for 2 or more symbols or holds a Defeat step. The owner's wine cellar is the one exception.
-3. No card has Drink above 2, so every drink can be played at Drunk 2.
+3. No card has Drink above 2, so one drink moves the next turn's chances at most two steps of rule 165's table.
 4. Each Rewrite appears once in its pattern and aims at a step that can still be unfilled when it acts.
 5. Hint symbols are computed by rule 113, never authored.
 6. Every flag read has a writer; every write is read after it, and every read sees its flag set, in some run the acts, leads and cases allow; every boss case is chosen by some run's flags; and a lead shows only the flags its case reads.
 7. Every random roll names its stream (rule 129).
-8. Over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom.
+8. Over the first 3 turns, with no wave brought early, incoming never exceeds the top of its band and averages at least its bottom; each later wave on its own, and the room with every step filled at the earliest turn, stays at most half above the band's top. The owner's wine cellar is the one exception.
 9. Pocket appears on at most 4 cards.
 10. Every wiki rule has an executable example, and the build runs them all.
 11. Only a card's own text scries, so no trigger, intent or on-fill effect ever stops for a choice.
 12. No set of 3 or fewer distinct cards and relics has plays that, repeated, give back more energy and more cards than they use; a loop that only breaks even is bounded by rule 160.
 13. Every card's upgraded face does something its base does not in some state a real case reaches.
-14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves can come in on one turn, on Regular, on Hard or soured; and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
+14. Every case with enemies has a last wave, no earlier than turn 4 or 5 in an ordinary case (due on turn N or N+1 with N at least 4, or on a set turn of 5 or later) and turn 5 or 6 in an elite's, and a boss's comes only when his room is cleared; a case with no enemies has no waves; no two waves are written for one turn (on Hard or soured the engine keeps one a turn, rule 177); and only a step's on-fill effect calls a wave (rule 176). A case whose own mechanism is its pressure may have no later wave if its one-turn closes stay under 5% **[owner, BRIEF 1.4: "Sometimes no new enemies arrive."]**; no Act 1 case uses that yet.
+15. Every ordinary step has a symbol way, and a Defeat way names one enemy that comes once in its case; only elite and boss cases have Defeat-only steps, each in a beat with a symbol step and never in the first beat.
+16. No enemy is harmless: each attacks, calls help or fills a meter at least once in every two of its actions, or leaves by its fourth, and an enemy of every first wave does one of those on enemy turn 1.
+17. Every elite and boss gains Grit at least once in every four of its actions, whatever its swaps.
+18. A rival's meter is filled only by enemies.
+19. A case with no enemies has no waves, and its Scene deals you damage every enemy turn.
+20. Every person a step names is in the picture while its beat is open, and every person a picture or a line names is one the game knows; a line has at most 12 words, and a beat says at most one; every spot is on the picture, and Augie's spots lie left of the leftmost enemy of the case's largest row by at least his width.
+21. A step that names an enemy of its case, by its name or a cast's, also fills when that enemy is defeated (rule 37), and that enemy is in the first wave or waiting in the picture, so a step that names a person fills only while that person is there **[maintainer, ruling 12, 2026-12-04: "Talk terms, or put Sal down. A step that names a person fills only while that person is there, or has a second way."]**.
+22. **Standing constraint:** no card or relic heals you or grows you by the turn or by the kill without limit inside an encounter: a relic or Habit that grows you on a kill, a turn, a drink, a status or a spend says where it stops, so lingering earns nothing and no rule has to end a stall **[maintainer, ruling 13, 2026-12-04: "Nothing grows the player without bound inside a fight."]**.
+
+Lints 15 to 22 and lint 8's waves fail a case staged by hand under encounter v2; for a case still in the mechanical conversion they report what it still needs (`yard/packages/content-noir/test/lints.test.ts`). Where four to six enemies stand is the screen's to rule, so the wine cellar's door, painted at 0.53 a third of the way up the stairs, waits on it: today six rats stand from 0.48.
 
 ## 6. Content samples
 
@@ -457,11 +467,11 @@ Strong effects carry 1 symbol and weak utility 2 or 3 **[R: dual-use rec 4]**, s
 | Little Black Book | Rare | Your book symbols are wild. | Scholar; the owner's brain-to-any relic |
 | Press Card | Uncommon | At the start of each encounter, Fill 1. | Any |
 | Hip Flask | Common | The first Drink card you play in each encounter adds no Drunk. | Drinking |
-| Iron Liver | Uncommon | You may play a Blurred card for 1 more energy. | Drinking |
-| Gin Mill | Boss | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4. | Drinking, fighters |
+| Iron Liver | Uncommon | Attack cards that will miss cost 1 more energy and hit. | Drinking |
+| Gin Mill | Boss | Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 5. | Drinking, fighters |
 | Desk Sergeant's Ledger | Boss | Your spend limit is 1 higher. Draw 1 fewer card each turn. | Case crackers |
 
-Gin Mill's 4 is read as turn 1 starts, a bill of 2, before it drops to 3 (rules 13, 165), so turn 1 pays a bill of 2 and turn 2 a bill of 1 unless Black Coffee or Breath Mints clears it, and on turn 1 only a Drink 1 card fits under the cap, unless Hip Flask's free drink or Black Coffee makes room. Iron Liver is the bill paid in energy: a Blurred card is still played, at a price the drinks pay for. Little Black Book's wilds never count as a different symbol (rule 2), so its finder stops chasing Hunch and goes all-in on book.
+Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so turn 1's draw is read at 40% miss and 20% dead symbols, turn 2's at 20% and 20% and turn 3's at 20% and 0%, unless Black Coffee or Breath Mints clears it, and every drink on top of it reads one step higher. Iron Liver is the miss paid in energy: an Attack card marked to miss still hits, at a price the drinks pay for. Little Black Book's wilds never count as a different symbol (rule 2), so its finder stops chasing Hunch and goes all-in on book.
 
 ### 6.4 Seven enemies
 
@@ -471,7 +481,7 @@ Gin Mill's 4 is read as turn 1 starts, a bill of 2, before it drops to 3 (rules 
 | Mugger | 1, bruiser | 26 | Always opens with Size Up (gains 1 Grit). Then swings for 3 every turn. |
 | Pickpocket | 1, skirmisher | 14 | Opens with Jostle (4 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 14 | Each turn it punches for 5 or grabs (2 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
-| Big Sal, Loan Shark | 1, elite | 56 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
+| Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Every turn: Feeds the Fire (Advance 1). Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
@@ -480,21 +490,21 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 ### 6.5 Four encounters
 
 **Ninth Street Shakedown** (Act 1, combat). Lead: story A1-6. Hint boot. Open 4 days. 15 gold and a card. Cold: vanishes.
-- Enemies: Mugger, Pickpocket (40 HP). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
-- Case: (1) *Run them off*: 5 of boot or lips. Every deck spends to close it, about 3 turns of boot and lips.
+- Enemies: Mugger, Pickpocket (40 HP). The last wave, a Mugger and a Pickpocket, comes in on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
+- Case: (1) *Run them off*: 5 of boot or lips. Every deck can spend to close it, about 3 turns of boot and lips, or beat all four to pass it (rule 181).
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
-- Enemies: none. Scene: "Fire: 2 damage to you" on turn 1, and 2 more each turn after. Incoming over turns 1 to 3: 2, 4, 6.
-- Case: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 2 of boot or key. (3) *Out the window*: 2 of boot or key.
-- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3, it costs 6 HP before Block.
+- Enemies: none, and no waves. Scene: "Fire: 4 damage to you" every turn, and "Fire: 6 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 4, 4, 4.
+- Case, in order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of boot or key. (3) *Out the window*: 2 of boot or key. Lottie Brandt stands in her doorway once the door is open (rule 184).
+- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 10 HP before Block.
 
-**Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Hint lips. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: Big Sal, Goon (70 HP, 84 once the second Goon is in). Wave 2: a second Goon comes in from the door on turn 2 (rule 177). The last wave is a Goon on turn 5 or 6 (rule 178), again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3, as the screen shows it: 13, 10, 10 when the Goons punch, and from 5 to 14 as they grab (on average 11.5, 9.8, 10.8 over 400 seeds); Call the Boys brings a Goon only after one has fallen.
-- Case: (1) *Past the door*: 3 of lips or key. Then together (rule 183): (2) *Defeat Big Sal*, and (3) *The ledger*: 3 of lens or book.
-- Once the door is open the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
+**Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
+- Enemies: two Goons (28 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 10 a turn when they punch, and 14 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
+- Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
+- Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
-- Enemies: The Butler (rival, meter of 4), Goon.
+- Enemies: The Butler (rival, meter of 4), Goon. The last wave, a Goon, comes in on turn 4 or 5, or at once when the room is cleared.
 - Scene: on turn 2, "The lights go out: Rewrite step 2 to 3 of lens"; otherwise nothing.
 - Optional step: *Pocket the cufflink*: 1 of key. Reward: sets *cufflink*, which the Act 1 boss case reads.
 - Rival result: "The letter burns": Rewrite step 3 to 3 of book, and set *letter_burned*.
@@ -503,65 +513,65 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 
 ## 7. Playtest: Down in the Wine Cellar
 
-The owner's encounter, played with the starter deck on Regular from 70 of 70 HP. Every random result is stated, so the replay can run as an executable example. Rule numbers are in brackets.
+The owner's encounter, played with the starter deck on Regular from 70 of 70 HP, as encounter v2 stages it (2026-12-04). Every random result is stated, so the replay can run as an executable example. Rule numbers are in brackets.
 
 ### 7.1 Setup
 
 - Lead: story A1-1. Hint lips: lips is named by 2 steps, every other symbol by 1 [113]. Open 4 days. 15 gold and a card. Cold: vanishes. Follow-up: the split lead "Her Employer's Letter" (story A1-2), with a docks route and a house route, the Ashworth Study [147].
-- Enemies: Sewer Rats R1, R2, R3, and a last wave of 3 more on turn 4 or 5, up to 6 rats (rules 55, 176, 178). Scene: each turn, 1 or 2 Sewer Rats arrive (about even odds), up to 6 rats.
-- Case: (1) *Calm her*: 1 of lips. (2) *Find the bottle*: 2 of lens or book. (3) *The locked door*: 2 of key. (4) *Get her out*: 1 of boot or lips.
-- **Stated randomness.** Starting shuffle, top first: Jab A, Duck A, Rough Up, Snoop, Shot of Rye, Duck B, Case File, Jab B, Gumshoe, Sweet Talk. Arrivals: 1, 2, 1. The last wave's coin: turn 5, so no tell shows on turn 3 (rules 178, 179). Shuffle during turn 2: Shot of Rye, Duck A, Snoop, Jab A, Rough Up. Shuffle at turn 3: Sweet Talk, Duck B, Case File, Gumshoe, Jab B, Shot of Rye, Duck A.
+- The picture: the Ashworths' cellar, barrels at the left, racks, stairs up the middle to a green door, the wine press over the drain at the right. Bridget, the maid, stands among the barrels, out of the fight [184]. The door swings shut behind Augie and locks, and she says: "It locks behind you, mister." [175]
+- Enemies: Sewer Rats R1, R2, R3, and a last wave of 3 more, the drain backing up, on turn 4 or 5, or at once if the room is cleared, up to 6 rats (rules 55, 176, 178, 180). Scene, the drain: each turn, 1 or 2 Sewer Rats arrive (about even odds), up to 6 rats.
+- Case, in order, as the owner wrote it: (1) *Calm her*: 1 of lips. (2) *Find the bottle*: 3 of lens or book **[owner, BRIEF 1.4: "Then two Investigation or Knowledge (either works) to find the wine."; made 3 by the maintainer's ruling 3 of 2026-12-04, after the owner, BRIEF 5.2: "it's way too easy to just blitz through resolving fights"]**. (3) *The locked door*: 2 of key; Bridget follows to the stair foot. (4) *Get her out*: 1 of boot or lips; she climbs behind him.
+- **Stated randomness.** Starting shuffle, top first: Jab A, Duck A, Rough Up, Snoop, Shot of Rye, Duck B, Case File, Jab B, Gumshoe, Sweet Talk. Arrivals: 1, 2, 1. The last wave's coin: turn 5, so no tell shows on turn 3 (rules 178, 179). Shuffle at turn 3: Snoop, Duck A, Duck B, Jab A, Rough Up, Shot of Rye, Case File, Gumshoe, Sweet Talk, Jab B.
 
 ### 7.2 The replay
 
-**Start [95].** The draw pile forms in the stated order. R1 to R3 show "Bite 2". The Scene shows "1 Sewer Rat arrives".
+**Start [95].** Bridget says her line, which stays on the screen until your first action [175]. The draw pile forms in the stated order. R1 to R3 show "Bite 2". The Scene shows "1 Sewer Rat arrives".
 
-**Turn 1 [13].** Energy 3, Drunk 0. Drawn left to right: Jab A [boot], Duck A [key], Rough Up [boot], Snoop [lens], Shot of Rye [lips]. No card shares a symbol with its left neighbour, so nothing is Paired [91]. Incoming 6. The deck has 10 cards, so the player can name the 5 unseen ones: Duck B, Case File, Jab B, Gumshoe, Sweet Talk. They will be turn 2's whole hand, and Gumshoe [lens, key] plus Duck B [key] will fill steps 2 and 3.
+**Turn 1 [13].** Energy 3, Drunk 0. Drawn left to right: Jab A [boot], Duck A [key], Rough Up [boot], Snoop [lens], Shot of Rye [lips]. No card shares a symbol with its left neighbour, so nothing is Paired [91]. Incoming 6. The deck has 10 cards, so the player can name the 5 unseen ones: Duck B, Case File, Jab B, Gumshoe, Sweet Talk. They will be turn 2's whole hand, and Case File [lens, book] plus Gumshoe [lens, key] will finish step 2 and put a key on step 3.
 
 | Line | Plays | Spends | Case after | Damage | Rats after |
 |---|---|---|---|---|---|
-| A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], and one card cannot trigger the Floor [29] | nothing | 0 | 2 |
-| A2, fight and Floor | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits, so the Floor's wild fills step 1 | step 1 | 2 | 2 |
-| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is lost [28] | step 1, step 2 at 1 of 2 | 0 | 3 |
-| C, talk and kill | Jab A on R1, Rough Up on R2 | Shot, Snoop: lens moves on [33] | step 1, step 2 at 1 of 2 | 2 | 2 |
+| A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], so it is held for step 2 [28] | lens held | 0 | 2 |
+| A2, fight and hold | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits step 1, so the lens is held for step 2 and the key for step 3, and with them held there is no Floor [28, 29] | lens and key held | 2 | 2 |
+| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is held for step 3 [28] | step 1, step 2 at 1 of 3, key held | 0 | 3 |
+| C, talk and kill | Jab A on R1, Rough Up on R2 | Shot, Snoop: lens moves on [33] | step 1, step 2 at 1 of 3 | 2 | 2 |
 
-A wastes the lens. C beats A2 by a lens at the same cost, with Drunk 0. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that fills two steps.
+No line wastes a symbol: what step 1 cannot take waits for the step that needs it [28]. A takes no damage, and on turn 2 its held lens with Sweet Talk and Case File still finishes the bottle, but the door then needs both its keys on turn 3. A2 reaches C's case by the end of turn 2 at the same cost, with Drunk 1. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that finishes the bottle and puts a key on the door, with Drunk 0.
 
-Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]: Shot and Snoop show 2 different symbols, so no Hunch [26]. Lips fills step 1 and lens moves on to step 2 [27, 33], so no Floor. Duck A is discarded. Enemy turn 1 [51]: R3 bites for 2: HP 68 [65]. The Scene brings R4 to the right end [54]. After the Scene [53], R3 and R4 show "Bite 2" and the Scene shows "2 Sewer Rats arrive".
+The line is gone at the first action [175]. Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]: Shot and Snoop show 2 different symbols, so no Hunch [26]. Lips fills step 1 and lens moves on to step 2 [27, 33], so no Floor. Duck A is discarded. Enemy turn 1 [51]: R3 bites for 2: HP 68 [65]. The Scene brings R4 to the right end [54]. After the Scene [53], R3 and R4 show "Bite 2" and the Scene shows "2 Sewer Rats arrive".
 
-**Turn 2.** Drunk stays 0, since Shot was spent, not played [10]. Energy 3. Drawn: Duck B [key], Case File [lens, book], Jab B [boot], Gumshoe [lens, key], Sweet Talk [lips]. Nothing is Paired. Incoming 4. No 2 spends close the case:
-- Gumshoe and Duck B: lens fills step 2 and both keys fill step 3. Best.
-- Case File and Gumshoe, or Gumshoe and Sweet Talk: step 2 fills and step 3 reaches 1 of 2.
-- Duck B and Sweet Talk: nothing fits step 2, so the Floor's wild fills it, and the key is already lost [21, 28].
+**Turn 2.** Drunk stays 0, since Shot was spent, not played [10]. Energy 3. Drawn: Duck B [key], Case File [lens, book], Jab B [boot], Gumshoe [lens, key], Sweet Talk [lips]. Nothing is Paired. Incoming 4. No 2 spends close the case, and only Case File finishes the bottle:
+- Case File and Gumshoe: lens and book finish step 2, the second lens is lost, and the key moves on to step 3 [28, 33]. Best, with Duck B kept for Block.
+- Case File and Duck B: the same on the case, with Gumshoe's 4 Block in place of Duck B's 5.
+- Gumshoe and Duck B: step 2 reaches 2 of 3, and both keys are held for step 3, whose beat is not open [28, 31].
 
-Case File first. It has left the hand and is not in the discard pile [16]. The draw pile is empty, so the discard pile (Jab A, Rough Up, Snoop, Shot, Duck A) is shuffled [19, 25]. Shot lands right of Sweet Talk, and both show lips, so both become Paired [91], which no starter text uses. Duck A follows, not Paired. Energy 2. Shot: energy 3, Drunk 1, which is not above 2, so it will be no bill [165]. Jab B kills R3. Duck A: 5 Block. Sweet Talk on R4: 2 Shaken. Energy 0.
+Jab B kills R3. Duck B: 5 Block. Sweet Talk on R4: 2 Shaken. R4 is left standing: it is the last rat, and killing it would clear the room and bring the drain's backup in at once [180]. Energy 0.
 
-End of turn: Gumshoe and Duck B, lens and key, no Hunch. Lens fills step 2 and the keys fill step 3. Enemy turn 2: R4 bites for 2 × 0.75 = 1.5, rounded down to 1 [65], into Block (5 to 4). The Scene brings R5 and R6. After the Scene, R4's Shaken drops to 1 [76], and it shows "Bite 1" [47]. R5 and R6 show "Bite 2", and the Scene "1 Sewer Rat arrives". HP 68.
+End of turn: Case File and Gumshoe, lens, book and key, no Hunch. Step 2 fills and the key goes on step 3. Bridget follows Augie to the stair foot. Enemy turn 2: R4 bites for 2 × 0.75 = 1.5, rounded down to 1 [65], into Block (5 to 4). The Scene brings R5 and R6. After the Scene, R4's Shaken drops to 1 [76], and it shows "Bite 1" [47]. R5 and R6 show "Bite 2", and the Scene "1 Sewer Rat arrives". HP 68.
 
-**Turn 3.** Block is removed, the bill reads Drunk 1, which is no bill, so nothing is rolled [165, 166, 169], and Drunk drops to 0 [13]. Snoop, Jab A and Rough Up are drawn, the discard pile (Case File, Shot, Jab B, Duck A, Sweet Talk, Duck B, Gumshoe) is shuffled, and Sweet Talk and Duck B are drawn. Rough Up shares boot with Jab A, so both are Paired. Spend Sweet Talk, the weakest play: lips fills step 4, the last step, and the encounter ends at once [39, 40], before the rats act.
+**Turn 3.** Block is removed, and Drunk is 0. The draw pile is empty, so all ten cards are shuffled [19] and Snoop, Duck A, Duck B, Jab A and Rough Up are drawn. The Ducks share key and Jab A and Rough Up share boot, so all four are Paired [91]. The last wave's coin came up turn 5, so the drain shows no tell [178, 179]. Spend Duck A and Jab A: the key fills step 3, and the boot moves on and fills step 4, the last step [33], so the encounter ends at once [39, 40], before the rats act.
 
 **Result [96].** 3 turns, 2 HP lost, on Act 1's band of 3 turns and 3 to 8%. Heal 5, capped at 70 [98]. 15 gold (114 in all) and 1 of 3 cards. The split follow-up joins the board, and following one route closes the other [119].
 
 ### 7.3 What it shows
 
-Turns 1 and 2 held real choices, and on turn 1 knowing the deck beat taking no damage, a skill an expert learns. Turn 3 was a closing turn; if Tier 2 calls such turns dull, add a relic that pays for closing with energy unspent.
+Turns 1 and 2 held real choices: on turn 1 knowing the deck beat taking no damage, a skill an expert learns, and on turn 2 the last rat was left standing so the drain would not back up early. Turn 3 was a closing turn; if Tier 2 calls such turns dull, add a relic that pays for closing with energy unspent.
 
 ### 7.4 As an executable example
 
 ```
 encounter: wine_cellar   difficulty: regular   hp: 70/70   gold: 99
 rng.shuffle[cellar,1] = JabA DuckA RoughUp Snoop Shot DuckB CaseFile JabB Gumshoe SweetTalk
-rng.shuffle[cellar,2] = Shot DuckA Snoop JabA RoughUp
-rng.shuffle[cellar,3] = SweetTalk DuckB CaseFile Gumshoe JabB Shot DuckA
+rng.shuffle[cellar,2] = Snoop DuckA DuckB JabA RoughUp Shot CaseFile Gumshoe SweetTalk JabB
 rng.arrival[cellar,1..3] = 1, 2, 1
 rng.coin[cellar,wave 2] = turn 5
-T1: play JabA->R1; play RoughUp->R2; spend Shot, Snoop
-    expect case=[done, 1/2, 0/2, 0/1] hp=68 rats=[R3,R4]
-T2: play CaseFile  expect paired={SweetTalk,Shot}
-    play Shot; play JabB->R3; play DuckA; play SweetTalk->R4; spend Gumshoe, DuckB
-    expect drunk=1 case=[done, done, done, 0/1] hp=68 block=4 rats=[R4,R5,R6]
-T3: expect paired={JabA,RoughUp}
-    spend SweetTalk
+T1: expect line="Bridget: It locks behind you, mister." people=[Bridget]
+    play JabA->R1; play RoughUp->R2; spend Shot, Snoop
+    expect case=[done, 1/3, 0/2, 0/1] hp=68 rats=[R3,R4]
+T2: play JabB->R3; play DuckB; play SweetTalk->R4; spend CaseFile, Gumshoe
+    expect case=[done, done, 1/2, 0/1] hp=68 block=4 rats=[R4,R5,R6]
+T3: expect paired={DuckA,DuckB,JabA,RoughUp} tell=none
+    spend DuckA, JabA
     expect ended=victory turn=3 hp=70 gold=114
 ```
 
@@ -571,25 +581,24 @@ Every sample in section 6 is written with these, and its text is rendered from t
 
 - **Card effect ops (13):** `damage` (amount, target, times), `block`, `draw`, `scry`, `gainEnergy`, `drink` (n), `applyStatus` (status, stacks, target), `changeIntent` (to Hesitate), `fill`, `spendLimit` (delta, this turn or always), `setPaired` (each drawn card), `gainGrit`, `setDrunk`.
 - **Enemy and Scene ops (11):** `attack` (amount, times), `damage` (the Scene's, never an attack), `gainBlock` (itself, or the enemy on its left), `applyStatus` (Grit included; on you, itself, every enemy or a named enemy), `summon` (enemy, count, up to), `flee`, `addJunk` (card, discard or draw-pile top), `rewriteStep` (step or "its case's step", new step), `advance` (n), `addDrunk` (n, rule 143), `addCard` (card, temporary, rule 144).
-- **Case and run ops (4):** `setFlag`, `reward` (gold, card, relic), `heal`, `swapAction` (enemy or Scene, old action, new action; rule 139).
+- **Case and run ops (5):** `setFlag`, `reward` (gold, card, relic), `heal`, `swapAction` (enemy or Scene, old action, new action; rule 139), `call` (a step's on-fill only: the next wave comes in now, or nothing if none is left; rules 138, 176).
 - **Keywords and types (8):** Attack, Skill, Habit, Exhaust, Both, Drink, Pocket, Junk.
-- **Amounts (8):** a constant, `windowSize`, `drunk`, `turn`, `differentSymbolsInOtherCards`, `differentStatusesOn(target)`, `filledSteps`, `enemiesNamed(type)`, each usable as `base + per × count`.
+- **Amounts (7):** a constant, `windowSize`, `drunk`, `differentSymbolsInOtherCards`, `differentStatusesOn(target)`, `filledSteps`, `enemiesNamed(type)`, each usable as `base + per × count`.
 - **Conditions (5):** `paired`, `turnIs`, `flag(name)`, `statusesOnEnemies(set)`, `hasMeter`.
 - **Hooks (8):** `encounterStart`, `turnStart`, `cardDrawn` (Master Plan), `cardDrawnPaired`, `statusApplied`, `stepFilled` (a step's on-fill effect, rule 138), `anyStepFilled` (an enemy's, rule 140), `meterFull`.
-- **Static modifiers (8):** `symbolIsWild`, `scryBonus`, `hunchBonus`, `drawPerTurn`, `energyPerTurn`, `spendLimitAlways`, `firstDrinkFree`, `blurPlayable` (Iron Liver).
+- **Static modifiers (8):** `symbolIsWild`, `scryBonus`, `hunchBonus`, `drawPerTurn`, `energyPerTurn`, `spendLimitAlways`, `firstDrinkFree`, `missPaid` (Iron Liver).
 
-**The bill's pieces (2026-12-03).** `drunkThreshold` is deleted, since no card or relic reads a spend penalty any more; part 4's `drunkBoost` and `drunkStays` go with it. Part 4 §10 defines each new piece, and its text is:
-- `blurPlayable { extraCost }` (static, part 4 V34d): "You may play a Blurred card for 1 more energy." Iron Liver.
-- `blurredSpendWild` (static, part 4 V34c): "Blurred cards can be spent, and each Blurred card you spend shows 1 wild in place of its symbols." Rosa's Tab.
-- `cardMissed` (hook, part 4 V35): "Whenever an Attack card misses, ...". Bootlegger's Truck.
-- `endReeling` (operation, part 4 V36): "you are no longer Reeling". It ends Reeling without a miss, so `cardMissed` does not fire. Hair of the Dog.
-- `reeling` (condition, part 4 V37): "if you are Reeling". Hair of the Dog.
+**Drinking's pieces (2026-12-04).** Drinking's third design deletes `blurPlayable`, `blurredSpendWild`, `endReeling` and the `reeling` condition with Blurred and Reeling. Part 4 §10 defines each piece, and its text is:
+- `missPaid { extraCost }` (static, part 4 V34d): "Attack cards that will miss cost 1 more energy and hit." Iron Liver.
+- `deadSpendWild` (static, part 4 V34c): "Cards with dead symbols can be spent, and each shows 1 wild." Rosa's Tab.
+- `cardMissed` (hook, part 4 V35): "Whenever an Attack card misses, ...", once for each card that misses. Bootlegger's Truck.
+- `restoreSymbols` (operation, part 4 V36): "the leftmost card in your hand with dead symbols gets them back", rule 168's effect that gives symbols back. Hair of the Dog.
 - `playedThisTurn` with `only: "drink"` (count, part 4 V2): "Drink card you played this turn", and as a condition "if you played no Drink card this turn". Breath Mints.
 - `addDrunk` with a negative n in a relic (operation, rule 143's, in a new slot): "your Drunk drops by 1", never below 0. Breath Mints.
 
-**The bill's numbers** live in core's `tuning` as integers, so the playtest bots can move them (Fork 3): `drunkFree` 2 (the free line), `drunkCap` 4 (rules 81, 143), `blurPerPoint` 2000 and `reelPerPoint` 2500 (basis points per point of bill, a chance never above 10000), and `blurSpendable`, false (whether a Blurred card can still be spent). Each roll is compared with its chance, so more Drunk only adds Blurs and never clears one.
+**Drinking's numbers** are the owner's (BRIEF 5.3) and live in core's `tuning`: `drunkCap` 10 (rules 81, 143), and `missByDrunk` and `deadByDrunk`, each turn's chances by the Drunk read (rule 165) in basis points, 0 to 10. Each roll is compared with its chance, so more Drunk only adds marks, and the free line (2) is the largest Drunk whose chances are both 0.
 
-**Data.** A step is `{ accepts: Symbol[], count }` or `{ defeat: EnemyId | { cast } }`, naming one enemy, or one of each as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 35, 138, 141). An encounter holds its picture (a plate, mirrored or not, with its ways in), an opening line and its bystanders (rules 175, 184), its steps in beats, each beat one or more steps open together (rule 183) and each step with the spot and pose Augie works it in, a beat optionally changing the picture, the bystanders and saying a line, an optional step and reward, an optional rival meter with size, the enemies that advance it, and result, its Scene and its enemies in waves: the first wave, then each later wave's enemies, its turn (a set turn, "turn N or N+1" by a coin, or only when called or the room is cleared), an optional "up to N" (rules 55, 176 to 178), and where its enemies wait in the picture and the way they come in by (rules 179, 184), each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
+**Data.** A step is `{ accepts: Symbol[], count }` or `{ defeat: EnemyId | { cast } }`, naming one enemy, or one of each as alternatives, with an optional on-fill effect and flag-gated starting progress (rules 35, 138, 141). An encounter holds its picture (a plate, mirrored or not, with its ways in), an opening line and its bystanders (rules 175, 184), its steps in beats, each beat one or more steps open together (rule 183) and each step with the spot and pose Augie works it in, a beat optionally changing the picture, the bystanders and saying a line, an optional step and reward, an optional rival meter with size, the enemies that advance it, and result, its Scene and its enemies in waves: the first wave, then each later wave's enemies, its turn (a set turn, "turn N or N+1" by a coin, or only when called or the room is cleared), an optional "up to N" (rules 55, 176 to 178), and where its enemies wait in the picture and the way they come in by (rules 179, 184), each enemy with an optional cast name (rule 146) and Rewrite target (rule 142). Scenes and enemies share one pattern format (opener, cycle, or weighted pick with "never twice in a row", plus swaps by step or flag, rule 139), each roll keyed per rule 129; a Scene intent may have several parts, done in order (rule 68). Every action that hits says how (fist, knife, club, hook, bite, bottle, gun, flame or water), which no rule reads and the screen draws as the hit's glyph (rule 155). A lead holds its text, cast roles, lifespan, cold outcome, follow-ups, flag reads, its case or, for a split lead, two routes, and whether it is elite, midpoint or street; its hint symbols are computed.
 
 ## 9. Forks to prototype
 
@@ -599,7 +608,7 @@ Each fork ships with its default until phase 3 simulation clears the threshold o
 |---|---|---|---|---|---|
 | 1 | Spend limit | 2 spends, 5 draws | 2 on 6 draws; 3 on 5; A's file-the-rest | Close-turn share; agreement of the search bot with "play the costliest effects, spend the best symbols"; turns whose best plan plays one card or none | Close turns 20–50%; agreement under 80%; one-card turns under 15% |
 | 2 | Variety trigger | Hunch at 4 | Hunch at 3; C's margin (scry 1, draw 1 at 3 different symbols) | Fire rate per archetype bot; share of case progress from wilds | Wilds 10–25% overall, no archetype above 40%; fires on 5%+ of turns for every archetype |
-| 3 | Drunk's bill | The bill (rules 165 to 172): read as the next turn starts, each point above 2 gives 20% Blur per drawn card and 25% Reeling, and a Blurred card can be neither played nor spent | A Blurred card can still be spent (`blurSpendable`); other chances per point (`blurPerPoint`, `reelPerPoint`), such as 1000/5000, which moves the bill's weight from Blur to Reeling and lifts Bootlegger's Truck and Hair of the Dog | Drinks per turn; turns started with a bill; Blurred cards and misses per turn; damage lost to misses per Reeling turn; encounters won on a turn that drank past 2; by archetype and case type; Omit/Prefer on Bourbon and on each drinking relic | Splits differ (fighters drink past 2 mostly on a turn that ends the fight); bots with no drinking relic drink past 2 on some turns with a drink in hand (over 2%) and not on most (under 40%); +5 points from Prefer under every bot means auto-pick; a fighter bot losing under 6 damage (one Jab) a Reeling turn flags Reeling as too small, for the maintainer |
+| 3 | Drunk's cost | (Retired 2026-12-04: the owner set drinking's numbers himself, BRIEF 5.3; rules 165 to 172.) | | | |
 | 4 | Floor | 2+ spent, nothing placed → 1 wild | A's 3-for-1; C's pay 2 energy; more printed wilds | Zero-progress turns per archetype; Floor share of spends | Under 25% for every archetype; Floor under 15% of spends |
 | 5 | Lead hints | 1 symbol | 2 symbols; text only | Newcomer lead-to-deck match; cold rate; a cheap model predicting the symbol from text | Cold rate 30–60%; text alone 70–90%; keep the smallest hint within 5 points of the best match |
 | 6 | Extra spends, waves | As written | One step weaker each; every wave 1 turn later | Act 2 cases closed in 1 turn | One-turn closes under 5% |
@@ -621,7 +630,7 @@ Each fork ships with its default until phase 3 simulation clears the threshold o
 
 - **Fork 1 clears two of three.** Close turns 40.5% under T2 and 42.5% under the weaker policy; agreement with "play the costliest effects, spend the best symbols" about 10%. One-card turns are 24.7% under T2, over 15%, but 6.7% on turns that do not end the encounter. Three spends and A's file-the-rest cut close turns by 6 to 8 points and win 2.5 to 4.5 points more, on dev and confirm; six draws changes neither.
 - **Fork 2 clears it under T2.** Wilds make 17% of case progress (Hunch's own 5%), and Hunch fires on 6.3% to 9.6% of turns per deck; under the weaker policy the lens deck fires on 4.2%. Hunch at 3 fires on 37% of turns and puts wilds at 29%. C's margin passes every line by firing on two turns in three, and leaves Eureka, Train of Thought and Reading Glasses with nothing to watch.
-- **Fork 3, measured again under the bill, clears two of four.** (The first reading was of rule 84's lost spends, now retired, against A's Sloshed and C's leftmost-only spending.) T2 starts 2.9% of its turns with a bill, and drinks past 2 on 5.0% of turns with a Drink card in hand (8.4% under the weaker policy), inside 2 to 40%. Bourbon preferred gains 0 to 0.5 points: no auto-pick. Fighters do not drink past 2 to end a fight: 7.6% of the boot deck's turns that do so win the encounter. Reeling costs the boot deck 3.4 enemy HP a Reeling turn, under one Jab, because T2 plays no Attack on most Reeling turns; this is the maintainer's flag. Neither `blurSpendable` nor 1000/5000 meets more thresholds or wins more; 1000/5000 doubles Reeling turns and T2 still loses under 6. The drinking split by step type is the first reading's: 0.2 more drinks per turn on a Defeat step in every deck. Forks 1, 2, 4, 6, 7 and 8 were read under rule 84; Fork 1's default, played again under the bill, moved under 1 point on every per-turn rate.
+- **Fork 3** was read under the bill, which drinking's third design replaced on 2026-12-04 (section 11.17); its reading is in `yard/notes/forks.md`.
 - **Fork 4 clears it under T2.** Zero-progress turns 13.9% to 21.9% per deck and the Floor on 9.2% of spending turns; under the weaker policy the lips, key and book decks pass 25% (book 30.3%). Every alternative leaves the weaker policy more zero-progress turns than the Floor does; printed wilds cost it 7.5 points of wins.
 - **Fork 6, on Act 1.** One-turn closes 8.9%, over 5%, two thirds of them in the Jungle under the Viaduct and Chalk on the Water Tower (3.6% without them). All 31 deaths came on or after the Heat turn and none within the case's turns to close, so no death came from Heat on schedule. Neither weaker arm changes either measure by more than 1.3 points.
 - **Fork 7 clears it under T2**: elite median 6 turns, boss 8. The weaker policy takes 8 on elites. Elite and boss HP at 80% takes a turn off each and puts T2's bosses at 7; one symbol fewer moves only T2's boss.
@@ -745,6 +754,55 @@ The owner (BRIEF §5.4): "the characters will need to change their positions rel
 - **New:** rule 175: a case may open with a line, and a beat may say one as it opens; it shows until your next action and is never a turn. Rule 184: a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.
 - **Rewritten in place:** rule 155, as the maintainer's decision 1 has it: an action that would do nothing now shows its glyph dashed with 0, where it showed no intent; rule 54 (a waiting enemy walks to the row); rule 95 (the opening line is said first); §8's data.
 - **The cases, mechanically, until each is staged by hand:** each case is played on its own plate, not mirrored, with no opening line and no bystanders; every later wave waits out of sight and comes in at the right edge; Augie works every step at the spot he stood at before (0.17), in the pose of the step's first symbol, or the jab for a Defeat step.
+
+### 11.13 Encounter v2, batch B1: the five proof cases staged by hand (2026-12-04)
+
+The owner (BRIEF §5.4): "talk to the landlady and then the confrontation starts"; "Maybe around turn 5, more or harder enemies show up"; "it should still make sense". The first content batch (`yard/notes/core2-b1.notes.md`), from encounter v2 §6.1 to §6.5 as the audit and the maintainer's rulings correct it.
+- **Down in the Wine Cellar:** Bridget among the barrels says the opening line and follows Augie up the stairs; the drain's backup is the last wave; *Find the bottle* asks 3 (ruling 3). §7's replay has a new turn 2 and 3.
+- **Somebody's Been in Her Room:** the landlady's step is her opening line, said from the doorway; *Who sent you* and the floorboard are open together; the second picker waits at the window; the last wave is a picker and the Ragman's yard man.
+- **Smoke Over Tar Street:** the fire burns 4, and 6 once the door is open, never more by the turn; *The jammed door* asks 3. The `turn` amount, which only this fire used, is deleted from §8.
+- **Big Sal's Back Office:** two Goons; Sal waits behind his desk until *Talk terms* calls him or the room is cleared; the ledger asks 4 beside his defeat, on the reverse shot; his collectors are the last wave. Big Sal has 36 HP (ruling 3).
+- **The Ledger Cage:** four beats, Read the debts first, the cage on the reverse shot, Dot's page beside his defeat, the rag chute last; his pickers are his last wave. After the read he fights: Count It Twice deals 7 twice and keeps its Grit, and Foreclose becomes Hooked Pole; 140 HP (ruling 1).
+
+### 11.14 Encounter v2, step A5: the words (2026-12-04)
+
+The owner (BRIEF §5.4): "But again, too many words. I want the combat to be visual." The fifth step of the build (`yard/notes/core2-a5.notes.md`) makes the rules, the lints, the wiki and the manual say what the engine now does, each sentence checked against a traced run.
+- **Rewritten in place:** §1's encounter paragraph (the last wave by tier, the tell, the opening line and the bystanders, each with the owner's words); rule 49's examples are intents the game shows; rule 179 (the tell is the screen's, beside the Scene's intent and where the wave comes in, since the staging step gave it its own place); rules 183 and 184 name **Beats** and **Bystanders**, so the wiki gives each a page beside Waves and Passing by fighting; §3.3's case rows lose "or Defeat" and its last-wave rows say "sooner if the room is cleared"; §6.5 gives Ninth Street and the Ashworth Study their last waves; §8 lists the `call` operation and an action's how; part 4's V25 fires after the room check.
+- **Lints:** lint 1 counts passing and adds Tier 0's two bots (one that only spends, one that only attacks); lint 8 reads a wave on its own and a wave brought early at half above the band's top; new lints 15 to 20 and the standing constraint. A case staged by hand must pass them; the 22 cases in the mechanical conversion report what each still needs, and the list is in the lint test.
+- **Staging:** two of B1's spots move from 0.40 to 0.38 so they clear the largest row by Augie's width (lint 20): *Who sent you* in Her Room and *Defeat Big Sal*. The wine cellar's door waits on the screen's redraw.
+- **The manual:** the opening line, the waves, the tell, the cleared room, passing by fighting and the bystanders are read as one chapter, "Waves, passing by fighting and bystanders", and a retired rule, kept only for its number, is no longer printed.
+
+### 11.15 Encounter v2, the check (2026-12-04)
+
+The owner (BRIEF §5.4): "it should still make sense." A check of the build against the owner's words, the rulings and the model (`yard/notes/core2-check.md`), by traced runs, deliberate breaks and degenerate play.
+- **Rule 175:** a beat's line is not said by an enemy neither on the board nor waiting to come in. Big Sal, brought in by a cleared room and put down before anyone talked terms, said "That's enough talk." as the talk opened his beat.
+- **Tests added where a deliberate break passed every test:** the coin tossed a turn early (a bot's sample of the state then carried it before its tell; rule 178), a Defeat way naming a cast filled by any defeat (rule 35), and the room checked before victory (rules 40 and 69).
+
+### 11.16 The maintainer's rulings 9 to 15 and the lead board (2026-12-04)
+
+The maintainer's rulings after the core build (`yard/notes/design-v2/rulings.md`, items 9 to 15) and the lead board (`yard/notes/act1-rulings.md` item 18), built in `yard/notes/game2-rules.notes.md`.
+- **Rule 28** (ruling 10: "Spends do not die on a kill ... symbols that no open step takes are held and placed when the next beat opens (they are lost only when the case has no later step that takes them)"): symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; only the rest are lost. Spends were lost on a quarter of elite turns and more of boss turns while a Defeat stood alone in the open beat. **Rule 33** says the held go to the next beat with the rest. **Rule 29:** held symbols went onto the case, so they stop the Floor as a placed symbol does; otherwise two cards that fit only a later step would earn a wild on top of being held. **§7:** lines A, A2 and B hold what they used to lose, and line A2 no longer earns the Floor; the line taken, C, is unchanged.
+- **Rules 23, 29 and 126** (ruling 11: "Every fight can end, with no clock ... the spend limit is never below 1 and one spend always makes progress (the Floor), and no beat asks only for a kill from a deck that may hold no Attack"): the spend limit is never below 1; at a limit of 1 the Floor needs only the one card; and the Fence never removes your last Attack card, so every deck can hurt the enemy a Defeat step names. The five stalemates the fire census found since Stalling went now end: two in cases with no enemies whose decks spent at most one card, two where a deck held no Attack against a boss's or the Professor's Defeat step, and the Roofs, which held symbols ended.
+- **Lint 21** (ruling 12): a step that names an enemy also fills when that enemy is defeated, and is worked with someone in the first wave or waiting in the picture. Big Sal's *Talk terms* becomes "Defeat Big Sal, or 2 of lips or key": put Sal down before the talk and it fills as he falls, its call bringing his collectors, where before it filled later with nobody to talk to. Cable Street's *Talk Stanley out* becomes "Defeat Stanley, or 2 of lips", one of the Pickpockets on watch shown as Stanley Kowalczyk. Big Sal's lead hint becomes boot by rule 113, which now two steps name.
+- **Lint 22** (ruling 13: "Nothing grows the player without bound inside a fight"): the standing constraint becomes a lint and names the kill as well as the turn. A search of the content found four relics and Habits that grew you on a repeating event: Lead Pipe and Mean Drunk now stop at 4 Grit, Bad Temper at 5, and Prize Belt raises your spend limit to 3 at most. Against Big Sal's returning collectors, Lead Pipe and Prize Belt had reached Grit 17 and a spend limit of 4 by turn 12.
+- **Rule 149** (act1-rulings item 18): a lead drawn whose case is already on the board, under another of its texts, is not offered, and the day's lead is a street lead in its place. Two texts of one case shared the board on a fifth of board days in seven runs of ten; with ten pool texts for five cases the act's draws never ran dry, so its street cases were offered in about one run in five, each in one or two in a hundred. Now no board shows a case twice, and a run is offered a street lead in four runs of five.
+- **Rule 177** (ruling 14: "At most one wave comes in on a turn, in the engine and not only in the lint"): a wave due on an earlier wave's turn comes the turn after. Hard and a soured lead move every wave 1 earlier, never before turn 2, and could bring two in on one turn under one tell; the later now waits, and the tell names exactly who comes. **Lint 14** checks the written turns only.
+
+### 11.17 Drinking's third design (2026-12-04)
+
+The owner at the review of 2026-12-04 (BRIEF §5.3): "alcohol takes a turn to start affecting you ... You can show this as a drinks consumed thing but my thought is that it's something like a percentage chance for any attack to miss and for symbols to be dead. A card will just not have a symbol and you'll have a debuff. Maybe they alternate, like a 20% chance to miss. At 3 drinks it's just a 20% chance to miss. At 4 drinks it's a 20% chance to miss and a 20% chance to miss a symbol. At 5 drinks it's a 40/20, etc." and "You refuse to drink any more once you've hit ten." It replaces the bill of §11.8, built in `yard/notes/game2-drink.notes.md`.
+- **Gone: the bill, Blurred and Reeling.** Rule 165's bill, rule 166's Blur and rule 169's Reeling go with every reader, and Fork 3 is retired.
+- **Reworded in place, numbers kept:** §1's Drink paragraph; rule 13 (the draw rolled for a miss and dead symbols as each card joins the hand, no Reeling roll); rule 78; rules 81 (refused at 10, Hip Flask's free drink too), 82, 83, 129 and 143; rules 165 to 172 and 174; rule 173 loses its Reeling clause; §3.1's Drunk row; §4's Bruiser and Fixer; lint 3; §6.3's Iron Liver, Gin Mill and their note; §8's pieces and numbers; Fork 3.
+- **The edges, as the maintainer's reading of BRIEF §5.3 decides them** (each held by a test in `content-noir/test/drunk.test.ts`):
+  - *The old order stays:* Drunk is read as the turn starts and then drops, so three drinks on one turn read 3 on the next, the owner's "At 3 drinks".
+  - *Rolled on the draw, never on the play:* each card of rule 13's draw is rolled as it joins the hand and shows its marks before you act (rule 170), because the game has a preview and an undo, and the screen promises a hit as it will land.
+  - *What a miss leaves:* the Attack's damage only; the rest of its text happens and it counts as played (rule 167), so a missed Cheap Shot still applies its Bleeding and a missed Needle Beer still gives its energy and Drink, and "if this defeats the target" fails.
+  - *Dead symbols are no symbols* (rule 168): the card cannot be spent, pairs with nothing and adds no kind to Hunch, Theory or Index Box; a wild is a symbol and dies too; Junk is never rolled.
+  - *Both cards:* a Both card played with dead symbols spends nothing at the end of the turn and counts for neither Hunch nor the Floor; one marked to miss still spends its symbols.
+  - *Cards drawn or made during the turn* are never rolled (rule 169), as the bill's rule 168 had it: start-of-turn and next-turn draws, Absinthe's and Bar Tab's draws, temporary cards and cards kept from the turn before.
+  - *The forecast and the preview* (rule 172): the debuff shows the Drunk now and both its chances while either is above 0; the forecast shows the Drunk the next turn will read and the one after, with their chances; a hand card shows its own marks, and a drink's preview the Drunk after it and the chances it gives.
+- **Kept:** Drink 1 or 2 (lint 3), Drunk clearing between encounters (rules 95, 97), and the drop of 1 a turn.
+- Part 4 §17 lists the cards and relics it changed.
 
 ## 12. Referee
 

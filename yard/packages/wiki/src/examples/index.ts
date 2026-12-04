@@ -9,7 +9,7 @@ import { actionId, cardId } from "@yard/core";
 import { caseExamples } from "./case.ts";
 import { runExamples } from "./run.ts";
 import { turnExamples } from "./turn.ts";
-import { billExamples } from "./bill.ts";
+import { drunkExamples } from "./drunk.ts";
 import { ASHWORTH_STUDY, BIG_SAL_OFFICE, CASE_FILE, DUCK, GUMSHOE, JAB, NINTH_STREET, ROUGH_UP, SHOT_OF_RYE, SNOOP, SWEET_TALK, TAR_STREET } from "@yard/content-noir";
 
 const CROSS_REFERENCE = cardId("cross_reference");
@@ -72,11 +72,15 @@ const gritAndShaken: Example = {
   ],
 };
 
-/** Exposed on you multiplies an attack by 1.5 and rounds down; it drops at the end of your turn, so the Goon applies 2. A wave told on turn 1 comes in at the end of enemy turn 1. */
+/**
+ * Exposed on you multiplies an attack by 1.5 and rounds down, counting from the intent before it in the same enemy turn;
+ * it drops at the end of your turn, so the Goon applies 2. A step's on-fill effect calls the next wave: Big Sal stands
+ * when the talk is done (encounter v2 6.4), and shows his intent at once.
+ */
 const exposedRounding: Example = {
   id: "exposed-rounds-down",
-  title: "Exposed, rounding down, and a wave on its turn",
-  teaches: [46, 47, 48, 51, 54, 55, 65, 74, 76, 154, 176, 177, 179],
+  title: "Exposed, rounding down, and a wave a step calls",
+  teaches: [46, 47, 48, 51, 54, 55, 65, 74, 76, 138, 154, 176],
   setup: {
     ...regular,
     case: BIG_SAL_OFFICE,
@@ -90,25 +94,27 @@ const exposedRounding: Example = {
       { actor: "Goon", turn: 1, action: actionId("grab") },
       { actor: "Goon", turn: 2, action: actionId("punch") },
       { actor: "Goon", turn: 3, action: actionId("punch") },
-      { actor: "NewGoon", turn: 2, action: actionId("punch") },
-      { actor: "NewGoon", turn: 3, action: actionId("punch") },
+      { actor: "Goon2", turn: 1, action: actionId("punch") },
+      { actor: "Goon2", turn: 2, action: actionId("punch") },
+      { actor: "Goon2", turn: 3, action: actionId("punch") },
     ],
-    enemies: { Sal: 1, Goon: 2, NewGoon: 3 },
+    enemies: { Goon: 1, Goon2: 2, Sal: 3 },
   },
   script: [
     {
       expect: [
-        { check: "intent", actor: "Sal", is: "Shakedown 8" },
+        { check: "enemies", are: ["Goon", "Goon2"] },
         { check: "intent", actor: "Goon", is: "Grab: 2 damage and 2 Exposed on you" },
-        // Wave 2, a Goon from the door, is due on turn 2: the Scene tells it during turn 1 (rule 179).
+        // The grab's Exposed lands before the second Goon's punch: 5 x 1.5 = 7.5, rounded down (rules 47, 65).
+        { check: "intent", actor: "Goon2", is: "Punch 7" },
         { check: "intent", actor: "scene", is: "none" },
-        { check: "tell", is: "1 Goon comes in" },
-        { check: "incoming", is: 10 },
+        { check: "incoming", is: 9 },
       ],
     },
-    endTurn(),
-    // The Goon from the door comes in at the end of enemy turn 1, after the Scene acts, and first acts on turn 2 (rules 51, 177).
-    { afterEnemyTurn: [{ check: "hp", is: 60 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
+    // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, shows his Shakedown and acts in
+    // this enemy turn, after his Goons (rules 54, 138, 176). Shakedown 8 x 1.5 = 12.
+    endTurn("DuckA", "DuckB"),
+    { afterEnemyTurn: [{ check: "hp", is: 49 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
@@ -116,22 +122,26 @@ const exposedRounding: Example = {
         // Two Goons already stand, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
         { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 2 Goons (does nothing now)" },
         { check: "intent", actor: "Goon", is: "Punch 7" },
-        { check: "intent", actor: "NewGoon", is: "Punch 7" },
+        { check: "intent", actor: "Goon2", is: "Punch 7" },
         { check: "incoming", is: 14 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 46 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Sal", "Goon", "NewGoon"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 35 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
     // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 5 again (rule 47).
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 5" }, { check: "intent", actor: "NewGoon", is: "Punch 5" }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 5" }, { check: "intent", actor: "Goon2", is: "Punch 5" }] },
   ],
 };
 
-/** Four different symbols spent make a Hunch; two spent cards that place nothing make the Floor's wild; the last step ends the case at once. */
+/**
+ * Four different symbols spent make a Hunch; two spent cards that place nothing make the Floor's wild; the last step ends
+ * the case at once. Tar Street's fire burns 4 a turn and 6 once the door is open (encounter v2 6.3; the owner,
+ * 2026-12-04: "I don't want a timer."), so its number changes when the door fills, not by the turn (rule 139).
+ */
 const hunchAndFloor: Example = {
   id: "hunch-and-floor",
   title: "A Hunch, the Floor, and closing a case",
-  teaches: [2, 21, 22, 23, 25, 26, 27, 28, 29, 31, 33, 39, 40, 49, 66, 96, 98, 100],
+  teaches: [2, 21, 22, 23, 25, 26, 27, 28, 29, 31, 33, 39, 40, 49, 66, 96, 98, 100, 139],
   setup: {
     ...regular,
     case: TAR_STREET,
@@ -145,14 +155,17 @@ const hunchAndFloor: Example = {
     enemies: {},
   },
   script: [
-    { expect: [{ check: "intent", actor: "scene", is: "Fire: 2 damage to you" }, { check: "incoming", is: 2 }] },
+    { expect: [{ check: "intent", actor: "scene", is: "Fire: 4 damage to you" }, { check: "incoming", is: 4 }] },
+    // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild go on the door; the book is lost.
     endTurn("CrossRef", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 2]] }, { check: "hp", is: 68 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 2]] }, { check: "hp", is: 66 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Fire: 4 damage to you" }] },
+    // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 6 at once.
     endTurn("Snoop", "CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [1, 2]] }, { check: "hp", is: 64 }] },
-    endTurn("Jab"),
-    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 69 }, { check: "gold", is: 114 }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 2]] }, { check: "hp", is: 60 }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Fire: 6 damage to you" }, { check: "incoming", is: 6 }] },
+    endTurn("Jab", "CrossRef"),
+    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }] },
   ],
 };
 
@@ -203,8 +216,8 @@ const drinking: Example = {
     { expect: [{ check: "drunk", is: 2 }, { check: "energy", is: 6 }] },
     play("BourbonA"),
     play("BourbonB"),
-    // Nothing is billed on the turn you drink; the screen says what the next turn will pay (rule 172).
-    { expect: [{ check: "drunk", is: 4 }, { check: "energy", is: 10 }, { check: "nextBill", is: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1" }] },
+    // Nothing happens on the turn you drink; the screen says what the next turn will read (rule 172).
+    { expect: [{ check: "drunk", is: 4 }, { check: "energy", is: 10 }, { check: "nextDrunk", is: "Next turn reads Drunk 4: 20% miss, 20% dead symbols; then Drunk 3: 20% miss, 0% dead symbols" }] },
     endTurn(),
     { expect: [{ check: "turn", is: 2 }, { check: "drunk", is: 3 }, { check: "energy", is: 3 }, { check: "hand", is: ["BourbonA", "BourbonB", "Jab", "Duck"] }] },
   ],
@@ -320,7 +333,7 @@ export const wikiExamples: readonly (Example | RunExample)[] = [
   bothAndPocket,
   studyRewrite,
   ...turnExamples,
-  ...billExamples,
+  ...drunkExamples,
   ...caseExamples,
   ...runExamples,
 ];

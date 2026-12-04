@@ -67,11 +67,11 @@ const spendLimit = (s: GameState) => {
   if (v.view !== "encounter") throw new Error("not an encounter");
   return v.spendLimit;
 };
-/** Rule 172: the bill the next turn starts with if you end your turn now, or null when none is shown. */
-const bill = (s: GameState) => {
+/** Rule 172: the Drunk the next turn reads if you end your turn now, or null when the screen shows none. */
+const next = (s: GameState) => {
   const v = observe(game, s).screen;
   if (v.view !== "encounter") throw new Error("not an encounter");
-  return v.bill.next;
+  return v.drinking.next;
 };
 const widestSpend = (s: GameState) => Math.max(...legalActions(game, s).map((l) => (l.action.t === "endTurn" ? l.action.spend.length : 0)));
 const setDrunk = (s: GameState, n: number) => edit(s, (c) => void (e(c).player.drunk = n));
@@ -98,16 +98,16 @@ const byName = (name: string): CardDef => {
 
 describe("neutral cards: text as part 4 section 7 prints it", () => {
   it.each<[string, string, string]>([
-    ["Needle Beer", "Deal 5 damage. Gain 1 energy. Drink.", "Deal 8 damage. Gain 1 energy. Drink."],
-    ["Coffee Royale", "Gain 1 energy. Scry 3. Drink.", "Gain 1 energy. Scry 5. Drink."],
-    ["Applejack", "Gain 1 energy. Gain 4 Block. Drink.", "Gain 1 energy. Gain 7 Block. Drink."],
-    ["Rotgut", "Gain 1 energy, plus 1 for each Drunk you have. Drink 2.", "Gain 2 energy, plus 1 for each Drunk you have. Drink 2."],
+    ["Needle Beer", "Deal 7 damage. Drink.", "Deal 10 damage. Drink."],
+    ["Coffee Royale", "Gain 1 energy. Scry 3. Draw 1 card. Drink.", "Gain 1 energy. Scry 5. Draw 1 card. Drink."],
+    ["Applejack", "Gain 7 Block. Drink.", "Gain 10 Block. Drink."],
+    ["Rotgut", "Gain 2 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2.", "Gain 3 energy. If your Drunk is 3 or more, gain 2 energy. Drink 2."],
     ["Black Coffee", "Your Drunk becomes 0. Draw 1 card. Exhaust.", "Your Drunk becomes 0. Scry 2. Draw 1 card. Exhaust."],
     ["Walk It Off", "Gain 8 Block.", "Gain 11 Block."],
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
-    ["Sacramental Wine", "Gain 1 energy. Fill 1. Drink 2. Exhaust.", "Gain 2 energy. Fill 1. Drink 2. Exhaust."],
+    ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink 2. Exhaust.", "Gain 2 energy. Fill 2. Drink 2. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
     ["Burned Bridges", "Deal 4 damage, plus 3 for each card Exhausted this encounter.", "Deal 5 damage, plus 4 for each card Exhausted this encounter."],
     [
@@ -194,52 +194,48 @@ describe("Junk: text as part 4 section 9 prints it", () => {
 // Commons
 
 describe("commons", () => {
-  it("Needle Beer deals 5 damage (8 upgraded), gains 1 energy and adds 1 Drunk", () => {
+  it("Needle Beer deals 7 damage (10 upgraded), gains no energy and adds 1 Drunk", () => {
     const s = play(game, begin("n_post", ["needle_beer"]), 1, 1);
-    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 5, 4, 1]);
-    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 8);
+    expect([enemyHp(s, 1), e(s).player.energy, e(s).player.drunk]).toEqual([200 - 7, 3, 1]);
+    expect(enemyHp(play(game, begin("n_post", [up("needle_beer")]), 1, 1), 1)).toBe(200 - 10);
   });
 
   it("Needle Beer is an Attack, so Grit adds to it", () => {
     const s = play(game, edit(begin("n_post", ["needle_beer"]), (c) => void (e(c).player.statuses.grit = 2)), 1, 1);
-    expect(enemyHp(s, 1)).toBe(200 - 7);
+    expect(enemyHp(s, 1)).toBe(200 - 9);
   });
 
-  it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), then adds 1 Drunk once the scry is placed", () => {
+  it("Coffee Royale gains 1 energy, scries 3 (5 upgraded), draws 1 card, then adds 1 Drunk once the scry is placed", () => {
     const s = play(game, begin("n_post", ["coffee_royale"]), 1);
     expect([e(s).player.energy, e(s).player.drunk]).toEqual([4, 0]);
     const after = scryAll(s);
-    expect([after.n, e(after.s).player.drunk, e(after.s).piles.discard.length]).toEqual([3, 1, 1 + 3]);
+    expect([after.n, e(after.s).player.drunk, e(after.s).piles.discard.length, handSize(after.s)]).toEqual([3, 1, 1 + 3, 4 + 1]);
     expect(scryAll(play(game, begin("n_post", [up("coffee_royale")]), 1)).n).toBe(5);
   });
 
-  it("Applejack gains 1 energy and 4 Block (7 upgraded) and adds 1 Drunk", () => {
+  it("Applejack gains 7 Block (10 upgraded), gains no energy and adds 1 Drunk", () => {
     const s = play(game, begin("n_post", ["applejack"]), 1);
-    expect([e(s).player.energy, e(s).player.block, e(s).player.drunk]).toEqual([4, 4, 1]);
-    expect(e(play(game, begin("n_post", [up("applejack")]), 1)).player.block).toBe(7);
+    expect([e(s).player.energy, e(s).player.block, e(s).player.drunk]).toEqual([3, 7, 1]);
+    expect(e(play(game, begin("n_post", [up("applejack")]), 1)).player.block).toBe(10);
   });
 
-  it("Rotgut reads Drunk before adding its own: 1 energy from Drunk 0, 2 after a Bourbon, 3 after two", () => {
+  it("Rotgut gains 2 energy (3 upgraded), 2 more from Drunk 3, read before its own Drink 2; it cannot be played at Drunk 10 (rule 81)", () => {
     const fresh = play(game, begin("n_post", ["rotgut"]), 1);
-    expect([e(fresh).player.energy, e(fresh).player.drunk]).toEqual([3 + 1, 2]);
-    const one = play(game, play(game, begin("n_post", ["bourbon", "rotgut"]), 1), 2);
-    expect([e(one).player.energy, e(one).player.drunk]).toEqual([3 + 2 + 2, 3]);
-    const two = play(game, play(game, play(game, begin("n_post", ["bourbon", "bourbon", "rotgut"]), 1), 2), 3);
-    expect([e(two).player.energy, e(two).player.drunk]).toEqual([3 + 2 + 2 + 3, 4]);
+    expect([e(fresh).player.energy, e(fresh).player.drunk]).toEqual([3 + 2, 2]);
+    expect(e(play(game, setDrunk(begin("n_post", ["rotgut"]), 2), 1)).player.energy).toBe(3 + 2);
+    expect(e(play(game, setDrunk(begin("n_post", ["rotgut"]), 3), 1)).player.energy).toBe(3 + 4);
+    expect(e(play(game, setDrunk(begin("n_post", [up("rotgut")]), 6), 1)).player.energy).toBe(3 + 5);
+    expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 9), { t: "play", card: cardUid(1), target: null })).toBe(true);
+    expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
-  it("Rotgut upgraded gains 2 plus Drunk, and cannot be played past Drunk 4 (rule 81)", () => {
-    expect(e(play(game, setDrunk(begin("n_post", [up("rotgut")]), 1), 1)).player.energy).toBe(3 + 2 + 1);
-    expect(accepted(game, setDrunk(begin("n_post", ["rotgut"]), 3), { t: "play", card: cardUid(1), target: null })).toBe(false);
-  });
-
-  // 2026-12-03, the bill: Black Coffee clears the coming bill and only replaces itself.
-  it("Black Coffee sets Drunk to 0, so the next turn has no bill, draws 1 clear card and Exhausts; upgraded it scries 2 first", () => {
+  // 2026-12-04, drinking's third design: Black Coffee clears the coming turns' Drunk and only replaces itself.
+  it("Black Coffee sets Drunk to 0, so the next turn reads nothing, draws 1 clear card and Exhausts; upgraded it scries 2 first", () => {
     const drunk = setDrunk(begin("n_post", ["black_coffee"]), 4);
-    expect(bill(drunk)?.bill).toBe(2);
+    expect(next(drunk)?.drunk).toBe(4);
     const s = play(game, drunk, 1);
-    expect([e(s).player.drunk, bill(s), handSize(s), e(s).player.energy, e(s).piles.exhausted]).toEqual([0, null, 4 + 1, 2, [1]]);
-    expect(e(s).piles.hand.some((h) => h.blurred === true)).toBe(false);
+    expect([e(s).player.drunk, next(s), handSize(s), e(s).player.energy, e(s).piles.exhausted]).toEqual([0, null, 4 + 1, 2, [1]]);
+    expect(e(s).piles.hand.some((h) => h.miss === true || h.dead === true)).toBe(false);
     const up1 = play(game, setDrunk(begin("n_post", [up("black_coffee")]), 4), 1);
     expect(e(up1).player.drunk).toBe(0);
     const scried = scryAll(up1);
@@ -294,24 +290,25 @@ describe("commons", () => {
 // Uncommons
 
 describe("uncommons", () => {
-  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 1, adds 2 Drunk and Exhausts", () => {
+  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 2, adds 2 Drunk and Exhausts", () => {
     const s = play(game, begin("n_post", ["sacramental_wine"]), 1);
-    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["1/40"], 2, [1]]);
+    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["2/40"], 2, [1]]);
     expect(e(play(game, begin("n_post", [up("sacramental_wine")]), 1)).player.energy).toBe(5);
   });
 
-  // 2026-12-03: the bill replaced rule 84, so a drink costs no spend; it is billed next turn instead.
-  it("Sacramental Wine costs no spend at any Drunk, and is billed next turn from Drunk 1 or 2 (rules 165-172)", () => {
+  // 2026-12-04: a drink costs no spend; the next turn reads the Drunk it adds (rules 165-172).
+  it("Sacramental Wine costs no spend at any Drunk, and the next turn reads its Drunk from 1 or 2 (rules 165-172)", () => {
     const from = (d: number) => play(game, setDrunk(begin("n_post", ["sacramental_wine"]), d), 1);
     expect([0, 1, 2].map((d) => spendLimit(from(d)))).toEqual([2, 2, 2]);
-    expect([0, 1, 2].map((d) => bill(from(d))?.bill ?? 0)).toEqual([0, 1, 2]);
+    expect([0, 1, 2].map((d) => next(from(d))?.drunk ?? null)).toEqual([null, 3, 4]);
   });
 
-  it("Absinthe draws 3 (4 upgraded) and adds 2 Drunk; it cannot be played from Drunk 3", () => {
+  it("Absinthe draws 3 (4 upgraded) and adds 2 Drunk; it can be played until Drunk 10", () => {
     const s = play(game, begin("n_post", ["absinthe"]), 1);
     expect([handSize(s), e(s).player.drunk]).toEqual([4 + 3, 2]);
     expect(handSize(play(game, begin("n_post", [up("absinthe")]), 1))).toBe(4 + 4);
-    expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 3), { t: "play", card: cardUid(1), target: null })).toBe(false);
+    expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 9), { t: "play", card: cardUid(1), target: null })).toBe(true);
+    expect(accepted(game, setDrunk(begin("n_post", ["absinthe"]), 10), { t: "play", card: cardUid(1), target: null })).toBe(false);
   });
 
   it("Burned Bridges deals 4 with nothing Exhausted, 4 + 3 each after Exhaust cards (5 + 4 upgraded)", () => {

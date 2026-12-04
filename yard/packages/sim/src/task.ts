@@ -5,7 +5,7 @@
 
 import type { Difficulty, Game, Sym } from "@yard/core";
 import { SYMBOLS } from "@yard/core";
-import type { Bot, BotOptions, Fallible } from "./bots.ts";
+import type { Bot, BotOptions, Fallible, RunSpread } from "./bots.ts";
 import { BOT_DEFAULTS, RandomBot, SearchBot } from "./bots.ts";
 import { C3_DEFAULTS, EncounterSearchBot } from "./encounter-search.ts";
 import type { RunRow, Stats } from "./metrics.ts";
@@ -30,6 +30,7 @@ export type BotSpec = {
   readonly omit?: readonly string[];
   readonly prefer?: readonly string[];
   readonly fallible?: Fallible;
+  readonly spread?: RunSpread;
   /** T2's search numbers (not its weights). */
   readonly t2?: Partial<Omit<T2Params, "weights">>;
   /** C3's skill dial. */
@@ -86,6 +87,7 @@ export function botOptions(spec: BotSpec): BotOptions {
     run: { weights: withNumbers(table.weights, spec.run), rates: table.rates },
     variant: { archetype: spec.archetype ?? null, omit: new Set(spec.omit ?? []), prefer: new Set(spec.prefer ?? []) },
     fallible: spec.fallible ?? null,
+    spread: spec.spread ?? null,
   };
 }
 

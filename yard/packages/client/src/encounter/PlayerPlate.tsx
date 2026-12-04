@@ -1,9 +1,9 @@
 // Augie's plate under his feet (ui-v2 D6, D7, D18; audit 5.3 C1): Block's
 // shield, his HP as numbers and a bar hatched for what the coming enemy turn
 // takes past his Block, the heart tag at the bar's end that says it (rule
-// 154), and his status row with the Drunk chip, Reeling, and the next turn's
-// marks. No words: the old INCOMING sentence, "AUGIE", the NEXT TURN lines and
-// the bill's sentence are each a chip's tooltip now (hover, long-press, focus),
+// 154), and his status row with the Drunk chip and the next turn's marks. No
+// words: the old INCOMING sentence, "AUGIE", the NEXT TURN lines and the
+// Drunk debuff's sentence are each a chip's tooltip now (hover, long-press, focus),
 // in the observation's own words. The tag is the engine's number: rule 154's
 // `incoming` when nothing is staged, else the spend preview's, the core's own
 // step run on a public sample (a staged spend can close the case, or send
@@ -49,29 +49,28 @@ export function PlayerPlate(props: { readonly m: EncounterModel; readonly heart:
   const hp = snap.view?.hp ?? obs.run.hp;
   const max = obs.run.maxHp;
   const loss = heart?.loss ?? 0;
-  const bill = enc.bill;
-  const billed = bill.next !== null && bill.next.bill > 0;
+  const drinking = enc.drinking;
   const drink = after !== null && after.drunk !== pv.drunk ? after : null;
+  // Rules 165, 172 (the third design, BRIEF 5.3): the Drunk now and what the next turn reads, in the observation's words.
+  const drunkLine = [drinking.debuff, drinking.next?.text].filter((x): x is string => x !== null && x !== undefined).join(". ");
   const extra = (
     <>
-      {/* Rules 80, 165, 172: Drunk and the bill the next turn starts with, in the observation's words. */}
+      {/* Rules 80, 165, 172: Drunk, red-rimmed while its chances are above 0; its tooltip the debuff and the next turn's read. */}
       {(pv.drunk > 0 || drink !== null) && (
-        <RowChip sym="drunk" n={pv.drunk} kind={billed ? "hurt" : "board"} u={u} reduced={props.reduced} tip={{ title: `Drunk ${pv.drunk}`, line: bill.next === null ? `No bill at ${bill.free} or under.` : `${bill.next.text}.` }} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-bill": bill.next?.bill }} />
+        <RowChip sym="drunk" n={pv.drunk} kind={drinking.debuff !== null ? "hurt" : "board"} u={u} reduced={props.reduced} tip={{ title: `Drunk ${pv.drunk}`, line: drunkLine === "" ? `Nothing at ${drinking.free} or under.` : `${drunkLine}.` }} attrs={{ "data-region": "drunk", "data-drunk": pv.drunk, "data-next-drunk": drinking.next?.drunk }} />
       )}
       {drink !== null && (
         <RowChip
           sym="drunk"
           n={drink.drunk}
-          kind={drink.nextBill !== "unknown" && drink.nextBill !== null && drink.nextBill.bill > 0 ? "hurt" : "board"}
+          kind={drink.next !== "unknown" && drink.next !== null && (drink.next.miss > 0 || drink.next.dead > 0) ? "hurt" : "board"}
           ghost
           u={u}
           reduced={props.reduced}
-          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.nextBill === "unknown" ? "The next bill depends on what you have not seen." : drink.nextBill === null ? `No bill at ${bill.free} or under.` : `${drink.nextBill.text}.` }}
+          tip={{ title: `Drunk ${drink.drunk} after this card`, line: drink.next === "unknown" ? "The next turn's read depends on what you have not seen." : drink.next === null ? `Nothing at ${drinking.free} or under.` : `${drink.next.text}.` }}
           attrs={{ "data-drink-preview": drink.drunk, "data-preview": "true" }}
         />
       )}
-      {/* Rules 169, 170: Reeling is no status (rule 78), so it is its own chip. */}
-      {bill.reeling && <RowChip sym="miss" n={null} kind="hurt" u={u} reduced={props.reduced} tip={{ title: "Reeling", line: "The first Attack card you play this turn misses." }} attrs={{ "data-reeling": "true" }} />}
       {/* V11: what the next turn starts with, one effect a line in the observation's words. */}
       {enc.nextTurn.length > 0 && <RowChip sym="next" n={enc.nextTurn.length > 1 ? enc.nextTurn.length : null} kind="help" u={u} reduced={props.reduced} tip={{ title: "Next turn", line: `${enc.nextTurn.join(". ")}.` }} attrs={{ "data-next-turn": enc.nextTurn.length }} />}
     </>

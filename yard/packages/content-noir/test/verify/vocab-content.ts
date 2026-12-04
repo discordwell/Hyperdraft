@@ -60,6 +60,8 @@ const cases = [
   caseOf("x_three", { enemies: [DUMMY, DUMMY, POST], steps: [big] }),
   caseOf("x_ab", { enemies: [POST], steps: [oneOf("a", "lips"), oneOf("b", "key"), big] }),
   caseOf("x_lipsbig", { enemies: [POST], steps: [oneOf("a", "lips"), big] }),
+  // For the Floor: no step takes a boot, so spent boots are lost, not held for a later step (rule 28), and the Floor comes.
+  caseOf("x_lipsfloor", { enemies: [POST], steps: [oneOf("a", "lips"), { key: "big", goals: [symbolsGoal(40, "lens", "key", "book")] as never }] }),
   caseOf("x_one", { enemies: [POST], steps: [oneOf("a", "lips")] }),
   caseOf("x_opt", {
     enemies: [POST],
@@ -162,8 +164,8 @@ const relics: RelicDef[] = [
   statics("x_typewriter", { mod: "spendLimitAlways", delta: 1, when: when({ count: "playedThisTurn" }, 1, true) }),
   statics("x_window", { mod: "spendFromWindow" }),
   statics("x_longcon", { mod: "enemyStatusesStay" }),
-  statics("x_rosa", { mod: "blurredSpendWild" }),
-  statics("x_liver", { mod: "blurPlayable", extraCost: 1 }),
+  statics("x_rosa", { mod: "deadSpendWild" }),
+  statics("x_liver", { mod: "missPaid", extraCost: 1 }),
   statics("x_thermos", { mod: "energyCarry", cap: 3 }),
   statics("x_glasses", { mod: "hideIntents" }),
 ];

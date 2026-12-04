@@ -11,6 +11,7 @@
 // offered (and affordable at the Fence).
 
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import type { Game, Observation, Sym } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
@@ -57,12 +58,13 @@ export const PRIOR_RATES: PlayRates = {
     differentStatusesOn: 1, statusStacks: 1, filledSteps: 1, enemies: 1.6, enemiesNamed: 1, energy: 1.5, playedThisTurn: 1, "playedThisTurn.drink": 0.1,
     pairedInHand: 1, exhausted: 0.5,
   },
-  cond: { paired: 0.35, targetDefeated: 0.3, reeling: 0.01, meter: 0.2 },
+  cond: { paired: 0.35, targetDefeated: 0.3, meter: 0.2 },
   reach: [1, 1, 0.95, 0.8, 0.6, 0.45, 0.35, 0.25, 0.2, 0.15, 0.1, 0.08, 0.05],
 };
 
-/** Reads a table `pnpm sim:fit` wrote. */
-export function loadTable(path: string): PolicyTable {
+/** Reads a table `pnpm sim:fit` wrote: a path, or the name of a table in policy/ ("prior" is policy/prior.json). */
+export function loadTable(pathOrName: string): PolicyTable {
+  const path = /^[\w-]+$/.test(pathOrName) ? fileURLToPath(new URL(`../policy/${pathOrName}.json`, import.meta.url)) : pathOrName;
   const t = JSON.parse(readFileSync(path, "utf8")) as PolicyTable;
   if (t.version !== 1 || typeof t.weights !== "object" || typeof t.rates !== "object") throw new Error(`${path} is not a run policy table`);
   return t;

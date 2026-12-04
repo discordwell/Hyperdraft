@@ -8,14 +8,14 @@ import { fileURLToPath } from "node:url";
 import { loadSource } from "../src/game.ts";
 import { buildManual, manualMarkdown, rulesLeftOut, wordCount } from "../src/manual.ts";
 import { buildModel } from "../src/model.ts";
-import { loadRules } from "../src/rules.ts";
+import { loadNoExample, loadRules } from "../src/rules.ts";
 
 const args = process.argv.slice(2);
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 && args[outAt + 1] !== undefined ? resolve(args[outAt + 1]!) : fileURLToPath(new URL("../dist/manual.md", import.meta.url));
 
 const source = loadSource();
-const model = buildModel(source.game, loadRules(), source.examples);
+const model = buildModel(source.game, loadRules(), source.examples, loadNoExample());
 const manual = buildManual(model);
 const md = manualMarkdown(manual);
 mkdirSync(dirname(out), { recursive: true });

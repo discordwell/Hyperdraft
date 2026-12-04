@@ -39,6 +39,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   },
   shuffled: null,
   paired: null,
+  marked: null,
   handFull: () => ({ fx: "pop", target: "[data-pile=draw]", text: "HAND FULL", dir: "up" }),
   cardGained: null,
   cardRemoved: null,
@@ -62,6 +63,8 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   floor: (e) => ({ fx: "wilds", label: `FLOOR +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
+  // Rule 28 (ruling 10): held symbols are drawn from the observation's `held`; the event needs no stamp of its own.
+  held: null,
   // The tile draws its own tick; this stamp only times its slam (fx.stampOf).
   stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
   rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),
@@ -81,13 +84,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   runEnded: null,
 };
 
-/**
- * The bill's moments (rules 166-170), stamped where a player looks: BLURRED on the card as it lands in the hand,
- * REELING on Augie's plate as the turn starts, MISS on the enemy the Attack was played at (or over the intents when
- * it named none) as the card reaches the play point.
- */
+/** A miss (rule 167), stamped on the enemy the Attack was played at (or over the intents when it named none) as the card reaches the play point. */
 export const encounterMarkCues: MarkCueTable<FxRequest | null> = {
-  blurred: (m) => ({ fx: "stamp", target: `[data-hand-uid="${m.card}"]`, text: "BLURRED", size: "sm" }),
-  reeling: () => ({ fx: "stamp", target: "[data-region=player-plate]", text: "REELING", size: "lg" }),
   missed: (m) => ({ fx: "stamp", target: m.target === null ? "[data-region=intent-lane]" : `[data-enemy-uid="${m.target}"]`, text: "MISS", size: "lg" }),
 };

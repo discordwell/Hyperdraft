@@ -99,10 +99,11 @@ export function enemyNames(tc: TextCtx, id: EnemyId): string {
   return `${enemyName(tc, id)}s`;
 }
 
-/** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat". */
+/** "1 Sewer Rat", "2 Sewer Rats"; one enemy named with an article reads "the Peacoat", and one of a kind (an elite or a boss) by name alone: "Big Sal". */
 export function enemyCount(tc: TextCtx, id: EnemyId, n: number): string {
-  const name = enemyDef(tc.game.content, id).name;
-  if (n === 1) return name.startsWith("The ") ? midSentence(name) : `1 ${name}`;
+  const def = enemyDef(tc.game.content, id);
+  const name = def.name;
+  if (n === 1) return name.startsWith("The ") ? midSentence(name) : def.role === "elite" || def.role === "boss" ? name : `1 ${name}`;
   return `${n} ${enemyNames(tc, id)}`;
 }
 
@@ -130,16 +131,13 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
 // ---------------------------------------------------------------------------
 // Amounts (section 8, "Amounts")
 
-/** A count read the same way at any time; the turn number reads by turns instead (`quantity`). */
-type SteadyCount = Exclude<Count, { readonly count: "turn" }>;
-
 /** Where V6 reads its symbols: "among the other cards in your hand", "in your hand", "in your window". */
 function symbolsWhere(within: "otherCards" | "hand" | "window"): string {
   return within === "otherCards" ? "among the other cards in your hand" : within === "hand" ? "in your hand" : "in your window";
 }
 
 /** "for each <this>". */
-export function eachPhrase(tc: TextCtx, c: SteadyCount): string {
+export function eachPhrase(tc: TextCtx, c: Count): string {
   switch (c.count) {
     case "windowSize":
       return "card in your window";
@@ -167,11 +165,13 @@ export function eachPhrase(tc: TextCtx, c: SteadyCount): string {
       return "Paired card in your hand";
     case "exhausted":
       return "card Exhausted this encounter";
+    case "spendLimit":
+      return "point of your spend limit";
   }
 }
 
 /** "equal to <this>". */
-export function equalPhrase(tc: TextCtx, c: SteadyCount): string {
+export function equalPhrase(tc: TextCtx, c: Count): string {
   switch (c.count) {
     case "windowSize":
       return "the number of cards in your window";
@@ -199,6 +199,8 @@ export function equalPhrase(tc: TextCtx, c: SteadyCount): string {
       return "the number of Paired cards in your hand";
     case "exhausted":
       return "the number of cards Exhausted this encounter";
+    case "spendLimit":
+      return "your spend limit";
   }
 }
 
@@ -216,8 +218,6 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if your window holds ${n} ${more} cards`;
     case "drunk":
       return `if your Drunk is ${n} ${less}`;
-    case "turn":
-      return atLeast ? `if it is turn ${n} or later` : `if it is turn ${n} or earlier`;
     case "energy":
       return `if you have ${n} ${less} energy`;
     case "playedThisTurn":
@@ -237,6 +237,8 @@ export function comparePhrase(tc: TextCtx, c: Count, n: number, atLeast: boolean
       return `if ${n} ${more} cards in your hand are Paired`;
     case "exhausted":
       return `if ${n} ${more} cards are Exhausted this encounter`;
+    case "spendLimit":
+      return `if your spend limit is ${n} ${less}`;
     case "filledSteps":
       return `if ${n} ${more} steps are filled`;
     case "differentStatusesOn":
@@ -259,7 +261,6 @@ export function hitsPhrase(tc: TextCtx, hits: Amount): string {
   if (shown !== null) return shown === 1 ? "" : times(shown);
   if (typeof hits === "number") return hits === 1 ? "" : times(hits);
   const { base, per, of } = hits;
-  if (of.count === "turn") return `${times(base + per)} on turn 1, and ${Math.abs(per)} ${per < 0 ? "fewer" : "more"} each turn after`;
   const each = per === 1 ? `once for each ${eachPhrase(tc, of)}` : `${per} times for each ${eachPhrase(tc, of)}`;
   return base === 0 ? each : `${times(base)}, plus ${each}`;
 }
@@ -283,9 +284,7 @@ export function shownAmount(tc: TextCtx, amount: Amount): number | null {
  * your window", "4 damage, plus 4 for each different status on the target",
  * "Grit equal to your Drunk". `noun` takes the count: (n) => "card"/"cards".
  * `fix` turns a known number into the shown number (computeHit for damage).
- * `after` goes right after the noun: "2 damage to you". An amount that grows
- * with the turn reads by turns, as section 6.5 prints the Tar Street fire:
- * "2 damage to you on turn 1, and 2 more each turn after".
+ * `after` goes right after the noun: "2 damage to you".
  */
 export function quantity(
   tc: TextCtx,
@@ -301,10 +300,6 @@ export function quantity(
   }
   if (typeof amount === "number") return words(`${amount}`, noun(amount), after);
   const { base, per, of } = amount;
-  if (of.count === "turn") {
-    const first = base + per;
-    return `${words(`${first}`, noun(first), after)} on turn 1, and ${Math.abs(per)} ${per < 0 ? "less" : "more"} each turn after`;
-  }
   if (base === 0 && per === 1) return words(noun(2), after, "equal to", equalPhrase(tc, of));
   if (base === 0) return words(`${per}`, noun(per), after, "for each", eachPhrase(tc, of));
   const more = per < 0 ? `minus ${-per}` : `plus ${per}`;

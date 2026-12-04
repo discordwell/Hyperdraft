@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, CaseId, EncounterView, GameEvent, GameState, LegalAction, LogEntry, Observation } from "@yard/core";
-import { caseId, cardId, cloneState, indexById, observe, rngKeys, step } from "@yard/core";
+import { caseId, cardId, cloneState, indexById, observe, publicSample, rngKeys, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { EncounterSetup, Policy } from "../src/index.ts";
 import { InvariantError, encounterState, playEncounter, rand, tier0Step } from "../src/index.ts";
@@ -128,10 +128,14 @@ describe("rule 181: an ordinary case is passed by fighting", () => {
 });
 
 describe("rule 182: an elite's last wave comes back, so its case is never passed", () => {
-  it("the attack-only line in Big Sal's office, the ledger unread, brings the last wave back and never closes", () => {
+  it("the attack-only line in Big Sal's office, the talk and the ledger untouched, brings Sal in, puts him down, and brings his collectors back without closing", () => {
     const { final, events } = playLogged(encounterState(noir, setup("big_sals_back_office", JABS, 70), 1), attackOnly, 120);
     const why = events.flatMap((e) => (e.e === "waveIn" ? [e.why] : []));
-    expect(events.some((e) => e.e === "defeated" && e.enemy === 1)).toBe(true);
+    // Both Goons down clears the room: Sal comes in from behind his desk (rule 180), and the attacks put him down.
+    const sal = events.find((e) => e.e === "arrived" && e.def === "big_sal");
+    expect(why[0]).toBe("cleared");
+    expect(sal).toBeDefined();
+    expect(events.some((e) => e.e === "defeated" && sal?.e === "arrived" && e.enemy === sal.enemy)).toBe(true);
     expect(why.filter((w) => w === "again").length).toBeGreaterThanOrEqual(2);
     expect(events.some((e) => e.e === "encounterEnded" && e.result === "victory")).toBe(false);
     // Never an empty board while it is open (rule 180): every Tier 0 step above checked it.
@@ -162,8 +166,25 @@ describe("rules 176-180: a cleared room brings only the next wave, and the last 
       s = endTurn(s);
       seen.push(view(s).enemies.length);
     }
-    // One picker until the last wave's own turn, then two.
-    expect(seen).toEqual([...Array<number>(turn - 2).fill(1), 2]);
+    // One picker until the last wave's own turn, then that picker, a second and the Ragman's yard man.
+    expect(seen).toEqual([...Array<number>(turn - 2).fill(1), 3]);
+  });
+});
+
+// Ruling 14 (2026-12-04): "At most one wave comes in on a turn, in the engine and not only in the lint: on Hard with a
+// soured lead the later wave waits a turn, and the tell names exactly who comes." Her Room's second picker is due on
+// turn 2 and its last wave on turn 4 or 5; Hard and souring move both 2 earlier, never before turn 2, so before the
+// ruling the coin's heads brought both in on turn 2 under one tell that counted both (core2-check 6, item 3).
+describe("rule 177: one wave a turn, on Hard with a soured lead", () => {
+  const ducks = Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }));
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("seed %i: the second picker is told on turn 1 and in on turn 2, the last wave told alone on turn 2 and in on turn 3", (sd) => {
+    let s = encounterState(noir, { ...setup("somebodys_been_in_her_room", ducks), difficulty: "hard", soured: true }, sd);
+    expect(view(s).scene.tell?.text).toBe("1 Ragpicker comes in");
+    s = endTurn(s);
+    expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker", "ragpicker"]);
+    expect(view(s).scene.tell?.text).toBe("1 Ragpicker and 1 Mugger come in");
+    s = endTurn(s);
+    expect(view(s).enemies.map((e) => e.enemy)).toEqual(["ragpicker", "ragpicker", "ragpicker", "mugger"]);
   });
 });
 
@@ -189,6 +210,24 @@ describe("rule 178: the coin's result is not on the screen before its tell", () 
     // Turn 4: heads is in the room; tails tells now.
     expect(shown[3]![0].enemies).toHaveLength(3);
     expect(shown[3]![1].scene.tell?.text).toBe("2 Goons come in");
+  });
+
+  // Found by the check (core2-check.md): tossing the coin a turn early changed nothing a test read, since the screen
+  // never shows a wave's turn, but a bot's sample of the state would have carried the result a turn before its tell.
+  it("a bot's public sample is the same whichever way the coin will fall, until the coin is tossed as the intents of the turn before the first show", () => {
+    const start = encounterState(noir, setup("closing_time_at_the_anchor", Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }))), 1);
+    let early = withCoin(start, 0, 0);
+    let late = withCoin(start, 0, 1);
+    const sample = (s: GameState) => JSON.stringify(publicSample(noir, s, seed(7)));
+    // Turns 1 and 2: the coin of a wave due on turn 4 or 5 is not tossed yet.
+    for (let t = 1; t <= 2; t++) {
+      expect(sample(early)).toBe(sample(late));
+      early = endTurn(early);
+      late = endTurn(late);
+    }
+    // Turn 3: tossed as its intents showed; the screen tells heads and shows nothing for tails, so the sample may differ.
+    expect(view(early).scene.tell).not.toBeNull();
+    expect(sample(early)).not.toBe(sample(late));
   });
 
   it("an observation's JSON holds no wave's turn: two states whose only difference is a later wave's due turn observe the same", () => {

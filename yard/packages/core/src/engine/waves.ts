@@ -23,9 +23,29 @@ import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
 
-/** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it. */
+/** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
 export function initWaves(def: CaseDef): WaveState[] {
-  return def.waves.map((w) => ({ due: w.turn, came: 0 }));
+  const waves = def.waves.map((w): WaveState => ({ due: w.turn, came: 0 }));
+  oneWaveATurn(waves);
+  return waves;
+}
+
+/**
+ * Rule 177's last clause (ruling 14, 2026-12-04: "At most one wave comes in on
+ * a turn, in the engine and not only in the lint"): a wave still to come whose
+ * turn is one an earlier wave of the case still to come is due on waits a
+ * turn, and again if that one is taken. Hard and souring move every wave 1
+ * earlier, never before turn 2 (rules 134, 148), so two waves could meet; the
+ * later in the case's order comes the turn after. A coin's wave takes part
+ * once its coin is tossed, so its tell, shown the turn before, is the only one.
+ */
+function oneWaveATurn(waves: WaveState[]): void {
+  const taken = new Set<number>();
+  for (const w of waves) {
+    if (w.came > 0 || typeof w.due !== "number") continue;
+    while (taken.has(w.due)) w.due += 1;
+    taken.add(w.due);
+  }
 }
 
 /**
@@ -35,23 +55,25 @@ export function initWaves(def: CaseDef): WaveState[] {
  * both turns, so nothing about the toss is known before the screen could show it.
  */
 export function tossCoins(es: EncSim, turn: number): void {
+  let tossed = false;
   es.enc.waves.forEach((w, i) => {
     if (w.came > 0 || w.due === null || typeof w.due === "number" || w.due[0] - 1 > turn) return;
     w.due = rollIndex(es.run, rngKeys.coin(es.enc.key, i), 2) === 0 ? w.due[0] : w.due[1];
+    tossed = true;
   });
+  if (tossed) oneWaveATurn(es.enc.waves);
 }
 
-/** Rule 179: the waves whose tell shows now, during your turn: those still to come whose turn is the next one. */
-export function toldWaves(enc: EncounterState): number[] {
-  return enc.waves.flatMap((w, i) => (w.came === 0 && w.due === enc.turn + 1 ? [i] : []));
+/** Rule 179: the wave whose tell shows now, during your turn: the one still to come whose turn is the next one (one a turn, rule 177), or null. */
+export function toldWave(enc: EncounterState): number | null {
+  const i = enc.waves.findIndex((w) => w.came === 0 && w.due === enc.turn + 1);
+  return i === -1 ? null : i;
 }
 
-/** Rules 51 and 177: at the end of the enemy turn, after the Scene acts, each wave whose turn is the next one comes in. */
+/** Rules 51 and 177: at the end of the enemy turn, after the Scene acts, the wave whose turn is the next one comes in. */
 export function wavesOnTheirTurn(es: EncSim): void {
-  const next = es.enc.turn + 1;
-  es.enc.waves.forEach((w, i) => {
-    if (es.enc.outcome === null && w.came === 0 && w.due === next) bringIn(es, i, "turn");
-  });
+  const i = toldWave(es.enc);
+  if (es.enc.outcome === null && i !== null) bringIn(es, i, "turn");
 }
 
 /** Rules 138 and 176: a step's call brings the first wave still to come in now; nothing when none is left. */

@@ -37,7 +37,6 @@ export const economy: Economy = {
   startGold: 99,
   energy: 3,
   handCap: 10,
-  drunkCap: 4,
   playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 },
   bossHealMissing: { regular: 7500, hard: 5000 },

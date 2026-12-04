@@ -12,8 +12,7 @@
 // wanted. Each turn, in the player's turn:
 // - a current step that takes no symbols and names enemies: they take up to
 //   the starting deck's best turn of damage (`fastPace().kill`), leftmost
-//   first, one hit each through the engine (Block absorbs it; a Survive step
-//   fills itself);
+//   first, one hit each through the engine (Block absorbs it);
 // - then the case takes as many wilds as the deck's best spend shows
 //   (`fastPace().wilds`), as a Fill (rule 38), so they move on from a filled
 //   step as spent symbols do (rule 33) and every on-fill effect happens.
@@ -117,7 +116,6 @@ export function fastPace(c: Content): Pace {
 /** Whether a Defeat goal names this enemy (rule 35). */
 function names(goal: Goal, e: { readonly enemy: string; readonly cast: string | null }): boolean {
   if (goal.goal !== "defeat") return false;
-  if (goal.enemy === "all") return true;
   return typeof goal.enemy === "object" ? e.cast === goal.enemy.cast : e.enemy === goal.enemy;
 }
 
@@ -156,6 +154,28 @@ export function incomingFast(game: Game, c: CaseDef, runSeed: number, flags: rea
     state = endTurn(game, state);
   }
   return out;
+}
+
+/**
+ * Lint 20's largest row (audit item 20): the most enemies on the board at once
+ * over a case's first `turns` turns, the player killing nothing, either
+ * spending nothing (every wave on its own turn, every arrival the room makes)
+ * or filling every step at the earliest turn as `incomingFast` does (every
+ * wave a step calls), the larger of the two.
+ */
+export function largestRow(game: Game, c: CaseDef, runSeed: number, flags: readonly FlagId[], turns = 8, pace: Pace = fastPace(game.content)): number {
+  let most = 0;
+  for (const fast of [false, true]) {
+    let state = started(game, c, runSeed, flags);
+    for (let t = 1; t <= turns && state.screen.screen === "encounter"; t++) {
+      most = Math.max(most, state.screen.enc.enemies.length);
+      if (fast) state = inTurn(game, state, [{ op: "fill", n: pace.wilds }], null);
+      if (state.screen.screen !== "encounter") break;
+      most = Math.max(most, state.screen.enc.enemies.length);
+      state = endTurn(game, state);
+    }
+  }
+  return most;
 }
 
 /** Every flag a case's start reads (Scene and enemy swaps, enemy slots of every wave, start progress), so lint 8 measures each version of the case. */

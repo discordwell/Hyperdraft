@@ -41,7 +41,7 @@ function t2Turn(game: Game, s: GameState): { readonly actions: string[]; readonl
 const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
 
 describe("a Habit in play is worth what it does over the turns the case has left", () => {
-  // Big Sal's back office: 56 HP and a Goon behind a 3-symbol door, about ten turns at a starter deck's pace.
+  // Big Sal's back office: two Goons, the talk, then Sal (36 HP) beside a 4-symbol ledger, a long fight at a starter deck's pace.
   const bigSal = (habit: string) => start(noir, { case: "big_sals_back_office", deck: [habit, "jab", "duck", "snoop", "gumshoe", ...STARTER] });
 
   it("early in a long fight T2 plays Filing System, 2 Block for every card it spends from then on", () => {
@@ -53,13 +53,15 @@ describe("a Habit in play is worth what it does over the turns the case has left
   });
 
   it("on the turn the case closes T2 spends the Habit that closes it rather than play it", () => {
-    // Big Sal is down and the ledger needs 1 more lens or book; in a hand of Jabs and Ducks only Filing System [key, book] carries one.
+    // The talk is done, Big Sal is down and the ledger needs 1 more lens or book; in a hand of Jabs and Ducks only Filing
+    // System [key, book] carries one.
     const s = edit(start(noir, { case: "big_sals_back_office", deck: ["filing_system", "jab", "duck", "jab", "duck", ...STARTER] }), (c) => {
       const e = enc(c);
       progressSteps(e.progress)[0]!.filled = true;
-      progressSteps(e.progress)[1]!.filled = true;
-      progressSteps(e.progress)[2]!.placed = 2;
+      progressSteps(e.progress)[1]!.placed = 3;
+      progressSteps(e.progress)[2]!.filled = true;
       e.enemies = [];
+      for (const w of e.waves) w.came = 1;
     });
     const { actions, after } = t2Turn(noir, s);
     expect(actions).not.toContain("play filing_system");
@@ -122,6 +124,26 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
     s = end(jb, s, [3, 4]);
     const { after } = t2Turn(jb, s);
     expect(after.screen.screen === "encounter" ? progressSteps(enc(after).progress)[1]!.filled : true).toBe(true);
+  });
+});
+
+// Ruling 10 (game2-rules, 2026-12-04): "symbols that no open step takes are held and placed when the next beat opens".
+// With the leaf blind to held symbols, a spend that is only held read as nothing, so T2 had no reason to spend on a
+// turn whose open beat holds only a Defeat.
+describe("symbols held for a later step are progress", () => {
+  it("with Defeat the Ragman alone open and the rag chute to come, T2 spends the keys the chute takes", () => {
+    // Turn 1's hand: a Jab and four Ducks [key]; energy for three plays.
+    let s = start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
+    s = edit(s, (c) => {
+      for (const st of progressSteps(enc(c).progress).filter((x) => x.key !== "defeat_the_ragman" && x.key !== "out_the_rag_chute")) {
+        st.placed = 3;
+        st.filled = true;
+      }
+    });
+    const { actions, after } = t2Turn(noir, s);
+    const spent = actions.find((a) => a.startsWith("end "))!.slice(4).split("+").filter((x) => x !== "");
+    expect(spent.length).toBeGreaterThan(0);
+    expect(enc(after).progress.held.symbols.filter((x) => x === "key").length).toBe(spent.filter((x) => x === "duck").length);
   });
 });
 

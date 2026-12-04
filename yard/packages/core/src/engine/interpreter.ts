@@ -121,8 +121,6 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.window.length;
     case "drunk":
       return enc.player.drunk;
-    case "turn":
-      return enc.turn;
     case "differentSymbols": {
       // The played card is in `resolving`, not the hand (rule 16). Wilds count as no symbol (rule 2).
       const cards = c.in === "window" ? enc.piles.window : enc.piles.hand.map((h) => h.uid);
@@ -152,6 +150,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
       return enc.piles.hand.filter((h) => h.paired).length;
     case "exhausted":
       return enc.piles.exhausted.length;
+    case "spendLimit":
+      return es.game.rules.caseTrack.spendLimit(es);
   }
 }
 
@@ -176,8 +176,6 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
-    case "reeling":
-      return es.enc.turnState.reeling;
   }
 }
 

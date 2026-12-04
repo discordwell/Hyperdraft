@@ -30,8 +30,10 @@ export type SpendLanding = {
   readonly hunch: number;
   /** Rule 29: the Floor's wilds. */
   readonly floor: number;
-  /** Rule 28: symbols and wilds no step took. */
+  /** Rule 28: symbols and wilds no step took and no later step needs. */
   readonly lost: number;
+  /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
+  readonly held: number;
   /** Rule 39: the spend fills the last step, so the case closes before anyone acts. */
   readonly closes: boolean;
   /** False when a card you have not seen, drawn or shuffled at the end of your turn, decides some of it. */
@@ -49,6 +51,7 @@ export function spendLanding(game: Game, state: GameState, spend: readonly CardU
   let hunch = 0;
   let floor = 0;
   let lost = 0;
+  let held = copy.screen.screen === "encounter" ? copy.screen.enc.progress.held.symbols.length + copy.screen.enc.progress.held.wilds : 0;
   let certain = true;
   const log: EventLog = {
     enabled: true,
@@ -62,6 +65,7 @@ export function spendLanding(game: Game, state: GameState, spend: readonly CardU
       else if (e.e === "hunch") hunch += e.wilds;
       else if (e.e === "floor") floor += e.wilds;
       else if (e.e === "symbolsLost") lost += e.n;
+      else if (e.e === "held") held = e.symbols.length + e.wilds;
       else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
     },
     open() {},
@@ -70,5 +74,5 @@ export function spendLanding(game: Game, state: GameState, spend: readonly CardU
   };
   const es = encSim({ game, state: copy, log });
   game.rules.caseTrack.endTurnSpend(es, spend, optionalFirst);
-  return { steps, filled, hunch, floor, lost, closes: es.enc.outcome === "victory", certain };
+  return { steps, filled, hunch, floor, lost, held, closes: es.enc.outcome === "victory", certain };
 }

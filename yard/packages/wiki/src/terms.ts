@@ -39,10 +39,12 @@ const EXTRA_FORMS: Readonly<Record<string, readonly string[]>> = {
   "optional step": ["optional steps"],
   Rewrite: ["Rewrites", "Rewritten"],
   "split lead": ["split leads"],
-  // The bill's words as rules and texts say them (2026-12-03).
-  Bill: ["bill", "bills"],
-  Blurred: ["Blur", "Blurs"],
-  misses: ["miss", "missed"],
+  // Drinking's words as rules and texts say them (the third design, 2026-12-04).
+  miss: ["misses", "missed", "Miss"],
+  // Encounter v2's words as the rules say them (2026-12-04); "walk the beat" (rule 111) is the street, not a beat.
+  Waves: ["waves?"],
+  Beats: ["(?<!walk(?:ing)? the )beats?"],
+  Bystanders: ["bystanders?"],
 };
 
 function displayName(bold: string): string {

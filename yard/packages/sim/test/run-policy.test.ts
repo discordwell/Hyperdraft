@@ -127,7 +127,9 @@ describe("the run policy reads what things do", () => {
 
 describe("sim:fit", () => {
   it("fits to its labels: where the labels say only Block matters, the fitted policy takes the option with the most Block", () => {
-    const rewards = [...seedsOf("dev", 3, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
+    // Five runs: today's T2 dies in Big Sal's office on two of the first three (it will not fill Talk terms, which calls
+    // Sal; encounter v2 B1, 2026-12-04), so three gave 10 card rewards, too few to fit on, and four 17.
+    const rewards = [...seedsOf("dev", 5, 4100)].flatMap((s) => statesWhere(s, (o) => o.screen.view === "reward" && o.screen.choice.choice === "card"));
     const labels: FitLabel[] = rewards.map((state, i) => {
       const obs = observe(noir, state);
       const block = new Map(runFeatures(noir, obs).map(({ key, x }) => [key, x["block"] ?? 0]));
@@ -138,7 +140,7 @@ describe("sim:fit", () => {
       }) };
     });
     expect(labels.length).toBeGreaterThan(15);
-    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1 });
+    const fit = fitWeights(noir, labels, RUN_POLICY, PRIOR_WEIGHTS, (s) => s % 5 === 0, { lambdas: [0.01], passes: 1, minPresent: 0 });
     const fitted: RunPolicy = { weights: fit.weights, rates: RUN_POLICY.rates };
     let right = 0;
     for (const l of labels) {
@@ -189,6 +191,8 @@ describe("sim:fit", () => {
     writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000 }, rates: RUN_POLICY.rates }));
     const spec = parseFlags(["--bot", "greedy", "--policy", path]).spec;
     expect(botOptions(spec).run.weights["take"]).toBe(-1000);
+    // A name reads a table in policy/: the prior table the newcomer plays by.
+    expect(botOptions(parseFlags(["--policy", "prior"]).spec).run.weights).toEqual(PRIOR_WEIGHTS);
     let takes = 0;
     playMeasuredRun(noir, seedsOf("dev", 1, 4300)[0]!, makeBot(noir, spec), newStats(), {
       difficulty: "regular", cap: 20_000, tier0: "off", onStep: (st) => void (takes += st.action.t === "takeCard" ? 1 : 0),

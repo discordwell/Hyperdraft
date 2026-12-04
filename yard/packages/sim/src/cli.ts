@@ -1,6 +1,6 @@
 // Flags shared by bin/sim-runs.ts, bin/sim-ab.ts, bin/fights.ts and the other sim commands.
 //
-//   --skill expert|mid|newcomer|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
+//   --skill expert|mid|newcomer|careless|greedy   a named skill from SKILLS below, spelled out in place (later flags win)
 //   --bot random|greedy|t2|c3|p4   the bot (default t2; p4 is T2 with the lookahead run policy)
 //   --runs N                    runs (default 100)
 //   --seeds dev|confirm|frozen  the seed pool (default dev); --from K starts K seeds in
@@ -11,6 +11,8 @@
 //   --archetype boot|lens|lips|key|book   archetype-forced
 //   --omit id / --prefer id     never / always take a card or relic, repeatable
 //   --fallible EPS              pick among plans within EPS of the best (keyed roll)
+//   --run-temp T                on card rewards and board days, take an option with probability proportional to exp(score / T) (keyed roll; 0 takes the best)
+//   --salt N                    the salt of the fallible and run-spread rolls (default 17), so one seed plays many ways
 //   --beam N --max-nodes N --samples N   T2's search numbers
 //   --exact-scry 0|1            place scries by expectimax over the unseen pile (Fork 10's alternative)
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
@@ -18,7 +20,7 @@
 //   --rollouts N                C3's skill dial
 //   --eval path=N               an EVAL_WEIGHTS override, repeatable (enemyHp=0.5, enemyStatus.grit=-2)
 //   --run name=N                a run policy weight override, repeatable (study=4)
-//   --policy PATH               play by this run policy table (one `pnpm sim:fit` wrote) in place of policy/run-policy.json
+//   --policy PATH|NAME          play by this run policy table (one `pnpm sim:fit` wrote, or a name in policy/: prior) in place of policy/run-policy.json
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: cores - 1; 0 runs on this thread)
@@ -57,17 +59,30 @@ const BOTS: readonly BotKind[] = ["random", "greedy", "t2", "c3", "p4"];
 
 /**
  * The named skills every sim command reads with `--skill`, so a new
- * calibration changes this table and nothing else. `provisional` marks a
- * skill whose flags are known to be stale.
+ * calibration changes this table and nothing else. Each is fitted to what its
+ * comment says; the measurements behind them are in
+ * notes/bots-calibrate.notes.md (2026-12-04), with each preset's Act 1
+ * baseline on dev[0..500) and confirm[0..200).
  */
 export const SKILLS = {
-  expert: { flags: "--bot t2", provisional: false },
-  mid: { flags: "--bot t2 --fallible 10", provisional: false },
-  // The sim diagnosis's N4 (act1-diagnosis-sim.md section 1), calibrated before the plan cache made the
-  // fallible dial stronger (fixes-check.md section 5) and missing the players' Big Sal turns and card picks.
-  newcomer: { flags: "--bot t2 --fallible 4 --run study=7.5 --run rest=20", provisional: true },
-  greedy: { flags: "--bot greedy", provisional: false },
-} as const satisfies Record<string, { readonly flags: string; readonly provisional: boolean }>;
+  // The strongest bot: T2's turn search (EVAL_WEIGHTS tuned on fights) with the run policy `pnpm sim:fit` fitted
+  // to lookahead labels (policy/run-policy.json). The bible's expert targets read off it.
+  expert: { flags: "--bot t2" },
+  // The expert's run policy with the fight dial at 10: a near-best turn plan at random within 10 HP-equivalents.
+  // Fitted to nothing; the dial's middle, which the forks use as their second policy. It drafts and spends its
+  // days like the expert, so it plans well and fights loosely.
+  mid: { flags: "--bot t2 --fallible 10" },
+  // The model players of playtests/pilot-1 (14 counted runs, players/pilot-1.json): the run policy table and its
+  // spread fitted by conditional logit to their own card rewards and board days (pnpm sim:calibrate --fit), and the
+  // fight dial (fallible) and their rush at the case's named enemy (eval defeatTarget) fitted by playing their own
+  // seeds with many salts against their survival, HP and turns at each fight (pnpm sim:calibrate).
+  newcomer: { flags: "--bot t2 --fallible 7 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
+  // The newcomer's draft and days with twice its fight dial: a player who fights worse than the model players.
+  // Fitted to nothing; a floor below the newcomer.
+  careless: { flags: "--bot t2 --fallible 14 --eval defeatTarget=0.6 --policy newcomer --run-temp 4" },
+  // G1: one play at a time by the same leaf, with the expert's run policy. The old newcomer proxy.
+  greedy: { flags: "--bot greedy" },
+} as const satisfies Record<string, { readonly flags: string }>;
 
 export type SkillName = keyof typeof SKILLS;
 
@@ -102,6 +117,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   const prefer: string[] = [];
   let archetype: BotSpec["archetype"];
   let fallible: BotSpec["fallible"];
+  let runTemp: number | undefined;
+  let salt = 17;
   const t2: { beam?: number; maxNodes?: number; chanceSamples?: number; exactScry?: boolean; chanceShrink?: number; habitSamples?: number } = {};
   let rollouts: number | undefined;
   const evalW: Record<string, number> = {};
@@ -168,6 +185,15 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         break;
       case "--fallible":
         fallible = { epsilon: Number(next()), salt: 17 };
+        break;
+      case "--run-temp": {
+        const v = Number(next());
+        if (!Number.isFinite(v) || v < 0) throw new Error("--run-temp needs a number of 0 or more");
+        runTemp = v;
+        break;
+      }
+      case "--salt":
+        salt = int(flag, next());
         break;
       case "--beam":
         t2.beam = int(flag, next());
@@ -248,7 +274,8 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(archetype === undefined ? {} : { archetype }),
     ...(omit.length === 0 ? {} : { omit }),
     ...(prefer.length === 0 ? {} : { prefer }),
-    ...(fallible === undefined ? {} : { fallible }),
+    ...(fallible === undefined ? {} : { fallible: { ...fallible, salt } }),
+    ...(runTemp === undefined || runTemp === 0 ? {} : { spread: { temp: runTemp, salt } }),
     ...(Object.keys(t2).length === 0 ? {} : { t2 }),
     ...(rollouts === undefined ? {} : { rollouts }),
     ...(Object.keys(evalW).length === 0 ? {} : { eval: evalW }),
@@ -267,12 +294,15 @@ export function splitFlags(s: string): string[] {
 export function describeSpec(c: Config & { readonly skill?: SkillName | null }): string {
   const s = c.spec;
   const parts: string[] = [];
-  if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}${SKILLS[c.skill].provisional ? " (provisional)" : ""}:`);
+  if (c.skill !== undefined && c.skill !== null) parts.push(`${c.skill}:`);
   parts.push(s.bot);
   if (s.archetype !== undefined) parts.push(`archetype=${s.archetype}`);
   if (s.omit !== undefined) parts.push(`omit=${s.omit.join(",")}`);
   if (s.prefer !== undefined) parts.push(`prefer=${s.prefer.join(",")}`);
   if (s.fallible !== undefined) parts.push(`fallible=${s.fallible.epsilon}`);
+  if (s.spread !== undefined) parts.push(`run-temp=${s.spread.temp}`);
+  const salt = s.fallible?.salt ?? s.spread?.salt;
+  if (salt !== undefined && salt !== 17) parts.push(`salt=${salt}`);
   if (s.t2 !== undefined) parts.push(Object.entries(s.t2).map(([k, v]) => `${k}=${v}`).join(","));
   if (s.rollouts !== undefined) parts.push(`rollouts=${s.rollouts}`);
   for (const [k, v] of Object.entries(s.eval ?? {})) parts.push(`eval.${k}=${v}`);

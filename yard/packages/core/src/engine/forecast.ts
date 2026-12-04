@@ -15,11 +15,11 @@
 // bring in at the end of the enemy turn, under rule 55's caps as they stand
 // then.
 //
-// Rule 172 reads the same copy for the bill: the Drunk your next turn starts
-// with (after your end-of-turn effects, such as Breath Mints, and the Drunk
-// the enemies that live to act add), and the Drunk the turn after it starts
-// with if that turn drinks nothing. It stops before the next draw, so it
-// never rolls the next turn's Blur or Reeling (rule 171).
+// Rule 172 reads the same copy for Drunk: the Drunk your next turn reads as it
+// starts (after your end-of-turn effects, such as Breath Mints, and the Drunk
+// the enemies that live to act add), and the Drunk the turn after it reads if
+// that turn drinks nothing. It stops before the next draw, so it never rolls
+// the next turn's misses or dead symbols (rule 170).
 //
 // It reads nothing hidden: the copy's seed, forced rolls and unseen order are
 // drawn again from public information (public-sample.ts), and under
@@ -42,7 +42,7 @@ import { HESITATE, actionDef, patternOf } from "./intents.ts";
 import { hasStatic } from "./triggers.ts";
 import { endTurnThroughEnemyTurn } from "./turn.ts";
 import { SCREEN_SEED, redrawPiles } from "./public-sample.ts";
-import { toldWaves } from "./waves.ts";
+import { toldWave } from "./waves.ts";
 
 const quiet = createLog(false);
 
@@ -125,7 +125,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
   let met = false;
   // The copy's encounter, once its enemy turn has run: who is still on the board, and whether the case closed.
   let ended: { readonly enemies: readonly { readonly uid: EnemyUid }[] } | null = null;
-  const told = new Set(toldWaves(es.enc));
+  const told = toldWave(es.enc);
 
   if (plays) {
     const state = cloneState(es.state);
@@ -149,7 +149,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
           source.pastBlock += e.amount - e.absorbed;
         }
         if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") drew = true;
-        if (e.e === "waveIn") wave = told.has(e.wave);
+        if (e.e === "waveIn") wave = e.wave === told;
         else if (e.e === "arrived" && wave) comes.push(e.def);
         else wave = false;
       },
@@ -188,8 +188,8 @@ export function forecastTurn(es: EncSim): TurnForecast {
     met = drew;
     if (sim.enc.outcome === null) {
       const next = sim.enc.player.drunk;
-      // Only a next turn that starts above the free line plus 1 can leave a bill for the turn after it.
-      drunk = { next, then: next > es.game.content.tuning.drunkFree + 1 ? dryTurnDrunk(sim) : Math.max(0, next - 1) };
+      // The turn after is shown as it will read, Breath Mints' drop on a dry turn included, wherever it stands.
+      drunk = { next, then: next > 0 ? dryTurnDrunk(sim) : 0 };
     }
   }
 
@@ -225,7 +225,7 @@ export function forecastTurn(es: EncSim): TurnForecast {
 }
 
 /**
- * Rule 172's second bill of the night, on the forecast's copy after the enemy
+ * Rule 172's second turn of the night, on the forecast's copy after the enemy
  * turn: the next turn's drop (rule 82), then a turn that plays nothing and
  * spends nothing, with its end-of-turn effects (Breath Mints after a dry
  * turn). Its start-of-turn effects and its draw are left out: nothing there

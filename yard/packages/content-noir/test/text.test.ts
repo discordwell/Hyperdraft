@@ -53,9 +53,9 @@ const RELICS: readonly [string, string][] = [
   ["press_card", "At the start of each encounter, Fill 1."],
   ["hip_flask", "The first Drink card you play in each encounter adds no Drunk."],
   // Changed for the bill (2026-12-03, part 1 §6.3).
-  ["iron_liver", "You may play a Blurred card for 1 more energy."],
+  ["iron_liver", "Attack cards that will miss cost 1 more energy and hit."],
   // Part 4 section 0 changes Drunk 3 to 4 (its drawback cost a non-drinking deck nothing).
-  ["gin_mill", "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 4."],
+  ["gin_mill", "Gain 1 more energy each turn. At the start of each encounter, your Drunk becomes 5."],
   ["desk_sergeants_ledger", "Your spend limit is 1 higher. Draw 1 fewer card each turn."],
 ];
 

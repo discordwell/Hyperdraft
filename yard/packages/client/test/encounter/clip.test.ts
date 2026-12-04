@@ -21,7 +21,7 @@ describe("the spend clip", () => {
     const p = store.currentSession()!.previewSpend(staged, false)!;
     const f = forecast(p, enc(store), staged);
     expect(endTurnLine(f, enc(store))).toBe("fills 2 steps · -5 HP");
-    expect(f.fills).toEqual(["1 The landlady", "2 The loose floorboard"]);
+    expect(f.fills).toEqual(["1 Who sent you", "2 The loose floorboard"]);
     // The rest of seed 1's opening hand, in hand order (dealt by rule 129's keyed shuffle since 2026-12-03).
     expect(f.discards).toEqual(["Jab", "Jab", "Duck"]);
     expect(endTurnExtras(f)).toEqual(["3 DISCARDED"]);

@@ -49,6 +49,9 @@ export function endOfTurn(steps: OStep[], cards: OSym[][]): { filled: number; pr
   const pool: OSym[] = [...cards.flat(), ...new Array<OSym>(hunch(cards)).fill("wild")];
   const first = bestPlacement(steps, pool);
   if (first.used > 0 || cards.length < 2) return first;
-  // Rule 29: nothing went onto a step, so 1 wild is placed on the case.
+  // Rule 28 (ruling 10): with nothing placed the first step is the open one, and a symbol a later step takes is held,
+  // which is something on the case, so no Floor.
+  if (pool.some((s) => steps.slice(1).some((st) => st.placed < st.count && (s === "wild" || st.accepts.includes(s))))) return first;
+  // Rule 29: nothing went onto the case, so 1 wild is placed on it.
   return bestPlacement(steps, ["wild"]);
 }

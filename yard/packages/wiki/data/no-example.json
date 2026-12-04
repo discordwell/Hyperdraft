@@ -23,7 +23,7 @@
     },
     "84": {
       "kind": "retired",
-      "why": "Drunk no longer lowers the spend limit: the bill (rules 165 to 172) replaced it on 2026-12-03, and the number stays so later numbers do not move."
+      "why": "Drunk no longer lowers the spend limit: its costs on the next turn (rules 165 to 172) replaced it on 2026-12-03, and the number stays so later numbers do not move."
     },
     "125": {
       "kind": "content",
@@ -72,14 +72,6 @@
     "159": {
       "kind": "retired",
       "why": "Late Stalling went with Stalling (encounter v2, 2026-12-04); the number stays so later numbers do not move."
-    },
-    "175": {
-      "kind": "content",
-      "why": "No Act 1 case opens with a line or says one as a beat opens yet: the 27 cases run in step A4's mechanical conversion until the content batches stage them (encounter v2 section 6). The observation's line is tested on a staged case of its own (protocol/test/truth/stage.test.ts)."
-    },
-    "184": {
-      "kind": "content",
-      "why": "No Act 1 case draws a bystander or a waiting figure yet: the 27 cases run in step A4's mechanical conversion until the content batches stage them (encounter v2 section 6). That nothing targets one is tested on a staged case and over every Act 1 case (protocol/test/truth/stage.test.ts)."
     }
   }
 }

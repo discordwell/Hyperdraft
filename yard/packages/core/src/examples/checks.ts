@@ -7,7 +7,7 @@ import type { GameState } from "../state.ts";
 import type { CardUid, EnemyUid } from "../ids.ts";
 import { cardUid, enemyUid } from "../ids.ts";
 import type { View } from "../view.ts";
-import type { Observation } from "../observe.ts";
+import type { HandCardView, Observation } from "../observe.ts";
 import type { CardLabel, Check, EnemyLabel, ExampleSetup, StepCheck } from "./types.ts";
 import { OBSERVED_CHECKS } from "./types.ts";
 
@@ -111,17 +111,25 @@ export function failsCheck(check: Check, view: View, state: GameState, labels: L
       return differs(`nextTurn [${seen!.nextTurn.join("; ")}]`, `nextTurn [${check.are.join("; ")}]`);
     case "spendLimit":
       return differs(`spendLimit ${seen!.spendLimit}`, `spendLimit ${check.is}`);
-    case "blurred": {
-      const found = seen!.hand.filter((h) => h.blurred).map((h) => h.uid).sort((a, b) => a - b);
+    case "misses":
+    case "dead": {
+      const marked = (h: HandCardView) => (check.check === "misses" ? h.miss === "misses" : h.deadSymbols.length > 0);
+      const found = seen!.hand.filter(marked).map((h) => h.uid).sort((a, b) => a - b);
       const want = check.are.map((l) => cardLabel(labels, l)).sort((a, b) => a - b);
-      return differs(`blurred {${cardNames(found)}}`, `blurred {${cardNames(want)}}`);
+      return differs(`${check.check} {${cardNames(found)}}`, `${check.check} {${cardNames(want)}}`);
     }
-    case "reeling":
-      return differs(`reeling ${seen!.bill.reeling}`, `reeling ${check.is}`);
-    case "nextBill":
-      return differs(`nextBill ${seen!.bill.next?.text ?? "none"}`, `nextBill ${check.is ?? "none"}`);
+    case "debuff":
+      return differs(`debuff ${seen!.drinking.debuff ?? "none"}`, `debuff ${check.is ?? "none"}`);
+    case "nextDrunk":
+      return differs(`nextDrunk ${seen!.drinking.next?.text ?? "none"}`, `nextDrunk ${check.is ?? "none"}`);
     case "tell":
       return differs(`tell ${seen!.scene.tell?.text ?? "none"}`, `tell ${check.is ?? "none"}`);
+    case "line": {
+      const line = seen!.stage.line;
+      return differs(`line ${line === null ? "none" : `${line.name}: ${line.says}`}`, `line ${check.is ?? "none"}`);
+    }
+    case "people":
+      return differs(`people [${seen!.stage.people.map((p) => p.name).join(", ")}]`, `people [${check.are.join(", ")}]`);
     case "optional": {
       const o = seen!.optional;
       if (o === null) return "no optional step";

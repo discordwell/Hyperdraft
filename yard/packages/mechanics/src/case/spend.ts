@@ -3,19 +3,21 @@
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
 import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
-import { planPlacementDetail, takeSize } from "./place.ts";
+import { holdable, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
 
 /**
  * Rule 23: tuning.spendLimit + turn and encounter deltas + spendLimitAlways
- * statics (V33's read live), never below 0. Drunk no longer lowers it: the
- * owner's bill replaced the penalty (rule 84 retired, 2026-12-03).
+ * statics (V33's read live), never below 1, so every turn can spend (ruling
+ * 11, 2026-12-04: "Every fight can end, with no clock"). Drunk no longer
+ * lowers it: the owner's bill replaced the penalty (rule 84 retired,
+ * 2026-12-03).
  */
 export function spendLimit(es: EncSim): number {
   const limit = es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta + es.enc.encounterSpendDelta + staticTotal(es, "spendLimitAlways");
-  return Math.max(0, limit);
+  return Math.max(1, limit);
 }
 
 /**
@@ -46,12 +48,15 @@ export function hunchRule(es: EncSim): Tuning["hunch"] {
  * gives, or 0 when it does not apply by count (it still needs nothing placed).
  * No Floor in the tuning, no Floor. floorRule statics (V30): the smallest
  * minSpent, and the largest wilds on a turn that spent the tuning's minimum.
+ * A spend limit under the minimum lowers it to the limit, so one spend at a
+ * limit of 1 makes progress (ruling 11, 2026-12-04: "the spend limit is never
+ * below 1 and one spend always makes progress (the Floor)").
  */
 export function floorWilds(es: EncSim, spent: number): number {
   const floor = es.game.content.tuning.floor;
   if (floor === null) return 0;
   const mods = staticsOf(es, "floorRule");
-  let minSpent = floor.minSpent;
+  let minSpent = Math.min(floor.minSpent, spendLimit(es));
   let wilds = floor.wilds;
   for (const m of mods) {
     if (m.minSpent !== undefined) minSpent = Math.min(minSpent, m.minSpent);
@@ -71,7 +76,7 @@ function payFloorEnergy(es: EncSim): boolean {
   return true;
 }
 
-type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly blurred: boolean };
+type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly dead: boolean };
 
 /**
  * Rule 21 steps 2 to 6, the middle of the end of the turn:
@@ -94,9 +99,14 @@ type SpentCard = { readonly uid: CardUid; readonly paired: boolean; readonly blu
  */
 export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirst: boolean): void {
   const { enc, log } = es;
-  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, blurred: h.blurred === true }));
-  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, blurred: false }));
-  const both: SpentCard[] = enc.turnState.bothPlayed.map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), blurred: false }));
+  const fromHand: SpentCard[] = enc.piles.hand.filter((h) => spend.includes(h.uid)).map((h) => ({ uid: h.uid, paired: h.paired, dead: h.dead === true }));
+  const fromWindow: SpentCard[] = spend.filter((uid) => !fromHand.some((h) => h.uid === uid)).map((uid) => ({ uid, paired: false, dead: false }));
+  // Rule 168: a Both card played with dead symbols spends nothing (it counts for neither Hunch nor the Floor), unless
+  // Rosa's Tab spends a card with dead symbols as 1 wild (V34c).
+  const deadWild = hasStatic(es, "deadSpendWild");
+  const both: SpentCard[] = enc.turnState.bothPlayed
+    .filter((uid) => deadWild || !enc.turnState.bothDead.includes(uid))
+    .map((uid) => ({ uid, paired: enc.turnState.bothPaired.includes(uid), dead: enc.turnState.bothDead.includes(uid) }));
   const spent = [...fromHand, ...fromWindow];
   const cards = [...spent, ...both].map((c) => c.uid);
 
@@ -107,9 +117,8 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
 
   const block = cards.length > 0;
   if (block) log.open("spend", "spend");
-  // V34c (Rosa's Tab, 2026-12-03): from step 1 a spent Blurred card shows 1 wild in place of its symbols, so Hunch reads no kind from it.
-  const blurWild = hasStatic(es, "blurredSpendWild");
-  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (blurWild && c.blurred ? ["wild"] : effectiveSymbols(es, c.uid)));
+  // V34c (Rosa's Tab, 2026-12-04): from step 1 a spent card with dead symbols shows 1 wild, so Hunch reads no kind from it.
+  const perCard = [...spent, ...both].map((c): readonly CardSymbol[] => (deadWild && c.dead ? ["wild"] : effectiveSymbols(es, c.uid)));
   const all = inSymbolOrder(perCard.flat());
   if (block) log.emit({ e: "spent", cards, symbols: all });
   for (const c of spent) toDiscard(es, c.uid);
@@ -128,7 +137,7 @@ export function endTurnSpend(es: EncSim, spend: readonly CardUid[], optionalFirs
   const wilds = all.length - symbols.length + hunch + pooled;
   if (enc.outcome === null && symbols.length + wilds > 0) placePool(es, { symbols, wilds }, optionalFirst);
 
-  // Step 5. "Nothing at all went onto a step this turn" includes a Fill played earlier this turn.
+  // Step 5. "Nothing at all went onto the case this turn" includes a Fill played earlier this turn and symbols held (rule 28).
   const floor = floorWilds(es, cards.length);
   if (enc.outcome === null && floor > 0 && !enc.turnState.placed && payFloorEnergy(es)) {
     log.emit({ e: "floor", wilds: floor });
@@ -181,11 +190,31 @@ function fillOptional(es: EncSim, n: number): void {
 }
 
 /**
+ * Rule 28 (ruling 10, 2026-12-04: "symbols that no open step takes are held
+ * and placed when the next beat opens"): as a beat opens, the held symbols are
+ * taken out and placed on it like a spend's, and what it does not take is held
+ * again or lost. They went onto the case when they were held, so placing them
+ * does not count again for the Floor (rule 29).
+ */
+export function placeHeld(es: EncSim): void {
+  const { progress, turnState } = es.enc;
+  const h = progress.held;
+  const n = h.symbols.length + h.wilds;
+  if (n === 0 || es.enc.outcome !== null) return;
+  progress.held = { symbols: [], wilds: 0 };
+  es.log.emit({ e: "held", added: -n, symbols: [], wilds: 0 });
+  const counted = turnState.placed;
+  placePool(es, { symbols: h.symbols, wilds: h.wilds }, false);
+  turnState.placed = counted;
+}
+
+/**
  * Places a pool (rules 27, 33, 42, 183): plan, then put the plan's placements
  * on the open beat's steps left to right until one fills a step; its on-fill
  * effect happens (it may Rewrite a step, bring enemies or call a wave, rule
  * 138), and the rest is planned again, the next beat once the open one has
- * filled. Emits `symbolsLost` for what is left (rule 28). Returns how many
+ * filled. What is left the later steps hold, as many as they still need, and
+ * the rest is lost (rule 28): `held` and `symbolsLost`. Returns how many
  * symbols went onto a step, the optional step included.
  */
 function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
@@ -239,8 +268,21 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     es.log.emit({ e: "floor", wilds: subs });
     return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
   }
-  const lost = rest.symbols.length + rest.wilds;
-  if (es.enc.outcome === null && lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
+  if (es.enc.outcome !== null) return placed;
+  // Rule 28: the held symbols and the rest together, as many as the later steps still need, are held; the rest is lost.
+  const progress = es.enc.progress;
+  const before = progress.held;
+  const all: Pool = { symbols: [...before.symbols, ...rest.symbols], wilds: before.wilds + rest.wilds };
+  const keep = holdable(progress, all, defeatDoneKeys(es));
+  const had = before.symbols.length + before.wilds;
+  const added = takeSize(keep) - had;
+  if (added !== 0 || keep.wilds !== before.wilds) {
+    progress.held = { symbols: [...keep.symbols], wilds: keep.wilds };
+    es.log.emit({ e: "held", added, symbols: [...keep.symbols], wilds: keep.wilds });
+  }
+  if (added > 0) es.enc.turnState.placed = true;
+  const lost = all.symbols.length + all.wilds - takeSize(keep);
+  if (lost > 0) es.log.emit({ e: "symbolsLost", n: lost });
   return placed;
 }
 

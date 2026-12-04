@@ -39,7 +39,7 @@ import { evalCondition, selectUnits } from "./fakes/interpreter.ts";
 // Content
 
 export const economy: Economy = {
-  maxHp: 70, startGold: 99, energy: 3, handCap: 10, drunkCap: 4, playsPerTurn: { limit: 30, shownFrom: 20 },
+  maxHp: 70, startGold: 99, energy: 3, handCap: 10, playsPerTurn: { limit: 30, shownFrom: 20 },
   healAfterCase: { regular: 5, hard: 3 }, bossHealMissing: { regular: 7500, hard: 5000 }, restHeal: 3000,
   gold: { normal: 15, elite: 30, boss: 100 }, cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 }, removal: { base: 75, step: 25 },
@@ -214,7 +214,7 @@ const index = <T extends { readonly id: string }>(items: readonly T[]): Record<s
 export const content: Content = {
   name: "test",
   economy,
-  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
+  tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
   cards: index(cards),
   relics: index(relics),
   enemies: index(enemies),
@@ -311,6 +311,7 @@ export const caseTrack: CaseTrack = {
     beats: def.beats.map((b) => ({ steps: b.steps.map((s) => ({ key: s.key, def: s, placed: 0, filled: false })) })),
     optional: null,
     meter: null,
+    held: { symbols: [], wilds: 0 },
   }),
   spendLimit: (es) => Math.max(0, es.game.content.tuning.spendLimit + es.enc.turnState.spendDelta),
   hasOpenOptional: () => false,
@@ -431,7 +432,7 @@ export function encounterState(spec: Spec = {}): EncounterState {
 }
 
 export function gameState(spec: Spec = {}): GameState {
-  return { schema: 6, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
+  return { schema: 8, contentHash: "test", run: runState(spec), screen: { screen: "encounter", enc: encounterState(spec) } };
 }
 
 /** A working EncSim over a fresh state, with a live log that always has a block open to emit into. */

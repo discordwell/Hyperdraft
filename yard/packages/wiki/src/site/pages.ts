@@ -4,7 +4,7 @@
 // labels and navigation are the only words written here.
 
 import type { PatternDef } from "@yard/core";
-import { caseSlots } from "@yard/core";
+import { caseSlots, drunkChances, drunkFree } from "@yard/core";
 import type { Part, Sentence } from "../behaviour.ts";
 import { plainSentence } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts } from "../cases.ts";
@@ -584,33 +584,29 @@ ${ruleList(model, from, s.rules)}
 <h2>Worked examples</h2>
 ${exampleCards(model, from, examplesForRules(model, s.rules))}
 <nav class="pager">${prev === undefined ? "<span></span>" : a(from, sectionPath(model.book, prev.id), `← ${esc(prev.title)}`)}${next === undefined ? "<span></span>" : a(from, sectionPath(model.book, next.id), `${esc(next.title)} →`)}</nav>`;
-  const lede = s.rules.includes(BILL_RULE) ? billInWords(model) : undefined;
+  const lede = s.rules.includes(DRUNK_RULE) ? drunkInWords(model) : undefined;
   return page({ path: from, title: s.title, kind: `Mechanic · §${s.id}`, crumbs: [["index.html", "Wiki"], ["mechanics/index.html", "Mechanics"]], body, ...(lede === undefined ? {} : { lede }) });
 }
 
-/** Rule 165, which defines the bill: its section's page states the odds in plain words. */
-const BILL_RULE = 165;
-
-/** "1 in 5" for 2000 basis points: a chance as a reader counts it. */
-function oneIn(bps: number): string {
-  const gcd = (x: number, y: number): number => (y === 0 ? x : gcd(y, x % y));
-  const g = gcd(bps, 10000);
-  return `${bps / g} in ${10000 / g}`;
-}
+/** Rule 165, which gives Drunk its chances: its section's page states them in plain words. */
+const DRUNK_RULE = 165;
 
 /**
- * The bill in plain words (2026-12-03, the owner's "play now, pay later"),
- * worked out from the tuning the game runs on, so it cannot drift from the
- * rules quoted under it.
+ * Drinking in plain words (the owner's third design, BRIEF 5.3, 2026-12-04), worked out from the tuning the game runs
+ * on, so it cannot drift from the rules quoted under it.
  */
-function billInWords(model: Model): string {
+function drunkInWords(model: Model): string {
   const t = model.game.content.tuning;
-  const top = t.drunkCap - t.drunkFree;
+  const free = drunkFree(t);
+  const rows: string[] = [];
+  for (let d = free + 1; d <= t.drunkCap; d++) {
+    const c = drunkChances(d, t);
+    rows.push(`${d}: ${c.miss / 100}% and ${c.dead / 100}%`);
+  }
   return (
-    `In plain words: nothing is billed on the turn you drink. Each point of Drunk above ${t.drunkFree}, read as your next turn starts, ` +
-    `Blurs about ${oneIn(t.blurPerPoint)} cards of that turn's draw and makes you Reeling about ${oneIn(t.reelPerPoint)} turns. ` +
-    `At Drunk ${t.drunkCap}, the cap, that is ${oneIn(Math.min(10000, top * t.blurPerPoint))} cards and ${oneIn(Math.min(10000, top * t.reelPerPoint))} turns, ` +
-    `and since Drunk drops by 1 a turn, the turn after pays for ${top - 1 === 1 ? "1 point" : `${top - 1} points`}. A fight that ends first is never billed.`
+    `In plain words: a drink does nothing on the turn you take it. As your next turn starts your Drunk is read, and up to ${free} nothing happens. ` +
+    `From ${free + 1}, each Attack card you draw may miss and each card may lose its symbols, on these chances: ${rows.join("; ")}. ` +
+    `Then Drunk drops by 1. At ${t.drunkCap} you refuse another drink, and a fight that ends first is never read.`
   );
 }
 

@@ -7,184 +7,140 @@ play Jab #1 -> Pickpocket 2
 spend Case File #9 + Gumshoe #10
 spend Jab #2
 take Sucker Punch
-follow Big Sal's Back Office
-play Jab #2 -> Goon 2
-play Snoop #6
-scry: window 0
-scry: discard
-scry: discard
-play Gumshoe #10 -> Goon 2
-spend Duck #4
-play Sucker Punch #11 -> Big Sal 1
-play Jab #1 -> Big Sal 1
-play Duck #3
-spend Sweet Talk #7 + Gumshoe #10
-play Jab #2 -> Goon 3
-play Snoop #6
-scry: window 0
-play Shot of Rye #8
-play Rough Up #5 -> Goon 3
-spend Case File #9
-play Jab #1 -> Goon 2
-play Duck #3
-play Sucker Punch #11 -> Big Sal 1
-play Shot of Rye #8
-play Jab #2 -> Big Sal 1
-end turn
-play Rough Up #5 -> Goon 4
-play Gumshoe #10 -> Goon 4
-end turn
-play Shot of Rye #8
-play Sucker Punch #11 -> Goon 5
-play Snoop #6
-scry: discard
-scry: discard
-scry: discard
-play Rough Up #5 -> Goon 5
-end turn
-play Sweet Talk #7 -> Big Sal 1
-play Duck #4
-play Gumshoe #10 -> Big Sal 1
-end turn
-play Sucker Punch #11 -> Big Sal 1
-play Snoop #6
-scry: window 0
-play Shot of Rye #8
-play Rough Up #5 -> Big Sal 1
-end turn
-play Rough Up #5 -> Big Sal 1
-take Fire Escape
-rest
 study
 upgrade Rough Up #5
 upgrade Gumshoe #10
-follow Sorkin Writes Everything Down
-play Sucker Punch #11 -> The Runner 2
-play Jab #1 -> The Runner 2
-play Fire Escape #12
-spend Duck #4 + Rough Up+ #5
-play Case File #9
-play Jab #2 -> Ragpicker 1
-play Gumshoe+ #10 -> Ragpicker 1
-play Shot of Rye #8
-play Sweet Talk #7 -> Pickpocket 3
-spend Duck #3 + Snoop #6
-spend Case File #9 + Sucker Punch #11
-take Cheap Shot
-study
-upgrade Cheap Shot #13
-upgrade Fire Escape #12
 study
 upgrade Jab #1
 upgrade Jab #2
+fence
+buy Low Blow for 75
+buy Marked Bill for 37
+leave the fence
+study
+upgrade Low Blow #12
+upgrade Sweet Talk #7
+follow Sorkin Writes Everything Down
+play Jab+ #1 -> The Runner 2
+play Sucker Punch #11 -> The Runner 2
+play Duck #4
+spend Marked Bill #13
+play Gumshoe+ #10 -> Ragpicker 1
+play Jab+ #2 -> Ragpicker 1
+play Low Blow+ #12 -> Pickpocket 3
+spend Case File #9
+spend Case File #9
+take Cheap Shot
 follow The Cigar Box
 play Jab+ #2 -> Pickpocket 2
-play Case File #9
-play Gumshoe+ #10 -> Pickpocket 2
-play Shot of Rye #8
-play Fire Escape+ #12
-spend Duck #4 + Snoop #6
-play Rough Up+ #5 -> Mugger 1
-play Sucker Punch #11 -> Mugger 1
-spend Sweet Talk #7 + Cheap Shot+ #13
-spend Jab+ #1
-take Rainy Day Fund
-follow Twelve Dollars and a Watch
-play Fire Escape+ #12
-play Jab+ #1 -> Pickpocket 1
-play Sucker Punch #11 -> Pickpocket 1
-spend Rainy Day Fund #14
-play Jab+ #2 -> Pickpocket 2
 play Snoop #6
 scry: discard
-scry: window 0
 scry: discard
+scry: discard
+play Case File #9
+play Marked Bill #13
 play Gumshoe+ #10 -> Pickpocket 2
-spend Duck #4 + Case File #9
-play Rainy Day Fund #14
-play Gumshoe+ #10 -> The Peacoat 3
-play Fire Escape+ #12
-spend Sweet Talk #7 + Cheap Shot+ #13
+spend Rough Up+ #5 + Cheap Shot #14
+spend Jab+ #1 + Sweet Talk+ #7
+take Index Cards
+follow Down in the Wine Cellar
+play Jab+ #1 -> Sewer Rat 2
+play Marked Bill #13
+play Snoop #6
+scry: discard
+scry: discard
+scry: discard
+play Cheap Shot #14 -> Sewer Rat 1
+spend Index Cards #15
+play Rough Up+ #5 -> Sewer Rat 3
+play Jab+ #2 -> Sewer Rat 4
+spend Sucker Punch #11 + Low Blow+ #12
+spend Duck #4 + Gumshoe+ #10
+take Closing In
+follow Twelve Dollars and a Watch
+play Case File #9
+play Sucker Punch #11 -> Pickpocket 1
+play Closing In #16 -> Pickpocket 1
+play Shot of Rye #8
+play Jab+ #1 -> Pickpocket 2
+spend Marked Bill #13 + Cheap Shot #14
+play Jab+ #2 -> Pickpocket 2
+play Sweet Talk+ #7 -> The Peacoat 3
+play Duck #4
+spend Index Cards #15
+play Sweet Talk+ #7 -> The Peacoat 3
+play Cheap Shot #14 -> The Peacoat 3
+play Low Blow+ #12 -> The Peacoat 3
+end turn
+play Index Cards #15
 play Duck #4
 play Case File #9
-play Duck #3
-end turn
+spend Marked Bill #13
 play Sucker Punch #11 -> The Peacoat 3
-play Case File #9
+play Rough Up+ #5 -> The Peacoat 3
+play Shot of Rye #8
+play Cheap Shot #14 -> The Peacoat 3
+end turn
+play Gumshoe+ #10 -> The Peacoat 3
 play Jab+ #1 -> The Peacoat 3
-play Shot of Rye #8
-play Fire Escape+ #12
-end turn
-play Gumshoe+ #10 -> Pickpocket 4
-play Jab+ #2 -> Pickpocket 4
-play Cheap Shot+ #13 -> Pickpocket 5
-end turn
-play Snoop #6
-scry: discard
-scry: window 0
-scry: discard
-play Sucker Punch #11 -> The Peacoat 3
 take Smoking Gun
-follow Down in the Wine Cellar
-play Jab+ #1 -> Sewer Rat 1
-play Cheap Shot+ #13 -> Sewer Rat 2
-play Duck #3
-spend Snoop #6 + Shot of Rye #8
-play Sucker Punch #11 -> Sewer Rat 4
-play Case File #9
-play Smoking Gun #15 -> Sewer Rat 3
-spend Sweet Talk #7 + Rainy Day Fund #14
-take Get Under His Skin
-follow The Jungle Under the Viaduct
-play Smoking Gun #15 -> Jungle Buzzard 1
-play Fire Escape+ #12
-spend Duck #4 + Get Under His Skin #16, optional step first
-play Gumshoe+ #10 -> Jungle Buzzard 1
-play Shot of Rye #8
+follow Her Employer's Letter by The Ashworth Study
+play Cheap Shot #14 -> Goon 2
 play Snoop #6
+scry: window 0
+scry: window 0
+scry: window 0
+play Jab+ #1 -> Goon 2
+spend Sweet Talk+ #7 + Gumshoe+ #10, optional step first
+play Sucker Punch #11 -> The Butler 1
+spend Duck #3 + Index Cards #15
+spend Marked Bill #13
+take Process of Elimination
+follow The Jungle Under the Viaduct
+play Smoking Gun #17 -> Jungle Buzzard 1
+spend Duck #4 + Low Blow+ #12, optional step first
+play Jab+ #2 -> Jungle Buzzard 1
+play Snoop #6
+scry: window 0
 scry: discard
 scry: window 0
-scry: window 0
-play Jab+ #2 -> Jungle Buzzard 2
-play Rainy Day Fund #14
-end turn
-play Cheap Shot+ #13 -> Jungle Buzzard 2
-play Rough Up+ #5 -> Goon 5
-spend Sweet Talk #7 + Case File #9
-play Sucker Punch #11 -> Yard Bull 3
-play Jab+ #2 -> Yard Bull 3
-play Fire Escape+ #12
-spend Duck #4 + Shot of Rye #8
-spend Duck #3
+play Sneaky Pete #19
+play Duck #3
+play Sucker Punch #11 -> Jungle Buzzard 2
+play Process of Elimination #18
+exhaust no more
+spend Rough Up+ #5 + Case File #9
+spend Marked Bill #13
 take Rumor Mill
-play Smoking Gun #15 -> June Lacey 1
-play Fire Escape+ #12
-play Sweet Talk #7 -> The Ragman 2
-spend Duck #3 + Rainy Day Fund #14
-play Gumshoe+ #10 -> Leon Hatch 3
+play Smoking Gun #17 -> June Lacey 1
+play Sweet Talk+ #7 -> The Ragman 2
+play Closing In #16 -> The Ragman 2
+spend Duck #3 + Low Blow+ #12
 play Rough Up+ #5 -> The Ragman 2
-spend Snoop #6 + Rumor Mill #17
+play Cheap Shot #14 -> The Ragman 2
+spend Snoop #6 + Index Cards #15
+play Gumshoe+ #10 -> The Ragman 2
 play Case File #9
-play Sucker Punch #11 -> The Ragman 2
-play Cheap Shot+ #13 -> The Ragman 2
+play Process of Elimination #18
+exhaust no more
 play Shot of Rye #8
 play Jab+ #2 -> The Ragman 2
-spend Jab+ #1 + Duck #4
-play Cheap Shot+ #13 -> The Ragman 2
-play Smoking Gun #15 -> The Ragman 2
-play Shot of Rye #8
-play Rumor Mill #17
-spend Duck #3
-play Snoop #6
-scry: window 0
-scry: window 0
-scry: window 0
-play Jab+ #2 -> The Ragman 2
-play Gumshoe+ #10 -> June Lacey 4
+play Marked Bill #13
+play Jab+ #1 -> The Ragman 2
 spend Sucker Punch #11
-play Jab+ #1 -> Leon Hatch 5
-play Fire Escape+ #12
-spend Rough Up+ #5 + Get Under His Skin #16
-spend Rough Up+ #5
+play Rumor Mill #20
+play Smoking Gun #17 -> The Ragman 2
+play Shot of Rye #8
+play Duck #3
+end turn
+play Gumshoe+ #10 -> The Ragman 2
+play Jab+ #2 -> The Ragman 2
+play Low Blow+ #12 -> The Ragman 2
+spend Index Cards #15
+play Snoop #6
+scry: discard
+scry: discard
+scry: window 0
+play Closing In #16 -> The Ragman 2
 take Late Hours
 take Dutch Courage

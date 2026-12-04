@@ -48,15 +48,26 @@ export interface Bot {
  */
 export type Fallible = { readonly epsilon: number; readonly salt: number };
 
+/**
+ * The run's spread, a skill dial for the choices the model players' record
+ * fits (players.ts fitPicks): on a card reward (the skip among its options)
+ * and on a board day, each option is taken with probability proportional to
+ * exp(score / temp), temp in the run policy's units (HP-equivalents), by a
+ * roll keyed by the public state. The Fence, Study and relic screens stay the
+ * policy's best.
+ */
+export type RunSpread = { readonly temp: number; readonly salt: number };
+
 export type BotOptions = {
   readonly t2: T2Params;
   /** The run policy: its weights and play rates (run-policy.ts). */
   readonly run: RunPolicy;
   readonly variant: RunVariant;
   readonly fallible: Fallible | null;
+  readonly spread: RunSpread | null;
 };
 
-export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null };
+export const BOT_DEFAULTS: BotOptions = { t2: T2_DEFAULTS, run: RUN_POLICY, variant: NO_VARIANT, fallible: null, spread: null };
 
 function legalFor(obs: Observation, action: Action): LegalAction {
   const key = actionKey(action);
@@ -73,10 +84,17 @@ function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible |
   return near[Math.floor(unit(mix(key, f.salt)) * near.length)]!;
 }
 
-/** The run policy's decision: the best-scored action. */
-export function runDecision(game: Game, obs: Observation, o: BotOptions): Decision {
+/** The run policy's decision: the best-scored action, or with a spread a card reward's or board day's option drawn by its score; `key` is the public state's (model.ts). */
+export function runDecision(game: Game, obs: Observation, o: BotOptions, key: number): Decision {
   const ranked: Scored[] = runChoice(game, obs, o.run, o.variant);
-  return { key: ranked[0]!.legal.key, steps: 0, search: null };
+  const d = o.spread;
+  const spread = obs.screen.view === "board" || (obs.screen.view === "reward" && obs.screen.choice.choice === "card");
+  if (d === null || d.temp <= 0 || !spread) return { key: ranked[0]!.legal.key, steps: 0, search: null };
+  const top = ranked[0]!.score;
+  const weights = ranked.map((s) => Math.exp((s.score - top) / d.temp));
+  let r = unit(mix(key, d.salt)) * weights.reduce((a, b) => a + b, 0);
+  const i = weights.findIndex((w) => (r -= w) < 0);
+  return { key: ranked[i < 0 ? 0 : i]!.legal.key, steps: 0, search: null };
 }
 
 // ---------------------------------------------------------------------------
@@ -166,7 +184,7 @@ export class SearchBot implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     if (obs.screen.view !== "encounter") {
       this.rest = [];
-      return runDecision(this.game, obs, this.o);
+      return runDecision(this.game, obs, this.o, model.key);
     }
     const sample = model.sample(0);
     const es = simIn(this.game, sample);

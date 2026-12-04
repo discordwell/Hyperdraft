@@ -226,7 +226,10 @@ function checkPlay(card: HandCardView, play: LegalAction, state: GameState, r: R
         break;
       }
       case "fill": {
-        const placed = of("placed").filter((t) => !t.e.optional).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0);
+        // Rule 28: a wild no open step takes is held for a later one, and symbols held before are placed as a beat the
+        // Fill opens; the held count's change keeps the Fill's own wilds apart from them.
+        const placed =
+          of("placed").filter((t) => !t.e.optional).reduce((n, t) => n + t.e.n, 0) + of("symbolsLost").reduce((n, t) => n + t.e.n, 0) + of("held").reduce((n, t) => n + t.e.added, 0);
         if (placed !== total) say(`placed ${placed}, shown Fill ${total}`);
         break;
       }

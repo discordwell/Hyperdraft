@@ -1,0 +1,287 @@
+// Encounter v2's authoring lints 15 to 20 (part 1 section 5; encounter v2
+// 3.4, as the audit and the maintainer's rulings of 2026-12-04 correct it),
+// each as a function that lists the faults it finds in any content, so a test
+// can hold the noir content to it and show that it catches each break.
+
+import type { ActionDef, ActionId, CaseDef, Content, DefeatTarget, Effect, EnemyDef, EnemySlot, Goal, Mark, Op, PatternDef, Trigger } from "@yard/core";
+import { caseSlots, caseSteps, opsIn, peopleAt } from "@yard/core";
+
+// ---------------------------------------------------------------------------
+// Patterns: every run of actions an enemy or a Scene can show
+
+/** What an action does, read from its operations, `if` branches included. */
+const does = (effect: Effect) => {
+  const ops = opsIn(effect);
+  return {
+    hits: ops.some((op) => op.op === "attack" || (op.op === "damage" && op.target.sel === "player")),
+    calls: ops.some((op) => op.op === "summon"),
+    fills: ops.some((op) => op.op === "advance"),
+    leaves: ops.some((op) => op.op === "flee" && op.target.sel === "self"),
+    grows: ops.some((op) => op.op === "applyStatus" && op.status === "grit" && (op.target.sel === "self" || op.target.sel === "allEnemies")),
+  };
+};
+
+/**
+ * Whether some run of the pattern shows `k` actions in a row that are `bad`
+ * (`k` from the first action when `fromStart`), with any of its swaps (rule
+ * 139) coming into force at any point and staying there. A state is where the
+ * pattern stands (the opener's next action, the cycle's, or a pick's last
+ * pick), the swaps in force and the run of bad actions so far; an action that
+ * leaves (a flee) ends the run.
+ */
+function badRun(pattern: PatternDef, k: number, bad: (a: ActionDef) => boolean, fromStart = false): boolean {
+  const byId = new Map<ActionId, ActionDef>(pattern.actions.map((a) => [a.id, a]));
+  const swaps = pattern.swaps;
+  const shown = (picked: ActionId, on: number): ActionDef => {
+    let id = picked;
+    for (let pass = 0; pass <= swaps.length; pass++) {
+      const i = swaps.findIndex((s, j) => (on & (1 << j)) !== 0 && s.from === id);
+      if (i === -1) break;
+      id = swaps[i]!.to;
+    }
+    const a = byId.get(id);
+    if (a === undefined) throw new Error(`action ${id} is not in the pattern`);
+    return a;
+  };
+  type State = { readonly at: number; readonly last: ActionId | null; readonly on: number; readonly run: number };
+  const seen = new Set<string>();
+  const queue: State[] = [];
+  // Flag swaps are in force from the start or never; step swaps may start at any action.
+  for (let on = 0; on < 1 << swaps.length; on++) queue.push({ at: 0, last: null, on, run: 0 });
+  const nextPicks = (s: State): { picked: ActionId; at: number; last: ActionId | null }[] => {
+    const opened = pattern.opener[s.at];
+    if (opened !== undefined) return [{ picked: opened, at: s.at + 1, last: s.last }];
+    const then = pattern.then;
+    if (then.kind === "cycle") {
+      const i = (s.at - pattern.opener.length) % then.order.length;
+      return [{ picked: then.order[i]!, at: pattern.opener.length + ((i + 1) % then.order.length), last: s.last }];
+    }
+    const options = then.options.filter((o) => o.weight > 0 && !(o.notTwice && o.action === s.last));
+    return options.map((o) => ({ picked: o.action, at: s.at, last: o.action }));
+  };
+  while (queue.length > 0) {
+    const s = queue.pop()!;
+    const key = `${s.at}|${s.last}|${s.on}|${s.run}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const n of nextPicks(s)) {
+      // A step swap may come into force before this action is shown.
+      for (let more = 0; more < 1 << swaps.length; more++) {
+        if ((more & s.on) !== s.on) continue;
+        const a = shown(n.picked, more);
+        const run = bad(a) ? s.run + 1 : 0;
+        if (run >= k) return true;
+        if (does(a.effect).leaves) continue;
+        if (fromStart && run === 0) continue;
+        queue.push({ at: n.at, last: n.last, on: more, run });
+      }
+    }
+  }
+  return false;
+}
+
+const harmless = (a: ActionDef): boolean => {
+  const d = does(a.effect);
+  return !d.hits && !d.calls && !d.fills;
+};
+
+/** Lint 16: an enemy that can show two harmless actions in a row (one that leaves by its fourth action is let off). */
+export function harmlessEnemies(content: Content): string[] {
+  const out: string[] = [];
+  for (const e of Object.values(content.enemies)) {
+    if (!badRun(e.pattern, 2, harmless)) continue;
+    // "Or leaves by its fourth": every run of four actions holds a flee.
+    if (!badRun(e.pattern, 4, (a) => !does(a.effect).leaves, true)) continue;
+    out.push(`${e.id}: can show two harmless actions in a row`);
+  }
+  return out;
+}
+
+/** Lint 16's second clause: a case whose first wave shows nothing harmful on enemy turn 1. */
+export function quietFirstTurns(content: Content): string[] {
+  const out: string[] = [];
+  for (const c of Object.values(content.cases)) {
+    if (c.enemies.length === 0) continue;
+    const acts = c.enemies.some((slot) => {
+      const p = enemyOf(content, slot).pattern;
+      return !badRun(p, 1, harmless, true);
+    });
+    if (!acts) out.push(`${c.id}: no enemy of its first wave attacks, calls help or fills a meter on enemy turn 1`);
+  }
+  return out;
+}
+
+/** Lint 17: an elite or boss that can show four actions in a row without gaining Grit. */
+export function eliteNotGrowing(content: Content): string[] {
+  return Object.values(content.enemies)
+    .filter((e) => e.role === "elite" || e.role === "boss")
+    .filter((e) => badRun(e.pattern, 4, (a) => !does(a.effect).grows))
+    .map((e) => `${e.id}: can show four actions in a row without gaining Grit`);
+}
+
+/** Lint 18: a meter something other than an enemy fills. */
+export function metersNotByEnemies(content: Content): string[] {
+  const out: string[] = [];
+  for (const c of Object.values(content.cases)) {
+    for (const a of c.scene.pattern?.actions ?? []) if (does(a.effect).fills) out.push(`${c.id}: the Scene's ${a.name} fills a meter`);
+    for (const s of caseSteps(c)) if (does(s.onFill).fills) out.push(`${c.id}: ${s.key}'s on-fill fills a meter`);
+    if (c.rival !== null) for (const e of c.rival.advancedBy) if (content.enemies[e] === undefined) out.push(`${c.id}: its rival names ${e}, which is no enemy`);
+  }
+  return out;
+}
+
+/** Lint 19: a case with no enemies that has waves, or whose Scene can show an action that deals you no damage. */
+export function emptyRoomsThatDoNotBurn(content: Content): string[] {
+  const out: string[] = [];
+  for (const c of Object.values(content.cases)) {
+    if (c.enemies.length > 0) continue;
+    if (c.waves.length > 0) out.push(`${c.id}: no enemies but ${c.waves.length} later waves`);
+    const p = c.scene.pattern;
+    if (p === null || badRun(p, 1, (a) => !does(a.effect).hits)) out.push(`${c.id}: its Scene can pass an enemy turn without dealing you damage`);
+  }
+  return out;
+}
+
+function enemyOf(content: Content, slot: EnemySlot): EnemyDef {
+  const e = content.enemies[slot.enemy];
+  if (e === undefined) throw new Error(`no enemy ${slot.enemy}`);
+  return e;
+}
+
+// ---------------------------------------------------------------------------
+// Lint 15: the shape of a case's steps
+
+const symbolWay = (goals: readonly Goal[]) => goals.some((g) => g.goal === "symbols");
+
+/** Lint 15's faults in one case. */
+export function stepShapeFaults(c: CaseDef): string[] {
+  const out: string[] = [];
+  const slots = caseSlots(c);
+  c.beats.forEach((b, i) => {
+    for (const s of b.steps) {
+      const defeat = s.goals.find((g) => g.goal === "defeat");
+      if (c.tier === "normal" && !symbolWay(s.goals)) out.push(`${c.id} ${s.key}: an ordinary step with no symbol way`);
+      if (defeat !== undefined && defeat.goal === "defeat" && symbolWay(s.goals)) {
+        const who = defeat.enemy;
+        const times = slots.filter((x) => (typeof who === "object" ? x.cast?.cast === "fixed" && x.cast.name === who.cast : x.enemy === who)).length;
+        if (times !== 1) out.push(`${c.id} ${s.key}: its Defeat way names an enemy that comes ${times} times in its case`);
+      }
+      if (c.tier !== "normal" && !symbolWay(s.goals)) {
+        if (!b.steps.some((t) => symbolWay(t.goals))) out.push(`${c.id} ${s.key}: a Defeat step in a beat with no symbol step`);
+        if (i === 0) out.push(`${c.id} ${s.key}: a Defeat step in the first beat`);
+      }
+    }
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Lint 20: the people a step names are in the picture
+
+/** The words that name a person in a step's name: "The landlady" by "landlady", "Lottie Brandt" by "Lottie" or "Brandt". */
+function namesOf(name: string): RegExp {
+  const words = /^the /i.test(name) ? [name.replace(/^the /i, "")] : name.split(/\s+/).filter((w) => !/^(old|abe)$/i.test(w));
+  return new RegExp(`\\b(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\b`, "i");
+}
+
+/** Lint 20's first clause: a step that names a person who is not in the picture while its beat is open. */
+export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
+  const out: string[] = [];
+  const people = Object.values(content.people);
+  c.beats.forEach((b, i) => {
+    const drawn = new Set(peopleAt(c, i).map((p) => p.who));
+    for (const s of b.steps) {
+      for (const p of people) if (namesOf(p.name).test(s.name) && !drawn.has(p.id)) out.push(`${c.id} ${s.key}: names ${p.name}, who is not in the picture`);
+    }
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Lint 21: a step worked with someone in the fight never waits on them once they are gone
+
+/**
+ * Lint 21's faults in one case (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while
+ * that person is there, or has a second way"). A step that names an enemy of its case, by the enemy's name or a fixed
+ * cast's (as lint 20 reads a person's), declares it in `names`; a step that names an enemy also fills when that enemy is
+ * defeated (rule 37); and that enemy is in the first wave or drawn waiting in the picture (rule 184), so the step is
+ * worked with someone who is there. A Defeat-only step names its enemy to defeat it and is left out.
+ */
+export function namedWithNoSecondWay(content: Content, c: CaseDef): string[] {
+  const out: string[] = [];
+  const slots = caseSlots(c);
+  const label = (who: DefeatTarget) => (typeof who === "object" ? who.cast : content.enemies[who]?.name ?? who);
+  const isWho = (who: DefeatTarget) => (slot: EnemySlot) => (typeof who === "object" ? slot.cast?.cast === "fixed" && slot.cast.name === who.cast : slot.enemy === who);
+  for (const s of caseSteps(c)) {
+    if (!symbolWay(s.goals)) continue;
+    const who = s.names;
+    if (who === undefined) {
+      for (const slot of slots) {
+        // A cast is a person's name, read as lint 20 reads one ("Stanley" or "Kowalczyk"); an enemy's own name only whole ("Big Sal", not "a bull" for the Yard Bull).
+        const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
+        const name = cast ?? content.enemies[slot.enemy]?.name;
+        const whole = name === undefined ? null : new RegExp(`\\b${name.replace(/^the /i, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        if (name !== undefined && (cast !== null ? namesOf(cast) : whole!).test(s.name)) out.push(`${c.id} ${s.key}: names ${name} but does not say so (names)`);
+      }
+      continue;
+    }
+    if (!s.goals.some((g) => g.goal === "defeat" && (typeof who === "object" ? typeof g.enemy === "object" && g.enemy.cast === who.cast : g.enemy === who))) out.push(`${c.id} ${s.key}: names ${label(who)} but does not also fill when they are defeated`);
+    if (!c.enemies.some(isWho(who)) && !c.waves.some((w) => w.waits !== undefined && w.enemies.some(isWho(who)))) out.push(`${c.id} ${s.key}: names ${label(who)}, who is neither in the first wave nor waiting in the picture`);
+  }
+  return [...new Set(out)];
+}
+
+/** Lint 20's clause on spots, given where the leftmost enemy of a row of `n` stands and Augie's width (shares of the picture). */
+export function spotsInTheRow(c: CaseDef, largestRow: number, leftmost: (n: number) => number, augieWidth: number): string[] {
+  if (largestRow === 0) return [];
+  const limit = leftmost(largestRow) - augieWidth;
+  const x = (m: Mark) => (typeof m === "number" ? m : m.x);
+  return caseSteps(c)
+    .filter((s) => x(s.at) > limit + 1e-9)
+    .map((s) => `${c.id} ${s.key}: Augie works it at ${x(s.at)}, inside a row of ${largestRow} (clear left of ${Math.round(limit * 1000) / 1000})`);
+}
+
+// ---------------------------------------------------------------------------
+// Lint 22, the standing constraint: nothing grows you without limit inside an encounter
+
+/** Hooks that fire a bounded number of times in an encounter: once, once a step, once a case. Every other hook can repeat as long as the fight does. */
+const BOUNDED_HOOKS: ReadonlySet<string> = new Set(["encounterStart", "caseClosed", "playerStepFilled", "anyStepFilled", "meterFull"]);
+
+/** An operation that heals or grows you for the rest of the encounter, or pays past it. */
+function grows(op: Op): boolean {
+  switch (op.op) {
+    case "gainGrit":
+    case "heal":
+    case "reward":
+      return true;
+    case "applyStatus":
+      return op.status === "grit" && op.target.sel === "player";
+    case "spendLimit":
+      return op.lasts === "encounter";
+    default:
+      return false;
+  }
+}
+
+/**
+ * Lint 22 (the maintainer's ruling 13, 2026-12-04: "no card or relic heals or grows the player by the turn or by the
+ * kill without limit inside an encounter"): every relic and Habit trigger on a hook that can repeat in a fight (a kill,
+ * a turn, a drink, a status, a spend) whose effect heals or grows you carries a cap in its words: a condition that it
+ * stops at some count ("if you have 3 or fewer Grit").
+ */
+export function uncappedGrowth(content: Content): string[] {
+  const out: string[] = [];
+  const check = (who: string, triggers: readonly Trigger[]) => {
+    for (const t of triggers) {
+      if (BOUNDED_HOOKS.has(t.on) || !opsIn(t.effect).some(grows)) continue;
+      if (t.when === null || t.when.cond !== "compare" || !("atMost" in t.when)) out.push(`${who}: grows you on ${t.on} with no cap`);
+    }
+  };
+  for (const r of Object.values(content.relics)) check(`relic ${r.id}`, r.passives.triggers);
+  for (const c of Object.values(content.cards)) {
+    if (c.type === "junk") continue;
+    if (c.type !== "habit") continue;
+    for (const face of [c.base, c.upgraded]) check(`card ${c.id}`, face.passives.triggers);
+  }
+  return [...new Set(out)];
+}

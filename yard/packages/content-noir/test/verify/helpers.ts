@@ -142,6 +142,8 @@ export function start(game: Game, opts: {
   /** Later shuffles, as deck indices (0-based) in top-first order. */
   shuffles?: number[][];
   picks?: { actor: "scene" | number; turn: number; action: string }[];
+  /** Rule 178's coins, by the wave's place in its case's waves. */
+  coins?: { wave: number; later: boolean }[];
 }): GameState {
   const deck = opts.deck.map((d, i) => {
     const e = typeof d === "string" ? { card: d, upgraded: false } : d;
@@ -161,6 +163,7 @@ export function start(game: Game, opts: {
     flags: (opts.flags ?? []) as never,
     shuffles: [labels, ...(opts.shuffles ?? []).map((order) => order.map((i) => `c${i + 1}`))],
     picks: (opts.picks ?? []).map((p) => ({ actor: p.actor === "scene" ? "scene" : `e${p.actor}`, turn: p.turn, action: actionId(p.action) })),
+    ...(opts.coins === undefined ? {} : { coins: opts.coins }),
     enemies,
   });
 }

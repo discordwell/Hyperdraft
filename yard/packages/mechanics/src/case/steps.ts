@@ -5,6 +5,7 @@ import type { EffectCtx, EffectSource, Effect, EncSim, StepKey } from "@yard/cor
 import { drive, fireHook, openBeatIndex, openNextBeat, openSteps, progressSteps, refreshSwappedIntents, runEffect } from "@yard/core";
 import type { HookEvent } from "@yard/core";
 import { stepComplete } from "./progress.ts";
+import { placeHeld } from "./spend.ts";
 
 /**
  * Marks a step filled and emits `stepFilled`; then rule 138 its on-fill effect
@@ -49,6 +50,8 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   // Rule 183: the next beat opens once the beat's last step has filled and its on-fill effect and reactions are done (rule 33).
   openNextBeat(es, beat);
   settle(es);
+  // Rule 28: the symbols held for later steps are placed as a beat opens.
+  if (openBeatIndex(es.enc.progress.beats) !== beat) placeHeld(es);
 }
 
 /** Rules 35, 37, 40, 183: fill the open beat's complete steps (a Defeat or two-way step already true), left to right, then check victory. */

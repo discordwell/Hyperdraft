@@ -280,7 +280,7 @@ describe("rule 95: shuffle, clear, start-of-encounter effects in the order got, 
     expect(s.run.deck[first]!.card).toBe("bruise");
   });
   it("start-of-encounter effects run in the order got", () => {
-    expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["gin_mill", "v_start_grit_drunk"] })).player.statuses.grit).toBe(4);
+    expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["gin_mill", "v_start_grit_drunk"] })).player.statuses.grit).toBe(5);
     expect(enc(start(g, { case: "o_post", deck: DUCKS, relics: ["v_start_grit_drunk", "gin_mill"] })).player.statuses.grit).toBe(0);
   });
   it("intents are shown after start-of-encounter effects: an enemy brought by Press Card's Fill shows an intent on turn 1", () => {

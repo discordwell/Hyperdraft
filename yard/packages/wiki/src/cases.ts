@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, FlagId, Game, LeadDef, PatternDef, StepKey, Sym } from "@yard/core";
-import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, rewardText, withVoice } from "@yard/core";
+import { actionText, andList, capitalize, caseSlots, caseSteps, clauses, conditionText, enemyCount, hintSymbol, observe, opsIn, rewardText, withVoice } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, pickOdds } from "./behaviour.ts";
@@ -111,8 +111,10 @@ export function describeScene(game: Game, pattern: PatternDef): Behaviour {
   // Rule 139's swaps: a Scene's "Quiet" reads as doing nothing.
   for (const sw of pattern.swaps) {
     const to = act(sw.to);
-    const from = sceneIntent(game, act(sw.from));
-    const instead: Part[] = isNothing(to) ? ["it does nothing in place of ", from] : [sceneIntent(game, to), " in place of ", from];
+    const was = act(sw.from);
+    const from = sceneIntent(game, was);
+    // An action swapped for one of its own name changes only its numbers: "Fire: 6 damage to you instead" (B1, 2026-12-04, Tar Street).
+    const instead: Part[] = isNothing(to) ? ["it does nothing in place of ", from] : to.name === was.name ? [sceneIntent(game, to), " instead"] : [sceneIntent(game, to), " in place of ", from];
     if (sw.when.swap === "stepFilled") {
       const name = stepNameOf(game, sw.when.step);
       sentences.push([`Once the step “${name}” has filled, `, ...instead, "."]);
@@ -137,9 +139,12 @@ function stepNameOf(game: Game, key: string): string {
  */
 export function describeWaves(game: Game, c: CaseDef): string[] {
   const tc = { game, combat: null } as const;
+  // Rule 176: a step whose on-fill calls the next wave brings whichever wave is next when it fills (Big Sal's Talk terms).
+  const callers = caseSteps(c).filter((s) => opsIn(s.onFill).some((op) => op.op === "call")).map((s) => `“${s.name}”`);
+  const called = callers.length === 0 ? "" : ` or a step calls the next wave (${andList(callers)}, rule 176)`;
   return c.waves.map((w, i) => {
     const own = w.turn === null ? null : typeof w.turn === "number" ? `Turn ${w.turn}` : `Turn ${w.turn[0]} or ${w.turn[1]}, by a coin tossed as turn ${w.turn[0] - 1}'s intents show (rule 178)`;
-    const when = own === null ? "When the room is cleared (rule 180)" : `${own}, or sooner if the room is cleared (rule 180)`;
+    const when = own === null ? `When the room is cleared (rule 180)${called}` : `${own}, or sooner if the room is cleared (rule 180)${called}`;
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));

@@ -53,7 +53,8 @@ const ROWS: readonly Row[] = SECTIONS.flatMap(([heading, section]) =>
   })),
 );
 
-const rewardCards = Object.values(content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk" && c.rarity !== "starter");
+// A "special" card that is not Junk is one an enemy gives (rule 144: Sneaky Pete), never a reward.
+const rewardCards = Object.values(content.cards).filter((c): c is Exclude<CardDef, { type: "junk" }> => c.type !== "junk" && c.rarity !== "starter" && c.rarity !== "special");
 const byName = new Map(rewardCards.map((c) => [c.name, c]));
 const groupOf = (c: CardDef) => (c.type !== "junk" && c.archetype === "drink" ? "neutral" : c.type === "junk" ? "junk" : c.archetype);
 const count = <T,>(xs: readonly T[], f: (x: T) => boolean) => xs.filter(f).length;

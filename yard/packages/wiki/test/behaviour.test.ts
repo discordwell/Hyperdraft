@@ -177,8 +177,11 @@ describe("swap sentences against the engine (review R35)", () => {
 
   it("hold as the Ragman's page states them", () => {
     const real = described(ragman.pattern.swaps);
-    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: gains 12 Block and 1 Grit replaces Call in a Debt: 1 Debtor arrives, up to 2 Debtors.");
+    // The maintainer's ruling 1 (2026-12-04): after the read he fights. The two swaps on one step share a sentence.
+    expect(real.sentences).toContain("Once the step “Read the debts” fills, Count It Twice: 7 damage twice and gains 1 Grit replaces Call in a Debt, and Hooked Pole 10 replaces Foreclose.");
+    expect(real.sentences).toContain("If Augie pocketed the cufflink in the Ashworth study when the fight starts, Hesitate replaces Open the Ledger for the whole fight.");
     expect(real.swaps.map((r) => [r.ok, r.detail])).toEqual([
+      [true, expect.any(String)],
       [true, expect.any(String)],
       [true, expect.any(String)],
     ]);

@@ -79,6 +79,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   },
   shuffled: () => one("card.shuffle"),
   paired: () => one("card.pair"),
+  // Rules 166-168 (game2-drink, 2026-12-04): a card's drinking marks; silent until the redraw gives them a cue.
+  marked: "silent",
   handFull: () => one("ui.thud"),
   cardGained: () => one("card.slide"),
   cardRemoved: () => one("card.rip"),
@@ -126,6 +128,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   // One note per glyph, 60 ms apart, each a step above the ring before it (K8 would give each symbol its own pitch).
   placed: (e) => Array.from({ length: Math.min(e.n, 12) }, (_, i) => ({ id: "case.place" as const, delay: 60 * i, detune: ringCents(Math.max(0, e.after - e.n + i)) })),
   symbolsLost: () => one("case.lost"),
+  // Rule 28 (ruling 10): held symbols wait for the next beat; the redrawn screen gives them a sound (core2-client-asks).
+  held: "silent",
   stepFilled: (e) => one("case.stamp", { duck: DUCK, ...(e.optional ? { gain: 0.7 } : {}) }),
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.
@@ -159,13 +163,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   runEnded: (e) => (e.result === "won" ? one("run.won", { duck: DUCK_DEEP }) : none),
 };
 
-/**
- * The bill's moments (rules 166-170; timeline/cue.ts `Mark`): a Blur is an ink scratch on the card, Reeling the
- * tremolo of a spinning head, a miss the thin sweep of a punch through air.
- */
+/** A miss (rule 167; timeline/cue.ts `Mark`) is the thin sweep of a punch through air. */
 export const markSounds: { readonly [K in MarkKind]: SoundId | "silent" } = {
-  blurred: "pen.scratch",
-  reeling: "status.shaken",
   missed: "card.flick",
 };
 

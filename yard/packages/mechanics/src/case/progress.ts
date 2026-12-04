@@ -19,6 +19,7 @@ export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress
     beats: def.beats.map((b) => ({ steps: b.steps.map(stepState) })),
     optional: def.optional === null ? null : { def: def.optional, placed: 0, filled: false },
     meter: def.rival === null ? null : { size: def.rival.meter, filled: 0, done: false },
+    held: { symbols: [], wilds: 0 },
   };
 }
 

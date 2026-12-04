@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { ActionDef, ActionId, CaseDef, CaseStepDef, Condition, Effect, EnemyDef, FlagId, Goal, Op, PatternDef, StepDef, StepGoals } from "@yard/core";
-import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
+import { OPS_ALLOWED_IN, caseEffects, caseSlots, caseSteps, drunkFree, enemiesOfCase, mulBps, triggerFeedsItself } from "@yard/core";
 import type { Trigger } from "@yard/core";
 import { content } from "../src/index.ts";
 import { SAMPLE_RELICS } from "./verify/helpers.ts";
@@ -223,7 +223,7 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
     for (const op of sceneAction?.effect ?? []) {
       if (op.op === "damage" && op.target.sel === "player") {
         const amount = op.amount;
-        incoming += typeof amount === "number" ? amount : amount.of.count === "turn" ? amount.base + amount.per * turn : NaN;
+        incoming += typeof amount === "number" ? amount : NaN;
       }
     }
     run.incoming.push(incoming);
@@ -619,7 +619,7 @@ describe("section 6.1 to 6.3 tables", () => {
   it("section 3.1: the economy", () => {
     const e = content.economy;
     const t = content.tuning;
-    expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, t.drunkFree, e.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 4]);
+    expect([e.maxHp, e.startGold, e.energy, t.draw, e.handCap, t.spendLimit, drunkFree(t), t.drunkCap]).toEqual([70, 99, 3, 5, 10, 2, 2, 10]);
     expect([t.hunch, t.floor]).toEqual([{ threshold: 4, wilds: 1, allFive: 2 }, { minSpent: 2, wilds: 1 }]);
     expect([e.healAfterCase, e.bossHealMissing, e.restHeal]).toEqual([{ regular: 5, hard: 3 }, { regular: 7500, hard: 5000 }, 3000]);
     expect([e.gold, e.cardPrice, e.relicPrice, e.removal]).toEqual([
@@ -634,7 +634,7 @@ describe("section 6.1 to 6.3 tables", () => {
 describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 26, pickpocket: 14, goon: 14, big_sal: 56, butler: 18, chorister: 34 });
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 26, pickpocket: 14, goon: 14, big_sal: 36, butler: 18, chorister: 34 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
@@ -696,22 +696,30 @@ describe("section 6.5: four encounters", () => {
     expect(steps(c.id)).toEqual(["Run them off: 5 of boot or lips"]);
   });
 
-  it("Smoke Over Tar Street: no enemies, the fire, three steps", () => {
+  it("Smoke Over Tar Street: no enemies, no waves, the fire 4 a turn and 6 once the door is open, three steps in order", () => {
     const c = caseOf("smoke_over_tar_street");
-    expect([c.tier, c.enemies]).toEqual(["normal", []]);
-    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 2 of boot or key", "Out the window: 2 of boot or key"]);
-    // The fire is the Scene's damage, never an attack (rule 64): base 0, plus 2 per turn number.
-    expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([[{ op: "damage", amount: { base: 0, per: 2, of: { count: "turn" } }, times: 1, target: { sel: "player" } }]]);
+    expect([c.tier, c.enemies, c.waves]).toEqual(["normal", [], []]);
+    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 3 of boot or key", "Out the window: 2 of boot or key"]);
+    expect(c.beats.map((b) => b.steps.length)).toEqual([1, 1, 1]);
+    // The fire is the Scene's damage, never an attack (rule 64), and its number changes only when the door opens (rule 139).
+    expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([
+      [{ op: "damage", amount: 4, times: 1, target: { sel: "player" } }],
+      [{ op: "damage", amount: 6, times: 1, target: { sel: "player" } }],
+    ]);
+    expect(c.scene.pattern?.swaps).toEqual([{ when: { swap: "stepFilled", step: "the_jammed_door" }, from: "fire", to: "fire_through_the_door" }]);
   });
 
-  it("Big Sal's Back Office: Big Sal and a Goon (70 HP, 84 with the Goon from the door), elite", () => {
+  it("Big Sal's Back Office: two Goons (28 HP), Big Sal (36) waiting behind his desk until the talk is done or he is put down, his collectors last, elite", () => {
     const c = caseOf("big_sals_back_office");
-    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["big_sal", "goon"], 70]);
-    // Tuned for lint 8: a second Goon comes in from the door as wave 2, on turn 2; A2's placeholder last wave is another Goon on turn 5 or 6.
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["goon"], 2], [["goon"], [5, 6]]]);
+    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon", "goon"], 28]);
+    // Wave 2 is Sal: no turn of his own, he comes when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], null], [["goon", "mugger"], [5, 6]]]);
+    expect(c.waves[0]!.waits).toBeDefined();
     expect(c.scene.pattern).toBe(null);
-    expect(hpOnBoard(c.id) + enemyOf("goon").hp).toBe(84);
-    expect(steps(c.id)).toEqual(["Past the door: 3 of lips or key", "Defeat Big Sal", "The ledger: 3 of lens or book"]);
+    // The maintainer's ruling 12 (2026-12-04): "Talk terms, or put Sal down."
+    expect(steps(c.id)).toEqual(["Talk terms: Defeat Big Sal, or 2 of lips or key", "The ledger: 4 of lens or book", "Defeat Big Sal"]);
+    expect(c.beats.map((b) => b.steps.map((st) => st.key))).toEqual([["talk_terms"], ["the_ledger", "defeat_big_sal"]]);
+    expect(caseSteps(c)[0]!.onFill).toEqual([{ op: "call" }]);
   });
 
   it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, three steps", () => {
@@ -756,26 +764,20 @@ describe("section 6.5: four encounters", () => {
       expect(firstTurns(caseOf("ninth_street_shakedown"), 3).incoming).toEqual([4, 4, 8]);
     });
 
-    it("Smoke Over Tar Street: 2, 4, 6", () => {
-      expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([2, 4, 6]);
+    it("Smoke Over Tar Street: 4, 4, 4 while the door is shut", () => {
+      expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([4, 4, 4]);
     });
 
-    it("Big Sal's Back Office: 13, 10, 10 with the Goons punching, the Goon from the door first acting on turn 2 (rule 54)", () => {
-      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "punch", "2/2": "punch", "2/3": "punch", "3/2": "punch", "3/3": "punch" });
-      expect(run.incoming).toEqual([13, 10, 10]);
-      expect(run.enemies).toEqual(["big_sal", "goon", "goon"]);
-    });
-
-    it("rule 55: Big Sal's second Call the Boys brings no Goon while 2 are on the board", () => {
-      const punches = Object.fromEntries([1, 2, 3, 4, 5].flatMap((t) => [[`2/${t}`, "punch"], [`3/${t}`, "punch"]]));
-      // Call the Boys on turn 5 adds none; the last Goon is the last wave, coming in after it at the end of enemy turn 5 (its coin stated later).
-      expect(firstTurns(caseOf("big_sals_back_office"), 5, { ...punches, "wave/1": "later" }).enemies).toEqual(["big_sal", "goon", "goon", "goon"]);
+    it("Big Sal's Back Office: 10, 10, 10 with the Goons punching; Sal stays behind his desk while nobody talks terms", () => {
+      const run = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "punch", "2/2": "punch", "2/3": "punch" });
+      expect(run.incoming).toEqual([10, 10, 10]);
+      expect(run.enemies).toEqual(["goon", "goon"]);
     });
 
     it("rule 65: a grab's 2 Exposed lasts to the next enemy turn and multiplies the attacks there by 1.5", () => {
-      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "2/1": "grab", "2/2": "punch", "2/3": "punch", "3/2": "punch", "3/3": "punch" });
-      // Turn 1: 8 + 2. Turn 2: two punches, 5 × 1.5 = 7.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
-      expect(grab.incoming).toEqual([10, 14, 10]);
+      const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "grab", "2/2": "punch", "2/3": "punch" });
+      // Turn 1: 5 + 2. Turn 2: two punches, 5 × 1.5 = 7.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
+      expect(grab.incoming).toEqual([7, 14, 10]);
     });
   });
 });

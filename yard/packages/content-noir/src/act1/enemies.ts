@@ -8,6 +8,7 @@
 import type { EnemyDef, Op } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
+import { SNEAKY_PETE } from "../cards/given.ts";
 import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, self } from "../dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");
@@ -83,10 +84,12 @@ export const act1Enemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // "Swig (2 Grit) alternating with Bottle (5)." As designed.
+    // "Swig (2 Grit) alternating with Bottle (5)." 2026-12-04 (game2-drink item 3): the Swig passes you the bottle, a
+    // temporary Sneaky Pete (rule 144), so the jungle pours you a drink: the owner's "it actually makes sense sometimes
+    // when you need to burst down an enemy or defend yourself" (BRIEF 5.1), a choice and not a tax.
     id: JUNGLE_BUZZARD, name: "Jungle Buzzard", acts: [1], role: "bruiser", hp: 12,
     pattern: cycle([], [
-      action("swig", "Swig", [apply("grit", 2, self)]),
+      action("swig", "Swig", [apply("grit", 2, self), { op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]),
       action("bottle", "Bottle", [attack(5)], "bottle"),
     ]),
     triggers: [],

@@ -86,8 +86,8 @@ export function receiptRows(f: Forecast, enc: EncounterView, spends: readonly { 
   rows.push(["THEN", threats.length === 0 ? "no shown threats" : threats.join("; ")]);
   rows.push(["YOU", `${f.hp === null ? `about ${enc.incoming.afterBlock} HP (shown threats only)` : `-${f.hp} HP`}${f.blocked > 0 ? `, ${f.blocked} into Block` : ""}${f.statuses.length > 0 ? `, ${f.statuses.join(", ")}` : ""}${f.added > 0 ? `, ${f.added} card${f.added === 1 ? "" : "s"} added to your piles` : ""}`]);
   if (f.hp === null && f.then !== null) rows.push(["AFTER", `then ${f.then}: what follows is not known yet`]);
-  // Rule 172: the bill the next turn starts with, in the observation's words.
-  if (enc.bill.next !== null) rows.push(["BILL", enc.bill.next.text]);
+  // Rule 172: the Drunk the next turn reads, in the observation's words.
+  if (enc.drinking.next !== null) rows.push(["DRUNK", enc.drinking.next.text]);
   return rows;
 }
 
@@ -144,7 +144,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly forecast
   // A card that closes a spend slot for the turn (Under the Table) shows the slot it closes; a drink closes none.
   const cracked = after !== null && after.spendLimit < limit ? limit - after.spendLimit : 0;
   const gained = after !== null && after.spendLimit > limit ? after.spendLimit - limit : 0;
-  // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's bill from the sampled result.
+  // SPEC §6.4-6.5, before the drink: what it does to Drunk, and the next turn's chances from the sampled result.
   // It stands on the glasses' row, which the clip always has room for.
   const hot = dragging !== null && dragging.zone === "spend";
   const label = armed ? "THIS KILLS YOU. PRESS AGAIN" : closes ? "CLOSE THE CASE" : "END TURN";

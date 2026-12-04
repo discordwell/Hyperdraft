@@ -145,7 +145,6 @@ describe("amounts (section 8)", () => {
     expect(of(7)).toBe(7);
     expect(of({ base: 0, per: 3, of: { count: "windowSize" } })).toBe(6);
     expect(of({ base: 0, per: 1, of: { count: "drunk" } })).toBe(3);
-    expect(of({ base: 1, per: 2, of: { count: "turn" } })).toBe(9);
     expect(of({ base: 0, per: 3, of: { count: "differentSymbols", in: "otherCards" } })).toBe(9);
     expect(of({ base: 4, per: 4, of: { count: "differentStatusesOn", target: { sel: "chosen" } } })).toBe(12);
     expect(of({ base: 0, per: 1, of: { count: "filledSteps" } })).toBe(1);

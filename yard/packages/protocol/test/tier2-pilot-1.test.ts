@@ -12,8 +12,9 @@ import { BITER, POST, act, caseOf, edit, enc, end, flat, gameWith, noir, screen,
 const lines = (s: GameState, game: Game = noir) => renderObservation(observe(game, s)).split("\n");
 
 describe("wording 3: an action that does nothing is named, with 0 and why (rule 155, decision 1 of 2026-12-04)", () => {
-  // Big Sal's Back Office: the Scene brings a second Goon at the end of turn 1, so Big Sal's Call the Boys on turn 2 brings no one.
-  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }));
+  // Big Sal's Back Office: two Ducks' keys fill Talk terms on turn 1, so Sal stands beside his two Goons (encounter v2 6.4),
+  // and his Call the Boys on turn 2 brings no one.
+  const turn2 = end(noir, start(noir, { case: "big_sals_back_office", deck: ["duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck", "duck"] }), [1, 2]);
 
   it("Big Sal's Call the Boys with the Goons at their cap", () => {
     const v = screen(noir, turn2);
@@ -219,20 +220,20 @@ describe("missing information 18 and H1: pilot 1's lock under Hair of the Dog is
     enc(c).player.drunk = 4;
   });
 
-  it("at Drunk 4 the spend limit stays 2, the screen gives the next turn's bill, and Drunk drops", () => {
+  it("at Drunk 4 the spend limit stays 2, the screen gives the debuff and the next turn's Drunk, and Drunk drops", () => {
     const v = screen(noir, s);
-    expect([v.spendLimit, v.drunkStays]).toEqual([2, null]);
-    expect(lines(s)).toContain("You: Energy 3/3, Block 0, Drunk 4 (free to 2, cap 4), Spend limit 2");
-    expect(lines(s)).toContain("Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1 (rules 165-172).");
+    expect(v.spendLimit).toBe(2);
+    expect(lines(s)).toContain("You: Energy 3/3, Block 0, Drunk 4: 20% miss, 20% dead symbols, Spend limit 2");
+    expect(lines(s)).toContain("Next turn reads Drunk 4: 20% miss, 20% dead symbols; then Drunk 3: 20% miss, 0% dead symbols (rule 172).");
     const next = end(noir, s);
     expect([screen(noir, next).drunk, screen(noir, next).spendLimit]).toEqual([3, 2]);
   });
 
-  it("at Drunk 2 with no enemy adding Drunk, no bill is shown", () => {
+  it("at Drunk 2 with no enemy adding Drunk, nothing of the next turn's Drunk is shown", () => {
     const plain = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => {
       enc(c).player.drunk = 2;
     });
-    expect(screen(noir, plain).bill.next).toBeNull();
+    expect(screen(noir, plain).drinking.next).toBeNull();
     expect(lines(plain).some((l) => l.startsWith("Next turn:"))).toBe(false);
   });
 });

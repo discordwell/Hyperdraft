@@ -17,9 +17,10 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * The saved state's shape. A save of another shape is refused (client session/save.ts); 2 added card and enemy
  * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35);
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
- * stage, Augie's step and the line on screen (rules 175, 184).
+ * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
+ * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174).
  */
-export const SCHEMA = 6;
+export const SCHEMA = 8;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -120,11 +121,12 @@ export type RunState = {
 
 /**
  * Rule 14: the hand is a row; rule 93: Paired lasts until the card leaves the
- * hand. Rule 166: `blurred` is set on a card of rule 13's draw whose Blur roll
- * landed, and absent otherwise; it goes when the card leaves the hand or the
- * turn ends (rule 167). Not a status (rule 78).
+ * hand. Rule 166: `miss` is set on an Attack card of rule 13's draw whose miss
+ * roll landed (rule 167), `dead` on a card whose dead-symbols roll landed (rule
+ * 168), each absent otherwise; both go when the card leaves the hand or the
+ * turn ends (rule 171). Not statuses (rule 78).
  */
-export type HandCard = { readonly uid: CardUid; paired: boolean; blurred?: true };
+export type HandCard = { readonly uid: CardUid; paired: boolean; miss?: true; dead?: true };
 
 /**
  * Card zones. The draw pile is `window` followed by `unseen`, top first, so the
@@ -230,7 +232,15 @@ export type CaseProgress = {
   beats: BeatState[];
   optional: OptionalState | null;
   meter: MeterState | null;
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): symbols and wilds no open step took that
+   * a later step still needs, held to be placed when the next beat opens.
+   */
+  held: HeldSymbols;
 };
+
+/** Held symbols (rule 28): the real symbols in rule 1's order, and wilds. */
+export type HeldSymbols = { symbols: Sym[]; wilds: number };
 
 /**
  * Rules 176-182: one of the case's later waves (CaseDef.waves, same index).
@@ -272,6 +282,8 @@ export type TurnState = {
   bothPlayed: CardUid[];
   /** V19: the Both cards that were Paired as they left the hand to be played. */
   bothPaired: CardUid[];
+  /** Rule 168: the Both cards whose symbols were dead as they left the hand to be played, so they spend nothing. */
+  bothDead: CardUid[];
   /** Rule 29: whether anything went onto a step this turn (a Fill during the turn counts), the optional step included. */
   placed: boolean;
   /** V2: cards whose play has finished this turn. */
@@ -282,19 +294,15 @@ export type TurnState = {
   pooledWilds: number | null;
   /** V2's drink filter: cards with a `drink` operation whose play has finished this turn, Hip Flask's free one included. */
   drinksPlayed: number;
-  /**
-   * Rule 169: rolled as the turn starts; while true, the next Attack card
-   * played misses. Ends when a card has missed, an effect ends it (V36), or
-   * the turn has ended (rule 170). Not a status (rule 78).
-   */
-  reeling: boolean;
+  /** Rule 165: the Drunk read as this turn started, before it dropped, which gave this turn's draw its chances. */
+  drunkRead: number;
   /** Fork 2's margin (Tuning.margin, engine/forks.ts): the different symbols of the cards played this turn. Absent while the margin is off. */
   margin?: readonly Sym[];
 };
 
 /** The turn state every player turn starts with (rule 24). */
 export function freshTurnState(): TurnState {
-  return { spendDelta: 0, bothPlayed: [], bothPaired: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null, drinksPlayed: 0, reeling: false };
+  return { spendDelta: 0, bothPlayed: [], bothPaired: [], bothDead: [], placed: false, played: 0, nextPlayHasBoth: false, pooledWilds: null, drinksPlayed: 0, drunkRead: 0 };
 }
 
 // Resolution as data (bible part 3 section 2: "A choice that pauses an effect ... is stored as data").
@@ -324,7 +332,7 @@ export type EffectCtx = {
   readonly subject: Subject | null;
   /** Rule 94: whether the played card was Paired as it left the hand. */
   readonly paired: boolean;
-  /** Rule 170: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
+  /** Rule 167: this play of an Attack card misses, so its damage deals nothing and the rest of its text happens. Absent otherwise. */
   readonly misses?: true;
 };
 

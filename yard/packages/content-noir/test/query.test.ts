@@ -11,14 +11,14 @@ import { THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 const brings = (id: string) => [...enemiesOfCase(content, content.cases[id as never]!)].sort();
 
 describe("enemiesOfCase", () => {
-  it("follows an enemy's own summons: Big Sal calls Goons, the Nightbird whistles up a Mack, the Professor calls Pickpockets", () => {
-    expect(brings(BIG_SAL_OFFICE)).toEqual(["big_sal", "goon"]);
+  it("follows an enemy's own summons and every wave: Big Sal calls Goons and his collectors bring a Mugger, the Nightbird whistles up a Mack, the Professor calls Pickpockets", () => {
+    expect(brings(BIG_SAL_OFFICE)).toEqual(["big_sal", "goon", "mugger"]);
     expect(brings(NIGHT_COURT)).toEqual(["mack", "nightbird", "pickpocket"]);
     expect(brings(CABLE_STREET_SCHOOL)).toEqual(["pickpocket", "professor", "sewer_rat"]);
   });
-  it("follows the Scene's arrivals and the boss's Debtors", () => {
+  it("follows the Scene's arrivals, the boss's Debtors and his pickers", () => {
     expect(brings(WATER_TOWER)).toEqual(["yard_bull"]);
-    expect(brings(THE_LEDGER_CAGE)).toEqual(["debtor", "ragman"]);
+    expect(brings(THE_LEDGER_CAGE)).toEqual(["debtor", "ragman", "ragpicker"]);
   });
 });
 

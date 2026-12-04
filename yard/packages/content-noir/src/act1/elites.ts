@@ -16,7 +16,9 @@ const shakedown = action("shakedown", "Shakedown", [attack(8)], "fist");
 
 export const act1Elites: readonly EnemyDef[] = [
   {
-    id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 56,
+    // The maintainer's ruling 3 (act1-rulings.md, 2026-12-04): 36 HP, Shakedown kept at 8, so a 12-turn damage race
+    // is not the elite; he grows by Count the Money's Grit (lint 17). The retuning resizes him to the expert's elite.
+    id: BIG_SAL, name: "Big Sal", acts: [1], role: "elite", hp: 36,
     pattern: cycle([shakedown], [
       action("call_the_boys", "Call the Boys", [summon(GOON, 1, 2)]),
       action("count_the_money", "Count the Money", [gainBlock(10), apply("grit", 1, self)]),

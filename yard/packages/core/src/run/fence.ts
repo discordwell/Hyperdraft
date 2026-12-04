@@ -76,9 +76,16 @@ export function openFence(sim: Sim): void {
 }
 
 /** Rule 135: a Junk card that never leaves cannot be removed. */
+/**
+ * Rule 126: any card but Junk that never leaves, and never your last Attack card, so every deck can still hurt an
+ * enemy a Defeat step names (ruling 11, 2026-12-04: "no beat that only a kill can pass for a deck that may hold no
+ * Attack").
+ */
 function removable(game: Game, run: RunState) {
+  const attacks = deckCards(run).filter((c) => cardDef(game.content, c.card).type === "attack").length;
   return deckCards(run).filter((c) => {
     const def = cardDef(game.content, c.card);
+    if (def.type === "attack") return attacks > 1;
     return def.type !== "junk" || def.leaves !== "never";
   });
 }

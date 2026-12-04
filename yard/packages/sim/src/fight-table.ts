@@ -21,14 +21,24 @@ export type StepStat = {
   readonly span: number;
 };
 
-export type BillStat = {
-  /** Turns that started with a bill, Blurred cards and Reeling turns, each per turn played. */
-  readonly billTurns: number;
-  readonly blurred: number;
-  readonly reelingTurns: number;
-  readonly misses: number;
-  /** Enemy HP a miss cost, per miss; null with no miss. */
-  readonly lostPerMiss: number | null;
+/** Drinking over a set of fights (rules 165-172), each per-Drunk figure summed over the fights' turns that read that Drunk. */
+export type DrinkStat = {
+  /** Turns played, by the Drunk read as each started (0 to the cap). */
+  readonly turns: readonly number[];
+  readonly deadCards: readonly number[];
+  readonly deadSymbols: readonly number[];
+  readonly misses: readonly number[];
+  readonly missLost: readonly number[];
+  readonly placed: readonly number[];
+  readonly dealt: readonly number[];
+  /** Turns whose plays took Drunk above the free line, fights with a turn read at 3 or more, fights won with Drunk above the free line, and fights lost on a turn read at 3 or more. */
+  readonly drankPast: number;
+  readonly drunkFights: number;
+  readonly burstWins: number;
+  readonly drunkDeaths: number;
+  /** HP lost in the fights with a turn read at 3 or more, and in the others (a death counting the HP going in). */
+  readonly hpDrunk: Spread;
+  readonly hpSober: Spread;
 };
 
 /** Rules 176-182 over a set of fights (encounter v2's A2). */
@@ -40,6 +50,8 @@ export type WaveStat = {
   readonly turnEnds: number;
   readonly oneLeft: number;
   readonly oneLeftWaveToCome: number;
+  /** Ruling 9's measure: the share of turn ends that left standing a last enemy the hand could have killed (look again past 15%). */
+  readonly lethalLeft: number;
   /** HP lost to enemies a later wave brought, per fight. */
   readonly waveDmg: number;
   /** Fights the last wave came in, the mean turn it first came, and how many came on its turn, called, or on a cleared room. */
@@ -66,12 +78,14 @@ export type FightStat = {
   readonly spendShare: number;
   readonly defeatShare: number;
   readonly noSymbolShare: number;
+  /** Turns in which symbols were lost (rule 28), over turns played. */
+  readonly lostShare: number;
   /** HP lost to each source per fight, largest first. */
   readonly dmg: readonly (readonly [string, number])[];
   readonly healed: number;
   /** Per step in the case's order; empty for a kind. */
   readonly steps: readonly StepStat[];
-  readonly bill: BillStat;
+  readonly drink: DrinkStat;
   readonly waves: WaveStat;
 };
 
@@ -85,7 +99,14 @@ export type RunStat = {
   readonly fightsPerRun: number;
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
   readonly follows: number;
+  /** Wall seconds a run on its worker thread: mean, P90 by nearest rank, the slowest, and runs over 2.5 s. */
+  readonly seconds: { readonly mean: number; readonly p90: number; readonly max: number; readonly over: number };
+  /** Each Habit drawn: times drawn and played over every run, most drawn first. */
+  readonly habits: readonly (readonly [string, { readonly drawn: number; readonly played: number }])[];
 };
+
+/** The time limit a T2 run is held to (the bots-check task: a T2 run stays under 2.5 seconds). */
+export const RUN_SECONDS = 2.5;
 
 export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[] };
 
@@ -137,7 +158,6 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
       steps.push({ key: k, filled: turns.length, turn: turns.length === 0 ? Number.NaN : sum(turns) / turns.length, span: spans.length === 0 ? Number.NaN : sum(spans) / spans.length });
     }
   }
-  const misses = sum(fs.map((f) => f.bill.misses));
   const ends = sum(fs.map((f) => f.waves.turnEnds));
   const last = fs.flatMap((f) => (f.waves.lastWave === null ? [] : [f.waves.lastWave]));
   const lastWhy: Record<string, number> = {};
@@ -154,22 +174,18 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
     spendShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.spendTurns)) / turnsPlayed,
     defeatShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.defeatTurns)) / turnsPlayed,
     noSymbolShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.noSymbolTurns)) / turnsPlayed,
+    lostShare: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.lostTurns)) / turnsPlayed,
     dmg: [...dmg.entries()].map(([k, v]) => [k, v / Math.max(1, n)] as const).sort((a, b) => b[1] - a[1]),
     healed: n === 0 ? 0 : sum(fs.map((f) => f.healed)) / n,
     steps,
-    bill: {
-      billTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.billTurns)) / turnsPlayed,
-      blurred: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.blurred)) / turnsPlayed,
-      reelingTurns: turnsPlayed === 0 ? 0 : sum(fs.map((f) => f.bill.reelingTurns)) / turnsPlayed,
-      misses,
-      lostPerMiss: misses === 0 ? null : sum(fs.map((f) => f.bill.missLost)) / misses,
-    },
+    drink: drinkStat(fs),
     waves: {
       won: fs.filter((f) => f.result === "won").length,
       passed: fs.filter((f) => f.waves.way === "passed").length,
       turnEnds: ends,
       oneLeft: ends === 0 ? 0 : sum(fs.map((f) => f.waves.oneLeft)) / ends,
       oneLeftWaveToCome: ends === 0 ? 0 : sum(fs.map((f) => f.waves.oneLeftWaveToCome)) / ends,
+      lethalLeft: ends === 0 ? 0 : sum(fs.map((f) => f.waves.lethalLeft)) / ends,
       waveDmg: n === 0 ? 0 : sum(fs.map((f) => f.waves.waveDmg)) / n,
       lastCame: last.length,
       lastTurn: last.length === 0 ? Number.NaN : sum(last.map((l) => l.turn)) / last.length,
@@ -200,7 +216,26 @@ function runStat(rows: readonly FightRunRow[]): RunStat {
     fightsPerRun: per((r) => r.fights.length),
     offDuty: { rest: per((r) => r.offDuty.rest), study: per((r) => r.offDuty.study), fence: per((r) => r.offDuty.fence) },
     follows: per((r) => r.follows),
+    seconds: secondsOf(rows.map((r) => r.seconds ?? 0)),
+    habits: habitsOf(rows),
   };
+}
+
+function secondsOf(xs: readonly number[]): RunStat["seconds"] {
+  const s = [...xs].sort((a, b) => a - b);
+  const n = s.length;
+  return { mean: n === 0 ? 0 : sum(s) / n, p90: n === 0 ? 0 : s[Math.max(0, Math.ceil(0.9 * n) - 1)]!, max: n === 0 ? 0 : s[n - 1]!, over: s.filter((x) => x > RUN_SECONDS).length };
+}
+
+function habitsOf(rows: readonly FightRunRow[]): RunStat["habits"] {
+  const out = new Map<string, { drawn: number; played: number }>();
+  for (const r of rows) {
+    for (const [id, h] of Object.entries(r.habits ?? {})) {
+      const t = out.get(id) ?? { drawn: 0, played: 0 };
+      out.set(id, { drawn: t.drawn + h.drawn, played: t.played + h.played });
+    }
+  }
+  return [...out.entries()].sort((a, b) => b[1].drawn - a[1].drawn || (a[0] < b[0] ? -1 : 1));
 }
 
 /** Per kind and per case (worst mean HP lost first), and per run. `only` keeps the named cases. */
@@ -353,10 +388,10 @@ function table(head: readonly string[], rows: readonly (readonly string[])[]): s
   return [line(head), ...rows.map(line)];
 }
 
-const FIGHT_HEAD = ["", "fights", "deaths", "died on turn", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "case idle", "spent", "Defeat step", "no-symbol step"];
+const FIGHT_HEAD = ["", "fights", "deaths", "died on turn", "HP lost", "median", "P90", "turns (median)", "1 turn", "no progress", "case idle", "spent", "Defeat step", "no-symbol step", "spend lost"];
 
 function fightCells(s: FightStat): string[] {
-  return [s.key, String(s.fights), String(s.deaths), f1(s.deathTurn), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.idleCaseShare), pc(s.spendShare), pc(s.defeatShare), pc(s.noSymbolShare)];
+  return [s.key, String(s.fights), String(s.deaths), f1(s.deathTurn), f1(s.hpLost.mean), f1(s.hpLost.median), f1(s.hpLost.p90), f1(s.turns.median), pc(s.oneTurn), pc(s.zeroShare), pc(s.idleCaseShare), pc(s.spendShare), pc(s.defeatShare), pc(s.noSymbolShare), pc(s.lostShare)];
 }
 
 function damageLine(s: FightStat, top = 8): string {
@@ -370,15 +405,57 @@ function stepsLine(s: FightStat): string {
   return s.steps.map((st) => `${st.key} turn ${f1(st.turn)} (+${f1(st.span)})${st.filled < s.fights ? `, unfilled ${s.fights - st.filled}` : ""}`).join("; ");
 }
 
-function billLine(s: FightStat): string {
-  const b = s.bill;
-  return `bill turns ${pc(b.billTurns)}, Blurred ${b.blurred.toFixed(2)} a turn, Reeling ${pc(b.reelingTurns)} of turns, misses ${b.misses}${b.lostPerMiss === null ? "" : ` costing ${b.lostPerMiss.toFixed(1)} enemy HP each`}`;
+/** The free line the rows were read against: rule 165's 2 (the owner's numbers, BRIEF 5.3). */
+const FREE = 2;
+
+/** A fight with a turn read at 3 or more. */
+const drunkFight = (f: FightRow): boolean => f.drink.turns.some((n, d) => d > FREE && n > 0);
+
+function drinkStat(fs: readonly FightRow[]): DrinkStat {
+  const add = (pick: (f: FightRow) => readonly number[]): number[] => {
+    const out: number[] = [];
+    for (const f of fs) pick(f).forEach((v, i) => (out[i] = (out[i] ?? 0) + v));
+    return out;
+  };
+  return {
+    turns: add((f) => f.drink.turns), deadCards: add((f) => f.drink.deadCards), deadSymbols: add((f) => f.drink.deadSymbols),
+    misses: add((f) => f.drink.misses), missLost: add((f) => f.drink.missLost), placed: add((f) => f.drink.placed), dealt: add((f) => f.drink.dealt),
+    drankPast: sum(fs.map((f) => f.drink.drankPast)),
+    drunkFights: fs.filter(drunkFight).length,
+    hpDrunk: spread(fs.filter(drunkFight).map(hpLost)),
+    hpSober: spread(fs.filter((f) => !drunkFight(f)).map(hpLost)),
+    burstWins: fs.filter((f) => f.drink.burstWin).length,
+    drunkDeaths: fs.filter((f) => f.result === "lost" && f.drink.lastRead > FREE).length,
+  };
+}
+
+/** Rules 165-172: turns read above the free line, the count's spread, and what a turn at each read cost against a turn read at 2 or less. */
+function drinkLines(s: FightStat): string[] {
+  const d = s.drink;
+  const total = sum(d.turns);
+  const past = sum(d.turns.slice(FREE + 1));
+  const per = (xs: readonly number[], from: number, to: number) => {
+    const n = sum(d.turns.slice(from, to + 1));
+    return n === 0 ? Number.NaN : sum(xs.slice(from, to + 1)) / n;
+  };
+  const spreadOf = d.turns.map((n, i) => (n === 0 ? "" : `${i}: ${pc(n / Math.max(1, total))}`)).filter((x) => x !== "").join(", ");
+  const out = [
+    `  ${s.key}: turns read at 3+ ${pc(past / Math.max(1, total))} (${past} of ${total}); in ${s.fights === 0 ? "0%" : pc(d.drunkFights / s.fights)} of fights; turns that drank past 2 ${pc(d.drankPast / Math.max(1, total))}; won unpaid ${d.burstWins}; lost on a turn read at 3+ ${d.drunkDeaths}`,
+    `    Drunk read: ${spreadOf}`,
+    `    HP lost in the fights with a turn read at 3+: mean ${f1(d.hpDrunk.mean)}, median ${f1(d.hpDrunk.median)}, P90 ${f1(d.hpDrunk.p90)}; in the others: mean ${f1(d.hpSober.mean)}, median ${f1(d.hpSober.median)}, P90 ${f1(d.hpSober.p90)}`,
+    `    a turn read at 0-2: dealt ${f1(per(d.dealt, 0, FREE))}, placed ${f1(per(d.placed, 0, FREE))}`,
+  ];
+  for (let i = FREE + 1; i < d.turns.length; i++) {
+    if ((d.turns[i] ?? 0) === 0) continue;
+    out.push(`    at ${i} (${d.turns[i]} turns): dealt ${f1(per(d.dealt, i, i))}, placed ${f1(per(d.placed, i, i))}; misses ${f1(per(d.misses, i, i))} losing ${f1(per(d.missLost, i, i))} enemy HP; dead cards ${f1(per(d.deadCards, i, i))} with ${f1(per(d.deadSymbols, i, i))} symbols`);
+  }
+  return out;
 }
 
 function wavesLine(s: FightStat): string {
   const w = s.waves;
   const why = Object.entries(w.lastWhy).map(([k, v]) => `${k} ${v}`).join(", ");
-  return `passed ${w.passed} of ${w.won} won (${pc(w.passed / Math.max(1, w.won))}); one enemy standing at ${pc(w.oneLeft)} of ${w.turnEnds} turn ends (${pc(w.oneLeftWaveToCome)} with a wave still to come); HP to wave enemies ${w.waveDmg.toFixed(1)} a fight; last wave in ${w.lastCame} of ${s.fights}${w.lastCame === 0 ? "" : `, first on turn ${f1(w.lastTurn)} (${why})`}`;
+  return `passed ${w.passed} of ${w.won} won (${pc(w.passed / Math.max(1, w.won))}); one enemy standing at ${pc(w.oneLeft)} of ${w.turnEnds} turn ends (${pc(w.oneLeftWaveToCome)} with a wave still to come), lethal left standing at ${pc(w.lethalLeft)}; HP to wave enemies ${w.waveDmg.toFixed(1)} a fight; last wave in ${w.lastCame} of ${s.fights}${w.lastCame === 0 ? "" : `, first on turn ${f1(w.lastTurn)} (${why})`}`;
 }
 
 function runLines(r: RunStat): string[] {
@@ -388,7 +465,13 @@ function runLines(r: RunStat): string[] {
     `act damage (HP lost over the act's fights, a death counting the HP going in): ${ad}`,
     `HP as the boss starts ${f1(r.bossHp.mean)} (${r.bossHp.n} runs); as the boss fight ends, before its heal (0 if it killed) ${f1(r.bossEndHp.mean)}`,
     `a run: leads followed ${r.follows.toFixed(2)}; off duty: Study ${r.offDuty.study.toFixed(2)}, Rest ${r.offDuty.rest.toFixed(2)}, Fence ${r.offDuty.fence.toFixed(2)}`,
+    `time a run on its thread: mean ${r.seconds.mean.toFixed(2)} s, P90 ${r.seconds.p90.toFixed(2)}, slowest ${r.seconds.max.toFixed(2)}; ${r.seconds.over} of ${r.runs} over ${RUN_SECONDS} s`,
   ];
+}
+
+function habitLines(r: RunStat): string[] {
+  if (r.habits.length === 0) return ["  none drawn"];
+  return r.habits.map(([id, h]) => `  ${id}: played ${h.played} of ${h.drawn} drawn (${pc(h.played / Math.max(1, h.drawn))})`);
 }
 
 export function formatFightTable(t: FightTable, label: string): string {
@@ -400,10 +483,12 @@ export function formatFightTable(t: FightTable, label: string): string {
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${damageLine(s)}${s.healed > 0.05 ? `; healed ${s.healed.toFixed(1)}` : ""}`);
   out.push("", "Steps, the mean turn each filled (+ mean turns since the step before it):");
   for (const s of t.cases) out.push(`  ${s.key}: ${stepsLine(s)}`);
-  out.push("", "The bill:");
-  for (const s of t.kinds) out.push(`  ${s.key}: ${billLine(s)}`);
-  out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing (ruling 8's gate), HP to wave enemies, the last wave:");
+  out.push("", "Drinking (rules 165-172), per turn by the Drunk it read: enemy HP dealt and symbols placed, misses and the enemy HP they cost, cards with dead symbols as it started:");
+  for (const s of t.kinds) out.push(...drinkLines(s));
+  out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing and those where the hand could have killed it (ruling 9: look again past 15%), HP to wave enemies, the last wave:");
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${wavesLine(s)}`);
+  out.push("", "Habits, played of drawn (a card drawn again after a reshuffle counts again):");
+  out.push(...habitLines(t.runs));
   return out.join("\n");
 }
 

@@ -10,7 +10,7 @@
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, RelicId, StepKey } from "./ids.ts";
 import type { ActNo, ColdOutcome, Line, Mark, Person, Place, StepDef } from "./content.ts";
-import type { CardSymbol } from "./symbols.ts";
+import type { CardSymbol, Sym } from "./symbols.ts";
 import type { StatusId } from "./statuses.ts";
 import type { CardLifetime } from "./state.ts";
 import type { Trigger } from "./ops.ts";
@@ -46,6 +46,12 @@ export type GameEvent =
   | { readonly e: "shuffled"; readonly from: "deck" | "discard"; readonly order: readonly CardUid[] }
   /** Rule 91. */
   | { readonly e: "paired"; readonly cards: readonly CardUid[] }
+  /**
+   * Rules 166-168: a hand card's marks as they now stand, after its `cardMoved` into the hand as rule 13's draw rolls
+   * them, or when an effect changes them (Hair of the Dog): whether it misses if played, and whether its symbols are
+   * dead. Marks end with the turn (rule 171) with no event.
+   */
+  | { readonly e: "marked"; readonly card: CardUid; readonly miss: boolean; readonly dead: boolean }
   /** Rule 18: a draw stopped because the hand is full. */
   | { readonly e: "handFull" }
   /** A new card joins the deck. Inside an encounter a `cardMoved` from "deck" then puts it in its pile. */
@@ -82,6 +88,11 @@ export type GameEvent =
   | { readonly e: "placed"; readonly step: StepKey; readonly optional: boolean; readonly n: number; readonly after: number }
   /** Rule 28. */
   | { readonly e: "symbolsLost"; readonly n: number }
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): the symbols held for later steps changed: `added` held now (negative when taken
+   * out to be placed as the next beat opens), and the held symbols after, real ones in rule 1's order and wilds.
+   */
+  | { readonly e: "held"; readonly added: number; readonly symbols: readonly Sym[]; readonly wilds: number }
   | { readonly e: "stepFilled"; readonly step: StepKey; readonly optional: boolean }
   | { readonly e: "rewritten"; readonly step: StepKey; readonly to: StepDef; readonly placed: number }
   /**

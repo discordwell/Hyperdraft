@@ -344,23 +344,21 @@ describe("section 6.3 relics", () => {
     s = play(g, s, 2);
     expect(enc(s).player.drunk).toBe(1);
   });
-  // Changed for the bill (2026-12-03): "You may play a Blurred card for 1 more energy."
-  it("Iron Liver: a Blurred Jab is played for 2 energy, not 1, and is still not spendable; without it, it cannot be played", () => {
-    const blurredJab = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.blurred = true; });
-    const keys = (s: GameState) => legalActions(g, s).map((a) => a.key);
-    const plain = blurredJab([]);
-    expect(keys(plain)).not.toContain("play:1:e1");
-    const v = observe(g, plain).screen;
-    expect(v.view === "encounter" && v.hand[0]!.why).toBe("it is Blurred this turn (rule 167)");
-    const liver = blurredJab(["iron_liver"]);
-    expect(keys(liver)).toContain("play:1:e1");
-    expect(keys(liver).some((k) => k.startsWith("endTurn:1"))).toBe(false);
+  // Changed for drinking's third design (2026-12-04): "Attack cards that will miss cost 1 more energy and hit."
+  it("Iron Liver: a Jab marked to miss is played for 2 energy, not 1, and hits; without it, it costs 1 and misses", () => {
+    const marked = (relics: string[]) => edit(at(relics), (c) => { enc(c).piles.hand[0]!.miss = true; });
+    const plain = play(g, marked([]), 1, 1);
+    expect([enc(plain).player.energy, hp(plain, 1)]).toEqual([3 - 1, 200]);
+    const liver = marked(["iron_liver"]);
+    const v = observe(g, liver).screen;
+    expect(v.view === "encounter" && [v.hand[0]!.miss, v.hand[0]!.cost]).toEqual(["paid", 2]);
+    expect(legalActions(g, liver).some((a) => a.key.startsWith("endTurn:1"))).toBe(true);
     const s = play(g, liver, 1, 1);
     expect([enc(s).player.energy, hp(s, 1)]).toEqual([3 - 2, 194]);
   });
-  it("Gin Mill: 4 energy each turn, and Drunk 4 at the start of each encounter, 3 as turn 1 starts (part 4 section 0)", () => {
+  it("Gin Mill: 4 energy each turn, and Drunk 5 at the start of each encounter, 4 as turn 1 starts (part 4 section 0)", () => {
     const s = at(["gin_mill"]);
-    expect([enc(s).player.energy, enc(s).player.drunk]).toEqual([4, 3]);
+    expect([enc(s).player.energy, enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([4, 4, 5]);
   });
   it("Desk Sergeant's Ledger: spend limit 3, and 4 cards drawn each turn", () => {
     let s = at(["desk_sergeants_ledger"]);
@@ -422,14 +420,14 @@ describe("section 6.4 enemies", () => {
     // Grab: 2 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 5 x 1.5 = 7.
     expect(log.map((l) => l.hp)).toEqual([70, 68, 61]);
   });
-  it("Big Sal: 56 HP; Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
+  it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
     expect(log[0]!.intents[0]).toBe("Shakedown 8");
     expect(log[1]!.intents[0]).toContain("Goon");
     expect(log[2]!.intents[0]).toBe("Count the Money: gains 10 Block and 1 Grit");
     expect(log[3]!.intents[0]).toBe("Shakedown 9");
     expect(log.map((l) => l.enemies)).toEqual([1, 1, 2, 2, 2, 3]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(56);
+    expect(enc(s).enemies[0]!.maxHp).toBe(36);
     // Up to 2 Goons: with two Goons already there, Call the Boys brings none.
     const full = fight(["big_sal", "goon", "goon"], 3);
     expect(full.log.map((l) => l.enemies)).toEqual([3, 3, 3]);
@@ -494,9 +492,11 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     expect(shown).toEqual([null, "The lights go out: Rewrite step 2 to 3 of lens", null, null]);
   });
 
-  it("Smoke Over Tar Street: 'Fire: 2 damage to you on turn 1, and 2 more each turn after'; in the fight 2, 4, 6", () => {
+  // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.
+  it("Smoke Over Tar Street: 'Fire: 4 damage to you', and 'Fire: 6 damage to you' once the door is open; in the fight 4, 4, 4 while it is shut", () => {
     const fire = caseDef(g.content, caseId("smoke_over_tar_street")).scene.pattern;
-    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 2 damage to you on turn 1, and 2 more each turn after");
+    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 4 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Fire: 6 damage to you");
     let s = start(g, { case: "smoke_over_tar_street", deck });
     const shown: (string | undefined)[] = [];
     for (let t = 1; t <= 3; t++) {
@@ -505,6 +505,6 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       shown.push(o.screen.scene.intent?.text);
       s = end(g, s, []);
     }
-    expect(shown).toEqual(["Fire: 2 damage to you", "Fire: 4 damage to you", "Fire: 6 damage to you"]);
+    expect(shown).toEqual(["Fire: 4 damage to you", "Fire: 4 damage to you", "Fire: 4 damage to you"]);
   });
 });

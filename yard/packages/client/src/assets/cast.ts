@@ -39,4 +39,6 @@ export const CAST: Readonly<Record<string, PersonId | null>> = {
   "Fritz Haller": "haller",
   "Stanley Kowalczyk": "stanley",
   "a yard man": null,
+  // Somebody's Been in Her Room's last wave (encounter v2 6.2): a Mugger under the name, no portrait of his own.
+  "the Ragman's yard man": null,
 };

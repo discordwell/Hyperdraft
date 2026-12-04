@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
 import { SCHEMA, caseSteps, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
-import { FightLog, applyOverrides, fightTable, flat, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { FightLog, applyOverrides, fightTable, flat, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { edit, enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
 function logRuns(game: Game, seeds: readonly number[], spec: BotSpec, watch?: (s: StepSeen) => void): { rows: FightRunRow[]; stats: Stats; offDuty: Record<string, number> } {
@@ -40,10 +41,14 @@ describe("the fight log on whole T2 runs", () => {
   const boards: number[] = [];
   // Each fight's turns that ended with a card spent, as the actions sent them, by the encounter they were sent in.
   const spends = new Map<string, number>();
+  // Each fight's turns in which symbols were lost (rule 28), as the events said, each turn once.
+  const lost = new Map<string, Set<number>>();
   const { rows, stats, offDuty } = logRuns(noir, seedsOf("dev", 3), { bot: "t2" }, (s) => {
     if (s.before.screen.screen === "encounter") {
       const k = `${s.before.run.seed}/${s.before.screen.enc.key}`;
       spends.set(k, (spends.get(k) ?? 0) + (s.action.t === "endTurn" && s.action.spend.length > 0 ? 1 : 0));
+      if (!lost.has(k)) lost.set(k, new Set());
+      if (flat(s.events).some((e) => e.e === "symbolsLost")) lost.get(k)!.add(s.before.screen.enc.turn);
     }
     for (const e of flat(s.events)) if (e.e === "encounterEnded") ways.push(e.way);
     if (s.action.t !== "endTurn" || s.before.screen.screen !== "encounter") return;
@@ -76,7 +81,8 @@ describe("the fight log on whole T2 runs", () => {
       const mine = fights.filter((f) => f.case === id);
       expect(mine.length, id).toBe(e.played);
       expect(mine.filter((f) => f.result === "lost").length, id).toBe(e.deaths);
-      expect(sumOf(mine.map((f) => f.hpStart - f.hpEnd)), id).toBe(e.hpLost);
+      // Both books count a fight that healed more than it cost as 0 lost (Coffee in the Jungle's coffee, met once the Jungle Buzzard poured).
+      expect(sumOf(mine.map((f) => Math.max(0, f.hpStart - f.hpEnd))), id).toBe(e.hpLost);
       expect(sumOf(mine.map((f) => Math.max(1, f.turns))), id).toBe(e.turns);
       expect(sumOf(mine.map((f) => f.zeroTurns)), id).toBe(e.zeroProgressTurns);
     }
@@ -91,6 +97,12 @@ describe("the fight log on whole T2 runs", () => {
       expect(f.idleCaseTurns, f.case).toBeLessThanOrEqual(Math.max(1, f.turns));
     }
     expect(sumOf(fights.map((f) => f.spendTurns))).toBeGreaterThan(0);
+  });
+
+  // Ruling 10's measure (2026-12-04): turns that lose a spend, before and after held symbols.
+  it("counts the turns in which symbols were lost as the events did", () => {
+    expect(fights.map((f) => f.lostTurns)).toEqual([...lost.values()].map((t) => t.size));
+    expect(sumOf(fights.map((f) => f.lostTurns))).toBeGreaterThan(0);
   });
 
   it("splits each fight's damage into sources that add up to the HP it cost", () => {
@@ -122,11 +134,12 @@ describe("the fight log on whole T2 runs", () => {
   });
 });
 
-// Every point of Drunk is a bill and any bill makes the turn Reeling; a T2 that does not mind the bill drinks into it.
-describe("the fight log's bill", () => {
-  it("counts the Reeling turns, Blurred cards and misses the screen shows", () => {
-    const game = applyOverrides(noir, { tuning: [{ path: ["drunkFree"], value: 0 }, { path: ["blurPerPoint"], value: 3000 }, { path: ["reelPerPoint"], value: 10000 }], content: [] });
-    const seen = { reelingTurns: 0, blurred: 0, misses: 0 };
+// Every point of Drunk marks every Attack card to miss and half the cards dead; a T2 that does not mind the costs drinks into them.
+describe("the fight log's drinking", () => {
+  it("counts the turns by the Drunk they read, the cards with dead symbols and the misses the screen shows", () => {
+    const ones = (bps: number) => [0, ...Array<number>(10).fill(bps)];
+    const game = applyOverrides(noir, { tuning: [{ path: ["missByDrunk"], value: ones(10000) }, { path: ["deadByDrunk"], value: ones(5000) }], content: [] });
+    const seen = { turns: 0, read: 0, dead: 0, misses: 0 };
     let last = "";
     const watch = ({ before, action }: StepSeen) => {
       if (before.screen.screen !== "encounter") return;
@@ -135,20 +148,23 @@ describe("the fight log's bill", () => {
       const turn = `${before.screen.enc.key}/${before.screen.enc.turn}`;
       if (turn !== last) {
         last = turn;
-        if (obs.bill.reeling) seen.reelingTurns++;
-        seen.blurred += obs.hand.filter((h) => h.blurred).length;
+        seen.turns++;
+        if (obs.drinking.thisTurn.drunk > 0) seen.read++;
+        seen.dead += obs.hand.filter((h) => h.deadSymbols.length > 0).length;
       }
-      if (action.t === "play" && obs.hand.find((h) => h.uid === action.card)?.text.includes("Miss.") === true) seen.misses++;
+      if (action.t === "play" && obs.hand.find((h) => h.uid === action.card)?.miss === "misses") seen.misses++;
     };
-    const { rows } = logRuns(game, seedsOf("dev", 1), { bot: "t2", eval: { drunkOver: 0 } }, watch);
-    const bill = rows.flatMap((r) => r.fights).map((f) => f.bill);
-    expect(seen.reelingTurns).toBeGreaterThan(0);
-    expect(sumOf(bill.map((b) => b.reelingTurns))).toBe(seen.reelingTurns);
-    expect(sumOf(bill.map((b) => b.billTurns))).toBe(seen.reelingTurns);
-    expect(sumOf(bill.map((b) => b.blurred))).toBe(seen.blurred);
+    const { rows } = logRuns(game, seedsOf("dev", 1), { bot: "t2", eval: { missScale: 0, deadCard: 0 } }, watch);
+    const drink = rows.flatMap((r) => r.fights).map((f) => f.drink);
+    const byRead = (pick: (d: (typeof drink)[number]) => readonly number[], from = 0) => sumOf(drink.map((d) => sumOf(pick(d).slice(from))));
+    expect(seen.read).toBeGreaterThan(0);
+    expect(byRead((d) => d.turns)).toBe(seen.turns);
+    expect(byRead((d) => d.turns, 1)).toBe(seen.read);
+    expect(byRead((d) => d.deadCards)).toBe(seen.dead);
     expect(seen.misses).toBeGreaterThan(0);
-    expect(sumOf(bill.map((b) => b.misses))).toBe(seen.misses);
-    expect(sumOf(bill.map((b) => b.missLost))).toBeGreaterThan(0);
+    expect(byRead((d) => d.misses)).toBe(seen.misses);
+    expect(byRead((d) => d.missLost)).toBeGreaterThan(0);
+    expect(sumOf(drink.map((d) => d.drankPast))).toBeGreaterThan(0);
   }, 60_000);
 });
 
@@ -222,13 +238,42 @@ describe("the fight log's sources, against the screen and the engine", () => {
   }, 60_000);
 });
 
+describe("a run's time and Habits", () => {
+  it("books each run's wall time and each Habit's draws and plays as the run's own stats count them, and the table sums them", () => {
+    const game = noir;
+    const log = new FightLog(game);
+    const bot = makeBot(game, { bot: "t2" });
+    const rows: FightRunRow[] = [];
+    const total = newStats();
+    for (const sd of seedsOf("dev", 2, 900)) {
+      log.begin();
+      const stats = newStats();
+      // Two Habits in every starting deck, so each run draws them.
+      const row = playMeasuredRun(game, sd, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: log.onStep, cards: ["filing_system", "mean_drunk"] });
+      const r = log.finish(row, stats);
+      expect(r.seconds).toBe(row.seconds);
+      for (const id of ["filing_system", "mean_drunk"]) expect(r.habits[id], id).toEqual({ drawn: stats.cards[id]!.drawn, played: stats.cards[id]!.played });
+      expect(Object.keys(r.habits).every((id) => game.content.cards[id as keyof typeof game.content.cards]!.type === "habit")).toBe(true);
+      playMeasuredRun(game, sd, makeBot(game, { bot: "t2" }), total, { difficulty: "regular", cap: 20_000, tier0: "off", cards: ["filing_system", "mean_drunk"] });
+      rows.push(r);
+    }
+    const t = fightTable(rows);
+    const fs = t.runs.habits.find(([id]) => id === "filing_system")![1];
+    expect(fs).toEqual({ drawn: total.cards["filing_system"]!.drawn, played: total.cards["filing_system"]!.played });
+    expect(fs.drawn).toBeGreaterThan(0);
+    expect(t.runs.seconds.max).toBe(Math.max(...rows.map((r) => r.seconds)));
+  }, 60_000);
+});
+
 describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
-    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, bill: { billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0 },
-    waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null },
+    steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0,
+    drink: { turns: [turns], deadCards: [0], deadSymbols: [0], misses: [0], missLost: [0], placed: [0], dealt: [0], drankPast: 0, burstWin: false, lastRead: 0 },
+    waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
+    play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
   });
-  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights });
+  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {}, leadsSeen: [] });
 
   it("pairs each case's fights by seed and gives B minus A", () => {
     const a = [run(1, [fight("sal", 10, 7)]), run(2, [fight("sal", 20, 9), fight("peacoat", 5, 5)]), run(3, [fight("peacoat", 8, 6)])];
@@ -247,5 +292,47 @@ describe("pairing two arms", () => {
 
   it("refuses rows that are not the same seeds", () => {
     expect(() => pairFights([run(1, [])], [run(2, [])])).toThrow(/seeds 1 and 2/);
+  });
+});
+
+// The maintainer's ruling 9 (2026-12-04): "Keep the measure 'lethal left standing at the end of a turn' in the fight
+// tool and look again if it passes 15%."
+// The lead board (act1-rulings item 18): which leads a run met.
+describe("the leads a run saw", () => {
+  it("lists every lead that was on the board, each once, as the states show them", () => {
+    const seen = new Set<string>();
+    const rows = logRuns(noir, seedsOf("dev", 1), { bot: "greedy" }, (st) => {
+      for (const l of st.after.run.leads) seen.add(l.lead);
+    }).rows;
+    expect(new Set(rows[0]!.leadsSeen)).toEqual(seen);
+    expect(rows[0]!.leadsSeen.length).toBe(seen.size);
+    expect(seen.size).toBeGreaterThan(3);
+  });
+});
+
+describe("lethal left standing (ruling 9)", () => {
+  // Her Room opens on one Ragpicker, 14 HP.
+  const room = (deck: string[], energy = 3) => edit(start(noir, { case: "somebodys_been_in_her_room", deck: [...deck, ...Array<string>(10).fill("duck")] }), (c) => void (enc(c).player.energy = energy));
+
+  it("is a turn's end where the hand's plays within the energy left kill the last enemy", () => {
+    expect(lethalOnTheLast(noir, room(["jab", "jab", "jab", "duck", "duck"]))).toBe(true);
+  });
+
+  it("is not when the hand cannot, for want of damage or of energy, or when two enemies stand", () => {
+    expect(lethalOnTheLast(noir, room(["duck", "duck", "duck", "duck", "duck"]))).toBe(false);
+    expect(lethalOnTheLast(noir, room(["jab", "jab", "jab", "duck", "duck"], 2))).toBe(false);
+    const two = edit(room(["jab", "jab", "jab", "duck", "duck"]), (c) => void enc(c).enemies.push({ ...enc(c).enemies[0]!, uid: 9 as never }));
+    expect(lethalOnTheLast(noir, two)).toBe(false);
+  });
+
+  it("is booked by the fight log fight by fight, once at each turn end it holds", () => {
+    const seen = new Map<string, number>();
+    const fights = logRuns(noir, seedsOf("dev", 2), { bot: "t2" }, (st) => {
+      if (st.before.screen.screen !== "encounter") return;
+      const k = `${st.before.run.seed}/${st.before.screen.enc.key}`;
+      seen.set(k, (seen.get(k) ?? 0) + (st.action.t === "endTurn" && lethalOnTheLast(noir, st.before) ? 1 : 0));
+    }).rows.flatMap((r) => r.fights);
+    expect(fights.map((f) => f.waves.lethalLeft)).toEqual([...seen.values()]);
+    expect(fights.reduce((a, f) => a + f.waves.turnEnds, 0)).toBeGreaterThan(0);
   });
 });

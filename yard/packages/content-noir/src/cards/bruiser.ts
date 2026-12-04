@@ -16,8 +16,11 @@ const combination = (amount: number): Op => ({ op: "damage", amount, times: { ba
 
 const habit = (cost: number, trigger: Trigger): HabitFace => ({ ...face(cost, []), passives: { triggers: [trigger], statics: [] } });
 
-const meanDrunk: Trigger = { on: "drinkPlayed", when: null, effect: [gainGrit(1)] };
-const badTemper: Trigger = { on: "statusApplied", to: "player", by: "enemy", when: null, effect: [gainGrit(1)] };
+// The maintainer's ruling 13, 2026-12-04: "Nothing grows the player without bound inside a fight ... no card or relic heals
+// or grows the player by the turn or by the kill without limit inside an encounter." A drink a turn, or an enemy that grabs
+// every turn, fed these without end; Mean Drunk stops at 4 Grit and Bad Temper at 5.
+const meanDrunk: Trigger = { on: "drinkPlayed", when: { cond: "compare", of: grit, atMost: 3 }, effect: [gainGrit(1)] };
+const badTemper: Trigger = { on: "statusApplied", to: "player", by: "enemy", when: { cond: "compare", of: grit, atMost: 4 }, effect: [gainGrit(1)] };
 const backAlley: Trigger = { on: "enemyDefeated", when: null, effect: [gainEnergy(1), draw(1)] };
 
 export const bruiserCards: readonly CardDef[] = [

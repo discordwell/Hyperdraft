@@ -5,6 +5,7 @@
 
 import type { BlockKind, CardUid, EncounterView, EventBlock, GameEvent, Line, LogEntry, Observation, TriggerSource, UnitRef, WaveWhy } from "@yard/core";
 import { playerEvents, statusName } from "@yard/core";
+import { heldText } from "./text.ts";
 
 // The event log names enemies by uid; `namesOf` turns them into the names the screens use.
 
@@ -159,15 +160,28 @@ function flatten(entries: readonly LogEntry[], actor: string, within: readonly B
   return out;
 }
 
+/** "Jab", "Jab and Duck", "Jab, Duck and Snoop". */
+function names(list: readonly string[]): string {
+  return list.length <= 1 ? (list[0] ?? "") : `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}`;
+}
+
 /**
- * Rule 167 as the relics leave it: "no play or spend this turn" was said even
- * where Iron Liver lets a Blurred card be played or Rosa's Tab lets it be spent
- * (drunk verify, finding 1).
+ * Rules 166-168 as the relics leave them, said once a turn's draw has been rolled: which cards will miss (or, under
+ * Iron Liver, cost more to hit), and which have dead symbols (or, under Rosa's Tab, spend as a wild).
  */
-function blurredMeans(b: EncounterView["bill"]["blurred"]): string {
-  const play = b.playExtra === null ? "no play" : `it costs ${b.playExtra} more to play`;
-  if (b.spend === "no") return b.playExtra === null ? "no play or spend this turn" : `${play} and cannot be spent this turn`;
-  return `${play} this turn, and it ${b.spend === "wild" ? "spends as a wild" : "can still be spent"}`;
+function marksLines(screen: EncounterView, card: (uid: CardUid) => string): string[] {
+  const out: string[] = [];
+  const misses = screen.hand.filter((h) => h.miss === "misses").map((h) => card(h.uid));
+  const paid = screen.hand.filter((h) => h.miss === "paid").map((h) => card(h.uid));
+  const dead = screen.hand.filter((h) => h.deadSymbols.length > 0).map((h) => card(h.uid));
+  const each = (list: readonly string[], one: string, many: string) => (list.length === 1 ? one : many);
+  if (misses.length > 0) out.push(`${names(misses)} ${each(misses, "misses", "miss")} this turn: no damage, the rest of the text happens.`);
+  if (paid.length > 0) out.push(`${names(paid)} ${each(paid, "is", "are")} marked to miss: ${screen.drinking.relief.missPaid} more energy to play, and ${each(paid, "it hits", "they hit")}.`);
+  if (dead.length > 0) {
+    const spend = screen.drinking.relief.deadSpendsWild ? `${each(dead, "it spends", "each spends")} as 1 wild` : `${each(dead, "it cannot", "they cannot")} be spent`;
+    out.push(`${names(dead)} ${each(dead, "has", "have")} dead symbols this turn: ${spend}.`);
+  }
+  return out;
 }
 
 /** The step's lines, from what the player may see of its events (core's playerEvents): never the unseen order or a hidden intent. */
@@ -175,26 +189,19 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const n = namesOf(before, after);
   const lines: string[] = [];
   let drawn: string[] = [];
-  // Rules 166-171 (2026-12-03): a turn start's bill is said once the turn has started, from the later screen.
-  let billDue = false;
-  const sayBill = () => {
-    billDue = false;
+  // Rules 166-168 (2026-12-04): a turn start's marks are said once the turn has started, from the later screen.
+  let marksDue = false;
+  const sayMarks = () => {
+    marksDue = false;
     if (after.screen.view !== "encounter") return;
-    const blurred = after.screen.hand.filter((h) => h.blurred).map((h) => n.card(h.uid));
-    if (blurred.length > 0) lines.push(`${blurred.join(" and ")} ${blurred.length === 1 ? "comes" : "come"} up Blurred: ${blurredMeans(after.screen.bill.blurred)}.`);
-    if (after.screen.bill.reeling) lines.push("You are Reeling: your first Attack card this turn misses.");
+    lines.push(...marksLines(after.screen, n.card));
   };
   const flushDraws = () => {
     if (drawn.length > 0) lines.push(`You draw ${drawn.join(", ")}.`);
     drawn = [];
   };
-  // Rule 170: while Reeling, the first Attack card played misses; the earlier screen says which cards are Attacks.
-  const attacks = new Set(before.screen.view === "encounter" ? before.screen.hand.filter((h) => h.type === "attack").map((h) => h.uid as number) : []);
-  let reeling = before.screen.view === "encounter" && before.screen.bill.reeling;
-  // Rule 170's "an effect ends it": the line after the trigger whose text speaks of Reeling (Hair of the Dog), said
-  // once the step shows Reeling gone with no miss (drunk verify, finding 5).
-  let steadiedAt: number | null = null;
-  const speaksOfReeling = (by: TriggerSource) => by.src === "relic" && before.run.relics.some((r) => r.relic === by.relic && r.text.includes("Reeling"));
+  // Rule 167: an Attack card marked to miss misses when played; the earlier screen says which.
+  const missing = new Set(before.screen.view === "encounter" ? before.screen.hand.filter((h) => h.miss === "misses").map((h) => h.uid as number) : []);
   // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
   let triggeredThisTurnStart = false;
   let pool: PoolFrom = "spent";
@@ -202,7 +209,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [])) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
-    if (billDue && !within.includes("turnStart")) sayBill();
+    if (marksDue && !within.includes("turnStart")) sayMarks();
     const by = actor === "" ? "" : `${actor}: `;
     const inSpend = within.includes("spend");
     switch (e.e) {
@@ -214,10 +221,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
           lines[join.at] = `${join.by}${n.card(e.card)} goes ${pile}${join.leaves}.`;
           joined.delete(e.card);
         } else if (e.to === "hand" && (e.from === "window" || e.from === "unseen")) drawn.push(n.card(e.card));
-        else if (e.to === "resolving" && reeling && attacks.has(e.card)) {
-          reeling = false;
-          lines.push(`${n.card(e.card)} misses: you are Reeling.`);
-        }
+        else if (e.to === "resolving" && missing.has(e.card)) lines.push(`${n.card(e.card)} misses.`);
         else if (e.to === "revealed") lines.push(`Scry reveals ${n.card(e.card)}.`);
         break;
       }
@@ -226,6 +230,11 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "paired":
         lines.push(`${e.cards.map(n.card).join(" and ")} ${e.cards.length === 1 ? "is" : "are"} Paired.`);
+        break;
+      case "marked":
+        // Rule 168's "an effect may give them back" (Hair of the Dog); a turn start's marks are said by sayMarks, and
+        // marks that end with the turn are not news.
+        if (within.includes("play") && !e.dead) lines.push(`${n.card(e.card)} gets its symbols back.`);
         break;
       case "handFull":
         lines.push("Your hand is full.");
@@ -265,7 +274,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "beatOpened": {
         // Rule 183: the next steps open; the picture or who is in it may change with them (encounter v2 2.6).
-        const opened = after.screen.view === "encounter" ? after.screen.beats[e.beat]?.steps.map((x) => x.name) ?? [] : [];
+        // A spend that opens the last beat can close the case in the same step, so the screen after it shows no beats: the
+        // names come from the screen before it then (a Rewrite in between would change only the steps' goals).
+        const shown = after.screen.view === "encounter" ? after.screen : before.screen.view === "encounter" ? before.screen : null;
+        const opened = shown?.beats[e.beat]?.steps.map((x) => x.name) ?? [];
         lines.push(`Next: ${opened.join(" + ")}.${e.place === null ? "" : " The picture changes."}`);
         if (e.line !== null) lines.push(said(e.line, before, after));
         break;
@@ -292,6 +304,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "symbolsLost":
         lines.push(lostLine(e.n, inSpend ? pool : "fill"));
         break;
+      case "held":
+        // Rule 28: what no open step took, held for a later step; taken out again as a beat opens, where its placings follow.
+        if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
+        break;
       case "stepFilled":
         lines.push(`${n.step(e.step)} is filled.`);
         break;
@@ -306,8 +322,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       case "turnStarted":
         triggeredThisTurnStart = false;
-        billDue = true;
-        reeling = false;
+        marksDue = true;
+        missing.clear();
         lines.push(`Turn ${e.turn}.`);
         break;
       case "encounterEnded":
@@ -352,7 +368,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "triggered":
         triggeredThisTurnStart = true;
         lines.push(`${triggerName(n, e.by)} triggers.`);
-        if (reeling && steadiedAt === null && speaksOfReeling(e.by)) steadiedAt = lines.length;
         break;
       case "intent":
         // Intents rolled at a turn's start are on the screen; one a card changes mid-turn is news.
@@ -380,7 +395,6 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     }
   }
   flushDraws();
-  if (billDue) sayBill();
-  if (reeling && after.screen.view === "encounter" && !after.screen.bill.reeling) lines.splice(steadiedAt ?? lines.length, 0, "You are no longer Reeling.");
+  if (marksDue) sayMarks();
   return lines.map((l) => l.charAt(0).toUpperCase() + l.slice(1));
 }

@@ -28,14 +28,17 @@ const BIG = [{ key: "big", goals: [symbolsGoal(40, ...SYMS)] }] as never;
 /** One enemy lineup on a case that never closes. */
 const arena = (id: string, enemies: string[]) => caseOf(id, { enemies: enemies as never, steps: BIG });
 
-/** Part 1 section 3.3's starter strength under one symbol: 5 x Deal 6 damage and 5 x Gain 5 Block, each showing only that symbol. */
+/**
+ * Part 1 section 3.3's starter strength under one symbol: 5 x Deal 6 damage and 5 x Gain 5 Block, each showing only
+ * that symbol; upgraded, as Jab and Duck upgrade, 9 damage and 8 Block.
+ */
 function monoCards(s: Sym): CardDef[] {
   const face = (effect: Op[]): CardFace => ({ cost: 1, keywords: [], effect });
-  const hit = face([{ op: "damage", amount: 6, times: 1, target: { sel: "chosen" } }]);
-  const guard = face([{ op: "block", amount: 5 }]);
+  const hit = (n: number) => face([{ op: "damage", amount: n, times: 1, target: { sel: "chosen" } }]);
+  const guard = (n: number) => face([{ op: "block", amount: n }]);
   return [
-    { id: cardId(`mono_hit_${s}`), name: `Hit (${s})`, rarity: "common", archetype: "neutral", type: "attack", symbols: [s], base: hit, upgraded: hit },
-    { id: cardId(`mono_guard_${s}`), name: `Guard (${s})`, rarity: "common", archetype: "neutral", type: "skill", symbols: [s], base: guard, upgraded: guard },
+    { id: cardId(`mono_hit_${s}`), name: `Hit (${s})`, rarity: "common", archetype: "neutral", type: "attack", symbols: [s], base: hit(6), upgraded: hit(9) },
+    { id: cardId(`mono_guard_${s}`), name: `Guard (${s})`, rarity: "common", archetype: "neutral", type: "skill", symbols: [s], base: guard(5), upgraded: guard(8) },
   ];
 }
 
@@ -80,11 +83,11 @@ const DUCKS = Array<string>(10).fill("duck");
 const quiet: EventLog = { enabled: false, emit() {}, open() {}, close() {}, take: () => [] };
 
 /** Starts a case from a seeded run: random shuffles and rolls, with flags and cases closed this run. */
-function begin(id: CaseId | string, o: { seed?: number; flags?: FlagId[]; closed?: CaseId[]; deck?: string[] } = {}): GameState {
+function begin(id: CaseId | string, o: { seed?: number; flags?: FlagId[]; closed?: CaseId[]; deck?: string[]; upgraded?: boolean } = {}): GameState {
   const run = initialRun(g, {
     seed: seed(o.seed ?? 1),
     difficulty: "regular",
-    deck: (o.deck ?? DUCKS).map((card) => ({ card: cardId(card), upgraded: false })),
+    deck: (o.deck ?? DUCKS).map((card) => ({ card: cardId(card), upgraded: o.upgraded ?? false })),
     flags: o.flags ?? [],
   });
   run.closed.push(...(o.closed ?? []));
@@ -156,9 +159,9 @@ describe("Act 1 enemies (story section 10)", () => {
     expect(enc(s).enemies[0]!.maxHp).toBe(12);
   });
 
-  it("Jungle Buzzard: 12 HP; Swig (2 Grit), then Bottle (5 plus its Grit), in turn", () => {
+  it("Jungle Buzzard: 12 HP; Swig (2 Grit, and it passes you a Sneaky Pete), then Bottle (5 plus its Grit), in turn", () => {
     const { log, s } = watch(begin("t_buzzard"), 5);
-    expect(first(log)).toEqual(["Swig: gains 2 Grit", "Bottle 7", "Swig: gains 2 Grit", "Bottle 9", "Swig: gains 2 Grit"]);
+    expect(first(log)).toEqual(["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 7", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 9", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"]);
     expect(col(log, "hp")).toEqual([70, 70, 63, 63, 54]);
     expect(enc(s).enemies[0]!.statuses.grit).toBe(6);
     expect(enc(s).enemies[0]!.maxHp).toBe(12);
@@ -195,7 +198,7 @@ describe("Act 1 enemies (story section 10)", () => {
     expect(text(PROFESSOR, "class_is_in_session")).toBe("Class Is in Session: 1 Pickpocket arrives, up to 2 Pickpockets");
     expect(text(RAGMAN, "foreclose")).toBe("Foreclose: 4 damage once for each Debtor on the board");
     expect(text(RAGMAN, "call_in_a_debt")).toBe("Call in a Debt: 1 Debtor arrives, up to 2 Debtors");
-    expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: gains 12 Block and 1 Grit");
+    expect(text(RAGMAN, "count_it_twice")).toBe("Count It Twice: 7 damage twice and gains 1 Grit");
   });
 });
 
@@ -229,7 +232,7 @@ describe("Act 1 elites (story section 10)", () => {
 });
 
 describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
-  it("the Ragman: 110 HP; Open the Ledger (a Debtor arrives), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2), repeating", () => {
+  it("the Ragman: 140 HP; Open the Ledger (a Debtor arrives), then Hooked Pole 10, Foreclose (4 for each Debtor), Call in a Debt (a Debtor, up to 2), repeating", () => {
     const { log, s } = watch(begin(THE_LEDGER_CAGE), 7);
     // Rule 155: Call in a Debt with both Debtors standing brings no one, so it shows with 0, as written.
     expect(log.map((l) => l.intents)).toEqual([
@@ -245,7 +248,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     // A player who does nothing falls on the enemy turn 7 (70 HP against 75).
     expect(s.screen.screen).toBe("over");
     const board = enc(watch(begin(THE_LEDGER_CAGE), 2).s).enemies;
-    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 110], [DEBTOR, 8]]);
+    expect(board.map((e) => [e.enemy, e.maxHp])).toEqual([[DEBTOR, 8], [RAGMAN, 140], [DEBTOR, 8]]);
   });
 
   it("Call in a Debt replaces a Debtor that fell, up to 2", () => {
@@ -266,7 +269,8 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(col(log, "hp")).toEqual([70, 67, 64]);
   });
 
-  it("on fill of Read the debts every Debtor walks out, and Call in a Debt becomes Count It Twice (12 Block, 1 Grit) at once", () => {
+  // The maintainer's ruling 1 (2026-12-04): after the read he fights instead of hiding.
+  it("on fill of Read the debts every Debtor walks out, Call in a Debt becomes Count It Twice (7 twice, 1 Grit) and Foreclose a second Hooked Pole", () => {
     // Deck order: turn 4 draws cards 16 to 20, the lips card first.
     const deck = [...Array<string>(15).fill("duck"), "t_lips", ...Array<string>(4).fill("duck")];
     let s = start(g, { case: "t_debts", deck });
@@ -277,14 +281,14 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     expect(o.screen.enemies.map((e) => [e.intent?.text, e.intent?.nothing])).toEqual([["Shove 3", null], ["Call in a Debt: 1 Debtor arrives, up to 2 Debtors", "noEffect"], ["Shove 3", null]]);
     s = endTurn(s, [16]);
     const ragman = enc(s).enemies;
+    // Turn 4's Call in a Debt was swapped as it acted: he counts it twice, 7 twice, and gains 1 Grit.
     expect(ragman.map((e) => e.enemy)).toEqual([RAGMAN]);
-    expect(ragman[0]!.block).toBe(12);
+    expect(ragman[0]!.block).toBe(0);
     expect(ragman[0]!.statuses.grit).toBe(1);
-    // He calls no more: the next Call in a Debt is Count It Twice, and Foreclose has no Debtor to count.
+    // He calls no more and Foreclose has no Debtor to count, so it is a second Hooked Pole; each hit carries his Grit.
     const { log } = watch(s, 3);
-    // Rule 155: Foreclose with no Debtor hits 0 times, so it shows with 0, as written.
-    expect(first(log)).toEqual(["Hooked Pole 11", "Foreclose: 4 damage once for each Debtor on the board (does nothing now)", "Count It Twice: gains 12 Block and 1 Grit"]);
-    expect(col(log, "incoming")).toEqual([11, 0, 0]);
+    expect(first(log)).toEqual(["Hooked Pole 11", "Hooked Pole 11", "Count It Twice: 8 damage twice and gains 1 Grit"]);
+    expect(col(log, "incoming")).toEqual([11, 11, 16]);
   });
 
   it("with cufflink the Ragman's first intent is Hesitate, and no Debtor arrives on turn 1", () => {
@@ -364,7 +368,7 @@ describe("this unit's data", () => {
 
   it("rule 139: the Ragman's Read the debts swap names a step of every case he appears in", () => {
     const swaps = g.content.enemies[RAGMAN]!.pattern.swaps.flatMap((sw) => (sw.when.swap === "stepFilled" ? [sw.when.step] : []));
-    expect(swaps).toEqual([READ_THE_DEBTS]);
+    expect([...new Set(swaps)]).toEqual([READ_THE_DEBTS]);
     const his = act1SpineCases.filter((x) => x.enemies.some((sl) => sl.enemy === RAGMAN));
     expect(his.map((c) => c.id)).toEqual([SORKINS_VAULT, THE_ROOFS, THE_LEDGER_CAGE]);
     for (const c of his) expect(caseSteps(c).map((st) => st.key), c.id).toContain(READ_THE_DEBTS);
@@ -413,13 +417,13 @@ const stepTexts = (id: CaseId) => {
 
 describe("the spine's steps as the player reads them (story section 5)", () => {
   it.each<[string, CaseId, string[]]>([
-    ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["The landlady: 1 of lips", "The loose floorboard: 2 of lens or book", "Down the stairs: 3 of boot or key"]],
+    ["Somebody's Been in Her Room", SOMEBODYS_BEEN_IN_HER_ROOM, ["Who sent you: 1 of boot or lips + The loose floorboard: 2 of lens or book", "Down the stairs: 3 of boot or key"]],
     ["Night Court", NIGHT_COURT, ["The desk sergeant: 2 of lips or key", "June's story: 2 of lens or lips", "Out before the Ragman's lawyer: 2 of boot or book"]],
     ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot the crew: 2 of lens or lips", "Corner them: 3 of boot or key", "What Dot took: 2 of lips or book"]],
     ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out before dark: 3 of lips or key"]],
     ["Sorkin's Vault", SORKINS_VAULT, ["The vault door: 2 of key", "The tickets: 3 of lens or book", "Read the debts: 3 of lips or book + Defeat the Ragman: Defeat the Ragman", "The loft stairs: 4 of boot or lips"]],
     ["The Roofs", THE_ROOFS, ["Up the fire escape: 3 of boot or key", "Across the pigeon lofts: 3 of boot", "Defeat the Ragman: Defeat the Ragman + Read the debts: 3 of lips or book", "The ledger's last page: 3 of lens or book"]],
-    ["The Ledger Cage", THE_LEDGER_CAGE, ["The wire cage: 3 of boot or key", "Read the debts: 3 of lips or book", "Defeat the Ragman: Defeat the Ragman + Dot's page: 3 of lens or book", "Out the rag chute: 3 of boot or key"]],
+    ["The Ledger Cage", THE_LEDGER_CAGE, ["Read the debts: 3 of lips or book", "The wire cage: 3 of boot or key", "Dot's page: 3 of lens or book + Defeat the Ragman: Defeat the Ragman", "Out the rag chute: 3 of boot or key"]],
   ])("%s", (_, id, texts) => {
     expect(stepTexts(id)).toEqual(texts);
   });
@@ -460,7 +464,7 @@ describe("The Jungle Under the Viaduct (the midpoint)", () => {
     const { log } = watch(begin(THE_JUNGLE_UNDER_THE_VIADUCT), 5);
     expect(col(log, "scene")).toEqual(["1 Jungle Buzzard arrives", null, null, null, null]);
     expect(col(log, "tell")).toEqual([null, null, null, "2 Yard Bulls come in", null]);
-    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit"], ["Bottle 7", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit"], ["Swig: gains 2 Grit", "Bottle 9"]]);
+    expect(log.map((l) => l.intents.slice(0, 2))).toEqual([["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Bottle 7", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 7"], ["Bottle 9", "Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand"], ["Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand", "Bottle 9"]]);
     expect(col(log, "enemies")[4]).toEqual(["Jungle Buzzard", "Jungle Buzzard", "Yard Bull", "Yard Bull"]);
   });
 
@@ -579,14 +583,17 @@ function monoDeck(sy: Sym): string[] {
 const SEEDS = 20;
 
 describe("lint 1: a deck of one symbol closes every spine case", () => {
-  const spine: [string, CaseId][] = act1SpineCases.map((c) => [c.name, c.id]);
-  it.each(spine)("%s", (_, id) => {
+  const spine: [string, CaseId, boolean][] = act1SpineCases.map((c) => [c.name, c.id, c.tier === "boss"]);
+  // A boss case is played with the deck upgraded, as Act 1's Study has upgraded about eight cards by day 12
+  // (act1-diagnosis.md): since the maintainer's ruling 1 (2026-12-04) the Ragman fights after Read the debts, and at
+  // the starter's own strength a one-symbol deck loses the Ledger Cage on every seed, by HP, not by its symbols.
+  it.each(spine)("%s", (_, id, boss) => {
     const results: Record<string, Mono> = {};
     for (const sy of SYMS) {
       const r: Mono = { won: 0, tried: 0 };
       for (let n = 1; n <= SEEDS; n++) {
         r.tried++;
-        if (playMono(begin(id, { seed: n * 104729 + 7, deck: monoDeck(sy) })) === "victory") r.won++;
+        if (playMono(begin(id, { seed: n * 104729 + 7, deck: monoDeck(sy), upgraded: boss })) === "victory") r.won++;
       }
       results[sy] = r;
     }

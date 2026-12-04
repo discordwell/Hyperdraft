@@ -9,6 +9,7 @@ import type { Statuses } from "./statuses.ts";
 import { noStatuses } from "./statuses.ts";
 import type { EventBlock, GameEvent, LogEntry, TrackBeat, TrackStep, Zone } from "./events.ts";
 import type { StepDef } from "./content.ts";
+import type { Sym } from "./symbols.ts";
 import type { CaseProgress, GameState } from "./state.ts";
 
 export type View = {
@@ -21,7 +22,8 @@ export type View = {
     readonly block: number;
     readonly drunk: number;
     readonly statuses: Statuses;
-    readonly hand: readonly { readonly uid: CardUid; readonly paired: boolean }[];
+    /** Rules 166-168: `miss` and `dead` are this turn's marks, present only when set. */
+    readonly hand: readonly { readonly uid: CardUid; readonly paired: boolean; readonly miss?: true; readonly dead?: true }[];
     readonly window: readonly CardUid[];
     readonly unseen: readonly CardUid[];
     readonly discard: readonly CardUid[];
@@ -33,6 +35,8 @@ export type View = {
     readonly meter: number | null;
     /** Encounter v2 2.6: the step whose spot and pose Augie holds. */
     readonly augie: StepKey;
+    /** Rule 28: the symbols held for later steps. */
+    readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
   } | null;
 };
 
@@ -66,7 +70,7 @@ export function projectView(state: GameState): View {
       block: enc.player.block,
       drunk: enc.player.drunk,
       statuses: { ...enc.player.statuses },
-      hand: p.hand.map((h) => ({ uid: h.uid, paired: h.paired })),
+      hand: p.hand.map((h) => ({ uid: h.uid, paired: h.paired, ...(h.miss === true ? { miss: true as const } : {}), ...(h.dead === true ? { dead: true as const } : {}) })),
       window: [...p.window],
       unseen: [...p.unseen],
       discard: [...p.discard],
@@ -76,6 +80,7 @@ export function projectView(state: GameState): View {
       beats: trackBeats(enc.progress),
       meter: meterView(enc.progress),
       augie: enc.stage.augie,
+      held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     },
   };
 }
@@ -91,7 +96,7 @@ type MEnc = {
   block: number;
   drunk: number;
   statuses: Statuses;
-  hand: { uid: CardUid; paired: boolean }[];
+  hand: { uid: CardUid; paired: boolean; miss?: true; dead?: true }[];
   window: CardUid[];
   unseen: CardUid[];
   discard: CardUid[];
@@ -101,6 +106,7 @@ type MEnc = {
   beats: { steps: MStep[] }[];
   meter: number | null;
   augie: StepKey;
+  held: { symbols: Sym[]; wilds: number };
 };
 type MView = { hp: number; gold: number; deck: CardUid[]; encounter: MEnc | null };
 
@@ -129,6 +135,7 @@ function thaw(v: View): MView {
             beats: e.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
             meter: e.meter,
             augie: e.augie,
+            held: { symbols: [...e.held.symbols], wilds: e.held.wilds },
           },
   };
 }
@@ -196,6 +203,15 @@ function apply(v: MView, ev: GameEvent): void {
     case "paired":
       if (enc !== null) for (const h of enc.hand) if (ev.cards.includes(h.uid)) h.paired = true;
       return;
+    case "marked": {
+      const h = enc?.hand.find((x) => x.uid === ev.card);
+      if (h === undefined) return;
+      if (ev.miss) h.miss = true;
+      else delete h.miss;
+      if (ev.dead) h.dead = true;
+      else delete h.dead;
+      return;
+    }
     case "cardGained":
       insertSorted(v.deck, ev.card);
       return;
@@ -279,6 +295,7 @@ function apply(v: MView, ev: GameEvent): void {
         beats: ev.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
         meter: ev.meter,
         augie: ev.augie,
+        held: { symbols: [], wilds: 0 },
       };
       return;
     case "stepWorked":
@@ -286,6 +303,9 @@ function apply(v: MView, ev: GameEvent): void {
       return;
     case "beatOpened":
       if (enc !== null) enc.augie = ev.augie;
+      return;
+    case "held":
+      if (enc !== null) enc.held = { symbols: [...ev.symbols], wilds: ev.wilds };
       return;
     case "turnStarted":
       if (enc !== null) enc.turn = ev.turn;

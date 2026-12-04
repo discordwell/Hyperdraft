@@ -19,11 +19,11 @@ import { legalActions } from "./engine/step.ts";
 import type { ActorForecast, NothingWhy } from "./engine/forecast.ts";
 export type { NothingWhy };
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
-import { effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
-import { billChances, billOf, blurPlayExtra, playCost } from "./engine/bill.ts";
+import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
+import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
-import { toldWaves } from "./engine/waves.ts";
+import { toldWave } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -53,11 +53,23 @@ export type CardFaceView = {
 /** A card the player owns. */
 export type CardView = CardFaceView & { readonly uid: CardUid };
 
-/** A hand card: `cost` is what playing it costs now (Iron Liver's extra on a Blurred card, V34d). */
+/** A hand card: `cost` is what playing it costs now (Iron Liver's extra on an Attack card marked to miss, V34d). */
 export type HandCardView = CardView & {
   readonly paired: boolean;
-  /** Rule 166: it came up Blurred this turn, so it cannot be played or spent (rule 167) unless a relic says so. */
-  readonly blurred: boolean;
+  /**
+   * Rule 167: this turn's draw marked this Attack card to miss. "misses": played now it deals no damage and does the
+   * rest of its text (its `text` says "Miss."); "paid": Iron Liver's extra energy, already in `cost`, makes it hit;
+   * null: not marked. It can still be spent.
+   */
+  readonly miss: "misses" | "paid" | null;
+  /**
+   * Rule 168: this turn's draw marked this card's symbols dead: these are the symbols it shows on other turns, and
+   * `symbols` is empty, so it cannot be spent (unless `drinking.relief.deadSpendsWild`) and pairs with nothing. Empty
+   * when not marked. It can still be played.
+   */
+  readonly deadSymbols: readonly CardSymbol[];
+  /** Rule 81: a Drink card, and your Drunk is at the cap, so you refuse it. */
+  readonly refused: boolean;
   readonly playable: boolean;
   /** Why it cannot be played now ("it costs 2 energy and you have 1 (rule 15)"), or null when it can (engine/encounter.ts cannotPlay). */
   readonly why: string | null;
@@ -162,49 +174,54 @@ export type IfClearedView = {
 };
 
 /**
- * The bill on the screen (rules 165-172; the owner's "play now, pay later",
- * 2026-12-03): the free line, this turn's Reeling (the hand marks its Blurred
- * cards), and what the next turn will pay if you end your turn now.
+ * Drinking on the screen (rules 81, 165-172), the owner's third design (BRIEF 5.3, 2026-12-04): "You can show this as
+ * a drinks consumed thing but my thought is that it's something like a percentage chance for any attack to miss and
+ * for symbols to be dead." Chances are basis points. What this turn's draw rolled is on the hand cards themselves
+ * (`HandCardView.miss`, `deadSymbols`).
  */
-export type BillView = {
-  /** Rule 165: Drunk up to this is no bill. */
+export type DrinkingView = {
+  /** Rule 165: up to this Drunk nothing happens (2). */
   readonly free: number;
-  /** Rules 81, 143: Drunk never goes above this. */
+  /** Rule 81: at this Drunk you refuse another drink, and nothing takes Drunk above it (10). */
   readonly cap: number;
-  /** Rule 169: you are Reeling now, so the first Attack card you play this turn misses (rule 170). */
-  readonly reeling: boolean;
+  /** Rule 81: your Drunk is at the cap, so no Drink card can be played. */
+  readonly refuses: boolean;
   /**
-   * Rule 167 as the relics in force leave it: the extra energy a Blurred card
-   * is played for (V34d, Iron Liver), or null when it cannot be played; and
-   * whether it can be spent: not at all, with its own symbols (Fork 3's
-   * `blurSpendable`), or as a wild (V34c, Rosa's Tab).
+   * Rules 165, 172: the chances your Drunk as it stands gives each card of a turn's draw, as your next turn would read
+   * it if nothing changed it first. The debuff under you shows them, both, while either is above 0.
    */
-  readonly blurred: { readonly playExtra: number | null; readonly spend: "no" | "symbols" | "wild" };
+  readonly chances: { readonly miss: number; readonly dead: number };
+  /** Rule 172: the debuff's words, "Drunk 5: 40% miss, 20% dead symbols", or null while both chances are 0. */
+  readonly debuff: string | null;
+  /** Rule 165 for this turn: the Drunk read as it started, before it dropped, and the chances this turn's draw was rolled at. */
+  readonly thisTurn: { readonly drunk: number; readonly miss: number; readonly dead: number };
   /**
-   * Rule 172: the bill your next turn starts with if you end your turn now,
-   * shown whenever your Drunk is above the free line now, the next turn's
-   * would be, or hidden intents may add Drunk; null otherwise and when the
-   * encounter will end before your next turn.
+   * Rule 172: the Drunk your next turn will read if you end your turn now (after your end-of-turn effects, such as
+   * Breath Mints, and with the Drunk the shown intents of enemies that live to act add), its chances, and the turn
+   * after it if that turn drinks nothing; shown whenever your Drunk is above the free line now, the next turn's would
+   * be, or hidden intents may add Drunk; null otherwise and when the encounter will end before your next turn.
    */
   readonly next: {
-    readonly bill: number;
-    /** Each card of the next turn's draw comes up Blurred on this chance, in basis points (rule 166). */
-    readonly blur: number;
-    /** The next turn is Reeling on this chance, in basis points (rule 169). */
-    readonly reel: number;
-    /** The bill of the turn after it, if that turn drinks nothing and no enemy adds Drunk. */
-    readonly then: number;
+    readonly drunk: number;
+    readonly miss: number;
+    readonly dead: number;
+    /** The turn after it, if that turn drinks nothing and no enemy adds Drunk. */
+    readonly then: { readonly drunk: number; readonly miss: number; readonly dead: number };
     /**
-     * Rule 143: an enemy on the board can add Drunk, so the turn after the
-     * next may read more than `then`: its enemy turn's intents are not rolled
-     * yet. The text says `then` holds only if no enemy adds Drunk.
+     * Rule 143: an enemy on the board can add Drunk, so the turn after the next may read more than `then`: its enemy
+     * turn's intents are not rolled yet. The text says `then` holds only if no enemy adds Drunk.
      */
     readonly thenMayRise: boolean;
     /** V34f: hidden enemy intents may add Drunk the forecast cannot count. */
     readonly mayRise: boolean;
-    /** "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1". */
+    /** "Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols". */
     readonly text: string;
   } | null;
+  /**
+   * What the relics in force change: Iron Liver's extra energy for an Attack card marked to miss to hit (V34d), or
+   * null; whether a card with dead symbols can be spent as 1 wild (Rosa's Tab, V34c).
+   */
+  readonly relief: { readonly missPaid: number | null; readonly deadSpendsWild: boolean };
 };
 
 export type EncounterView = {
@@ -219,15 +236,10 @@ export type EncounterView = {
    * what rule 17 kept (`energyCarry`). The screen's "3/3" is `energy` over this.
    */
   readonly energyPerTurn: number;
+  /** Rule 80: the drinks in you now. */
   readonly drunk: number;
-  /** The bill (rules 165-172): the free line, Reeling, and the next turn's odds. */
-  readonly bill: BillView;
-  /**
-   * Retired with the old Hair of the Dog's `drunkStays` (2026-12-03): Drunk
-   * always drops now, so this is always null. Kept only because
-   * packages/client still reads it; it goes when the client stops.
-   */
-  readonly drunkStays: { readonly spendLimit: number } | null;
+  /** Rules 81, 165-172: what your Drunk does: its chances, the debuff, the refusal at the cap, and the next turn's. */
+  readonly drinking: DrinkingView;
   readonly spendLimit: number;
   readonly block: number;
   readonly statuses: Statuses;
@@ -252,6 +264,11 @@ export type EncounterView = {
   readonly fightThrough: { readonly standing: number } | null;
   /** Rules 30, 183: the case's steps in their beats; only the open beat's unfilled steps take progress (rule 31). */
   readonly beats: readonly BeatView[];
+  /**
+   * Rule 28 (ruling 10, 2026-12-04): the symbols (rule 1's order) and wilds held for later steps, placed when the
+   * next beat opens. They count toward no step's pips until then.
+   */
+  readonly held: { readonly symbols: readonly Sym[]; readonly wilds: number };
   /** Rules 41-43: the optional step, with its printed reward ("sets *cufflink*"). */
   readonly optional: OptionalStepView | null;
   /** Rules 60-61: the rival's meter, with its printed result ("Rewrite step 3 to 3 of book, and set *letter_burned*"). */
@@ -269,7 +286,7 @@ export type EncounterView = {
   readonly nextPlayHasBoth: boolean;
   /** Rule 7: the Both cards played this turn, whose symbols are spent at the end of the turn. */
   readonly bothSpends: readonly CardView[];
-  /** Rule 29: something already went onto a step this turn, so the Floor cannot happen. */
+  /** Rule 29: something already went onto the case this turn (onto a step, or held, rule 28), so the Floor cannot happen. */
   readonly floorOff: boolean;
   /** Rule 160: the cards played this turn against the limit ("Plays this turn: 20 of 30"), shown only from economy.playsPerTurn.shownFrom plays on; null before. */
   readonly plays: { readonly played: number; readonly limit: number; readonly text: string } | null;
@@ -442,10 +459,10 @@ function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
 }
 
-/** Rule 179: the told waves' enemies, by type in the order they first come, and where they come in. */
+/** Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they come in. */
 function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
-  const wave = toldWaves(es.enc)[0];
-  if (comes.length === 0 || wave === undefined) return null;
+  const wave = toldWave(es.enc);
+  if (comes.length === 0 || wave === null) return null;
   const arrivals: ArrivalView[] = [];
   for (const enemy of comes) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
@@ -465,7 +482,7 @@ function stageView(es: EncSim): StageView {
   const open = openBeatIndex(enc.progress.beats);
   const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
-  const told = new Set(toldWaves(enc));
+  const told = toldWave(enc);
   const waiting: WaitingView[] = [];
   kase.waves.forEach((w, i) => {
     const at = w.waits;
@@ -474,7 +491,7 @@ function stageView(es: EncSim): StageView {
       if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
       // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in.
       const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
-      waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told.has(i) });
+      waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told === i });
     }
   });
   return {
@@ -534,7 +551,7 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
 }
 
 // ---------------------------------------------------------------------------
-// The bill (rules 165-172)
+// Drinking (rules 81, 165-172)
 
 /** "40%", "12.5%": basis points as a percentage. */
 function percent(bps: number): string {
@@ -545,37 +562,58 @@ function percent(bps: number): string {
   return rest === tenths * 10 ? `${whole}.${tenths}%` : `${whole}.${String(rest).padStart(2, "0")}%`;
 }
 
-/**
- * Rule 172's line: "Next turn: bill 2, each drawn card 40% Blurred, 50% Reeling; then bill 1", or "Next turn: no bill".
- * Against an enemy that can add Drunk the "then" is said as holding only if no enemy does (verify finding 2).
- */
-function nextBillText(bill: number, blur: number, reel: number, then: number, thenMayRise: boolean, mayRise: boolean): string {
-  const now = bill === 0 ? "Next turn: no bill" : `Next turn: bill ${bill}, each drawn card ${percent(blur)} Blurred, ${percent(reel)} Reeling`;
-  const later = bill === 0 ? "" : `; then ${then === 0 ? "no bill" : `bill ${then}`}${thenMayRise ? " if no enemy adds Drunk" : ""}`;
-  return `${now}${later}${mayRise ? "; hidden intents may add Drunk" : ""}`;
+/** "40% miss, 20% dead symbols": both chances, even when one is 0 (the owner: "a debuff that says both numbers"). */
+function chancesText(c: { readonly miss: number; readonly dead: number }): string {
+  return `${percent(c.miss)} miss, ${percent(c.dead)} dead symbols`;
 }
+
+/** A Drunk as read: "Drunk 5: 40% miss, 20% dead symbols", or "Drunk 2: nothing" below the costs. */
+function readText(drunk: number, c: { readonly miss: number; readonly dead: number }): string {
+  return c.miss === 0 && c.dead === 0 ? `Drunk ${drunk}: nothing` : `Drunk ${drunk}: ${chancesText(c)}`;
+}
+
+/**
+ * Rule 172's line: "Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols".
+ * Against an enemy that can add Drunk the "then" is said as holding only if no enemy does.
+ */
+function nextText(next: number, nc: DrunkChancesView, then: number, tc: DrunkChancesView, thenMayRise: boolean, mayRise: boolean): string {
+  const later = nc.miss === 0 && nc.dead === 0 && tc.miss === 0 && tc.dead === 0 ? "" : `; then ${readText(then, tc)}${thenMayRise ? " if no enemy adds Drunk" : ""}`;
+  return `Next turn reads ${readText(next, nc)}${later}${mayRise ? "; hidden intents may add Drunk" : ""}`;
+}
+
+type DrunkChancesView = { readonly miss: number; readonly dead: number };
 
 /** Rule 143: an enemy whose pattern has an action that adds Drunk. */
 function pours(es: EncSim, enemy: EnemyId): boolean {
   return enemyDef(es.game.content, enemy).pattern.actions.some((a) => opsIn(a.effect).some((op) => op.op === "addDrunk" && op.n > 0));
 }
 
-function billView(es: EncSim, fc: TurnForecast, hidden: boolean): BillView {
+function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingView {
   const { tuning } = es.game.content;
   const drunk = es.enc.player.drunk;
+  const free = drunkFree(tuning);
   const pourer = es.enc.enemies.some((e) => pours(es, e.enemy));
-  // V34f: an enemy whose hidden intent can add Drunk (rule 143) may raise the next bill.
+  // V34f: an enemy whose hidden intent can add Drunk (rule 143) may raise the next turn's.
   const mayRise = hidden && pourer;
-  const playExtra = blurPlayExtra(es);
-  const spend = hasStatic(es, "blurredSpendWild") ? "wild" : tuning.blurSpendable ? "symbols" : "no";
-  const base = { free: tuning.drunkFree, cap: tuning.drunkCap, reeling: es.enc.turnState.reeling, blurred: { playExtra, spend } as const };
+  const chances = drunkChances(drunk, tuning);
+  const read = es.enc.turnState.drunkRead;
+  const base = {
+    free,
+    cap: tuning.drunkCap,
+    refuses: drunk >= tuning.drunkCap,
+    chances,
+    debuff: chances.miss === 0 && chances.dead === 0 ? null : readText(drunk, chances),
+    thisTurn: { drunk: read, ...drunkChances(read, tuning) },
+    relief: { missPaid: missPaidExtra(es), deadSpendsWild: deadSpendable(es) },
+  };
   const f = fc.drunk;
-  if (f === null) return { ...base, next: null };
-  const bill = billOf(f.next, tuning);
-  if (drunk <= tuning.drunkFree && bill === 0 && !mayRise) return { ...base, next: null };
-  const { blur, reel } = billChances(bill, tuning);
-  const then = billOf(f.then, tuning);
-  return { ...base, next: { bill, blur, reel, then, thenMayRise: pourer, mayRise, text: nextBillText(bill, blur, reel, then, pourer, mayRise) } };
+  if (f === null || (drunk <= free && f.next <= free && !mayRise)) return { ...base, next: null };
+  const nc = drunkChances(f.next, tuning);
+  const tc = drunkChances(f.then, tuning);
+  return {
+    ...base,
+    next: { drunk: f.next, ...nc, then: { drunk: f.then, ...tc }, thenMayRise: pourer, mayRise, text: nextText(f.next, nc, f.then, tc, pourer, mayRise) },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -673,14 +711,24 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     // As engine/turn.ts startPlayerTurn sets it (protocol/test/truth/turn-energy.test.ts holds the two together).
     energyPerTurn: Math.max(0, game.content.economy.energy + staticTotal(es, "energyPerTurn")),
     drunk: enc.player.drunk,
-    bill: billView(es, fc, hidden),
-    drunkStays: null,
+    drinking: drinkingView(es, fc, hidden),
     spendLimit: game.rules.caseTrack.spendLimit(es),
     block: enc.player.block,
     statuses: { ...enc.player.statuses },
     hand: enc.piles.hand.map((h) => {
       const face = faceOf(game, es.run, h.uid);
-      return { ...combatCardView(es, h.uid, "hand"), cost: face === null ? null : playCost(es, h.uid, face), paired: h.paired, blurred: h.blurred === true, playable: playable.has(h.uid), why: cannotPlay(es, h.uid) };
+      // Rule 166 marks only Attack cards to miss.
+      const miss = h.miss !== true ? null : willMiss(es, h.uid) ? "misses" : "paid";
+      return {
+        ...combatCardView(es, h.uid, "hand"),
+        cost: face === null ? null : playCost(es, h.uid, face),
+        paired: h.paired,
+        miss,
+        deadSymbols: h.dead === true ? baseSymbols(es, h.uid) : [],
+        refused: face !== null && !game.rules.drink.canPlay(es, face),
+        playable: playable.has(h.uid),
+        why: cannotPlay(es, h.uid),
+      };
     }),
     window: enc.piles.window.map(cview),
     unseenCount: enc.piles.unseen.length,
@@ -693,6 +741,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
     ifCleared: ifClearedView(es),
     fightThrough: fightThroughView(es),
     beats,
+    held: { symbols: [...enc.progress.held.symbols], wilds: enc.progress.held.wilds },
     optional,
     meter: meter === null || kase.rival === null ? null : { name: kase.rival.name, result: printed(kase.rival.result, { src: "rival" }, "you"), filled: meter.filled, size: meter.size },
     pending:

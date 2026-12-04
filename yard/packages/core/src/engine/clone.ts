@@ -64,6 +64,7 @@ function cloneEncounter(enc: EncounterState): EncounterState {
       beats: pr.beats.map((b) => ({ steps: b.steps.map((s) => ({ ...s })) })),
       optional: pr.optional === null ? null : { ...pr.optional },
       meter: pr.meter === null ? null : { ...pr.meter },
+      held: { symbols: [...pr.held.symbols], wilds: pr.held.wilds },
     },
     swaps: [...enc.swaps],
     turnState: { ...enc.turnState, bothPlayed: [...enc.turnState.bothPlayed], bothPaired: [...enc.turnState.bothPaired] },

@@ -3,7 +3,7 @@
 // now. Run it after any change to cards, relics, cases or the economy.
 //
 //   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 4] [--workers 4] [--dir DIR] [--write PATH]
-//                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300] [--passes 2]
+//                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300,1000] [--passes 2]
 //                [--death 100] [--carry 1] [--la-beam N] [--la-nodes N] [--refit]
 //                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
 //
@@ -21,6 +21,9 @@
 // read on them against the start table. --refit drops the fitted tables and fits again from the labels.
 // --carry (fit time, default 1): an option's value adds this many acts' worth of the build its act left
 // (cards, relics, gold, valued by the policy itself), so what Act 1 leaves for later acts counts.
+// --hold (fit time, default rest,restLow,eliteMiss): weights kept at their priors. T2's labels hold almost
+// no hurt board day, so the terms that scale with missing HP cannot be read from them; label a weaker
+// player (--skill mid) to fit them.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -30,7 +33,7 @@ import { FIT_DEFAULTS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, applyOverrides, boardVe
 
 const argv = process.argv.slice(2);
 const own: Record<string, string> = {};
-const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--carry"];
+const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--carry", "--hold"];
 const rest: string[] = [];
 let refit = false;
 for (let i = 0; i < argv.length; i++) {
@@ -53,9 +56,10 @@ const roundRuns = (r: number) => sizes[Math.min(r, sizes.length) - 1]!;
 const roundFrom = (r: number) => from + Array.from({ length: r - 1 }, (_, q) => roundRuns(q + 1)).reduce((a, b) => a + b, 0);
 const censusRuns = Number(own["census-runs"] ?? 40);
 const holdout = Number(own["holdout"] ?? 5);
-const lambdas = (own["lambdas"] ?? "3,10,30,100,300").split(",").map(Number);
+const lambdas = (own["lambdas"] ?? "3,10,30,100,300,1000").split(",").map(Number);
 const passes = Number(own["passes"] ?? 2);
 const carry = Number(own["carry"] ?? 1);
+const hold = (own["hold"] ?? "rest,restLow,eliteMiss").split(",").filter((k) => k.length > 0);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
 const write = resolve(own["write"] ?? (overridden ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
@@ -128,7 +132,7 @@ for (let r = 1; r <= rounds; r++) {
     continue;
   }
   const holdSet = new Set([...new Set(labels.map((l) => l.seed))].sort((a, b) => a - b).filter((_, i) => i % holdout === 0));
-  result = fitWeights(game, labels, { weights: start.weights, rates }, PRIOR_WEIGHTS, (s) => holdSet.has(s), { lambdas, passes, carry });
+  result = fitWeights(game, labels, { weights: start.weights, rates }, PRIOR_WEIGHTS, (s) => holdSet.has(s), { lambdas, passes, carry, hold });
   policy = { weights: result.weights, rates };
   writeFileSync(tablePath, JSON.stringify({ version: 1, about: {}, weights: result.weights, rates, fit: result }));
   log(`round ${r}: fitted (lambda ${result.lambda})`);
@@ -144,7 +148,7 @@ if (result !== null) {
     console.log(line(`${kind} start`, h.start));
     console.log(line(`${kind} fit`, h.fitted));
   }
-  console.log(`lambdas tried (held-out value lost, r2): ${result.tried.map((t) => `${t.lambda}: ${t.lost.toFixed(2)}, ${t.r2.toFixed(3)}`).join("; ")}`);
+  console.log(`lambdas tried (held-out value lost +- SE, r2; the largest within one SE of the least is kept): ${result.tried.map((t) => `${t.lambda}: ${t.lost.toFixed(2)} +- ${t.lostSe.toFixed(2)}, ${t.r2.toFixed(3)}`).join("; ")}`);
   const moved = Object.keys(result.weights)
     .map((k) => ({ k, from: start.weights[k] ?? 0, to: result!.weights[k] ?? 0 }))
     .filter((m) => Math.abs(m.to - m.from) > 1e-9)
@@ -158,6 +162,7 @@ if (result !== null) {
     census: `${censusRuns} runs of ${flags.pool}[${from + 2000}..${from + 2000 + censusRuns})`,
     lambda: result.lambda,
     carry,
+    held: hold,
     heldOut: Object.fromEntries(Object.entries(result.heldOut).map(([k, h]) => [k, { n: h.fitted.n, lostStart: +h.start.lost.toFixed(3), lostFit: +h.fitted.lost.toFixed(3), lostRandom: +h.fitted.lostRandom.toFixed(3), strictFit: +h.fitted.strict.toFixed(3), splitHalf: +h.fitted.splitHalf.toFixed(3) }])),
   };
   // What the labels say of each reward card and of each board option, beside what each table does on the same decisions.

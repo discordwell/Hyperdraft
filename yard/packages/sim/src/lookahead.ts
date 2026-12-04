@@ -125,9 +125,9 @@ export function lookaheadOptions(ranked: readonly Scored[], p: LookaheadParams):
   return ranked.filter((s) => s.legal.action.t !== "removeCard" || removals++ < p.removals).slice(0, p.options);
 }
 
-/** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible. */
+/** The bot rollouts are played with: the cheap T2, the bot's weights and variant, never fallible and with no run spread. */
 export function rolloutBot(game: Game, o: BotOptions, p: LookaheadParams): Bot {
-  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null });
+  return new SearchBot(game, { ...o, t2: { ...o.t2, ...p.rollout }, fallible: null, spread: null });
 }
 
 /** Each option's value on the same `p.samples` resampled futures. */

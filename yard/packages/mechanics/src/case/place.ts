@@ -3,8 +3,10 @@
 // Rule 27 is implemented by search, not by a greedy pass. The open beat's
 // steps (rule 183) each take any part of the pool they accept, up to what each
 // still needs; when every step of the beat fills, the rest moves on to the next
-// beat (rule 33) and is placed there the same way. The plan that finishes the
-// most steps wins, then the one that leaves the most progress on the steps left
+// beat (rule 33) and is placed there the same way. What the open beat leaves,
+// the steps of later beats hold, as many as they still need (rule 28, ruling
+// 10), and that counts as progress on them. The plan that finishes the most
+// steps wins, then the one that leaves the most progress on the steps left
 // open, then the one that puts more on the leftmost step where two plans
 // differ, then the one that uses fewer wilds. A spend holds about ten symbols
 // and a beat a step or two, and each beat's best plan for a given rest of the
@@ -21,7 +23,9 @@ export type Pool = { readonly symbols: readonly Sym[]; readonly wilds: number };
 export type Allocation = {
   readonly optional: number;
   readonly steps: readonly { readonly key: StepKey; readonly n: number }[];
-  /** Rule 28: symbols the case cannot use this turn. */
+  /** Rule 28: symbols no open step takes that later steps hold. */
+  readonly held: number;
+  /** Rule 28: symbols the case cannot use. */
   readonly lost: number;
 };
 
@@ -37,6 +41,8 @@ export type PlacementPlan = {
    * symbols on without an entry.
    */
   readonly steps: readonly { readonly key: StepKey; readonly take: Take }[];
+  /** Rule 28: what no open step takes and the steps of later beats still need, held for when the next beat opens. */
+  readonly held: Take;
   readonly lost: number;
 };
 
@@ -54,6 +60,7 @@ export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst:
   return {
     optional: takeSize(plan.optional),
     steps: plan.steps.map((s) => ({ key: s.key, n: takeSize(s.take) })),
+    held: takeSize(plan.held),
     lost: plan.lost,
   };
 }
@@ -76,7 +83,21 @@ export function planPlacementDetail(progress: CaseProgress, pool: Pool, optional
   const chosen = best ?? { optional: EMPTY_TAKE, walk: NO_WALK };
   const steps = chosen.walk.steps.map((s) => ({ key: s.key, take: s.take }));
   const placed = takeSize(chosen.optional) + steps.reduce((n, s) => n + takeSize(s.take), 0);
-  return { optional: chosen.optional, steps, lost: total - placed };
+  return { optional: chosen.optional, steps, held: chosen.walk.held, lost: total - placed - takeSize(chosen.walk.held) };
+}
+
+/**
+ * Rule 28 (ruling 10, 2026-12-04: "symbols that no open step takes are held and
+ * placed when the next beat opens"): of `pool`, the most that the unfilled
+ * steps after the open beat can still take, each up to what it needs, in any
+ * order; real symbols before wilds. A step whose Defeat way is already true
+ * (`defeatDoneKeys`) fills at once as its beat opens and holds none. With no
+ * open beat, or none after it, nothing is held.
+ */
+export function holdable(progress: CaseProgress, pool: Pool, defeatDoneKeys: readonly StepKey[]): Take {
+  const open = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
+  if (open === -1) return EMPTY_TAKE;
+  return holdFrom(progress.beats, open + 1, bagOf(pool), new Set(defeatDoneKeys));
 }
 
 /** The symbol goal of a step, or null (rule 37: at most one way takes symbols). */
@@ -95,11 +116,11 @@ export function takeSize(t: Take): number {
 type Bag = { readonly counts: readonly number[]; readonly wilds: number };
 /** A placement on the step at `at`, its place in the case's order. */
 type Placement = { readonly key: StepKey; readonly at: number; readonly take: Take };
-/** A plan from the open beat on: steps it finishes, progress left on the steps it leaves open, and its placements in the case's order. */
-type Walk = { readonly filled: number; readonly progress: number; readonly steps: readonly Placement[] };
+/** A plan from the open beat on: steps it finishes, progress left on the steps it leaves open (held symbols included), its placements in the case's order, and what it holds. */
+type Walk = { readonly filled: number; readonly progress: number; readonly steps: readonly Placement[]; readonly held: Take };
 
 const EMPTY_TAKE: Take = { symbols: [], wilds: 0 };
-const NO_WALK: Walk = { filled: 0, progress: 0, steps: [] };
+const NO_WALK: Walk = { filled: 0, progress: 0, steps: [], held: EMPTY_TAKE };
 
 function bagOf(pool: Pool): Bag {
   const counts = SYMBOLS.map((s) => pool.symbols.filter((x) => x === s).length);
@@ -215,10 +236,66 @@ class BeatSearch {
         progress += o.placed + n;
       }
     });
-    if (!complete) return { filled, progress, steps };
+    if (!complete) {
+      // Rule 28: what this beat leaves, the later beats hold, as progress on them.
+      const held = holdFrom(this.beats, bi + 1, rest, this.done);
+      return { filled, progress: progress + takeSize(held), steps, held };
+    }
     const next = this.from(bi + 1, rest);
-    return { filled: filled + next.filled, progress: next.progress, steps: [...steps, ...next.steps] };
+    return { filled: filled + next.filled, progress: next.progress, steps: [...steps, ...next.steps], held: next.held };
   }
+}
+
+/**
+ * The most of `bag` the unfilled symbol steps of beats `from` on can still
+ * take, each up to what it needs (a max flow from the symbols to the steps):
+ * real symbols first, in rule 1's order, then wilds.
+ */
+function holdFrom(beats: readonly BeatState[], from: number, bag: Bag, done: ReadonlySet<StepKey>): Take {
+  const room: { accepts: readonly boolean[]; left: number }[] = [];
+  for (const b of beats.slice(from)) {
+    for (const s of b.steps) {
+      if (s.filled || done.has(s.key)) continue;
+      const goal = symbolGoalOf(s.def);
+      if (goal === null || goal.count - s.placed <= 0) continue;
+      room.push({ accepts: SYMBOLS.map((x) => goal.accepts.includes(x)), left: goal.count - s.placed });
+    }
+  }
+  if (room.length === 0) return EMPTY_TAKE;
+  // Units of the bag, real symbols in rule 1's order then wilds; each is matched to a step with room, moving earlier units along a path when needed.
+  const units: number[] = [];
+  bag.counts.forEach((n, i) => {
+    for (let k = 0; k < n; k++) units.push(i);
+  });
+  for (let k = 0; k < bag.wilds; k++) units.push(-1);
+  const fits = (u: number, r: number) => u === -1 || room[r]!.accepts[u]!;
+  const at: number[][] = room.map(() => []);
+  const place = (u: number, seen: Set<number>): boolean => {
+    for (let r = 0; r < room.length; r++) {
+      if (!fits(units[u]!, r) || seen.has(r)) continue;
+      seen.add(r);
+      if (at[r]!.length < room[r]!.left) {
+        at[r]!.push(u);
+        return true;
+      }
+      for (let j = 0; j < at[r]!.length; j++) {
+        const other = at[r]![j]!;
+        at[r]!.splice(j, 1);
+        if (place(other, seen)) {
+          at[r]!.push(u);
+          return true;
+        }
+        at[r]!.splice(j, 0, other);
+      }
+    }
+    return false;
+  };
+  const kept: number[] = [];
+  units.forEach((_, u) => {
+    if (place(u, new Set())) kept.push(u);
+  });
+  const counts = SYMBOLS.map((_, i) => kept.filter((u) => units[u] === i).length);
+  return { symbols: expand(counts), wilds: kept.filter((u) => units[u] === -1).length };
 }
 
 /**

@@ -1,6 +1,9 @@
 // Bible part 1 section 7, worked out by hand from the numbered rules and
 // replayed through the real `step`, without the example runner. Each number
-// below is the hand derivation in yard/VERIFY.md, not a copy of the example file.
+// below is the hand derivation in yard/VERIFY.md, not a copy of the example
+// file; under encounter v2 (2026-12-04) Find the bottle asks 3 (the
+// maintainer's ruling 3), so turns 2 and 3 are the section's new replay, and
+// a lens that once filled the bottle now leaves it at 1 of 3.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
@@ -17,8 +20,10 @@ function cellar(stated = true): GameState {
   return start(noir, {
     case: "wine_cellar",
     deck: DECK,
-    // Shuffle 2: Shot DuckA Snoop JabA RoughUp; shuffle 3: SweetTalk DuckB CaseFile Gumshoe JabB Shot DuckA (0-based deck indices).
-    shuffles: [[Shot - 1, DuckA - 1, Snoop - 1, JabA - 1, RoughUp - 1], [SweetTalk - 1, DuckB - 1, CaseFile - 1, Gumshoe - 1, JabB - 1, Shot - 1, DuckA - 1]],
+    // Shuffle 2, at turn 3: Snoop DuckA DuckB JabA RoughUp Shot CaseFile Gumshoe SweetTalk JabB (0-based deck indices).
+    shuffles: [[Snoop - 1, DuckA - 1, DuckB - 1, JabA - 1, RoughUp - 1, Shot - 1, CaseFile - 1, Gumshoe - 1, SweetTalk - 1, JabB - 1]],
+    // The last wave's coin: turn 5, so no tell on turn 3 (rules 178, 179).
+    coins: [{ wave: 0, later: true }],
     // Arrivals 1, 2, 1 are the Scene's picks for turns 1, 2 and 3.
     picks: [{ actor: "scene", turn: 1, action: "one_rat" }, { actor: "scene", turn: 2, action: "two_rats" }, { actor: "scene", turn: 3, action: "one_rat" }],
   });
@@ -59,7 +64,7 @@ describe("the wine cellar by hand (section 7)", () => {
     const ev = flatEvents(r.events);
     expect(ev.some((e) => e.e === "hunch")).toBe(false);
     expect(ev.some((e) => e.e === "floor")).toBe(false);
-    expect(caseShape(s)).toEqual(["done", "1/2", "0/2", "0/1"]);
+    expect(caseShape(s)).toEqual(["done", "1/3", "0/2", "0/1"]);
     expect(s.run.hp).toBe(68);
     expect(rats(s)).toEqual([3, 4]);
     // Turn 2: Drunk stays 0 (Shot was spent, rule 10), the whole draw pile is the hand.
@@ -75,66 +80,57 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(v.incoming.total).toBe(4);
   });
 
-  it("line C, turn 2: Case File reshuffles without itself, Shot pairs with Sweet Talk, Shaken makes R4 bite 1 into Block 5", () => {
+  it("line C, turn 2: Jab B kills R3, Duck B blocks, Sweet Talk leaves R4 Shaken and standing; Case File and Gumshoe fill the bottle, a lens is lost and the key moves on", () => {
     let s = cellar();
     s = play(noir, s, JabA, 1);
     s = play(noir, s, RoughUp, 2);
     s = end(noir, s, [Snoop, Shot]);
-    const cf = act(noir, s, { t: "play", card: CaseFile as never, target: null });
-    // Rule 16: Case File is still resolving, so the shuffled pile is the other five.
-    expect(flatEvents(cf.events).find((e) => e.e === "shuffled")).toMatchObject({ order: [Shot, DuckA, Snoop, JabA, RoughUp] });
-    s = cf.state;
-    expect(enc(s).piles.discard).toEqual([CaseFile]);
-    expect(hand(s)).toEqual([DuckB, JabB, Gumshoe, SweetTalk, Shot, DuckA]);
-    expect(paired(s)).toEqual([Shot, SweetTalk]);
-    expect(enc(s).player.energy).toBe(2);
-    s = play(noir, s, Shot);
-    expect(enc(s).player.energy).toBe(3);
-    expect(enc(s).player.drunk).toBe(1);
     s = play(noir, s, JabB, 3);
     expect(rats(s)).toEqual([4]);
-    s = play(noir, s, DuckA);
+    s = play(noir, s, DuckB);
     expect(enc(s).player.block).toBe(5);
     s = play(noir, s, SweetTalk, 4);
     expect(enc(s).enemies[0]!.statuses.shaken).toBe(2);
     expect(enc(s).player.energy).toBe(0);
     expect(view(s).enemies[0]!.intent?.text).toBe("Bite 1");
     expect(view(s).incoming.total).toBe(1);
-    // Spend limit 2 (rule 23): Drunk 1 is under the free line, and Drunk never touches the spend limit (rule 165).
-    const r = act(noir, s, { t: "endTurn", spend: [DuckB, Gumshoe] as never, optionalFirst: false });
+    // Rule 180: R4 is the last rat, so killing it would bring the drain's backup in now; the screen says so.
+    expect(view(s).ifCleared).toMatchObject({ then: "next", text: "3 Sewer Rats come in" });
+    const r = act(noir, s, { t: "endTurn", spend: [CaseFile, Gumshoe] as never, optionalFirst: false });
     const ev = flatEvents(r.events);
+    // Lens, book, lens and key: no Hunch (3 kinds, rule 26). Two of lens and book fill step 2 (27); the other is lost (28)
+    // and the key moves on to step 3 (33).
+    expect(ev.some((e) => e.e === "hunch")).toBe(false);
+    expect(ev.filter((e) => e.e === "symbolsLost")).toEqual([{ e: "symbolsLost", n: 1 }]);
     // Rule 65: 2 x 0.75 = 1.5, rounded down to 1, all into Block (5 to 4).
     const hit = ev.find((e) => e.e === "hit");
     expect(hit).toMatchObject({ amount: 1, absorbed: 1 });
-    const blockAfterHit = ev.filter((e) => e.e === "block" && (e["unit"] as { unit: string }).unit === "player");
-    expect(blockAfterHit[0]).toMatchObject({ after: 4 });
     s = r.state;
-    expect(caseShape(s)).toEqual(["done", "done", "done", "0/1"]);
+    expect(caseShape(s)).toEqual(["done", "done", "1/2", "0/1"]);
     expect(s.run.hp).toBe(68);
     expect(rats(s)).toEqual([4, 5, 6]);
-    // Turn 3 starts: Block removed, Drunk 1 -> 0.
+    // Turn 3 starts: Block removed, Drunk 0; the draw pile was empty, so all ten are shuffled (19).
     expect(enc(s).player.block).toBe(0);
     expect(enc(s).player.drunk).toBe(0);
     expect(enc(s).enemies[0]!.statuses.shaken).toBe(1);
     const v = view(s);
     expect(v.enemies.map((e) => e.intent?.text)).toEqual(["Bite 1", "Bite 2", "Bite 2"]);
     expect(v.scene.intent?.text).toBe("1 Sewer Rat arrives");
+    expect(v.scene.tell).toBeNull();
   });
 
-  it("line C, turn 3: three cards from the pile, then the stated shuffle; Jab A and Rough Up pair; Sweet Talk's lips closes the case before the rats act", () => {
+  it("line C, turn 3: the stated shuffle of ten; the Ducks pair and Jab A and Rough Up pair; a key and a boot close the case before the rats act", () => {
     let s = cellar();
     s = play(noir, s, JabA, 1);
     s = play(noir, s, RoughUp, 2);
     s = end(noir, s, [Snoop, Shot]);
-    s = play(noir, s, CaseFile);
-    s = play(noir, s, Shot);
     s = play(noir, s, JabB, 3);
-    s = play(noir, s, DuckA);
+    s = play(noir, s, DuckB);
     s = play(noir, s, SweetTalk, 4);
-    s = end(noir, s, [DuckB, Gumshoe]);
-    expect(hand(s)).toEqual([Snoop, JabA, RoughUp, SweetTalk, DuckB]);
-    expect(paired(s)).toEqual([JabA, RoughUp]);
-    const r = act(noir, s, { t: "endTurn", spend: [SweetTalk] as never, optionalFirst: false });
+    s = end(noir, s, [CaseFile, Gumshoe]);
+    expect(hand(s)).toEqual([Snoop, DuckA, DuckB, JabA, RoughUp]);
+    expect(paired(s)).toEqual([DuckA, RoughUp, DuckB, JabA].sort((a, b) => a - b));
+    const r = act(noir, s, { t: "endTurn", spend: [JabA, DuckA] as never, optionalFirst: false });
     expect(flatEvents(r.events).some((e) => e.e === "hit")).toBe(false);
     s = r.state;
     expect(s.screen.screen).toBe("reward");
@@ -147,7 +143,7 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(s.screen.queue[0]?.options.length).toBe(3);
   });
 
-  it("line A: drink and fight, Snoop's lens is lost and one spent card earns no Floor; no damage; 2 rats after", () => {
+  it("line A: drink and fight, Snoop's lens is held for the bottle (rule 28) and one spent card earns no Floor; no damage; 2 rats after", () => {
     let s = cellar();
     s = play(noir, s, Shot);
     expect(enc(s).player.energy).toBe(4);
@@ -155,20 +151,24 @@ describe("the wine cellar by hand (section 7)", () => {
     s = play(noir, s, RoughUp, 2);
     s = play(noir, s, DuckA);
     s = end(noir, s, [Snoop]);
-    expect(caseShape(s)).toEqual(["0/1", "0/2", "0/2", "0/1"]);
+    expect(caseShape(s)).toEqual(["0/1", "0/3", "0/2", "0/1"]);
+    expect(enc(s).progress.held).toEqual({ symbols: ["lens"], wilds: 0 });
     expect(s.run.hp).toBe(70);
     expect(rats(s)).toEqual([3, 4]);
   });
 
-  it("line A2: fight and Floor, Snoop and Duck A fit nothing, so the Floor's wild fills step 1; 2 damage", () => {
+  // Ruling 10 (2026-12-04): symbols no open step takes are held for the step that needs them, and held symbols went
+  // onto the case, so the Floor (rule 29) does not come.
+  it("line A2: fight and spend, Snoop's lens and Duck A's key are held for the bottle and the door, so no Floor and step 1 stays open; 2 damage", () => {
     let s = cellar();
     s = play(noir, s, Shot);
     s = play(noir, s, JabA, 1);
     s = play(noir, s, RoughUp, 2);
     const r = act(noir, s, { t: "endTurn", spend: [DuckA, Snoop] as never, optionalFirst: false });
-    expect(flatEvents(r.events).some((e) => e.e === "floor")).toBe(true);
+    expect(flatEvents(r.events).some((e) => e.e === "floor")).toBe(false);
     s = r.state;
-    expect(caseShape(s)).toEqual(["done", "0/2", "0/2", "0/1"]);
+    expect(caseShape(s)).toEqual(["0/1", "0/3", "0/2", "0/1"]);
+    expect(enc(s).progress.held).toEqual({ symbols: ["lens", "key"], wilds: 0 });
     expect(s.run.hp).toBe(68);
     expect(rats(s)).toEqual([3, 4]);
   });
@@ -192,7 +192,9 @@ describe("the wine cellar by hand (section 7)", () => {
     s = play(noir, s, DuckA);
     expect(enc(s).player.energy).toBe(0);
     s = end(noir, s, [SweetTalk, Gumshoe]);
-    expect(caseShape(s)).toEqual(["done", "1/2", "0/2", "0/1"]);
+    expect(caseShape(s)).toEqual(["done", "1/3", "0/2", "0/1"]);
+    // Gumshoe's key waits for the door (rule 28).
+    expect(enc(s).progress.held).toEqual({ symbols: ["key"], wilds: 0 });
     expect(s.run.hp).toBe(70);
     expect(rats(s)).toEqual([2, 3, 4]);
   });

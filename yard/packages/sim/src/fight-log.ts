@@ -26,33 +26,56 @@
 //   standing as the enemy turn began (ruling 8's gate on the keep-one habit),
 //   and of those the ones with a wave still to come; the HP lost to enemies a
 //   wave brought; and the turn the last wave first came in, and why.
-// - The bill (rules 165-172): turns that started with a bill, Blurred cards
-//   and Reeling as each turn started (read off the state, which the events do
-//   not carry), Attack cards that missed, and the enemy HP those misses cost:
-//   the same play on a copy that is not Reeling, as fork-meter.ts counts it.
-// Per run: HP as the boss started and as its fight ended, and off-duty days.
+// - Drinking (rules 165-172, the owner's third design of 2026-12-04), each by
+//   the Drunk read as the turn started (read off the state at the turn's
+//   first decision): turns, cards with dead symbols and their symbols as the
+//   turn started, Attack cards that missed and the enemy HP those misses cost
+//   (the same play on a copy whose card is not marked to miss), the symbols
+//   placed and the enemy HP dealt in the turn; turns whose plays took Drunk
+//   above the free line; whether the fight was won with Drunk above it (never
+//   paid, rule 83); and the Drunk the last turn read.
+// - What the plays were (players.ts PlayCounts): cards played and spent,
+//   Habits and drink cards played, and the turn each enemy type was first
+//   killed.
+// Per run: HP as the boss started and as its fight ended, off-duty days, each
+// card reward with its offer and the pick, and each Fence visit, in the
+// players' record's shapes (players.ts), so a bot's runs and the model
+// players' read alike; and the run's wall time and, for each Habit drawn, how
+// often it was drawn and played (from the run's own stats, harness.ts).
 
-import type { Action, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
-import { billOf, cloneState, progressSteps, step } from "@yard/core";
-import type { RunRow } from "./metrics.ts";
+import type { Action, CardUid, CaseTier, EncounterWay, EnemyId, EnemyUid, Game, GameEvent, GameState, LogEntry, StepDef, TriggerSource, WaveWhy } from "@yard/core";
+import { cloneState, createLog, drunkFree, encSim, legalActions, progressSteps, step, willMiss } from "@yard/core";
+import type { RunRow, Stats } from "./metrics.ts";
 import { newStats } from "./metrics.ts";
 import type { StepSeen } from "./harness.ts";
 import { playMeasuredRun } from "./harness.ts";
 import { flat } from "./bot.ts";
 import type { Task } from "./task.ts";
+import type { CardPick, FenceVisit, PlayCounts } from "./players.ts";
 import { loadGame, makeBot } from "./task.ts";
 import { NO_OVERRIDES, applyOverrides } from "./overrides.ts";
 
-export type BillCounts = {
-  /** Turns that started with a bill (rule 165). */
-  readonly billTurns: number;
-  /** Blurred cards as the turns started (rule 166). */
-  readonly blurred: number;
-  /** Turns that started Reeling (rule 169). */
-  readonly reelingTurns: number;
-  /** Attack cards that missed (rule 170), and the enemy HP those misses cost. */
-  readonly misses: number;
-  readonly missLost: number;
+/** Per Drunk read as a turn started (rule 165), index 0 to the cap. */
+export type ByDrunk = readonly number[];
+
+export type DrinkCounts = {
+  /** Turns played, by the Drunk read as each started. */
+  readonly turns: ByDrunk;
+  /** Cards with dead symbols as the turn started (rule 168), and the symbols on them. */
+  readonly deadCards: ByDrunk;
+  readonly deadSymbols: ByDrunk;
+  /** Attack cards played that missed (rule 167), and the enemy HP those misses cost. */
+  readonly misses: ByDrunk;
+  readonly missLost: ByDrunk;
+  /** Symbols placed on steps, and enemy HP lost, in the turn. */
+  readonly placed: ByDrunk;
+  readonly dealt: ByDrunk;
+  /** Turns whose plays took Drunk above the free line. */
+  readonly drankPast: number;
+  /** Won with Drunk above the free line as it ended, so never paid (rule 83). */
+  readonly burstWin: boolean;
+  /** The Drunk the fight's last turn read. */
+  readonly lastRead: number;
 };
 
 export type FightRow = {
@@ -83,8 +106,11 @@ export type FightRow = {
   readonly defeatTurns: number;
   /** Turns that started with no open step that takes symbols, where spends are lost (rules 28, 33, 183). */
   readonly noSymbolTurns: number;
-  readonly bill: BillCounts;
+  /** Turns in which symbols you spent or placed were lost (rule 28): a spend, a Fill or the Floor that the case could not use. */
+  readonly lostTurns: number;
+  readonly drink: DrinkCounts;
   readonly waves: WaveCounts;
+  readonly play: PlayCounts;
 };
 
 /** Rules 176-182 in one fight. */
@@ -95,6 +121,11 @@ export type WaveCounts = {
   readonly turnEnds: number;
   readonly oneLeft: number;
   readonly oneLeftWaveToCome: number;
+  /**
+   * The maintainer's ruling 9 (2026-12-04): turns ended with exactly one enemy standing that the hand could have
+   * killed, by playing cards it held as the turn ended within the energy left, without the cards those plays draw.
+   */
+  readonly lethalLeft: number;
   /** HP lost to the intents of enemies a later wave brought. */
   readonly waveDmg: number;
   /** The turn the case's last wave first came in, and why; null if it never came. */
@@ -113,6 +144,15 @@ export type FightRunRow = {
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
   readonly follows: number;
   readonly fights: readonly FightRow[];
+  /** Card rewards (the offer, the deck it would join, the pick) and Fence visits, as the players' record keeps them. */
+  readonly picks: readonly CardPick[];
+  readonly fence: readonly FenceVisit[];
+  /** The run's wall time (harness.ts RunRow.seconds), for the time a run takes at a skill. */
+  readonly seconds: number;
+  /** For each Habit drawn in the run: times drawn and times played (the run's stats), for Habit play rates. */
+  readonly habits: Readonly<Record<string, { readonly drawn: number; readonly played: number }>>;
+  /** Every lead that was on the board at some point in the run, in the order each first showed (act1-rulings item 18: which cases a run meets). */
+  readonly leadsSeen: readonly string[];
 };
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
@@ -138,19 +178,24 @@ type Fight = {
   spendTurns: number;
   defeatTurns: number;
   noSymbolTurns: number;
+  lostTurns: number;
+  /** Symbols were lost this turn (rule 28), so the turn is counted once. */
+  lostThisTurn: boolean;
   progress: boolean;
-  /** The turn whose start the bill marks were read for. */
+  /** The turn whose start the drinking marks were read for. */
   marked: number;
   readonly units: Map<EnemyUid, Unit>;
   /** The board in order, for matching an `enemyAct` block to its enemy. */
   order: EnemyUid[];
   sceneIntent: string | null;
   drunk: number;
-  billTurns: number;
-  blurred: number;
-  reelingTurns: number;
-  misses: number;
-  missLost: number;
+  /** The Drunk this turn read as it started, and whether its plays took Drunk past the free line. */
+  read: number;
+  pastThisTurn: boolean;
+  /** Symbols placed and enemy HP lost so far this turn. */
+  turnPlaced: number;
+  turnDealt: number;
+  readonly drink: { turns: number[]; deadCards: number[]; deadSymbols: number[]; misses: number[]; missLost: number[]; placed: number[]; dealt: number[]; drankPast: number };
   /** The case's later waves (CaseDef.waves), the ones that have come in, and the wave whose `arrived` events follow now. */
   readonly waveCount: number;
   readonly wavesCame: Set<number>;
@@ -158,8 +203,10 @@ type Fight = {
   turnEnds: number;
   oneLeft: number;
   oneLeftWaveToCome: number;
+  lethalLeft: number;
   waveDmg: number;
   lastWave: { turn: number; why: WaveWhy } | null;
+  readonly play: { plays: number; spent: number; habits: number; drinks: number; readonly kills: Record<string, number> };
 };
 
 /** What the walker is inside: the acting enemy or Scene, a play, a trigger's owner. */
@@ -176,6 +223,13 @@ export class FightLog {
   private bossEndHp: number | null = null;
   private offDuty = { rest: 0, study: 0, fence: 0 };
   private follows = 0;
+  private leadsSeen: string[] = [];
+  private picks: CardPick[] = [];
+  private fence: FenceVisit[] = [];
+  /** The Fence visit under way, or null off the Fence screen. */
+  private visit: FenceVisit | null = null;
+  /** The tier of the last fight closed: what paid the next card reward. */
+  private lastTier: string | null = null;
   /** The enemies on the board as the enemy turn began, and how far `enemyAct` blocks have matched into it. */
   private actQueue: EnemyUid[] = [];
 
@@ -194,12 +248,25 @@ export class FightLog {
     this.bossEndHp = null;
     this.offDuty = { rest: 0, study: 0, fence: 0 };
     this.follows = 0;
+    this.leadsSeen = [];
+    this.picks = [];
+    this.fence = [];
+    this.visit = null;
+    this.lastTier = null;
     this.actQueue = [];
   }
 
   /** The finished run's row. */
-  finish(row: RunRow): FightRunRow {
-    return { seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows, fights: this.fights };
+  /** The run's row; `stats`, the stats the run was played into alone, gives its Habits' draws and plays. */
+  finish(row: RunRow, stats: Stats | null = null): FightRunRow {
+    const habits: Record<string, { drawn: number; played: number }> = {};
+    for (const [id, c] of Object.entries(stats?.cards ?? {})) {
+      if (this.game.content.cards[id as keyof typeof this.game.content.cards]?.type === "habit" && c.drawn > 0) habits[id] = { drawn: c.drawn, played: c.played };
+    }
+    return {
+      seed: row.seed, result: row.result, act: row.act, day: row.day, bossHp: this.bossHp, bossEndHp: this.bossEndHp, offDuty: { ...this.offDuty }, follows: this.follows,
+      fights: this.fights, picks: this.picks, fence: this.fence, seconds: row.seconds, habits, leadsSeen: [...this.leadsSeen],
+    };
   }
 
   readonly onStep = (s: StepSeen): void => {
@@ -211,10 +278,16 @@ export class FightLog {
     if (action.t === "follow") this.follows++;
     // The run's first encounter starts in newRun, with no step to carry its events: it is read off the state, as harness.ts opens it.
     if (this.fight === null && before.screen.screen === "encounter") this.adopt(before);
-    if (action.t === "play" && this.fight !== null) this.missed(s, action);
+    this.decision(before, action);
+    if (action.t === "play" && this.fight !== null) {
+      this.missed(s, action);
+      this.played(before, action.card);
+    }
     if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
+    if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) this.fight.lethalLeft++;
     this.walk(s.events, { source: null, actor: null, acting: false });
-    this.markBill(s.after);
+    this.markDrinking(s.after);
+    for (const l of s.after.run.leads) if (!this.leadsSeen.includes(l.lead)) this.leadsSeen.push(l.lead);
   };
 
   private walk(entries: readonly LogEntry[], ctx0: Ctx): void {
@@ -273,7 +346,10 @@ export class FightLog {
         this.day = e.day;
         return;
       case "hp":
-        if (e.unit.unit !== "player") return;
+        if (e.unit.unit !== "player") {
+          if (f !== null && e.delta < 0 && !ctx.acting) f.turnDealt -= e.delta;
+          return;
+        }
         if (f !== null) {
           if (e.delta > 0) f.healed += e.delta;
           else if (e.delta < 0) this.damage(f, -e.delta, e.cause, ctx);
@@ -297,18 +373,35 @@ export class FightLog {
         if (e.turn > 1 && !f.caseMoved) f.idleCase++;
         f.progress = false;
         f.caseMoved = false;
+        f.lostThisTurn = false;
         f.turn = e.turn;
-        // Rules 13 and 165: the bill reads Drunk as the turn starts, before it drops.
-        if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
+        f.pastThisTurn = false;
         return;
       case "drunk":
         f.drunk = e.after;
+        // A drink past the free line: a rise above it from a play or a choice of your own turn.
+        if (e.delta > 0 && !ctx.acting && e.after > drunkFree(this.game.content.tuning) && !f.pastThisTurn) {
+          f.pastThisTurn = true;
+          f.drink.drankPast++;
+        }
+        return;
+      case "symbolsLost":
+        if (!f.lostThisTurn) f.lostTurns++;
+        f.lostThisTurn = true;
         return;
       case "placed":
       case "defeated":
         f.progress = true;
         if (e.e === "placed" && !e.optional) f.caseMoved = true;
-        if (e.e === "defeated") this.remove(f, e.enemy);
+        if (e.e === "placed") f.turnPlaced += e.n;
+        if (e.e === "defeated") {
+          const u = f.units.get(e.enemy);
+          if (e.how === "killed" && u !== undefined && f.play.kills[u.def] === undefined) f.play.kills[u.def] = f.turn;
+          this.remove(f, e.enemy);
+        }
+        return;
+      case "spent":
+        f.play.spent += e.cards.length;
         return;
       case "stepFilled": {
         if (e.optional) return;
@@ -368,10 +461,11 @@ export class FightLog {
     const steps = (def?.beats ?? []).flatMap((b, beat) => b.steps.map((s) => ({ key: s.key as string, beat, def: s as StepDef, filled: false })));
     this.fight = {
       caseId, tier, act: this.act, day: this.day, hpStart: this.hp, steps, filled: {}, dmg: {}, healed: 0,
-      turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, progress: false, marked: 0,
-      units: new Map(), order: [], sceneIntent: null, drunk: 0,
-      billTurns: 0, blurred: 0, reelingTurns: 0, misses: 0, missLost: 0,
-      waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, waveDmg: 0, lastWave: null,
+      turn: 0, zero: 0, caseMoved: false, idleCase: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0, lostThisTurn: false, progress: false, marked: 0,
+      units: new Map(), order: [], sceneIntent: null, drunk: 0, read: 0, pastThisTurn: false, turnPlaced: 0, turnDealt: 0,
+      drink: { turns: byDrunk(this.game), deadCards: byDrunk(this.game), deadSymbols: byDrunk(this.game), misses: byDrunk(this.game), missLost: byDrunk(this.game), placed: byDrunk(this.game), dealt: byDrunk(this.game), drankPast: 0 },
+      waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null,
+      play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
   }
@@ -396,9 +490,8 @@ export class FightLog {
     }
     f.sceneIntent = enc.scene.intent?.action ?? null;
     if (enc.turn >= 1) {
-      if (billOf(f.drunk, this.game.content.tuning) > 0) f.billTurns++;
       this.classifyTurn();
-      this.markBill(state);
+      this.markDrinking(state);
     }
   }
 
@@ -410,16 +503,23 @@ export class FightLog {
     if (!f.caseMoved && result !== "victory") f.idleCase++;
     const hpEnd = result === "loss" ? 0 : this.hp;
     if (f.tier === "boss" && this.bossEndHp === null) this.bossEndHp = hpEnd;
+    this.flushTurn(f);
     this.fights.push(this.rowOf(f, result === "victory" ? "won" : "lost", turn, hpEnd, way));
+    this.lastTier = f.tier;
     this.fight = null;
   }
 
   private rowOf(f: Fight, result: "won" | "lost", turns: number, hpEnd: number, way: EncounterWay | null): FightRow {
     return {
       case: f.caseId, tier: f.tier, act: f.act, day: f.day, hpStart: f.hpStart, hpEnd, result, turns,
-      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns,
-      bill: { billTurns: f.billTurns, blurred: f.blurred, reelingTurns: f.reelingTurns, misses: f.misses, missLost: f.missLost },
-      waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
+      steps: f.steps.map((s) => s.key), filled: { ...f.filled }, dmg: { ...f.dmg }, healed: f.healed, zeroTurns: f.zero, idleCaseTurns: f.idleCase, spendTurns: f.spendTurns, defeatTurns: f.defeatTurns, noSymbolTurns: f.noSymbolTurns, lostTurns: f.lostTurns,
+      drink: {
+        turns: [...f.drink.turns], deadCards: [...f.drink.deadCards], deadSymbols: [...f.drink.deadSymbols], misses: [...f.drink.misses], missLost: [...f.drink.missLost],
+        placed: [...f.drink.placed], dealt: [...f.drink.dealt], drankPast: f.drink.drankPast,
+        burstWin: result === "won" && f.drunk > drunkFree(this.game.content.tuning), lastRead: f.read,
+      },
+      waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, lethalLeft: f.lethalLeft, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
+      play: { ...f.play, kills: { ...f.play.kills } },
     };
   }
 
@@ -467,29 +567,83 @@ export class FightLog {
     return def?.scene.pattern?.actions.find((a) => a.id === f.sceneIntent)?.name ?? f.sceneIntent;
   }
 
-  /** Blur and Reeling are marks on the state, rolled as a turn starts (rule 171): read once per turn, at its first decision. */
-  private markBill(after: GameState): void {
+  /** A turn's marks are on the state, rolled as its draw came in (rule 166): read once per turn, at its first decision. */
+  private markDrinking(after: GameState): void {
     const f = this.fight;
     if (f === null || after.screen.screen !== "encounter" || after.screen.enc.caseId !== f.caseId) return;
     const enc = after.screen.enc;
     if (enc.turn !== f.turn || f.marked === f.turn) return;
+    this.flushTurn(f);
     f.marked = f.turn;
-    f.blurred += enc.piles.hand.filter((h) => h.blurred === true).length;
-    if (enc.turnState.reeling) f.reelingTurns++;
+    f.read = Math.min(enc.turnState.drunkRead, f.drink.turns.length - 1);
+    f.drink.turns[f.read]!++;
+    for (const h of enc.piles.hand) {
+      if (h.dead !== true) continue;
+      f.drink.deadCards[f.read]!++;
+      const def = this.game.content.cards[after.run.deck[h.uid]!.card];
+      f.drink.deadSymbols[f.read]! += def === undefined || def.type === "junk" ? 0 : def.symbols.length;
+    }
   }
 
-  /** Rule 170: an Attack card played while Reeling misses; what it cost is the same play on a copy that is not Reeling. */
+  /** The turn's placed symbols and enemy HP dealt, booked under the Drunk it read. */
+  private flushTurn(f: Fight): void {
+    if (f.marked > 0) {
+      f.drink.placed[f.read]! += f.turnPlaced;
+      f.drink.dealt[f.read]! += f.turnDealt;
+    }
+    f.turnPlaced = 0;
+    f.turnDealt = 0;
+  }
+
+  /** A card played: counted, and as a Habit or a drink card by what its definition says it is. */
+  private played(before: GameState, uid: CardUid): void {
+    const f = this.fight!;
+    const def = this.game.content.cards[before.run.deck[uid]?.card as keyof typeof this.game.content.cards];
+    f.play.plays++;
+    if (def?.type === "habit") f.play.habits++;
+    if (def !== undefined && def.type !== "junk" && def.archetype === "drink") f.play.drinks++;
+  }
+
+  /** A card reward's pick with its offer, and each Fence visit's stock and buys, as the players' record keeps them. */
+  private decision(before: GameState, action: Action): void {
+    const s = before.screen;
+    if (s.screen === "reward" && s.queue[0]?.choice === "card" && (action.t === "takeCard" || action.t === "skipCard")) {
+      const options = s.queue[0].options.map((o) => [o.card, o.upgraded] as const);
+      const deck = Object.values(before.run.deck).map((c) => [c.card, c.upgraded] as const);
+      this.picks.push({ day: before.run.day, hp: before.run.hp, after: this.lastTier, deck, options, pick: action.t === "skipCard" ? null : options.findIndex(([c]) => c === action.card) });
+    }
+    if (s.screen !== "fence") {
+      this.visit = null;
+      return;
+    }
+    if (this.visit === null) {
+      this.visit = { day: before.run.day, gold: before.run.gold, cards: s.stock.cards.map((c) => [c.offer.card, c.offer.upgraded, c.price] as const), relics: s.stock.relics.map((r) => [r.relic, r.price] as const), removalPrice: s.stock.removalPrice, bought: [], removed: [] };
+      this.fence.push(this.visit);
+    }
+    if (action.t === "buyCard") this.visit.bought.push(action.card);
+    if (action.t === "buyRelic") this.visit.bought.push(action.relic);
+    if (action.t === "removeCard") this.visit.removed.push(before.run.deck[action.card]?.card ?? "?");
+  }
+
+  /** Rule 167: an Attack card marked to miss misses; what it cost is the same play on a copy whose card is not marked. */
   private missed(s: StepSeen, action: Extract<Action, { t: "play" }>): void {
     const { before } = s;
-    if (before.screen.screen !== "encounter" || !before.screen.enc.turnState.reeling) return;
-    if (this.game.content.cards[before.run.deck[action.card]!.card]?.type !== "attack") return;
+    if (before.screen.screen !== "encounter" || !willMiss(encSim({ game: this.game, state: before, log: createLog(false) }), action.card)) return;
     const f = this.fight!;
-    f.misses++;
+    f.drink.misses[f.read]!++;
     const steady = cloneState(before);
-    if (steady.screen.screen === "encounter") steady.screen.enc.turnState.reeling = false;
+    if (steady.screen.screen === "encounter") {
+      const h = steady.screen.enc.piles.hand.find((x) => x.uid === action.card);
+      if (h !== undefined) delete h.miss;
+    }
     const r = step(this.game, steady, action, { events: true });
-    if (r.ok) f.missLost += enemyHpLost(r.events) - enemyHpLost(s.events);
+    if (r.ok) f.drink.missLost[f.read]! += enemyHpLost(r.events) - enemyHpLost(s.events);
   }
+}
+
+/** One count per Drunk read, 0 to the cap. */
+function byDrunk(game: Game): number[] {
+  return new Array<number>(game.content.tuning.drunkCap + 1).fill(0);
 }
 
 /** Enemy HP lost to damage in a step's events. */
@@ -509,8 +663,47 @@ export function fightLogRuns(game: Game, task: Task): FightRunRow[] {
   const rows: FightRunRow[] = [];
   for (const s of task.seeds) {
     log.begin();
-    const row = playMeasuredRun(game, s, bot, newStats(), { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
-    rows.push(log.finish(row));
+    const stats = newStats();
+    const row = playMeasuredRun(game, s, bot, stats, { difficulty: task.difficulty, cap: task.cap ?? 20_000, tier0: "off", onStep: log.onStep, relics: task.overrides?.relics ?? [], cards: task.overrides?.cards ?? [] });
+    rows.push(log.finish(row, stats));
   }
   return rows;
+}
+
+/**
+ * The maintainer's ruling 9 (2026-12-04): whether a turn ending in `state` leaves standing a last enemy the hand could
+ * have killed this turn. With exactly one enemy on the board, it tries every order of plays of the cards in hand as
+ * the turn ends (each on that enemy when it takes a target), within the energy left, on copies of the state: a play
+ * that defeats it, or passes the case by doing so (rule 181), is lethal. Cards a play draws are not played, a play
+ * that stops for a choice (a scry) ends that line, and the engine's own rolls are the state's, so this reads what the
+ * hand held, as a player at the table would count it.
+ */
+export function lethalOnTheLast(game: Game, state: GameState): boolean {
+  if (state.screen.screen !== "encounter") return false;
+  const enc = state.screen.enc;
+  if (enc.enemies.length !== 1 || enc.pending !== null) return false;
+  const target = enc.enemies[0]!.uid;
+  const held = new Set(enc.piles.hand.map((h) => h.uid));
+  const seen = new Set<string>();
+  const down = (s: GameState): boolean => {
+    if (s.screen.screen !== "encounter") return s.run.lastEncounter?.way === "passed";
+    return !s.screen.enc.enemies.some((e) => e.uid === target);
+  };
+  const search = (s: GameState, depth: number): boolean => {
+    if (s.screen.screen !== "encounter" || depth > 8) return false;
+    const e = s.screen.enc;
+    if (e.pending !== null) return false;
+    const key = JSON.stringify([e.piles.hand.filter((h) => held.has(h.uid)).map((h) => s.run.deck[h.uid]!.card).sort(), e.player.energy, e.enemies.map((x) => [x.hp, x.block, x.statuses])]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    for (const l of legalActions(game, s)) {
+      const a = l.action;
+      if (a.t !== "play" || !held.has(a.card) || (a.target !== null && a.target !== target)) continue;
+      const r = step(game, s, a, { events: false });
+      if (!r.ok) continue;
+      if (down(r.state) || search(r.state, depth + 1)) return true;
+    }
+    return false;
+  };
+  return search(cloneState(state), 0);
 }

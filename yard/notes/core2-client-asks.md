@@ -72,3 +72,86 @@ What the new screen must draw from the new fields (C1 to C4):
 - **The heart tag** from `incoming` with `bySource` in its tooltip and a "?" when `unknown`.
 - **Step tiles** from `goals` (symbols and pips, or the burst with the face of `defeat.enemy`), `at` for the hovered tile's spot, and the tab of glyphs from `onFillParts`.
 - **Ghost pips** from `spendLanding` (already wired through `previewSpend`).
+
+## B1, the five proof cases staged by hand (2026-12-04)
+
+Down in the Wine Cellar, Somebody's Been in Her Room, Smoke Over Tar Street, Big Sal's Back Office and the Ledger Cage are staged (`core2-b1.notes.md` lists each one's picture, spots, poses, people, lines and waves). Real staged content now exists for C3 to build against: an opening line from a person (Bridget, the landlady), from an enemy waiting where he stands (Big Sal) and from an enemy on the board (the Ragman); a beat's line from an enemy (Sal's "That's enough talk."); bystanders who move with a beat (Bridget at the stair foot, then on the stairs) or leave (the landlady) or appear (Lottie); a waiting figure behind a desk (Sal, `waits` {0.5, 0.1}) and one at a window (the second picker); ways in (the cellar's drain at 0.9, Dot's window); the reverse shot (Big Sal's beat 2, the cage from beat 2); the pose `force`. Big Sal no longer stands on the board from turn 1: the office opens on two Goons, and he comes in when Talk terms' on-fill calls him or the room is cleared. The fire's intent is 4, then 6 by a swap (no turn count).
+
+Browser tests changed or waiting for the new screen (not run here):
+
+| Test | Was | Now | The new screen must |
+|---|---|---|---|
+| `e2e/acceptance.spec.ts` S1 | First step card "THE LANDLADY" | Waiting: the first card is "WHO SENT YOU", lit together with "THE LOOSE FLOORBOARD" (rings still [1,2,3]); the landlady's line is on screen | Draw the opening bubble over the landlady in the doorway (0.04), the two open steps as one tray joined by "+", and the second picker dark at the window. |
+| `e2e/acceptance.spec.ts` S2 | "The Landlady and The Loose Floorboard show every ring dotted" | The ghost rings are the same ([1,2,0]) on Who sent you and the floorboard; only the check's words name the old step | Nothing new beyond S1. |
+| `e2e/acceptance.spec.ts` S4 encounter-crowded | The Scene plaque reads "THE CELLAR" | Waiting: the Scene is "The Drain" | Draw the drain's arrival at the press (0.9) and Bridget among the barrels (0.07). |
+| `e2e/skins.spec.ts` encounter-big-sal, encounter-big-sal-between; `e2e/verify-b.spec.ts` "Big Sal and his Goons", "Big Sal between two Goons" | `client-marked-goon` had Sal on the board from turn 1, uids Sal 1, Goon 2, the door Goon 3; "between" ordered [2, 1, 3] | The fixture (`src/shared/hooks/scenarios.ts`) now spends two Ducks to fill Talk terms so Sal stands beside the two Goons: uids Goon 1, Goon 2, Sal 3; "between" orders [1, 3, 2] | The same shots, on the reverse shot of the office (the talk's beat is done, so the picture is mirrored). |
+| `e2e/skins.spec.ts` boss-relic | The wiki's `the-boss` at 8 actions was the boss relic choice | `the-boss` is now three turns through the four beats; the relic choice is after 11 actions | Nothing new. |
+| `e2e/acceptance.spec.ts` (the-boss at its boss relic) | Reached by `exampleAt` | Unchanged (it finds the screen by what it shows) | Nothing new. |
+
+## A5, the words (2026-12-04)
+
+No browser test changed or waits on A5: the client draws no spot yet (Augie stands at 0.17), the rules text it shows is unchanged except rule 49's examples and rule 179's wording, and no client code read either.
+
+What the new screen must settle (lint 20's clause on spots, audit item 20; `content-noir/test/lints.test.ts` `WAITING_FOR_THE_REDRAW`):
+- **Where four to six enemies stand.** The lint reads today's layout (`client/src/shared/layout/encounter.ts`: one to three at 0.62, 0.77 and 0.92, four or more from 0.48; Augie's idle 0.041 left and 0.056 right of his feet) against each case's largest row (the most enemies on the board over 8 turns, killing nothing, with and without every step filled early). Today: the wine cellar 6, Big Sal's office 5, Her Room 4, Cable Street 7, most others 3 or 4.
+- **The wine cellar's door.** *The locked door* and *Get her out* are worked at the door, painted at 0.53 and a third of the way up the stairs, while the drain fills the floor with up to six rats from 0.48. The redraw must either stand six clear of a spot up the stairs or rule that a lifted spot stands off the fight line; either way the lint's `leftmostOfRow` (or its reading of lifted spots) changes with it and the two lines leave `WAITING_FOR_THE_REDRAW`.
+- **Two spots moved** so they clear the row by Augie's width: *Who sent you* (Her Room) and *Defeat Big Sal*, 0.40 to 0.38.
+
+## The check (2026-12-04)
+
+No browser test changed or waits on the check (`core2-check.md`). What the new screen must know from it:
+- **A beat can open with no line though its case has one.** Rule 175 now leaves a beat's line unsaid when its speaker is an enemy neither on the board nor waiting (Big Sal put down before anyone talked terms). Draw the bubble from `beatOpened.line` and `stage.line`, never from the case data.
+- **`turn` is still in `EncounterView`, and `shared/app/store.ts` reads it** to stage a turn change. Audit 5.6 test 2 asks that the client's view type omit it, so that drawing a turn number does not compile; the store can follow `turnStarted` instead.
+- **Two waves can be told for one turn** on Hard with a soured lead: `scene.tell.wave` and `at` name the first, `arrivals` count both.
+- **The fist's `standing` counts the Scene's arrivals** (the wine cellar's drain), so it can grow between turns.
+
+## game2-rules: rulings 14 and 10 (2026-12-04)
+
+- **One wave a turn (ruling 14, rule 177).** The check's "two waves can be told for one turn" is gone: a wave due on an earlier wave's turn comes the turn after, so `scene.tell` names one wave and its `arrivals` count only that wave. A waiting figure's `due` is true for that one wave only.
+- **Held symbols (ruling 10, rule 28).** Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; only the rest are lost. What the screen must draw:
+  - `EncounterView.held` (`symbols` in rule 1's order, `wilds`): a tray of held glyphs beside the case, between the open beat and the locked ones; they count toward no step's pips until their beat opens.
+  - The `held` event (`added`, and the held `symbols` and `wilds` after it): `added > 0` is glyphs flying from the spend into the tray (today's cue tables give it no fx and no sound, and 300 ms); `added < 0` is the tray emptying as a beat opens, followed by ordinary `placed` events for where they land. `symbolsLost` now means only what no step of the case can take.
+  - `spendLanding(...).held`: the tray's size once the staged spend is placed, for the ghost glyphs; `lost` excludes what is held.
+  - `floorOff` is now true when anything was held this turn as well as placed: held symbols went onto the case, so they stop the Floor (rule 29).
+  - The text game's line "No open step takes symbols: symbols spent now are held for a later step that needs them, the rest lost (rule 28)." is the screen's cue too: with a later step to come, a spend on a Defeat-only beat is not wasted, and the screen should say so by glyph (the tray lit), not by words.
+- **The client's preview stops at a reveal mid-spend.** A fill that clears the room, calls a wave or swaps an intent brings a reveal in the middle of the spend block; `previewSpend`'s events stop there, while `spendLanding` runs through. `test/shared/preview.test.ts` now checks the preview's case events are the real step's up to where it stopped. Draw the ghost pips and the tray from `spendLanding`, never from the cut events.
+- **Every fight can end (ruling 11).** `spendLimit` is never below 1 now (rule 23), and at a limit of 1 a single spent card earns the Floor (rule 29); the END TURN preview reads both from `spendLanding` (`floor`). The Fence's removal list never offers your last Attack card (rule 126): `FenceView`'s removable cards come from the legal actions, so nothing to draw beyond a card that cannot be picked.
+- **Steps worked with an enemy (ruling 12, lint 21).** Big Sal's *Talk terms* is now a two-way step, "Defeat Big Sal, or 2 of lips or key" (`goals` has a `defeat` part before the `symbols` part), and Cable Street's *Talk Stanley out* "Defeat Stanley Kowalczyk, or 2 of lips", Stanley being one of the first wave's Pickpockets by a fixed cast. The step tile draws both ways: the face of the enemy (`defeat.enemy`, or the cast's) with the burst, beside the pips. When Sal falls before the talk, the step fills as he falls, its call brings his collectors (`waveIn` `called`), and his beat opens with no line.
+
+## game2-drink: drinking's third design (2026-12-04)
+
+The owner's third drinking design (BRIEF 5.3) replaced the bill: as a turn starts its Drunk is read before it drops, and each card of that turn's draw is rolled as it joins the hand, an Attack card for a **miss** and every card for **dead symbols**, on the owner's table (Drunk 3: 20% and 0%, 4: 20/20, 5: 40/20, 6: 40/40 ... 10: 80/80); at 10 he refuses another drink (bible part 1 rules 81, 165-172, §11.17). Blurred and Reeling are gone. The engine, the text game, the wiki and the bots draw it; this is what the redraw (ui-v2 D18, mock `6-five-drinks`) must draw from the observation.
+
+**Removed** (the client compiled against each, and now reads the new fields or nothing):
+- `EncounterView.bill` (`BillView`), `EncounterView.drunkStays`, `HandCardView.blurred`, `Economy.drunkCap`, and the tuning's `drunkFree`, `blurPerPoint`, `reelPerPoint`, `blurSpendable`.
+- The client's `blurred` and `reeling` marks (`shared/timeline/cue.ts` `Mark`, `session/marks.ts`, `markTimings`, `encounterMarkCues`, `stageMarkCues`, `markSounds`): only `missed` is left. The BLURRED stamp and smear (`Card.tsx` `blurred`, `BlurSmear`, `style.ts`), the REELING badge (`PlayerPlate.tsx`) and `encounter/bill.ts`'s `blurWords`, `blurSentence` and `nextBillShort` went.
+- `e2e/bill.spec.ts` is deleted: every line read a deleted field or fixture. `e2e/skins.spec.ts` shoots the same states from the new fixtures (below). `test/encounter/bill.test.ts` is now `test/encounter/drunk.test.ts`.
+
+**What the client draws today, as a stand-in until the redraw** (changed here so it tells the truth): Augie's plate shows `drinking.debuff` ("Drunk 5: 40% miss, 20% dead symbols") as a hot badge while it is not null, and its NEXT TURN lines carry `drinking.next.text`; END TURN's line ends " · DRUNK 5" while the next turn's chances are above 0; the forecast has a DRUNK row; a drink's preview reads "→ 5 · NEXT 40%/20%"; an Attack card marked to miss wears a "DRUNK · THIS MISSES" stamp; a dead card says so only to a screen reader.
+
+**New in the observation** (`core/src/observe.ts`):
+- `EncounterView.drinking: DrinkingView`: `free` (2), `cap` (10), `refuses` (Drunk is at the cap), `chances: { miss, dead }` (basis points: what the Drunk now gives a turn's draw, read as the next turn starts if nothing changes it), `debuff` (its words, or null while both chances are 0), `thisTurn: { drunk, miss, dead }` (the Drunk this turn read as it started, and the chances its draw was rolled at), `next` (rule 172: the Drunk the next turn reads if you end the turn now, its `miss` and `dead`, `then: { drunk, miss, dead }` for the turn after if you drink no more, `thenMayRise`, `mayRise`, `text`; null when nothing is worth saying or the encounter ends first), `relief: { missPaid, deadSpendsWild }` (Iron Liver's extra energy, or null; whether Rosa's Tab lets a dead card spend as 1 wild).
+- `HandCardView.miss: "misses" | "paid" | null`: "misses" when played now it deals no damage (its `text` already says "Miss." for its damage); "paid" under Iron Liver, whose extra energy is in `cost` and makes it hit; null when not marked.
+- `HandCardView.deadSymbols`: the symbols it shows on other turns, while its `symbols` is empty this turn; empty when not dead.
+- `HandCardView.refused`: a Drink card you refuse at the cap; its `why` says "you refuse another drink at Drunk 10 (rule 81)".
+- The event `marked { card, miss, dead }`: a hand card's marks as they now stand. It follows the card's `cardMoved` into the hand as rule 13's draw rolls it (only when a mark landed), comes inside a `play` block when Hair of the Dog gives dead symbols back (`dead: false`), and at the end of the turn with both false for a kept card whose marks end. `View`'s hand entries carry `miss?` and `dead?` folded from it. Every cue table has a silent `marked` row today.
+
+**What the redraw must draw** (ui-v2 D18, its glyph table rows `drunk`, `miss`, `dead`, `refused`, `pour`):
+- **The Drunk chip** in Augie's status row: the tumbler and `drunk`. Slate-rimmed up to `free`; from 3, red-rimmed, with the miss glyph and `chances.miss` and the dead glyph and `chances.dead`, both shown even when one is 0 (the owner: "you'll have a debuff"). The tooltip is ui-v2's row "Drunk {n}. As your next turn starts, each Attack you draw misses on {m}% and each card loses its symbols on {d}%. Then one drink wears off.", and, while `thisTurn.drunk` differs from `drunk`, one line "This turn's cards were read at Drunk {thisTurn.drunk}." so a mark on a card at Drunk 2 is not a surprise. At `refuses` the tumbler becomes the refused glyph.
+- **The card marks**, landing with the `marked` event after the card's `cardMoved` (ui-v2 section 9: the stamp thumps on 150 ms after the card lands; dead symbols fade to 28% over 200 ms):
+  - `miss === "misses"`: a red round stamp of the miss glyph on the picture. It can still be spent: dragging it to a spend slot is legal.
+  - `miss === "paid"` (Iron Liver): no miss stamp; the cost gem shows `cost` (one more) in the hot colour.
+  - `deadSymbols` not empty: the symbol band draws `deadSymbols` faded with a red struck-socket mark, and the card cannot be dropped on a spend slot (the legal actions leave it out), unless `drinking.relief.deadSpendsWild`, when it can, and its staged slot shows one wild.
+  - `refused`: the refused glyph on every Drink card in hand.
+  - A `marked` with `dead: false` inside a `play` (Hair of the Dog): the faded symbols come back.
+- **The forecast** over END TURN keeps a DRUNK row from `drinking.next.text`; the heart tag's tooltip needs nothing new.
+- **A drink's preview**, picked or dragged: the chip's number after it and its chances, from the sampled observation's `drinking.next` (or `chances`), as the clip's glasses do now.
+- **A miss** still stamps MISS on the target as the card reaches the play point (`Mark` `missed`, from `HandCardView.miss` on the observation before the play); with Bootlegger's Truck the 5 to every enemy follows as relic damage.
+
+**Fixtures for the redraw:** the wiki's `drunk-the-night-after` (Drunk 5 after three drinks at 3 actions; turn 2 at 4 actions with Needle Beer marked to miss and Case File's lens and book dead; Needle Beer missing at 5), `drunk-cap` (Drunk 10, a Shot of Rye and a Rotgut refused), `drunk-kept-clear` (a kept Sleeve Card dead on turn 2, clear on turn 3), and the client's `client-drunk-iron-liver` (Needle Beer `paid`, cost 1) and `client-drunk-rosas-tab` (Case File dead and spendable as a wild).
+
+**Browser tests changed or waiting** (not run here): `e2e/bill.spec.ts` deleted (above); `e2e/skins.spec.ts`'s six drinking shots now open the new fixtures under their old names; `e2e/acceptance.spec.ts` S11 still reads `drunk-cap`, whose end is now Drunk 10 with ten glasses full. The redraw's own spec should check, at 1440 by 900 and 1024 by 768: the chip's number and both chances equal `drunk` and `chances`; each hand card's stamp, faded symbols and refused glyph equal `miss`, `deadSymbols` and `refused`; the forecast row equals `drinking.next.text`; and a played card marked to miss lands no hit.
+
+**Later in game2-drink (2026-12-04):**
+- **The teaching note** on drinking (`run/teach/notes.ts`) said the spend penalty retired on 2026-12-03 ("Drunk past 2 costs a spend for each point"). It now says "A drink costs nothing this turn. From Drunk 3, next turn's Attacks may miss and cards may lose their symbols. Drunk drops by 1 each turn." (rules 82, 165).
+- **The pour.** The Jungle Buzzard's Swig now also adds a temporary Sneaky Pete to your hand (rule 144): its intent's `parts` gain `{ part: "card", card: "sneaky_pete", name: "Sneaky Pete" }` after the Grit. ui-v2's glyph table gives `pour` (a tumbler with a plus) for Drunk an enemy adds; this is a card into your hand instead, so the intent chip draws the card glyph with the bottle's face (or the pour glyph with a card corner) on a red-filled chip (it touches you), and the card lands in the hand during the enemy turn with the temporary mark the client already draws (`fx.seen.temporary`). Its art is `card/sneaky_pete` (catalog row added; the picture is in `notes/art-topup-2.md`).

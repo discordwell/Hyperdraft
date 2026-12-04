@@ -151,7 +151,7 @@ export function nodeKey(es: EncSim): string {
   const p = enc.player;
   const ts = enc.turnState;
   let k = `${es.run.hp}|${p.energy}|${p.block}|${p.drunk}|${p.statuses.grit},${p.statuses.exposed},${p.statuses.shaken},${p.statuses.bleeding}|${p.firstDrinkUsed ? 1 : 0}|`;
-  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.blurred === true ? "b" : ""},`;
+  for (const h of enc.piles.hand) k += `${h.uid}${h.paired ? "p" : ""}${h.miss === true ? "m" : ""}${h.dead === true ? "d" : ""},`;
   k += `|${enc.piles.window.join(",")}|${enc.piles.discard.join(",")}:${enc.piles.exhausted.join(",")}|${enc.piles.habits.join(",")}|${enc.piles.unseen.join(",")}|`;
   for (const e of enc.enemies) {
     const s = e.statuses;
@@ -162,9 +162,9 @@ export function nodeKey(es: EncSim): string {
   if (o !== null) k += `o${o.placed}${o.filled ? "f" : ""}`;
   const m = enc.progress.meter;
   if (m !== null) k += `m${m.filled}`;
-  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
-  // The bill's marks (2026-12-03): Reeling and the drinks played change what the rest of the turn does.
-  k += `|${ts.reeling ? "r" : ""}${ts.drinksPlayed}`;
+  k += `|${ts.spendDelta},${enc.encounterSpendDelta},${ts.bothPlayed.join(".")},${ts.bothPaired.length},${ts.bothDead.length},${ts.placed ? 1 : 0},${ts.played},${ts.nextPlayHasBoth ? 1 : 0}|${enc.delayed.length}|${enc.swaps.length}|${es.run.flags.length}|${enc.bonusRewards.length}|${enc.outcome ?? ""}`;
+  // The drinks played change what the rest of the turn does (Breath Mints); the marks are on the hand cards above.
+  k += `|${ts.drinksPlayed}`;
   return k;
 }
 

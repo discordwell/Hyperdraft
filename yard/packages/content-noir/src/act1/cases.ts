@@ -10,9 +10,10 @@
 // Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
 // Scene brought it on). Each case notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot } from "@yard/core";
+import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, leadId, stepKey } from "@yard/core";
-import { LAST_WAVE_TURN, action, always, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
+import { LOTTIE } from "../people.ts";
+import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, placeholderLastWave, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, ownPlate, wave } from "../dsl.ts";
 import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
@@ -60,38 +61,79 @@ export const ninthStreet: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-/** "Fire: 2 damage to you" on turn 1, and 2 more each turn after: 2 × the turn number. */
+/**
+ * Encounter v2 6.3, staged by hand (2026-12-04): the third-floor hall of 112 Tar Street, stairs at the left, fire
+ * across the wall, the broken window over the fire escape and Lottie's door at the right. No enemies, so no waves
+ * (lint 19), and cards that target an enemy cannot be played (rule 71). The owner, 2026-12-02 (BRIEF 1.4):
+ * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
+ * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
+ * changes only when something happens in the picture: 4, then 6 from the moment the door is open, since the open
+ * door draws the fire (rule 139). It no longer grows with the turn's number.
+ */
+const fire = action("fire", "Fire", [damage(4, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Fire", [damage(6, { target: player })], "flame");
+
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
-  place: ownPlate(TAR_STREET), opening: null, people: [],
+  place: { plate: "bg/case/smoke_over_tar_street", mirror: false, ways: [] },
+  opening: null,
+  people: [],
   enemies: [],
   waves: [],
-  scene: { name: "The Fire", pattern: always("fire", "Fire", [damage({ base: 0, per: 2, of: { count: "turn" } }, { target: player })], "flame") },
-  beats: inOrder(
-    step("find_her", "Find her", [symbols(2, "lens", "lips")]),
-    step("the_jammed_door", "The jammed door", [symbols(2, "boot", "key")]),
-    step("out_the_window", "Out the window", [symbols(2, "boot", "key")]),
-  ),
+  scene: { name: "The Fire", pattern: cycle([], [fire], [{ when: { swap: "stepFilled", step: stepKey("the_jammed_door") }, from: fire, to: fireThroughTheDoor }]) },
+  // In order: he must find her before the door, and get the door open before the window. With no enemies he uses the
+  // whole hall.
+  beats: [
+    together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens" })),
+    // Encounter v2 6.3 asks 3 (it was 2): the expert's median goes from 2 turns to 3. His shoulder to the door, a boot
+    // step on an object (the maintainer's ruling 4).
+    together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force" })),
+    // Lottie in the doorway, coughing, then out the window with him.
+    { steps: [step("out_the_window", "Out the window", [symbols(2, "boot", "key")], { at: 0.7, pose: "force" })], people: [{ who: LOTTIE, at: 0.86 }] },
+  ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+/** The office behind the storefront: the desk across the middle, with Sal behind it and the ledger on it. */
+const salsOffice: Place = { plate: "bg/case/big_sals_back_office", mirror: false, ways: [] };
+const goon = slot(GOON);
+
 /**
- * Part 1 section 6.5: Big Sal and a Goon. Tuned for lint 8 (elite 9 to 14):
- * with one Goon turns 1 to 3 averaged 8.45, so a second of his boys comes in
- * from the door as wave 2, on turn 2 (Call the Boys then adds none while two
- * stand).
+ * Encounter v2 6.4, staged by hand (2026-12-04), with the maintainer's ruling 3 (36 HP, the first step 2 symbols,
+ * Shakedown 8). The door is the opening: Augie stands inside, two Goons at the right, and Sal waits behind his desk
+ * (the maintainer's ruling 2), a waiting figure until his wave comes in (rule 184). Talking terms across the desk
+ * while his boys lean on you is the talk that happens in a fight; when it fills Sal stands (the call, rule 176), or
+ * the moment both Goons are down (rule 180). Then the camera turns round (the reverse shot) so the desk and its
+ * ledger are on Augie's side, and Sal and the ledger are done together. His collectors, a Goon and a Mugger, are the
+ * last wave on turn 5 or 6, and they come back each time the room is cleared until the ledger is read (rule 182): an
+ * elite is never passed.
  */
 export const bigSalOffice: CaseDef = {
   id: BIG_SAL_OFFICE, name: "Big Sal's Back Office", act: 1, tier: "elite", street: false,
-  place: ownPlate(BIG_SAL_OFFICE), opening: null, people: [],
-  enemies: [slot(BIG_SAL), slot(GOON)],
-  waves: [wave([slot(GOON)], 2), placeholderLastWave("elite", [slot(GOON)])],
+  place: salsOffice,
+  opening: { who: { by: "enemy", enemy: BIG_SAL }, says: "Sloane. You come to pay, or to borrow?" },
+  people: [],
+  enemies: [goon, goon],
+  waves: [
+    wave([slot(BIG_SAL)], null, undefined, { waits: { x: 0.5, lift: 0.1 } }),
+    wave([goon, slot(MUGGER)], LAST_WAVE_TURN.elite),
+  ],
   scene: { name: "The Back Office", pattern: null },
-  // Rule 183: the ledger is read while Sal still swings, or Sal put down first (encounter v2 6.4). The owner, 2026-12-02 (BRIEF 1.4):
-  // "Elite encounters: defeat the elite and also resolve the symbols."
   beats: [
-    together(step("past_the_door", "Past the door", [symbols(3, "lips", "key")])),
-    together(step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)]), step("the_ledger", "The ledger", [symbols(3, "lens", "book")])),
+    // The maintainer's ruling 12, 2026-12-04: "Talk terms, or put Sal down." A talk with Sal fills only while Sal is
+    // there, so the step also fills when he is defeated, and its call then brings his collectors.
+    together(step("talk_terms", "Talk terms", [defeat(BIG_SAL), symbols(2, "lips", "key")], { at: 0.24, pose: "lips", onFill: [call], names: BIG_SAL })),
+    // The owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols." Together:
+    // the ledger is read while Sal still swings, or Sal put down first.
+    {
+      steps: [
+        step("the_ledger", "The ledger", [symbols(4, "lens", "book")], { at: 0.33, pose: "book" }),
+        // 0.38: clear of the five the office can hold by Augie's width (lint 20).
+        step("defeat_big_sal", "Defeat Big Sal", [defeat(BIG_SAL)], { at: 0.38, pose: "boot" }),
+      ],
+      place: { ...salsOffice, mirror: true },
+      line: { who: { by: "enemy", enemy: BIG_SAL }, says: "That's enough talk." },
+    },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -257,6 +299,8 @@ export const twelveDollars: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
+const STANLEY = "Stanley Kowalczyk";
+
 /**
  * A1-11, the Hard-only elite. Story: the Professor and 2 Pickpockets, 8 a
  * turn against the elite bottom of 9. A Sewer Rat in the cellar adds 2 a
@@ -265,7 +309,8 @@ export const twelveDollars: CaseDef = {
 export const cableStreetSchool: CaseDef = {
   id: CABLE_STREET_SCHOOL, name: "The School on Cable Street", act: 1, tier: "elite", street: false,
   place: ownPlate(CABLE_STREET_SCHOOL), opening: null, people: [],
-  enemies: [slot(E.professor), slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)],
+  // One of the Pickpockets on watch is Stanley Kowalczyk, whom the case talks out (rule 146's fixed cast, encounter v2 6.6).
+  enemies: [slot(E.professor), { ...slot(E.pickpocket), cast: { cast: "fixed", name: STANLEY } }, slot(E.pickpocket), slot(E.sewerRat)],
   waves: [placeholderLastWave("elite", [slot(E.pickpocket), slot(E.pickpocket), slot(E.sewerRat)])],
   scene: { name: "The Cellar School", pattern: null },
   // Rule 183: the boy is talked out before the teacher is taken down, or after (encounter v2 6.6). The owner, 2026-12-02 (BRIEF 1.4):
@@ -273,7 +318,9 @@ export const cableStreetSchool: CaseDef = {
   beats: [
     together(step("trail_the_pack", "Trail the pack", [symbols(2, "lens", "lips")])),
     together(step("the_cellar_door", "The cellar door", [symbols(2, "key")])),
-    together(step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]), step("talk_stanley_out", "Talk Stanley out", [symbols(2, "lips")])),
+    // The maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there, or has
+    // a second way. Applies to Talk Stanley out." Put Stanley down and the talk is over too.
+    together(step("defeat_the_professor", "Defeat the Professor", [defeat(E.professor)]), step("talk_stanley_out", "Talk Stanley out", [defeat({ cast: STANLEY }), symbols(2, "lips")], { names: { cast: STANLEY } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

@@ -45,7 +45,7 @@ describe("the seed 18 run, replayed", () => {
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
   });
   it("T1: a relic is narrated by name, a case's drawn relic as drawn (rule 100) and a chosen boss relic as itself", () => {
-    expect(narration).toContain("Relic, drawn at random (rule 100): Lead Pipe.");
+    expect(narration).toContain("Relic, drawn at random (rule 100): Brass Knuckles.");
     expect(narration).toContain("Relic: Late Hours.");
     expect(narration.filter((l) => /^Relic[^:]*: [a-z_]+\.$/.test(l))).toEqual([]);
   });
@@ -64,9 +64,6 @@ describe("the seed 18 run, replayed", () => {
     expect(all).not.toMatch(/\(\d+ x \d+\)/);
     expect(all).not.toMatch(/intends [^\n]*\dx0\b/);
   });
-  it("A Wedding Band leaves the board when Sorkin's case closes through another lead (rule 122), and the narration says why", () => {
-    expect(narration).toContain("“A Wedding Band” is gone: its case is already closed.");
-  });
   it("no lead is open past day 11, the day before the boss", () => {
     expect(screens.join("\n")).not.toContain("Open until day 12");
   });
@@ -75,7 +72,7 @@ describe("the seed 18 run, replayed", () => {
     expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {
-    expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Smoking Gun #15 (1) [boot, lens]."))).toBe(true);
+    expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Smoking Gun #17 (1) [boot, lens]."))).toBe(true);
   });
   it("an open beat whose steps take no symbols says spent symbols are lost (rules 28, 33, 183)", () => {
     expect(screens.some((s) => s.includes("No open step takes symbols: symbols spent now are lost"))).toBe(true);

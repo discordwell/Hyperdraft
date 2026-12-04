@@ -11,9 +11,9 @@ describe("on-fill effects on the case track (rule 138)", () => {
     // A Scene's swap names what its intent shows, not action names no screen prints (tier 2 pilot 1, missing information 2).
     ["the_jungle_under_the_viaduct", "Not a bull", "When it fills, every Jungle Buzzard flees and the Scene does nothing instead of “1 Jungle Buzzard arrives”."],
     ["shell_game_act1", "Watch his hands", "When it fills, every Pickpocket flees."],
-    ["the_ledger_cage", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
-    ["sorkins_vault", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
-    ["the_roofs", "Read the debts", "When it fills, every Debtor flees and the Ragman's Call in a Debt becomes Count It Twice."],
+    ["the_ledger_cage", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
+    ["sorkins_vault", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
+    ["the_roofs", "Read the debts", "When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole."],
   ])("%s: '%s' says what happens when it fills, on the observation and the text screen", (id, stepName, sentence) => {
     const s = encounterOf(noir, starter(noir, caseId(id)), 5);
     const step = screen(noir, s).beats.flatMap((b) => b.steps).find((x) => x.name === stepName);

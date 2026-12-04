@@ -99,8 +99,8 @@ describe("observing the wine cellar", () => {
     const start = encounter(observe(noir, after(3)));
     expect(start.turn).toBe(2);
     expect(start.incoming).toMatchObject({ total: 4, afterBlock: 4 });
-    // Case File, Shot, Jab B on R3, Duck A, Sweet Talk on R4.
-    const end = encounter(observe(noir, after(8)));
+    // Jab B on R3, Duck B, Sweet Talk on R4.
+    const end = encounter(observe(noir, after(6)));
     expect(intents(end)).toEqual([[4, "Bite 1", bite(1)]]);
     expect(end.block).toBe(5);
     // Duck's Block takes R4's one hit.
@@ -108,7 +108,7 @@ describe("observing the wine cellar", () => {
   });
 
   it("rule 47: turn 3 shows R4 still Shaken (Bite 1) beside two fresh rats", () => {
-    const v = encounter(observe(noir, after(9)));
+    const v = encounter(observe(noir, after(7)));
     expect(v.turn).toBe(3);
     expect(intents(v)).toEqual([
       [4, "Bite 1", bite(1)],
@@ -154,7 +154,7 @@ describe("observing the wine cellar", () => {
     // Rule 183: in order, one step a beat, and only the first beat open.
     expect(v.beats.map((b) => [b.steps.map((s) => s.text), b.state])).toEqual([
       [["1 of lips"], "open"],
-      [["2 of lens or book"], "locked"],
+      [["3 of lens or book"], "locked"],
       [["2 of key"], "locked"],
       [["1 of boot or lips"], "locked"],
     ]);

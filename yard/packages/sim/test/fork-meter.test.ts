@@ -5,11 +5,12 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Game } from "@yard/core";
-import { observe } from "@yard/core";
 import { ForkMeter, applyOverrides, makeBot, newStats, playMeasuredRun, seedsOf } from "../src/index.ts";
 import type { BotSpec, ForkRow, StepSeen, Stats } from "../src/index.ts";
 
-function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = { bot: "t2" }, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
+// The runs draft by the prior table (policy/prior.json), so the cards they hold (this file needs "Paired:" cards
+// in the deck) do not move each time `pnpm sim:fit` refits the run policy.
+function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = { bot: "t2", policy: "prior" }, watch?: (s: StepSeen) => void): { rows: ForkRow[]; stats: Stats } {
   const meter = new ForkMeter(game);
   const stats = newStats();
   const bot = makeBot(game, spec);
@@ -25,28 +26,6 @@ function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = {
 }
 
 /** What the screen shows of the bill, step by step: Reeling and Blurred cards at each turn's first decision, and plays of a card whose text says it will miss. */
-function screenBill(game: Game): { watch: (s: StepSeen) => void; seen: { reelingTurns: number; blurred: number; misses: number } } {
-  const seen = { reelingTurns: 0, blurred: 0, misses: 0 };
-  let last = "";
-  const watch = ({ before, action }: StepSeen) => {
-    if (before.screen.screen !== "encounter") return;
-    const enc = before.screen.enc;
-    const obs = observe(game, before).screen;
-    if (obs.view !== "encounter") return;
-    const turn = `${enc.key}/${enc.turn}`;
-    if (turn !== last) {
-      last = turn;
-      if (obs.bill.reeling) seen.reelingTurns++;
-      seen.blurred += obs.hand.filter((h) => h.blurred).length;
-    }
-    if (action.t === "play" && obs.hand.find((h) => h.uid === action.card)?.text.includes("Miss.") === true) seen.misses++;
-  };
-  return { watch, seen };
-}
-
-const withBill = (drunkFree: number) =>
-  applyOverrides(noir, { tuning: [{ path: ["drunkFree"], value: drunkFree }, { path: ["blurPerPoint"], value: 3000 }, { path: ["reelPerPoint"], value: 10000 }], content: [] });
-
 const sum = (rows: readonly ForkRow[], key: string) => rows.reduce((a, r) => a + (r.c[key] ?? 0), 0);
 
 describe("fork meter", () => {
@@ -69,35 +48,6 @@ describe("fork meter", () => {
     expect(sum(rows, "turns.defeat") + sum(rows, "turns.either") + sum(rows, "turns.symbols")).toBe(sum(rows, "turns"));
     expect(sum(rows, "agreeN")).toBeLessThanOrEqual(sum(rows, "startTurns"));
   });
-
-  // Every point of Drunk is a bill here, and any bill makes the turn Reeling, while some drawn cards stay clear to play;
-  // a T2 that does not mind the bill drinks into it. The meter reads the bill from the `drunk` events and the marks from
-  // the state, the screen from the observation.
-  it("counts the turns with a bill, the Blurred cards and the misses the screen shows", () => {
-    const game = withBill(0);
-    const { watch, seen } = screenBill(game);
-    const { rows } = measure(game, seedsOf("dev", 1), { bot: "t2", eval: { drunkOver: 0 } }, watch);
-    expect(seen.reelingTurns).toBeGreaterThan(0);
-    expect(sum(rows, "billTurns")).toBe(seen.reelingTurns);
-    expect(sum(rows, "reelingTurns")).toBe(seen.reelingTurns);
-    expect(seen.blurred).toBeGreaterThan(0);
-    expect(sum(rows, "blurred")).toBe(seen.blurred);
-    expect(seen.misses).toBeGreaterThan(0);
-    expect(sum(rows, "misses")).toBe(seen.misses);
-    expect(sum(rows, "missLost")).toBeGreaterThan(0);
-    expect(sum(rows, "drankPast")).toBeGreaterThan(0);
-    expect(sum(rows, "drankPast")).toBeLessThanOrEqual(sum(rows, "drinkInHand"));
-    expect(sum(rows, "wonDrankPast")).toBeLessThanOrEqual(sum(rows, "drankPast"));
-  }, 60_000);
-
-  it("counts no bill, Blur, Reeling or miss when Drunk never passes the free line", () => {
-    const game = withBill(4);
-    const { watch, seen } = screenBill(game);
-    const { rows } = measure(game, seedsOf("dev", 1), { bot: "t2", eval: { drunkOver: 0 } }, watch);
-    expect(seen).toEqual({ reelingTurns: 0, blurred: 0, misses: 0 });
-    for (const k of ["billTurns", "blurred", "reelingTurns", "misses", "missLost", "drankPast"]) expect(sum(rows, k), k).toBe(0);
-    expect(sum(rows, "drinkInHand")).toBeGreaterThan(0);
-  }, 60_000);
 
   it("finds no Paired card with pairs off", () => {
     const off = measure(applyOverrides(noir, { tuning: [{ path: ["pairs"], value: false }], content: [] }), seedsOf("dev", 1));

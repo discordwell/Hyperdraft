@@ -88,9 +88,10 @@ export function endTurnLine(f: Forecast, enc: EncounterView): string {
   if (s.closes) return fills;
   // One wording for no loss, known or shown (VERIFY-client defect 14 read "-0 HP · SHOWN THREATS ONLY" beside "no HP lost").
   const hp = f.hp === null ? `${enc.incoming.afterBlock === 0 ? "no HP lost" : `-${enc.incoming.afterBlock} HP`} · SHOWN THREATS ONLY` : f.hp === 0 ? "no HP lost" : `-${f.hp} HP`;
-  // SPEC §6.5: END TURN's line carries the next turn's bill while it is above 0 (rule 172).
-  const bill = enc.bill.next !== null && enc.bill.next.bill > 0 ? ` · BILL ${enc.bill.next.bill}` : "";
-  return `${fills} · ${hp}${bill}`;
+  // SPEC §6.5: END TURN's line carries the next turn's chances while either is above 0 (rule 172).
+  const next = enc.drinking.next;
+  const drunk = next !== null && (next.miss > 0 || next.dead > 0) ? ` · DRUNK ${next.drunk}` : "";
+  return `${fills} · ${hp}${drunk}`;
 }
 
 /** The rest of what ending the turn does, as short badges: what lands on you, and what leaves your hand. */

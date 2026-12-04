@@ -10,7 +10,7 @@
 // known window that the next hand is drawn from.
 
 import type { CardFace, CardSymbol, CardUid, DefeatTarget, EncSim, Effect, Amount, StepDef, StepState, SummonOp, Sym, Statuses } from "@yard/core";
-import { activeTriggers, billOf, blurPlayExtra, caseDef, effectiveSymbols, enemyDef, faceOf, defOf, hasStatic, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
+import { activeTriggers, caseDef, deadSpendable, drunkChances, drunkFree, effectiveSymbols, enemyDef, faceOf, defOf, missPaidExtra, openBeatIndex, progressSteps, staticTotal } from "@yard/core";
 
 export type EvalWeights = {
   readonly win: number;
@@ -18,34 +18,48 @@ export type EvalWeights = {
   readonly hp: number;
   /** Per HP (and half per Block) left on enemies. */
   readonly enemyHp: number;
+  /**
+   * Per HP (and half per Block) left on an enemy an unfilled step's Defeat way names, on top of enemyHp: a
+   * style, not a skill. The model players went for the case's named enemy and killed Big Sal two turns sooner
+   * than T2 for the same HP (bots-calibrate notes, 2026-12-04); 0 for the expert, the newcomer's is fitted.
+   */
+  readonly defeatTarget: number;
   readonly enemyAlive: number;
   readonly enemyStatus: Statuses;
   readonly playerStatus: Statuses;
   readonly stepFilled: number;
   /** Times the share of the current symbol step's goal placed. */
   readonly stepProgress: number;
+  /**
+   * Rule 28 (ruling 10, game2-rules 2026-12-04): the share of stepProgress a symbol held for a later step is worth.
+   * It pays only once its beat opens, and the cards that would supply it later are still to come, so it is worth less
+   * than a symbol on the open beat. The behaviour tests bracket it: at 0 T2 has no reason to spend what only a later
+   * step takes (leaf.test.ts, the rag chute); at 0.35 and above it spends Old Grudge, Con Artist or Filing System on
+   * turn 1 of a long elite fight to hold their symbols for the ledger (new-content.test.ts, leaf.test.ts). A modelling
+   * choice inside that bracket for the players' step to refit, not a measured weight.
+   */
+  readonly heldProgress: number;
   readonly optionalFilled: number;
   /** Times the share of a rival's meter filled. */
   readonly meter: number;
   /**
-   * Per point of the bill the next turn starts with (rule 165: Drunk above the
-   * free line, read before it drops), plus half a point per point of the bill
-   * of the turn after it, when Drunk has dropped once more: a night at Drunk 4
-   * is paid over two turns, and a one-turn search sees neither turn.
+   * Drunk's cost at a leaf (drunkCost; rules 165-168, the owner's third design, 2026-12-04). The Drunk at the leaf is
+   * read as the next turn starts and drops by 1 a turn, and each turn read above the free line costs what its
+   * chances take from the deck's draw: `missScale` times the enemy HP the Attack cards it marks to miss would have
+   * dealt, valued as enemyHp, while enemies stand; `deadCard` for each card whose symbols are dead, while a step
+   * takes symbols. Each later turn counts `drunkLater` of the one before, since a one-turn search sees none of them.
    */
-  readonly drunkOver: number;
+  readonly missScale: number;
+  readonly deadCard: number;
+  readonly drunkLater: number;
   /**
-   * The bill's upside (the maintainer's ruling item 9, 2026-12-03: relics that
-   * turn a cost into an upside, so "their finder wants more booze"), taken off
-   * drunkOver's cost per point of bill (billRelief): per Blurred card that a
-   * relic lets spend as a wild (Rosa's Tab, `blurWild`) or with its own symbols
-   * (Fork 3's `blurSpendable`, `blurSpend`), or play for more energy (Iron
-   * Liver, `blurPlay`), and per card that a relic draws when a card misses
-   * (Bootlegger's Truck, `missDraw`; its damage is valued as enemyHp).
+   * What the drinking relics give back (the owner, BRIEF 1.4: relics "boost the upside of being drunk and soften the
+   * downside, so a player who finds them wants more booze"): Rosa's Tab gives `deadWild` back for each card with dead
+   * symbols, spent as a wild; Iron Liver caps a miss at its extra energy, `drunkEnergy` each; a `cardMissed` trigger
+   * gives its damage, as enemyHp, and `missDraw` for each card it draws.
    */
-  readonly blurWild: number;
-  readonly blurSpend: number;
-  readonly blurPlay: number;
+  readonly deadWild: number;
+  readonly drunkEnergy: number;
   readonly missDraw: number;
   /** Per point of window value (windowValue). */
   readonly window: number;
@@ -78,6 +92,7 @@ export const EVAL_WEIGHTS: EvalWeights = {
   loss: -1000,
   hp: 1,
   enemyHp: 0.6,
+  defeatTarget: 0,
   enemyAlive: 4,
   // Exposed 2 -> 0.5 (bots-leaf, 2026-12-03), with stacks counted only for the enemy's life: sim:ab on T2, act damage
   // over dev[0..500) -1.33 [-1.98, -0.68] (1: -1.02, 0: -1.28), confirm[0..400) -1.22 [-1.93, -0.50], HP as the act's
@@ -86,22 +101,15 @@ export const EVAL_WEIGHTS: EvalWeights = {
   playerStatus: { grit: 2, exposed: -2.5, shaken: -2, bleeding: -1.5 },
   stepFilled: 14,
   stepProgress: 10,
+  heldProgress: 0.25,
   optionalFilled: 6,
   meter: -8,
-  // The bill's term (2026-12-03), fitted with sim:ab on 300 dev pairs (HP as the boss starts: 0 -> -3 +0.40
-  // [-0.02, 0.82], -3 -> -6 +0.34 [0.01, 0.67]) and checked on 300 confirm pairs: -6 against 0 +0.76 [0.20, 1.31],
-  // wins +0.7 [-0.6, 2.0]. T2 wins 98% of runs, so the win rate barely moves.
-  drunkOver: -6,
-  // 2026-12-03, drunk verify finding 9: T2 held Rosa's Tab or the Truck and drank less than without (74 and 75 turns
-  // at Drunk 3+ against 87 on dev[0..100)), as the leaf charged the bill whatever was held. Held from run start, a
-  // leaf charging -3 a point in place of -6 drank to 3+ on 129 (Truck) and 121 (Rosa's) turns with HP as the boss
-  // starts +0.42 [-0.19, 1.03] and +0.32 [-0.19, 0.83]: these relieve about 3 a point. With these weights, held from
-  // run start: Truck 139 turns at 3+ (fires 15 -> 30), Rosa's 128 (Blurred spends 26 -> 49), Iron Liver 105 (Blurred
-  // plays 18 -> 26); HP as the boss starts +0.49, +0.32, +0.15, none past its interval. blurSpend and blurPlay are
-  // not fitted: no run sees `blurSpendable` (finding 16), and Iron Liver is valued below Rosa's Tab as it costs energy.
-  blurWild: 3,
-  blurSpend: 2,
-  blurPlay: 1.5,
+  // Drinking's third design (2026-12-04): starting values, guessed from the rules and fitted below.
+  missScale: 1,
+  deadCard: 2,
+  drunkLater: 0.7,
+  deadWild: 2.5,
+  drunkEnergy: 3,
   missDraw: 1.5,
   window: 0.175,
   kept: 0.3,
@@ -347,10 +355,19 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
     for (const g of s.def.goals) {
       let t: number;
       if (g.goal === "symbols") t = Math.max(0, g.count - s.placed) / pace.symbols;
+      else if (es.enc.defeated.some((d) => defeats(g.enemy, d))) t = 0;
       else {
+        // Rule 35: a Defeat way fills only once its enemy is defeated. One not on the board yet (waiting behind his desk,
+        // in a later wave) is still to beat at its full HP; read as no HP at all, Big Sal's "Talk terms, or put Sal down"
+        // and the Peacoat's step counted as done before either came (core2-check, the players' item 5; game2-rules).
         let hp = 0;
-        for (const e of es.enc.enemies) if (defeats(g.enemy, e)) hp += e.hp + e.block;
-        t = hp / pace.damage;
+        let seen = false;
+        for (const e of es.enc.enemies) {
+          if (!defeats(g.enemy, e)) continue;
+          hp += e.hp + e.block;
+          seen = true;
+        }
+        t = (seen ? hp : comingHp(es, g.enemy)) / pace.damage;
       }
       if (t < best) {
         best = t;
@@ -364,6 +381,17 @@ export function caseTurnsLeft(es: EncSim, pace: Pace = paceOf(es)): TurnsLeft {
   return { turns, symbolTurns };
 }
 
+/** The full HP of the enemy a Defeat way names that is not on the board yet: by type, or by the fixed cast of a slot in its case's waves; Infinity if none can come. */
+function comingHp(es: EncSim, target: DefeatTarget): number {
+  const { content } = es.game;
+  if (typeof target === "string") return enemyDef(content, target).hp;
+  const kase = caseDef(content, es.enc.caseId);
+  for (const slot of [...kase.enemies, ...kase.waves.flatMap((w) => w.enemies)]) {
+    if (slot.cast !== null && slot.cast.cast === "fixed" && slot.cast.name === target.cast) return enemyDef(content, slot.enemy).hp;
+  }
+  return Infinity;
+}
+
 /** Rule 55: how many of a summon would arrive on the board as it stands. */
 function arrivals(es: EncSim, op: SummonOp): number {
   if (op.upTo === null) return op.count;
@@ -372,15 +400,22 @@ function arrivals(es: EncSim, op: SummonOp): number {
 }
 
 /**
- * The liability (enemyHp and enemyAlive) of the enemies a step's on-fill effect brings: its summons, and once
- * each the summons of an action it swaps in (rule 139) for an actor on the board, as a Scene that starts
- * calling bulls.
+ * The liability of the enemies a step's on-fill effect brings: its summons, and once each the summons of an action
+ * it swaps in (rule 139) for an actor on the board, as a Scene that starts calling bulls. Each is priced as the
+ * leaf prices the same enemy on the board (enemyHp, enemyAlive, and defeatTarget when an unfilled Defeat way names
+ * it), so a fill moves nothing but where the enemy stands: priced lower here, a fill read as a loss of the
+ * difference and the newcomer, whose defeatTarget is 0.6, left the step unfilled until Stalling killed it
+ * (bots-check, 2026-12-04).
  */
-function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights): number {
+function fillArrivals(es: EncSim, onFill: Effect, w: EvalWeights, named: readonly DefeatTarget[]): number {
   const { content } = es.game;
   const liability = (effect: Effect): number => {
     let v = 0;
-    for (const op of effect) if (op.op === "summon") v += arrivals(es, op) * (w.enemyHp * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    for (const op of effect) {
+      if (op.op !== "summon") continue;
+      const target = named.some((t) => defeats(t, { enemy: op.enemy, cast: op.cast?.cast === "fixed" ? op.cast.name : null }));
+      v += arrivals(es, op) * ((w.enemyHp + (target ? w.defeatTarget : 0)) * enemyDef(content, op.enemy).hp + w.enemyAlive);
+    }
     return v;
   };
   let v = liability(onFill);
@@ -428,36 +463,88 @@ function stepGoalCount(def: StepDef): { symbols: number | null } {
   return { symbols };
 }
 
-/**
- * What the relics in force give back per point of bill (rules 166, 169; EvalWeights.blurWild): a point brings
- * `blurPerPoint` of each drawn card Blurred and `reelPerPoint` of a Reeling turn, whose miss fires `cardMissed`.
- */
-export function billRelief(es: EncSim, w: EvalWeights): number {
-  const t = es.game.content.tuning;
-  const blurred = (Math.max(0, t.draw + staticTotal(es, "drawPerTurn")) * t.blurPerPoint) / 10000;
-  const spend = hasStatic(es, "blurredSpendWild") ? w.blurWild : t.blurSpendable ? w.blurSpend : 0;
-  const perBlurred = spend + (blurPlayExtra(es) === null ? 0 : w.blurPlay);
-  let perMiss = 0;
+/** Whether a trigger in force gives dead symbols back when a Drink card is played (Hair of the Dog, V36). */
+function restoresOnDrink(es: EncSim): boolean {
+  return activeTriggers(es).some(({ trigger, source }) => source.src !== "enemy" && trigger.on === "drinkPlayed" && trigger.effect.some((op) => op.op === "restoreSymbols"));
+}
+
+/** What one Attack card that misses gives back through `cardMissed` triggers (Bootlegger's Truck): its damage as enemyHp, and its draws. */
+function missGain(es: EncSim, w: EvalWeights): number {
+  let gain = 0;
   for (const { trigger, source } of activeTriggers(es)) {
     if (trigger.on !== "cardMissed" || source.src === "enemy") continue;
     for (const op of trigger.effect) {
       if (op.op === "damage" && op.target.sel !== "player") {
         const each = amountOf(op.amount) * (typeof op.times === "number" ? op.times : amountOf(op.times)) * w.enemyHp;
-        perMiss += op.target.sel === "allEnemies" ? each * es.enc.enemies.length : each;
-      } else if (op.op === "draw") perMiss += amountOf(op.n) * w.missDraw;
+        gain += op.target.sel === "allEnemies" ? each * es.enc.enemies.length : each;
+      } else if (op.op === "draw") gain += amountOf(op.n) * w.missDraw;
     }
   }
-  return blurred * perBlurred + (t.reelPerPoint / 10000) * perMiss;
+  return gain;
 }
 
 /**
- * The case's progress terms of a leaf: steps filled, the symbols on the open beat's steps (rule 183), the optional
- * step, the rival's meter. A Habit's worth in play reads these apart from the rest (turn-search.ts habitWorth).
+ * Drunk's cost at a leaf (rules 165-168; EvalWeights.missScale): the Drunk here is read as the next turn starts, then
+ * drops by 1 a turn (Breath Mints' faster drop is left out), and each turn read above the free line costs its
+ * chances of the deck's draw, read from the deck's faces, which are public: the Attack cards a turn plays (the
+ * draw's share of Attack cards, times pacePlayed) times the miss chance times what a miss costs; and the draw times
+ * the dead chance, less what Hair of the Dog gives back (a drink a turn at the deck's share of drinks), times what a
+ * card with dead symbols costs. Positive; the leaf subtracts it.
+ */
+export function drunkCost(es: EncSim, w: EvalWeights): number {
+  const enc = es.enc;
+  const { content } = es.game;
+  const free = drunkFree(content.tuning);
+  if (enc.player.drunk <= free) return 0;
+  const draw = Math.max(0, content.tuning.draw + staticTotal(es, "drawPerTurn"));
+  let cards = 0;
+  let attacks = 0;
+  let attackDamage = 0;
+  let drinks = 0;
+  for (const c of Object.values(es.run.deck)) {
+    const def = content.cards[c.card];
+    if (def === undefined || def.type === "junk") continue;
+    const face = c.upgraded ? def.upgraded : def.base;
+    cards++;
+    if (def.type === "attack") {
+      attacks++;
+      attackDamage += damageOf(face.effect, enc.enemies.length);
+    }
+    if (face.effect.some((op) => op.op === "drink")) drinks++;
+  }
+  if (cards === 0) return 0;
+  const attacksPlayed = ((draw * attacks) / cards) * w.pacePlayed;
+  const perAttack = attacks === 0 ? 0 : (attackDamage / attacks) * w.enemyHp * w.missScale;
+  const paid = missPaidExtra(es);
+  const perMiss = paid === null ? perAttack - missGain(es, w) : Math.min(perAttack, paid * w.drunkEnergy);
+  const perDead = deadSpendable(es) ? w.deadCard - w.deadWild : w.deadCard;
+  const restored = restoresOnDrink(es) ? (draw * drinks) / cards : 0;
+  const fighting = enc.enemies.length > 0;
+  const symbolsWanted = progressSteps(enc.progress).some((s) => !s.filled && s.def.goals.some((g) => g.goal === "symbols"));
+  let cost = 0;
+  let k = 1;
+  for (let d = enc.player.drunk; d > free; d--, k *= w.drunkLater) {
+    const c = drunkChances(d, content.tuning);
+    const missCost = fighting ? (c.miss / 10000) * attacksPlayed * perMiss : 0;
+    const deadCost = symbolsWanted ? Math.max(0, (c.dead / 10000) * draw - restored) * perDead : 0;
+    cost += k * (missCost + deadCost);
+  }
+  return cost;
+}
+
+/**
+ * The case's progress terms of a leaf: steps filled, the symbols on the open beat's steps (rule 183) and those held
+ * for later steps (rule 28), the optional step, the rival's meter. A Habit's worth in play reads these apart from the
+ * rest (turn-search.ts habitWorth).
  */
 export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
   const enc = es.enc;
   let v = 0;
   const open = openBeatIndex(enc.progress.beats);
+  // Rule 28 (ruling 10, game2-rules 2026-12-04): a held symbol is progress on the later step it waits for, valued as if
+  // placed there, the steps taken in the case's order and wilds last.
+  const held = [...enc.progress.held.symbols];
+  let wilds = enc.progress.held.wilds;
   enc.progress.beats.forEach((b, i) => {
     for (const s of b.steps) {
       if (s.filled) {
@@ -465,7 +552,21 @@ export function caseValue(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): number {
         continue;
       }
       const g = stepGoalCount(s.def);
-      if (i === open && g.symbols !== null && g.symbols > 0) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
+      if (g.symbols === null || g.symbols <= 0) continue;
+      if (i === open) v += (w.stepProgress * Math.min(s.placed, g.symbols)) / g.symbols;
+      else if (i > open && (held.length > 0 || wilds > 0)) {
+        const accepts = s.def.goals.flatMap((x) => (x.goal === "symbols" ? x.accepts : []));
+        let room = g.symbols - s.placed;
+        for (let k = held.length - 1; k >= 0 && room > 0; k--) {
+          if (!accepts.includes(held[k]!)) continue;
+          held.splice(k, 1);
+          room--;
+        }
+        const fromWilds = Math.min(room, wilds);
+        wilds -= fromWilds;
+        room -= fromWilds;
+        v += (w.heldProgress * w.stepProgress * (g.symbols - s.placed - room)) / g.symbols;
+      }
     }
   });
   const o = enc.progress.optional;
@@ -486,21 +587,21 @@ export function evaluate(es: EncSim, w: EvalWeights = EVAL_WEIGHTS, ctx: LeafCon
   if (enc.outcome === "victory") return w.win + w.hp * hp;
   let v = w.hp * hp + caseValue(es, w);
   const pace = paceOf(es, w);
+  const named = w.defeatTarget === 0 ? [] : progressSteps(enc.progress).flatMap((s) => (s.filled ? [] : s.def.goals.flatMap((g) => (g.goal === "defeat" ? [g.enemy] : []))));
   for (const e of enc.enemies) {
-    v -= w.enemyHp * (e.hp + e.block * 0.5) + w.enemyAlive;
+    const target = named.some((t) => defeats(t, e));
+    v -= (w.enemyHp + (target ? w.defeatTarget : 0)) * (e.hp + e.block * 0.5) + w.enemyAlive;
     v += enemyStatusValue(e, w.enemyStatus, pace);
   }
   // The enemies an unfilled step's fill brings (rule 138) are on the case's track, so they count as if on the
   // board (bots-leaf, 2026-12-03): with them left out, filling such a step read as a loss of their HP, and T2
   // kept the board empty under it until Stalling killed it at full HP.
-  for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w);
+  for (const s of progressSteps(enc.progress)) if (!s.filled) v -= fillArrivals(es, s.def.onFill, w, named);
   v += statusValue(enc.player.statuses, w.playerStatus);
   for (const uid of enc.piles.habits) v += ctx.habits.get(uid) ?? 0;
-  // 2026-12-03, the bill: the next turn reads this Drunk before it drops (rules 13, 165), and the turn after reads
-  // it 1 lower, discounted a turn. An encounter that has ended returned above, so its Drunk is never billed (rule 83).
-  const tuning = es.game.content.tuning;
-  const nights = billOf(enc.player.drunk, tuning) + 0.5 * billOf(enc.player.drunk - 1, tuning);
-  if (nights > 0) v += (w.drunkOver + billRelief(es, w)) * nights;
+  // 2026-12-04, drinking's third design: the next turn reads this Drunk before it drops (rules 13, 165), and each
+  // turn after reads it 1 lower. An encounter that has ended returned above, so its Drunk costs nothing (rule 83).
+  v -= drunkCost(es, w);
   const kept = enc.piles.hand;
   if (kept.length > 0) {
     const need = neededSymbols(es);

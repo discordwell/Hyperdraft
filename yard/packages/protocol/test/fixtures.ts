@@ -76,6 +76,7 @@ export function encounterState(): GameState {
       ],
       optional: null,
       meter: null,
+      held: { symbols: [], wilds: 0 },
     },
     stage: { augie: stepKey("find_the_bottle"), line: null },
     swaps: [],
@@ -92,7 +93,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 6,
+    schema: 8,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -131,7 +132,7 @@ function cardView(n: number, name: string, symbols: CardView["symbols"], text: s
 }
 
 function hand(c: CardView, paired: boolean, playable: boolean): HandCardView {
-  return { ...c, paired, blurred: false, playable, why: playable ? null : "it would take your Drunk above 4 (rule 81)" };
+  return { ...c, paired, miss: null, deadSymbols: [], refused: !playable, playable, why: playable ? null : "you refuse another drink at Drunk 10 (rule 81)" };
 }
 
 const JAB = { ...cardView(1, "Jab", ["boot"], "Deal 6 damage.", 1), type: "attack" as const };
@@ -171,8 +172,7 @@ export function encounterObservation(): Observation {
       energy: 3,
       energyPerTurn: 3,
       drunk: 0,
-      bill: { free: 2, cap: 4, reeling: false, blurred: { playExtra: null, spend: "no" }, next: null },
-      drunkStays: null,
+      drinking: { free: 2, cap: 10, refuses: false, chances: { miss: 0, dead: 0 }, debuff: null, thisTurn: { drunk: 0, miss: 0, dead: 0 }, next: null, relief: { missPaid: null, deadSpendsWild: false } },
       spendLimit: 2,
       plays: null,
       block: 0,
@@ -215,6 +215,7 @@ export function encounterObservation(): Observation {
           steps: [{ key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", goals: [{ goal: "symbols", accepts: ["lens", "book"], count: 2 }], at: 0.17, pose: "lens", placed: 1, size: 2, filled: false, onFill: null, onFillParts: [] }],
         },
       ],
+      held: { symbols: [], wilds: 0 },
       optional: null,
       meter: null,
       pending: null,

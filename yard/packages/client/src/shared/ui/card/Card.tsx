@@ -42,12 +42,7 @@ export type CardProps = {
   readonly tips?: boolean | undefined;
   readonly faceDown?: boolean | undefined;
   readonly style?: CSSProperties | undefined;
-  /**
-   * Rule 166: the card came up Blurred this turn. Its picture smears and a BLURRED stamp says what the rules leave it
-   * (rule 167 with the relics in force: "CAN'T PLAY OR SPEND THIS TURN", "PLAYS FOR +1 · CAN'T SPEND").
-   */
-  readonly blurred?: string | undefined;
-  /** Rules 169-170: you are Reeling and this is an Attack card, so playing it now misses. */
+  /** Rule 167: this turn's draw marked this Attack card to miss, so playing it now deals no damage. */
   readonly misses?: boolean | undefined;
 };
 
@@ -125,24 +120,6 @@ export function RulesText(props: { readonly text: string; readonly onTip?: ((k: 
   return <>{out}</>;
 }
 
-/** Rule 166's Blur over a card's picture: three dragged strokes of ink across it, roughened like a wet thumb's smear. */
-function BlurSmear(props: { readonly w: number; readonly h: number }) {
-  const id = `sm${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const { w, h } = props;
-  return (
-    <svg data-blur-smear="true" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
-      <filter id={id} x="-10%" y="-20%" width="120%" height="140%">
-        <feTurbulence type="fractalNoise" baseFrequency="0.02 0.25" numOctaves={2} seed={7} result="n" />
-        <feDisplacementMap in="SourceGraphic" in2="n" scale={9} xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-      <g filter={`url(#${id})`} style={{ fill: "var(--ink)" }}>
-        <path d={`M${-0.05 * w} ${0.2 * h}L${1.05 * w} ${0.02 * h}L${1.05 * w} ${0.3 * h}L${-0.05 * w} ${0.46 * h}Z`} style={{ opacity: 0.55 }} />
-        <path d={`M${-0.05 * w} ${0.58 * h}L${1.05 * w} ${0.38 * h}L${1.05 * w} ${0.62 * h}L${-0.05 * w} ${0.8 * h}Z`} style={{ opacity: 0.45 }} />
-        <path d={`M${0.1 * w} ${1.02 * h}L${1.05 * w} ${0.72 * h}L${1.05 * w} ${0.9 * h}L${0.3 * w} ${1.05 * h}Z`} style={{ opacity: 0.4 }} />
-      </g>
-    </svg>
-  );
-}
 
 export function CardBack(props: { readonly w: number; readonly h: number }) {
   const bar = skin.parts.cardFrame === "bar";
@@ -301,19 +278,13 @@ export function Card(props: CardProps) {
         )}
         <div style={{ position: "relative", height: artH, flex: "none", marginBottom: bar ? 6 : 0 }}>
           <div style={{ position: "absolute", inset: 0, overflow: "hidden", border: "var(--stroke-hair) solid var(--card-frame)", borderRadius: bar ? 2 : 0 }}>
-            <div style={{ position: "absolute", inset: 0, filter: props.blurred === undefined ? undefined : "blur(2.5px) grayscale(0.7)" }}>
+            <div style={{ position: "absolute", inset: 0 }}>
               <Art assetKey={`card/${f.card}`} act={props.act} />
             </div>
-            {props.blurred !== undefined && <BlurSmear w={w - 2 * pad} h={artH} />}
           </div>
-          {props.blurred !== undefined ? (
-            <span className="display enc-card-stamp" data-blurred-stamp="true" style={{ fontSize: narrow ? 10 : 11 }}>
-              <span style={{ fontSize: narrow ? 15 : 18 }}>BLURRED</span>
-              {props.blurred}
-            </span>
-          ) : props.misses === true ? (
+          {props.misses === true ? (
             <span className="display enc-card-stamp" data-misses-stamp="true" style={{ fontSize: narrow ? 10 : 11 }}>
-              <span style={{ fontSize: narrow ? 15 : 18 }}>REELING</span>
+              <span style={{ fontSize: narrow ? 15 : 18 }}>DRUNK</span>
               THIS MISSES
             </span>
           ) : null}

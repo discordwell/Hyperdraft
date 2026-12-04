@@ -72,7 +72,7 @@ describe("hand card numbers", () => {
   it("under Hip Flask the first Drink card reads Drink 0, after a scry too, and adds no Drunk; the next reads Drink again", () => {
     const s = start(noir, { case: "ninth_street_shakedown", deck: ["shot_of_rye", "coffee_royale", "shot_of_rye", "duck", "jab", "snoop", "jab", "duck"], relics: ["hip_flask"] });
     expect(textOf(s, 1)).toBe("Gain 1 energy. Drink 0.");
-    expect(textOf(s, 2)).toMatch(/Scry \d+\. Drink 0\.$/);
+    expect(textOf(s, 2)).toMatch(/Scry \d+\. Draw 1 card\. Drink 0\.$/);
     const played = playOut(s, 1, null).state;
     expect(enc(played).player.drunk).toBe(0);
     expect(textOf(played, 3)).toBe("Gain 1 energy. Drink.");
