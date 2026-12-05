@@ -201,17 +201,6 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
       await p.getByRole("button", { name: /^CASEBOOK/ }).click();
     },
   },
-  // A margin note stands on a run screen only (screen look 3, defect 2): the board's first, about the leads.
-  {
-    name: "margin-note",
-    go: async (p, l) => {
-      await open(p, l, "", true);
-      await hooks(p, (y) => y.setSpeed("instant"));
-      await hooks(p, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, { save: true }));
-      expect(await hooks(p, (y) => y.driveTo("board", 3000))).toBe(true);
-      await expect(p.locator("[data-note=leads]")).toBeVisible();
-    },
-  },
   { name: "board", go: (p, l) => drive(p, l, 1, "board") },
   {
     name: "rest",

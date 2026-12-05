@@ -27,6 +27,8 @@ export const FIGHT_PX: { readonly [F in SymbolFamily]: number } = {
   card: SYMBOL_PX.card,
   symbol: SYMBOL_PX.card,
   step: 14,
+  // The run screens draw their symbols at 18 to 22 px (screen R4); the run bar's 18 is the smallest.
+  run: 18,
 };
 
 /** The chip each family's symbols sit on in the sheet. */
@@ -44,6 +46,7 @@ const ON: { readonly [F in SymbolFamily]: ChipFamily | "hurt" | "help" } = {
   card: "self",
   symbol: "board",
   step: "board",
+  run: "self",
 };
 
 /** Sample values for a template's names, so the sheet shows each tooltip as it would read. */

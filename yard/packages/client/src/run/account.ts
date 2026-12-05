@@ -61,18 +61,14 @@ export function healOf(events: readonly LogEntry[]): number {
 
 /**
  * The board's day line (SPEC §7.1): what changed this morning, from the step's
- * leadGone events by title, in log order, then the leads that came in. A
- * followed lead is not listed.
+ * leadGone events by title, in log order. A followed lead is not listed, and
+ * neither are the leads that came in: each is pinned on its card (screen R4,
+ * 2026-12-05: "New leads: Big Sal's Back Office, Down in the Wine Cellar, Chalk
+ * on the Water Tower." was 15 words the cards themselves showed).
  */
 export function dayLine(events: readonly LogEntry[], content: Content): string[] {
   const out: string[] = [];
-  const arrived: string[] = [];
   for (const x of eventsOf(events)) {
-    if (x.e === "leadArrived") {
-      const title = content.leads[x.lead as LeadId]?.title;
-      if (title !== undefined) arrived.push(title);
-      continue;
-    }
     if (x.e !== "leadGone") continue;
     switch (x.why) {
       case "vanish":
@@ -83,7 +79,7 @@ export function dayLine(events: readonly LogEntry[], content: Content): string[]
         break;
       case "consequence": {
         const cold = content.leads[x.lead as LeadId]?.cold;
-        out.push(cold !== undefined && cold.cold === "consequence" ? `${x.title} went cold: ${cold.says}.` : `${x.title} went cold.`);
+        out.push(cold !== undefined && cold.cold === "consequence" ? `${x.title} went cold: ${cold.says.replace(/\.$/, "")}.` : `${x.title} went cold.`);
         break;
       }
       case "pushedOut":
@@ -96,7 +92,6 @@ export function dayLine(events: readonly LogEntry[], content: Content): string[]
         break;
     }
   }
-  if (arrived.length > 0) out.push(`New ${arrived.length === 1 ? "lead" : "leads"}: ${arrived.join(", ")}.`);
   return out;
 }
 
@@ -171,29 +166,5 @@ export function runAccount(journal: readonly JournalEntry[], opts: { readonly st
   }
   const last = [...out].reverse().find((l): l is MutCase => l.kind === "case");
   if (opts.lost && last !== undefined) last.result = "lost";
-  return out;
-}
-
-/** Study's diff (SPEC §7.5): the upgraded text's words, each marked when the old text lacks it there. A longest-common-subsequence word diff. */
-export function changedWords(before: string, after: string): readonly { readonly word: string; readonly changed: boolean }[] {
-  const a = before.split(/\s+/).filter((w) => w !== "");
-  const b = after.split(/\s+/).filter((w) => w !== "");
-  // lcs[i][j]: the common subsequence length of a[i..] and b[j..].
-  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--) for (let j = b.length - 1; j >= 0; j--) lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
-  const out: { word: string; changed: boolean }[] = [];
-  let i = 0;
-  let j = 0;
-  while (j < b.length) {
-    if (i < a.length && a[i] === b[j]) {
-      out.push({ word: b[j]!, changed: false });
-      i++;
-      j++;
-    } else if (i < a.length && lcs[i + 1]![j]! >= lcs[i]![j + 1]!) i++;
-    else {
-      out.push({ word: b[j]!, changed: true });
-      j++;
-    }
-  }
   return out;
 }

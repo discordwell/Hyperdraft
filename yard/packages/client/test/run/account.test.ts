@@ -10,7 +10,8 @@ import { noir } from "@yard/content-noir";
 import { rand, randomPolicy } from "@yard/sim";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
-import { changedWords, dayLine, daysDone, runAccount } from "../../src/run/account.ts";
+import { dayLine, daysDone, runAccount } from "../../src/run/account.ts";
+import { wordDiff } from "../../src/shared/ui/card/diff.ts";
 
 /** A run of random legal actions to its end, through the client's session. */
 function playOut(seed: number, difficulty: "regular" | "hard"): Session {
@@ -80,7 +81,7 @@ describe("the day line", () => {
     expect(dayLine(events, noir.content)).toEqual([
       "The Gray Homburg went cold.",
       "Big Sal's Back Office went sour.",
-      `${consequence.title} went cold: ${says}.`,
+      `${consequence.title} went cold: ${says.replace(/\.$/, "")}.`,
       "Ninth Street Shakedown was taken off the board.",
       "Her Employer's Letter has no case left to lead to.",
     ]);
@@ -88,20 +89,21 @@ describe("the day line", () => {
 });
 
 describe("Study's diff", () => {
-  const marked = (a: string, b: string) => changedWords(a, b).filter((w) => w.changed).map((w) => w.word);
+  const show = (a: string, b: string) => wordDiff(a, b).map((p) => (p.kind === "same" ? p.text : p.kind === "old" ? `-[${p.text}]` : `+[${p.text}]`)).join(" ");
 
-  it("marks a changed number and nothing else", () => {
-    expect(marked("Deal 6 damage.", "Deal 9 damage.")).toEqual(["9"]);
-    expect(marked("Deal 4 damage. Gain 4 Block.", "Deal 6 damage. Gain 6 Block.")).toEqual(["6", "6"]);
+  it("strikes a changed number with the new one beside it, and nothing else", () => {
+    expect(show("Deal 6 damage.", "Deal 9 damage.")).toBe("Deal -[6] +[9] damage.");
+    expect(show("Deal 4 damage. Gain 4 Block.", "Deal 6 damage. Gain 6 Block.")).toBe("Deal -[4] +[6] damage. Gain -[4] +[6] Block.");
   });
 
   it("marks inserted words without marking the words after them", () => {
-    expect(marked("Gain 1 energy. Drink.", "Gain 1 energy. Draw 1 card. Drink.")).toEqual(["Draw", "1", "card."]);
+    expect(show("Gain 1 energy. Drink.", "Gain 1 energy. Draw 1 card. Drink.")).toBe("Gain 1 energy. +[Draw 1 card.] Drink.");
   });
 
-  it("marks every word of the upgraded text in order, changed or not", () => {
-    const words = changedWords("Scry 3. Draw 1 card.", "Scry 4. Draw 1 card.");
-    expect(words.map((w) => w.word).join(" ")).toBe("Scry 4. Draw 1 card.");
+  it("keeps every word of both texts, in order", () => {
+    const parts = wordDiff("Scry 3. Draw 1 card.", "Scry 4. Draw 1 card.");
+    expect(parts.filter((p) => p.kind !== "old").map((p) => p.text).join(" ")).toBe("Scry 4. Draw 1 card.");
+    expect(parts.filter((p) => p.kind !== "new").map((p) => p.text).join(" ")).toBe("Scry 3. Draw 1 card.");
   });
 });
 

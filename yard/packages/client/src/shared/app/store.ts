@@ -37,8 +37,6 @@ export type EndGuard = "kills" | "ask";
  */
 export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
-/** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
-export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string } };
 
 /** SPEC §6.8: an armed END TURN goes back after 3 seconds. */
 export const ARM_MS = 3000;
@@ -103,9 +101,6 @@ export type Snapshot = {
   readonly guideAt: number | "off" | null;
   readonly undoDepth: number;
   readonly settings: Settings;
-  /** The margin note showing, or null; and the turn the last one was shown in (one new note per turn). */
-  readonly note: ShownNote | null;
-  readonly noteTurn: string | null;
   readonly save: SaveLoad;
   readonly saveError: string | null;
   readonly profile: ClientProfile;
@@ -170,8 +165,6 @@ export class Store {
   private stagedTurn = -1;
   private endArm: { readonly kind: EndGuard; readonly revision: number; readonly staging: Staging; readonly until: number } | null = null;
   private armTimer: ReturnType<typeof setTimeout> | null = null;
-  private note: ShownNote | null = null;
-  private noteTurn: string | null = null;
   /** Every enemy this session has shown, by uid: what the plates and the log need once it has left the board. */
   private enemies = new Map<number, KnownEnemy>();
   /** `enemies` as the snapshot hands it out, copied when it changes. */
@@ -269,8 +262,6 @@ export class Store {
       guideAt: this.session?.guidePosition() ?? null,
       undoDepth: this.session?.undoDepth() ?? 0,
       settings: this.settings,
-      note: this.note,
-      noteTurn: this.noteTurn,
       save: this.saveLoad,
       saveError: this.session?.saveError ?? null,
       profile: this.session?.profile ?? profileOf(this.saveLoad),
@@ -740,18 +731,6 @@ export class Store {
     this.emit();
   }
 
-  /** Shows a margin note and marks it seen for good (SPEC §11.2). */
-  showNote(note: ShownNote): void {
-    this.note = note;
-    this.noteTurn = note.turn;
-    this.setSettings({ notesSeen: this.settings.notesSeen.includes(note.id) ? this.settings.notesSeen : [...this.settings.notesSeen, note.id] });
-  }
-
-  closeNote(): void {
-    this.note = null;
-    this.emit();
-  }
-
   resetSettings(): void {
     this.setSettings(DEFAULT_SETTINGS);
   }
@@ -774,8 +753,6 @@ export class Store {
     this.resting = false;
     this.still = null;
     this.lastEvents = [];
-    this.note = null;
-    this.noteTurn = null;
     this.endArm = null;
   }
 }

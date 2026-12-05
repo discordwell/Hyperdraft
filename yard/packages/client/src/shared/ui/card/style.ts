@@ -34,6 +34,10 @@ div.enc-band { cursor: default; }
   position: absolute; right: -6px; top: -6px; transform: rotate(-8deg); z-index: 1;
   display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--paper); box-shadow: var(--shadow-hard);
 }
+/* Study (screen R4): what an upgrade changes, on the card itself: the old words and cost struck in the hot red, the new
+   marked in the spot. */
+.up-old { color: var(--mark); text-decoration: line-through; text-decoration-thickness: 2px; opacity: 0.85; }
+.up-new { background: var(--spot); color: var(--on-spot); padding: 0 2px; border-radius: 2px; }
 .kw { font-variant-caps: all-small-caps; letter-spacing: 0.03em; border-bottom: 1px dotted currentColor; cursor: help; }
 .enc-tip {
   position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%);

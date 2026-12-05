@@ -121,22 +121,6 @@ export function Settings() {
         <Group title="MOTION" note="Reduced keeps every number and stamp, and drops shakes, knockback and slides.">
           <Choice name="motion" options={MOTIONS} value={s.motion} onPick={(v) => store.setSettings({ motion: v })} />
         </Group>
-        <Group title="MARGIN NOTES">
-          <div className="row" style={{ gap: 6 }}>
-            <Choice
-              name="notes"
-              options={[
-                { v: "on", label: "ON" },
-                { v: "off", label: "OFF" },
-              ]}
-              value={s.marginNotes ? "on" : "off"}
-              onPick={(v) => store.setSettings({ marginNotes: v === "on" })}
-            />
-            <button type="button" style={{ fontSize: "var(--fs-md)" }} onClick={() => store.setSettings({ notesSeen: [] })} disabled={s.notesSeen.length === 0}>
-              RESET MARGIN NOTES
-            </button>
-          </div>
-        </Group>
         <Group title="NAMES" note="Prints each symbol's name under it on the case screen, for a player who wants words. Key N.">
           <Choice
             name="labels"

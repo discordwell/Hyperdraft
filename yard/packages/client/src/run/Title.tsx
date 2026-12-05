@@ -1,8 +1,11 @@
 // The title (SPEC §7.9): the Act 1 plate with rain drawn in code, Augie under
 // the lamp, and the case-file cover: HYPERDRAFT YARD in capitals over the
-// working title, "Harrow, 1931", CONTINUE when a save loads (with its act,
-// day and HP), NEW RUN, the guided wine cellar (first on the very first
-// launch), WIKI, SETTINGS and CREDITS.
+// working title, "Harrow, 1931", CONTINUE when a run is in progress (its day
+// and HP as symbols), NEW RUN, the guided wine cellar, WIKI, SETTINGS and
+// CREDITS. Read by eye (screen R4, 2026-12-05): NEW RUN is the first choice
+// and the guided cellar the second, on the very first launch too; the
+// epigraph opens the new run, where the four dollars start, and each note is
+// a tooltip. The title held 42 words (screen look 3).
 //
 // owner 2026-12-02, brand.md: HYPERDRAFT is written in capitals.
 
@@ -13,11 +16,11 @@ import { skin } from "../shared/theme/skin.ts";
 import { ACT_DISTRICT } from "../assets/settings.ts";
 import { rainsOn } from "../shared/assets/resolve.ts";
 import { Art } from "../shared/ui/Art.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
+import type { TipWords } from "../shared/ui/Tip.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { Rain, WholePicture, useAnim } from "./parts.tsx";
 import { guidedSession } from "./teach/guided.ts";
-
-/** Story bible part 2 §1: the line that sets the tone, word for word. */
-const EPIGRAPH = "The Flats smell like wet coal and other people's laundry. Mrs. Pruitt's hands smelled like lye, and her four dollars smelled like both.";
 
 /** The cover's width: the ink panel at the left that holds the title and the menu. */
 const COVER = "clamp(400px, 36%, 520px)";
@@ -77,21 +80,19 @@ function TitleBlock() {
   );
 }
 
-function MenuButton(props: { readonly control?: string; readonly onClick: () => void; readonly primary?: boolean; readonly note?: string; readonly children: ReactNode }) {
+function MenuButton(props: { readonly control?: string; readonly onClick: () => void; readonly primary?: boolean; readonly tip?: TipWords; readonly children: ReactNode; readonly after?: ReactNode }) {
+  const tip = useTip(props.tip ?? { title: "", line: "" });
   return (
     <button
       type="button"
+      {...(props.tip === undefined ? {} : tip)}
       data-control={props.control}
       onClick={props.onClick}
       className={props.primary === true ? "spot-fill" : undefined}
-      style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 2, textAlign: "left", padding: "8px 16px", fontSize: "var(--fs-xl)", borderColor: props.primary === true ? "var(--spot)" : undefined }}
+      style={{ display: "flex", alignItems: "center", gap: 14, textAlign: "left", padding: "8px 16px", fontSize: "var(--fs-xl)", borderColor: props.primary === true ? "var(--spot)" : undefined }}
     >
       {props.children}
-      {props.note !== undefined && (
-        <span className="serif" style={{ textTransform: "none", fontSize: "var(--fs-sm)", letterSpacing: 0 }}>
-          {props.note}
-        </span>
-      )}
+      {props.after}
     </button>
   );
 }
@@ -101,36 +102,44 @@ export function Title() {
   const snap = useSnap();
   const save = snap.save;
   const profile = snap.profile;
-  const firstLaunch = save.kind === "none" && profile.runsPlayed === 0;
-  const guided = (
-    <MenuButton key="guided" control="guided" primary={firstLaunch} onClick={() => store.load(guidedSession(store.pageGame, wineCellarExample))} note="5 minutes. The rules beside you.">
-      THE WINE CELLAR, GUIDED
-    </MenuButton>
-  );
   const env = save.kind === "ok" ? save.envelope : null;
   // A finished run's save opens its summary, not the run (owner 2026-12-02, BRIEF §5: no continue after a loss).
   const over = env !== null && env.state.screen.screen === "over" ? env.state.screen.result : null;
+  const run = env?.state.run ?? null;
   return (
     <TitleBackdrop region="title">
       <TitleBlock />
-      <p className="serif" style={{ fontStyle: "italic", fontSize: "var(--fs-md)", lineHeight: 1.5, margin: "28px 0 0", maxWidth: 400 }}>
-        {EPIGRAPH}
-      </p>
       <nav className="col" aria-label="Title menu" style={{ gap: 10, marginTop: "auto", maxWidth: 400 }}>
-        {firstLaunch && guided}
-        {env !== null && over === null && (
-          <MenuButton control="continue" primary onClick={() => store.continueRun()} note={`Act ${env.state.run.act}, day ${env.state.run.day}, HP ${env.state.run.hp} of ${env.state.run.maxHp}${env.state.run.difficulty === "hard" ? ", Hard" : ""}.`}>
+        {run !== null && over === null && (
+          <MenuButton
+            control="continue"
+            primary
+            onClick={() => store.continueRun()}
+            tip={{ title: "Continue", line: `Act ${run.act}, day ${run.day}, HP ${run.hp} of ${run.maxHp}${run.difficulty === "hard" ? ", Hard" : ""}.` }}
+            after={
+              <span className="title-run" aria-hidden="true">
+                <span>DAY {run.day}</span>
+                <span className="title-hp">
+                  <Sym name="heart" size={18} />
+                  {run.hp}/{run.maxHp}
+                </span>
+              </span>
+            }
+          >
             CONTINUE
           </MenuButton>
         )}
         {save.kind === "stale" && <div className="serif small">This save is from another build.</div>}
-        <MenuButton control="new-run" primary={(env === null || over !== null) && !firstLaunch} onClick={() => store.openNewRun()}>
+        {/* screen R4, 2026-12-05: "On the title NEW RUN is the first choice and the guided wine cellar the second." */}
+        <MenuButton control="new-run" primary={run === null || over !== null} onClick={() => store.openNewRun()}>
           NEW RUN
         </MenuButton>
-        {!firstLaunch && guided}
-        {env !== null && over !== null && (
-          <MenuButton control="continue" onClick={() => store.continueRun()} note={`${over === "won" ? "Won" : "Lost"} on day ${env.state.run.day} of Act ${env.state.run.act}.`}>
-            THE LAST RUN'S ACCOUNT
+        <MenuButton control="guided" onClick={() => store.load(guidedSession(store.pageGame, wineCellarExample))} tip={{ title: "The wine cellar, guided", line: "Five minutes, with the rules beside you." }}>
+          THE WINE CELLAR, GUIDED
+        </MenuButton>
+        {run !== null && over !== null && (
+          <MenuButton control="continue" onClick={() => store.continueRun()} tip={{ title: "The last run", line: `${over === "won" ? "Won" : "Lost"} on day ${run.day} of Act ${run.act}.` }}>
+            THE LAST RUN
           </MenuButton>
         )}
         <div className="row" style={{ gap: 10, flexWrap: "nowrap" }}>

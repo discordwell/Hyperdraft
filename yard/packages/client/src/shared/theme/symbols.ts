@@ -19,7 +19,7 @@
 import type { CardSymbol, HowDone, PartView, StatusId } from "@yard/core";
 import { symbolGlyphs } from "./glyphs.ts";
 
-export type SymbolFamily = "attack" | "room" | "block" | "status" | "drinking" | "board" | "case" | "reward" | "you" | "table" | "card" | "symbol" | "step";
+export type SymbolFamily = "attack" | "room" | "block" | "status" | "drinking" | "board" | "case" | "reward" | "you" | "table" | "card" | "symbol" | "step" | "run";
 
 export type SymbolDef = {
   readonly family: SymbolFamily;
@@ -455,6 +455,79 @@ export const SYMBOLS = {
     line: "Shares a symbol with a card beside it, so its Paired text applies.",
   },
   // --- the five symbols and the wild, as the cards draw them (BRIEF 1.4)
+  // --- the run screens (screen R4, 2026-12-05): a lead's facts, the days off, the Fence and the run bar, read by eye
+  relic: {
+    family: "run",
+    // A medal on its ribbon, a star cut in it: what a relic is (the relics' frames are medallions, shields and badges).
+    svg: `<path d="M5.6 1.6h4.8l3 6.2-3.2 2.4Z"/><path d="M18.4 1.6h-4.8l-1.3 2.7 1.7 3.6Z"/><circle cx="12" cy="15.4" r="7.2"/><path d="M12 10.9l1.3 2.7 2.9.4-2.1 2 .5 2.9-2.6-1.4-2.6 1.4.5-2.9-2.1-2 2.9-.4Z" fill="var(--cut)"/>`,
+    name: "A relic",
+    title: "A relic",
+    line: "The case pays a relic as well.",
+  },
+  vanish: {
+    family: "run",
+    // A snowflake: the lead goes cold and is gone.
+    svg: `<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10" ${S} stroke-width="2.4"/><path d="M9.2 3.4 12 6.2l2.8-2.8M9.2 20.6 12 17.8l2.8 2.8M3.6 10.8l3.8-1.1-1-3.8M20.4 13.2l-3.8 1.1 1 3.8M3.6 13.2l3.8 1.1-1 3.8M20.4 10.8l-3.8-1.1 1-3.8" ${S} stroke-width="2"/>`,
+    name: "Goes cold",
+    title: "Goes cold",
+    line: "After its last day it leaves the board.",
+  },
+  sour: {
+    family: "run",
+    // A lemon: the lead goes sour.
+    svg: `<path d="M3 13.6C3 8.6 7 4.6 12.4 4.6c2.4 0 4 .6 5.4 1.6l2.6-1.2-.6 2.8c1 1.4 1.6 3 1.6 5 0 5-4 8.6-9.4 8.6-2.4 0-4-.6-5.4-1.6l-2.6 1.2.6-2.8C3.6 16.8 3 15.4 3 13.6Z"/><path d="M7.6 12.8c1.4-2.6 4-3.8 7-3.4" ${CUT(1.6)}/>`,
+    name: "Goes sour",
+    title: "Goes sour",
+    line: "After its last day it stays {days} more days, harder, and pays no card.",
+  },
+  consequence: {
+    family: "run",
+    // A warning sign: going cold changes the story.
+    svg: `<path d="M12 2.2 22.6 20.6H1.4Z"/><path d="M12 8.6v6" ${CUT(2.6)}/><circle cx="12" cy="17.6" r="1.4" fill="var(--cut)"/>`,
+    name: "If it goes cold",
+    title: "If it goes cold",
+    line: "{says}",
+  },
+  upgrade: {
+    family: "run",
+    // A card with an arrow up cut through it.
+    svg: `<rect x="4.6" y="2.2" width="14.8" height="19.6" rx="2"/><path d="M7.8 13.2 12 8.6l4.2 4.6M12 9.2v8.2" ${CUT(2.4)}/>`,
+    name: "Upgrades",
+    title: "Upgrade {n}",
+    line: "Study upgrades {n} cards of your deck.",
+  },
+  remove: {
+    family: "run",
+    // A card tipped over with a bar cut across it: one card out of the deck.
+    svg: `<g transform="rotate(10 12 12)"><rect x="5" y="2.6" width="14" height="18.8" rx="1.8"/><path d="M8.4 12h7.2" ${CUT(2.6)}/></g>`,
+    name: "Remove a card",
+    title: "Remove a card",
+    line: "Take one card out of your deck for good.",
+  },
+  closed: {
+    family: "run",
+    // A padlock: not today.
+    svg: `<path d="M7.4 10.6V7.8a4.6 4.6 0 0 1 9.2 0v2.8" ${S} stroke-width="2.6"/><rect x="4.6" y="10.4" width="14.8" height="11" rx="1.6"/><circle cx="12" cy="15.4" r="1.6" fill="var(--cut)"/>`,
+    name: "Closed today",
+    title: "Closed today",
+    line: "{why}",
+  },
+  casebook: {
+    family: "run",
+    // A case file with its band.
+    svg: `<path d="M2.8 5.6c0-.9.7-1.6 1.6-1.6h5l2 2.4h8.2c.9 0 1.6.7 1.6 1.6v11.4c0 .9-.7 1.6-1.6 1.6H4.4c-.9 0-1.6-.7-1.6-1.6Z"/><path d="M2.8 10.4h18.4" ${CUT(1.6)}/>`,
+    name: "Casebook",
+    title: "Casebook",
+    line: "What Augie has learned, and the open leads in full.",
+  },
+  log: {
+    family: "run",
+    // A typed sheet, its corner turned.
+    svg: `<path d="M4.6 2.4h10.2l4.6 4.6v14.6H4.6Z"/><path d="M8 10h8M8 13.4h8M8 16.8h5.6" ${CUT(1.5)}/>`,
+    name: "Log",
+    title: "Log",
+    line: "Everything that happened, day by day.",
+  },
   boot: { family: "symbol", svg: card("boot"), name: "Boot", title: "Boot", line: "Brute strength." },
   lens: { family: "symbol", svg: card("lens"), name: "Lens", title: "Lens", line: "Looking." },
   lips: { family: "symbol", svg: card("lips"), name: "Lips", title: "Lips", line: "Talking." },
@@ -497,6 +570,12 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
+  /** A lead's card on the board: its hint, its days left, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow. */
+  lead: ["boot", "lens", "lips", "key", "book", "pip", "pipOn", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee"],
+  /** The days off: what each gives, the count left, a closed one; and the calendar's past days and its boss. */
+  duty: ["heal", "upgrade", "coin", "closed", "pip", "pipOn", "ko", "tick"],
+  /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
+  run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "tick"],
 };
 
 /** The weapon each hit is drawn with (ui-v2 D2): one meaning, the room's two apart. */

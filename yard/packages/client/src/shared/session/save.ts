@@ -122,8 +122,6 @@ export type Settings = {
   /** "system" follows prefers-reduced-motion (SPEC §6.13). */
   readonly motion: "system" | "reduced" | "full";
   readonly volumes: Volumes;
-  readonly marginNotes: boolean;
-  readonly notesSeen: readonly string[];
   /** iOS: play sound when the mute switch is on. */
   readonly playWhenMuted: boolean;
   /** The skin the page draws with from its next load (theme/skin.ts chooses it at start-up; `?skin=` overrides it). */
@@ -136,8 +134,6 @@ export const DEFAULT_SETTINGS: Settings = {
   speed: "normal",
   motion: "system",
   volumes: { master: 1, music: 1, ambience: 1, effects: 1, ui: 1 },
-  marginNotes: true,
-  notesSeen: [],
   playWhenMuted: false,
   skin: "B",
   labels: false,

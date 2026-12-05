@@ -68,7 +68,8 @@ test("at 1280 by 720 the player plate's rows and the Fence's six cards fit", asy
 });
 
 // Regression (2026-12-03, VERIFY-client defect 14): on a six-lead board at 1440 the cards are 221 px wide, and seven lead
-// texts overflowed even at 11 px. Every lead, plain and soured, fits at the board's narrowest card at each size.
+// texts overflowed even at 11 px. Every lead, plain and soured, fits at the board's narrowest card at each size: its
+// face (picture, name, hook, facts, FOLLOW) and, turned over, its whole text (screen R4).
 for (const size of [
   { width: 1440, height: 900, lead: { w: 221, h: 548 } },
   { width: 1024, height: 768, lead: { w: 238, h: 496 } },
@@ -81,12 +82,13 @@ for (const size of [
     await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), size.lead);
     const cut = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("[data-gallery-lead]")].flatMap((c) => {
-        const text = c.querySelector<HTMLElement>(".lead-text")!;
-        const body = c.querySelector<HTMLElement>(".lead-body")!;
-        return text.scrollHeight > text.clientHeight + 1 || body.scrollHeight > body.clientHeight + 1 ? [c.dataset["galleryLead"]] : [];
+        const over = (e: HTMLElement | null) => e !== null && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
+        const parts = [".lead-body", ".lead-text", ".lead-hook", ".lead-title", ".lead-facts"].map((q) => c.querySelector<HTMLElement>(q));
+        return parts.some(over) ? [c.dataset["galleryLead"]] : [];
       }),
     );
-    expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(20);
+    expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(40);
+    expect(await page.locator("[data-gallery-lead] [data-lead-text]").count()).toBeGreaterThan(20);
     expect(cut).toEqual([]);
     expect(errors).toEqual([]);
   });

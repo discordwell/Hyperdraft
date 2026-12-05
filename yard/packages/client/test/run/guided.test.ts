@@ -49,16 +49,17 @@ describe("the guided wine cellar", () => {
 });
 
 // Regression (2026-12-03, VERIFY-client defect 2): the guided cellar's only guidance was "Next: play Jab #1 -> Sewer
-// Rat 1", the protocol's name with card uids; nothing pulsed, beat 1 had no words and no check became a caption.
+// Rat 1", the protocol's name with card uids; nothing pulsed and beat 1 had no words. Since screen R4 (2026-12-05) the
+// panel says the next move and what the screen cannot show, and no longer captions the checks, which the screen shows.
 describe("the guided panel", () => {
-  it("says each next move in words, marks the card and its target, and captions the checks after each action", async () => {
+  it("says each next move in words, marks the card and its target, and says only what the screen cannot", async () => {
     await assets();
     const { store, clock } = testStore();
     store.load(guidedSession(noir, wineCellarExample));
     clock.advance(400);
     let markup = render(store);
     expect(markup).toContain("Play Jab on Sewer Rat 1.");
-    expect(markup).toContain("Its steps fill left to right, and the lit one takes symbols now.");
+    expect(markup).toContain("Symbols you spend fill the lit step of the case.");
     expect(markup).not.toMatch(/#\d/);
     const jab = enc(store).hand.find((h) => h.name === "Jab")!.uid;
     expect(tagsWith(markup, { "data-hand-uid": String(jab), "data-guide": "play" })).toHaveLength(1);
@@ -70,10 +71,10 @@ describe("the guided panel", () => {
     store.timeline.finish();
     clock.advance(400);
     markup = render(store);
-    // The checks after Jab, in the wiki's words, with the example's labels read as the screen names them.
-    expect(markup).toContain("You have 2 energy.");
-    expect(markup).toContain("On the board, left to right: Sewer Rat 2, Sewer Rat 3.");
+    // What happened is on the screen; the panel says the next move and the beat's one line.
+    expect(markup).not.toContain("You have 2 energy.");
     expect(markup).toContain("Play Rough Up on Sewer Rat 2.");
+    expect(markup).toContain("cost comes out of the burst.");
 
     store.press(keys[1]!);
     store.timeline.finish();

@@ -87,10 +87,10 @@ describe("the symbol table", () => {
     for (const p of parts) expect(SYMBOL_NAMES, p.part).toContain(partSymbol(p));
   });
 
-  it("puts every symbol a slot names in the table, and every symbol in at least one slot or the table's own pips", () => {
+  it("puts every symbol a slot names in the table, and every symbol in at least one slot", () => {
     const inSlots = new Set(Object.values(SLOTS).flat());
     for (const n of inSlots) expect(SYMBOL_NAMES).toContain(n);
-    expect(SYMBOL_NAMES.filter((n) => !inSlots.has(n))).toEqual(["heart"]);
+    expect(SYMBOL_NAMES.filter((n) => !inSlots.has(n))).toEqual([]);
   });
 
   it("draws a symbol with its accessible name, and the pulp copy under it in skin B", () => {

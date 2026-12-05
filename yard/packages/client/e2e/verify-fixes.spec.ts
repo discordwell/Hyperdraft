@@ -98,19 +98,10 @@ test("Enter walks the beat when that is the only thing to do", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-// Defects 1 and 2: no margin note ever showed, and the guided cellar only printed an action code. A first run's
-// notes stand on the run screens (screen look 3, defect 2: on a fight they broke the owner's word rule), so the first
-// turn shows none and the board shows the leads note.
-test("a first run shows its notes on the board and none on its first turn, and the guided cellar points at its next move", async ({ page }) => {
+// Defect 2: the guided cellar only printed an action code. (Defect 1, margin notes that never showed, went with the
+// notes themselves: screen R4, 2026-12-05, made what they taught the tooltips of the symbols they were about.)
+test("the guided cellar points at its next move", async ({ page }) => {
   const errors = await open(page, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true);
-  expect((await observation(page)).screen.view).toBe("encounter");
-  await expect(page.locator("[data-note]")).toHaveCount(0);
-  await hooks(page, (y) => y.setSpeed("instant"));
-  expect(await hooks(page, (y) => y.driveTo("board", 3000))).toBe(true);
-  await expect(page.locator("[data-note=leads]")).toContainText("Each day you follow one lead or take a day off duty.");
-  await expect(page.locator("[data-note=leads] [data-note-example]")).toHaveAttribute("href", /examples\/day-two\.html$/);
-  await page.locator("[data-control=close-note]").click();
-  await expect(page.locator("[data-note]")).toHaveCount(0);
 
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());

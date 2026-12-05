@@ -27,6 +27,7 @@ import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
 import type { Keyword } from "./keywords.ts";
 import { keywordsIn } from "./keywords.ts";
+import { wordDiff } from "./diff.ts";
 import { installCardCss } from "./style.ts";
 
 installCardCss();
@@ -49,7 +50,36 @@ export type CardProps = {
   readonly style?: CSSProperties | undefined;
   /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
   readonly marks?: CardMarks | undefined;
+  /**
+   * The card as it is now, when this face is its upgrade (Study, screen R4): what the upgrade changes is marked on the
+   * face itself, the old words and cost struck beside the new.
+   */
+  readonly was?: CardFaceView | undefined;
 };
+
+/** The upgraded text with the old words struck and the new marked (Study, screen R4). */
+function DiffText(props: { readonly was: string; readonly text: string; readonly onTip?: ((k: Keyword | null) => void) | undefined }) {
+  return (
+    <>
+      {wordDiff(props.was, props.text).map((p, i) => (
+        <span key={i}>
+          {i > 0 ? " " : ""}
+          {p.kind === "same" ? (
+            <RulesText text={p.text} onTip={props.onTip} />
+          ) : p.kind === "old" ? (
+            <s className="up-old" data-up="old">
+              <RulesText text={p.text} />
+            </s>
+          ) : (
+            <mark className="up-new" data-up="new">
+              <RulesText text={p.text} onTip={props.onTip} />
+            </mark>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
 
 /**
  * What drinking put on a hand card (rules 166-170, 81; BRIEF 5.3, 2026-12-04): `miss` "misses" when this turn's draw
@@ -232,7 +262,7 @@ export function Card(props: CardProps) {
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit }>({ key: "", fit: start });
   const fonts = useFontsIn();
   const paired = props.paired === true;
-  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${w}|${h}|${paired}|${fonts}`;
+  const fitKey = `${f.name}|${f.upgraded}|${f.text}|${props.was?.text ?? ""}|${w}|${h}|${paired}|${fonts}`;
   const now = fit.key === fitKey ? fit.fit : start;
   const nameRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
@@ -303,14 +333,22 @@ export function Card(props: CardProps) {
               <path d="M5 5L19 19M19 5L5 19" style={{ stroke: "currentColor", strokeWidth: 3, strokeLinecap: "square" }} />
             </svg>
           ) : (
+            <>
             <span
               className="enc-cost display"
+              data-cost-changed={props.was !== undefined && props.was.cost !== f.cost ? "true" : undefined}
               data-playable={knocked ? "false" : "true"}
               aria-label={`costs ${f.cost}${knocked ? ", cannot be played now" : ""}`}
               style={{ width: disc, height: disc, fontSize: narrow ? 17 : 20 }}
             >
               {f.cost}
             </span>
+            {props.was !== undefined && props.was.cost !== null && props.was.cost !== f.cost && (
+              <s className="up-old display" data-up="cost" aria-label={`was ${props.was.cost}`} style={{ fontSize: narrow ? 14 : 16, flex: "none" }}>
+                {props.was.cost}
+              </s>
+            )}
+            </>
           )}
           <span className="display" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", fontSize: nameSize, lineHeight: 1 }}>
             <span ref={nameRef} data-card-name="true" data-fit-name={now.name} style={{ minWidth: 0, whiteSpace: now.wrap ? "normal" : "nowrap", overflow: "hidden", maxHeight: 2 * nameSize, overflowWrap: "anywhere" }}>
@@ -367,7 +405,7 @@ export function Card(props: CardProps) {
             run it under the tab. Regression (2026-12-03, VERIFY-client-b defect 4): at 1280 Rough Up read "Apply 1
             EXPOS" with the tab over the rest. */}
         <div ref={textRef} className="enc-text" data-words="rules" data-fit-text={now.text} data-fit-art={now.art} style={{ fontSize: textSize, lineHeight: now.art > 0 ? 1.15 : 1.22, overflow: "hidden", flex: 1, minHeight: 0, textAlign: bar ? "center" : undefined, paddingBottom: paired ? PAIRED_TAB : 0 }}>
-          <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />
+          {props.was !== undefined && props.was.text !== f.text ? <DiffText was={props.was.text} text={f.text} onTip={props.tips === true ? setTip : undefined} /> : <RulesText text={f.text} onTip={props.tips === true ? setTip : undefined} />}
         </div>
       </div>
       {paired && <PairedTab bottom={band + 6} size={narrow ? 13 : 15} />}
@@ -428,12 +466,12 @@ function DeadSymbols(props: { readonly marks: CardMarks; readonly size: number }
  * hand's size scaled by the container's `--face-k`, so the card offered is the
  * card the player will hold, keyword tips included.
  */
-export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number }) {
+export function ScaledCard(props: { readonly face: CardFaceView; readonly act: number; readonly was?: CardFaceView | undefined; readonly tips?: boolean }) {
   const { w, h } = skin.card.wide;
   return (
     <div style={{ position: "relative", width: `calc(${w}px * var(--face-k, 1))`, height: `calc(${h}px * var(--face-k, 1))` }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: "scale(var(--face-k, 1))", transformOrigin: "0 0" }}>
-        <Card face={props.face} act={props.act} w={w} h={h} tips />
+        <Card face={props.face} act={props.act} w={w} h={h} tips={props.tips ?? true} was={props.was} />
       </div>
     </div>
   );

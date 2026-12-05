@@ -1,11 +1,15 @@
-// The card reward and the boss relic (SPEC §7.3): the receipt of the case just
-// closed, then the offers. Cards show at reading size, each with TAKE, and
-// SKIP; pointing at a card adds its symbols to the deck strip as ghosts. The
-// boss relic offers three tiles with TAKE and no SKIP, because no skip action
-// is legal.
+// The card reward and the relic choice (SPEC §7.3), read by eye (screen R4,
+// 2026-12-05): the receipt of the case just closed (its stamp and name, the
+// heal and the gold as symbols and numbers, a relic it paid), then the offers.
+// Each card is the button that takes it, at reading size; pointing at one adds
+// its symbols to the deck strip as ghosts; SKIP takes none. A relic choice
+// lays out its one, two or three relics (a boss offers three; the retuning
+// run's elites, two), each the button that takes it, and no SKIP, because no
+// skip action is legal. The old screen headed "TAKE ONE CARD FOR THE DECK, OR
+// SKIP." and a note under it said it again: 33 to 55 words (screen look 3).
 
 import { useState } from "react";
-import type { CardSymbol } from "@yard/core";
+import type { CardFaceView, CardSymbol } from "@yard/core";
 import { useSnap } from "../shared/app/context.tsx";
 import { keyOf } from "../shared/app/legal.ts";
 import type { CaseReceipt } from "../shared/session/receipt.ts";
@@ -13,8 +17,8 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Art } from "../shared/ui/Art.tsx";
 import { ScaledCard } from "../shared/ui/card/Card.tsx";
 import { RelicTile } from "../shared/ui/RelicTile.tsx";
-import { DeckStrip, RunScreen } from "./parts.tsx";
-import { RunNote } from "./teach/Teach.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
+import { DeckStrip, Fact, RunScreen } from "./parts.tsx";
 
 function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonly relics: readonly { readonly relic: string; readonly name: string; readonly text: string }[] }) {
   const r = props.r;
@@ -28,28 +32,56 @@ function Receipt(props: { readonly r: CaseReceipt; readonly act: number; readonl
         {r.caseName}
       </div>
       {/* SPEC §15 S14: the receipt shows the heal, a heal of 0 too (at full HP, or under Four Dollars). */}
-      <div className="line">
-        <span>HEALED {r.heal}</span>
-        <span>
-          HP {r.hpAfter}/{r.maxHp}
-        </span>
+      <div className="receipt-facts">
+        <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />
+        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "What the case paid." }} data={{ "paid-gold": r.gold }} />}
       </div>
-      {r.gold > 0 && (
-        <div className="line">
-          <span>GOLD</span>
-          <span>+{r.gold}</span>
-        </div>
-      )}
       {r.relics.map((id) => {
         const rel = props.relics.find((x) => x.relic === id);
-        return rel === undefined ? null : (
-          <div key={id} className="col" style={{ gap: 4 }}>
-            <span className="kicker">RELIC</span>
-            <RelicTile relic={id} name={rel.name} text={rel.text} act={props.act} />
-          </div>
-        );
+        return rel === undefined ? null : <RelicTile key={id} relic={id} name={rel.name} text={rel.text} act={props.act} />;
       })}
     </div>
+  );
+}
+
+/** A card offered: the button that takes it. */
+function Offer(props: { readonly face: CardFaceView; readonly actionKey: string | null; readonly act: number; readonly onGhost: (s: readonly CardSymbol[] | null) => void }) {
+  const tip = useTip({ title: `Take ${props.face.name}`, line: "It goes into your deck." });
+  return (
+    <div className="offer" data-offer={props.face.card} onPointerEnter={() => props.onGhost(props.face.symbols)} onPointerLeave={() => props.onGhost(null)} onFocus={() => props.onGhost(props.face.symbols)} onBlur={() => props.onGhost(null)}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-card offer-face" tip={tip}>
+        <ScaledCard face={props.face} act={props.act} />
+      </ActionButton>
+    </div>
+  );
+}
+
+/** A relic offered: emblem, name and text, the button that takes it. */
+function RelicOffer(props: { readonly relic: string; readonly name: string; readonly text: string; readonly actionKey: string | null; readonly act: number; readonly width: number }) {
+  const tip = useTip({ title: `Take ${props.name}`, line: "A relic works for the rest of the run." });
+  return (
+    <div className="relic-offer" data-relic-id={props.relic} style={{ width: props.width }}>
+      <ActionButton actionKey={props.actionKey} className="ware ware-relic" tip={tip}>
+        <span className="relic-face on-paper" data-relic-face="true">
+          <span className="emblem">
+            <Art assetKey={`relic/${props.relic}`} act={props.act} fit="contain" />
+          </span>
+          <span className="nm">{props.name}</span>
+          <span className="tx" data-words="rules">
+            {props.text}
+          </span>
+        </span>
+      </ActionButton>
+    </div>
+  );
+}
+
+function Skip(props: { readonly actionKey: string | null }) {
+  const tip = useTip({ title: "Skip", line: "Take none of these cards." });
+  return (
+    <ActionButton actionKey={props.actionKey} className="btn-big" tip={tip}>
+      SKIP
+    </ActionButton>
   );
 }
 
@@ -62,53 +94,27 @@ export function Reward() {
   const r = snap.receipt;
   const act = obs.run.act;
   const taken = new Set<string>();
+  // One relic stands wide, two and three narrower, so three fit beside each other at 1024.
+  const relicWidth = choice.choice === "card" ? 0 : choice.options.length <= 1 ? 380 : choice.options.length === 2 ? 340 : 300;
   return (
     <RunScreen region="reward">
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          <h2 style={{ fontSize: "var(--fs-xl)" }}>{choice.choice === "card" ? "TAKE ONE CARD FOR THE DECK, OR SKIP." : "BOSS RELIC. TAKE ONE."}</h2>
-          <RunNote style={{ maxWidth: 560 }} />
-          <div data-region="options" className="row" style={{ gap: 28, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap" }}>
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ gap: 28, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap" }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
                   const key = taken.has(o.card) ? null : keyOf(obs, "takeCard", (a) => a.card === o.card);
                   taken.add(o.card);
-                  return (
-                    <div key={i} className="offer" data-offer={o.card} onPointerEnter={() => setGhost(o.symbols)} onPointerLeave={() => setGhost(null)} onFocus={() => setGhost(o.symbols)} onBlur={() => setGhost(null)}>
-                      <div className="offer-face">
-                        <ScaledCard face={o} act={act} />
-                      </div>
-                      <ActionButton actionKey={key} className="btn-big">
-                        TAKE
-                      </ActionButton>
-                    </div>
-                  );
+                  return <Offer key={i} face={o} actionKey={key} act={act} onGhost={setGhost} />;
                 })
-              : choice.options.map((o) => (
-                  <div key={o.relic} className="relic-offer on-paper" data-relic-id={o.relic} style={{ width: 300, height: 344 }}>
-                    <div className="emblem">
-                      <Art assetKey={`relic/${o.relic}`} act={act} fit="contain" />
-                    </div>
-                    <div className="nm">{o.name}</div>
-                    <div className="tx" data-words="rules">
-                      {o.text}
-                    </div>
-                    <ActionButton actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} className="btn-big">
-                      TAKE
-                    </ActionButton>
-                  </div>
-                ))}
+              : choice.options.map((o) => <RelicOffer key={o.relic} relic={o.relic} name={o.name} text={o.text} act={act} width={relicWidth} actionKey={keyOf(obs, "takeRelic", (a) => a.relic === o.relic)} />)}
           </div>
         </div>
         <div className="reward-foot">
           <DeckStrip deck={obs.run.deck} ghost={ghost} />
-          {choice.choice === "card" && (
-            <ActionButton actionKey={keyOf(obs, "skipCard")} className="btn-big">
-              SKIP
-            </ActionButton>
-          )}
+          {choice.choice === "card" && <Skip actionKey={keyOf(obs, "skipCard")} />}
         </div>
       </div>
     </RunScreen>
