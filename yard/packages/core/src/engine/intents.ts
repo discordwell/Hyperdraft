@@ -9,7 +9,7 @@ import { rngKeys } from "../rng-keys.ts";
 import type { ActiveSwap, PatternCursor, ShownIntent } from "../state.ts";
 import { rollPick } from "../rng.ts";
 import { caseDef, enemyByUid, enemyDef } from "./lookup.ts";
-import { tossCoins } from "./waves.ts";
+import { fixTold, tossCoins } from "./waves.ts";
 import { progressSteps } from "../query.ts";
 
 /** The built-in Hesitate action (rule 57): does nothing. */
@@ -101,6 +101,7 @@ export function showIntents(es: EncSim, turn: number): void {
   const pattern = patternOf(es.game, es, scene);
   es.enc.scene.intent = pattern === null ? null : show(es, scene, pattern, es.enc.scene.cursor, turn);
   tossCoins(es, turn);
+  fixTold(es, turn);
 }
 
 /** Shows one enemy's intent for `turn` (an arrival during the player's turn). */

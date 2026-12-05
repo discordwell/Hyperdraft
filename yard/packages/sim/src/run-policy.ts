@@ -130,7 +130,7 @@ export function scoreRunActions(game: Game, obs: Observation, p: RunPolicy = RUN
 /** A relic's text as the screen offering it prints it. */
 function relicText(obs: Observation, relic: string): string {
   const s = obs.screen;
-  if (s.view === "reward" && s.choice.choice === "bossRelic") return s.choice.options.find((o) => o.relic === relic)?.text ?? "";
+  if (s.view === "reward" && s.choice.choice !== "card") return s.choice.options.find((o) => o.relic === relic)?.text ?? "";
   if (s.view === "fence") return s.relics.find((r) => r.relic === relic)?.text ?? "";
   return "";
 }

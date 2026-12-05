@@ -11,6 +11,8 @@ import { forkArmJob } from "./fork-meter.ts";
 import type { CensusJob, CensusSums, FitLabel, FitLabelJob } from "./fit.ts";
 import { censusJob, fitLabelJob } from "./fit.ts";
 import type { BenchJob, BenchRow } from "./bench.ts";
+import type { CaseBoard, CaseHarvestJob, CaseReplay, CaseReplayJob } from "./case-bench.ts";
+import { caseHarvestJob, caseReplayJob } from "./case-bench.ts";
 import { benchJob } from "./bench.ts";
 import type { Task, TaskResult } from "./task.ts";
 import { runTask } from "./task.ts";
@@ -27,6 +29,8 @@ export type JobMap = {
   fightLog: [Task, FightLogResult];
   bench: [BenchJob, BenchRow[]];
   spread: [SpreadJob, SpreadRow[]];
+  caseHarvest: [CaseHarvestJob, CaseBoard[]];
+  caseReplay: [CaseReplayJob, CaseReplay[]];
 };
 
 export type JobKind = keyof JobMap;
@@ -55,5 +59,9 @@ export function runJob(job: Job): Promise<unknown> {
       return benchJob(job.input);
     case "spread":
       return spreadJob(job.input);
+    case "caseHarvest":
+      return caseHarvestJob(job.input);
+    case "caseReplay":
+      return caseReplayJob(job.input);
   }
 }

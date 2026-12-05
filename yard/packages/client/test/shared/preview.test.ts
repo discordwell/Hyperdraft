@@ -3,7 +3,7 @@
 // against the real step in protocol/test/truth/plan.test.ts. Regression
 // (2026-12-03): END TURN's line fell back to "SHOWN THREATS ONLY" whenever the
 // next turn's intents were rolled, which is every turn; S2's fixture must read
-// "fills 2 steps · -5 HP".
+// the Ragpicker's whole shown hit past no Block.
 
 import { describe, expect, it } from "vitest";
 import type { CardUid } from "@yard/core";
@@ -42,6 +42,9 @@ describe("previews", () => {
     const p = s.plan([pick("Shot of Rye"), pick("Case File")], false);
     expect(p).not.toBeNull();
     expect(p!.landing.filled.filter((f) => !f.optional)).toHaveLength(2);
-    expect([p!.afterBlock, p!.unknown, p!.closes]).toEqual([5, [], false]);
+    // The Ragpicker's shown hit, as the game numbers it (his Hook), all of it past no Block.
+    const shown = obs.screen.enemies.flatMap((e) => e.intent?.parts ?? []).reduce((n, part) => n + (part.part === "hit" ? part.hits * part.perHit : 0), 0);
+    expect(shown).toBeGreaterThan(0);
+    expect([p!.afterBlock, p!.unknown, p!.closes]).toEqual([shown, [], false]);
   });
 });

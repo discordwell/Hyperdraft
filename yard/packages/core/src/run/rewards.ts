@@ -205,9 +205,6 @@ export function closeCase(es: EncSim): void {
   healRun(es, healAfterCase(game, run));
   fireCaseClosed(es, heals);
   gainGold(es, eco.gold[def.tier]);
-  if (def.tier === "elite") {
-    for (const relic of rollRelics(run, rngKeys.relic(enc.key), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0)) giveRelic(es, relic);
-  }
   // Rule 43: a `reward` operation paid its gold at once; its cards and relics are given here.
   const bonus: RewardRoll[] = [];
   enc.bonusRewards.forEach((grant, i) => {
@@ -220,6 +217,9 @@ export function closeCase(es: EncSim): void {
   });
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
   const choices: RewardRoll[] = [];
+  // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
+  // stream rule 100 drew one from, so the first option is the relic it drew.
+  if (def.tier === "elite") choices.push({ choice: "eliteRelic", key: rngKeys.relic(enc.key) });
   if (bossWithExtras) {
     if (heals) healRun(es, healAfterBoss(game, run));
     choices.push({ choice: "bossRelic", key: rngKeys.bossRelics(run.act) });
@@ -237,6 +237,7 @@ type RewardScreen = Extract<GameState["screen"], { screen: "reward" }>;
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: RewardRoll): RewardChoice {
   if (roll.choice === "card") return { choice: "card", options: rollCardOffer(game, run, roll.key, roll.tier) };
+  if (roll.choice === "eliteRelic") return { choice: "eliteRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["common", "uncommon", "rare"]), game.content.economy.eliteRelicOffer, 0) };
   return { choice: "bossRelic", options: rollRelics(run, roll.key, relicPool(game, run, ["boss"]), game.content.economy.offerSize, 0) };
 }
 
@@ -265,13 +266,13 @@ function finishRewards(sim: Sim): void {
   endDay(sim);
 }
 
-/** takeCard per option and skipCard, or takeRelic per boss relic, for the head of the queue. */
+/** takeCard per option and skipCard, or takeRelic per elite or boss relic offered, for the head of the queue. */
 export function rewardActions(game: Game, state: GameState): Action[] {
   const screen = state.screen;
   if (screen.screen !== "reward") return [];
   const head = screen.queue[0];
   if (head === undefined) return [];
-  if (head.choice === "bossRelic") return head.options.map((relic) => ({ t: "takeRelic", relic }));
+  if (head.choice !== "card") return head.options.map((relic) => ({ t: "takeRelic", relic }));
   const out: Action[] = head.options.map((o) => ({ t: "takeCard", card: o.card }));
   out.push({ t: "skipCard" });
   return out;
@@ -288,7 +289,7 @@ export function rewardAction(sim: Sim, action: Action): void {
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
     const uid = createCard(sim.state.run, offer.card, offer.upgraded, "run", gainPlace(sim.state, screen.later.length));
     sim.log.emit({ e: "cardGained", card: uid, def: offer.card, upgraded: offer.upgraded, lifetime: "run" });
-  } else if (head.choice === "bossRelic" && action.t === "takeRelic") {
+  } else if (head.choice !== "card" && action.t === "takeRelic") {
     if (!head.options.includes(action.relic)) throw new Error(`relic ${action.relic} is not offered`);
     giveRelic(sim, action.relic);
   } else if (!(head.choice === "card" && action.t === "skipCard")) {

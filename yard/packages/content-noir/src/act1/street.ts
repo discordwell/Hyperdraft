@@ -21,9 +21,10 @@ import type { CaseDef, EnemyId, EnemySlot, LeadDef, Mark, NonEmpty, Place } from
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { DRIFTER, DRIVER, MOTORMAN, SUPER, TUESDAY } from "../people.ts";
 import { SNEAKY_PETE } from "../cards/given.ts";
-import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, player, rewrite, rewritten, inOrder, step, summon, symbols, together, wave } from "../dsl.ts";
+import { LAST_WAVE_TURN, action, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, inOrder, step, summon, symbols, together, wave } from "../dsl.ts";
+import { RAGMAN_PAYING, WORD_OUT } from "../flags.ts";
 import { E } from "./cases.ts";
-import { GOON, MUGGER } from "./enemies.ts";
+import { GOON, MUGGER, RAGPICKER, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES } from "./boss.ts";
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
@@ -62,8 +63,14 @@ export const shellGame: CaseDef = {
   place: shellCorner,
   opening: { who: { by: "enemy", enemy: E.pickpocket, cast: SHELL_MAN }, says: "Find the pea, mister. Two bits a look." },
   people: [],
-  enemies: [cast(E.pickpocket, SHELL_MAN), cast(MUGGER, "the muscle")],
-  waves: [wave([cast(E.yardBull, "the beat cop")], LAST_WAVE_TURN.normal, undefined, { waits: AT_THE_LAMP_POST })],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a shill works the crowd with them and another comes with the cop;
+  // from day 9 the sergeant walks over on turn 2. The beat cop brings the bookie's man, so the last wave is more than
+  // the first (ruling 25).
+  enemies: [cast(E.pickpocket, SHELL_MAN), cast(MUGGER, "the muscle"), later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, YARD_BULL)], 2),
+    wave([cast(E.yardBull, "the beat cop"), slot(MUGGER), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: AT_THE_LAMP_POST }),
+  ],
   scene: { name: "Cable and Ninth", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the game is shown crooked before the crowd will take its
@@ -99,8 +106,13 @@ export const coalCellar: CaseDef = {
   place: coalCellarPlace,
   opening: { who: { by: "person", person: SUPER }, says: "Dollar's yours if you light it. I ain't going down." },
   people: [],
-  enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)],
-  waves: [wave([slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat)], LAST_WAVE_TURN.normal, 6, { via: COAL })],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a squatter has the warm corner and another comes down with the
+  // last rats; from day 9 a picker who sleeps in the coal wakes on turn 2.
+  enemies: [slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, RAGPICKER)], 2),
+    wave([slot(E.sewerRat), slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, 6, { via: COAL }),
+  ],
   scene: {
     name: "The Coal Chute",
     pattern: cycle([], [ratsUpTheChute], [{ when: { swap: "stepFilled", step: stepKey("block_the_chute") }, from: ratsUpTheChute, to: action("chute_blocked", "Scratching", []) }]),
@@ -126,7 +138,9 @@ export const coalCellar: CaseDef = {
 const quay: Place = { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: false, ways: [] };
 /** In the cab, seen through its window (the art manifest's `cab_window`, a clipped draw: screen A4, 2026-12-05). */
 const IN_THE_CAB: Mark = { x: 0.495, lift: 0.16 };
-const coldWater = action("cold_water", "Cold water", [damage(4, { target: player })], "water");
+// tune-attrition (2026-12-05): 5, then 7 once the cab door is open (were 4 and 5); no person in it, so the calendar (rule
+// 185) does not size it.
+const coldWater = action("cold_water", "Cold water", [damage(5, { target: player })], "water");
 
 /**
  * Cold water and a glovebox. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): no enemies, so attacks cannot be
@@ -146,14 +160,15 @@ export const truckOffThePier: CaseDef = {
   waves: [],
   // The cold water of the harbour Augie stands in, at the foot of the quay wall right of the truck, clear of it and of
   // him (screen A4, 2026-12-05: art top-up 2's plate puts the water in front of the wall, not by the ship's hull).
-  scene: { name: "The Cold Water", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(5, { target: player })], "water") }]) },
+  scene: { name: "The Cold Water", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(7, { target: player })], "water") }]) },
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water, the driver slumped in the cab's window at his right.
     together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake,
     // crouched in the water to reach in at the cab's window: the driver still in the cab, at his right.
-    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
+    // tune-attrition (2026-12-05): 3 (was 2): the expert closed it in two turns in 40% of its fights.
+    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(3, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
     // In the room: in the water by the iron ladder, Augie talks the half-drowned driver, out of the cab now, to it, the
     // driver at his right. Screen look 3, defect 7 (2026-12-05): with the driver at 0.14 the two were drawn as one figure.
     // Screen A4: art top-up 2 painted the ladder at 0.07, so Augie stands clear of it.
@@ -172,16 +187,23 @@ const BIG_ONE = "the big one";
  * Anchor, a big one (a Mugger) and a little one who ducks (a Pickpocket), swinging over a woman neither has met; the big
  * one's line opens it. The crowd is betting, and every other enemy turn it stands Augie a drink: a temporary Sneaky Pete
  * into his hand (rule 144), energy now and Drunk later (BRIEF 5.3: "pay, play now, pay later"), his to drink or not.
- * Its Survive way went with Survive steps (encounter v2 A1), and a lint 16 fix: two Muggers both open with Size Up, so
- * the little one jostles on turn 1. The crowd's champion, a Goon, is the last wave on turn 4 or 5. Incoming 4, 4, 8.
+ * Its Survive way went with Survive steps (encounter v2 A1). The crowd's champion, a Mugger, is the last wave on turn 4
+ * or 5 (tune-attrition, 2026-12-05: the Mugger swings from his first turn, so the big one and the little one both hit on
+ * turn 1).
  */
 export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,
   place: anchorFront,
   opening: { who: { by: "enemy", enemy: MUGGER, cast: BIG_ONE }, says: "Nobody talks about Rosie like that. Nobody!" },
   people: [],
-  enemies: [cast(MUGGER, BIG_ONE), cast(E.pickpocket, "the little one")],
-  waves: [wave([cast(GOON, "the crowd's champion")], LAST_WAVE_TURN.normal)],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a stevedore wades in with them and another comes with the champion;
+  // from day 9 a harbor cop pushes through on turn 2. A sore loser comes with the champion, so the last wave is more than
+  // the first (ruling 25).
+  enemies: [cast(MUGGER, BIG_ONE), cast(E.pickpocket, "the little one"), later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, YARD_BULL)], 2),
+    wave([cast(MUGGER, "the crowd's champion"), slot(E.pickpocket), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal),
+  ],
   scene: {
     name: "The Crowd",
     pattern: cycle([], [action("a_round", "A Round", [{ op: "addCard", card: SNEAKY_PETE, upgraded: false, temporary: true }]), action("bets", "Bets", [])]),
@@ -189,9 +211,10 @@ export const twoDrunks: CaseDef = {
   // In order: he has to be between them before either will listen.
   beats: inOrder(
     // In the room: Augie steps in between the two of them under the Anchor's sign, the crowd laying bets.
-    step("get_between_them", "Get between them", [symbols(3, "lips", "key")], { at: 0.44, pose: "lips" }),
+    // tune-attrition (2026-12-05): 0.34 (was 0.44), clear of a row of four (lint 20).
+    step("get_between_them", "Get between them", [symbols(3, "lips", "key")], { at: 0.34, pose: "lips" }),
     // In the room: between them now, he talks them apart or knocks it out of them.
-    step("break_it_up", "Break it up", [symbols(4, "boot", "lips")], { at: 0.4, pose: "boot" }),
+    step("break_it_up", "Break it up", [symbols(4, "boot", "lips")], { at: 0.32, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -215,8 +238,13 @@ export const paddyWagon: CaseDef = {
   // faces right; Augie turns to him in the lips pose painted facing left). Screen look 3, defect 7: at 0.06 the Jungle
   // Buzzard's figure stood half behind Augie's coat.
   people: [{ who: DRIFTER, at: 0.07 }],
+  // Rule 185 (tune-attrition, 2026-12-05): already a hard case (a bull and his stoolie), so from day 5 only the wagon
+  // brings one more; from day 9 the stoolie's friend comes on turn 2.
   enemies: [slot(E.yardBull), cast(E.pickpocket, "the stoolie")],
-  waves: [wave([cast(E.yardBull, "the wagon cop"), cast(MUGGER, "the wagon driver")], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
+  waves: [
+    wave([later(RAGMAN_PAYING, GOON)], 2),
+    wave([cast(E.yardBull, "the wagon cop"), cast(MUGGER, "the wagon driver"), later(WORD_OUT, E.pickpocket)], LAST_WAVE_TURN.normal, undefined, { via: WAGON }),
+  ],
   scene: { name: "The Wagon", pattern: null },
   // In order: he is heard out before Augie vouches for him and takes him off.
   beats: [
@@ -246,8 +274,14 @@ export const ragmansCart: CaseDef = {
   place: pierNine,
   opening: { who: { by: "enemy", enemy: E.ragpicker }, says: "Finders keepers, mister. Dead man don't need a coat." },
   people: [],
-  enemies: [slot(E.ragpicker), { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null }],
-  waves: [wave([cast(E.yardBull, "the yard bull")], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 })],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 the picker's partner is at the cart and another comes with the bull;
+  // from day 9 a second bull comes on turn 2. The bull brings a dock thief, so the last wave is more than the first
+  // (ruling 25); a second picker would make the coat's Defeat way name two (lint 15).
+  enemies: [slot(E.ragpicker), { enemy: DEBTOR, cast: DEBTOR_FACES, ownStep: null }, later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, YARD_BULL)], 2),
+    wave([cast(E.yardBull, "the yard bull"), slot(E.pickpocket), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: 0.9 }),
+  ],
   scene: { name: "Pier Nine", pattern: null },
   // In order: the right cart is found before the coat in it.
   beats: inOrder(
@@ -279,14 +313,22 @@ export const jungleCoffee: CaseDef = {
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.07 }],
-  enemies: [cast(E.jungleBuzzard, NEW_MAN), cast(E.pickpocket, "the road kid")],
-  waves: [wave([slot(E.sewerRat)], 3), wave([cast(E.jungleBuzzard, "the new man's partner")], LAST_WAVE_TURN.normal)],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 the bindle stiff backs the new man and his pal comes with the partner;
+  // from day 9 a jungle bully comes with the rats on turn 2 (a yard bull there made the one-step case cost the expert 7.5
+  // HP). Two rats out of the jungle on turn 2 (was one on turn 3), and the partner brings a jungle hand, so the last wave
+  // is more than the first (ruling 25).
+  enemies: [cast(E.jungleBuzzard, NEW_MAN), cast(E.pickpocket, "the road kid"), later(WORD_OUT, GOON)],
+  waves: [
+    wave([slot(E.sewerRat), slot(E.sewerRat), later(RAGMAN_PAYING, GOON)], 2),
+    wave([cast(E.jungleBuzzard, "the new man's partner"), slot(E.pickpocket), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal),
+  ],
   scene: { name: "The Jungle", pattern: null },
   // In order: Tuesday says which bindle is the new man's before Augie goes through it.
   beats: [
     // In the room: by Tuesday's fire, Augie asks after the new man while he and his kid square up.
     // Tuesday is at his fire, at his left.
-    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(3, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
+    // tune-attrition (2026-12-05): 4 (was 3), so a one-step case still lasts three turns.
+    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(4, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
     // In the room: the camera turns round to the lean-tos, and Augie goes through the new man's bindle for the coffee.
     { steps: [step("off_his_bindle", "Off his bindle", [symbols(4, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
   ],
@@ -300,22 +342,29 @@ const trolleyStop: Place = { plate: "bg/case/dips_on_the_trolley_act1", mirror: 
 
 /**
  * A step that grows at a story stop. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): the motorman calls the
- * next stop as it opens, a voice; two dips work the car, one to jostle and one to lift. On turn 3 the trolley reaches
- * the car barn and Before the next stop becomes Off at the car barn, 5 of key or book (the Scene's Rewrite, shown a turn
- * ahead: a story stop, not a clock, encounter v2 decision 11). The motorman's friend, a Goon, gets on at the barn as the
- * last wave on turn 4 or 5. Incoming 8, 0, 8.
+ * next stop as it opens, a voice; two dips work the car, one to jostle and one to lift. The motorman's friend, a Goon,
+ * gets on at the car barn as the last wave on turn 4 or 5 (or at once if the dips are down, rule 180), and as he boards
+ * Before the next stop becomes Off at the car barn, 5 of key or book: the stop is where he gets on. The maintainer's
+ * ruling 27, 2026-12-04: "Nothing in a case moves on a turn number alone. The car barn ... is tied to the motorman's
+ * friend boarding (the last wave) instead" (it was the Scene's Rewrite at the end of turn 3). Incoming 8, 0, 8.
  */
 export const trolleyDips: CaseDef = {
   id: TROLLEY_DIPS, name: "Dips on the Trolley", act: 1, tier: "normal", street: true,
   place: trolleyStop,
   opening: { who: { by: "person", person: MOTORMAN }, says: "Next stop, the car barn. End of the line." },
   people: [],
-  enemies: [cast(E.pickpocket, "the jostler"), cast(E.pickpocket, "the lifter")],
-  waves: [wave([cast(GOON, "the motorman's friend")], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR })],
-  scene: {
-    name: "The Trolley",
-    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(5, "key", "book")]))])], [quiet]),
-  },
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a third dip works the car and another boards with the motorman's
+  // friend; from day 9 the conductor, on the take, comes down the car on turn 2. The friend brings a second lifter, so
+  // the last wave is more than the first (ruling 25).
+  enemies: [cast(E.pickpocket, "the jostler"), cast(E.pickpocket, "the lifter"), later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, E.pickpocket)], 2),
+    {
+      ...wave([cast(GOON, "the motorman's friend"), slot(E.pickpocket), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
+      onIn: [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(5, "key", "book")]))],
+    },
+  ],
+  scene: { name: "The Trolley", pattern: null },
   // In order: the dips are spotted before Augie can go into the lifter's coat for what he took.
   beats: inOrder(
     // In the room: Augie watches the two of them work the car, the jostler and the lifter (screen A4, 2026-12-05:
@@ -329,8 +378,9 @@ export const trolleyDips: CaseDef = {
 
 export const streetCases: readonly CaseDef[] = [shellGame, coalCellar, truckOffThePier, twoDrunks, paddyWagon, ragmansCart, jungleCoffee, trolleyDips];
 
-const streetLead = (id: string, title: string, c: CaseDef["id"], text: string): LeadDef => ({
-  id: leadId(id), act: 1, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads: [],
+// Rule 185 (tune-attrition, 2026-12-05): every street case with people reads the calendar's flags, and its lead shows them.
+const streetLead = (id: string, title: string, c: CaseDef["id"], text: string, reads: LeadDef["reads"] = [WORD_OUT, RAGMAN_PAYING]): LeadDef => ({
+  id: leadId(id), act: 1, kind: "street", title, text, lifespan: 2, cold: { cold: "vanish" }, target: { kind: "case", case: c }, reads,
 });
 
 /** Street leads (rule 149), written in story part 2 section 8's voice. */
@@ -340,7 +390,7 @@ export const streetLeads: NonEmpty<LeadDef> = [
   streetLead("street_coal_cellar_act1", "Rats in the Coal Cellar", COAL_CELLAR,
     "The super at 40 Tar Street can't light the furnace, because the coal cellar is full of rats and he won't go down. The tenants are burning their chairs. He's offered a dollar to anybody who will, and the dollar is still in his pocket."),
   streetLead("street_truck_off_the_pier_act1", "A Truck Off Pier Nine", TRUCK_OFF_THE_PIER,
-    "A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch."),
+    "A bakery truck went off the end of Pier Nine before dawn with the driver still in the cab. The water is cold enough to stop a heart in ten minutes. The harbor police are coming by launch, which means they're coming after lunch.", []),
   streetLead("street_two_drunks_act1", "Two Drunks Swinging", TWO_DRUNKS,
     "Two stevedores came out of the Anchor swinging at each other over a woman neither of them has met. They're big enough that the crowd is betting instead of stepping in. Sooner or later one of them is going to kill the other by accident."),
   streetLead("street_paddy_wagon_act1", "The Paddy Wagon", PADDY_WAGON,

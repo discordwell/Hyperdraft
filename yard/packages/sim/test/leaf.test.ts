@@ -97,6 +97,12 @@ describe("filling a step is progress even when its fill brings enemies", () => {
       parseOverride(`cases.the_jungle_under_the_viaduct.waves=${TWO_BULLS_LAST}`),
       parseOverride("cases.the_jungle_under_the_viaduct.scene.pattern=null"),
       parseOverride("cases.the_jungle_under_the_viaduct.optional=null"),
+      // The bull and the Goon at the numbers this test was written on (before tune-attrition, 2026-12-05), so it reads
+      // the leaf's progress and not how much a fill's arrivals now hurt.
+      parseOverride("enemies.yard_bull.hp=16"),
+      parseOverride("enemies.yard_bull.pattern.actions.1.effect.0.amount=8"),
+      parseOverride("enemies.goon.hp=14"),
+      parseOverride("enemies.goon.pattern.actions.0.effect.0.amount=5"),
     ],
   });
 
@@ -187,8 +193,11 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21. Played
   // in the Ledger Cage since batch B3 (2026-12-04) brought him into the vault as a later wave; its first three steps
   // fill and its Defeat step is the fourth, as the vault's were.
+  // The cage without his pickers' wave: since tune-attrition (2026-12-05) made them 18 HP with Hook 6, the one-turn leaf
+  // prices the kill's cleared room at the two pickers it brings, which is not what this test reads (statuses by turns left).
+  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]")] });
   const vault = (): GameState =>
-    edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
+    edit(start(cage, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);
       for (const i of [0, 1, 2]) progressSteps(e.progress)[i]!.filled = true;
       e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
@@ -200,7 +209,7 @@ describe("an enemy's statuses count only for the turns it has left", () => {
     });
 
   it("T2 kills the Ragman at 6 HP this turn, with a Jab and Shoe Leather in hand", () => {
-    const { after } = t2Turn(noir, vault());
+    const { after } = t2Turn(cage, vault());
     expect(progressSteps(enc(after).progress)[3]!.filled).toBe(true);
   });
 });
@@ -210,7 +219,9 @@ describe("a draw is valued at what it delivers", () => {
   // lucky. Over 40 dev runs, a turn T2 began with a draw delivered 7.9 HP-equivalents less than it expected; each
   // other turn delivered what it expected. Here: random turns where T2's best plan draws, its value against the same
   // plan valued on 24 samples.
-  it("over 100 random turns, the draws T2 picks are worth on 24 samples within 4.5 of what it expected", () => {
+  // tune-attrition (2026-12-05): the bound was 4.5 when Act 1's hits were 2 to 8; with hallway numbers a turn's stakes are
+  // larger and the 3-sample winner's curse with them (4.65 measured on these turns). 5.5 still fails the 7.9 it guards.
+  it("over 100 random turns, the draws T2 picks are worth on 24 samples within 5.5 of what it expected", () => {
     const key = (p: { plays: unknown; end: unknown }) => JSON.stringify([p.plays, p.end]);
     const over: number[] = [];
     for (let i = 0; i < 100; i++) {
@@ -228,7 +239,7 @@ describe("a draw is valued at what it delivers", () => {
       if (many !== undefined) over.push(best.value - many.value);
     }
     expect(over.length).toBeGreaterThan(30);
-    expect(over.reduce((a, b) => a + b, 0) / over.length).toBeLessThan(4.5);
+    expect(over.reduce((a, b) => a + b, 0) / over.length).toBeLessThan(5.5);
   }, 180_000);
 });
 

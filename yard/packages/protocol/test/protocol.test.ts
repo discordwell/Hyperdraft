@@ -38,6 +38,8 @@ describe("action names", () => {
       screen: {
         view: "board",
         offDutyLeft: 4,
+        offDutyNot: null,
+        offDutyUsable: 4,
         mustFollow: null,
         leads: [
           {
@@ -65,6 +67,9 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(board).map((n) => n.name)).toEqual(["follow Her Employer's Letter by the docks", "follow Her Employer's Letter by the house", "rest"]);
+    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why, and how many the days still allow.
+    const barred = renderObservation({ ...board, screen: { ...board.screen, offDutyLeft: 3, offDutyUsable: 2, offDutyNot: "No day off two days running" } as never, legal: board.legal.slice(0, 2) });
+    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 off-duty actions left; the days left allow 2):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
       run: base.run,
@@ -174,6 +179,13 @@ describe("the text screen", () => {
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }],
     });
     expect(reward.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
+    // Ruling 23 (2026-12-04): an elite's relic is chosen of two, on the same screen.
+    const elite = renderObservation({
+      run: base.run,
+      screen: { view: "reward", choice: { choice: "eliteRelic", options: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text." }, { relic: relicId("umbrella"), name: "Umbrella", text: "Rain." }] } },
+      legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }, { key: key("takeRelic:umbrella"), action: { t: "takeRelic", relic: relicId("umbrella") } }],
+    });
+    expect(elite.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "  Umbrella: Rain.", "Actions:", "  1. take Matchbook", "  2. take Umbrella"]);
     const over = renderObservation({ run: base.run, screen: { view: "over", result: "won" }, legal: [] });
     expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
   });
@@ -210,18 +222,18 @@ describe("narration", () => {
   });
 
   // Regression (game2-b2, 2026-12-04, found playing Night Court in the text game): an enemy shown under a cast name acted
-  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Goon.
+  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Mugger
+  // (tune-attrition, 2026-12-05), who swings for 3 on his first turn.
   it("names an acting enemy as the screen does, by its cast name", () => {
     const deck = Array.from({ length: 10 }, (_, i) => ({ label: `d${i}`, card: cardId("sweet_talk"), upgraded: false }));
     const state = buildExampleState(noir, {
-      case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 },
-      picks: [{ actor: "Haller", turn: 1, action: "punch" as never }],
+      case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 }, picks: [],
     });
     const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
     if (!r.ok) throw new Error("rejected");
     const lines = narrate(r.events, observe(noir, state), observe(noir, r.state));
-    expect(lines).toContain("Fritz Haller: you take 5.");
-    expect(lines.some((l) => l.startsWith("Goon:"))).toBe(false);
+    expect(lines).toContain("Fritz Haller: you take 3.");
+    expect(lines.some((l) => l.startsWith("Mugger:"))).toBe(false);
   });
 });
 

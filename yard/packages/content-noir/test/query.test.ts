@@ -18,7 +18,8 @@ describe("enemiesOfCase", () => {
   });
   it("follows the Scene's arrivals, the boss's Debtors and his pickers", () => {
     // The Gray Homburg's rats come up from under the pier (its Scene), and the Packard's driver is a Mugger.
-    expect(brings(GRAY_HOMBURG)).toEqual(["mugger", "sewer_rat"]);
+    // From day 5 the Packard's lookout and his partner (rule 185), Goons.
+    expect(brings(GRAY_HOMBURG)).toEqual(["goon", "mugger", "sewer_rat"]);
     expect(brings(THE_LEDGER_CAGE)).toEqual(["debtor", "ragman", "ragpicker"]);
   });
 });

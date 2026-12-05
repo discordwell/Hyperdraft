@@ -32,7 +32,7 @@ import { intentChips } from "../../src/encounter/chips.ts";
 import type { ScreenPlan } from "../../src/encounter/plan.ts";
 import { heartOf, plannedIntent } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { BITER, bigStep, caseOf, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
+import { BITER, bigStep, caseOf, edit, enemy, gameWith, skill, start } from "../../../protocol/test/truth/helpers.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
 /** What the enemy turn did to Augie: every hit on him (before Block) in order, and the HP he lost. */
@@ -215,6 +215,29 @@ function filler(session: Session): string {
   return (pick ?? best).key;
 }
 
+/**
+ * A player that kills first: every play at the weakest enemy, then any play with no target, then the end of turn that
+ * places the most. It finds the look's defect 3 again (a Goon down when Big Sal calls the boys) since the regulars'
+ * hallway numbers (tune-attrition, 2026-12-05) left the filler two Goons standing at every call.
+ */
+function killer(session: Session): string {
+  const o = session.obs();
+  if (o.screen.view !== "encounter") throw new Error("the killer plays encounters only");
+  if (o.screen.pending !== null) return o.legal[0]!.key;
+  const weakest = [...o.screen.enemies].sort((a, b) => a.hp - b.hp)[0]?.uid ?? null;
+  const plays = o.legal.filter((l) => l.action.t === "play");
+  const pick = plays.find((l) => l.action.t === "play" && l.action.target === weakest) ?? plays.find((l) => l.action.t === "play" && l.action.target === null);
+  if (pick !== undefined) return pick.key;
+  let best = endTurns(o)[0]!;
+  let top = -1;
+  for (const l of endTurns(o)) {
+    if (l.action.t !== "endTurn") continue;
+    const n = session.plan(l.action.spend, l.action.optionalFirst)!.landing.steps.reduce((k, x) => k + x.adds, 0);
+    if (n > top) [best, top] = [l, n];
+  }
+  return best.key;
+}
+
 /** A store showing a session, settled. */
 function shown(session: Session): Store {
   const t = testStore();
@@ -226,52 +249,78 @@ function shown(session: Session): Store {
 let heldSeen = 0;
 let lostSeen = 0;
 
+/**
+ * With nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the
+ * heart tag's HP, and the symbols drawn held and lost are the ones held and lost.
+ */
+async function holdsAtEverySpend(label: string, game: Game, state: GameState): Promise<void> {
+  await assets();
+  const store = shown(new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  const o = store.getSnapshot().obs!;
+  if (o.screen.view !== "encounter") throw new Error("not an encounter");
+  let staged = 0;
+  for (const l of endTurns(o)) {
+    if (l.action.t !== "endTurn") continue;
+    store.setStaging(l.action.spend, l.action.optionalFirst);
+    const sizes = l.action.spend.length === 0 ? ([[1440, 900], [1024, 768]] as const) : ([[1440, 900]] as const);
+    for (const [w, h] of sizes) {
+      const markup = render(store, frameAt(w, h));
+      const drawn = drawnHits(markup);
+      const tag = drawnTag(markup);
+      const r = step(game, state, l.action);
+      if (!r.ok) throw new Error("refused");
+      const after = landed(r.events);
+      // No reference state hides an intent or brings in a pick, so every number is the whole truth.
+      expect(tag.floor, `${label} ${l.key}`).toBe(false);
+      expect(after.lost, `${label} ${l.key}: HP lost against the heart tag`).toBe(Math.min(o.run.hp, tag.loss));
+      // Every row's hits in the order the rows act are the hits that land: the enemies left to right, then any arrival.
+      expect(after.hits, `${label} ${l.key}: hits against the chips`).toEqual([...drawn.values()].flat());
+      // Screen T1 (C4, 2026-12-04): what the staged spend will not place, drawn as symbols under the slots, is what
+      // the end of turn holds for a later beat and loses (rule 28, ruling 10); with nothing staged, what is held now.
+      const pools = drawnPools(markup);
+      const real = landedPools(r.events, o.screen.held);
+      if (l.action.spend.length > 0) {
+        expect(pools.held, `${label} ${l.key}: held symbols drawn`).toEqual(real.held);
+        expect(pools.lost, `${label} ${l.key}: lost symbols drawn`).toEqual(real.lost);
+        heldSeen += pools.held.length;
+        lostSeen += pools.lost.length;
+      } else {
+        expect(pools.lost, `${label}: nothing staged, nothing said of a loss`).toEqual([]);
+        expect(pools.held, `${label}: nothing staged, what is held now`).toEqual([...o.screen.held.symbols, ...Array.from({ length: o.screen.held.wilds }, () => "wild")]);
+      }
+    }
+    staged += l.action.spend.length > 0 ? 1 : 0;
+  }
+  expect(staged).toBeGreaterThan(0);
+}
+
+/**
+ * The Ledger Cage with the page found and the Ragman standing alone: the open beat is his Defeat alone, so a spend holds
+ * its boots and keys for the rag chute (rule 28, ruling 16, 2026-12-04: held only behind a Defeat). No reference state
+ * has such a beat open, so held symbols are drawn here.
+ */
+function cageBehindTheDefeat(): GameState {
+  return edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "snoop", "jab", "duck", "case_file", "gumshoe", "jab", "duck", "snoop"] }), (c) => {
+    const e = c.screen.screen === "encounter" ? c.screen.enc : null;
+    if (e === null) throw new Error("not an encounter");
+    for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
+    Object.assign(e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!, { filled: true, placed: 3 });
+    e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
+  });
+}
+
 describe("the screen tells the truth (audit 5.6 item 7)", () => {
   for (const ref of REFERENCES) {
     it(`${ref.id}: with nothing staged and with each legal spend staged, each hit lands its chip's number, ending the turn costs the heart tag's HP, and the symbols drawn held and lost are the ones held and lost`, async () => {
-      await assets();
-      const store = shown(referenceSession(ref.id));
-      const o = store.getSnapshot().obs!;
-      if (o.screen.view !== "encounter") throw new Error("not an encounter");
-      const state = referenceState(ref.id);
-      let staged = 0;
-      for (const l of endTurns(o)) {
-        if (l.action.t !== "endTurn") continue;
-        store.setStaging(l.action.spend, l.action.optionalFirst);
-        const sizes = l.action.spend.length === 0 ? ([[1440, 900], [1024, 768]] as const) : ([[1440, 900]] as const);
-        for (const [w, h] of sizes) {
-          const markup = render(store, frameAt(w, h));
-          const drawn = drawnHits(markup);
-          const tag = drawnTag(markup);
-          const r = step(referenceGame(ref.id), state, l.action);
-          if (!r.ok) throw new Error("refused");
-          const after = landed(r.events);
-          // No reference state hides an intent or brings in a pick, so every number is the whole truth.
-          expect(tag.floor, `${ref.id} ${l.key}`).toBe(false);
-          expect(after.lost, `${ref.id} ${l.key}: HP lost against the heart tag`).toBe(Math.min(o.run.hp, tag.loss));
-          // Every row's hits in the order the rows act are the hits that land: the enemies left to right, then any arrival.
-          expect(after.hits, `${ref.id} ${l.key}: hits against the chips`).toEqual([...drawn.values()].flat());
-          // Screen T1 (C4, 2026-12-04): what the staged spend will not place, drawn as symbols under the slots, is what
-          // the end of turn holds for a later beat and loses (rule 28, ruling 10); with nothing staged, what is held now.
-          const pools = drawnPools(markup);
-          const real = landedPools(r.events, o.screen.held);
-          if (l.action.spend.length > 0) {
-            expect(pools.held, `${ref.id} ${l.key}: held symbols drawn`).toEqual(real.held);
-            expect(pools.lost, `${ref.id} ${l.key}: lost symbols drawn`).toEqual(real.lost);
-            heldSeen += pools.held.length;
-            lostSeen += pools.lost.length;
-          } else {
-            expect(pools.lost, `${ref.id}: nothing staged, nothing said of a loss`).toEqual([]);
-            expect(pools.held, `${ref.id}: nothing staged, what is held now`).toEqual([...o.screen.held.symbols, ...Array.from({ length: o.screen.held.wilds }, () => "wild")]);
-          }
-        }
-        staged += l.action.spend.length > 0 ? 1 : 0;
-      }
-      expect(staged).toBeGreaterThan(0);
+      await holdsAtEverySpend(ref.id, referenceGame(ref.id), referenceState(ref.id));
     });
   }
 
-  it("draws held and lost symbols somewhere among the reference states' spends", () => {
+  it("the Ledger Cage behind the Ragman's Defeat: the same, where a spend holds symbols for the chute", async () => {
+    await holdsAtEverySpend("the cage behind the Defeat", noir, cageBehindTheDefeat());
+  });
+
+  it("draws held and lost symbols somewhere among those states' spends", () => {
     expect(heldSeen, "held symbols drawn").toBeGreaterThan(0);
     expect(lostSeen, "lost symbols drawn").toBeGreaterThan(0);
   });
@@ -443,7 +492,7 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
         }
         checkEveryEnd(noir, mirror, session, `Big Sal turn ${o.screen.turn}`);
       }
-      const c = session.act(filler(session));
+      const c = session.act(killer(session));
       if (!c.ok) throw new Error("refused");
       const m = step(noir, mirror, c.action, { events: false });
       if (!m.ok) throw new Error("mirror refused");

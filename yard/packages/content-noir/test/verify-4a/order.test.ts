@@ -136,7 +136,7 @@ describe("rule 40: victory is checked after every hit, step and defeat", () => {
     expect(ev.filter((e) => e.e === "hit").length).toBe(1);
     expect(state.screen.screen).toBe("reward");
   });
-  it("a step filled mid-effect ends it: Sacramental Wine's Fill closes the case and its Drink 2 never happens", () => {
+  it("a step filled mid-effect ends it: Sacramental Wine's Fill closes the case and its Drink never happens", () => {
     const { events } = act(begin("o_close", ["sacramental_wine"]), { t: "play", card: cardUid(1), target: null });
     const ev = flat(events);
     const endAt = ev.findIndex((e) => e.e === "encounterEnded");

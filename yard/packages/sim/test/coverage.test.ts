@@ -27,7 +27,7 @@ describe("the fire census", () => {
     expect(cov.triggered["brass_knuckles"]).toBe(1);
     expect(cov.held).toEqual({ brass_knuckles: 1, pocket_loupe: 1 });
     expect(cov.cases).toEqual({ ninth_street_shakedown: 1 });
-    expect(cov.intents["mugger:size_up"]).toBe(1);
+    expect(cov.intents["mugger:swing"]).toBe(1);
     const never = neverFired(noir, cov);
     expect(never.relicsNeverFired).not.toContain("brass_knuckles");
     expect(never.relicsNeverFired).not.toContain("pocket_loupe");

@@ -112,9 +112,12 @@ async function staged(kind: JobKind, inputs: readonly unknown[], file: (i: numbe
   return inputs.map((_, i) => JSON.parse(readFileSync(file(i), "utf8")) as unknown);
 }
 
-// 1. The census.
+// 1. The census. Every other job follows each elite lead it is offered (the run variant elite=1000), so a player whose
+// table skips elites still measures what an elite fight costs it (PlayRates.loss, read by the board's elite risk);
+// the refit of 2026-12-05 met no elite in 40 census runs and lost its elite risk (tune-rules notes).
 const censusSeeds = seedsOf(flags.pool, censusRuns, from + 2000);
-const sums = (await staged("census", chunk(censusSeeds, 2).map((seeds) => ({ ...setup, spec, seeds })), (i) => join(dir, "census", `${i}.json`))) as CensusSums[];
+const censusSpec = (i: number) => (i % 2 === 0 ? spec : { ...spec, run: { ...(spec.run ?? {}), elite: 1000 } });
+const sums = (await staged("census", chunk(censusSeeds, 2).map((seeds, i) => ({ ...setup, spec: censusSpec(i), seeds })), (i) => join(dir, "census", `${i}.json`))) as CensusSums[];
 const rates = ratesOf(sums, PRIOR_RATES);
 log(`census: ${censusRuns} runs; ${rates.turns} turns and ${rates.plays} plays an encounter; ${Object.keys(rates.hooks).length} hooks, ${Object.keys(rates.counts).length} counts`);
 

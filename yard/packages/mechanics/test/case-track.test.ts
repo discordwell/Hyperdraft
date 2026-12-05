@@ -185,6 +185,8 @@ const ECONOMY: Content["economy"] = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+    eliteRelicOffer: 2,
+    offDutyWhen: "any",
   daysPerAct: 12,
   offDutyPerAct: 4,
   leadsOnDay2: 3,
@@ -352,7 +354,7 @@ function setup(spec: Spec) {
     leads: [],
     offered: [],
     closed: [],
-    offDutyLeft: 4,
+    offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 },
     removals: 0,
     rarePity: -500,
     fenceVisits: 0,
@@ -392,7 +394,7 @@ function setup(spec: Spec) {
     pending: null,
   };
   const log = recordingLog();
-  const es: EncSim = { game, state: { schema: 8, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
+  const es: EncSim = { game, state: { schema: 9, contentHash: "test", run, screen: { screen: "encounter", enc } }, log, enc, run, stack: [] };
   return {
     es,
     events: log.events,
@@ -446,20 +448,21 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     expect(t.es.enc.piles.discard).toEqual([t.uid(1), t.uid(2)]);
   });
 
-  // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
-  // only when the case has no later step that takes them)".
-  it("rules 28, 31: cellar line A, a lens cannot go on the lips step and is held for the bottle, which takes it as its beat opens", () => {
+  // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
+  // has only its Defeat left). On any other turn a symbol no open step takes is lost, as before ruling 10."
+  it("rules 28, 31: cellar line A, a lens cannot go on the lips step, and with the lips step open it is lost, not held for the bottle", () => {
     const t = setup({ steps: cellarSteps(), hand: [["lens"], ["lips"]] });
     caseTrack.endTurnSpend(t.es, [t.uid(1)], false);
     expect(t.progressOf()).toEqual(["0", "0", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([]);
-    expect(t.eventsOf("held")).toEqual([{ e: "held", added: 1, symbols: ["lens"], wilds: 0 }]);
-    expect(t.es.enc.progress.held).toEqual({ symbols: ["lens"], wilds: 0 });
-    caseTrack.endTurnSpend(t.es, [t.uid(2)], false);
-    expect(t.progressOf()).toEqual(["done", "1", "0", "0"]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["lens"], wilds: 0 }]);
+    expect(t.eventsOf("held")).toEqual([]);
     expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+    caseTrack.endTurnSpend(t.es, [t.uid(2)], false);
+    expect(t.progressOf()).toEqual(["done", "0", "0", "0"]);
   });
 
+  // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
+  // only when the case has no later step that takes them)", kept by ruling 16 while only a Defeat is open.
   it("rule 28: a symbol no step of the case takes is lost, and later steps hold no more than they still need", () => {
     const t = setup({ steps: cellarSteps(), hand: [["lens", "book"], ["book", "lens"]] });
     t.step("calm").filled = true;
@@ -467,8 +470,8 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     t.step("bottle").filled = true;
     t.step("bottle").placed = 2;
     t.step("door").placed = 1;
-    // Three kinds, so no Hunch (rule 26): the bottle holds 3 of the 4, and the boot is lost with the fourth.
-    const u = setup({ steps: [step("calm", [sym(1, "lips")]), step("bottle", [sym(3, "lens", "book")])], hand: [["boot"], ["lens", "lens"], ["book", "book"]] });
+    // Three kinds, so no Hunch (rule 26): with only the fight open the bottle holds 3 of the 4, and the boot is lost with the fourth.
+    const u = setup({ steps: [step("fight", [defeat(RAT)]), step("bottle", [sym(3, "lens", "book")])], hand: [["boot"], ["lens", "lens"], ["book", "book"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 4, symbols: ["lens", "lens", "book", "book"], wilds: 0 }]);
     expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
@@ -477,11 +480,13 @@ describe("spending (rules 10, 21, 25, 27, 28, 33)", () => {
     expect(u.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["boot", "book"], wilds: 0 }]);
   });
 
-  it("rules 28, 33: symbols stop at a Defeat step that is not yet true; the step after it holds one, placed when the defeat opens its beat", () => {
-    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)]), step("c", [sym(2, "key")])], hand: [["key"], ["key"]], enemies: [RAT] });
+  it("rules 28, 33: symbols stop at a Defeat step that is not yet true; a spend that began on a symbol step loses them, and one made with only the Defeat open holds them for the step after it, placed when the defeat opens its beat", () => {
+    const t = setup({ steps: [step("a", [sym(1, "key")]), step("fight", [defeat(RAT)]), step("c", [sym(2, "key")])], hand: [["key"], ["key"], ["key"]], enemies: [RAT] });
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.progressOf()).toEqual(["done", "0", "0"]);
-    expect(t.eventsOf("symbolsLost")).toEqual([]);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 1, symbols: ["key"], wilds: 0 }]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+    caseTrack.endTurnSpend(t.es, [t.uid(3)], false);
     expect(t.es.enc.progress.held).toEqual({ symbols: ["key"], wilds: 0 });
     OPS.flee.execute({ op: "flee", target: { sel: "named", enemy: RAT } }, ctx(), t.es);
     expect(t.progressOf()).toEqual(["done", "done", "1"]);
@@ -535,15 +540,23 @@ describe("the Floor (rule 29)", () => {
     expect(order).toEqual(["symbolsLost", "floor", "placed"]);
   });
 
-  it("rule 29: symbols held for a later step went onto the case, so no Floor (cellar turn 2, Duck B and Sweet Talk)", () => {
+  it("rule 29: with a symbol step open, symbols it does not take are lost and the Floor fills in (cellar turn 2, Duck B and Sweet Talk)", () => {
     const t = setup({ steps: cellarSteps(), hand: [["key"], ["lips"]] });
     t.step("calm").filled = true;
     t.step("calm").placed = 1;
     t.step("bottle").placed = 1;
     caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
+    expect(t.eventsOf("symbolsLost")).toEqual([{ e: "symbolsLost", n: 2, symbols: ["lips", "key"], wilds: 0 }]);
+    expect(t.eventsOf("floor")).toEqual([{ e: "floor", wilds: 1 }]);
+    expect(t.progressOf()).toEqual(["done", "done", "0", "0"]);
+    expect(t.es.enc.progress.held).toEqual({ symbols: [], wilds: 0 });
+  });
+
+  it("rule 29: symbols held for a later step while only a Defeat is open went onto the case, so no Floor", () => {
+    const t = setup({ steps: [step("fight", [defeat(RAT)]), step("door", [sym(2, "key", "lips")])], hand: [["key"], ["lips"]], enemies: [RAT] });
+    caseTrack.endTurnSpend(t.es, [t.uid(1), t.uid(2)], false);
     expect(t.eventsOf("floor")).toEqual([]);
     expect(t.eventsOf("symbolsLost")).toEqual([]);
-    expect(t.progressOf()).toEqual(["done", "1", "0", "0"]);
     expect(t.es.enc.progress.held).toEqual({ symbols: ["lips", "key"], wilds: 0 });
   });
 

@@ -98,7 +98,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       <RunBar fight style={at(m.layout.runBar)} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents))} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents), snap.stage !== null ? snap.stage.tell : m.enc.scene.tell)} />
       <InPlayRail m={m} />
       <Standers m={m} reduced={reducedMotion} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}

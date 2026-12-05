@@ -1,0 +1,40 @@
+# Loops step 1: one trunk (notes)
+
+Task: merge the main line and yard-core2 into yard-screen keeping both intents; the client draws what the retuning
+added (elite relic choice, days off earned, the car barn on boarding, other client asks); gates as they are plus a
+short Playwright look on 4831; then the loops skeleton (package.json scripts, yard/loops/*.ts, README, full.ts real).
+
+## Log
+- 2026-12-05 12:00: started at 045e56dd on `yard-screen` (load 7.6). Read worker.md, screen-fix3, screen-a4,
+  screen-r4 notes, yard-core2's tune-rules and tune-attrition notes, rulings.md (main line copy).
+- 12:00 merged hyperdraft-yard-design-64a80661 (dc96a877: BRIEF 5.6 only). 12:03 `git merge yard-core2`: 11 files in
+  conflict, resolved by hand (diff3), both intents kept:
+  - content (cases, spine, street, wine-cellar): the retuning's numbers, people and rule 185 waves with this branch's
+    staging (`at`, `pose`, `faces`, `subject`, `people` spots, BY_THE_POLE / AT_THE_LAMP_POST / IN_THE_CAB, scene `at`).
+  - core observe/plan/stage: both built TellView.upTo and both answered game2-check question 2. Kept the retuning's
+    engine rule (ruling 24: roster fixed as the tell first shows, waveSlots; cap shown when it can cut; ruling 27's
+    onIn sentence) in one tellView (plan.ts, where this branch moved it); deleted this branch's duplicate
+    (EndTurnPlan.tell and the plan-side tellView that counted the forecast's arrivals). stage.ts waitingSlots takes the
+    wave's fixed slots. ifClearedView keeps this branch's kill-on-a-copy and adds the onIn sentence for first waves.
+  - client: WayChips draws the observation's tell, hidden only where the staged plan closes the case or brings that
+    wave in now (a structural read of plan.closes / actors' arrival.wave); tellChip draws "≤N" whenever upTo shows.
+- Tests after the merge (first full run 112 s, load 4): 21 failed. Fixed:
+  - case-track (3): ruling 16's tests expected the old `symbolsLost {n}`; this branch's event carries symbols/wilds.
+  - board-data (2): boards made mid-act (actLog followed 1) since ruling 22 bars a day off before a lead is followed.
+  - screen-parts, band: ragman_warned's meaning read from the content (ruling 18 widened it).
+  - wiki manual 12,002 words (cap 12,000): rule 146's dated citation "(screen M3, 2026-12-04)" moved out of the rule
+    text (bible and rules.json) -> 11,999.
+  - hand-run: failed at yard-core2's own head too (tune-attrition never re-recorded it). Re-recorded with
+    record-hand-run.ts: seeds 1-15 miss a check, seed 16 meets all; seed1 file deleted; the Both line found by its
+    format, not a pinned card.
+  - chips (2): the Goon's Grab and the Mugger's Swing (+Grit) read from the game.
+  - aim-truth / floor-truth: the look's key lists stopped replaying. Boss: a finder over the look's play/spend/keep
+    choices found the line (last spend Index Cards too) that holds the chute's three (boot,key,key). Sal: a new
+    test/encounter/sal-game.ts (largest spend each turn, HP raised, the ledger read with Sal standing on turn 6).
+  - truth.test: no reference state holds symbols under ruling 16; the per-spend check is a function now and also runs
+    on the Ledger Cage behind the Ragman's Defeat. Defect 3 found again by a kill-first player (the filler left two
+    Goons standing at every Call the Boys).
+  - staging (2): v2-aim's Haymaker upgraded (Ragpicker 18 HP > Haymaker 15).
+  - protocol plan.test: (a) planOf's `acts` said a Hesitate actor acts in a closing spend (Hesitate's `nothing` is
+    always null): acts is now `shown && came` (a real defect the merged content exposed); (b) the lethal check now
+    skips plans with unknowns (hidden intents), whose tag is a floor.

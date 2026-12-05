@@ -189,7 +189,11 @@ const sal: RunExample = {
   script: [],
 };
 
-/** The first case's first turn with a Haymaker in hand, which kills the one picker standing (ui-v2-additions section 1's aim preview). */
+/**
+ * The first case's first turn with a Haymaker+ in hand, which kills the one picker standing (ui-v2-additions section 1's
+ * aim preview). Upgraded since the regulars' hallway numbers (tune-attrition, 2026-12-05): the Ragpicker's 18 HP is
+ * more than a Haymaker's 15 and no more than a Haymaker+'s 20.
+ */
 const aim: RunExample = {
   kind: "run",
   id: "v2-aim",
@@ -197,7 +201,7 @@ const aim: RunExample = {
   teaches: [],
   setup: inCase("somebodys_been_in_her_room", {
     day: 2,
-    deck: [card("Hay", "haymaker"), card("JabA", "jab"), card("DuckA", "duck"), card("File", "case_file"), card("Rye", "shot_of_rye"), card("JabB", "jab"), card("DuckB", "duck"), card("Snoop", "snoop"), card("Sweet", "sweet_talk"), card("Gum", "gumshoe")],
+    deck: [{ ...card("Hay", "haymaker"), upgraded: true }, card("JabA", "jab"), card("DuckA", "duck"), card("File", "case_file"), card("Rye", "shot_of_rye"), card("JabB", "jab"), card("DuckB", "duck"), card("Snoop", "snoop"), card("Sweet", "sweet_talk"), card("Gum", "gumshoe")],
     shuffles: [["Hay", "JabA", "DuckA", "File", "Rye", "JabB", "DuckB", "Snoop", "Sweet", "Gum"]],
     enemies: { Picker: 1 },
   }),

@@ -17,6 +17,12 @@ export interface EventLog {
   /** False when the caller asked for no events (the simulator); emit is then a no-op. */
   readonly enabled: boolean;
   emit(event: GameEvent): void;
+  /**
+   * Takes back `event`, emitted earlier into the block still open (ruling 20, 2026-12-04: a trigger that changed
+   * nothing is not said to have fired). A log that keeps the record implements it; one that only reads events as they
+   * come, for a preview, may leave it out.
+   */
+  retract?(event: GameEvent): void;
   open(block: BlockKind, label: string): void;
   close(): void;
   /** The finished top-level blocks. Throws if a block is still open. */

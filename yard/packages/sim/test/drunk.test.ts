@@ -50,10 +50,11 @@ function wholeTurn(s: GameState): { cards: string[]; fired: string[] } {
 }
 
 describe("T2 fires the drinking relics when the marks give it the chance", () => {
+  // tune-attrition (2026-12-05): with the Mugger swinging from turn 1 it may Duck first, so the whole turn is read.
   it("Bootlegger's Truck: with two Attacks marked to miss and two enemies standing, it swings, and the miss brings the Truck down", () => {
-    const { card, fired } = firstPlay(missAt(at(["haymaker", "jab", "duck", "duck", "snoop"], ["bootleggers_truck"]), 0, 1));
-    expect(["haymaker", "jab"]).toContain(card);
-    expect(fired).toEqual(["bootleggers_truck"]);
+    const { cards, fired } = wholeTurn(missAt(at(["haymaker", "jab", "duck", "duck", "snoop"], ["bootleggers_truck"]), 0, 1));
+    expect(cards.some((c) => c === "haymaker" || c === "jab")).toBe(true);
+    expect(fired).toContain("bootleggers_truck");
   });
 
   it("Hair of the Dog: with a Case File whose symbols are dead and a Shot of Rye, its turn drinks, which gives the symbols back", () => {

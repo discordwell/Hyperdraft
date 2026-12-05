@@ -44,31 +44,36 @@ const gritAndShaken: Example = {
   script: [
     {
       expect: [
-        { check: "intent", actor: "Mugger", is: "Size Up: gains 1 Grit" },
-        { check: "intent", actor: "Pickpocket", is: "Jostle 4" },
-        { check: "incoming", is: 4 },
+        // tune-attrition (2026-12-05): the Mugger swings from his first turn and gains 2 Grit each time (ruling 17).
+        { check: "intent", actor: "Mugger", is: "Swing: 3 damage and gains 2 Grit" },
+        { check: "intent", actor: "Pickpocket", is: "Jostle 5" },
+        { check: "incoming", is: 8 },
       ],
     },
     play("DuckA"),
     { expect: [{ check: "block", is: 5 }] },
+    // The Swing's 3 and 2 of the Jostle's 5 go into the Block; the Mugger's Grit is 2 after his swing.
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 70 }, { check: "block", is: 1 }, { check: "status", unit: "Mugger", status: "grit", is: 1 }] },
+    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "block", is: 0 }, { check: "status", unit: "Mugger", status: "grit", is: 2 }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "block", is: 0 },
         { check: "hand", is: ["SweetTalk", "Jab", "DuckA", "DuckB", "Snoop"] },
         { check: "paired", are: ["DuckA", "DuckB"] },
-        { check: "intent", actor: "Mugger", is: "Swing 4" },
+        // 3 plus his 2 Grit (rules 47, 73).
+        { check: "intent", actor: "Mugger", is: "Swing: 5 damage and gains 2 Grit" },
         { check: "intent", actor: "Pickpocket", is: "Duck Away: gains 6 Block" },
-        { check: "incoming", is: 4 },
+        { check: "incoming", is: 5 },
       ],
     },
+    // Shaken takes a quarter off after the Grit: 5 x 0.75 = 3.75, rounded down (rule 75).
     play("SweetTalk", "Mugger"),
-    { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing 3" }, { check: "incoming", is: 3 }] },
+    { expect: [{ check: "status", unit: "Mugger", status: "shaken", is: 2 }, { check: "intent", actor: "Mugger", is: "Swing: 3 damage and gains 2 Grit" }, { check: "incoming", is: 3 }] },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 67 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing 3" }] },
+    { afterEnemyTurn: [{ check: "hp", is: 64 }, { check: "status", unit: "Mugger", status: "shaken", is: 1 }] },
+    // His Grit is 4 now: 7 x 0.75 = 5.25, rounded down.
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Mugger", is: "Swing: 5 damage and gains 2 Grit" }] },
   ],
 };
 
@@ -104,38 +109,38 @@ const exposedRounding: Example = {
     {
       expect: [
         { check: "enemies", are: ["Goon", "Goon2"] },
-        { check: "intent", actor: "Goon", is: "Grab: 2 damage and 2 Exposed on you" },
-        // The grab's Exposed lands before the second Goon's punch: 5 x 1.5 = 7.5, rounded down (rules 47, 65).
-        { check: "intent", actor: "Goon2", is: "Punch 7" },
+        { check: "intent", actor: "Goon", is: "Grab: 3 damage and 2 Exposed on you" },
+        // The grab's Exposed lands before the second Goon's punch: 7 x 1.5 = 10.5, rounded down (rules 47, 65).
+        { check: "intent", actor: "Goon2", is: "Punch 10" },
         { check: "intent", actor: "scene", is: "none" },
-        { check: "incoming", is: 9 },
+        { check: "incoming", is: 13 },
       ],
     },
     // Two keys fill Talk terms, whose on-fill calls the next wave: Big Sal stands at once, shows his Shakedown and acts in
     // this enemy turn, after his Goons (rules 54, 138, 176). Shakedown 8 x 1.5 = 12.
     endTurn("DuckA", "DuckB"),
-    { afterEnemyTurn: [{ check: "hp", is: 49 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
+    { afterEnemyTurn: [{ check: "hp", is: 45 }, { check: "status", unit: "player", status: "exposed", is: 2 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "status", unit: "player", status: "exposed", is: 2 },
         // Two Goons already stand, so Call the Boys brings none (rule 55): it does nothing, and shows so with 0 (rule 155).
         { check: "intent", actor: "Sal", is: "Call the Boys: 1 Goon arrives, up to 2 Goons (does nothing now)" },
-        { check: "intent", actor: "Goon", is: "Punch 7" },
-        { check: "intent", actor: "Goon2", is: "Punch 7" },
-        { check: "incoming", is: 14 },
+        { check: "intent", actor: "Goon", is: "Punch 10" },
+        { check: "intent", actor: "Goon2", is: "Punch 10" },
+        { check: "incoming", is: 20 },
       ],
     },
     endTurn(),
-    { afterEnemyTurn: [{ check: "hp", is: 35 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
-    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 5 again (rule 47).
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 5" }, { check: "intent", actor: "Goon2", is: "Punch 5" }] },
+    { afterEnemyTurn: [{ check: "hp", is: 25 }, { check: "status", unit: "player", status: "exposed", is: 1 }, { check: "enemies", are: ["Goon", "Goon2", "Sal"] }] },
+    // Your last stack of Exposed drops at the end of turn 3, before the enemies act, so the intents show 7 again (rule 47).
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "Goon", is: "Punch 7" }, { check: "intent", actor: "Goon2", is: "Punch 7" }] },
   ],
 };
 
 /**
  * Four different symbols spent make a Hunch; two spent cards that place nothing make the Floor's wild; the last step ends
- * the case at once. Tar Street's fire burns 4 a turn and 6 once the door is open (encounter v2 6.3; the owner,
+ * the case at once. Tar Street's fire burns 5 a turn and 8 once the door is open (encounter v2 6.3; the owner,
  * 2026-12-04: "I don't want a timer."), so its number changes when the door fills, not by the turn (rule 139).
  */
 const hunchAndFloor: Example = {
@@ -155,17 +160,18 @@ const hunchAndFloor: Example = {
     enemies: {},
   },
   script: [
-    { expect: [{ check: "intent", actor: "scene", is: "Fire: 4 damage to you" }, { check: "incoming", is: 4 }] },
+    { expect: [{ check: "intent", actor: "scene", is: "Fire: 5 damage to you" }, { check: "incoming", is: 5 }] },
     // Lens, key, book and lips: a Hunch's wild. Lens and lips find her; the key and the wild go on the door; the book is lost.
     endTurn("CrossRef", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 2]] }, { check: "hp", is: 66 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Fire: 4 damage to you" }] },
-    // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 6 at once.
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 3]] }, { check: "hp", is: 65 }] },
+    { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Snoop", "CaseFile", "Jab", "CrossRef", "SweetTalk"] }, { check: "intent", actor: "scene", is: "Fire: 5 damage to you" }] },
+    // Lens, lens and book fit no open step: the Floor's wild opens the door, and the fire through it burns 8 at once.
     endTurn("Snoop", "CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 2]] }, { check: "hp", is: 60 }] },
-    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Fire: 6 damage to you" }, { check: "incoming", is: 6 }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", "done", [0, 3]] }, { check: "hp", is: 57 }] },
+    { expect: [{ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "Fire: 8 damage to you" }, { check: "incoming", is: 8 }] },
+    // Boot, lens, key and book: another Hunch, and its wild is the window's third (tune-attrition, 2026-12-05: it asks 3).
     endTurn("Jab", "CrossRef"),
-    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }] },
+    { expect: [{ check: "ended", result: "victory" }, { check: "turn", is: 3 }, { check: "hp", is: 62 }, { check: "gold", is: 114 }] },
   ],
 };
 
@@ -190,7 +196,7 @@ const bleedingAndExhaust: Example = {
     play("KnuckleUp"),
     { expect: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 4 }, { check: "status", unit: "player", status: "grit", is: 2 }] },
     endTurn(),
-    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 3 }, { check: "hp", is: 66 }] },
+    { afterEnemyTurn: [{ check: "status", unit: "Pickpocket", status: "bleeding", is: 3 }, { check: "hp", is: 62 }] },
     { expect: [{ check: "turn", is: 2 }, { check: "hand", is: ["Mark", "Jab", "DuckA", "DuckB"] }, { check: "status", unit: "player", status: "grit", is: 2 }] },
   ],
 };
@@ -273,13 +279,13 @@ const bothAndPocket: Example = {
   script: [
     play("Gun", "Mugger"),
     endTurn("JabA", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 4]] }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 5]] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "hand", is: ["Ace", "DuckB", "Snoop", "JabB", "CaseFile", "Gumshoe"] },
         { check: "paired", are: ["Ace", "DuckB", "CaseFile", "Gumshoe"] },
-        { check: "case", steps: ["done", [2, 4]] },
+        { check: "case", steps: ["done", [2, 5]] },
       ],
     },
   ],
@@ -309,7 +315,7 @@ const studyRewrite: Example = {
   script: [
     { expect: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "optional", is: [0, 1] }, { check: "meter", is: 0 }, { check: "spendLimit", is: 2 }] },
     play("Jab", "Goon"),
-    { expect: [{ check: "enemyHp", enemy: "Goon", is: 8 }] },
+    { expect: [{ check: "enemyHp", enemy: "Goon", is: 12 }] },
     // The optional step goes first: it takes the key it needs, and the lips, which no step takes, are lost.
     { act: { do: "endTurn", spend: ["SweetTalk", "Duck"], optionalFirst: true } },
     { afterEnemyTurn: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "meter", is: 1 }] },

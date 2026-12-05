@@ -137,6 +137,8 @@ export function conditionText(tc: TextCtx, cond: Condition): string {
       return "atLeast" in cond ? comparePhrase(tc, cond.of, cond.atLeast, true) : comparePhrase(tc, cond.of, cond.atMost, false);
     case "targetDefeated":
       return "if this defeats the target";
+    case "passed":
+      return "if the case was passed by fighting";
   }
 }
 

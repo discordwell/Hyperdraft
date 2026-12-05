@@ -63,7 +63,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 25. Spent cards go to your discard pile, in the order they sat in your hand from left to right, before their symbols are placed.
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
-28. Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.
+28. Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.
 29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.
 
 ### 2.4 The case
@@ -115,7 +115,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 176. **Waves:** a case's enemies come in waves: the first is on the board from turn 1, and each later wave comes in on its turn, when a step's on-fill effect calls it, or when the room is cleared, whichever is first.
 177. A wave's turn is the first turn it is in the room: it comes in at the end of the enemy turn before and first acts in that turn's enemy turn; a wave due on an earlier wave's turn comes the turn after.
 178. A wave due on "turn N or N+1" comes in on either at even odds, by a coin with its own keyed roll, tossed as the intents of turn N−1 are shown.
-179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes and how many, and where from.
+179. The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.
 180. The room is cleared whenever no enemy is on the board in a case with enemies, and then the first wave still to come, in the case's order, comes in at once.
 184. **Bystanders:** a person in the picture who is not in the fight, or an enemy waiting for its wave, is a bystander, and nothing targets, hits or counts one.
 
@@ -182,11 +182,11 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
-100. A case pays 15 gold, an elite case 30 gold and a relic drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
+100. A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
 102. Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
-104. Flags are set by closing a case, filling an optional step, a rival's result or a lead going cold, as each one says.
+104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
 
 ### 2.11 Days and leads
@@ -194,13 +194,14 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 106. An act has 12 days, and on each day you do exactly one thing.
 107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
-109. You may take at most 4 off-duty actions in an act, and unused ones are lost when the act ends.
+109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).
-111. If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.
+111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
 114. Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.
-115. **(order)** Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.
+115. **(order)** Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.
+185. Day 5 of Act 1 sets *word_out* and day 9 *ragman_paying*, and the ordinary cases that read them bring harder people.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
 118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
@@ -246,7 +247,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 143. Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
 145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes.
-146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person (screen M3, 2026-12-04).
+146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.
 147. A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.
 148. The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.
 149. Each day's new lead, other than the midpoint and the elite leads, is drawn from the act's leads that are not follow-ups and have not been offered, and is a street lead when none is left or when the lead drawn names a case already on the board.
@@ -308,9 +309,9 @@ Enemy HP counts every enemy over a typical case, every wave and arrival included
 
 | | Normal | Elite | Boss |
 |---|---|---|---|
-| Enemy HP on board | 18–35 in the first 3 cases, 28–53 later | 60–84 | 100–170 |
-| Incoming per turn | 4–8 | 9–14 | 10–16 |
-| Single hit | 2–8 | 8–14 | 10–16 |
+| Enemy HP on board | 18–50 in a first wave before day 5, a person more from day 5 and from day 9 (rule 185) | 60–84 | 100–170 |
+| Incoming per turn | 5–12 before day 5; at most 30 from day 5 and 45 from day 9, read with nothing killed (rule 185) | 9–20 | 10–16 |
+| Single hit | 2–11 | 8–14 | 10–16 |
 | Case | 4–7 symbols in 2–4 steps | 6–8 symbols + Defeat, 3–4 steps | 12–14 symbols + Defeat, 5 steps |
 | Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
 | Turns to close | 3 | 5–6 | 8–10 |
@@ -478,9 +479,9 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Enemy | Act, role | HP | Pattern |
 |---|---|---|---|
 | Sewer Rat | 1, swarm | 5 | Always bites for 2. |
-| Mugger | 1, bruiser | 26 | Always opens with Size Up (gains 1 Grit). Then swings for 3 every turn. |
-| Pickpocket | 1, skirmisher | 14 | Opens with Jostle (4 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
-| Goon | 1 and 2, minion | 14 | Each turn it punches for 5 or grabs (2 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
+| Mugger | 1, bruiser | 32 | Swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder than the last. |
+| Pickpocket | 1, skirmisher | 18 | Opens with Jostle (5 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
+| Goon | 1 and 2, minion | 18 | Each turn it punches for 7 or grabs (3 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
 | Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
@@ -490,22 +491,22 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 ### 6.5 Four encounters
 
 **Ninth Street Shakedown** (Act 1, combat). Lead: story A1-6. Hint boot. Open 4 days. 15 gold and a card. Cold: vanishes.
-- Enemies: Mugger, Pickpocket (40 HP). Their collector, a Mack shown as their collector, waits across the street by the telephone pole with a Mugger (rule 184); they are the last wave, on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
-- Case, in order: (1) *What they took*: 2 of boot or lens. (2) *Run them off*: 4 of boot or lips. Every deck can spend to close it in about 3 turns, or beat all four to pass it (rule 181).
+- Enemies: Mugger, Pickpocket (50 HP). Their collector, a Mack shown as their collector, waits across the street by the telephone pole with a Mugger (rule 184); they are the last wave, on turn 4 or 5, or at once when the room is cleared (rules 178, 180). From day 5 a Goon leans on the stand with them and another comes with the collector; from day 9 a Pickpocket crosses over on turn 2 (rule 185). Scene: does nothing. Incoming over turns 1 to 3: 8, 5, 12, the Mugger's swings growing 3, 5, 7.
+- Case, in order: (1) *What they took*: 2 of boot or lens. (2) *Run them off*: 5 of boot or lips. Every deck can spend to close it in about 3 turns, or beat all four to pass it (rule 181).
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
-- Enemies: none, and no waves. Scene: "Fire: 4 damage to you" every turn, and "Fire: 6 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 4, 4, 4.
-- Case, in order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of boot or key. (3) *Out the window*: 2 of boot or key. Lottie Brandt stands in her doorway once the door is open (rule 184).
-- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 10 HP before Block.
+- Enemies: none, and no waves. Scene: "Fire: 5 damage to you" every turn, and "Fire: 8 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 5, 5, 5.
+- Case, in order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of boot or key. (3) *Out the window*: 3 of boot or key. Lottie Brandt stands in her doorway once the door is open (rule 184).
+- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 13 HP before Block.
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: two Goons (28 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 10 a turn when they punch, and 14 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
+- Enemies: two Goons (36 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 14 a turn when they punch, and 20 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
 - Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
 - The housekeeper's warning is the opening line, a voice: "Mr. Ashworth dines out Thursdays. You were never here." (rule 175).
-- Enemies: The Butler (rival, meter of 4), a Goon shown as the footman. The last wave, a Mugger shown as the Alderman's driver, comes in on turn 4 or 5, or at once when the room is cleared.
+- Enemies: The Butler (rival, meter of 4), a Goon shown as the footman. The last wave, a Mugger shown as the Alderman's driver and a Pickpocket, comes in on turn 4 or 5, or at once when the room is cleared. From day 5 a Pickpocket is in the study too and another comes with the driver; from day 9 a Goon comes up on turn 2 (rule 185).
 - Scene: does nothing. The Butler's second action turns the lamps down: Advance 1, and *Search the study* asks for 4 of lens, keeping what is on it **[owner, BRIEF 5.4: "I don't want a timer."]**.
 - Optional step: *Pocket the cufflink*: 1 of key. Reward: sets *cufflink*, which the Act 1 boss case reads.
 - Rival result: "The letter burns": Rewrite step 2 to 3 of book, and set *letter_burned*.
@@ -532,19 +533,19 @@ The owner's encounter, played with the starter deck on Regular from 70 of 70 HP,
 
 | Line | Plays | Spends | Case after | Damage | Rats after |
 |---|---|---|---|---|---|
-| A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], so it is held for step 2 [28] | lens held | 0 | 2 |
-| A2, fight and hold | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits step 1, so the lens is held for step 2 and the key for step 3, and with them held there is no Floor [28, 29] | lens and key held | 2 | 2 |
-| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: the key is held for step 3 [28] | step 1, step 2 at 1 of 3, key held | 0 | 3 |
+| A, drink and fight | Shot (energy 4, Drunk 1), Jab A on R1, Rough Up on R2, Duck A | Snoop: lens cannot go on step 1 [31], and with step 1 open it is lost [28] | nothing | 0 | 2 |
+| A2, fight and Floor | Shot (Drunk 1), Jab A on R1, Rough Up on R2 | Snoop, Duck A: neither fits step 1, so both are lost, and two spent cards that placed nothing give the Floor's wild, which fills step 1 [28, 29] | step 1 | 2 | 2 |
+| B, dig | Snoop: scry 3 shows Duck B, Case File, Jab B; discard Duck B and Jab B [86]; draw Case File, which draws Gumshoe and Sweet Talk. Shot (Drunk 1), Jab A on R1, Duck A | Sweet Talk, Gumshoe: lips fills step 1, the lens moves on [33], and the key, which step 2 does not take, is lost [28] | step 1, step 2 at 1 of 3 | 0 | 3 |
 | C, talk and kill | Jab A on R1, Rough Up on R2 | Shot, Snoop: lens moves on [33] | step 1, step 2 at 1 of 3 | 2 | 2 |
 
-No line wastes a symbol: what step 1 cannot take waits for the step that needs it [28]. A takes no damage, and on turn 2 its held lens with Sweet Talk and Case File still finishes the bottle, but the door then needs both its keys on turn 3. A2 reaches C's case by the end of turn 2 at the same cost, with Drunk 1. B takes no damage but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that finishes the bottle and puts a key on the door, with Drunk 0.
+While a step that takes symbols is open, a symbol it cannot take is lost [28], so the lines differ in what they waste. A takes no damage but wastes its lens and leaves step 1 open, so turn 2 must calm her before the bottle. A2 wastes both symbols, and the Floor calms her, at C's cost in HP with Drunk 1 and the bottle untouched. B takes no damage and reaches C's case, but leaves a third rat and empties the draw pile, making turn 2 a fresh shuffle. **Take C:** 2 HP buys a known turn 2 that finishes the bottle and puts a key on the door, with Drunk 0.
 
 The line is gone at the first action [175]. Rough Up's 9 damage kills R2, so its Exposed does nothing [70]. End of turn [21]: Shot and Snoop show 2 different symbols, so no Hunch [26]. Lips fills step 1 and lens moves on to step 2 [27, 33], so no Floor. Duck A is discarded. Enemy turn 1 [51]: R3 bites for 2: HP 68 [65]. The Scene brings R4 to the right end [54]. After the Scene [53], R3 and R4 show "Bite 2" and the Scene shows "2 Sewer Rats arrive".
 
 **Turn 2.** Drunk stays 0, since Shot was spent, not played [10]. Energy 3. Drawn: Duck B [key], Case File [lens, book], Jab B [boot], Gumshoe [lens, key], Sweet Talk [lips]. Nothing is Paired. Incoming 4. No 2 spends close the case, and only Case File finishes the bottle:
 - Case File and Gumshoe: lens and book finish step 2, the second lens is lost, and the key moves on to step 3 [28, 33]. Best, with Duck B kept for Block.
 - Case File and Duck B: the same on the case, with Gumshoe's 4 Block in place of Duck B's 5.
-- Gumshoe and Duck B: step 2 reaches 2 of 3, and both keys are held for step 3, whose beat is not open [28, 31].
+- Gumshoe and Duck B: step 2 reaches 2 of 3, and both keys are lost, since step 3's beat is not open and step 2 still takes symbols [28, 31].
 
 Jab B kills R3. Duck B: 5 Block. Sweet Talk on R4: 2 Shaken. R4 is left standing: it is the last rat, and killing it would clear the room and bring the drain's backup in at once [180]. Energy 0.
 
@@ -827,6 +828,26 @@ Twelve Dollars and a Watch, the School on Cable Street, Sorkin's Vault, the Roof
 ### 11.20 The check of the game run (2026-12-04)
 
 - **Rule 29** said "nothing at all went onto a step or was held this turn"; the engine counts only this turn's symbols and wilds, so held symbols a kill's open beat takes during your turn (rule 28) do not stop the Floor at that turn's end. The sentence now says so (`protocol/test/truth/held-floor.test.ts`: Sorkin's Vault, the Ragman put down with a boot held for the loft stairs, then a spend that places nothing gets its wild).
+
+### 11.21 The maintainer's rulings 16 to 29 (2026-12-04)
+
+- **Rule 28** (ruling 16): symbols are held for later steps only when the open beat had only a Defeat left before they were placed; otherwise what no open step takes is lost, as before ruling 10. A spend that fills a symbol step holds nothing, even when rule 33 carries its rest into a beat with only a Defeat left. Section 7's lines A, A2 and B rewritten from the engine; line C and the executable example unchanged.
+- **Rule 100** (ruling 23): an elite case pays your choice of 2 relics, drawn as the one relic was; the boss's choice of 3 (rule 101) is unchanged.
+- **Rule 179** (ruling 24): who a wave brings is fixed as its tell first shows, so a fill after it changes only the waves that follow, and the tell shows rule 55's cap where it can still cut the count.
+- **Ruling 18**, content: Sorkin's case passed by fighting also warns the Ragman (*ragman_warned*), the maintainer's choice, marked for the owner in the story bible.
+- **Ruling 20**, the engine: a trigger whose effect, and whatever it set off, changed nothing is not said to have fired (no `triggered` event, no "triggers." line).
+- **Ruling 26**: the drinking tooltip, the text game and the manual say that only rule 13's draw is marked (rule 169 unchanged).
+- **Ruling 27**, content: the trolley's car barn grows its step as the motorman's friend boards (his wave's own effect), not at the end of turn 3.
+- **Rules 109 and 111** (ruling 22): days off are earned: none before a lead has been followed in the act, and none on the day after another, the cap of 4 kept; a day with no lead open and no day off allowed walks the beat. Chosen by measurement over one day off earned by every two cases closed, which leaves no room for a 4th in Act 1.
+
+### 11.22 Ordinary cases that can cost health (2026-12-05)
+
+The expert closed 75% of its ordinary fights for 0 or 1 HP: every first wave showed 3 to 6 a turn against one Block card, the case closed before turn 3's enemies acted, and nothing it held up grew. The retuning (`yard/notes/tune-attrition.notes.md`) answers it at those causes.
+
+- **Rule 185** (new), with rules 104 and 115: Act 1 sets *word_out* as day 5 starts and *ragman_paying* as day 9 starts; each ordinary case with people reads both, bringing one more person in its first wave and its last from day 5, and a harder one on turn 2, told a turn ahead, from day 9 (the maintainer's ruling 22: "a deck that waits meets harder people, not the same ones"). The leads show the flags' sentences (rule 105). The fire and the cold water have no people and are not sized by the day.
+- **Section 6.4**: the Mugger swings from his first turn and gains 2 Grit each swing (ruling 17's grower; Size Up is gone); the Pickpocket 18 HP and Jostle 5; the Goon 18 HP, Punch 7, Grab 3. Outside the samples: the Ragpicker 18 and Hook 6, the Yard Bull 24 and Club 11, the Mack 18 and Razor 6, the Jungle Buzzard 18 and Bottle 6. The Sewer Rat is unchanged, so section 7 replays as it stands.
+- **Section 3.3**: Act 1's ordinary band is 5 to 12 (was 4 to 8), with its own tops for the calendar's versions, and an elite's top 20 (was 14), moved by the regulars it calls.
+- **Section 6.5**: Ninth Street's last step 5 (was 4), Tar Street's window 3 (was 2) and its fire 5 and 8 (were 4 and 6); every last wave holds at least its first wave's HP (lint 25).
 
 ## 12. Referee
 

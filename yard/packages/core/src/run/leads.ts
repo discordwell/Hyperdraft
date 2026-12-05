@@ -413,6 +413,7 @@ export function followLead(sim: Sim, lead: LeadId, route: 0 | 1 | null): void {
   if (open === undefined) throw new Error(`lead ${lead} is not open`);
   const target = routeCase(leadDef(game.content, lead), route);
   run.leads.splice(run.leads.indexOf(open), 1);
+  run.actLog.followed += 1;
   sim.log.emit({ e: "leadGone", lead, title: leadDef(game.content, lead).title, why: "followed" });
   playCase(sim, target, open.soured);
 }

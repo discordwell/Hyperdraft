@@ -172,7 +172,8 @@ export function buildManual(model: Model): Manual {
     { id: "waves", title: "Waves, passing by fighting and bystanders", blocks: [{ kind: "p", text: "When enemies come in, and the other way a case ends." }, rules("waves")] },
     { id: "spending", title: "Spending and the spend limit", blocks: [rules("spending")] },
     { id: "hunch-and-floor", title: "Hunch and the Floor", blocks: [{ kind: "p", text: "Two rules give you wild symbols when you spend." }, rules("hunch")] },
-    { id: "drinking", title: "Drinking", blocks: [rules("drink")] },
+    // Ruling 26 (2026-12-04): "Cards drawn during a turn come clean, and the screen says so", here as on the screen.
+    { id: "drinking", title: "Drinking", blocks: [{ kind: "p", text: "Only the hand you draw as your turn starts is marked; a card you draw later in the turn comes clean." }, rules("drink")] },
     { id: "window-and-pairs", title: "Scry, the window and pairs", blocks: [rules("window")] },
     { id: "enemies", title: "Enemies, the Scene and rivals", blocks: [rules("enemies")] },
     { id: "damage-and-statuses", title: "Damage and statuses", blocks: [rules("damage")] },

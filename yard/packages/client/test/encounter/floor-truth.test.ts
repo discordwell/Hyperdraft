@@ -9,21 +9,19 @@
 // and a wild, struck) and then "+1 wild": the Floor's wild that the struck
 // wild was, so the tray read as a loss and then a gain. truth.test holds the
 // drawn held and lost symbols to the end of turn but never the Floor's, and no
-// reference state has a beat whose only open step is a Defeat. This plays the
-// look's own game of Big Sal's office (its keys) and stages every legal spend
-// at every state of it.
+// reference state has a beat whose only open step is a Defeat. This plays a
+// game of Big Sal's office to past the ledger (test/encounter/sal-game.ts: the
+// look's own keys stopped replaying under the retuning) and stages every legal
+// spend at every state of it.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameState, LogEntry } from "@yard/core";
+import type { EventBlock, LogEntry } from "@yard/core";
 import { observe, step } from "@yard/core";
-import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, frameAt, render } from "./helpers.ts";
-
-/** The look's game of Big Sal's office (notes/screen-look-2-tools/keys-s.json), Talk terms filled on turn 1. */
-const LOOK_SAL = ["play:1:e1", "play:10:e1", "play:9", "endTurn:7,8", "play:2:e1", "play:4", "play:12:e2", "endTurn:6", "play:8", "play:5:e2", "play:12:e4", "endTurn:9,13", "play:2:e4", "play:3", "play:4", "endTurn:", "play:1:e3", "play:12:e3", "play:10:e3", "endTurn:", "play:11:e3"];
+import { salSpendGame } from "./sal-game.ts";
 
 const isBlock = (x: LogEntry): x is EventBlock => "block" in x && "children" in x;
 const flat = (entries: readonly LogEntry[]): LogEntry[] => entries.flatMap((x) => (isBlock(x) ? flat(x.children) : [x]));
@@ -45,20 +43,14 @@ function floorLanded(events: readonly EventBlock[]): { readonly gave: number; re
 }
 
 describe("the Floor's wild is drawn as a gain only when a step takes it", () => {
-  it("over every legal spend at every state of the look's game of Big Sal's office", async () => {
+  it("over every legal spend at every state of a game of Big Sal's office, the ledger read and his Defeat alone open", async () => {
     await assets();
-    const game = referenceGame("v2-sal");
-    let state: GameState = referenceState("v2-sal");
+    const { game, states } = salSpendGame();
     let gaveAndLost = 0;
     let gaveAndLanded = 0;
     const bad: string[] = [];
-    for (const key of ["", ...LOOK_SAL]) {
-      if (key !== "") {
-        const l = observe(game, state).legal.find((x) => x.key === key)!;
-        const r = step(game, state, l.action, { events: false });
-        if (!r.ok) throw new Error(`refused ${key}`);
-        state = r.state;
-      }
+    for (const [i, state] of states.entries()) {
+      const key = `turn ${i + 1}`;
       const o = observe(game, state);
       if (o.screen.view !== "encounter" || o.screen.pending !== null) continue;
       const t = testStore();
@@ -74,7 +66,7 @@ describe("the Floor's wild is drawn as a gain only when a step takes it", () => 
         const f = floorLanded(r.events);
         if (f.gave > 0 && f.landed === 0) gaveAndLost++;
         if (f.landed > 0) gaveAndLanded++;
-        if (drawn !== f.landed) bad.push(`after ${key || "nothing"}, ${l.key}: drawn +${drawn} wild, the Floor gave ${f.gave} and a step took ${f.landed}`);
+        if (drawn !== f.landed) bad.push(`at ${key}, ${l.key}: drawn +${drawn} wild, the Floor gave ${f.gave} and a step took ${f.landed}`);
       }
     }
     expect(bad.slice(0, 8)).toEqual([]);

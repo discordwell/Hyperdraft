@@ -5,6 +5,7 @@
 
 import type { CaseTier } from "@yard/core";
 import type { FightRow, FightRunRow } from "./fight-log.ts";
+import { LIFE_TURNS } from "./fight-log.ts";
 
 export const KINDS: readonly CaseTier[] = ["normal", "elite", "boss"];
 
@@ -87,7 +88,18 @@ export type FightStat = {
   readonly steps: readonly StepStat[];
   readonly drink: DrinkStat;
   readonly waves: WaveStat;
+  /**
+   * The maintainer's ruling 17 (2026-12-04): enemy turns after a turn ended with the kill of the last enemy in hand, the
+   * HP lost a such turn (all of it, and the part the enemy left standing took), against the HP lost per enemy turn over
+   * every turn that reached one.
+   */
+  readonly lingering: { readonly turns: number; readonly hp: number; readonly fromIt: number; readonly perTurn: number };
+  /** The maintainer's ruling 28 (2026-12-04): the share of turns that spent a card whose spend earned a Hunch. */
+  readonly hunchShare: number;
 };
+
+/** Ruling 17, per enemy type over every fight: its acts by the turn of its life (1st ... the last LIFE_TURNS index and later), and the HP each turn of life cost per act. */
+export type LingerByEnemy = { readonly enemy: string; readonly acts: readonly number[]; readonly hpPerAct: readonly number[] };
 
 export type RunStat = {
   readonly runs: number;
@@ -110,7 +122,7 @@ export type RunStat = {
 /** The time limit a T2 run is held to (the bots-check task: a T2 run stays under 2.5 seconds). */
 export const RUN_SECONDS = 2.5;
 
-export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[]; readonly lines: RulingLines | null };
+export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[]; readonly lines: RulingLines | null; readonly caseLines: readonly CaseLine[]; readonly enemies: readonly LingerByEnemy[] };
 
 /**
  * Ordinary fights against the act1-rulings' lines (game2-players, 2026-12-04): the spread of what they cost (clean is 0
@@ -131,10 +143,40 @@ export type RulingLines = {
   readonly thirds: readonly [Mean, Mean, Mean];
   /** By the deck's home symbol: fights won, and the share passed by fighting. */
   readonly passedByHome: Readonly<Record<string, { readonly won: number; readonly passed: number }>>;
+  /**
+   * The maintainer's ruling 28 (2026-12-04: "the retuning measures the share of spends that earn a Hunch by deck, and
+   * how often a 7-symbol case closes in two turns because of it"): by the deck's home symbol, turns that spent a card
+   * and those whose spend earned a Hunch; and of fights won with a Hunch and without one, how many and the share closed
+   * in two turns or fewer.
+   */
+  readonly hunchByHome: Readonly<Record<string, { readonly spends: number; readonly hunches: number }>>;
+  readonly twoTurns: { readonly withHunch: { readonly fights: number; readonly share: number }; readonly without: { readonly fights: number; readonly share: number } };
 };
 
-/** How much a build had grown as it met a fight: cards past the starter's 10, upgrades and relics. */
-export const growthOf = (f: FightRow): number => f.build.cards - 10 + f.build.upgraded + f.build.relics;
+/**
+ * How much a build had grown as it met a fight, one point for each: a card gained, a starting card removed, an upgrade,
+ * a relic. Rows written before 2026-12-05 have no gains or removals and read their cards past the starter's 10.
+ */
+export const growthOf = (f: FightRow): number => (f.build.added ?? Math.max(0, f.build.cards - 10)) + (f.build.removed ?? 0) + f.build.upgraded + f.build.relics;
+
+/**
+ * Growth for the day (act1-rulings: "Split runs by how much the deck has grown by that day"): each fight's growth less
+ * the median growth of every fight in `fs` met on the same act and day, so a deck is ranked against the decks that met
+ * their fights when it did.
+ */
+export function growthForDay(fs: readonly FightRow[]): Map<FightRow, number> {
+  const byDay = new Map<string, number[]>();
+  for (const f of fs) byDay.set(`${f.act}:${f.day}`, [...(byDay.get(`${f.act}:${f.day}`) ?? []), growthOf(f)]);
+  const medians = new Map([...byDay.entries()].map(([k, gs]) => [k, spread(gs).median]));
+  return new Map(fs.map((f) => [f, growthOf(f) - medians.get(`${f.act}:${f.day}`)!]));
+}
+
+/** HP lost a fight in each third of `list` ranked by `score` (ties keep the list's order). */
+function thirdsOf(list: readonly FightRow[], score: ReadonlyMap<FightRow, number>, into: number[][] = [[], [], []]): number[][] {
+  const sorted = [...list].sort((a, b) => score.get(a)! - score.get(b)!);
+  sorted.forEach((f, i) => into[Math.min(2, Math.floor((3 * i) / sorted.length))]!.push(hpLost(f)));
+  return into;
+}
 
 export function rulingLines(fs: readonly FightRow[]): RulingLines | null {
   const ordinary = fs.filter((f) => f.tier === "normal");
@@ -143,12 +185,9 @@ export function rulingLines(fs: readonly FightRow[]): RulingLines | null {
   const turns = ordinary.map((f) => f.turns);
   const byCase = new Map<string, FightRow[]>();
   for (const f of ordinary) byCase.set(f.case, [...(byCase.get(f.case) ?? []), f]);
+  const forDay = growthForDay(ordinary);
   const thirds: number[][] = [[], [], []];
-  for (const list of byCase.values()) {
-    if (list.length < 3) continue;
-    const sorted = [...list].sort((a, b) => growthOf(a) - growthOf(b));
-    sorted.forEach((f, i) => thirds[Math.min(2, Math.floor((3 * i) / sorted.length))]!.push(hpLost(f)));
-  }
+  for (const list of byCase.values()) if (list.length >= 3) thirdsOf(list, forDay, thirds);
   const passedByHome: Record<string, { won: number; passed: number }> = {};
   for (const f of ordinary) {
     if (f.result !== "won") continue;
@@ -157,8 +196,18 @@ export function rulingLines(fs: readonly FightRow[]): RulingLines | null {
     e.won++;
     if (f.waves.way === "passed") e.passed++;
   }
+  const hunchByHome: Record<string, { spends: number; hunches: number }> = {};
+  for (const f of ordinary) {
+    const e = (hunchByHome[f.build.home ?? "none"] ??= { spends: 0, hunches: 0 });
+    e.spends += f.spendTurns;
+    e.hunches += f.hunches ?? 0;
+  }
+  const won = ordinary.filter((f) => f.result === "won");
+  const twoOf = (fs: readonly FightRow[]) => ({ fights: fs.length, share: fs.length === 0 ? Number.NaN : fs.filter((f) => f.turns <= 2).length / fs.length });
   return {
     fights: ordinary.length,
+    hunchByHome,
+    twoTurns: { withHunch: twoOf(won.filter((f) => (f.hunches ?? 0) > 0)), without: twoOf(won.filter((f) => (f.hunches ?? 0) === 0)) },
     clean: hp.filter((x) => x <= 1).length / hp.length,
     hp: spread(hp),
     eleven: hp.filter((x) => x >= 11).length / hp.length,
@@ -171,6 +220,70 @@ export function rulingLines(fs: readonly FightRow[]): RulingLines | null {
   };
 }
 
+/**
+ * One ordinary case against the rulings' lines (tune-attrition, 2026-12-05): the spread of what it cost, its length,
+ * the share closed in one turn and in two or fewer, cracked against passed by fighting (the share passed, and the HP
+ * each way cost), and the HP each third of its fights paid, ranked by growth for the day (growthForDay over every
+ * ordinary fight given, so a case met on day 4 is ranked against the decks of day 4).
+ */
+export type CaseLine = {
+  readonly key: string;
+  readonly fights: number;
+  readonly clean: number;
+  readonly hp: Spread;
+  readonly eleven: number;
+  readonly deaths: number;
+  readonly turnsMedian: number;
+  readonly turnsMean: number;
+  readonly oneTurn: number;
+  readonly twoTurns: number;
+  readonly passed: number;
+  readonly hpCracked: Mean;
+  readonly hpPassed: Mean;
+  readonly thirds: readonly [Mean, Mean, Mean];
+};
+
+export function caseLines(fs: readonly FightRow[]): CaseLine[] {
+  const ordinary = fs.filter((f) => f.tier === "normal");
+  const forDay = growthForDay(ordinary);
+  const byCase = new Map<string, FightRow[]>();
+  for (const f of ordinary) byCase.set(f.case, [...(byCase.get(f.case) ?? []), f]);
+  const out: CaseLine[] = [];
+  for (const [key, list] of byCase) {
+    const hp = list.map(hpLost);
+    const turns = list.map((f) => f.turns);
+    const won = list.filter((f) => f.result === "won");
+    const t = list.length >= 3 ? thirdsOf(list, forDay) : [[], [], []];
+    out.push({
+      key, fights: list.length,
+      clean: hp.filter((x) => x <= 1).length / list.length,
+      hp: spread(hp),
+      eleven: hp.filter((x) => x >= 11).length / list.length,
+      deaths: list.length - won.length,
+      turnsMedian: spread(turns).median,
+      turnsMean: sum(turns) / list.length,
+      oneTurn: turns.filter((x) => x === 1).length / list.length,
+      twoTurns: turns.filter((x) => x <= 2).length / list.length,
+      passed: won.filter((f) => f.waves.way === "passed").length / Math.max(1, won.length),
+      hpCracked: meanOf(won.filter((f) => f.waves.way !== "passed").map(hpLost)),
+      hpPassed: meanOf(won.filter((f) => f.waves.way === "passed").map(hpLost)),
+      thirds: [meanOf(t[0]!), meanOf(t[1]!), meanOf(t[2]!)],
+    });
+  }
+  return out.sort((a, b) => b.hp.mean - a.hp.mean);
+}
+
+const CASE_LINE_HEAD = ["", "fights", "clean", "median", "mean", "P90", "11+", "deaths", "turns med", "mean", "1 turn", "<=2", "passed", "HP cracked", "HP passed", "growth thirds (for the day)"];
+
+function caseLineCells(l: CaseLine): string[] {
+  const m = (x: Mean) => (Number.isNaN(x.mean) ? "-" : f1(x.mean));
+  return [l.key, String(l.fights), pc(l.clean), f1(l.hp.median), f1(l.hp.mean), f1(l.hp.p90), pc(l.eleven), String(l.deaths), f1(l.turnsMedian), f1(l.turnsMean), pc(l.oneTurn), pc(l.twoTurns), pc(l.passed), m(l.hpCracked), m(l.hpPassed), l.thirds.map(m).join(" / ")];
+}
+
+export function formatCaseLines(ls: readonly CaseLine[]): string[] {
+  return table(CASE_LINE_HEAD, ls.map(caseLineCells));
+}
+
 function rulingLinesText(l: RulingLines): string[] {
   const out = [
     `  ordinary, ${l.fights} fights: clean (0-1 HP) ${pc(l.clean)}; HP lost median ${f1(l.hp.median)}, mean ${f1(l.hp.mean)}, P90 ${f1(l.hp.p90)}; 11+ HP ${pc(l.eleven)}; deaths ${l.deaths}; turns median ${f1(l.turnsMedian)}, mean ${f1(l.turnsMean)}; one-turn closes ${pc(l.oneTurn)}`,
@@ -178,6 +291,8 @@ function rulingLinesText(l: RulingLines): string[] {
     "  Slay the Spire's Act 1 hallway fights (A0 / first runs): median 3 turns (mean 3.3 / 3.7); no damage 40% / 16%; median HP lost 2.5% / 7.5% of max (1.8 / 5.3 of 70); P90 16% / 20% (11 / 14 of 70); deaths 0.5% a fight",
     `  growth thirds (each case's fights by cards taken, upgrades and relics as met; HP lost a fight): bottom ${ci(l.thirds[0])}, middle ${ci(l.thirds[1])}, top ${ci(l.thirds[2])} (the rulings: the top pays about half the bottom)`,
     `  passed by fighting, by the deck's home symbol: ${Object.entries(l.passedByHome).sort((a, b) => b[1].won - a[1].won).map(([k, v]) => `${k} ${v.passed} of ${v.won} (${pc(v.passed / Math.max(1, v.won))})`).join(", ")}`,
+    `  Hunch (ruling 28): spends that earned one, by the deck's home symbol: ${Object.entries(l.hunchByHome).sort((a, b) => b[1].spends - a[1].spends).map(([k, v]) => `${k} ${v.hunches} of ${v.spends} (${pc(v.hunches / Math.max(1, v.spends))})`).join(", ")}`,
+    `  closed in two turns or fewer: with a Hunch ${pc(l.twoTurns.withHunch.share)} of ${l.twoTurns.withHunch.fights} won, without one ${pc(l.twoTurns.without.share)} of ${l.twoTurns.without.fights}`,
   ];
   return out;
 }
@@ -263,7 +378,30 @@ function fightStat(key: string, tier: CaseTier, fs: readonly FightRow[], withSte
       lastTurn: last.length === 0 ? Number.NaN : sum(last.map((l) => l.turn)) / last.length,
       lastWhy,
     },
+    lingering: {
+      turns: sum(fs.map((f) => f.lingering?.afterLethal.turns ?? 0)),
+      hp: sum(fs.map((f) => f.lingering?.afterLethal.hp ?? 0)) / Math.max(1, sum(fs.map((f) => f.lingering?.afterLethal.turns ?? 0))),
+      fromIt: sum(fs.map((f) => f.lingering?.afterLethal.fromIt ?? 0)) / Math.max(1, sum(fs.map((f) => f.lingering?.afterLethal.turns ?? 0))),
+      perTurn: ends === 0 ? 0 : sum(fs.map(hpLost)) / ends,
+    },
+    hunchShare: sum(fs.map((f) => f.spendTurns)) === 0 ? 0 : sum(fs.map((f) => f.hunches ?? 0)) / sum(fs.map((f) => f.spendTurns)),
   };
+}
+
+/** Ruling 17, per enemy type: acts and HP by the turn of its life, summed over the fights, the most acts first. */
+export function lingerByEnemy(fs: readonly FightRow[]): LingerByEnemy[] {
+  const sums = new Map<string, { acts: number[]; hp: number[] }>();
+  for (const f of fs) {
+    for (const [enemy, b] of Object.entries(f.lingering?.byAct ?? {})) {
+      const t = sums.get(enemy) ?? { acts: Array<number>(LIFE_TURNS).fill(0), hp: Array<number>(LIFE_TURNS).fill(0) };
+      b.acts.forEach((n, i) => (t.acts[i]! += n));
+      b.hp.forEach((n, i) => (t.hp[i]! += n));
+      sums.set(enemy, t);
+    }
+  }
+  return [...sums.entries()]
+    .map(([enemy, t]) => ({ enemy, acts: t.acts, hpPerAct: t.hp.map((h, i) => (t.acts[i]! === 0 ? Number.NaN : h / t.acts[i]!)) }))
+    .sort((a, b) => sum(b.acts) - sum(a.acts));
 }
 
 /** HP lost over each act's fights in a run. */
@@ -338,7 +476,8 @@ export function fightTable(rows: readonly FightRunRow[], only: ReadonlySet<strin
   }
   const cases = [...byCase.entries()].map(([k, fs]) => fightStat(k, fs[0]!.tier, fs, true)).sort((a, b) => b.hpLost.mean - a.hpLost.mean);
   const kinds = KINDS.map((t) => fightStat(t, t, all.filter((f) => f.tier === t), false)).filter((s) => s.fights > 0);
-  return { runs: runStat(rows), kinds, cases, lines: rulingLines(all.filter((f) => only === null || only.has(f.case))) };
+  const kept = all.filter((f) => only === null || only.has(f.case));
+  return { runs: runStat(rows), kinds, cases, lines: rulingLines(kept), caseLines: caseLines(kept), enemies: lingerByEnemy(kept) };
 }
 
 // ---------------------------------------------------------------------------
@@ -567,6 +706,7 @@ export function formatFightTable(t: FightTable, label: string): string {
   const out = [label, ...runLines(t.runs), "", "By kind (HP lost per fight; turns as played; shares of turns played):"];
   out.push(...table(FIGHT_HEAD, t.kinds.map(fightCells)));
   if (t.lines !== null) out.push("", "Ordinary fights against the act1-rulings' lines and Slay the Spire's:", ...rulingLinesText(t.lines));
+  if (t.caseLines.length > 0) out.push("", "Ordinary cases, each against the rulings' lines (HP lost a fight; clean is 0-1 HP; passed is of fights won; growth thirds rank each case's fights by growth for the day, bottom / middle / top):", ...formatCaseLines(t.caseLines));
   out.push("", "By case:");
   out.push(...table(FIGHT_HEAD, t.cases.map(fightCells)));
   out.push("", "Damage by source, HP per fight (self: your own cards):");
@@ -577,6 +717,10 @@ export function formatFightTable(t: FightTable, label: string): string {
   for (const s of t.kinds) out.push(...drinkLines(s));
   out.push("", "Waves (rules 176-182): cracked against passed, turns ending with one enemy standing and those where the hand could have killed it (ruling 9: look again past 15%), HP to wave enemies, the last wave:");
   for (const s of [...t.kinds, ...t.cases]) out.push(`  ${s.key}: ${wavesLine(s)}`);
+  out.push("", "Ruling 17: enemy turns after a turn ended with the last enemy's kill in hand, the HP each cost (and the part he took), against the HP an enemy turn cost in all:");
+  for (const s of [...t.kinds, ...t.cases]) if (s.lingering.turns > 0) out.push(`  ${s.key}: ${s.lingering.turns} turns, ${f1(s.lingering.hp)} HP a turn (${f1(s.lingering.fromIt)} his), against ${f1(s.lingering.perTurn)} a turn in all`);
+  out.push("", `Ruling 17: HP an enemy's act cost by the turn of its life (1st to ${LIFE_TURNS - 1}th, then ${LIFE_TURNS}th and later; acts in brackets):`);
+  for (const e of t.enemies) out.push(`  ${e.enemy}: ${e.hpPerAct.map((h, i) => `${f1(h)} (${e.acts[i]})`).join(", ")}`);
   out.push("", "Habits, played of drawn (a card drawn again after a reshuffle counts again):");
   out.push(...habitLines(t.runs));
   return out.join("\n");

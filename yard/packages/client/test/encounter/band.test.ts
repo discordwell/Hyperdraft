@@ -13,7 +13,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EventBlock, GameEvent, GameState, LogEntry, StepKey } from "@yard/core";
-import { newRun, seed, step } from "@yard/core";
+import { flagId, newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
@@ -274,7 +274,9 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tagsWith(band, { "data-box": "empty" })).toHaveLength(2);
     // Its words are its tooltip: the flag in the content's own words, and that beating the runner stops it.
     expect(band).toContain("The runner reaches the Ragman · 0 of 3");
-    expect(band).toContain("Full: In the casebook: The Ragman&#x27;s runner got word to the Ragman first. Beat the Runner and it stops.");
+    const warned = e.meter!.resultParts.find((p) => p.part === "flag");
+    expect(warned?.part === "flag" && warned.meaning).toBe(noir.content.flags[flagId("ragman_warned")]!.meaning);
+    expect(band).toContain(`Full: In the casebook: ${warned?.part === "flag" ? warned.meaning.replaceAll("'", "&#x27;") : ""} Beat the Runner and it stops.`);
     expect(band).not.toMatch(/\*\w+\*/);
   });
 

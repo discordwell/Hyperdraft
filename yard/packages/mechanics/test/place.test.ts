@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { enemyId, stepKey } from "@yard/core";
 import type { CaseProgress, Goal, StepGoals, Sym, SymbolsGoal } from "@yard/core";
-import { hunchWilds, planPlacement } from "../src/case/index.ts";
+import { holdsNow, hunchWilds, planPlacement } from "../src/case/index.ts";
 
 const sym = (count: number, ...accepts: [Sym, ...Sym[]]): SymbolsGoal => ({ goal: "symbols", accepts, count });
 
@@ -50,15 +50,28 @@ describe("planPlacement (rule 27)", () => {
     });
   });
 
-  it("cellar turn 1, line A: a lens cannot go on the lips step (rule 31) and is held for the bottle (rule 28)", () => {
-    expect(planPlacement(cellar(false, 0, 0), { symbols: ["lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 1, lost: 0 });
+  // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
+  // has only its Defeat left). On any other turn a symbol no open step takes is lost".
+  it("cellar turn 1, line A: a lens cannot go on the lips step (rule 31), and with the lips step open it is lost, not held for the bottle (rule 28)", () => {
+    expect(planPlacement(cellar(false, 0, 0), { symbols: ["lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 0, lost: 1 });
+  });
+
+  it("rule 28: while a symbol step is open nothing is held, however many later steps would take it", () => {
+    expect(planPlacement(cellar(false, 0, 0), { symbols: ["lens", "book", "book", "boot"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 0, lost: 4 });
+    expect(planPlacement(cellar(true, 2, 2), { symbols: ["lens", "book"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 0, lost: 2 });
   });
 
   // Ruling 10 (2026-12-04): "symbols that no open step takes are held and placed when the next beat opens (they are lost
-  // only when the case has no later step that takes them)".
-  it("rule 28: a symbol no step takes is lost, and later steps hold only as many as they still need", () => {
-    expect(planPlacement(cellar(false, 0, 0), { symbols: ["lens", "book", "book", "boot"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 3, lost: 1 });
-    expect(planPlacement(cellar(true, 2, 2), { symbols: ["lens", "book"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 0, lost: 2 });
+  // only when the case has no later step that takes them)", kept by ruling 16 for a beat with only its Defeat left.
+  it("rule 28: with only a Defeat open, later steps hold as many as they still need, and the rest is lost", () => {
+    const defeat: Goal = { goal: "defeat", enemy: enemyId("rat") };
+    const p = progress([
+      { key: "fight", goals: [defeat] },
+      { key: "bottle", goals: [sym(2, "lens", "book")] },
+      { key: "out", goals: [sym(1, "boot", "lips")] },
+    ]);
+    expect(holdsNow(p, [])).toBe(true);
+    expect(planPlacement(p, { symbols: ["lens", "book", "book", "boot", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 3, lost: 2 });
   });
 
   it("cellar turn 2: Gumshoe and Duck B fill steps 2 and 3", () => {
@@ -100,8 +113,10 @@ describe("planPlacement (rule 27)", () => {
       { key: "fight", goals: [defeat] },
       { key: "c", goals: [sym(1, "key")] },
     ]);
-    // The second key waits behind the Defeat: the step after it holds it (rule 28).
-    expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("a"), n: 1 }], held: 1, lost: 0 });
+    // The second key stops at the Defeat; the spend began on a symbol step, so it is lost, not held (rule 28, ruling 16).
+    expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("a"), n: 1 }], held: 0, lost: 1 });
+    // A spend with the Defeat open holds it for the step after.
+    expect(planPlacement(progress([{ key: "a", goals: [sym(1, "key")], placed: 1, filled: true }, { key: "fight", goals: [defeat] }, { key: "c", goals: [sym(1, "key")] }]), { symbols: ["key", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 1, lost: 1 });
     expect(planPlacement(p, { symbols: ["key", "key"], wilds: 0 }, false, [k("fight")])).toEqual({
       optional: 0,
       steps: [{ key: k("a"), n: 1 }, { key: k("c"), n: 1 }],
@@ -154,15 +169,18 @@ describe("planPlacement over beats (rules 27, 33, 183)", () => {
       held: 0,
       lost: 0,
     });
-    // Without the lips the beat stays open, and the key cannot reach the next one: it is held for it (rule 28).
-    expect(planPlacement(p, { symbols: ["lens", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("b"), n: 1 }], held: 1, lost: 0 });
+    // Without the lips the beat stays open, and the key cannot reach the next one: with a symbol step open it is lost (rule 28, ruling 16).
+    expect(planPlacement(p, { symbols: ["lens", "key"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("b"), n: 1 }], held: 0, lost: 1 });
   });
 
   it("a Defeat step not yet true holds its beat open but not its partner: spends still go on the symbol step beside it (rule 35)", () => {
     const sal: Goal = { goal: "defeat", enemy: enemyId("big_sal") };
     const p = beats([[{ key: "door", goals: [sym(1, "key")], placed: 1, filled: true }], [{ key: "defeat_sal", goals: [sal] }, { key: "ledger", goals: [sym(3, "lens", "book")] }], [{ key: "out", goals: [sym(1, "lens")] }]]);
-    // The fourth symbol waits for the step after Sal's beat, which takes a lens (rule 28).
-    expect(planPlacement(p, { symbols: ["lens", "lens", "book", "lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("ledger"), n: 3 }], held: 1, lost: 0 });
+    // The fourth symbol cannot pass Sal: the ledger took symbols as the spend began, so it is lost, not held (rule 28, ruling 16).
+    expect(planPlacement(p, { symbols: ["lens", "lens", "book", "lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [{ key: k("ledger"), n: 3 }], held: 0, lost: 1 });
+    // The next spend, with only Sal left in the beat, is held for the step after it.
+    const ledgerDone = beats([[{ key: "door", goals: [sym(1, "key")], placed: 1, filled: true }], [{ key: "defeat_sal", goals: [sal] }, { key: "ledger", goals: [sym(3, "lens", "book")], placed: 3, filled: true }], [{ key: "out", goals: [sym(1, "lens")] }]]);
+    expect(planPlacement(ledgerDone, { symbols: ["lens", "lens"], wilds: 0 }, false, [])).toEqual({ optional: 0, steps: [], held: 1, lost: 1 });
     // Once Sal has been defeated, before or after the beat opened, the ledger's fill passes the last lens on.
     expect(planPlacement(p, { symbols: ["lens", "lens", "book", "lens"], wilds: 0 }, false, [k("defeat_sal")])).toEqual({
       optional: 0,
@@ -188,7 +206,7 @@ describe("planPlacement over beats (rules 27, 33, 183)", () => {
 /** A step for the oracle: symbols, or a Defeat that is already true or not. */
 type G = { accepts: Sym[]; count: number; placed: number } | { defeat: boolean };
 
-describe("planPlacement against a brute-force oracle (rules 27, 28, 33, 183)", () => {
+describe("planPlacement against a brute-force oracle (rules 27, 28, 33, 183; ruling 16)", () => {
   const symArb = fc.constantFrom<Sym>("boot", "lens", "lips", "key", "book");
   const symbolGoalArb = fc.record({
     accepts: fc.uniqueArray(symArb, { minLength: 1, maxLength: 2 }),
@@ -242,6 +260,15 @@ describe("planPlacement against a brute-force oracle (rules 27, 28, 33, 183)", (
    * Every way to send each symbol to a step, to be held for a step, or to nowhere, kept when legal (31, 33, 35, 183;
    * held only for a step after the open beat, within what it still needs, 28), and the best by rule 27.
    */
+  /** Ruling 16: the first beat with a step still to fill has only Defeats not yet true among those steps. */
+  function holdsAtStart(bs: G[][]): boolean {
+    for (const b of bs) {
+      const waiting = b.filter((g) => !("defeat" in g && g.defeat));
+      if (waiting.length > 0) return waiting.every((g) => "defeat" in g);
+    }
+    return false;
+  }
+
   function oracle(bs: G[][], pool: Pool): ReturnType<typeof score> {
     const flat = bs.flat();
     const beatOf = bs.flatMap((b, bi) => b.map(() => bi));
@@ -260,6 +287,8 @@ describe("planPlacement against a brute-force oracle (rules 27, 28, 33, 183)", (
         }
         if (got.some((n, s) => n > 0 && beatOf[s]! > open)) return;
         if (held.some((n, s) => n > 0 && beatOf[s]! <= open)) return;
+        // Ruling 16: held only when the beat open as the placement starts has only a Defeat not yet true left.
+        if (!holdsAtStart(bs) && held.some((n) => n > 0)) return;
         const sc = score(bs, got, held.reduce((a, n) => a + n, 0));
         if (best === null || better(sc, best)) best = { ...sc, got: [...got] };
         return;

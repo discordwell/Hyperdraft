@@ -4,7 +4,7 @@
 // their positions relative to what they're doing." Unit: protocol (U7).
 
 import type { CaseDef, CaseStepDef, Line, Mark, Person, Place } from "./content.ts";
-import type { EnemyId, FlagId, StepKey } from "./ids.ts";
+import type { EnemyId, StepKey } from "./ids.ts";
 import { caseSteps } from "./query.ts";
 
 /** The latest value a beat up to `beat` sets, or the case's own: a beat that leaves a field out keeps the one before. */
@@ -62,16 +62,20 @@ export function waveMark(def: CaseDef, beat: number, wave: number): Mark | null 
 /** One figure of a wave still to come, drawn where it waits (rule 184): its wave, its slot in the wave, and a fixed cast name (rule 146; one rolled from the cases closed is chosen as it comes in). */
 export type WaitingSlot = { readonly wave: number; readonly slot: number; readonly enemy: EnemyId; readonly cast: string | null; readonly at: Mark };
 
-/** Rule 184: the figures that wait in the picture, in the case's order: each slot of each wave not yet in that waits somewhere and that its flag lets come. */
-export function waitingSlots(def: CaseDef, came: readonly number[], flags: readonly FlagId[]): WaitingSlot[] {
+/**
+ * Rule 184: the figures that wait in the picture, in the case's order: each slot of each wave not yet in that waits
+ * somewhere and that the wave brings (`slots`: engine/waves.ts waveSlotsAt, those fixed as its tell showed, ruling 24,
+ * else those its flags let come).
+ */
+export function waitingSlots(def: CaseDef, came: readonly number[], slots: (wave: number) => readonly number[]): WaitingSlot[] {
   const out: WaitingSlot[] = [];
   def.waves.forEach((w, i) => {
     const at = w.waits;
     if (at === undefined || (came[i] ?? 0) > 0) return;
-    w.enemies.forEach((e, slot) => {
-      if (e.ifFlag !== undefined && !flags.includes(e.ifFlag)) return;
+    for (const slot of slots(i)) {
+      const e = w.enemies[slot]!;
       out.push({ wave: i, slot, enemy: e.enemy, cast: e.cast?.cast === "fixed" ? e.cast.name : null, at });
-    });
+    }
   });
   return out;
 }

@@ -34,3 +34,4 @@ export * from "./fight-log.ts";
 export * from "./fight-table.ts";
 export * from "./players.ts";
 export * from "./bench.ts";
+export * from "./case-bench.ts";

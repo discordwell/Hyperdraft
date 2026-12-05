@@ -21,7 +21,8 @@ import type { ActionId, CardUid, EnemyId, EnemyUid, StepKey } from "./ids.ts";
 import type { Mark } from "./content.ts";
 import type { Statuses } from "./statuses.ts";
 import type { EncSim, EventLog, Game } from "./rules.ts";
-import type { GameState } from "./state.ts";
+import type { EffectCtx, GameState } from "./state.ts";
+import type { Effect } from "./ops.ts";
 import type { IntentView, TellView } from "./observe.ts";
 import type { ActorForecast, TurnForecast } from "./engine/forecast.ts";
 import { forecastTurn, intentAction } from "./engine/forecast.ts";
@@ -29,11 +30,11 @@ import { caseDef, encSim, enemyByUid, enemyDef } from "./engine/lookup.ts";
 import { actionDef, effectiveAction } from "./engine/intents.ts";
 import { actionKey, legalActions } from "./engine/step.ts";
 import { hasStatic } from "./engine/triggers.ts";
-import { actionText } from "./text/render.ts";
+import { actionText, clauses } from "./text/render.ts";
 import type { PartView } from "./parts.ts";
 import { partsOf, zeroed } from "./parts.ts";
 import { waitingSlots, waveMark } from "./stage.ts";
-import { toldWave } from "./engine/waves.ts";
+import { toldWave, waveSlots, waveSlotsAt } from "./engine/waves.ts";
 import { openBeatIndex } from "./query.ts";
 import type { ArrivalView } from "./parts.ts";
 import type { TextCtx } from "./rules.ts";
@@ -107,13 +108,6 @@ export type PlanActor = {
 
 export type EndTurnPlan = {
   readonly landing: SpendLanding;
-  /**
-   * Rule 179: the wave told for next turn as ending your turn with this spend brings it, which a fill in the spend can
-   * change (the coal chute blocked, the wave brings 3 where the tell with nothing spent said 2; game2-check question 2).
-   * The observation's tell is this with no spend. Null when none is told, the case closes first, or the spend brings the
-   * told wave in now (its enemies are then among `actors`).
-   */
-  readonly tell: TellView | null;
   /** Rule 39 (or a pass, rule 181): the case closes at the end of your turn, before anyone acts. */
   readonly closes: boolean;
   /** The coming enemy turn's actors in the order they act: the enemies on the board now, those the end of your turn brings in, the Scene. */
@@ -162,9 +156,11 @@ export function planOf(es: EncSim, fc: TurnForecast): { readonly actors: readonl
   const waiting = waitingSlots(
     kase,
     es.enc.waves.map((w) => w.came),
-    es.run.flags,
+    (i) => waveSlotsAt(es, i),
   );
-  const acts = (f: ActorForecast): boolean => f.shown && f.nothing !== "falls" && f.nothing !== "closes";
+  // It acts when its turn comes on the copy: not when it falls or flees first or the case closes first, Hesitate (whose
+  // `nothing` is always null) included.
+  const acts = (f: ActorForecast): boolean => f.shown && f.came;
   const hidden = hasStatic(es, "hideIntents");
   const board = es.enc.enemies.map((e): PlanActor => {
     const f = fc.enemies.get(e.uid)!;
@@ -199,28 +195,50 @@ export function comeInText(es: { readonly game: Game }, arrivals: readonly Arriv
 }
 
 /**
- * Rule 179: the told wave's enemies (one wave a turn, rule 177) as ending your turn brings them (`comes`, the forecast's
- * arrivals after the wave's `waveIn`), by type in the order they first come, where they come in, and rule 55's cap
- * when it can cut them. Null when no wave is due next turn or it brings no one.
+ * Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they
+ * come in: those fixed as its tell first showed (ruling 24), with rule 55's cap when it can cut them, read on the board
+ * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals), and what
+ * the wave does as it first comes in (ruling 27). Null when no wave is due next turn or it brings no one.
  */
 export function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
   const wave = toldWave(es.enc);
-  if (comes.length === 0 || wave === null) return null;
+  if (wave === null) return null;
+  const slots = waveSlots(es, wave);
+  if (slots.length === 0) return null;
   const arrivals: ArrivalView[] = [];
-  for (const enemy of comes) {
+  for (const { enemy } of slots) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
     if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
     else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
   }
   const kase = caseDef(es.game.content, es.enc.caseId);
-  const def = kase.waves[wave]!;
-  const own = def.enemies.filter((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag)).length;
+  const cap = kase.waves[wave]!.upTo;
   const standing = (enemy: EnemyId) => es.enc.enemies.filter((e) => e.enemy === enemy).length;
-  const cuts = def.upTo !== undefined && (comes.length < own || arrivals.some((a) => standing(a.enemy) + a.count > def.upTo!));
-  const upTo = cuts ? def.upTo! : null;
+  const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
+  const upTo = cuts ? cap : null;
   const tc: TextCtx = { game: es.game, combat: null };
-  const cap = upTo === null ? "" : `, up to ${andList(arrivals.map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
-  return { wave, arrivals, upTo, text: `${capitalize(comeInText(es, arrivals))}${cap}`, at: waveMark(kase, openBeatIndex(es.enc.progress.beats), wave) };
+  const capText = upTo === null ? "" : `, up to ${andList(arrivals.map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
+  const text = `${capitalize(comeInText(es, arrivals))}${capText}${onInText(es, wave)}`;
+  return { wave, arrivals, upTo, onIn: onInParts(es, wave), text, at: waveMark(kase, openBeatIndex(es.enc.progress.beats), wave) };
+}
+
+/** Rule 176 (ruling 27): wave `i`'s own effect the first time it comes in, as the case's, or null (none, or it has come). */
+function onInOf(es: EncSim, i: number): { readonly effect: Effect; readonly ctx: EffectCtx } | null {
+  const effect = caseDef(es.game.content, es.enc.caseId).waves[i]?.onIn;
+  if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return null;
+  return { effect, ctx: { source: { src: "case" }, target: null, subject: null, paired: false } };
+}
+
+/** Rule 176 (ruling 27): what wave `i` does as it first comes in, as "; then ..." after who it brings, or nothing. */
+export function onInText(es: EncSim, i: number): string {
+  const on = onInOf(es, i);
+  return on === null ? "" : `; then ${clauses({ game: es.game, combat: { es, ctx: on.ctx, countsUnknown: true } }, on.effect)}`;
+}
+
+/** Rule 176 (ruling 27): the same, part by part, as the screen draws it. */
+function onInParts(es: EncSim, i: number): PartView[] {
+  const on = onInOf(es, i);
+  return on === null ? [] : partsOf({ es, ctx: on.ctx, how: null, now: es }, on.effect);
 }
 
 /** A log that records nothing. */
@@ -275,9 +293,7 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  const told = toldWave(es.enc);
-  const tell = fc.closes || actors.some((a) => a.arrival !== null && a.arrival.wave === told) ? null : tellView(es, fc.comes);
-  return { tell, landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

@@ -130,15 +130,28 @@ describe("rule 27: placement finishes the most steps, then leaves the most progr
   });
 });
 
-describe("rule 28: symbols no open step takes are held for a later step that takes them, and lost when none does", () => {
-  it("a boot on a key step is held for the boot step after it; a lens no step takes is lost", () => {
+// Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat has
+// only its Defeat left). On any other turn a symbol no open step takes is lost, as before ruling 10."
+describe("rule 28: symbols no open step takes are held for a later step only while the open beat has only a Defeat left, and lost otherwise", () => {
+  it("a boot on a key step is lost though the step after it takes boot; a lens no step takes is lost", () => {
     const r = endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_key") }), [1, 2]);
     expect(caseShape(r.state)).toEqual(["1/3", "0/9"]);
-    expect(r.ev.find((e) => e.e === "symbolsLost")).toBeUndefined();
-    expect(enc(r.state).progress.held).toEqual({ symbols: ["boot"], wilds: 0 });
+    expect(r.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
+    expect(enc(r.state).progress.held).toEqual({ symbols: [], wilds: 0 });
     const l = endEvents(start(g, { case: "c_key", deck: deck("v_lens", "v_key") }), [1, 2]);
     expect(l.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
     expect(enc(l.state).progress.held).toEqual({ symbols: [], wilds: 0 });
+  });
+  it("with only the Defeat open, a lens is held for the lens step after it", () => {
+    const s = edit(start(g, { case: "c_defeat_mid", deck: deck("v_lens", "v_boot") }), (c) => {
+      const a = progressSteps(enc(c).progress)[0]!;
+      a.placed = 1;
+      a.filled = true;
+    });
+    expect(caseShape(s)).toEqual(["done", "open", "0/2", "0/9"]);
+    const r = endEvents(s, [1, 2]);
+    expect(enc(r.state).progress.held).toEqual({ symbols: ["boot", "lens"], wilds: 0 });
+    expect(r.ev.find((e) => e.e === "symbolsLost")).toBeUndefined();
   });
 });
 
@@ -146,10 +159,10 @@ describe("rule 29: the Floor", () => {
   it("two spent cards that place nothing earn 1 wild, placed on the case", () => {
     expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_lens", "v_lips") }), [1, 2]).state)).toEqual(["1/3", "0/9"]);
   });
-  it("two spent cards whose symbols are held for a later step earn no Floor: they went onto the case (rule 28)", () => {
+  it("two spent cards whose symbols a later step would take, with a symbol step open, are lost and earn the Floor (rule 28, ruling 16)", () => {
     const r = endEvents(start(g, { case: "c_key", deck: deck("v_boot", "v_lips") }), [1, 2]);
-    expect(caseShape(r.state)).toEqual(["0/3", "0/9"]);
-    expect(r.ev.some((e) => e.e === "floor")).toBe(false);
+    expect(caseShape(r.state)).toEqual(["1/3", "0/9"]);
+    expect(r.ev.some((e) => e.e === "floor")).toBe(true);
   });
   it("one spent card earns no Floor", () => {
     expect(caseShape(endEvents(start(g, { case: "c_key", deck: deck("v_lens") }), [1]).state)).toEqual(["0/3", "0/9"]);
@@ -170,11 +183,12 @@ describe("rule 29: the Floor", () => {
 });
 
 describe("rule 33: symbols left after a step fills move on, and stop at a step that is not a symbol step and does not fill at once", () => {
-  it("lips fills step 1; the lens stops at the unfinished Defeat step, held for the lens step after it (rule 28)", () => {
+  it("lips fills step 1; the lens stops at the unfinished Defeat step and is lost, since the spend began on a symbol step (rule 28, ruling 16)", () => {
     const s = start(g, { case: "c_defeat_mid", deck: deck("v_lips", "v_lens") });
     const r = endEvents(s, [1, 2]);
     expect(caseShape(r.state)).toEqual(["done", "open", "0/2", "0/9"]);
-    expect(enc(r.state).progress.held).toEqual({ symbols: ["lens"], wilds: 0 });
+    expect(enc(r.state).progress.held).toEqual({ symbols: [], wilds: 0 });
+    expect(r.ev.find((e) => e.e === "symbolsLost")).toMatchObject({ n: 1 });
   });
   it("with the Defeat already true, it fills at once and the lens moves on to step 3 (rule 35)", () => {
     let s = start(g, { case: "c_defeat_mid", deck: deck("v_lips", "v_lens", "jab") });

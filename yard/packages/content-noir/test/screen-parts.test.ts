@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "../src/index.ts";
+import { RAGMAN_WARNED } from "../src/flags.ts";
 import { start } from "./verify/helpers.ts";
 
 const screen = (s: GameState): EncounterView => {
@@ -22,7 +23,8 @@ describe("the rival's meter as data (core ask 1)", () => {
   it("Sorkin's runner: his face, and a full meter warns the Ragman, in a player's words", () => {
     const m = at("sorkin_writes_everything_down").meter!;
     expect(m.by).toEqual(["runner"]);
-    expect(m.resultParts).toEqual([{ part: "flag", flag: "ragman_warned", meaning: "The Ragman's runner got word to the Ragman first." }]);
+    // The flag's meaning as the content words it (ruling 18 widened it: the runner, or a brawl heard uptown).
+    expect(m.resultParts).toEqual([{ part: "flag", flag: "ragman_warned", meaning: noir.content.flags[RAGMAN_WARNED]!.meaning }]);
     // The printed sentence stays for the log and the text game.
     expect(m.result).toBe("Set *ragman_warned*");
   });

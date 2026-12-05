@@ -57,6 +57,18 @@ function flagClause(game: Game, flag: FlagId, set: boolean): string {
   return noDot(conditionText(you(game), { cond: "flag", flag, set }));
 }
 
+/** The day an act's calendar sets `flag` from (rule 185), or null for a flag the calendar does not set. */
+function calendarDay(game: Game, flag: FlagId): number | null {
+  for (const act of game.content.acts) for (const c of act.calendar ?? []) if (c.flag === flag) return c.from;
+  return null;
+}
+
+/** When a slot's enemy is there: from a day for the calendar's flags (rule 185), else only under its flag. */
+function slotWhen(game: Game, flag: FlagId): string {
+  const day = calendarDay(game, flag);
+  return day === null ? `only ${flagClause(game, flag, true)}` : `from day ${day} (rule 185)`;
+}
+
 function isNothing(a: ActionDef): boolean {
   return a.effect.length === 0;
 }
@@ -148,11 +160,13 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const counts = new Map<string, number>();
     for (const s of w.enemies) counts.set(s.enemy, (counts.get(s.enemy) ?? 0) + 1);
     const who = andList([...counts].map(([enemy, n]) => enemyCount(tc, enemy as never, n)));
-    const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} only ${flagClause(game, s.ifFlag, true)}`]));
+    const flags = w.enemies.flatMap((s) => (s.ifFlag === undefined ? [] : [`the ${enemyName(game, s.enemy)} ${slotWhen(game, s.ifFlag)}`]));
     const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
     const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : " It is the last wave, and it comes in again each time the room is cleared (rule 182).";
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
-    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${last}`;
+    // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
+    const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
+    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
   });
 }
 
@@ -252,7 +266,7 @@ export function caseFacts(game: Game): CaseFacts[] {
     const enemies = c.enemies.map((slot) => {
       const name = enemyName(game, slot.enemy);
       const cast = slot.cast === null ? null : slot.cast.cast === "fixed" ? `shown as ${slot.cast.name}` : `shown under a name chosen from the cases you have closed (rule 146), or as ${slot.cast.fallback}`;
-      const flag = slot.ifFlag === undefined ? null : `only ${flagClause(game, slot.ifFlag, true)}`;
+      const flag = slot.ifFlag === undefined ? null : slotWhen(game, slot.ifFlag);
       const note = [cast, flag].filter((x): x is string => x !== null).join("; ");
       return { enemy: slot.enemy, name, note: note === "" ? null : note };
     });
@@ -364,6 +378,12 @@ export function flagFacts(game: Game): FlagFacts[] {
       if (lead.reads.includes(f.id)) changes.push(`the lead “${lead.title}” shows the change on the board before you choose it (rule 105)`);
     }
     for (const act of content.acts) {
+      // Rule 185: the act's calendar.
+      for (const c of act.calendar ?? []) {
+        if (c.flag !== f.id) continue;
+        setBy.push(`Act ${act.act}'s calendar, as day ${c.from} starts (rule 185)`);
+        acts.add(act.act);
+      }
       for (const v of act.boss.variants) {
         if (!v.when.some((c) => c.cond === "flag" && c.flag === f.id)) continue;
         changes.push(`Act ${act.act}'s boss case is ${content.cases[v.case]?.name ?? v.case}${act.boss.variants.indexOf(v) > 0 ? " unless an earlier variant applies" : ""}`);

@@ -23,12 +23,12 @@ import type { NothingWhy } from "./engine/forecast.ts";
 export type { NothingWhy };
 import { forecastTurn } from "./engine/forecast.ts";
 import type { PlanUnknown } from "./plan.ts";
-import { comeInText, planOf, tellView } from "./plan.ts";
+import { comeInText, onInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
-import { toldWave, wayOf } from "./engine/waves.ts";
+import { toldWave, waveSlotsAt, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { cardText, clauses, relicText } from "./text/render.ts";
@@ -36,7 +36,7 @@ import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
 import type { LeadCold, LeadPay } from "./run/leads.ts";
-import { mustFollow } from "./run/days.ts";
+import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf } from "./parts.ts";
@@ -95,21 +95,28 @@ export type IntentView = {
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
- * it brings at the end of the enemy turn and how many, if you end your turn
- * now ("2 Yard Bulls and 1 Goon come in"); null when no wave is due next
- * turn. A wave due on "turn N or N+1" shows nothing until its coin is tossed
- * as the intents of turn N-1 are shown (rule 178), and then only if it fell on N.
+ * it brings at the end of the enemy turn and how many ("2 Yard Bulls and 1 Goon
+ * come in"), fixed as the tell first shows (ruling 24, 2026-12-04: "A tell
+ * names exactly who comes"); null when no wave is due next turn or it brings no
+ * one. A wave due on "turn N or N+1" shows nothing until its coin is tossed as
+ * the intents of turn N-1 are shown (rule 178), and then only if it fell on N.
  */
 export type TellView = {
   /** The wave, by its place in the case's waves. */
   readonly wave: number;
   readonly arrivals: readonly ArrivalView[];
   /**
-   * Rule 55: how many of its enemy may stand on the board before the wave stops bringing them, when that can cut who
-   * comes (it already brings fewer than its own count, or as many more would stand than it allows as the board is now);
-   * null otherwise. The text then says it ("3 Sewer Rats come in, up to 6 Sewer Rats on the board"), as a summon's does.
+   * Rule 55 (ruling 24: "Where a cap can still cut it, the tell shows the count with its cap"): how many of its enemy
+   * may stand on the board before it stops bringing them, when that can cut who comes (more would then stand than it
+   * allows, as the board is or as ending your turn now leaves it); null otherwise.
    */
   readonly upTo: number | null;
+  /**
+   * Rule 176 (ruling 27, 2026-12-04: "Nothing in a case moves on a turn number alone"): what the wave does as it first
+   * comes in, part by part (the trolley's car barn: a Rewrite as the motorman's friend boards); empty when it does
+   * nothing of its own or has come before. The text says it after who comes ("; then Rewrite ...").
+   */
+  readonly onIn: readonly PartView[];
   readonly text: string;
   /** Where the tell stands: where the wave's figures wait, or the way it comes in by; null for the right edge of the picture (core/src/stage.ts waveMark). */
   readonly at: Mark | null;
@@ -228,6 +235,11 @@ export type DrinkingView = {
   readonly chances: { readonly miss: number; readonly dead: number };
   /** Rule 172: the debuff's words, "Drunk 5: 40% miss, 20% dead symbols", or null while both chances are 0. */
   readonly debuff: string | null;
+  /**
+   * The debuff's tooltip, null with it: what the chances do, and that only the hand drawn as the turn starts is marked
+   * (rule 169). The maintainer's ruling 26, 2026-12-04: "Cards drawn during a turn come clean, and the screen says so."
+   */
+  readonly tip: string | null;
   /** Rule 165 for this turn: the Drunk read as it started, before it dropped, and the chances this turn's draw was rolled at. */
   readonly thisTurn: { readonly drunk: number; readonly miss: number; readonly dead: number };
   /**
@@ -369,6 +381,14 @@ export type BoardView = {
   readonly view: "board";
   readonly leads: readonly LeadView[];
   readonly offDutyLeft: number;
+  /**
+   * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned"): why no off-duty action may be taken today
+   * though some are left, as the board says it ("no day off until you have followed a lead this act"); null when one
+   * may, or none is left.
+   */
+  readonly offDutyNot: string | null;
+  /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
+  readonly offDutyUsable: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
 };
@@ -377,7 +397,8 @@ export type RewardView = {
   readonly view: "reward";
   readonly choice:
     | { readonly choice: "card"; readonly options: readonly CardFaceView[] }
-    | { readonly choice: "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
+    /** Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three. */
+    | { readonly choice: "eliteRelic" | "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
 
 export type FenceView = {
@@ -491,10 +512,11 @@ function stageView(es: EncSim): StageView {
   const augie = enc.stage.augie;
   const spot = stepStaging(kase, augie);
   const told = toldWave(enc);
+  // Rule 179 (ruling 24): a told wave's figures are those fixed as its tell showed.
   const waiting: WaitingView[] = waitingSlots(
     kase,
     enc.waves.map((w) => w.came),
-    es.run.flags,
+    (i) => waveSlotsAt(es, i),
   ).map((w) => ({ wave: w.wave, enemy: w.enemy, name: enemyDef(game.content, w.enemy).name, cast: w.cast, at: w.at, due: told === w.wave }));
   return {
     place: placeAt(kase, open),
@@ -541,7 +563,11 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   for (const e of sim.enc.enemies) e.hp = 0;
   settle(sim);
   if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
-  return clearedBy(es.game, events);
+  const cleared = clearedBy(es.game, events);
+  if (cleared === null || cleared.comes.length === 0) return cleared;
+  // Rule 176 (ruling 27): a wave's own effect the first time it comes in, said after who it brings, as its tell says it.
+  const firsts = [...new Set(events.flatMap((e) => (e.e === "waveIn" && enc.waves[e.wave]!.came === 0 ? [e.wave] : [])))];
+  return { ...cleared, text: `${cleared.text}${firsts.map((i) => onInText(es, i)).join("")}` };
 }
 
 /**
@@ -596,6 +622,15 @@ function chancesText(c: { readonly miss: number; readonly dead: number }): strin
   return `${percent(c.miss)} miss, ${percent(c.dead)} dead symbols`;
 }
 
+/**
+ * Rules 165-169 as the debuff's tooltip (ruling 26, 2026-12-04): "Each Attack card you draw as your turn starts has a
+ * 40% chance to miss, and each card a 20% chance that its symbols are dead. Cards you draw later in the turn come clean."
+ */
+function tipText(c: { readonly miss: number; readonly dead: number }): string {
+  const dead = c.dead === 0 ? "" : `, and each card a ${percent(c.dead)} chance that its symbols are dead`;
+  return `Each Attack card you draw as your turn starts has a ${percent(c.miss)} chance to miss${dead}. Cards you draw later in the turn come clean.`;
+}
+
 /** A Drunk as read: "Drunk 5: 40% miss, 20% dead symbols", or "Drunk 2: nothing" below the costs. */
 function readText(drunk: number, c: { readonly miss: number; readonly dead: number }): string {
   return c.miss === 0 && c.dead === 0 ? `Drunk ${drunk}: nothing` : `Drunk ${drunk}: ${chancesText(c)}`;
@@ -632,6 +667,7 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
     refuses: drunk >= tuning.drunkCap,
     chances,
     debuff: chances.miss === 0 && chances.dead === 0 ? null : readText(drunk, chances),
+    tip: chances.miss === 0 && chances.dead === 0 ? null : tipText(chances),
     thisTurn: { drunk: read, ...drunkChances(read, tuning) },
     relief: { missPaid: missPaidExtra(es), deadSpendsWild: deadSpendable(es) },
   };
@@ -818,6 +854,18 @@ function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; 
   return { relic, name: def.name, text: relicText({ game, combat: null }, def) };
 }
 
+/** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
+function offDutyNotText(game: Game, run: RunState): string | null {
+  switch (offDutyBar(game, run)) {
+    case "noLeadYet":
+      return "No day off until you have followed a lead this act";
+    case "yesterday":
+      return "No day off two days running";
+    default:
+      return null;
+  }
+}
+
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
   const run = state.run;
   const screen = state.screen;
@@ -828,6 +876,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return {
         view: "board",
         offDutyLeft: run.offDutyLeft,
+        offDutyNot: offDutyNotText(game, run),
+        offDutyUsable: offDutyUsable(game, run),
         mustFollow: mustFollow(game, state),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);
@@ -858,7 +908,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         return { view: "reward", choice: { choice: "card", options } };
       }
-      return { view: "reward", choice: { choice: "bossRelic", options: choice.options.map((r) => relicView(game, r)) } };
+      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) } };
     }
     case "fence":
       return {

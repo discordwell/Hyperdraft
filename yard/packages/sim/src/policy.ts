@@ -120,6 +120,8 @@ export function condShare(c: Condition | null, rates: PlayRates): number {
       return rates.cond["targetDefeated"] ?? 0.3;
     case "hasMeter":
       return rates.cond["meter"] ?? 0.2;
+    case "passed":
+      return 0.05;
     case "turnIs":
       // Once an encounter, if it gets there; a per-turn hook fires `turns` times, so the share of fires is reach / turns.
       return (rates.reach[c.turn] ?? 0) / Math.max(1, rates.turns);
@@ -381,6 +383,10 @@ export type BoardInput = {
   /** The deck's symbol shares, as the screen prints its cards' symbols. */
   readonly shares: Record<Sym, number>;
   readonly relics: readonly string[];
+  /**
+   * The off-duty actions that can still be taken this act: the board's usable count (rule 109 as ruling 22 makes it,
+   * 2026-12-04: earned, not taken up front), which is the actions left when any free day may be taken.
+   */
   readonly offDutyLeft: number;
   readonly leads: readonly { readonly lead: string; readonly hints: readonly Sym[]; readonly lastDay: number; readonly soured: boolean; readonly redPencil: boolean }[];
 };
@@ -390,7 +396,7 @@ export function boardInput(obs: Observation): BoardInput {
   return {
     day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
-    offDutyLeft: s.view === "board" ? s.offDutyLeft : 0, leads: s.view === "board" ? s.leads : [],
+    offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
   };
 }
 
@@ -422,7 +428,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
           // relic's features (scored by the weights that score every card and relic), against what its fight risks at
           // the HP the run has (eliteRisk), with no fixed HP line.
           x["elite"] = 1;
-          scaled((relic ??= eliteRelicFeatures(game, b, p.rates)), 1, x);
+          scaled((relic ??= eliteRelicFeatures(game, b, p)), 1, x);
           const risk = eliteRisk(b.hp, p.rates);
           add(x, "eliteDeath", risk.death);
           add(x, "eliteCost", risk.cost / 10);
@@ -453,15 +459,31 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
 }
 
 /**
- * The relic an elite case pays (rule 100: drawn evenly from the common, uncommon and rare relics the run does not own),
- * as the mean of their features for this deck: what the elite's relic is worth to the build, in the units that score
- * every card and relic.
+ * The relic an elite case pays (rule 100, the maintainer's ruling 23, 2026-12-04: the choice of `eliteRelicOffer`
+ * drawn evenly from the common, uncommon and rare relics the run does not own): the features of the one this policy
+ * would take, in expectation over the draw. Each relic of the pool is scored by the weights that score every card and
+ * relic; the one ranked i-th of n is taken when it is drawn and none ranked above it is, a chance of C(n-i, k-1) / C(n,
+ * k) for a choice of k (the first i-1 left out, it and k-1 of the n-i below drawn).
  */
-export function eliteRelicFeatures(game: Game, b: BoardInput, rates: PlayRates): Features {
+export function eliteRelicFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const owned = new Set(b.relics);
-  const pool = Object.values(game.content.relics).filter((r) => (r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare") && !owned.has(r.id));
+  const pool = Object.values(game.content.relics)
+    .filter((r) => (r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare") && !owned.has(r.id))
+    .map((r) => {
+      const x = relicFeatures(r, b.deck.length, p.rates);
+      return { x, v: dot(p.weights, x) };
+    })
+    .sort((a, c) => c.v - a.v);
+  const n = pool.length;
+  const k = Math.min(n, Math.max(1, game.content.economy.eliteRelicOffer));
   const out: Features = {};
-  for (const r of pool) scaled(relicFeatures(r, b.deck.length, rates), 1 / pool.length, out);
+  // C(n-i, k-1) / C(n, k) for i = 1..n, worked out as a running ratio so no factorial is formed.
+  let chance = n === 0 ? 0 : k / n;
+  pool.forEach((r, i) => {
+    if (chance > 0) scaled(r.x, chance, out);
+    // From rank i+1 to i+2: C(n-i-2, k-1) / C(n-i-1, k-1) = (n-i-k) / (n-i-1).
+    chance = n - i - 1 <= 0 ? 0 : (chance * Math.max(0, n - i - k)) / (n - i - 1);
+  });
   return out;
 }
 
@@ -483,6 +505,23 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
   return x;
 }
 
+/**
+ * A card reward's take: its features and `take`, the cost of one more card in the deck (the draws it dilutes), which a
+ * card that costs nothing and draws a card does not pay: played, it gives back the draw it took. Without this the refit
+ * of 2026-12-05 (take -3.0) skipped a free scry that draws, which no competent player does (bots-check D1's test).
+ */
+function takeFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
+  return { ...gainFeatures(game, deckSize, day, card, upgraded, rates, shares), take: replacesItself(game, card, upgraded) ? 0 : 1 };
+}
+
+/** A card that costs 0 energy and draws at least one card whatever happens: it takes no draw from a hand. */
+function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
+  const def = game.content.cards[card as keyof typeof game.content.cards];
+  if (def === undefined || def.type === "junk") return false;
+  const face = upgraded ? def.upgraded : def.base;
+  return face.cost === 0 && face.effect.some((op) => op.op === "draw" && typeof op.n === "number" && op.n >= 1);
+}
+
 /** The symbol shares of a deck given as card ids, read from each card's printed symbols. */
 export function printedShares(game: Game, deck: readonly (readonly [string, boolean])[]): Record<Sym, number> {
   return sharesOf(deck.map(([id]) => {
@@ -499,7 +538,7 @@ export function printedShares(game: Game, deck: readonly (readonly [string, bool
  */
 export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates): Features[] {
   const shares = printedShares(game, deck);
-  return [...options.map(([card, upgraded]) => ({ ...gainFeatures(game, deck.length, day, card, upgraded, rates, shares), take: 1 })), {}];
+  return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, rates, shares)), {}];
 }
 
 /** The value Study's upgrades add: the `left` best upgrade differences (only those that add value). */
@@ -651,9 +690,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           if (a.t === "skipCard") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];
           const view = choice.options.find((o) => o.card === a.card);
-          const x = gainFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares);
-          x["take"] = 1;
-          return [{ legal, x }];
+          return [{ legal, x: takeFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares) }];
         });
       }
       return obs.legal.flatMap((legal) => {

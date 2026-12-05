@@ -2,10 +2,10 @@
 // inline game. Unit: run layer (U5).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Action, OpenLead } from "../../src/index.ts";
+import type { Action, Game, OpenLead } from "../../src/index.ts";
 import { cardId, seed } from "../../src/ids.ts";
 import { rngKeys } from "../../src/rng-keys.ts";
-import { boardAction, boardActions, endDay, startDay } from "../../src/run/days.ts";
+import { boardAction, boardActions, endDay, offDutyBar, offDutyUsable, startDay } from "../../src/run/days.ts";
 import { addFollowUps, eliteDays, followLead, leadHints, leadInfo, leadsGoCold, newLeadArrives } from "../../src/run/leads.ts";
 import { rolls, resetFakes, script, started } from "./fakes.ts";
 import { C, F, L, mkAct, mkCase, mkLead, poolWorld, sim, skipRewards, sym, win, world } from "./world.ts";
@@ -123,6 +123,30 @@ describe("going cold and arrivals (rules 115-118)", () => {
     expect(board(s)).toEqual(["p2:5", "p3:7", "p1!:5", "mid:11"]);
     const kinds = s.log.events.filter((e) => e.e === "leadGone" || e.e === "leadArrived").map((e) => `${e.e}:${e.lead}`);
     expect(kinds).toEqual(["leadGone:p1", "leadArrived:p1", "leadGone:p4", "leadArrived:mid"]);
+  });
+
+  // Rule 185 (tune-attrition, 2026-12-05): word gets around.
+  it("rule 185: the act's calendar sets each flag as its day starts, before leads go cold, and from then on", () => {
+    const g = poolWorld([2, 4]);
+    const act = { ...g.content.acts[0], calendar: [{ from: 5, flag: F("word_out") }, { from: 9, flag: F("ragman_paying") }] };
+    const game = { ...g, content: { ...g.content, acts: [act] as typeof g.content.acts } };
+    const s = sim(game);
+    onDay(s, 4, [open("p1", 3)]);
+    startDay(s);
+    expect(s.state.run.flags).toEqual([]);
+    onDay(s, 5, [open("p2", 4)]);
+    const at = s.log.events.length;
+    startDay(s);
+    expect(s.state.run.flags).toEqual(["word_out"]);
+    const order = s.log.events.slice(at).filter((e) => e.e === "flag" || e.e === "leadGone").map((e) => e.e);
+    expect(order).toEqual(["flag", "leadGone"]);
+    // A day reached past both, as a run that skipped ahead would: each flag set once, in the calendar's order.
+    const t = sim(game);
+    onDay(t, 10, []);
+    startDay(t);
+    startDay(t);
+    expect(t.state.run.flags).toEqual(["word_out", "ragman_paying"]);
+    expect(t.log.events.filter((e) => e.e === "flag")).toHaveLength(2);
   });
 
   it("rule 116: a new lead on a board of 4 evicts the earliest last day, the older lead on a tie", () => {
@@ -366,6 +390,62 @@ describe("the board (rules 108-111, 119, 147)", () => {
     boardAction(s, { t: "walkBeat" });
     expect(started).toEqual([{ caseId: C("st"), soured: false, street: { act: 1, day: 5 } }]);
     expect(rolls.map((r) => r.key)).toEqual([rngKeys.street(1, 5)]);
+  });
+
+  // The maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front. The owner's cap stays (at most 4
+  // off-duty actions an act). What changes is when: a player may not take the act's growth before its first fights."
+  describe("rule 109 (ruling 22): days off are earned", () => {
+    const ruled = (when: Game["content"]["economy"]["offDutyWhen"]): Game => {
+      const g = poolWorld([4]);
+      return { ...g, content: { ...g.content, economy: { ...g.content.economy, offDutyWhen: when } } };
+    };
+    const offDuty = (game: Game, s: TestSim) => boardActions(game, s.state).filter((a) => a.t === "offDuty").length;
+
+    it("afterLead: none before a lead is followed this act, and never on the day after another", () => {
+      const game = ruled("afterLead");
+      const s = sim(game);
+      s.state.run.offered.push(L("p1"));
+      onDay(s, 2, [open("p1", 20)]);
+      expect(offDutyBar(game, s.state.run)).toBe("noLeadYet");
+      expect(offDuty(game, s)).toBe(0);
+      s.state.run.actLog.followed = 1;
+      expect(offDuty(game, s)).toBe(3);
+      boardAction(s, { t: "offDuty", what: "rest" });
+      expect(s.state.run.day).toBe(3);
+      expect(offDutyBar(game, s.state.run)).toBe("yesterday");
+      expect(boardActions(game, s.state).every((a) => a.t === "follow")).toBe(true);
+      s.state.run.day = 4;
+      expect(offDuty(game, s)).toBe(3);
+    });
+
+    it("afterLead: with no lead open on a day it bars, you walk the beat (rule 111)", () => {
+      const game = ruled("afterLead");
+      const s = sim(game);
+      onDay(s, 5, []);
+      s.state.run.actLog = { followed: 1, lastOffDuty: 4 };
+      expect(boardActions(game, s.state)).toEqual([{ t: "walkBeat" }]);
+    });
+
+    it("afterLead: from a board day, the off-duty actions the act still leaves room for, every other day", () => {
+      const game = ruled("afterLead");
+      const s = sim(game);
+      onDay(s, 2, []);
+      // Days 2 to 11, nothing followed yet: day 2 follows, then 3, 5, 7 and 9 off.
+      expect(offDutyUsable(game, s.state.run)).toBe(4);
+      s.state.run.day = 7;
+      s.state.run.actLog = { followed: 2, lastOffDuty: 6 };
+      // Days 7 to 11, yesterday off: 8 and 10.
+      expect(offDutyUsable(game, s.state.run)).toBe(2);
+    });
+
+    it("following a lead counts in the act's record", () => {
+      const game = ruled("afterLead");
+      const s = sim(game);
+      s.state.run.offered.push(L("p1"));
+      onDay(s, 3, [open("p1", 20)]);
+      followLead(s, L("p1"), null);
+      expect(s.state.run.actLog.followed).toBe(1);
+    });
   });
 
   it("rule 109: at most 4 off-duty actions an act", () => {

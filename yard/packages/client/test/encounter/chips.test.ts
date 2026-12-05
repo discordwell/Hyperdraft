@@ -15,7 +15,7 @@ import { referenceState } from "../../src/shared/hooks/reference.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Chip } from "../../src/encounter/chips.ts";
-import { intentChips, statusChips } from "../../src/encounter/chips.ts";
+import { intentChips, statusChips, tellChips } from "../../src/encounter/chips.ts";
 import { heartOf } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
@@ -46,8 +46,9 @@ describe("an intent's chips", () => {
     expect(swings[0]!.tip.line).toMatch(/^2 hits of \d+, \d+ in all, each before your Block\.$/);
     expect(swings[0]!.tip.math).toMatch(/^Counts its Grit \d+ \(\+\d+ a hit\)/);
     const grab = chipsOf(e, "Goon", 0);
-    expect(grab.map(look)).toEqual([{ family: "harm", sym: "fist", times: null, n: "2", riders: ["exposed 2"], byThen: null, faces: [] }]);
-    expect(grab[0]!.tip).toMatchObject({ title: "Grab 2 · Exposed 2", line: "2 damage to you, before your Block, then 2 Exposed on you." });
+    const g = String(grab[0]!.hit!.perHit);
+    expect(grab.map(look)).toEqual([{ family: "harm", sym: "fist", times: null, n: g, riders: ["exposed 2"], byThen: null, faces: [] }]);
+    expect(grab[0]!.tip).toMatchObject({ title: `Grab ${g} · Exposed 2`, line: `${g} damage to you, before your Block, then 2 Exposed on you.` });
     const punch = chipsOf(e, "Goon", 1);
     // The by-then mark carries the count the status will have by then (screen look 1, defect 10): the Grab's Exposed 2.
     expect(punch.map((c) => [c.sym, c.byThen])).toEqual([["fist", { status: "exposed", stacks: 2 }]]);
@@ -58,7 +59,14 @@ describe("an intent's chips", () => {
 
   it("draws a Grit gain as slate +n and a Junk card as red 1", () => {
     const e = ref("v2-tell-after");
-    expect(chipsOf(e, "Mugger").map(look)).toEqual([{ family: "self", sym: "grit", times: null, n: "+1", riders: [], byThen: null, faces: [] }]);
+    // The Mugger's Swing (tune-attrition, 2026-12-05: Size Up is gone): his club, then the Grit he gains, slate.
+    const swing = chipsOf(e, "Mugger");
+    const grit = e.enemies.find((x) => x.name === "Mugger")!.intent!.parts.find((p) => p.part === "status" && p.status === "grit");
+    expect(grit?.part === "status" && grit.on).toBe("self");
+    expect(swing.map(look)).toEqual([
+      { family: "harm", sym: "club", times: null, n: String(swing[0]!.hit!.perHit), riders: [], byThen: null, faces: [] },
+      { family: "self", sym: "grit", times: null, n: `+${grit?.part === "status" ? grit.stacks : 0}`, riders: [], byThen: null, faces: [] },
+    ]);
     const rags = e.enemies.filter((x) => x.name === "Ragpicker").map((x) => intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] })).find((cs) => cs[0]!.sym === "junk")!;
     expect(rags.map(look)).toEqual([{ family: "harm", sym: "junk", times: null, n: "1", riders: [], byThen: null, faces: [] }]);
     expect(rags[0]!.tip.line).toBe("Puts a Bruise into your discard pile. It can't be played or spent.");
@@ -180,28 +188,46 @@ describe("the plates", () => {
 });
 
 // Screen look 3, defect 9 (2026-12-05): Dips on the Trolley's car barn rewrites Before the next stop (4 of key or book)
-// into Off at the car barn (5); its chip was a bare pencil, with no number and nothing to say what changed.
-describe("a Rewrite the Scene makes", () => {
-  it("draws how many more symbols the step will take, on the Scene's chip and on the step's own tile", async () => {
+// into Off at the car barn (5); its chip was a bare pencil, with no number and nothing to say what changed. Ruling 27
+// (2026-12-04, built in the retuning's engine): nothing in a case moves on a turn number alone, so the car barn is the
+// motorman's friend's wave's own, as he boards, not the Scene's third turn: the tell's row draws it beside the door.
+describe("a Rewrite a wave brings as it comes in", () => {
+  it("draws on the tell's row how many more symbols the step will take, and on the step's own tile, while the Scene shows nothing", async () => {
     await assets();
     const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
     const { comingRewrites } = await import("../../src/encounter/band.ts");
     const { store, clock } = testStore();
     store.load(firstTurnSession(store.game, "dips_on_the_trolley_act1"));
-    for (let i = 0; i < 6; i++) {
+    const told = (): EncounterView | null => {
+      const e = store.getSnapshot().obs!.screen as EncounterView;
+      return e.scene.tell?.onIn.some((p) => p.part === "rewrite") === true ? e : null;
+    };
+    for (let i = 0; i < 8 && told() === null; i++) {
       store.timeline.finish();
       clock.advance(400);
-      const e = store.getSnapshot().obs!.screen as EncounterView;
-      if (e.scene.intent?.parts.some((p) => p.part === "rewrite") === true) break;
+      expect((store.getSnapshot().obs!.screen as EncounterView).scene.intent, "the Scene moves nothing").toBeNull();
       store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!.key);
     }
-    const e = store.getSnapshot().obs!.screen as EncounterView;
+    store.timeline.finish();
+    clock.advance(400);
+    const e = told()!;
+    expect(e, "the motorman's friend's tell, the car barn with it").not.toBeNull();
     const steps = e.beats.flatMap((b) => b.steps);
     expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
-    const chips = intentChips(e.scene.intent!, { actor: null, you: e.statuses, meter: e.meter, steps });
-    expect(chips.map(look)).toEqual([{ family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] }]);
-    expect(chips[0]!.tip.line).toContain("It will take 5, where it takes 4 now.");
-    expect([...comingRewrites({ enc: e }, e.scene.intent)]).toEqual([["before_the_next_stop", 1]]);
-    expect(tagsWith(render(store), { "data-rewrite-coming": "+1" })).toHaveLength(1);
+    const tell = e.scene.tell!;
+    expect(tell.text).toContain("; then Rewrite");
+    const chips = tellChips(tell, { actor: null, you: e.statuses, meter: e.meter, steps });
+    expect(chips.map(look)).toEqual([
+      { family: "board", sym: "arrive", times: null, n: String(tell.arrivals.reduce((n, a) => n + a.count, 0)), riders: [], byThen: null, faces: [...new Set(tell.arrivals.map((a) => a.enemy))] },
+      { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
+    ]);
+    expect(chips[1]!.tip.line).toContain("It will take 5, where it takes 4 now.");
+    expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
+    const markup = render(store);
+    expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
+    // The tell's row's first two chips: the door, then the pencil and its "+1".
+    const row = markup.slice(markup.indexOf(`data-tell-wave="${tell.wave}"`));
+    const drawn = [...row.matchAll(/data-chip-sym="([a-z]+)"(?: data-chip-n="([^"]*)")?/g)].slice(0, 2).map((x) => [x[1], x[2] ?? null]);
+    expect(drawn).toEqual([["arrive", String(tell.arrivals.reduce((n, a) => n + a.count, 0))], ["rewrite", "+1"]]);
   });
 });

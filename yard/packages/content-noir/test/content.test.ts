@@ -131,11 +131,13 @@ function flagReads(): { flag: FlagId; where: string }[] {
   return out;
 }
 
-/** Rules 104, 118: setFlag operations and consequence leads. */
+/** Rules 104, 118, 185: setFlag operations, consequence leads and the act's calendar. */
 function flagWrites(): { flag: FlagId; where: string }[] {
   const out: { flag: FlagId; where: string }[] = [];
   for (const { where, effect } of allEffects()) for (const op of opsIn(effect)) if (op.op === "setFlag") out.push({ flag: op.flag, where });
   for (const lead of leads) if (lead.cold.cold === "consequence") out.push({ flag: lead.cold.flag, where: `lead ${lead.id} cold` });
+  // Rule 185: the act's calendar.
+  for (const act of content.acts) for (const c of act.calendar ?? []) out.push({ flag: c.flag, where: `act ${act.act} calendar day ${c.from}` });
   return out;
 }
 
@@ -181,13 +183,14 @@ function patternAction(pattern: PatternDef, n: number, stated: string | undefine
 
 type Run = { incoming: number[]; meter: number[]; scene: ActionDef[]; enemies: string[] };
 
-/** Picks are keyed `<enemy uid>/<turn>`; uids count arrivals from 1 (DESIGN.md 2.1). */
-function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = {}): Run {
+/** Picks are keyed `<enemy uid>/<turn>`; uids count arrivals from 1 (DESIGN.md 2.1). An enemy a flag brings (rule 185's calendar among them) is there only with that flag in `flags`. */
+function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = {}, flags: readonly string[] = []): Run {
   const run: Run = { incoming: [], meter: [], scene: [], enemies: [] };
   const units: Unit[] = [];
   let uid = 0;
   const arrive = (enemy: EnemyDef) => units.push({ uid: ++uid, enemy, grit: 0, acted: 0, picks: [] });
-  for (const slot of c.enemies) arrive(enemyOf(slot.enemy));
+  const there = (slot: CaseDef["enemies"][number]) => slot.ifFlag === undefined || flags.includes(slot.ifFlag);
+  for (const slot of c.enemies) if (there(slot)) arrive(enemyOf(slot.enemy));
   let exposed = 0;
   let meter = 0;
   // Rule 60: only the enemies a rival names fill its meter.
@@ -237,7 +240,7 @@ function firstTurns(c: CaseDef, turns: number, stated: Record<string, string> = 
     // Rules 51 and 177: then each wave whose turn is the next one comes in; a coin's wave (rule 178) on its first turn unless `wave/<i>` is stated "later".
     c.waves.forEach((w, i) => {
       const at = w.turn === null || typeof w.turn === "number" ? w.turn : stated[`wave/${i}`] === "later" ? w.turn[1] : w.turn[0];
-      if (at === turn + 1) for (const s of w.enemies) arrive(enemyOf(s.enemy));
+      if (at === turn + 1) for (const s of w.enemies) if (there(s)) arrive(enemyOf(s.enemy));
     });
     run.meter.push(meter);
   }
@@ -634,7 +637,8 @@ describe("section 6.1 to 6.3 tables", () => {
 describe("section 6.4: seven enemies", () => {
   it("hit points", () => {
     const hp = Object.fromEntries(["sewer_rat", "mugger", "pickpocket", "goon", "big_sal", "butler", "chorister"].map((id) => [id, enemyOf(id).hp]));
-    expect(hp).toEqual({ sewer_rat: 5, mugger: 26, pickpocket: 14, goon: 14, big_sal: 36, butler: 18, chorister: 34 });
+    // tune-attrition (2026-12-05): the Mugger 32, the Pickpocket 18, the Goon 18.
+    expect(hp).toEqual({ sewer_rat: 5, mugger: 32, pickpocket: 18, goon: 18, big_sal: 36, butler: 18, chorister: 34 });
   });
 
   it("rule 48: the Sewer Rat always bites for 2", () => {
@@ -642,26 +646,26 @@ describe("section 6.4: seven enemies", () => {
     expect(actionOf("sewer_rat", "Bite").effect).toEqual([{ op: "attack", amount: 2, times: 1 }]);
   });
 
-  it("rule 48: the Mugger opens with Size Up (gains 1 Grit), then swings for 3 every turn", () => {
-    expect(sequence("mugger", 4)).toEqual(["Size Up", "Swing", "Swing", "Swing"]);
-    expect(actionOf("mugger", "Size Up").effect).toEqual([{ op: "applyStatus", status: "grit", stacks: 1, target: { sel: "self" } }]);
-    expect(actionOf("mugger", "Swing").effect).toEqual([{ op: "attack", amount: 3, times: 1 }]);
+  // tune-attrition (2026-12-05), the maintainer's ruling 17: an ordinary enemy left alive gets worse with time.
+  it("rule 48: the Mugger swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder", () => {
+    expect(sequence("mugger", 4)).toEqual(["Swing", "Swing", "Swing", "Swing"]);
+    expect(actionOf("mugger", "Swing").effect).toEqual([{ op: "attack", amount: 3, times: 1 }, { op: "applyStatus", status: "grit", stacks: 2, target: { sel: "self" } }]);
   });
 
-  it("rule 48: the Pickpocket opens with Jostle (4), then alternates Duck Away (6 Block) and Jostle", () => {
+  it("rule 48: the Pickpocket opens with Jostle (5), then alternates Duck Away (6 Block) and Jostle", () => {
     expect(sequence("pickpocket", 5)).toEqual(["Jostle", "Duck Away", "Jostle", "Duck Away", "Jostle"]);
-    expect(actionOf("pickpocket", "Jostle").effect).toEqual([{ op: "attack", amount: 4, times: 1 }]);
+    expect(actionOf("pickpocket", "Jostle").effect).toEqual([{ op: "attack", amount: 5, times: 1 }]);
     expect(actionOf("pickpocket", "Duck Away").effect).toEqual([{ op: "gainBlock", amount: 6, target: { sel: "self" } }]);
   });
 
-  it("rule 48: the Goon punches for 5 or grabs (2 and 2 Exposed on you) at even odds, never grabbing twice in a row", () => {
+  it("rule 48: the Goon punches for 7 or grabs (3 and 2 Exposed on you) at even odds, never grabbing twice in a row", () => {
     const p = enemyOf("goon").pattern;
     expect(p.opener).toEqual([]);
     expect(p.then).toEqual({ kind: "pick", options: [{ action: "punch", weight: 1, notTwice: false }, { action: "grab", weight: 1, notTwice: true }] });
     // Even odds with no second grab punch 2/3 of turns in the long run, as section 6.4 says (odds.test.ts).
-    expect(actionOf("goon", "Punch").effect).toEqual([{ op: "attack", amount: 5, times: 1 }]);
+    expect(actionOf("goon", "Punch").effect).toEqual([{ op: "attack", amount: 7, times: 1 }]);
     // Rule 68: the hit comes before the Exposed, so the grab does not boost itself.
-    expect(actionOf("goon", "Grab").effect).toEqual([{ op: "attack", amount: 2, times: 1 }, { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]);
+    expect(actionOf("goon", "Grab").effect).toEqual([{ op: "attack", amount: 3, times: 1 }, { op: "applyStatus", status: "exposed", stacks: 2, target: { sel: "player" } }]);
     expect(sequence("goon", 4, ["grab", "punch", "punch", "grab"])).toEqual(["Grab", "Punch", "Punch", "Grab"]);
     expect(() => sequence("goon", 2, ["grab", "grab"])).toThrow(/twice in a row/);
     expect(sequence("goon", 2, ["punch", "punch"])).toEqual(["Punch", "Punch"]);
@@ -697,30 +701,38 @@ describe("section 6.5: four encounters", () => {
   const hpOnBoard = (id: string) => caseOf(id).enemies.reduce((n, s) => n + enemyOf(s.enemy).hp, 0);
 
   // Encounter v2 6.6 (batch B2, 2026-12-04): two steps in order, and their collector waiting across the street.
-  it("Ninth Street Shakedown: Mugger and Pickpocket (40 HP), no Scene, two steps in order, their collector and a Mugger last", () => {
+  // tune-attrition (2026-12-05): from day 5 a corner boy with them and another with the collector; from day 9 the collector's
+  // runner on turn 2 (rule 185).
+  it("Ninth Street Shakedown: Mugger and Pickpocket (50 HP), no Scene, two steps in order, their collector and a Mugger last; the calendar's people", () => {
     const c = caseOf("ninth_street_shakedown");
-    expect([c.tier, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", null, ["mugger", "pickpocket"], 40]);
-    expect(steps(c.id)).toEqual(["What they took: 2 of boot or lens", "Run them off: 4 of boot or lips"]);
+    const base = c.enemies.filter((s) => s.ifFlag === undefined);
+    expect([c.tier, c.scene.pattern, base.map((s) => s.enemy), base.reduce((n, s) => n + enemyOf(s.enemy).hp, 0)]).toEqual(["normal", null, ["mugger", "pickpocket"], 50]);
+    expect(c.enemies.filter((s) => s.ifFlag !== undefined).map((s) => [s.enemy, s.ifFlag])).toEqual([["goon", "word_out"]]);
+    expect(steps(c.id)).toEqual(["What they took: 2 of boot or lens", "Run them off: 5 of boot or lips"]);
     expect(c.beats.map((b) => b.steps.length)).toEqual([1, 1]);
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.cast?.cast === "fixed" ? s.cast.name : s.enemy), w.turn, w.waits])).toEqual([[["their collector", "mugger"], [4, 5], { x: 0.9, lift: 0.08 }]]);
+    const named = (s: CaseDef["enemies"][number]) => `${s.cast?.cast === "fixed" ? s.cast.name : s.enemy}${s.ifFlag === undefined ? "" : ` (${s.ifFlag})`}`;
+    expect(c.waves.map((w) => [w.enemies.map(named), w.turn, w.waits ?? null])).toEqual([
+      [["pickpocket (ragman_paying)"], 2, null],
+      [["their collector", "mugger", "goon (word_out)"], [4, 5], { x: 0.9, lift: 0.08 }],
+    ]);
   });
 
-  it("Smoke Over Tar Street: no enemies, no waves, the fire 4 a turn and 6 once the door is open, three steps in order", () => {
+  it("Smoke Over Tar Street: no enemies, no waves, the fire 5 a turn and 8 once the door is open, three steps in order", () => {
     const c = caseOf("smoke_over_tar_street");
     expect([c.tier, c.enemies, c.waves]).toEqual(["normal", [], []]);
-    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 3 of boot or key", "Out the window: 2 of boot or key"]);
+    expect(steps(c.id)).toEqual(["Find her: 2 of lens or lips", "The jammed door: 3 of boot or key", "Out the window: 3 of boot or key"]);
     expect(c.beats.map((b) => b.steps.length)).toEqual([1, 1, 1]);
     // The fire is the Scene's damage, never an attack (rule 64), and its number changes only when the door opens (rule 139).
     expect(c.scene.pattern?.actions.map((a) => a.effect)).toEqual([
-      [{ op: "damage", amount: 4, times: 1, target: { sel: "player" } }],
-      [{ op: "damage", amount: 6, times: 1, target: { sel: "player" } }],
+      [{ op: "damage", amount: 5, times: 1, target: { sel: "player" } }],
+      [{ op: "damage", amount: 8, times: 1, target: { sel: "player" } }],
     ]);
     expect(c.scene.pattern?.swaps).toEqual([{ when: { swap: "stepFilled", step: "the_jammed_door" }, from: "fire", to: "fire_through_the_door" }]);
   });
 
-  it("Big Sal's Back Office: two Goons (28 HP), Big Sal (36) waiting behind his desk until the talk is done or he is put down, his collectors last, elite", () => {
+  it("Big Sal's Back Office: two Goons (36 HP), Big Sal (36) waiting behind his desk until the talk is done or he is put down, his collectors last, elite", () => {
     const c = caseOf("big_sals_back_office");
-    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon", "goon"], 28]);
+    expect([c.tier, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["elite", ["goon", "goon"], 36]);
     // Wave 2 is Sal: no turn of his own, he comes when Talk terms calls him or the room is cleared. The collectors come on turn 5 or 6.
     expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["big_sal"], null], [["goon", "mugger"], [5, 6]]]);
     expect(c.waves[0]!.waits).toBeDefined();
@@ -733,7 +745,7 @@ describe("section 6.5: four encounters", () => {
 
   it("the Ashworth Study: the Butler's meter of 4, a Goon, the cufflink, two steps; the housekeeper is the opening line", () => {
     const c = caseOf("ashworth_study");
-    expect([c.tier, c.enemies.map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
+    expect([c.tier, c.enemies.filter((s) => s.ifFlag === undefined).map((s) => s.enemy)]).toEqual(["normal", ["butler", "goon"]]);
     expect(steps(c.id)).toEqual(["Search the study: 4 of lens or key", "The locked cabinet: 2 of key"]);
     expect(c.opening).toEqual({ who: { by: "person", person: "housekeeper" }, says: "Mr. Ashworth dines out Thursdays. You were never here." });
     expect(c.optional).toEqual({ key: "pocket_the_cufflink", name: "Pocket the cufflink", goal: { goal: "symbols", accepts: ["key"], count: 1 }, reward: [{ op: "setFlag", flag: "cufflink" }] });
@@ -760,30 +772,35 @@ describe("section 6.5: four encounters", () => {
   });
 
   it("rule 60: the Butler's meter fills on enemy turn 4, his lamps feeding it too, so a 3-turn case wins the race", () => {
-    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "grab", "2/3": "punch", "2/4": "punch", "wave/0": "later" });
+    const run = firstTurns(caseOf("ashworth_study"), 4, { "2/1": "punch", "2/2": "grab", "2/3": "punch", "2/4": "punch", "wave/1": "later" });
     expect(run.meter).toEqual([1, 2, 3, 4]);
     expect(run.meter.findIndex((m) => m >= 4) + 1).toBe(4);
   });
 
   describe("stated incoming damage over turns 1 to 3 (rules 47, 65)", () => {
-    it("Ninth Street Shakedown: 4, 4, 8 (the Mugger's Size Up Grit adds 1 to each swing)", () => {
-      expect(firstTurns(caseOf("ninth_street_shakedown"), 3).incoming).toEqual([4, 4, 8]);
+    it("Ninth Street Shakedown: 8, 5, 12 (the Mugger's swings 3, 5, 7 as his Grit grows; the Pickpocket ducks away on turn 2)", () => {
+      expect(firstTurns(caseOf("ninth_street_shakedown"), 3).incoming).toEqual([8, 5, 12]);
     });
 
-    it("Smoke Over Tar Street: 4, 4, 4 while the door is shut", () => {
-      expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([4, 4, 4]);
+    // Rule 185: from day 5 the corner boy punches beside them.
+    it("Ninth Street Shakedown from day 5: 15, 12, 19 with the corner boy punching", () => {
+      expect(firstTurns(caseOf("ninth_street_shakedown"), 3, { "3/1": "punch", "3/2": "punch", "3/3": "punch" }, ["word_out"]).incoming).toEqual([15, 12, 19]);
     });
 
-    it("Big Sal's Back Office: 10, 10, 10 with the Goons punching; Sal stays behind his desk while nobody talks terms", () => {
+    it("Smoke Over Tar Street: 5, 5, 5 while the door is shut", () => {
+      expect(firstTurns(caseOf("smoke_over_tar_street"), 3).incoming).toEqual([5, 5, 5]);
+    });
+
+    it("Big Sal's Back Office: 14, 14, 14 with the Goons punching; Sal stays behind his desk while nobody talks terms", () => {
       const run = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "punch", "2/2": "punch", "2/3": "punch" });
-      expect(run.incoming).toEqual([10, 10, 10]);
+      expect(run.incoming).toEqual([14, 14, 14]);
       expect(run.enemies).toEqual(["goon", "goon"]);
     });
 
     it("rule 65: a grab's 2 Exposed lasts to the next enemy turn and multiplies the attacks there by 1.5", () => {
       const grab = firstTurns(caseOf("big_sals_back_office"), 3, { "1/1": "punch", "1/2": "punch", "1/3": "punch", "2/1": "grab", "2/2": "punch", "2/3": "punch" });
-      // Turn 1: 5 + 2. Turn 2: two punches, 5 × 1.5 = 7.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
-      expect(grab.incoming).toEqual([7, 14, 10]);
+      // Turn 1: 7 + 3. Turn 2: two punches, 7 × 1.5 = 10.5 each, rounded down. Turn 3: Exposed is gone (2, then 1 at each end of your turn).
+      expect(grab.incoming).toEqual([10, 20, 14]);
     });
   });
 });
@@ -815,22 +832,30 @@ describe("leads and the act (part 1 section 6.5, story part 2 section 8)", () =>
   });
 
   // Encounter v2 6.6 (batch B2, 2026-12-04): Defeat Haller is Corner Haller's second way (rule 37, lint 21), and his friends are stevedores.
-  it("rule 146: the docks route's Haller is a Goon shown as Fritz Haller, named by Corner Haller's Defeat way (rule 35), his two friends the last wave, and closing it sets letter_found", () => {
+  // tune-attrition (2026-12-05): Haller a Mugger, drinking with a friend (the other from day 5, rule 185); the barman from day 9;
+  // the dockers at closing time.
+  it("rule 146: the docks route's Haller is a Mugger shown as Fritz Haller, named by Corner Haller's Defeat way (rule 35), a friend with him, the dockers the last wave, and closing it sets letter_found", () => {
     const c = caseOf("closing_time_at_the_anchor");
-    // Tuned for lint 8: Haller drinks alone, and his two friends come back at closing time, the last wave on turn 4 or 5.
-    expect(c.enemies.map((s) => [s.enemy, s.cast])).toEqual([["goon", { cast: "fixed", name: "Fritz Haller" }]]);
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["mugger", "mugger"], [4, 5]]]);
-    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 4 of boot or lips"]);
+    expect(c.enemies.map((s) => [s.enemy, s.cast, s.ifFlag ?? null])).toEqual([
+      ["mugger", { cast: "fixed", name: "Fritz Haller" }, null],
+      ["pickpocket", null, null],
+      ["pickpocket", null, "word_out"],
+    ]);
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.enemy), w.turn])).toEqual([[["mugger"], 2], [["mugger", "pickpocket", "pickpocket"], [4, 5]]]);
+    expect(steps("closing_time_at_the_anchor")).toEqual(["Corner Haller: Defeat Fritz Haller, or 3 of boot or lips", "Who wants the letter: 5 of boot or lips"]);
     expect(c.onClose).toEqual([{ op: "setFlag", flag: "letter_found" }]);
   });
 
-  it("the midpoint gains a Goon when fire_unanswered is set, and shows that flag (rule 105)", () => {
+  it("the midpoint gains a Goon when fire_unanswered is set, and shows that flag (rule 105), and the calendar's (rule 185)", () => {
     const mid = content.acts[0].midpoint;
-    expect(lead(mid).reads).toEqual(["fire_unanswered"]);
+    expect(lead(mid).reads).toEqual(["fire_unanswered", "word_out", "ragman_paying"]);
     const target = lead(mid).target;
     const c = caseOf(target.kind === "case" ? target.case : "");
-    // The Goon is a wave of his own between the two yard bulls (encounter v2 batch B2: beside a bull he puts a turn over lint 8's 12).
-    expect(c.waves.map((w) => w.enemies.map((s) => [s.enemy, s.ifFlag ?? null]))).toEqual([[["yard_bull", null]], [["goon", "fire_unanswered"]], [["yard_bull", null]]]);
+    // The Goon is a wave of his own between the first yard bull and the last wave (encounter v2 batch B2: beside a bull he
+    // puts a turn over lint 8's band); the razor man on turn 2 from day 9, and the second bull from day 5 (tune-attrition).
+    expect(c.waves.map((w) => w.enemies.map((s) => [s.enemy, s.ifFlag ?? null]))).toEqual([
+      [["mack", "ragman_paying"]], [["yard_bull", null]], [["goon", "fire_unanswered"]], [["yard_bull", null], ["pickpocket", null], ["yard_bull", "word_out"]],
+    ]);
   });
 
   it("rule 139: with cufflink, the boss's first intent becomes Hesitate", () => {

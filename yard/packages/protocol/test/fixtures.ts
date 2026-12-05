@@ -93,7 +93,7 @@ export function encounterState(): GameState {
     deck[uid(i + 1)] = { uid: uid(i + 1), card: cardId(c), upgraded: false, lifetime: "run", origin: `${i + 1}` as never };
   });
   return {
-    schema: 8,
+    schema: 9,
     contentHash: "test",
     run: {
       seed: seed(0),
@@ -112,7 +112,7 @@ export function encounterState(): GameState {
       leads: [],
       offered: [],
       closed: [],
-      offDutyLeft: 4,
+      offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 },
       removals: 0,
       rarePity: -500,
       fenceVisits: 0,
@@ -172,7 +172,7 @@ export function encounterObservation(): Observation {
       energy: 3,
       energyPerTurn: 3,
       drunk: 0,
-      drinking: { free: 2, cap: 10, refuses: false, chances: { miss: 0, dead: 0 }, debuff: null, thisTurn: { drunk: 0, miss: 0, dead: 0 }, next: null, relief: { missPaid: null, deadSpendsWild: false } },
+      drinking: { free: 2, cap: 10, refuses: false, chances: { miss: 0, dead: 0 }, debuff: null, tip: null, thisTurn: { drunk: 0, miss: 0, dead: 0 }, next: null, relief: { missPaid: null, deadSpendsWild: false } },
       spendLimit: 2,
       plays: null,
       block: 0,

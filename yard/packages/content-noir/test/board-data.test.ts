@@ -16,6 +16,8 @@ function board(day: number, leads: readonly { readonly lead: LeadId; readonly la
   s.run.leads = leads.map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured ?? false }));
   s.run.offered = leads.map((l) => l.lead);
   s.run.relics = relics.map(relicId);
+  // A mid-act board: a lead followed and no day off yesterday, so a day off may be taken (rule 109, ruling 22).
+  s.run.actLog = { followed: 1, lastOffDuty: 0 };
   return s;
 }
 

@@ -212,6 +212,7 @@
         113,
         114,
         115,
+        185,
         116,
         117,
         118,
@@ -509,7 +510,7 @@
     {
       "n": 28,
       "section": "2.3",
-      "text": "Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.",
+      "text": "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1149,7 +1150,7 @@
     {
       "n": 100,
       "section": "2.10",
-      "text": "A case pays 15 gold, an elite case 30 gold and a relic drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
+      "text": "A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1185,10 +1186,12 @@
     {
       "n": 104,
       "section": "2.10",
-      "text": "Flags are set by closing a case, filling an optional step, a rival's result or a lead going cold, as each one says.",
+      "text": "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        185
+      ]
     },
     {
       "n": 105,
@@ -1227,7 +1230,7 @@
     {
       "n": 109,
       "section": "2.11",
-      "text": "You may take at most 4 off-duty actions in an act, and unused ones are lost when the act ends.",
+      "text": "You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1247,7 +1250,7 @@
     {
       "n": 111,
       "section": "2.11",
-      "text": "If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.",
+      "text": "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1279,10 +1282,12 @@
     {
       "n": 115,
       "section": "2.11",
-      "text": "Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.",
+      "text": "Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        185
+      ]
     },
     {
       "n": 116,
@@ -1548,7 +1553,7 @@
     {
       "n": 146,
       "section": "2.15",
-      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person (screen M3, 2026-12-04).",
+      "text": "A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1848,10 +1853,12 @@
     {
       "n": 179,
       "section": "2.5",
-      "text": "The tell: during the turn before a wave comes in on its turn, the screen shows who comes and how many, and where from.",
+      "text": "The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        55
+      ]
     },
     {
       "n": 180,
@@ -1897,6 +1904,14 @@
       "terms": [
         "Bystanders"
       ],
+      "cites": []
+    },
+    {
+      "n": 185,
+      "section": "2.11",
+      "text": "Day 5 of Act 1 sets *word_out* and day 9 *ragman_paying*, and the ordinary cases that read them bring harder people.",
+      "order": false,
+      "terms": [],
       "cites": []
     }
   ]

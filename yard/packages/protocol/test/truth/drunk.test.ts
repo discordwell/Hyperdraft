@@ -99,6 +99,20 @@ describe("rule 172: the next turn's Drunk on the screen is the Drunk the next tu
     expect(text).toContain("Next turn reads Drunk 5: 40% miss, 20% dead symbols; then Drunk 4: 20% miss, 20% dead symbols (rule 172).");
   });
 
+  // The maintainer's ruling 26 (2026-12-04): "Only the start-of-turn draw is marked by drink (rule 169), so a drinking
+  // deck that digs for cards dodges part of the cost. Kept as a thing a deck can be built on, said in the drinking
+  // tooltip and the manual."
+  it("the debuff's tooltip and the text game say that only the hand drawn as the turn starts is marked (rule 169)", () => {
+    const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"] }), (c) => {
+      enc(c).player.drunk = 5;
+      enc(c).turnState.drunkRead = 5;
+      enc(c).piles.hand[0]!.miss = true;
+    });
+    expect(screen(noir, s).drinking.tip).toBe("Each Attack card you draw as your turn starts has a 40% chance to miss, and each card a 20% chance that its symbols are dead. Cards you draw later in the turn come clean.");
+    expect(screen(noir, edit(s, (c) => void (enc(c).player.drunk = 2))).drinking.tip).toBeNull();
+    expect(renderObservation(observe(noir, s))).toContain("This turn's draw was read at Drunk 5: 40% miss, 20% dead symbols (rules 165-168); cards drawn later this turn come clean (rule 169).");
+  });
+
   it("Breath Mints' end-of-turn drop is in the shown Drunk, and in the one after it", () => {
     const s = edit(start(noir, { case: "ninth_street_shakedown", deck: ["jab", "duck", "snoop", "duck", "jab", "duck"], relics: ["breath_mints"] }), (c) => void (enc(c).player.drunk = 4));
     expect(screen(noir, s).drinking.next).toMatchObject({ drunk: 3, then: { drunk: 1 } });

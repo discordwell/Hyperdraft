@@ -25,10 +25,15 @@ import { Session } from "../../src/shared/session/session.ts";
 import { clearTags } from "../../src/encounter/targeting.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
+import { salSpendGame } from "./sal-game.ts";
 
-/** The look's games (notes/screen-look-2-tools/keys-b.json and keys-s.json), to the turn the tag was read. */
-const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "play:4", "endTurn:5"];
-const LOOK_SAL = ["play:1:e1", "play:10:e1", "play:9", "endTurn:7,8", "play:2:e1", "play:4", "play:12:e2", "endTurn:6", "play:8", "play:5:e2", "play:12:e4", "endTurn:9,13", "play:2:e4", "play:3", "play:4", "endTurn:", "play:1:e3", "play:12:e3", "play:10:e3", "endTurn:"];
+/**
+ * The look's game of the boss (notes/screen-look-2-tools/keys-b.json), to the turn the tag was read, but for its last
+ * spend. Ruling 16 (2026-12-04) holds symbols only while the open beat has only a Defeat left, so the look's own line
+ * held two keys for the chute; spending Index Cards too on turn 4 holds the chute's three (found by playing every
+ * play, spend or keep of the look's other two cards over its four turns: the first line that holds three).
+ */
+const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "endTurn:4,5"];
 
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
@@ -125,11 +130,11 @@ function replay(id: ReferenceId, keys: readonly string[]): { game: Game; state: 
 const fresh = (): Tally => ({ tagged: 0, untagged: 0, by: new Map(), bad: [] });
 
 describe("the aim tag is what the killing blow does", () => {
-  it("the Ledger Cage, turn 5: the Ragman alone, three keys held; Double Cross's tag says the case is cracked, and it is", () => {
+  it("the Ledger Cage, turn 5: the Ragman alone, the chute's three held; Double Cross's tag says the case is cracked, and it is", () => {
     const { game, state } = replay("v2-boss", LOOK_BOSS);
     const v = observe(game, state).screen as EncounterView;
     expect(v.enemies.map((e) => [e.enemy, e.hp])).toEqual([[RAGMAN, 14]]);
-    expect(v.held.symbols).toEqual(["key", "key", "key"]);
+    expect(v.held.symbols).toEqual(["boot", "key", "key"]);
     const t = fresh();
     check(game, state, "look 2 boss turn 5", t);
     expect(t.bad).toEqual([]);
@@ -137,8 +142,14 @@ describe("the aim tag is what the killing blow does", () => {
   });
 
   it("Big Sal alone with the ledger read: the tag says the case is cracked, not that the Goon and the Mugger come in again", () => {
-    const { game, state } = replay("v2-sal", LOOK_SAL);
-    const s = structuredClone(state);
+    // The first state of a game of the office where the ledger is read and Sal still stands (sal-game.ts finds it).
+    const { game, states } = salSpendGame();
+    const read = states.find((x) => {
+      const v = observe(game, x).screen;
+      return v.view === "encounter" && v.enemies.some((e) => e.enemy === BIG_SAL) && v.beats.some((b) => b.steps.some((st) => st.key === "the_ledger" && st.filled));
+    });
+    expect(read).toBeDefined();
+    const s = structuredClone(read!);
     if (s.screen.screen !== "encounter") throw new Error("not an encounter");
     s.screen.enc.enemies = s.screen.enc.enemies.filter((e) => e.enemy === BIG_SAL);
     s.screen.enc.enemies[0]!.hp = 5;

@@ -51,10 +51,14 @@ describe("controls", () => {
     await initAssets(noir.content, async () => null);
     const views = new Map<string, number>();
     const problems: string[] = [];
-    for (let seed = 1; seed <= 40; seed++) {
+    // Seeds 1 to 40 and 44: since tune-attrition (2026-12-05) made the cold opens harder no walk of the first 40 reaches
+    // Study, and seed 44's is the first that does (found by walking seeds in order).
+    for (const seed of [...Array.from({ length: 40 }, (_, i) => i + 1), 44]) {
       walkStore(seed, 400, (store, i) => {
-        if (i % 3 !== 0) return;
         const obs = store.getSnapshot().obs!;
+        // Every third encounter step, and every step on another screen: since days off are earned (rule 109, ruling 22,
+        // 2026-12-04) a random walk reaches Study on fewer days, and every Study screen it reaches is checked.
+        if (i % 3 !== 0 && obs.screen.view === "encounter") return;
         views.set(obs.screen.view, (views.get(obs.screen.view) ?? 0) + 1);
         resetUi(store);
         const legal = new Set(obs.legal.map((l) => l.key as string));

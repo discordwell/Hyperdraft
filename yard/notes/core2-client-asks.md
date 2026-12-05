@@ -202,3 +202,38 @@ The check of the game run changed two words the client's log replays (`protocol/
 - **Held symbols placed during your turn.** A kill that fills a beat's Defeat step opens the next beat mid-turn, and the held tray empties onto it (`held` with `added < 0`, then `placed`), outside any spend block. The log says "Held: 3 on Out the rag chute (3)." (it said "Fill:"). Draw the tray's glyphs flying to the step as at a spend, not a Fill's wild.
 - **Rule 29 now says what the engine did all along:** held symbols placed this turn as a beat opens do not stop the Floor; only this turn's symbols and wilds do. `spendLanding(...).floor` already follows the engine.
 - **The tell is read before your end-of-turn spend.** A spend whose fill changes the board changes who comes, with no screen between: blocking the coal chute at the end of the turn of the tell stops the Scene's rat, so the wave brings 3 where the tell said 2; *Talk Stanley out* sends Stanley off, and a class wave that was capped (no tell) brings one Pickpocket. Until the design question is settled (`game2-check.md`), the END TURN preview should recompute the tell from the staged spend's landing where it can, or the tell's chip should show the wave's own count with its cap ("3, up to 6 standing") as summon intents already do.
+
+## tune-rules: rulings 16 to 29 (2026-12-04)
+
+The retuning's first step built the maintainer's rulings 16 to 29. The client compiles and its unit tests were not changed; what the screen must draw from the observation:
+- **Held symbols only behind a Defeat (rule 28, ruling 16).** A spend made while the open beat still has a step that takes symbols holds nothing: what no open step takes is lost (`symbolsLost`), and the Floor can then fill in (rule 29). The held tray fills only while the open beat has only a Defeat left. `spendLanding` already follows the engine; the text game's "No open step takes symbols" line is unchanged.
+- **A trigger that changes nothing sends no `triggered` event (ruling 20).** Hair of the Dog on a drink with no dead card, Breath Mints at Drunk 0, Swizzle Stick on an empty board: no flash, no log line. A trigger that only stores an effect for next turn (Marked Deck, Fountain Pen, Telephone Slug, Train of Thought) still flashes.
+- **The tell names exactly who comes (rule 179, ruling 24).** `scene.tell.arrivals` is the wave's roster, fixed as the tell first shows; a fill after it changes only the waves that follow. New `scene.tell.upTo`: rule 55's cap when it can still cut who comes, else null; the text then reads "3 Sewer Rats come in, up to 6 Sewer Rats on the board". Draw the count and the cap on the tell's chip, as summon intents do. The game2-check ask above (recompute the tell from the staged spend) is no longer needed.
+- **A wave can change the case as it comes in (ruling 27).** The trolley's car barn is now the motorman's friend's wave's own (`CaseDef.waves[i].onIn`): his tell and `ifCleared` say "1 Goon comes in; then Rewrite step 2 to 5 of key or book", and the `rewritten` event follows his `arrived`. The Scene shows no intent any more (`scene.intent` null). Draw the rewrite glyph on the tell's chip.
+- **An elite's relic is a choice of two (ruling 23).** After an elite case the reward screen opens on `choice: "eliteRelic"` with two relic options before the card; `takeRelic` takes one. `Reward.tsx` heads every non-card choice "BOSS RELIC. TAKE ONE."; it should say "ELITE RELIC. TAKE ONE." for this one. The log says "Relic: X." as it is taken (no more "Relic, drawn at random (rule 100)").
+- **Days off are earned (rule 109, ruling 22).** `board.offDutyNot` is the board's sentence for a day when no off-duty action may be taken though some are left (for example "No day off until you have followed a lead this act", "No day off two days running"), and `board.offDutyUsable` how many of those left the act still leaves room for. `Board.tsx`'s disabled reason should read `offDutyNot` where it now only knows "No off-duty days left in this act." and "A lead must be followed today."
+- **The Drunk debuff's tooltip (ruling 26).** `drinking.tip` is its words, null with the debuff: "Each Attack card you draw as your turn starts has a 40% chance to miss, and each card a 20% chance that its symbols are dead. Cards you draw later in the turn come clean." Hover on the Drunk chip shows it.
+- **The Ragman warned (ruling 18).** Sorkin's case passed by fighting now sets *ragman_warned*, so the Roofs will be met far more often (the boss's third form).
+
+## tune-attrition: ordinary cases that can cost health (2026-12-05)
+
+The retuning's second step changed Act 1's regulars and every ordinary case's people. No client type changed; the client's
+unit tests were repaired where they pinned a number this changed (the S2 preview's -6 HP, a controls walk seed, a save walk
+seed). What the screen must know:
+- **Rule 185, word gets around.** As day 5 starts the run sets *word_out*, and as day 9 starts *ragman_paying* (a `flag`
+  event in the day's block, before any lead goes cold). Every ordinary lead with people now reads both, so `LeadView.text`
+  ends with the flag's sentence once it is set ("Word is out that a precinct man is asking after the Pruitt girl, and harder
+  men are turning up."). Nothing new to draw on the board beyond the longer text; a morning that sets a flag could show it
+  as the day starts (the log says "Flag set: *word_out*: ...").
+- **Rooms hold more people later in the act.** From day 5 a case's first and last waves each hold one more enemy, and from
+  day 9 a wave on turn 2 brings one more. Read with nothing killed, the largest rows are 7 in most cases and 8 or 9 where
+  rats swarm (the coal cellar, Coffee in the Jungle, the wine cellar), against 4 to 6 before day 5. The fight line's three
+  slots (0.62, 0.77, 0.92) need a layout for a row of up to 9 that keeps Augie's spot clear (lint 20 reads only the case
+  before day 5).
+- **Most cases now have a wave on turn 2 that is empty before day 9** (`CaseDef.waves[0]` with only a `ragman_paying`
+  slot). Before day 9 it sends a `waveIn` with no `arrived` (game2-check's empty wave: draw nothing), shows no tell, and
+  is passed over when the room is cleared. Wave indices in the cases that gained it moved up by one (coins in fixtures).
+- **The Mugger's intent** is one action now, "Swing: 3 damage and gains 2 Grit" (the attack part, then a Grit part on
+  himself); the number grows 2 a swing. Size Up is gone, so the client's pose map needs no entry for it.
+- **No new art.** The calendar's people are existing enemies with no cast (they wear their own art and show as "Goon",
+  "Pickpocket", ...); no cast name was added, so `client/src/assets/cast.ts` needs nothing.

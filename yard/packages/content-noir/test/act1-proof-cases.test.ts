@@ -152,22 +152,22 @@ describe("Smoke Over Tar Street (encounter v2 6.3)", () => {
     expect(augie(s)).toMatchObject({ at: 0.12, pose: "lens" });
   });
 
-  it("the fire burns 4 while the door is shut and 6 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
+  it("the fire burns 5 while the door is shut and 8 from the moment it opens, by what happens, not by the turn (rule 139)", () => {
     let s = street();
-    expect(screen(s).scene.intent?.text).toBe("Fire: 4 damage to you");
+    expect(screen(s).scene.intent?.text).toBe("Fire: 5 damage to you");
     // Turn 1: Find her fills. Turn 2: Gumshoe's key and Duck's key put 2 of 3 on the door.
     s = end(noir, s, [1, 2]);
-    expect(s.run.hp).toBe(66);
+    expect(s.run.hp).toBe(65);
     s = end(noir, s, [6, 7]);
-    expect(s.run.hp).toBe(62);
-    expect(screen(s).scene.intent?.text).toBe("Fire: 4 damage to you");
+    expect(s.run.hp).toBe(60);
+    expect(screen(s).scene.intent?.text).toBe("Fire: 5 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.8, pose: "force" });
-    // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 6 at once, and burns 6.
+    // Turn 3: the third key opens the door; the boot moves on to the window. The fire shows 8 at once, and burns 8.
     const r = act(noir, s, { t: "endTurn", spend: [11 as never, 12 as never], optionalFirst: false });
     expect(flatEvents(r.events).some((e) => e.e === "stepFilled" && e["step"] === "the_jammed_door")).toBe(true);
     s = r.state;
-    expect(s.run.hp).toBe(56);
-    expect(screen(s).scene.intent?.text).toBe("Fire: 6 damage to you");
+    expect(s.run.hp).toBe(52);
+    expect(screen(s).scene.intent?.text).toBe("Fire: 8 damage to you");
     // Lottie stands in her doorway once the door is open (rule 184).
     expect(people(s)).toEqual([["Lottie Brandt", 0.86]]);
     expect(open(s)).toEqual(["Out the window"]);

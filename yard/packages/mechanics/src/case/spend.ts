@@ -3,7 +3,7 @@
 
 import type { CardSymbol, CardUid, EncSim, Sym, Tuning } from "@yard/core";
 import { effectiveSymbols, faceOf, hasStatic, inSymbolOrder, openSteps, staticTotal, staticsOf, toDiscard, workStep } from "@yard/core";
-import { holdable, planPlacementDetail, takeSize } from "./place.ts";
+import { holdable, holdsNow, planPlacementDetail, takeSize } from "./place.ts";
 import type { Pool, Take } from "./place.ts";
 import { defeatDoneKeys } from "./progress.ts";
 import { fillStep, fireAtOnce, runAtOnce, settle } from "./steps.ts";
@@ -213,8 +213,9 @@ export function placeHeld(es: EncSim): void {
  * on the open beat's steps left to right until one fills a step; its on-fill
  * effect happens (it may Rewrite a step, bring enemies or call a wave, rule
  * 138), and the rest is planned again, the next beat once the open one has
- * filled. What is left the later steps hold, as many as they still need, and
- * the rest is lost (rule 28): `held` and `symbolsLost`. Returns how many
+ * filled. When the open beat took no symbols as the placement started (ruling
+ * 16, holdsNow), what is left the later steps hold, as many as they still
+ * need; the rest is lost (rule 28): `held` and `symbolsLost`. Returns how many
  * symbols went onto a step, the optional step included.
  */
 function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
@@ -222,8 +223,11 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
   let placed = 0;
   let optionalTurn = optionalFirst;
   settle(es);
+  // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
+  // has only its Defeat left)", read once as the placement starts, so a spend that fills a symbol step holds nothing.
+  const hold = holdsNow(es.enc.progress, defeatDoneKeys(es));
   while (es.enc.outcome === null) {
-    const plan = planPlacementDetail(es.enc.progress, rest, optionalTurn, defeatDoneKeys(es));
+    const plan = planPlacementDetail(es.enc.progress, rest, optionalTurn, defeatDoneKeys(es), hold);
     const opt = es.enc.progress.optional;
     if (optionalTurn) {
       optionalTurn = false;
@@ -269,11 +273,12 @@ function placePool(es: EncSim, pool: Pool, optionalFirst: boolean): number {
     return placed + placePool(es, { symbols: rest.symbols.slice(subs * n), wilds: rest.wilds + subs }, false);
   }
   if (es.enc.outcome !== null) return placed;
-  // Rule 28: the held symbols and the rest together, as many as the later steps still need, are held; the rest is lost.
+  // Rule 28: on a placement that holds, the held symbols and the rest together, as many as the later steps still need,
+  // are held; the rest is lost. On any other the held stay as they were and the whole rest is lost (ruling 16).
   const progress = es.enc.progress;
   const before = progress.held;
   const all: Pool = { symbols: [...before.symbols, ...rest.symbols], wilds: before.wilds + rest.wilds };
-  const keep = holdable(progress, all, defeatDoneKeys(es));
+  const keep = hold ? holdable(progress, all, defeatDoneKeys(es)) : before;
   const had = before.symbols.length + before.wilds;
   const added = takeSize(keep) - had;
   if (added !== 0 || keep.wilds !== before.wilds) {

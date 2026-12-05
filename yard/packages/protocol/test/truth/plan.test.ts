@@ -88,7 +88,8 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           const hpBefore = s.run.hp;
           if (real.state.run.hp <= 0) {
             lethal++;
-            if (plan.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and the tag says ${plan.afterBlock}`);
+            // A hidden intent or a pick not rolled is left out of the tag (below), so the tag is then only a floor.
+            if (plan.unknown.length === 0 && plan.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and the tag says ${plan.afterBlock}`);
             continue;
           }
           if (plan.unknown.length > 0) {
@@ -117,44 +118,50 @@ describe("the plan after a staged spend is what ending the turn with it does", (
   }, 240_000);
 
   // The game check (2026-12-04, question 2): the tell was read before your end-of-turn spend, so a fill in the spend
-  // changed who came with no screen between (blocking the coal chute: the tell said 2 rats, 3 came). The tell drawn
-  // with a spend staged is the plan's, so it must be who the wave brings when the turn ends with that spend.
-  it("says, at every legal spend, who the told wave brings when the turn ends with it, and its cap where the cap can cut", () => {
+  // changed who came with no screen between (blocking the coal chute: the tell said 2 rats, 3 came). Ruling 24 fixes who
+  // a told wave brings as its tell first shows, so the screen draws the observation's tell whatever is staged, and hides
+  // it only where END TURN's plan brings that wave in now or closes the case (encounter/WayChips.tsx). So at every legal
+  // spend the wave brings exactly who its tell names, or fewer where the tell shows rule 55's cap, and it comes in now
+  // exactly when the plan shows it among the actors.
+  it("says, at every legal spend, who the told wave brings: its tell's enemies, fewer only under the cap it shows, and now only where the plan brings it", () => {
     let told = 0;
-    let changed = 0;
+    let cut = 0;
     let capped = 0;
     const bad: string[] = [];
-    // Random encounters, and the two rooms whose fills change who the wave brings or whose cap cuts it.
+    // Random encounters, and the two rooms whose fills change the board before the wave or whose cap cuts it.
     const setups = (i: number, r: ReturnType<typeof rand>) => (i % 3 === 0 ? randomSetup(noir, r) : { ...randomSetup(noir, r), caseId: (i % 3 === 1 ? "rats_in_the_coal_cellar_act1" : "wine_cellar") as never });
+    const sorted = (xs: readonly string[]) => JSON.stringify([...xs].sort());
     for (let i = 0; i < ENCOUNTERS; i++) {
       const r = rand(95_000_000 + i);
       let s: GameState = encounterOf(noir, { ...setups(i, r), hp: 999 }, 95_000_000 + i);
       for (let n = 0; n < 40 && s.screen.screen === "encounter"; n++) {
         const legal = legalActions(noir, s);
-        const now = (observe(noir, s).screen as EncounterView).scene.tell;
-        for (const l of legal) {
-          if (l.action.t !== "endTurn") continue;
-          const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst)!;
-          if (plan.unknown.some((u) => u.why !== "unseenCard")) continue;
-          const real = step(noir, s, l.action);
-          if (!real.ok) throw new Error("rejected");
-          const events = flat(real.events);
-          const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
-          // The told wave's arrivals: the `arrived` events right after its `waveIn` at the end of the enemy turn.
-          const w = events.findIndex((e) => e.e === "waveIn" && e.why === "turn" && plan.tell !== null && e.wave === plan.tell.wave);
-          const came: string[] = [];
-          for (let k = w + 1; w >= 0 && events[k]?.e === "arrived"; k++) came.push((events[k] as { def: string }).def);
-          const said = (plan.tell?.arrivals ?? []).flatMap((a) => Array<string>(a.count).fill(a.enemy));
-          if (plan.tell !== null) {
+        const tell = (observe(noir, s).screen as EncounterView).scene.tell;
+        if (tell !== null) {
+          const said = tell.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy));
+          if (tell.upTo !== null) capped++;
+          for (const l of legal) {
+            if (l.action.t !== "endTurn") continue;
+            const plan = endTurnPlan(noir, s, l.action.spend, l.action.optionalFirst)!;
+            const real = step(noir, s, l.action);
+            if (!real.ok) throw new Error("rejected");
+            const events = flat(real.events);
+            const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
+            const w = events.findIndex((e) => e.e === "waveIn" && e.wave === tell.wave);
+            const inNow = plan.actors.some((a) => a.arrival !== null && a.arrival.wave === tell.wave);
+            if (plan.closes && w >= 0) bad.push(`${at}: the plan closes the case, and the told wave came`);
+            if (w < 0) continue;
+            const why = (events[w] as { why: string }).why;
+            if (inNow !== (why !== "turn")) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
             told++;
-            if (JSON.stringify([...came].sort()) !== JSON.stringify([...said].sort())) bad.push(`${at}: the tell says ${said.join(",")}, came ${came.join(",")}`);
-            if (plan.tell.upTo !== null) capped++;
-            const nothing = (now?.arrivals ?? []).flatMap((a) => Array<string>(a.count).fill(a.enemy));
-            if (JSON.stringify(nothing.sort()) !== JSON.stringify([...said].sort())) changed++;
+            const came: string[] = [];
+            for (let k = w + 1; events[k]?.e === "arrived" || events[k]?.e === "intent"; k++) if (events[k]!.e === "arrived") came.push((events[k] as { def: string }).def);
+            if (sorted(came) === sorted(said)) continue;
+            const over = came.some((e) => came.filter((x) => x === e).length > said.filter((x) => x === e).length);
+            if (tell.upTo === null || over) bad.push(`${at}: the tell says ${said.join(",")}${tell.upTo === null ? "" : ` up to ${tell.upTo}`}, came ${came.join(",")}`);
+            else cut++;
           }
         }
-        // The observation's tell is the plan's with nothing spent.
-        if (legal.some((l) => l.action.t === "endTurn" && l.action.spend.length === 0)) expect(now).toEqual(endTurnPlan(noir, s, [], false)!.tell ?? (endTurnPlan(noir, s, [], false)!.closes ? now : null));
         const res = step(noir, s, randomAction(r, legal).action, { events: false });
         if (!res.ok) throw new Error("rejected");
         s = res.state;
@@ -162,9 +169,9 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     }
     expect(bad.slice(0, 10)).toEqual([]);
     expect(told).toBeGreaterThan(100);
-    // A spend changed who the wave brings (the chute blocked), and a cap cut it (the cellars' six), in these runs.
-    expect(changed).toBeGreaterThan(0);
+    // The cellars' six: a cap shown, and a wave it cut, in these runs.
     expect(capped).toBeGreaterThan(0);
+    expect(cut).toBeGreaterThan(0);
   }, 240_000);
 
   it("is the observation's intents and Incoming when nothing is spent", () => {

@@ -30,7 +30,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import { enemyShare } from "../shared/layout/figures.ts";
 import { stepsOf } from "./beats.ts";
 import type { Chip } from "./chips.ts";
-import { intentChips, tellChip } from "./chips.ts";
+import { intentChips, tellChips } from "./chips.ts";
 import { ChipRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { ScreenPlan } from "./plan.ts";
@@ -84,18 +84,17 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
   if (enc.scene.at !== null && room.length > 0)
     rows.push({ key: "room", spec: roomSpec(m, enc.scene.at), chips: room, row: { "aria-label": `${enc.scene.name}: ${intent?.text ?? ""}`, "data-scene-chips": "true", "data-scene-at": "hazard", "data-nothing": intent?.nothing ?? undefined } });
 
-  // With a spend staged, the tell is the plan's: who the wave brings if the turn ends with that spend, which a fill in it
-  // can change (the coal chute blocked brings 3 where nothing spent brings 2; game2-check question 2), so END TURN's plan
-  // and the tell never disagree. The plan has none when the spend closes the case or brings the told wave in now (its
-  // chips then stand over its figures). Between replays and with nothing staged, the stage's (rule 179).
-  const tell = plan !== null && plan.staged ? plan.plan.tell : snap.stage !== null ? snap.stage.tell : enc.scene.tell;
+  // The tell is the observation's (between replays, the stage's): ruling 24 fixes who a told wave brings as its tell
+  // first shows, so no spend changes it. With a spend staged it is hidden where END TURN's plan closes the case or brings
+  // that wave in now (its chips then stand over its figures).
+  const shown = snap.stage !== null ? snap.stage.tell : enc.scene.tell;
+  const goneNow = shown !== null && plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival !== null && a.arrival.wave === shown.wave));
+  const tell = goneNow ? null : shown;
   if (tell !== null) {
-    // Where something hidden acts first (Smoked Glasses' hidden intents, a pick not rolled), rule 55's cap may cut the
-    // count below what the plan reads: the count is then a bound.
-    const bound = plan !== null && plan.plan.unknown.some((u) => u.why !== "unseenCard");
     const tallest = Math.max(...tell.arrivals.map((a) => enemyShare(store.game.content, a.enemy)));
     const waiting = m.extras.filter((e) => e.kind === "waiting" && e.wave === tell.wave);
-    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest), chips: [tellChip(tell, bound)], row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) } });
+    const chips = tellChips(tell, { actor: null, you: m.pv.statuses, meter: enc.meter, steps: stepsOf(enc.beats) });
+    rows.push({ key: "tell", spec: standSpec(m, waiting, tell.at, tallest), chips, row: { "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) } });
   }
 
   if (plan !== null) {

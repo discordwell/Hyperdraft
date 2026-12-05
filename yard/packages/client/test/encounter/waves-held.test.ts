@@ -18,6 +18,7 @@ import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { edit, enc, start } from "../../../protocol/test/truth/helpers.ts";
+import { tellChip } from "../../src/encounter/chips.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
 function storeOn(state: GameState, speed: "normal" | "instant" = "normal") {
@@ -124,29 +125,50 @@ describe("held symbols a kill's open beat takes", () => {
 
 describe("the tell with a spend staged", () => {
   // The game check's question 2 (2026-12-04): the tell was read before the end-of-turn spend, so blocking the coal chute
-  // in the turn of the tell stopped the room's rat and the wave brought 3 where the tell said 2. The tell drawn with a
-  // spend staged is END TURN's plan's, so the two agree.
-  it("draws who the wave brings if the turn ends with that spend: the chute blocked, three where nothing spent brings two", async () => {
+  // in the turn of the tell stopped the room's rat and the wave brought 3 where the tell said 2. Ruling 24 (2026-12-04,
+  // built in the retuning's engine) fixes who a told wave brings as its tell first shows, with rule 55's cap where it can
+  // still cut them, so the screen draws the observation's tell whatever is staged.
+  it("draws who the wave brings as its tell named them, the count a bound under the cap, the same with the chute blocked in the spend", async () => {
     await assets();
     const s = edit(start(noir, { case: "rats_in_the_coal_cellar_act1", deck: Array<string>(10).fill("jab"), hp: 200 }), (c) => {
       const e = enc(c);
-      // Block the chute at 2 of 4, three rats on the coal, and the last wave (three rats, up to 6) told for next turn.
+      // Block the chute at 2 of 4, three rats on the coal, and the last wave (three rats, up to 6) told for next turn
+      // (wave 1: wave 0 is the picker the calendar brings from day 9, rule 185).
       e.progress.beats[0]!.steps[0]!.placed = 2;
-      e.waves[0]!.due = e.turn + 1;
+      e.waves[0]!.due = null;
+      e.waves[1]!.due = e.turn + 1;
     });
     const t = storeOn(s, "instant");
-    const before = tagsWith(render(t.store), { "data-tell-wave": "0" });
-    expect(before).toHaveLength(1);
-    expect(before[0]).toContain('data-tell-count="2"');
-    expect(before[0]).toContain("up to 6 Sewer Rats on the board");
-    // Two Jabs' boots fill Block the chute: the room's rat does not come, so the wave brings all three.
-    for (const uid of enc(s).piles.hand.slice(0, 2).map((h) => h.uid)) t.store.stage(uid);
-    const after = tagsWith(render(t.store), { "data-tell-wave": "0" });
-    expect(after).toHaveLength(1);
-    expect(after[0]).toContain('data-tell-count="3"');
-    // And so it is, when the turn ends with that spend.
-    expect(t.store.press(t.store.endTurnKey()!)).toBeNull();
     const o = t.store.getSnapshot().obs;
-    expect(o?.screen.view === "encounter" ? o.screen.enemies.length : -1).toBe(6);
+    const tell = o?.screen.view === "encounter" ? o.screen.scene.tell : null;
+    // The room's rat comes before the wave if nothing is spent, so the cap can cut it: three, at most.
+    expect(tell?.upTo).toBe(6);
+    expect(tellChip(tell!).n).toBe("≤3");
+    const drawn = (markup: string) => tagsWith(markup, { "data-tell-wave": "1" }).map((tag) => [tag.match(/data-tell-count="(\d+)"/)?.[1], tag.match(/data-tell="([^"]*)"/)?.[1]]);
+    const before = drawn(render(t.store));
+    expect(before).toEqual([["3", "3 Sewer Rats come in, up to 6 Sewer Rats on the board"]]);
+    // Two Jabs' boots fill Block the chute: the room's rat does not come, the tell is as it was, and all three come.
+    for (const uid of enc(s).piles.hand.slice(0, 2).map((h) => h.uid)) t.store.stage(uid);
+    expect(drawn(render(t.store))).toEqual(before);
+    expect(t.store.press(t.store.endTurnKey()!)).toBeNull();
+    const after = t.store.getSnapshot().obs;
+    expect(after?.screen.view === "encounter" ? after.screen.enemies.length : -1).toBe(6);
+  });
+
+  it("is gone with a spend staged that brings its wave in now, whose figures then wear their own chips: Not a bull scatters the jungle and the bull comes through the arch at once", async () => {
+    await assets();
+    const s = edit(start(noir, { case: "the_jungle_under_the_viaduct", deck: Array<string>(10).fill("sweet_talk"), hp: 200 }), (c) => {
+      const e = enc(c);
+      // The bull at the arch told for next turn (wave 1; wave 0 is the razor man the calendar brings from day 9).
+      e.waves[0]!.due = null;
+      e.waves[1]!.due = e.turn + 1;
+    });
+    const t = storeOn(s, "instant");
+    expect(tagsWith(render(t.store), { "data-tell-wave": "1" })).toHaveLength(1);
+    // Two Sweet Talks' lips fill Not a bull: the Buzzard and the kid walk off, the room is clear, and the bull comes now.
+    for (const uid of enc(s).piles.hand.slice(0, 2).map((h) => h.uid)) t.store.stage(uid);
+    const markup = render(t.store);
+    expect(tagsWith(markup, { "data-tell-wave": "1" })).toHaveLength(0);
+    expect(tagsWith(markup, { "data-arrival-of": "yard_bull" })).toHaveLength(1);
   });
 });

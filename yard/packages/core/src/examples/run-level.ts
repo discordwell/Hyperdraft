@@ -177,6 +177,7 @@ export function buildRunExampleState(game: Game, setup: RunExampleSetup): { read
   run.offered = [...onBoard, ...pool.filter((l) => !unoffered.includes(l) && !onBoard.includes(l))];
   run.closed = [...(setup.closed ?? [])];
   if (setup.offDutyLeft !== undefined) run.offDutyLeft = setup.offDutyLeft;
+  run.actLog = { ...(setup.actLog ?? { followed: start.day >= 3 ? 1 : 0, lastOffDuty: 0 }) };
   run.removals = setup.removals ?? 0;
 
   const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };

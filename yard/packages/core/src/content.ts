@@ -342,6 +342,12 @@ export type WaveDef = {
   readonly waits?: Mark;
   /** The way into the picture it comes in by, where its tell stands (rule 179); absent, they come in from the right edge. */
   readonly via?: WayId;
+  /**
+   * Rule 176: what happens the first time it comes in, after its enemies arrive, as the case's own (the trolley at the car
+   * barn as the motorman's friend boards). The maintainer's ruling 27, 2026-12-04: "Nothing in a case moves on a turn
+   * number alone." Its tell and the cleared room's preview say it.
+   */
+  readonly onIn?: Effect;
 };
 
 export type CaseDef = {
@@ -430,6 +436,12 @@ export type ActDef = {
   readonly pool: readonly LeadId[];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
+  /**
+   * Rule 185, word gets around: flags the act sets as a day starts, from that day on (rule 115's order). Ordinary
+   * cases read them to bring harder people later in the act (the maintainer's ruling 22, 2026-12-04: "a deck that
+   * waits meets harder people, not the same ones"), and rule 105 shows each on the leads that read it.
+   */
+  readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
 };
 
 export type FlagDef = { readonly id: FlagId; readonly meaning: string };
@@ -458,8 +470,17 @@ export type Economy = {
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
   readonly upgradedOfferByAct: readonly [Bps, Bps, Bps]; // 0, 2500, 5000 (rule 125)
   readonly offerSize: number; // 3
+  /** Rule 100 (the maintainer's ruling 23, 2026-12-04: "An elite pays a strong player"): the relics an elite case offers to choose from. */
+  readonly eliteRelicOffer: number; // 2
   readonly daysPerAct: number; // 12 (rule 106)
   readonly offDutyPerAct: number; // 4 (rule 109)
+  /**
+   * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front ... a player may not take
+   * the act's growth before its first fights"): when an off-duty action may be taken, the cap kept. `afterLead`, the
+   * rule: once a lead has been followed this act, and never on the day after another. `any`: on any free day, as before
+   * the ruling, kept to measure against.
+   */
+  readonly offDutyWhen: "any" | "afterLead";
   readonly leadsOnDay2: number; // 3 (rule 114)
   readonly leadCap: number; // 4 (rule 116)
   readonly studyUpgrades: number; // 2 (rule 110)

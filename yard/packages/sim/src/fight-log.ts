@@ -113,29 +113,61 @@ export type FightRow = {
   readonly play: PlayCounts;
   /** The build the fight was met with (act1-rulings: ordinary cases split by how much the deck has grown by that day). */
   readonly build: FightBuild;
+  /** The maintainer's ruling 17: what a last enemy left standing costs (Lingering). */
+  readonly lingering: Lingering;
+  /** The maintainer's ruling 28 (2026-12-04): turns whose spend earned a Hunch (rule 26). */
+  readonly hunches: number;
 };
+
+/**
+ * The maintainer's ruling 17 (2026-12-04: "Leaving the last enemy standing is a decision, and it must cost something
+ * ... The retuning reports, for turns after a kill was left, the HP they cost."): the enemy turns that followed a turn
+ * ended with a last enemy the hand could have killed (FightLog's lethalLeft), the HP lost in them, and the part that
+ * enemy took; and, per enemy type, the HP its actions cost by the turn of its life it acted on (index 0 its first act,
+ * the last index its sixth and later), with how many acts of that turn of life there were.
+ */
+export type Lingering = {
+  readonly afterLethal: { readonly turns: number; readonly hp: number; readonly fromIt: number };
+  readonly byAct: Readonly<Record<string, { readonly acts: readonly number[]; readonly hp: readonly number[] }>>;
+};
+
+/** Lingering's turns of an enemy's life: its 1st to 5th acts, and the 6th and later together. */
+export const LIFE_TURNS = 6;
 
 /**
  * A build as a fight meets it: the run's own cards, the upgraded ones among them, its relics, and its home symbol (the
  * one most of its cards' printed symbols are, wilds aside; null on a tie): what the deck has grown by that day.
  */
-export type FightBuild = { readonly cards: number; readonly upgraded: number; readonly relics: number; readonly home: string | null };
+export type FightBuild = {
+  readonly cards: number;
+  readonly upgraded: number;
+  readonly relics: number;
+  readonly home: string | null;
+  /** Cards gained since the run started (rewards, the Fence), and starting cards no longer in the deck (removed at the Fence); absent in rows written before 2026-12-05. */
+  readonly added?: number;
+  readonly removed?: number;
+};
 
-/** The build `run` holds (FightBuild). */
+/** The build `run` holds (FightBuild). A starting card's origin is its place in the starting deck, a number (rule 129). */
 export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
   const counts = new Map<string, number>();
   let cards = 0;
   let upgraded = 0;
+  let added = 0;
+  let starting = 0;
   for (const c of Object.values(run.deck)) {
     const def = game.content.cards[c.card];
     if (c.lifetime !== "run" || def === undefined || def.type === "junk") continue;
     cards++;
+    if (c.origin.includes("/")) added++;
+    else starting++;
     if (c.upgraded) upgraded++;
     for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const home = ranked.length === 0 || (ranked.length > 1 && ranked[0]![1] === ranked[1]![1]) ? null : ranked[0]![0];
-  return { cards, upgraded, relics: run.relics.length, home };
+  const starter = game.content.starterDeck.filter((id) => game.content.cards[id]?.type !== "junk").length;
+  return { cards, upgraded, relics: run.relics.length, home, added, removed: Math.max(0, starter - starting) };
 }
 
 /** Rules 176-182 in one fight. */
@@ -184,7 +216,7 @@ export type FightRunRow = {
 
 export type FightLogResult = { readonly rows: FightRunRow[] };
 
-type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | null; readonly fromWave: boolean };
+type Unit = { readonly uid: EnemyUid; readonly def: EnemyId; intent: string | null; readonly fromWave: boolean; acts: number };
 
 type Fight = {
   readonly caseId: string;
@@ -235,6 +267,11 @@ type Fight = {
   waveDmg: number;
   lastWave: { turn: number; why: WaveWhy } | null;
   readonly play: { plays: number; spent: number; habits: number; drinks: number; readonly kills: Record<string, number> };
+  /** Ruling 17: the last enemy left standing with the kill in hand, until the next turn starts; and Lingering's sums. */
+  armed: EnemyUid | null;
+  readonly afterLethal: { turns: number; hp: number; fromIt: number };
+  readonly byAct: Record<string, { acts: number[]; hp: number[] }>;
+  hunches: number;
 };
 
 /** What the walker is inside: the acting enemy or Scene, a play, a trigger's owner. */
@@ -320,7 +357,12 @@ export class FightLog {
       this.played(before, action.card);
     }
     if (action.t === "endTurn" && action.spend.length > 0 && this.fight !== null) this.fight.spendTurns++;
-    if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) this.fight.lethalLeft++;
+    if (action.t === "endTurn" && this.fight !== null && lethalOnTheLast(this.game, before)) {
+      this.fight.lethalLeft++;
+      // Ruling 17: the enemy turn after it is booked as a turn after a kill was left.
+      this.fight.armed = before.screen.screen === "encounter" ? (before.screen.enc.enemies[0]?.uid ?? null) : null;
+      this.fight.afterLethal.turns++;
+    }
     this.walk(s.events, { source: null, actor: null, acting: false });
     this.markDrinking(s.after);
     for (const l of s.after.run.leads) if (!this.leadsSeen.includes(l.lead)) this.leadsSeen.push(l.lead);
@@ -343,6 +385,13 @@ export class FightLog {
           break;
         case "enemyAct": {
           const actor = this.actorOf(entry.label);
+          if (actor !== null && this.fight !== null) {
+            // Ruling 17: the turn of its life this act is.
+            const i = Math.min(actor.acts, LIFE_TURNS - 1);
+            actor.acts++;
+            const b = (this.fight.byAct[actor.def] ??= { acts: Array<number>(LIFE_TURNS).fill(0), hp: Array<number>(LIFE_TURNS).fill(0) });
+            b.acts[i]!++;
+          }
           const name = actor === null ? entry.label : this.enemyName(actor.def);
           inner = { source: `${name}: ${actor === null ? "?" : this.actionName(actor.def, actor.intent)}`, actor, acting: true };
           break;
@@ -405,6 +454,7 @@ export class FightLog {
         if (e.wave === f.waveCount - 1 && f.lastWave === null) f.lastWave = { turn: f.turn, why: e.why };
         return;
       case "turnStarted":
+        f.armed = null;
         if (e.turn > 1 && !f.progress) f.zero++;
         if (e.turn > 1 && !f.caseMoved) f.idleCase++;
         f.progress = false;
@@ -439,6 +489,9 @@ export class FightLog {
       case "spent":
         f.play.spent += e.cards.length;
         return;
+      case "hunch":
+        f.hunches++;
+        return;
       case "stepFilled": {
         if (e.optional) return;
         f.progress = true;
@@ -454,7 +507,7 @@ export class FightLog {
         return;
       }
       case "arrived":
-        f.units.set(e.enemy, { uid: e.enemy, def: e.def, intent: null, fromWave: f.waveMark !== null });
+        f.units.set(e.enemy, { uid: e.enemy, def: e.def, intent: null, fromWave: f.waveMark !== null, acts: 0 });
         f.order.push(e.enemy);
         return;
       case "intent":
@@ -474,6 +527,12 @@ export class FightLog {
     const k = cause === "bleeding" ? "Bleeding" : (ctx.source ?? "other");
     f.dmg[k] = (f.dmg[k] ?? 0) + n;
     if (cause === "damage" && ctx.acting && ctx.actor?.fromWave === true) f.waveDmg += n;
+    // Ruling 17: an enemy's act by the turn of its life, and the turn after a kill was left.
+    if (ctx.acting && ctx.actor !== null && ctx.actor.acts > 0) f.byAct[ctx.actor.def]!.hp[Math.min(ctx.actor.acts - 1, LIFE_TURNS - 1)]! += n;
+    if (f.armed !== null) {
+      f.afterLethal.hp += n;
+      if (ctx.actor?.uid === f.armed) f.afterLethal.fromIt += n;
+    }
   }
 
   /** Rule 180 and ruling 8's gate: a turn reached its enemy turn, with this many enemies standing as it began. */
@@ -502,6 +561,7 @@ export class FightLog {
       drink: { turns: byDrunk(this.game), deadCards: byDrunk(this.game), deadSymbols: byDrunk(this.game), misses: byDrunk(this.game), missLost: byDrunk(this.game), placed: byDrunk(this.game), dealt: byDrunk(this.game), drankPast: 0 },
       waveCount: def?.waves.length ?? 0, wavesCame: new Set(), waveMark: null, turnEnds: 0, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null,
       play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
+      armed: null, afterLethal: { turns: 0, hp: 0, fromIt: 0 }, byAct: {}, hunches: 0,
       build: this.run === null ? { cards: 0, upgraded: 0, relics: 0, home: null } : fightBuild(this.game, this.run),
     };
     if (tier === "boss" && this.bossHp === null) this.bossHp = this.hp;
@@ -522,7 +582,7 @@ export class FightLog {
       if (st.filled) f.filled[st.key] = 0;
     }
     for (const e of enc.enemies) {
-      f.units.set(e.uid, { uid: e.uid, def: e.enemy, intent: e.intent === null || e.intent.hesitate ? null : e.intent.action, fromWave: e.origin.startsWith("w") });
+      f.units.set(e.uid, { uid: e.uid, def: e.enemy, intent: e.intent === null || e.intent.hesitate ? null : e.intent.action, fromWave: e.origin.startsWith("w"), acts: 0 });
       f.order.push(e.uid);
     }
     f.sceneIntent = enc.scene.intent?.action ?? null;
@@ -557,6 +617,8 @@ export class FightLog {
       },
       waves: { way, turnEnds: f.turnEnds, oneLeft: f.oneLeft, oneLeftWaveToCome: f.oneLeftWaveToCome, lethalLeft: f.lethalLeft, waveDmg: f.waveDmg, lastWave: f.lastWave === null ? null : { ...f.lastWave } },
       play: { ...f.play, kills: { ...f.play.kills } },
+      lingering: { afterLethal: { ...f.afterLethal }, byAct: Object.fromEntries(Object.entries(f.byAct).map(([k, v]) => [k, { acts: [...v.acts], hp: [...v.hp] }])) },
+      hunches: f.hunches,
     };
   }
 
