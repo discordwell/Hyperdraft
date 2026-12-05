@@ -67,6 +67,14 @@ async function obs(page: Page): Promise<Observation> {
   return hooks(page, (y) => y.observation());
 }
 
+/** The one Ragpicker's plate numbers ("18/18") and his Hook's hit, as the observation has them. */
+function pickerOf(o: Observation): { readonly hp: string; readonly hook: string } {
+  const p = o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.enemy === "ragpicker") : undefined;
+  const hit = p?.intent?.parts.find((x) => x.part === "hit");
+  if (p === undefined || hit === undefined || hit.part !== "hit") throw new Error("no Ragpicker hooking");
+  return { hp: `${p.hp}/${p.maxHp}`, hook: String(hit.perHit) };
+}
+
 async function text(page: Page, css: string): Promise<string> {
   const l = page.locator(css).first();
   return (await l.count()) === 0 ? "" : ((await l.innerText()).replace(/\s+/g, " ").trim());
@@ -226,16 +234,21 @@ for (const size of [WIDE, NARROW]) {
       check(id, "Augie stands left of the one Ragpicker; the landlady stands left of Augie with no plate and no chip, Not in the fight. on pointing, her line a bubble over her", fighters.length === 1 && augieX < fighters[0]!.x && people.length === 1 && people[0]!.x < augieX && (await page.locator("[data-enemy-uid]").count()) === 1 && (await stander.count()) === 1 && said.endsWith("Not in the fight.") && speaker !== null && said.startsWith(`${speaker} |`), `${JSON.stringify(figs)} | line by ${speaker} | ${said}`);
       check(id, "Augie faces the Ragpicker, and the Ragpicker faces Augie", "look");
       // Audit 5.3 C1 (the owner, 2026-12-04: "way too many words"): an intent is a chip, a plate has no name.
-      const hook = await page.locator('[data-intent-of] [data-chip-sym=hook][data-chip-n="5"]').count();
+      // His numbers read from the game (the retuning, 2026-12-05, made him 18 HP and his Hook 6).
+      const picker = pickerOf(await obs(page));
+      const hook = await page.locator(`[data-intent-of] [data-chip-sym=hook][data-chip-n="${picker.hook}"]`).count();
       const plate = await text(page, "[data-enemy-uid]");
-      check(id, 'The Ragpicker\'s chip is the hook and 5, with no words; its plate reads 14/14 and no name', hook === 1 && (await text(page, "[data-intent-of]")).trim() === "5" && plate.includes("14/14") && !/[A-Z]/i.test(plate), `${hook} hook chip | ${plate}`);
+      check(id, `The Ragpicker's chip is the hook and ${picker.hook}, with no words; its plate reads ${picker.hp} and no name`, hook === 1 && (await text(page, "[data-intent-of]")).trim() === picker.hook && plate.includes(picker.hp) && !/[A-Z]/i.test(plate), `${hook} hook chip | ${plate}`);
       // The second Ragpicker is wave 2 now, told the turn before it comes in (rule 179; encounter v2's A2): the door chip
       // with his face and 1, its words the tooltip (ui-v2 D12; audit 5.3 C2 deleted the Scene plaque), standing where he
       // comes in (audit 5.3 C3: the picture's right edge, as this case has no way in yet).
       const tell = page.locator('[data-tell] [data-chip-sym=arrive][data-chip-n="1"]');
       check(id, "The tell is the door chip with the Ragpicker's face and 1, with no words, where he comes in; its tooltip reads 1 Ragpicker comes in", (await tell.count()) === 1 && (await tell.locator("[data-face=ragpicker]").count()) === 1 && (await tell.getAttribute("data-tip")) === "1 Ragpicker comes in" && !/[A-Z]/i.test(await text(page, "[data-tell]")), await text(page, "[data-tell]"));
       const pp = await text(page, "[data-region=player-plate]");
-      check(id, "Augie's plate reads 70/70 and the heart tag −5, with no words", pp.includes("70/70") && (await page.locator('[data-region=player-plate] [data-heart-tag="5"]').count()) === 1 && !/[A-Z]/i.test(pp), pp);
+      // The heart tag is the Hook past no Block, read from the game (the retuning, 2026-12-05: the Hook is 6).
+      const s1 = await obs(page);
+      const blow = s1.screen.view === "encounter" ? s1.screen.incoming.afterBlock : -1;
+      check(id, `Augie's plate reads 70/70 and the heart tag −${blow}, the Ragpicker's Hook, with no words`, blow === Number(picker.hook) && pp.includes("70/70") && (await page.locator(`[data-region=player-plate] [data-heart-tag="${blow}"]`).count()) === 1 && !/[A-Z]/i.test(pp), pp);
       // Audit 5.3 C4 (ui-v2 D19): the burst alone, the piles as a glyph and a count, no window while it is empty, no word.
       const left = await text(page, "[data-region=left-column]");
       check(id, "The left column shows the energy burst at 3, the draw pile 5 and the discard pile 0 as a glyph and a count, no window and no exhausted pile, and no words", (await page.locator("[data-energy='3']").count()) === 1 && (await page.locator("[data-pile=draw][data-pile-count='5']").count()) === 1 && (await page.locator("[data-pile=discard][data-pile-count='0']").count()) === 1 && (await page.locator("[data-pile=exhausted], [data-region=window]").count()) === 0 && !/[A-Z]/i.test(left), left);
@@ -613,7 +626,8 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     await page.locator("[data-enemy-uid]").first().click({ button: "right" });
     const panel = await text(page, "[data-region=inspect]");
     // Screen look 1, defect 7 (audit 5.3 C4): what it does now is its chip, count first, and its pattern follows as chips.
-    check("S22 1440", "The panel shows RAGPICKER, 14/14, what it does now as the hook and 5, its pattern as chips with the move shown now ringed, and a wiki link", /RAGPICKER/.test(panel) && panel.includes("14/14") && (await page.locator('[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="5"]').count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
+    const inspected = pickerOf(await obs(page));
+    check("S22 1440", `The panel shows RAGPICKER, ${inspected.hp}, what it does now as the hook and ${inspected.hook}, its pattern as chips with the move shown now ringed, and a wiki link`, /RAGPICKER/.test(panel) && panel.includes(inspected.hp) && (await page.locator(`[data-region=inspect] [data-inspect-now] [data-chip-sym=hook][data-chip-n="${inspected.hook}"]`).count()) === 1 && (await page.locator("[data-region=inspect] [data-pattern-move][data-now=true]").count()) > 0 && (await page.locator("[data-region=inspect] a").count()) > 0, panel.slice(0, 200));
     await shoot(page, "S22-inspect-enemy");
     check("console", "No console error", errors.length === 0, errors.join("; "));
   }),

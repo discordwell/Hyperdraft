@@ -65,3 +65,19 @@ short Playwright look on 4831; then the loops skeleton (package.json scripts, ya
   loops/full.ts runs `pnpm client:e2e` unchanged, its arguments and environment passed through (not run: it is
   `full`); loops/tsconfig.json and `tsc -p loops` in typecheck (0); loops/README.md (the loops, the contract with the
   frame line and the tag vocabulary, the ownership table); a pointer in yard/README.md's Commands.
+- 12:45 the browser specs (not run: they belong to `full`) scanned for numbers the retuning moved: acceptance.spec's S1
+  pinned the Ragpicker at 14/14 with a Hook 5 and the heart tag at −5, and S22 the same; they now read his plate, his
+  Hook and the heart tag from the observation (typechecked, not run). No spec read the plan's tell.
+
+## Left, and why
+- The aim tag's tooltip (the client's preview, core clearedBy from a play's events) says who a cleared room brings but
+  not the car barn's Rewrite with the motorman's friend; the observation's ifCleared and the tell say it, and the
+  band's tile shows it. clearedBy has no case to read a wave's onIn from; a `rewritten` event could carry it.
+- Rows of 8 and 9 (rule 185, day 9 on, rats swarming): plates take their slots (about 71 px at 1440, 48 at 1024 for
+  nine) and the chips' stretches narrow under 60 px; drawn and unit-tested apart, never looked at in a browser. A
+  two-rank row or a wider row is the graphics loop's design call.
+- The browser suite was not run (it is `full`). Specs that replay a seed's run (act1.spec's won and death runs, the
+  words and run-words specs) may meet other hands under the retuning and need finding again when `full` runs.
+- The run policy table, the newcomer's calibration and lint 25's list stand as yard-core2 left them (its tune-attrition
+  refit was stopped in its second round): the expert plays the committed content by a table fitted before it.
+- The art tool's own tests (`vitest --root tools/art`) are outside `pnpm test`, as before; not run here.
