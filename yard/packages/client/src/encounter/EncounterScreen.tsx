@@ -38,7 +38,8 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import { aimOf, clearTags, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
-import { WayChips } from "./WayChips.tsx";
+import { WayChips, sceneIntent } from "./WayChips.tsx";
+import { comingRewrites } from "./band.ts";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -96,7 +97,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
       <RunBar fight style={at(m.layout.runBar)} />
-      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} />
+      <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} rewrites={comingRewrites(m, sceneIntent(m, plan, snap.intents))} />
       <InPlayRail m={m} />
       <Standers m={m} reduced={reducedMotion} />
       {/* Under the plates and chips, so the line never hides a number it crosses. */}

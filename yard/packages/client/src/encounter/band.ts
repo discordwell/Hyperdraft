@@ -12,12 +12,13 @@
 // tooltip, in the wiki's words (wiki/src/site/pages.ts: the step's text, its
 // on-fill line, "Open together with ...").
 
-import type { CardSymbol, EncounterView, EnemyId, PartView, SpendLanding, StepKey, StepView, TrackBeat } from "@yard/core";
+import type { CardSymbol, EncounterView, EnemyId, IntentView, PartView, SpendLanding, StepKey, StepView, TrackBeat } from "@yard/core";
 import { openBeatIndex } from "@yard/core";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { partSymbol, words } from "../shared/theme/symbols.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { plainLine } from "../shared/ui/flags.ts";
+import { rewriteDelta } from "./chips.ts";
 
 /** One way a step fills (rule 37): symbols with their pips, or one enemy down. */
 export type Way =
@@ -260,4 +261,12 @@ export function bandOf(enc: EncounterView, inp: BandInputs): Band {
 
   const summary = enc.beats.map((b) => and(b.steps.map((s) => s.name))).join(", then ");
   return { name: enc.case.name, beats, optional, meter, fist, tip: { title: enc.case.name, line: sentence(summary) } };
+}
+
+/** The steps the Scene's coming move rewrites, each with how many more symbols it will take (null: the same count). */
+export function comingRewrites(m: { readonly enc: EncounterView }, intent: IntentView | null): ReadonlyMap<string, number | null> {
+  const out = new Map<string, number | null>();
+  const steps = m.enc.beats.flatMap((b) => b.steps);
+  for (const p of intent?.parts ?? []) if (p.part === "rewrite") out.set(p.step, rewriteDelta(p, steps));
+  return out;
 }

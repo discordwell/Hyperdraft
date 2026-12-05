@@ -9,7 +9,7 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, TellView } from "@yard/core";
+import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, TellView } from "@yard/core";
 import { STATUSES } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -60,9 +60,24 @@ export type IntentContext = {
   readonly you: Statuses;
   /** The rival's meter, for an Advance's words. */
   readonly meter: EncounterView["meter"];
-  /** Step names by key, for a Rewrite's words. */
-  readonly stepName: (key: string) => string;
+  /** The case's steps as they stand, for a Rewrite's name and count. */
+  readonly steps: readonly StepView[];
 };
+
+/**
+ * How many more symbols (or fewer) a Rewrite makes its step take: the new symbol goal's count against the step's now,
+ * or null when the count stays (screen look 3, defect 9, 2026-12-05: the car barn's chip drew no number and did not say
+ * Before the next stop goes from 4 to 5).
+ */
+export function rewriteDelta(p: Extract<PartView, { readonly part: "rewrite" }>, steps: readonly StepView[]): number | null {
+  const now = steps.find((x) => x.key === p.step)?.size ?? null;
+  const to = p.goals.find((g) => g.goal === "symbols");
+  if (now === null || to === undefined || to.goal !== "symbols" || to.count === now) return null;
+  return to.count - now;
+}
+
+/** A signed count: "+1", "−2". */
+export const signed = (n: number): string => (n > 0 ? `+${n}` : `−${-n}`);
 
 /**
  * How a hit's number is made, in words (ui-v2 section 4's small line): the statuses rule 65 counts, as they stand
@@ -190,9 +205,14 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         out.push(plain("case", `+${p.n}`, { title: `${i.name} · Advance ${p.n}`, line: m === null ? `Fills ${p.n} of the rival's boxes.` : `${m.name}: ${m.filled} of ${m.size}, ${p.n} more if you end now.` }));
         break;
       }
-      case "rewrite":
-        out.push(plain("case", null, { title: `${i.name} · Rewrite`, line: words("rewrite", { step: ctx.stepName(p.step), to: p.name }).line }));
+      case "rewrite": {
+        const step = ctx.steps.find((x) => x.key === p.step);
+        const d = rewriteDelta(p, ctx.steps);
+        const to = p.goals.find((g) => g.goal === "symbols");
+        const counts = d === null || to === undefined || to.goal !== "symbols" ? "" : ` It will take ${to.count}, where it takes ${step?.size ?? 0} now.`;
+        out.push(plain("case", d === null ? null : signed(d), { title: `${i.name} · Rewrite`, line: `${words("rewrite", { step: step?.name ?? p.step, to: p.name }).line}${counts}` }));
         break;
+      }
       case "swap":
         out.push(plain("case", null, { title: `${i.name} · Changes a move`, line: "One of its moves becomes another." }));
         break;

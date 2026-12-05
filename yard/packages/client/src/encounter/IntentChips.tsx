@@ -66,7 +66,7 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
           actor: statuses,
           you: m.pv.statuses,
           meter: m.enc.meter,
-          stepName: (key) => steps.find((s) => s.key === key)?.name ?? key,
+          steps,
         });
   if (chips.length === 0) return null;
   const aimKey = props.aim.keys.get(uid);

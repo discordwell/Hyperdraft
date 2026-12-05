@@ -142,7 +142,7 @@ function modelHits(sp: ScreenPlan, enc: EncounterView): number[] {
   return sp.plan.actors.flatMap((a) => {
     const intent = a.unknown ? null : plannedIntent(sp, a);
     if (intent === null) return [];
-    return intentChips(intent, { actor: a.statuses, you: enc.statuses, meter: enc.meter, stepName: (k) => k }).flatMap((c) => (c.hit === null ? [] : Array.from({ length: c.hit.hits }, () => c.hit!.perHit)));
+    return intentChips(intent, { actor: a.statuses, you: enc.statuses, meter: enc.meter, steps: [] }).flatMap((c) => (c.hit === null ? [] : Array.from({ length: c.hit.hits }, () => c.hit!.perHit)));
   });
 }
 

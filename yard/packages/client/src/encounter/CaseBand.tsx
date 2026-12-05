@@ -21,11 +21,16 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { CAST } from "../assets/cast.ts";
 import type { Band, TabPart, Tile, Way } from "./band.ts";
 import { bandOf } from "./band.ts";
+import { signed } from "./chips.ts";
 import { fxOf } from "./fx/fx.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
-export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean }) {
+/**
+ * `rewrites`: the steps the Scene's coming move rewrites, each with how many more symbols it will take (its tile wears a
+ * dashed pencil and the count; screen look 3, defect 9).
+ */
+export function CaseBand(props: { readonly m: EncounterModel; readonly preview: SpendLanding | null; readonly reduced?: boolean; readonly rewrites?: ReadonlyMap<string, number | null> }) {
   const store = useStore();
   const fx = fxOf(store);
   useSyncExternalStore(fx.subscribe, fx.getVersion, fx.getVersion);
@@ -35,12 +40,12 @@ export function CaseBand(props: { readonly m: EncounterModel; readonly preview: 
     <>
       {/* The strip the panel and its tabs stand in: no drawing of its own (the band stands on the picture). */}
       <div data-region="case-band" style={at(layout.caseBand, { pointerEvents: "none" })} />
-      <BandPanel m={props.m} band={band} reduced={props.reduced === true} />
+      <BandPanel m={props.m} band={band} reduced={props.reduced === true} rewrites={props.rewrites ?? new Map()} />
     </>
   );
 }
 
-function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; readonly reduced: boolean }) {
+function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; readonly reduced: boolean; readonly rewrites: ReadonlyMap<string, number | null> }) {
   const { m, band, reduced } = props;
   const store = useStore();
   const snap = useSnap();
@@ -59,7 +64,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
   const tip = useTip(band.tip, { reduced });
   const toggle = store.optionalFirstOffered() || snap.staging.optionalFirst;
   const inspect = (key: Tile["key"]) => store.inspect({ kind: "step", key });
-  const tile = (t: Tile) => <TileView key={t.key} t={t} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} onInspect={() => inspect(t.key)} />;
+  const tile = (t: Tile) => <TileView key={t.key} t={t} m={m} reduced={reduced} stamp={fx.stampOf(t.key)} rewritten={fx.seen.rewritten.has(t.key)} coming={props.rewrites.has(t.key) ? (props.rewrites.get(t.key) ?? null) : undefined} onInspect={() => inspect(t.key)} />;
   return (
     <div
       ref={ref}
@@ -129,7 +134,7 @@ function Joiner(props: { readonly sym: "chevron" | "plus"; readonly done: boolea
   );
 }
 
-function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly optional?: boolean; readonly onInspect: () => void }) {
+function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonly reduced: boolean; readonly stamp: number; readonly rewritten: boolean; readonly coming?: number | null | undefined; readonly optional?: boolean; readonly onInspect: () => void }) {
   const { t, m } = props;
   const u = m.layout.u;
   const tip = useTip(t.tip, { reduced: props.reduced });
@@ -175,10 +180,18 @@ function TileView(props: { readonly t: Tile; readonly m: EncounterModel; readonl
           {t.tab.length > 0 && <Tab parts={t.tab} act={m.act} u={u} />}
         </>
       )}
-      {props.rewritten && (
-        <span className="enc-tile-mark" data-rewritten="true" aria-hidden="true">
-          <Sym name="rewrite" size={14 * u} />
+      {props.coming !== undefined && t.state !== "done" ? (
+        // A Rewrite the Scene makes as this turn ends: the dashed pencil and how many more the step will take.
+        <span className="enc-tile-mark enc-tile-coming" data-rewrite-coming={props.coming === null ? "" : signed(props.coming)} aria-hidden="true">
+          <Sym name="rewrite" size={16 * u} />
+          {props.coming !== null && <span className="num">{signed(props.coming)}</span>}
         </span>
+      ) : (
+        props.rewritten && (
+          <span className="enc-tile-mark" data-rewritten="true" aria-hidden="true">
+            <Sym name="rewrite" size={14 * u} />
+          </span>
+        )
       )}
     </div>
   );

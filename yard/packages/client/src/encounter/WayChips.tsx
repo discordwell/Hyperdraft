@@ -51,7 +51,7 @@ export function sceneIntent(m: EncounterModel, plan: ScreenPlan | null, intents:
 
 export function sceneChips(m: EncounterModel, intent: IntentView | null): Chip[] {
   const steps = stepsOf(m.enc.beats);
-  return intent === null ? [] : intentChips(intent, { actor: null, you: m.pv.statuses, meter: m.enc.meter, stepName: (key) => steps.find((s) => s.key === key)?.name ?? key });
+  return intent === null ? [] : intentChips(intent, { actor: null, you: m.pv.statuses, meter: m.enc.meter, steps });
 }
 
 /** A row's tail: from its foot down to the spot it is about, ending in a ring there. */
@@ -104,7 +104,7 @@ export function WayChips(props: { readonly m: EncounterModel; readonly plan: Scr
     for (const a of plan.plan.actors) {
       if (a.arrival === null) continue;
       const planned = plannedIntent(plan, a);
-      const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, stepName: (key) => steps.find((s) => s.key === key)?.name ?? key });
+      const drawn: Chip[] = a.unknown ? [pickChip(a)] : planned === null ? [] : intentChips(planned, { actor: a.statuses, you: m.pv.statuses, meter: enc.meter, steps });
       if (drawn.length === 0) continue;
       const figure = a.arrival.waiting === null ? undefined : waiting[a.arrival.waiting];
       // With no figure to stand over, the row says who with the arriver's face on its first chip.

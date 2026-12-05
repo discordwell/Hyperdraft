@@ -108,7 +108,7 @@ export function expected(o: Observation, room9: boolean): Shown {
           block: s.block,
           heart: s.incoming.total === 0 && s.incoming.unknown.length === 0 ? null : s.incoming.afterBlock,
           intents: s.enemies.flatMap((e) => {
-            const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, stepName: (k) => k });
+            const chips: readonly Chip[] = s.intentsHidden ? [HIDDEN_CHIP] : e.intent === null ? [] : intentChips(e.intent, { actor: e.statuses, you: s.statuses, meter: s.meter, steps: s.beats.flatMap((b) => b.steps) });
             return chips.length === 0 ? [] : [{ uid: e.uid, chips: chips.map((c) => `${c.sym}:${c.n ?? ""}:${c.hit?.hits ?? ""}`) }];
           }),
           spendLimit: s.spendLimit,

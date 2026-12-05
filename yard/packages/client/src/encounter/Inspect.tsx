@@ -91,7 +91,7 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   const { m, e } = props;
   const u = Math.min(1, m.layout.u);
   const i = e.intent;
-  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, stepName: (k) => stepsOf(m.enc.beats).find((x) => x.key === k)?.name ?? k };
+  const ctx: IntentContext = { actor: e.statuses, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
   const pattern = store.currentSession()?.pattern(e.uid) ?? null;
   const now = (move: PatternMove): boolean => i !== null && move.action === i.action;
   return (

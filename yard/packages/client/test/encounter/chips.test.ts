@@ -31,7 +31,7 @@ const ref = (id: ReferenceId) => encOf(referenceState(id));
 
 function chipsOf(e: EncounterView, name: string, nth = 0): Chip[] {
   const x = e.enemies.filter((y) => y.name === name)[nth]!;
-  return intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, stepName: (k) => k });
+  return intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] });
 }
 
 /** What a chip draws, as a player reads it: family, glyph, "2×", number, riders, the by-then mark, faces. */
@@ -59,7 +59,7 @@ describe("an intent's chips", () => {
   it("draws a Grit gain as slate +n and a Junk card as red 1", () => {
     const e = ref("v2-tell-after");
     expect(chipsOf(e, "Mugger").map(look)).toEqual([{ family: "self", sym: "grit", times: null, n: "+1", riders: [], byThen: null, faces: [] }]);
-    const rags = e.enemies.filter((x) => x.name === "Ragpicker").map((x) => intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, stepName: (k) => k })).find((cs) => cs[0]!.sym === "junk")!;
+    const rags = e.enemies.filter((x) => x.name === "Ragpicker").map((x) => intentChips(x.intent!, { actor: x.statuses, you: e.statuses, meter: e.meter, steps: [] })).find((cs) => cs[0]!.sym === "junk")!;
     expect(rags.map(look)).toEqual([{ family: "harm", sym: "junk", times: null, n: "1", riders: [], byThen: null, faces: [] }]);
     expect(rags[0]!.tip.line).toBe("Puts a Bruise into your discard pile. It can't be played or spent.");
   });
@@ -72,7 +72,7 @@ describe("an intent's chips", () => {
     const cellar = ref("v2-cellar");
     const drain = cellar.scene.intent!;
     expect(drain.nothing).toBe("noEffect");
-    const pick = intentChips(drain, { actor: null, you: cellar.statuses, meter: cellar.meter, stepName: (k) => k });
+    const pick = intentChips(drain, { actor: null, you: cellar.statuses, meter: cellar.meter, steps: [] });
     expect(pick.map(look)).toEqual([{ family: "none", sym: "arrive", times: null, n: "0", riders: [], byThen: null, faces: ["sewer_rat"] }]);
     expect(pick[0]!.tip.line).toBe(`${drain.text}. Nothing this turn.`);
     // Screen look 1, defect 10: the dashed 0 alone read as "empty"; the action is struck out as well, "does nothing now".
@@ -176,5 +176,32 @@ describe("the plates", () => {
     expect(tag).toContain('data-tip="June Lacey 1 · Debtor"');
     expect(plate).toContain('data-face="june"');
     expect(plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ")).not.toMatch(/[A-Za-z]{2,}/);
+  });
+});
+
+// Screen look 3, defect 9 (2026-12-05): Dips on the Trolley's car barn rewrites Before the next stop (4 of key or book)
+// into Off at the car barn (5); its chip was a bare pencil, with no number and nothing to say what changed.
+describe("a Rewrite the Scene makes", () => {
+  it("draws how many more symbols the step will take, on the Scene's chip and on the step's own tile", async () => {
+    await assets();
+    const { firstTurnSession } = await import("../../src/shared/hooks/fixtures.ts");
+    const { comingRewrites } = await import("../../src/encounter/band.ts");
+    const { store, clock } = testStore();
+    store.load(firstTurnSession(store.game, "dips_on_the_trolley_act1"));
+    for (let i = 0; i < 6; i++) {
+      store.timeline.finish();
+      clock.advance(400);
+      const e = store.getSnapshot().obs!.screen as EncounterView;
+      if (e.scene.intent?.parts.some((p) => p.part === "rewrite") === true) break;
+      store.press(store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0)!.key);
+    }
+    const e = store.getSnapshot().obs!.screen as EncounterView;
+    const steps = e.beats.flatMap((b) => b.steps);
+    expect(steps.find((s) => s.key === "before_the_next_stop")?.size).toBe(4);
+    const chips = intentChips(e.scene.intent!, { actor: null, you: e.statuses, meter: e.meter, steps });
+    expect(chips.map(look)).toEqual([{ family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] }]);
+    expect(chips[0]!.tip.line).toContain("It will take 5, where it takes 4 now.");
+    expect([...comingRewrites({ enc: e }, e.scene.intent)]).toEqual([["before_the_next_stop", 1]]);
+    expect(tagsWith(render(store), { "data-rewrite-coming": "+1" })).toHaveLength(1);
   });
 });
