@@ -136,8 +136,13 @@ for (let r = 1; r <= rounds; r++) {
   const tl = performance.now();
   const job = { ...setup, spec, policy, params };
   const decisions = ((await staged("fitDecisions", seeds.map((s) => ({ ...job, seeds: [s] })), (i) => join(rdir, "decisions", `${seeds[i]}.json`))) as FitDecisions[][]).flat();
+  // The labels in the fit's order (seed, then decision); played earliest decision first, whose rollouts play the
+  // most of the act, so the round does not end waiting on a few long labels.
   const todo = decisions.flatMap((d) => d.at.map((at) => ({ seed: d.seed, at })));
-  const parts = (await staged("fitLabel", todo.map((t) => ({ ...job, ...t })), (i) => join(rdir, "labels", `${todo[i]!.seed}-${todo[i]!.at}.json`))) as (FitLabel | null)[];
+  const played = todo.map((t, i) => ({ t, i })).sort((a, b) => a.t.at - b.t.at || a.i - b.i);
+  const labeled = (await staged("fitLabel", played.map(({ t }) => ({ ...job, ...t })), (j) => join(rdir, "labels", `${played[j]!.t.seed}-${played[j]!.t.at}.json`))) as (FitLabel | null)[];
+  const parts: (FitLabel | null)[] = [];
+  played.forEach(({ i }, j) => (parts[i] = labeled[j]!));
   const got = parts.filter((l): l is FitLabel => l !== null);
   labels.push(...got);
   log(`round ${r}: ${got.length} labeled decisions from ${seeds.length} runs (${((performance.now() - tl) / 1000).toFixed(0)} s this session)`);
