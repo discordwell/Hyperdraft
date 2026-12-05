@@ -76,8 +76,10 @@ test("the rain falls, and stands still under reduced motion", async ({ page }) =
   test.skip(rain?.["bg/case/a_truck_off_pier_nine_act1"]?.raining !== true, "the art's manifest does not rain on Pier Nine");
   const at = () => page.evaluate(() => (window as unknown as { __yardStage: { probe(): { rain: { x: number; y: number } | null } } }).__yardStage.probe().rain);
   await expect.poll(at).not.toBeNull();
+  // The clock held and stepped by the test: the rain moves with it, and stands still under reduced motion.
+  await hooks(page, (y) => y.clock.freeze());
   const a = await at();
-  await page.waitForTimeout(300);
+  await hooks(page, (y) => y.clock.advance(300));
   expect(await at()).not.toEqual(a);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
@@ -85,8 +87,9 @@ test("the rain falls, and stands still under reduced motion", async ({ page }) =
   await page.evaluate((s) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(s), PIER);
   await hooks(page, (y) => y.settle());
   await expect.poll(at).not.toBeNull();
+  await hooks(page, (y) => y.clock.freeze());
   const b = await at();
-  await page.waitForTimeout(300);
+  await hooks(page, (y) => y.clock.advance(300));
   expect(await at()).toEqual(b);
   expect(errors).toEqual([]);
 });

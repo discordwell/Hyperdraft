@@ -1,8 +1,11 @@
-// Playwright drives the built site (SPEC §14, §15): `pnpm client:e2e` builds,
-// then serves dist/ under a subpath and runs e2e/. It uses the Chromium that
-// @playwright/test 1.65.0 already installed on this machine.
+// `pnpm full` (loops/full.ts): the integration specs that play the game through
+// the page (SPEC §14, §15): the client built, dist/ served under a subpath, e2e/
+// run in the Chromium @playwright/test 1.65.0 installed, in its new headless
+// mode on the GPU (gfx/browser.ts; the headless shell rendered WebGL in software).
+// The graphics loop's suites are gfx/playwright.config.ts.
 
 import { defineConfig } from "@playwright/test";
+import { LAUNCH } from "./gfx/browser.ts";
 
 // YARD_E2E_PORT lets two e2e runs share the machine without sharing a port or a results folder
 // (one run clearing test-results/ under another broke its trace once).
@@ -22,6 +25,7 @@ export default defineConfig({
     trace: "retain-on-failure",
     // A control that cannot be pressed within 10 s is a stuck state.
     actionTimeout: 10_000,
+    launchOptions: LAUNCH,
   },
   webServer: {
     command: `node e2e/serve.ts ${PORT}`,

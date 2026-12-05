@@ -155,35 +155,32 @@ test("a bystander and a waiting figure cannot be targeted: a card dropped on one
 });
 
 test("Augie's spot follows the observation: he walks to the step he works and takes its pose", async ({ page }) => {
-  const errors = await open(page, "v2-first-turn", SIZES[0], { speed: "normal", freeze: false });
+  // The clock held (open freezes it) and stepped by the test, 16 ms a frame: start, middle and end of the walk.
+  const errors = await open(page, "v2-first-turn", SIZES[0], { speed: "normal" });
   const e0 = encOf(await hooks(page, (y) => y.observation()));
   const plate = (await probe(page))!.plate!;
   const file = e0.hand.find((h) => h.card === "case_file")!;
   const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 1 && l.action.spend[0] === file.uid)!.key;
-  // Where he stands on every frame while the end of turn plays, read in the page as it draws.
-  const xs = await page.evaluate(async (k) => {
-    const w = window as unknown as { __yard: Yard; __yardStage: { probe(): Probe } };
-    const seen: number[] = [];
-    let on = true;
-    const tick = () => {
-      const a = w.__yardStage.probe().figures.find((f) => f.who === "augie");
-      if (a !== undefined) seen.push(a.x);
-      if (on) requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-    await w.__yard.act(k);
-    await new Promise((r) => setTimeout(r, 1200));
-    on = false;
-    return seen;
-  }, key);
+  const augieX = async () => (await probe(page))!.figures.find((f) => f.who === "augie")!.x;
   const from = plate.x + markX(e0.stage.augie.at) * plate.w;
+  expect(Math.abs((await augieX()) - from), "the start: on his first step's spot").toBeLessThanOrEqual(1);
+  // Past the 300 ms after a load in which the page takes no press (SPEC §6.10), on the held clock.
+  await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(400));
+  // Pressed, not awaited: the replay runs only as the clock is stepped.
+  await page.evaluate((k) => void (window as unknown as { __yard: Yard }).__yard.act(k), key);
+  await expect.poll(async () => encOf(await hooks(page, (y) => y.observation())).stage.augie.step).toBe("the_loose_floorboard");
   const e1 = encOf(await hooks(page, (y) => y.observation()));
   const to = plate.x + markX(e1.stage.augie.at) * plate.w;
-  expect(e1.stage.augie.step).toBe("the_loose_floorboard");
-  // On the way: frames between the two spots, neither of them.
+  const xs: number[] = [];
+  for (let i = 0; i < 300 && !(await page.evaluate(() => (window as unknown as { __yard: { idle(): boolean } }).__yard.idle())); i++) {
+    await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(16));
+    xs.push(await augieX());
+  }
+  // The middle: frames between the two spots, neither of them.
   expect(xs.some((x) => x > Math.min(from, to) + 2 && x < Math.max(from, to) - 2), `seen walking from ${from} to ${to}: ${[...new Set(xs)].join(" ")}`).toBe(true);
-  await hooks(page, (y) => y.settle());
-  await expect.poll(async () => (await probe(page))!.figures.find((f) => f.who === "augie")!.x).toBeCloseTo(to, 0);
+  // The end: on the new step's spot in its pose, once the stage has had its time.
+  await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(1500));
+  expect(Math.abs((await augieX()) - to)).toBeLessThanOrEqual(1);
   expect((await probe(page))!.figures.find((f) => f.who === "augie")!.pose).toBe("lens");
   expect(errors).toEqual([]);
 });
@@ -194,6 +191,8 @@ test("the picture cuts to the reverse shot on the beat that moves it, through a 
   const spend = ["duck", "sweet_talk"].map((c) => e0.hand.find((h) => h.card === c)!.uid);
   const key = (await hooks(page, (y) => y.observation())).legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 2 && spend.every((u) => (l.action as { spend: readonly number[] }).spend.includes(u)))!.key;
   expect((await probe(page))!.plate!.mirror).toBe(false);
+  // Past the 300 ms after a load in which the page takes no press (SPEC §6.10), on the held clock.
+  await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(400));
   // Pressed, not awaited: the clock is frozen, and the frames are stepped below.
   await page.evaluate((k) => void (window as unknown as { __yard: Yard }).__yard.act(k), key);
   // The press waits for the page to be idle before it steps: read the step's observation once it has.
@@ -201,7 +200,9 @@ test("the picture cuts to the reverse shot on the beat that moves it, through a 
   const seen: { mirror: boolean; dip: number }[] = [];
   let shotDip = false;
   for (let i = 0; i < 600; i++) {
-    await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.clock.advance(16));
+    // Long steps through the replay before the cut, frame-sized ones once the stage starts to dip.
+    const dipping = seen.some((x) => x.dip > 0);
+    await page.evaluate((ms) => (window as unknown as { __yard: Yard }).__yard.clock.advance(ms), dipping ? 16 : 48);
     const p = (await probe(page))!;
     seen.push({ mirror: p.plate!.mirror, dip: p.dip });
     if (!shotDip && p.dip > 0.99) {
@@ -215,9 +216,9 @@ test("the picture cuts to the reverse shot on the beat that moves it, through a 
   // Not before the dip: every frame before it was the old picture, and the turn came while the stage was dark.
   expect(seen.slice(0, seen.findIndex((s) => s.dip > 0)).every((s) => !s.mirror)).toBe(true);
   expect(Math.max(seen[first]!.dip, seen[first - 1]!.dip)).toBeGreaterThan(0.9);
+  // The end: the clock let go and the replay finished (a beat after it runs on the clock), then the picture read.
   await hooks(page, (y) => y.clock.release());
   await hooks(page, (y) => y.settle());
-  await page.waitForTimeout(400);
   await snap(page, "cut-after", SIZES[0]);
   expect((await probe(page))!.plate!.mirror).toBe(true);
   expect(errors).toEqual([]);
