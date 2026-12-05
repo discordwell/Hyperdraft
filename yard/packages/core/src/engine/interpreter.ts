@@ -22,7 +22,7 @@ import type { EnemyUid } from "../ids.ts";
 import type { Amount, Condition, Count, Effect, Op, Sel } from "../ops.ts";
 import type { EncSim } from "../rules.ts";
 import type { Choice, EffectCtx, Frame } from "../state.ts";
-import type { UnitRef } from "../events.ts";
+import type { GameEvent, UnitRef } from "../events.ts";
 import { SYMBOLS } from "../symbols.ts";
 import type { Sym } from "../symbols.ts";
 import { finishCardPlay } from "./encounter.ts";
@@ -52,6 +52,15 @@ export function drive(es: EncSim): void {
   driveDownTo(es, 0);
 }
 
+/**
+ * Ruling 20 (2026-12-04): "Words that say something happened when nothing did are a lie. ... A relic's trigger is
+ * narrated only when it changes something." A trigger's `triggered` event and the state as it fired, kept beside its
+ * frame until the frame finishes; if the state is then the same (its effect, and whatever that set off, changed
+ * nothing), the event is taken back. Read only by a log that keeps the record. Not state: a frame a choice pauses
+ * keeps its event, since the pause is something.
+ */
+const announced = new WeakMap<Frame, { readonly event: GameEvent; readonly before: string }>();
+
 function driveDownTo(es: EncSim, floor: number): void {
   while (es.stack.length > floor && es.enc.pending === null && es.enc.outcome === null) {
     const frame = es.stack[es.stack.length - 1]!;
@@ -62,11 +71,15 @@ function driveDownTo(es: EncSim, floor: number): void {
         es.stack.pop();
         continue;
       }
-      es.log.emit({ e: "triggered", by: gate.by, on: gate.on });
+      const event: GameEvent = { e: "triggered", by: gate.by, on: gate.on };
+      es.log.emit(event);
+      if (es.log.enabled && es.log.retract !== undefined) announced.set(frame, { event, before: JSON.stringify(es.state) });
     }
     const op = frame.effect[frame.next];
     if (op === undefined) {
       es.stack.pop();
+      const fired = announced.get(frame);
+      if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
       if (frame.done !== null) finishCardPlay(es, frame.done.card, frame.ctx);
       continue;
     }
@@ -176,6 +189,10 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "passed":
+      // Rule 181: a case closes with every step filled (cracked) or with one left (passed by fighting); the onClose
+      // effect runs as it closes, with the outcome put aside (run/rewards.ts), so the steps say which.
+      return progressSteps(es.enc.progress).some((s) => !s.filled);
   }
 }
 

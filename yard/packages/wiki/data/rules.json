@@ -509,7 +509,7 @@
     {
       "n": 28,
       "section": "2.3",
-      "text": "Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.",
+      "text": "Symbols no open step takes are lost, except when the open beat had only a Defeat left before they were placed: then they are held for later steps, up to what those still need, and placed when the next beat opens.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1848,10 +1848,12 @@
     {
       "n": 179,
       "section": "2.5",
-      "text": "The tell: during the turn before a wave comes in on its turn, the screen shows who comes and how many, and where from.",
+      "text": "The tell: during the turn before a wave comes in on its turn, the screen shows who comes, fixed as the tell first shows, and how many, with rule 55's cap where it can still cut them, and where from.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        55
+      ]
     },
     {
       "n": 180,

@@ -270,10 +270,11 @@ const trolleyStop: Place = { plate: "bg/case/dips_on_the_trolley_act1", mirror: 
 
 /**
  * A step that grows at a story stop. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): the motorman calls the
- * next stop as it opens, a voice; two dips work the car, one to jostle and one to lift. On turn 3 the trolley reaches
- * the car barn and Before the next stop becomes Off at the car barn, 5 of key or book (the Scene's Rewrite, shown a turn
- * ahead: a story stop, not a clock, encounter v2 decision 11). The motorman's friend, a Goon, gets on at the barn as the
- * last wave on turn 4 or 5. Incoming 8, 0, 8.
+ * next stop as it opens, a voice; two dips work the car, one to jostle and one to lift. The motorman's friend, a Goon,
+ * gets on at the car barn as the last wave on turn 4 or 5 (or at once if the dips are down, rule 180), and as he boards
+ * Before the next stop becomes Off at the car barn, 5 of key or book: the stop is where he gets on. The maintainer's
+ * ruling 27, 2026-12-04: "Nothing in a case moves on a turn number alone. The car barn ... is tied to the motorman's
+ * friend boarding (the last wave) instead" (it was the Scene's Rewrite at the end of turn 3). Incoming 8, 0, 8.
  */
 export const trolleyDips: CaseDef = {
   id: TROLLEY_DIPS, name: "Dips on the Trolley", act: 1, tier: "normal", street: true,
@@ -281,11 +282,13 @@ export const trolleyDips: CaseDef = {
   opening: { who: { by: "person", person: MOTORMAN }, says: "Next stop, the car barn. End of the line." },
   people: [],
   enemies: [cast(E.pickpocket, "the jostler"), cast(E.pickpocket, "the lifter")],
-  waves: [wave([cast(GOON, "the motorman's friend")], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR })],
-  scene: {
-    name: "The Trolley",
-    pattern: cycle([quiet, quiet, action("the_car_barn", "The car barn", [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(5, "key", "book")]))])], [quiet]),
-  },
+  waves: [
+    {
+      ...wave([cast(GOON, "the motorman's friend")], LAST_WAVE_TURN.normal, undefined, { via: TROLLEY_DOOR }),
+      onIn: [rewrite("before_the_next_stop", rewritten("Off at the car barn", [symbols(5, "key", "book")]))],
+    },
+  ],
+  scene: { name: "The Trolley", pattern: null },
   // In order: the dips are spotted before Augie can go into the lifter's coat for what he took.
   beats: inOrder(
     // In the room: Augie watches the two of them work the car, the jostler and the lifter.

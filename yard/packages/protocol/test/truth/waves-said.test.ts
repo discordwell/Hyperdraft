@@ -44,8 +44,9 @@ describe("a wave with no one in it is not said to come in", () => {
   });
 
   it("a wave that comes in as the case closes, in one spend, is named by its kind: the Jungle's bull is a Yard Bull, not an enemy", () => {
-    // Beat 2 pre-loaded by held symbols (rule 28): two lips fill Not a bull, the jungle scatters, the cleared room brings
-    // the first bull, and the held symbols close the case in the same spend, so no screen ever shows him.
+    // Beat 2's symbols set up as held (rule 28; since ruling 16 play holds them only behind a Defeat): two lips fill Not a
+    // bull, the jungle scatters, the cleared room brings the first bull, and the held symbols close the case in the same
+    // spend, so no screen ever shows him. A spend that carries enough symbols on (rule 33) does the same.
     const s = edit(start(noir, { case: "the_jungle_under_the_viaduct", deck: ["sweet_talk", "sweet_talk", ...Array<string>(8).fill("duck")] }), (c) => {
       enc(c).progress.held = { symbols: ["lens", "lens", "key", "key", "key"], wilds: 0 };
     });
@@ -75,5 +76,20 @@ describe("a wave with no one in it is not said to come in", () => {
     const lines = narrate(r.events, before, observe(noir, r.state));
     expect(lines).toContain("Held: 3 on Out the rag chute (3).");
     expect(lines.some((l) => l.startsWith("Fill:"))).toBe(false);
+  });
+});
+
+// Ruling 20 (2026-12-04): "'Hair of the Dog triggers.' prints on drinks that give nothing back. A relic's trigger is
+// narrated only when it changes something."
+describe("a trigger that changes nothing is not said", () => {
+  it("Hair of the Dog on a Shot of Rye with no card whose symbols are dead says nothing of the relic; with one, it says it", () => {
+    const begin = () => start(noir, { case: "wine_cellar", deck: ["shot_of_rye", "snoop", ...Array<string>(8).fill("duck")], relics: ["hair_of_the_dog"] });
+    const said = (s: ReturnType<typeof begin>) => {
+      const r = act(noir, s, { t: "play", card: cardUid(1), target: null });
+      return narrate(r.events, observe(noir, s), observe(noir, r.state));
+    };
+    expect(said(begin()).filter((l) => l.includes("Hair of the Dog"))).toEqual([]);
+    const dead = edit(begin(), (c) => void (enc(c).piles.hand.find((h) => h.uid === cardUid(2))!.dead = true));
+    expect(said(dead)).toContain("Hair of the Dog triggers.");
   });
 });

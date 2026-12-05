@@ -338,7 +338,9 @@ describe("Sorkin Writes Everything Down (encounter v2 6.6)", () => {
     expect(augie(s)).toMatchObject({ at: 0.3, pose: "book" });
   });
 
-  it("beating everyone passes the case, which stops the runner and still sets sorkin_tickets", () => {
+  // The maintainer's ruling 18 (2026-12-04, his choice, flagged for the owner): "The Ragman is also warned when Sorkin's
+  // case is passed by fighting: a brawl in the policy bank is heard uptown."
+  it("beating everyone passes the case, which stops the runner and still sets sorkin_tickets, and the brawl warns the Ragman", () => {
     let s = start(noir, { case: "sorkin_writes_everything_down", deck: jabs(30) });
     for (let i = 0; i < 12 && s.screen.screen === "encounter"; i++) {
       if (enc(s).piles.hand.length === 0 || enc(s).player.energy === 0) s = end(noir, s, []);
@@ -346,6 +348,6 @@ describe("Sorkin Writes Everything Down (encounter v2 6.6)", () => {
     }
     expect(s.run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
     expect(s.run.flags).toContain("sorkin_tickets");
-    expect(s.run.flags).not.toContain("ragman_warned");
+    expect(s.run.flags).toContain("ragman_warned");
   });
 });

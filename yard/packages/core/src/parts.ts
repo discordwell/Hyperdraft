@@ -17,6 +17,7 @@ import type { StatusId, Statuses } from "./statuses.ts";
 import type { EncSim } from "./rules.ts";
 import type { EffectCtx } from "./state.ts";
 import { arriving } from "./engine/forecast.ts";
+import { waveSlots } from "./engine/waves.ts";
 import { computeHit, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { cardDef, caseDef, enemyByUid, enemyDef } from "./engine/lookup.ts";
@@ -233,11 +234,11 @@ export function goalsOf(es: EncSim, def: StepDef): GoalView[] {
   });
 }
 
-/** Rules 138 and 176: who the first wave still to come would bring if it came in now. */
+/** Rules 138 and 176: who the first wave still to come would bring if it came in now (a told wave, what its tell said, ruling 24). */
 function nextWave(es: EncSim): ArrivalView[] {
   const i = es.enc.waves.findIndex((w) => w.came === 0);
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
-  return def === undefined ? [] : waveArrivals(es, def.enemies, def.upTo, false);
+  return def === undefined ? [] : waveArrivals(es, waveSlots(es, i), def.upTo, false);
 }
 
 /**

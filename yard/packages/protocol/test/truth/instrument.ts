@@ -56,6 +56,10 @@ export function instrument(base: Game): Instrumented {
       const top = running[running.length - 1];
       tagged.push({ e, by: top?.by ?? null, op: top?.op ?? null, at: top?.at ?? null });
     },
+    retract(e) {
+      const at = tagged.findLastIndex((t) => t.e === e);
+      if (at !== -1) tagged.splice(at, 1);
+    },
     open() {},
     close() {},
     take: () => [],

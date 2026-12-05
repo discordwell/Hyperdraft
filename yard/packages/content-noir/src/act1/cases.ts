@@ -377,8 +377,13 @@ const backRoom: Place = { plate: "bg/case/sorkin_writes_everything_down", mirror
  * can stop, and a Pickpocket comes in the back on turn 2 (incoming 5, 4, 5).
  * Two Ragpickers come back from their rounds as the last wave on turn 4 or 5,
  * hooks together for 10. A reader who closes by turn 3 still beats the runner.
- * Passing by fighting sets sorkin_tickets as cracking does, and stops the
- * runner on the way.
+ * Passing by fighting sets sorkin_tickets as cracking does and stops the runner
+ * on the way, but a brawl in the back room is heard uptown, and the Ragman is
+ * warned all the same (the maintainer's ruling 18, 2026-12-04, his own choice,
+ * marked for the owner: "a consequence of the loud way, not a reward for it";
+ * the owner, BRIEF 5.4: "If you beat them you don't get anything extra"). Before
+ * it, only losing the runner race warned him, and the Roofs were met in 0 to
+ * 1.5% of runs.
  */
 export const sorkin: CaseDef = {
   id: SORKIN, name: "Sorkin Writes Everything Down", act: 1, tier: "normal", street: false,
@@ -400,7 +405,8 @@ export const sorkin: CaseDef = {
   ),
   optional: null,
   rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },
-  onClose: [setFlag(SORKIN_TICKETS)],
+  // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): passed by fighting, the Ragman hears of it.
+  onClose: [setFlag(SORKIN_TICKETS), { op: "if", cond: { cond: "passed" }, then: [setFlag(RAGMAN_WARNED)], else: [] }],
   followUps: [],
 };
 

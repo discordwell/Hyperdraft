@@ -315,6 +315,12 @@ export type WaveDef = {
   readonly waits?: Mark;
   /** The way into the picture it comes in by, where its tell stands (rule 179); absent, they come in from the right edge. */
   readonly via?: WayId;
+  /**
+   * Rule 176: what happens the first time it comes in, after its enemies arrive, as the case's own (the trolley at the car
+   * barn as the motorman's friend boards). The maintainer's ruling 27, 2026-12-04: "Nothing in a case moves on a turn
+   * number alone." Its tell and the cleared room's preview say it.
+   */
+  readonly onIn?: Effect;
 };
 
 export type CaseDef = {

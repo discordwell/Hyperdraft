@@ -25,5 +25,6 @@ export const flags: readonly FlagDef[] = [
   { id: MARK_COPIED, meaning: "Augie copied the chalk mark off the Kessler yards water tower." },
   { id: JOE_NAMED, meaning: "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer." },
   { id: SORKIN_TICKETS, meaning: "Augie read Abe Sorkin's pawn tickets." },
-  { id: RAGMAN_WARNED, meaning: "The Ragman's runner got word to the Ragman first." },
+  // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
+  { id: RAGMAN_WARNED, meaning: "Word reached the Ragman first: his runner got out of Sorkin's, or the brawl there was heard uptown." },
 ];

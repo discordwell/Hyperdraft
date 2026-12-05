@@ -137,6 +137,62 @@ describe("lint 8, each later wave on its own: at most half above the band's top"
 });
 
 /**
+ * Lint 25 (the maintainer's ruling 25, 2026-12-04: "A last wave is more or harder than the first (the owner: 'more or
+ * harder enemies show up') ... a last wave has at least the first wave's HP or hits harder"): in every ordinary case,
+ * each version of its flags, the last wave's enemies hold at least the HP of the first wave's, or the last wave on its
+ * own shows more incoming over 3 turns, as lint 8 reads a case, than the first wave on its own. Elites' and bosses'
+ * last waves are the ones that come back (rule 182), not the turn-5 escalation, and are not read.
+ */
+function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] {
+  const out: string[] = [];
+  for (const [c, flags] of caseVersions(game.content)) {
+    if (c.tier !== "normal" || c.waves.length === 0 || c.enemies.length === 0) continue;
+    const by = (slots: CaseDef["enemies"]) => slots.filter((s) => s.ifFlag === undefined || flags.includes(s.ifFlag));
+    const first = by(c.enemies);
+    const last = by(c.waves[c.waves.length - 1]!.enemies);
+    const hp = (slots: CaseDef["enemies"]) => slots.reduce((n, s) => n + game.content.enemies[s.enemy]!.hp, 0);
+    if (hp(last) >= hp(first)) continue;
+    const hits = (slots: CaseDef["enemies"]) => {
+      const alone = { ...waveAlone(c, c.waves.length - 1), enemies: slots };
+      const g = { ...game, content: { ...game.content, cases: { ...game.content.cases, [c.id]: alone } } };
+      const turns = seeds.flatMap((sd) => incomingStill(g, alone, sd, flags));
+      return turns.reduce((a, b) => a + b, 0) / Math.max(1, turns.length);
+    };
+    const [h1, h2] = [hits(first), hits(last)];
+    if (h2 > h1) continue;
+    out.push(`lint 25: ${c.id}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}: last wave ${hp(last)} HP against the first's ${hp(first)}, and ${h2.toFixed(1)} a turn against ${h1.toFixed(1)}`);
+  }
+  return out;
+}
+
+/**
+ * The six game2-check named (its design question 3), allowed to fail until the retuning's next step resizes them
+ * (ruling 25: "written now and allowed to fail on the six cases game2-check names"), and a seventh the lint found that
+ * the check's reading missed: the Shell Game's beat cop (16 HP, 2.7 a turn) against the shell man and his muscle (40
+ * HP, 5.3 a turn). A case leaves this list when it passes; a case not on it fails the lint.
+ */
+const LINT_25_WAITING: ReadonlySet<string> = new Set([
+  "the_jungle_under_the_viaduct", "ashworth_study", "two_drunks_swinging_act1", "the_ragmans_cart_act1", "coffee_in_the_jungle_act1", "dips_on_the_trolley_act1",
+  "shell_game_act1",
+]);
+
+describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
+  it("catches a last wave smaller and no harder than the first", () => {
+    const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
+    const small: CaseDef = { ...anchor, waves: [{ enemies: [{ enemy: enemyId("sewer_rat"), cast: null, ownStep: null }], turn: [4, 5] }] };
+    const game = { ...noir, content: { ...content, cases: { [small.id]: small } } };
+    expect(lastWavesWeaker(game, SEEDS.slice(0, 5))).toHaveLength(1);
+  });
+
+  it("holds for every ordinary case but the six waiting for the next step, and each of those still fails it", () => {
+    const failing = lastWavesWeaker(noir, SEEDS.slice(0, 20));
+    const cases = new Set(failing.map((f) => f.split(":")[1]!.trim().split(" ")[0]!));
+    expect([...cases].filter((c) => !LINT_25_WAITING.has(c))).toEqual([]);
+    expect([...LINT_25_WAITING].filter((c) => !cases.has(c))).toEqual([]);
+  }, 120_000);
+});
+
+/**
  * Lint 14's exception (the maintainer's ruling 7, 2026-12-04): a case whose own mechanism is its pressure may have no
  * later wave if its one-turn closes stay under 5% (the owner, BRIEF 1.4: "Sometimes no new enemies arrive."). No Act 1
  * case uses it until the tiers are measured.

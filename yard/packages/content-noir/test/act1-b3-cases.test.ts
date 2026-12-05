@@ -287,11 +287,33 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(people(s)).toEqual([]);
   });
 
-  it("Dips on the Trolley: the motorman calls the car barn as it opens, and on turn 3 the trolley reaches it", () => {
-    let s = start(noir, { case: "dips_on_the_trolley_act1", deck: ducks(20) });
+  // The maintainer's ruling 27, 2026-12-04: "Nothing in a case moves on a turn number alone. The car barn in Dips on the
+  // Trolley adds a symbol at the end of turn 3; it is tied to the motorman's friend boarding (the last wave) instead."
+  it("Dips on the Trolley: the motorman calls the car barn as it opens, and the trolley reaches it when his friend boards, not on a turn", () => {
+    let s = start(noir, { case: "dips_on_the_trolley_act1", deck: ducks(20), hp: 400 });
     expect(screen(s).stage.line).toMatchObject({ name: "The motorman", says: "Next stop, the car barn. End of the line." });
     expect(onBoard(s)).toEqual(["the jostler", "the lifter"]);
+    expect(screen(s).scene.intent).toBeNull();
+    const size = (x: GameState) => screen(x).beats[1]!.steps[0]!.size;
+    // Turn 3 passes with the step as it was: no turn moves it.
     for (let t = 1; t < 3; t++) s = end(noir, s, []);
-    expect(screen(s).scene.intent?.text).toBe("The car barn: Rewrite step 2 to 5 of key or book");
+    expect(size(s)).toBe(4);
+    // The friend's tell says the stop with him, and as he boards the step grows.
+    while (screen(s).scene.tell === null) s = end(noir, s, []);
+    expect(screen(s).scene.tell!.text).toBe("1 Goon comes in; then Rewrite step 2 to 5 of key or book");
+    s = end(noir, s, []);
+    expect(onBoard(s)).toContain("the motorman's friend");
+    expect(size(s)).toBe(5);
+  });
+
+  it("Dips on the Trolley: put both dips down and the friend boards at once, and the trolley is at the car barn", () => {
+    const s = edit(start(noir, { case: "dips_on_the_trolley_act1", deck: ["jab", ...ducks(19)] }), (c) => {
+      const e = enc(c);
+      e.enemies = [{ ...e.enemies[0]!, hp: 1 }];
+    });
+    expect(screen(s).ifCleared?.text).toBe("1 Goon comes in; then Rewrite step 2 to 5 of key or book");
+    const after = play(noir, s, 1, enc(s).enemies[0]!.uid);
+    expect(onBoard(after)).toEqual(["the motorman's friend"]);
+    expect(screen(after).beats[1]!.steps[0]!.size).toBe(5);
   });
 });

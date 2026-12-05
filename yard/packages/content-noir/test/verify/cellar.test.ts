@@ -143,7 +143,9 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(s.screen.queue[0]?.options.length).toBe(3);
   });
 
-  it("line A: drink and fight, Snoop's lens is held for the bottle (rule 28) and one spent card earns no Floor; no damage; 2 rats after", () => {
+  // Ruling 16 (2026-12-04): "symbols are held only on a turn when no open step takes any symbol at all (the open beat
+  // has only its Defeat left). On any other turn a symbol no open step takes is lost, as before ruling 10."
+  it("line A: drink and fight, Snoop's lens is lost with Calm her open (rule 28) and one spent card earns no Floor; no damage; 2 rats after", () => {
     let s = cellar();
     s = play(noir, s, Shot);
     expect(enc(s).player.energy).toBe(4);
@@ -152,23 +154,22 @@ describe("the wine cellar by hand (section 7)", () => {
     s = play(noir, s, DuckA);
     s = end(noir, s, [Snoop]);
     expect(caseShape(s)).toEqual(["0/1", "0/3", "0/2", "0/1"]);
-    expect(enc(s).progress.held).toEqual({ symbols: ["lens"], wilds: 0 });
+    expect(enc(s).progress.held).toEqual({ symbols: [], wilds: 0 });
     expect(s.run.hp).toBe(70);
     expect(rats(s)).toEqual([3, 4]);
   });
 
-  // Ruling 10 (2026-12-04): symbols no open step takes are held for the step that needs them, and held symbols went
-  // onto the case, so the Floor (rule 29) does not come.
-  it("line A2: fight and spend, Snoop's lens and Duck A's key are held for the bottle and the door, so no Floor and step 1 stays open; 2 damage", () => {
+  // Rule 29 with ruling 16: two spent cards that put nothing on the case, nothing held, earn the Floor's wild.
+  it("line A2: fight and spend, Snoop's lens and Duck A's key are lost with Calm her open, so the Floor's wild calms her; 2 damage", () => {
     let s = cellar();
     s = play(noir, s, Shot);
     s = play(noir, s, JabA, 1);
     s = play(noir, s, RoughUp, 2);
     const r = act(noir, s, { t: "endTurn", spend: [DuckA, Snoop] as never, optionalFirst: false });
-    expect(flatEvents(r.events).some((e) => e.e === "floor")).toBe(false);
+    expect(flatEvents(r.events).filter((e) => e.e === "floor")).toEqual([{ e: "floor", wilds: 1 }]);
     s = r.state;
-    expect(caseShape(s)).toEqual(["0/1", "0/3", "0/2", "0/1"]);
-    expect(enc(s).progress.held).toEqual({ symbols: ["lens", "key"], wilds: 0 });
+    expect(caseShape(s)).toEqual(["done", "0/3", "0/2", "0/1"]);
+    expect(enc(s).progress.held).toEqual({ symbols: [], wilds: 0 });
     expect(s.run.hp).toBe(68);
     expect(rats(s)).toEqual([3, 4]);
   });
@@ -193,8 +194,8 @@ describe("the wine cellar by hand (section 7)", () => {
     expect(enc(s).player.energy).toBe(0);
     s = end(noir, s, [SweetTalk, Gumshoe]);
     expect(caseShape(s)).toEqual(["done", "1/3", "0/2", "0/1"]);
-    // Gumshoe's key waits for the door (rule 28).
-    expect(enc(s).progress.held).toEqual({ symbols: ["key"], wilds: 0 });
+    // Gumshoe's key cannot go on the bottle, and with the bottle open it is lost, not held for the door (rule 28, ruling 16).
+    expect(enc(s).progress.held).toEqual({ symbols: [], wilds: 0 });
     expect(s.run.hp).toBe(70);
     expect(rats(s)).toEqual([2, 3, 4]);
   });

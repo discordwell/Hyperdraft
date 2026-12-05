@@ -3,9 +3,11 @@
 // Rule 27 is implemented by search, not by a greedy pass. The open beat's
 // steps (rule 183) each take any part of the pool they accept, up to what each
 // still needs; when every step of the beat fills, the rest moves on to the next
-// beat (rule 33) and is placed there the same way. What the open beat leaves,
-// the steps of later beats hold, as many as they still need (rule 28, ruling
-// 10), and that counts as progress on them. The plan that finishes the most
+// beat (rule 33) and is placed there the same way. When the open beat has no
+// step left that takes symbols (only a Defeat is left), the steps of later
+// beats hold what it leaves, as many as they still need, and that counts as
+// progress on them; otherwise what no step takes is lost (rule 28, rulings 10
+// and 16). The plan that finishes the most
 // steps wins, then the one that leaves the most progress on the steps left
 // open, then the one that puts more on the leftmost step where two plans
 // differ, then the one that uses fewer wilds. A spend holds about ten symbols
@@ -41,7 +43,7 @@ export type PlacementPlan = {
    * symbols on without an entry.
    */
   readonly steps: readonly { readonly key: StepKey; readonly take: Take }[];
-  /** Rule 28: what no open step takes and the steps of later beats still need, held for when the next beat opens. */
+  /** Rule 28: on a placement that holds (holdsNow), what no open step takes and the steps of later beats still need, held for when the next beat opens. */
   readonly held: Take;
   readonly lost: number;
 };
@@ -65,11 +67,15 @@ export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst:
   };
 }
 
-/** planPlacement with the symbols of each placement. Ties go to the plan that uses fewer wilds, so wilds stay for a re-plan. */
-export function planPlacementDetail(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[]): PlacementPlan {
+/**
+ * planPlacement with the symbols of each placement. Ties go to the plan that uses fewer wilds, so wilds stay for a
+ * re-plan. `hold` is whether the placement holds (ruling 16), read by holdsNow as it starts; a caller that plans again
+ * part way through a placement passes the value it started with.
+ */
+export function planPlacementDetail(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold = holdsNow(progress, defeatDoneKeys)): PlacementPlan {
   const bag = bagOf(pool);
   const total = bagSize(bag);
-  const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys));
+  const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys), hold);
   const start = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
   const optional = optionalFirst ? openOptional(progress.optional) : null;
 
@@ -92,12 +98,37 @@ export function planPlacementDetail(progress: CaseProgress, pool: Pool, optional
  * steps after the open beat can still take, each up to what it needs, in any
  * order; real symbols before wilds. A step whose Defeat way is already true
  * (`defeatDoneKeys`) fills at once as its beat opens and holds none. With no
- * open beat, or none after it, nothing is held.
+ * open beat, or none after it, nothing is held. Callers hold only when
+ * holdsNow says so (ruling 16).
  */
 export function holdable(progress: CaseProgress, pool: Pool, defeatDoneKeys: readonly StepKey[]): Take {
   const open = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
   if (open === -1) return EMPTY_TAKE;
   return holdFrom(progress.beats, open + 1, bagOf(pool), new Set(defeatDoneKeys));
+}
+
+/**
+ * Rule 28 as narrowed by ruling 16 (2026-12-04: "symbols are held only on a
+ * turn when no open step takes any symbol at all (the open beat has only its
+ * Defeat left). On any other turn a symbol no open step takes is lost"): true
+ * when the open beat, read as a placement starts, has an unfilled step and none
+ * of its unfilled steps takes symbols. A step that fills at once (a Defeat
+ * already true, a symbol goal already met) is passed over, and so is a beat of
+ * only such steps, as rule 33 passes it. A step with two ways whose symbol way
+ * is still short takes symbols. With no open beat nothing is held.
+ */
+export function holdsNow(progress: CaseProgress, defeatDoneKeys: readonly StepKey[]): boolean {
+  const done = new Set(defeatDoneKeys);
+  for (const b of progress.beats) {
+    const waiting = b.steps.filter((s) => {
+      if (s.filled || done.has(s.key)) return false;
+      const goal = symbolGoalOf(s.def);
+      return goal === null || goal.count - s.placed > 0;
+    });
+    if (waiting.length === 0) continue;
+    return waiting.every((s) => symbolGoalOf(s.def) === null);
+  }
+  return false;
 }
 
 /** The symbol goal of a step, or null (rule 37: at most one way takes symbols). */
@@ -168,10 +199,13 @@ class BeatSearch {
   private readonly offsets: number[] = [];
   private readonly beats: readonly BeatState[];
   private readonly done: ReadonlySet<StepKey>;
+  /** Ruling 16: whether this placement holds what the open beat leaves (holdsNow). */
+  private readonly hold: boolean;
 
-  constructor(beats: readonly BeatState[], done: ReadonlySet<StepKey>) {
+  constructor(beats: readonly BeatState[], done: ReadonlySet<StepKey>, hold: boolean) {
     this.beats = beats;
     this.done = done;
+    this.hold = hold;
     let at = 0;
     for (const b of beats) {
       this.offsets.push(at);
@@ -237,8 +271,8 @@ class BeatSearch {
       }
     });
     if (!complete) {
-      // Rule 28: what this beat leaves, the later beats hold, as progress on them.
-      const held = holdFrom(this.beats, bi + 1, rest, this.done);
+      // Rule 28: what this beat leaves, the later beats hold, as progress on them, on a placement that holds (ruling 16).
+      const held = this.hold ? holdFrom(this.beats, bi + 1, rest, this.done) : EMPTY_TAKE;
       return { filled, progress: progress + takeSize(held), steps, held };
     }
     const next = this.from(bi + 1, rest);

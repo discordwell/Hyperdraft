@@ -23,7 +23,7 @@ import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
-import { toldWave } from "./engine/waves.ts";
+import { toldWave, waveSlots } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { actionText, cardText, clauses, relicText } from "./text/render.ts";
@@ -89,15 +89,22 @@ export type IntentView = {
 
 /**
  * Rule 179, the tell: during the turn before a wave comes in on its turn, who
- * it brings at the end of the enemy turn and how many, if you end your turn
- * now ("2 Yard Bulls and 1 Goon come in"); null when no wave is due next
- * turn. A wave due on "turn N or N+1" shows nothing until its coin is tossed
- * as the intents of turn N-1 are shown (rule 178), and then only if it fell on N.
+ * it brings at the end of the enemy turn and how many ("2 Yard Bulls and 1 Goon
+ * come in"), fixed as the tell first shows (ruling 24, 2026-12-04: "A tell
+ * names exactly who comes"); null when no wave is due next turn or it brings no
+ * one. A wave due on "turn N or N+1" shows nothing until its coin is tossed as
+ * the intents of turn N-1 are shown (rule 178), and then only if it fell on N.
  */
 export type TellView = {
   /** The wave, by its place in the case's waves. */
   readonly wave: number;
   readonly arrivals: readonly ArrivalView[];
+  /**
+   * Rule 55 (ruling 24: "Where a cap can still cut it, the tell shows the count with its cap"): how many of its enemy
+   * may stand on the board before it stops bringing them, when that can cut who comes (more would then stand than it
+   * allows, as the board is or as ending your turn now leaves it); null otherwise.
+   */
+  readonly upTo: number | null;
   readonly text: string;
   /** Where the tell stands: where the wave's figures wait, or the way it comes in by; null for the right edge of the picture (core/src/stage.ts waveMark). */
   readonly at: Mark | null;
@@ -193,6 +200,11 @@ export type DrinkingView = {
   readonly chances: { readonly miss: number; readonly dead: number };
   /** Rule 172: the debuff's words, "Drunk 5: 40% miss, 20% dead symbols", or null while both chances are 0. */
   readonly debuff: string | null;
+  /**
+   * The debuff's tooltip, null with it: what the chances do, and that only the hand drawn as the turn starts is marked
+   * (rule 169). The maintainer's ruling 26, 2026-12-04: "Cards drawn during a turn come clean, and the screen says so."
+   */
+  readonly tip: string | null;
   /** Rule 165 for this turn: the Drunk read as it started, before it dropped, and the chances this turn's draw was rolled at. */
   readonly thisTurn: { readonly drunk: number; readonly miss: number; readonly dead: number };
   /**
@@ -459,18 +471,31 @@ function intentView(now: EncSim, f: ActorForecast): IntentView | null {
   return { action: def.id, name: def.name, text, hesitate: f.intent.hesitate, nothing: f.nothing, parts: f.nothing === null ? parts : zeroed(parts) };
 }
 
-/** Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they come in. */
+/**
+ * Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they
+ * come in: those fixed as its tell first showed (ruling 24), with rule 55's cap when it can cut them, read on the board
+ * as it stands and as the enemy turn after ending your turn now leaves it (`comes`, the forecast's arrivals).
+ */
 function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
   const wave = toldWave(es.enc);
-  if (comes.length === 0 || wave === null) return null;
+  if (wave === null) return null;
+  const slots = waveSlots(es, wave);
+  if (slots.length === 0) return null;
   const arrivals: ArrivalView[] = [];
-  for (const enemy of comes) {
+  for (const { enemy } of slots) {
     const at = arrivals.findIndex((a) => a.enemy === enemy);
     if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
     else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
   }
-  const text = capitalize(comeInText(es, arrivals));
-  return { wave, arrivals, text, at: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), wave) };
+  const kase = caseDef(es.game.content, es.enc.caseId);
+  const cap = kase.waves[wave]!.upTo;
+  const standing = (enemy: EnemyId) => es.enc.enemies.filter((e) => e.enemy === enemy).length;
+  const cuts = cap !== undefined && (comes.length < slots.length || arrivals.some((a) => standing(a.enemy) + a.count > cap));
+  const upTo = cuts ? cap : null;
+  const tc: TextCtx = { game: es.game, combat: null };
+  const capText = upTo === null ? "" : `, up to ${andList(arrivals.map((a) => enemyCount(tc, a.enemy, upTo)))} on the board`;
+  const text = `${capitalize(comeInText(es, arrivals))}${capText}${onInText(es, wave)}`;
+  return { wave, arrivals, upTo, text, at: waveMark(kase, openBeatIndex(es.enc.progress.beats), wave) };
 }
 
 // ---------------------------------------------------------------------------
@@ -487,8 +512,8 @@ function stageView(es: EncSim): StageView {
   kase.waves.forEach((w, i) => {
     const at = w.waits;
     if (at === undefined || enc.waves[i]!.came > 0) return;
-    for (const slot of w.enemies) {
-      if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) continue;
+    // Rule 179 (ruling 24): a told wave's figures are those fixed as its tell showed.
+    for (const slot of waveSlots(es, i)) {
       // Rule 146: a fixed cast name is known; one rolled from the cases closed is chosen as it comes in.
       const cast = slot.cast?.cast === "fixed" ? slot.cast.name : null;
       waiting.push({ wave: i, enemy: slot.enemy, name: enemyDef(game.content, slot.enemy).name, cast, at, due: told === i });
@@ -516,6 +541,13 @@ function personName(game: Game, who: PersonId): string {
   return def.name;
 }
 
+/** Rule 176 (ruling 27): what wave `i` does as it first comes in, as "; then ..." after who it brings, or nothing. */
+function onInText(es: EncSim, i: number): string {
+  const effect = caseDef(es.game.content, es.enc.caseId).waves[i]?.onIn;
+  if (effect === undefined || effect.length === 0 || es.enc.waves[i]!.came > 0) return "";
+  return `; then ${clauses({ game: es.game, combat: { es, ctx: { source: { src: "case" }, target: null, subject: null, paired: false }, countsUnknown: true } }, effect)}`;
+}
+
 /** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
 function comeInText(es: EncSim, arrivals: readonly ArrivalView[]): string {
   const tc: TextCtx = { game: es.game, combat: null };
@@ -531,9 +563,9 @@ function ifClearedView(es: EncSim): IfClearedView | null {
   for (let i = 0; i < kase.waves.length; i++) {
     const w = kase.waves[i]!;
     if (enc.waves[i]!.came > 0) continue;
-    // A wave that would bring no one leaves the room cleared, and the next is brought.
-    const comes = waveArrivals(es, w.enemies, w.upTo, true);
-    if (comes.length > 0) return { then: "next", comes, text: comeInText(es, comes) };
+    // A wave that would bring no one leaves the room cleared, and the next is brought. A told wave brings what its tell said (ruling 24).
+    const comes = waveArrivals(es, waveSlots(es, i), w.upTo, true);
+    if (comes.length > 0) return { then: "next", comes, text: `${comeInText(es, comes)}${onInText(es, i)}` };
   }
   const last = kase.waves[kase.waves.length - 1];
   if (enc.tier === "normal" || last === undefined) return { then: "passed", comes: [], text: "the case is passed" };
@@ -567,6 +599,15 @@ function percent(bps: number): string {
 /** "40% miss, 20% dead symbols": both chances, even when one is 0 (the owner: "a debuff that says both numbers"). */
 function chancesText(c: { readonly miss: number; readonly dead: number }): string {
   return `${percent(c.miss)} miss, ${percent(c.dead)} dead symbols`;
+}
+
+/**
+ * Rules 165-169 as the debuff's tooltip (ruling 26, 2026-12-04): "Each Attack card you draw as your turn starts has a
+ * 40% chance to miss, and each card a 20% chance that its symbols are dead. Cards you draw later in the turn come clean."
+ */
+function tipText(c: { readonly miss: number; readonly dead: number }): string {
+  const dead = c.dead === 0 ? "" : `, and each card a ${percent(c.dead)} chance that its symbols are dead`;
+  return `Each Attack card you draw as your turn starts has a ${percent(c.miss)} chance to miss${dead}. Cards you draw later in the turn come clean.`;
 }
 
 /** A Drunk as read: "Drunk 5: 40% miss, 20% dead symbols", or "Drunk 2: nothing" below the costs. */
@@ -605,6 +646,7 @@ function drinkingView(es: EncSim, fc: TurnForecast, hidden: boolean): DrinkingVi
     refuses: drunk >= tuning.drunkCap,
     chances,
     debuff: chances.miss === 0 && chances.dead === 0 ? null : readText(drunk, chances),
+    tip: chances.miss === 0 && chances.dead === 0 ? null : tipText(chances),
     thisTurn: { drunk: read, ...drunkChances(read, tuning) },
     relief: { missPaid: missPaidExtra(es), deadSpendsWild: deadSpendable(es) },
   };

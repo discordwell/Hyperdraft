@@ -152,7 +152,9 @@ export function describeWaves(game: Game, c: CaseDef): string[] {
     const cap = w.upTo === undefined ? "" : `, none once ${w.upTo} of its kind stand (rule 55)`;
     const last = i < c.waves.length - 1 ? "" : c.tier === "normal" ? " It is the last wave: clear the room after it and the case is passed (rule 181)." : " It is the last wave, and it comes in again each time the room is cleared (rule 182).";
     const n = [...counts.values()].reduce((a, b) => a + b, 0);
-    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${last}`;
+    // Rule 176 (ruling 27, 2026-12-04): what the wave does the first time it comes in.
+    const onIn = w.onIn === undefined || w.onIn.length === 0 ? "" : ` The first time it comes in, ${clauses(tc, w.onIn)}.`;
+    return `${when}: ${who} ${n === 1 ? "comes" : "come"} in${cap}${flags.length === 0 ? "" : ` (${flags.join("; ")})`}.${onIn}${last}`;
   });
 }
 

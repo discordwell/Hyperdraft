@@ -31,6 +31,11 @@ export function createLog(enabled: boolean): EventLog {
       if (top === undefined) throw new Error(`event ${event.e} emitted outside a block`);
       top.children.push(event);
     },
+    retract(event: GameEvent) {
+      const top = open.at(-1);
+      const at = top === undefined ? -1 : top.children.lastIndexOf(event);
+      if (at !== -1) top!.children.splice(at, 1);
+    },
     open(block: BlockKind, label: string) {
       open.push({ block, label, children: [] });
     },

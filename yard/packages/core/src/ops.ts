@@ -99,7 +99,12 @@ export type Condition =
   | { readonly cond: "compare"; readonly of: Count; readonly atLeast: number }
   | { readonly cond: "compare"; readonly of: Count; readonly atMost: number }
   /** V9: an earlier operation of this effect took the chosen target off the board (rules 58, 70). */
-  | { readonly cond: "targetDefeated" };
+  | { readonly cond: "targetDefeated" }
+  /**
+   * Rule 181, read by a case's onClose effect: the case is closing passed by fighting, with a step left unfilled. The
+   * maintainer's ruling 18 (2026-12-04): Sorkin's case passed by fighting warns the Ragman.
+   */
+  | { readonly cond: "passed" };
 
 export type CompareCondition = Extract<Condition, { readonly cond: "compare" }>;
 

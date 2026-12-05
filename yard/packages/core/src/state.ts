@@ -18,9 +18,10 @@ import type { EncounterKey, RngKey } from "./rng-keys.ts";
  * origins (rule 129); 3 dropped the Heat turn and Survive steps' turns and added the defeated enemies (rule 35);
  * 4 added the waves still to come (rules 176-182); 5 grouped the case's steps in beats (rule 183); 6 added the
  * stage, Augie's step and the line on screen (rules 175, 184); 8 replaced Blurred and Reeling with each hand card's
- * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174).
+ * miss and dead symbols, the Drunk this turn read and the Both cards played with dead symbols (rules 165-174); 9 added
+ * the enemies a told wave brings (rule 179, ruling 24).
  */
-export const SCHEMA = 8;
+export const SCHEMA = 9;
 
 // ---------------------------------------------------------------------------
 // Cards
@@ -269,6 +270,13 @@ export type WaveState = {
   due: number | readonly [number, number] | null;
   /** How many times it has come in: an elite's or boss's last wave comes in again each time its room is cleared (rule 182). */
   came: number;
+  /**
+   * Rule 179 (ruling 24, 2026-12-04: "Who a wave brings is fixed when its tell first shows; what a later fill changes
+   * applies from the next wave on"): the places in its CaseDef wave of the enemies it brings, fixed as its tell first
+   * shows (the slots its flags let in then); absent until then, and for a wave that comes in untold. Rule 55's cap
+   * still applies as it comes in.
+   */
+  brings?: readonly number[];
 };
 
 /** Rule 139, from a `swapAction` operation. Pattern-declared swaps are derived from state instead. */

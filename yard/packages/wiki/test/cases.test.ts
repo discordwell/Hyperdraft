@@ -12,9 +12,20 @@ import { caseFacts, describeScene, flagFacts } from "../src/cases.ts";
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
 
 describe("Scene sentences", () => {
-  // Encounter v2 batch B2 (2026-12-04) gave the Ashworth study's lights to the Butler; the trolley's car barn is a Scene's one turn now.
+  // Encounter v2 batch B2 (2026-12-04) gave the Ashworth study's lights to the Butler, and the maintainer's ruling 27
+  // (2026-12-04) the trolley's car barn to the wave that boards there: the sentence for a Scene's one turn is read off a
+  // pattern made for it.
   it("say what the Scene does on which turn, and that it does nothing otherwise", () => {
-    expect(scene("dips_on_the_trolley_act1")).toEqual(["Turn 3: The car barn: Rewrite step 2 to 5 of key or book.", "On other turns it does nothing."]);
+    const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
+    const barn = { id: actionId("the_car_barn"), name: "The car barn", effect: [{ op: "setFlag" as const, flag: "fire_unanswered" as never }] };
+    const third: PatternDef = { actions: [quiet, barn], opener: [quiet.id, quiet.id, barn.id], then: { kind: "cycle", order: [quiet.id] }, swaps: [] };
+    expect(describeScene(noir, third).sentences.map(plainSentence)[0]).toMatch(/^Turn 3: The car barn: /);
+    expect(describeScene(noir, third).sentences.map(plainSentence)[1]).toBe("On other turns it does nothing.");
+  });
+
+  it("say what a wave does the first time it comes in (ruling 27: the car barn as the motorman's friend boards)", () => {
+    const facts = caseFacts(noir).find((c) => c.def.id === "dips_on_the_trolley_act1")!;
+    expect(facts.waves[0]).toContain("The first time it comes in, Rewrite step 2 to 5 of key or book.");
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {

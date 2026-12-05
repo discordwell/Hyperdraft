@@ -350,6 +350,23 @@ describe("drinking", () => {
     expect(enc(dry).piles.hand[0]!.dead).toBe(true);
   });
 
+  // Ruling 20 (2026-12-04): "Words that say something happened when nothing did are a lie. 'Hair of the Dog triggers.'
+  // prints on drinks that give nothing back. A relic's trigger is narrated only when it changes something."
+  it("ruling 20: a trigger that changes nothing is not said to fire; one that changes something, now or next turn, is", () => {
+    const fired = (r: ReturnType<typeof endTurn>, relic: string) => flatEvents(r.events).filter((e) => e.e === "triggered" && (e["by"] as { relic?: string }).relic === relic).length;
+    const playOne = (s: GameState) => act(G, s, { t: "play", card: cardUid(1), target: null });
+    // Hair of the Dog with no card whose symbols are dead: the drink is played and nothing is said of the relic.
+    expect(fired(playOne(begin("x_post", ["x_drink"], ["hair_of_the_dog"])), "hair_of_the_dog")).toBe(0);
+    expect(fired(playOne(deadAt(begin("x_post", ["x_drink", "x_lens"], ["hair_of_the_dog"]), 1)), "hair_of_the_dog")).toBe(1);
+    // Breath Mints at Drunk 0 drops nothing; at Drunk 2 it drops 1.
+    expect(fired(endTurn(begin("x_post", ["x_boot"], ["breath_mints"])), "breath_mints")).toBe(0);
+    expect(fired(endTurn(withDrunk(begin("x_post", ["x_boot"], ["breath_mints"]), 2)), "breath_mints")).toBe(1);
+    // Swizzle Stick with no enemy on the board applies nothing.
+    expect(fired(playOne(edit(begin("x_three", ["x_drink"], ["swizzle_stick"]), (c) => void (enc(c).enemies = []))), "swizzle_stick")).toBe(0);
+    // Fountain Pen's wild draws next turn: nothing happens now but the stored effect, and that is something.
+    expect(fired(endTurn(setHand(begin("x_lipsfloor", ["x_boot", "x_boot"], ["fountain_pen"]), [1, 2]), [1, 2]), "fountain_pen")).toBe(1);
+  });
+
   it("Rosa's Tab: a card with dead symbols can be spent, and it shows 1 wild, so Hunch reads no kind from it", () => {
     const deadOne = (relics: string[]) => deadAt(begin("x_post", ["x_lens", "x_lips", "x_key", "x_book", "x_boot"], relics), 0);
     expect(accepted(G, deadOne([]), { t: "endTurn", spend: [1, 2].map(cardUid), optionalFirst: false })).toBe(false);

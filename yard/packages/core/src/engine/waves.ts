@@ -12,7 +12,7 @@
 // never drags a later wave's own turn forward.
 
 import type { EnemyOrigin } from "../ids.ts";
-import type { CaseDef } from "../content.ts";
+import type { CaseDef, EnemySlot } from "../content.ts";
 import type { EncounterWay, WaveWhy } from "../events.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState, WaveState } from "../state.ts";
@@ -22,6 +22,7 @@ import { caseDef } from "./lookup.ts";
 import { addEnemy, castName } from "./encounter.ts";
 import { openBeatIndex, progressSteps } from "../query.ts";
 import { waveMark } from "../stage.ts";
+import { runEffect } from "./interpreter.ts";
 
 /** The waves as the encounter starts: each one's turn as the case, already adjusted (run/difficulty.ts effectiveCase), gives it, one wave a turn. */
 export function initWaves(def: CaseDef): WaveState[] {
@@ -62,6 +63,35 @@ export function tossCoins(es: EncSim, turn: number): void {
     tossed = true;
   });
   if (tossed) oneWaveATurn(es.enc.waves);
+}
+
+/**
+ * Rule 179 (ruling 24, 2026-12-04: "Who a wave brings is fixed when its tell first shows; what a later fill changes
+ * applies from the next wave on"): as the intents of `turn` are shown, after the coins (rule 178), the wave due on the
+ * turn after it, whose tell shows through `turn`, has the enemies it brings fixed: the slots its flags let in now.
+ */
+export function fixTold(es: EncSim, turn: number): void {
+  const w = es.enc.waves.find((x) => x.came === 0 && x.due === turn + 1);
+  if (w === undefined || w.brings !== undefined) return;
+  w.brings = waveSlotsAt(es, es.enc.waves.indexOf(w));
+}
+
+/**
+ * The places of the slots wave `i` brings if it comes in now, before rule 55's cap: those fixed as its tell showed
+ * (rule 179, ruling 24) the first time it comes, otherwise those its flags let in now.
+ */
+export function waveSlotsAt(es: EncSim, i: number): readonly number[] {
+  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  const w = es.enc.waves[i];
+  if (def === undefined || w === undefined) return [];
+  if (w.came === 0 && w.brings !== undefined) return w.brings;
+  return def.enemies.flatMap((slot, s) => (slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag) ? [s] : []));
+}
+
+/** waveSlotsAt's slots. */
+export function waveSlots(es: EncSim, i: number): EnemySlot[] {
+  const def = caseDef(es.game.content, es.enc.caseId).waves[i];
+  return def === undefined ? [] : waveSlotsAt(es, i).map((s) => def.enemies[s]!);
 }
 
 /** Rule 179: the wave whose tell shows now, during your turn: the one still to come whose turn is the next one (one a turn, rule 177), or null. */
@@ -127,12 +157,22 @@ function bringIn(es: EncSim, i: number, why: WaveWhy): void {
   const def = caseDef(es.game.content, es.enc.caseId).waves[i];
   if (w === undefined || def === undefined) throw new Error(`no wave ${i}`);
   const times = w.came;
+  // Rule 179 (ruling 24): a told wave brings the slots fixed as its tell showed; any other, those its flags let in now.
+  const slots = new Set(waveSlotsAt(es, i));
   w.came += 1;
   es.log.emit({ e: "waveIn", wave: i, why, from: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), i) });
   def.enemies.forEach((slot, s) => {
-    if (slot.ifFlag !== undefined && !es.run.flags.includes(slot.ifFlag)) return;
+    if (!slots.has(s)) return;
     if (def.upTo !== undefined && es.enc.enemies.filter((e) => e.enemy === slot.enemy).length >= def.upTo) return;
     const origin = (times === 0 ? `w${i}s${s}` : `w${i}r${times}s${s}`) as EnemyOrigin;
     addEnemy(es, slot.enemy, { origin, cast: castName(es, rngKeys.arrivalCast(es.enc.key, origin), slot.cast), ownStep: slot.ownStep });
   });
+  // Rule 176 (ruling 27): the wave's own effect, the first time it comes, on a stack of its own (it can come in the
+  // middle of another effect, a kill that clears the room), as the case's own.
+  if (times === 0 && def.onIn !== undefined && def.onIn.length > 0 && es.enc.outcome === null) {
+    const saved = es.stack.splice(0, es.stack.length);
+    runEffect(es, def.onIn, { source: { src: "case" }, target: null, subject: null, paired: false }, null);
+    es.stack.length = 0;
+    es.stack.push(...saved);
+  }
 }
