@@ -18,7 +18,7 @@ import { STAGE, encounterLayout } from "../../src/shared/layout/encounter.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
 import { frameAt, render, tagsWith } from "../encounter/helpers.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
-import { roomSlot } from "../../src/encounter/SceneChips.tsx";
+import { placeWays, roomSpec } from "../../src/encounter/ways.ts";
 import { UPSTAGE, markLift, markX } from "../../src/shared/layout/stand.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { beat, walkMs } from "../../src/stage/director.ts";
@@ -155,7 +155,8 @@ describe("the stage's staging", () => {
     expect(start.x).toBeLessThan(sceneNow(m.store)!.width);
     // The room's chips stand by the drain, their tail's end on it, and in no enemy's chip column (screen look 2, defect 7).
     const model = encounterModel(m.store.getSnapshot(), frameAt(1440, 900), m.store.game.content)!;
-    const slot = roomSlot(model, drain);
+    const [slot] = placeWays(model, [roomSpec(model, drain)]);
+    if (slot === undefined) throw new Error("no room row");
     expect(Math.abs(slot.spot.x - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
     expect(slot.foot).toBeLessThanOrEqual(model.layout.floor);
     for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips in no enemy's column").toBeGreaterThan(48);

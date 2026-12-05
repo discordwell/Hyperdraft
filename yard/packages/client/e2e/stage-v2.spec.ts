@@ -377,6 +377,72 @@ test("the room's chips stand in no enemy's chip column, their tail running down 
   }
 });
 
+// Screen look 3, defect 3 (2026-12-05): in the wine cellar the drain's "2 come in" lay under the wave's tell "1"; in the
+// coal cellar the heap's tell stood over the first rat's bite and read as that rat's; in the Jungle the Yard Bull's
+// arrival (shield, his face, 8), staged by *Not a bull*, stood over the road kid. Each case is played from its first
+// turn by the largest spend, and at each turn's start every legal spend is staged: no row of what is off the fight line
+// (the room's chips, a tell, an arrival a spend brings) stands in a fighter's chip column or reaches over a fighter's
+// chips at their height, and no two such rows touch.
+for (const size of [SIZES[0], SIZES[1]]) {
+  test(`what is off the fight line stands in no fighter's chip column and on no other such row, every legal spend staged (the cellars, the Jungle) at ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(900_000);
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.setSpeed("instant"));
+    const k = await appScale(page);
+    const faults: string[] = [];
+    let checked = 0;
+    const check = async (at: string) => {
+      await page.waitForTimeout(40);
+      const parts = await page.evaluate((k) => {
+        const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k, what: el.getAttribute("data-tell") ?? el.getAttribute("data-arrival-of") ?? el.getAttribute("aria-label") ?? "" };
+        };
+        return { fighters: [...document.querySelectorAll("[data-intent-of]:not([data-arrival-of])")].map(box), ways: [...document.querySelectorAll("[data-tell], [data-scene-at=hazard], [data-arrival-of]")].map(box) };
+      }, k);
+      checked++;
+      for (const w of parts.ways) {
+        const mid = w.x + w.w / 2;
+        for (const f of parts.fighters) {
+          if (mid > f.x && mid < f.x + f.w) faults.push(`${at}: "${w.what}" stands in a fighter's column (${Math.round(f.x)} to ${Math.round(f.x + f.w)})`);
+          else if (f.x < w.x + w.w && w.x < f.x + f.w && w.y + w.h > f.y + 1) faults.push(`${at}: "${w.what}" reaches over a fighter's chips at their height`);
+        }
+      }
+      parts.ways.forEach((a, i) => {
+        for (const b of parts.ways.slice(i + 1)) if (a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1) faults.push(`${at}: "${a.what}" and "${b.what}" touch`);
+      });
+    };
+    for (const id of ["wine_cellar", "rats_in_the_coal_cellar_act1", "the_jungle_under_the_viaduct"]) {
+      await page.evaluate((c) => (window as unknown as { __yard: Yard }).__yard.load({ firstTurn: c }), id);
+      await hooks(page, (y) => y.settle());
+      for (let turn = 1; turn <= 6; turn++) {
+        const o = await hooks(page, (y) => y.observation());
+        if (o.screen.view !== "encounter" || o.screen.pending !== null) break;
+        await check(`${id} turn ${turn}`);
+        const ends = o.legal.filter((l) => l.action.t === "endTurn");
+        for (const l of ends) {
+          const spend = (l.action as { spend: readonly number[] }).spend;
+          if (spend.length === 0) continue;
+          await page.evaluate((u) => (window as unknown as { __yard: Yard }).__yard.stage(u), spend);
+          await check(`${id} turn ${turn}, ${l.key} staged`);
+        }
+        await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.stage([]));
+        if (faults.length > 0) await snap(page, `ways-fault-${id}`, size);
+        const end = ends.reduce((a, b) => ((b.action as { spend: readonly number[] }).spend.length > (a.action as { spend: readonly number[] }).spend.length ? b : a));
+        await page.evaluate((key) => (window as unknown as { __yard: Yard }).__yard.act(key), end.key);
+        await hooks(page, (y) => y.settle());
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
+    expect(faults).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
 // 2026-12-04 (the task after screen look 1): "a sewer rat stands as high as the detective's hip in the cellar ... a big
 // rat is knee-high at most". The manifest drew the rat at 0.4 of Augie; no test compared a figure's size with the room.
 test("a sewer rat stands knee-high to the detective, at three sizes", async ({ page }) => {

@@ -30,7 +30,6 @@ import { LeftColumn } from "./LeftColumn.tsx";
 import { encounterModel, rememberModel } from "./model.ts";
 import { at } from "./place.ts";
 import { PlayerPlate } from "./PlayerPlate.tsx";
-import { ArrivalChips } from "./ArrivalChips.tsx";
 import type { ScreenPlan } from "./plan.ts";
 import { heartOf } from "./plan.ts";
 import { SceneChips } from "./SceneChips.tsx";
@@ -39,7 +38,7 @@ import { SpendClip } from "./SpendClip.tsx";
 import { Standers } from "./Standers.tsx";
 import { ENCOUNTER_CSS } from "./styles.ts";
 import { aimOf, clearTags, hpCuts, playAfter, statusGhosts } from "./targeting.ts";
-import { TellChip } from "./TellChip.tsx";
+import { WayChips } from "./WayChips.tsx";
 
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -103,11 +102,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       {/* Under the plates and chips, so the line never hides a number it crosses. */}
       {settled && <AimLayer m={m} options={options} aim={aim} drag={dragging} parked={parked} />}
       <SceneChips m={m} plan={plan} reduced={reducedMotion} />
-      <TellChip m={m} plan={plan} reduced={reducedMotion} />
       <EnemyHits m={m} aim={aim} />
       <Enemies m={m} aim={aim} cut={cuts} ghostChips={ghosts} clears={clears} plan={plan} reduced={reducedMotion} />
-      {/* After the enemies, so the page reads and Tab reaches them in the order they act. */}
-      <ArrivalChips m={m} plan={plan} reduced={reducedMotion} />
+      {/* After the enemies, so the page reads and Tab reaches them in the order they act: the room, the wave, who a spend brings. */}
+      <WayChips m={m} plan={plan} reduced={reducedMotion} />
       <PlayerPlate m={m} heart={ended === null ? null : heartOf(ended, m.enc, m.enemyName)} after={after} reduced={reducedMotion} />
       <LineBubble m={m} />
       <div data-region="bottom" style={at(m.layout.bottom, { pointerEvents: "none" })} />
