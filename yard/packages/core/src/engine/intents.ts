@@ -69,6 +69,8 @@ function stepFilled(es: EncSim, key: string): boolean {
  */
 export function effectiveAction(es: EncSim, actor: IntentActor, picked: ActionId): ActionId {
   const pattern = patternOf(es.game, es, actor);
+  // Most patterns swap nothing: the action as picked, without building the empty list (every intent of a searched turn asks).
+  if ((pattern === null || pattern.swaps.length === 0) && es.enc.swaps.length === 0) return picked;
   const swaps: { readonly from: ActionId; readonly to: ActionId }[] = [
     ...(pattern === null ? [] : pattern.swaps.filter((s) => s.when.swap === "stepFilled" && stepFilled(es, s.when.step))),
     ...es.enc.swaps.filter((s) => swapActorIs(es, s, actor)),

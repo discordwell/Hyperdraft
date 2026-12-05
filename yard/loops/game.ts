@@ -1,10 +1,27 @@
-// `pnpm game`: the gameplay loop, run after every change (BRIEF 5.6). Owned by the gameplay side (README.md).
-// A skeleton until its builder fills it: it says what it will do and fails, so nothing mistakes it for a pass.
+// `pnpm game`: the gameplay loop, run after every change (BRIEF 5.6). Owned by the gameplay side (README.md). With no
+// browser and without building or testing the client, side by side:
+//   - typechecks the gameplay packages, their tests and bins, and the loops, and compiles the client against them
+//     (tsc -p packages/client: the contract check, so a protocol change never leaves the trunk uncompiled);
+//   - runs the fast tests of the gameplay packages (vitest's `game` project): the engine, the content and every
+//     content lint, the rules' examples, the text game, the simulated players' and the sims' unit tests;
+//   - checks the rules' text (wiki:check).
+// The slow tests that play whole runs are `pnpm game:soak`.
+//
+//   pnpm game [--workers N]     (default: the machine's fast cores less 4)
 
-console.error(`pnpm game: not built yet. It will, with no browser and without building or testing the client:
-  - typecheck the gameplay packages (core, mechanics, content-noir, protocol, sim, players, wiki) and compile the
-    client (tsc -p packages/client), so a protocol change never leaves the trunk uncompiled;
-  - run the fast unit tests of those packages and the content's lints;
-  - check the rules' text (wiki:check) and play the text game's examples;
-  fast enough to run after every change. The slow tests that play whole runs are pnpm game:soak.`);
-process.exit(1);
+import { YARD, finish, runStep, tsc, vitest, workersOf } from "./steps.ts";
+import type { Step } from "./steps.ts";
+
+const workers = workersOf(process.argv.slice(2));
+const t0 = performance.now();
+console.log(`pnpm game: ${YARD} on ${workers} workers`);
+
+const steps: Step[] = [
+  vitest("fast tests", "game", Math.max(1, workers - 1)),
+  { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts"] },
+  ...["core", "mechanics", "content-noir", "protocol", "sim", "players", "wiki"].map((p) => tsc(`packages/${p}`)),
+  tsc("tsconfig.test.json"),
+  tsc("loops"),
+  { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },
+];
+process.exit(finish("pnpm game", t0, await Promise.all(steps.map(runStep))));

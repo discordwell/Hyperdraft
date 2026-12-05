@@ -1,6 +1,6 @@
 // Forks 9 and 10 (bible part 1 section 9) on T2's own turns (src/forks.ts). Forks 1 to 8 are bin/forks.ts.
 //
-//   node packages/sim/bin/forks-search.ts [--runs 100] [--seeds dev] [--workers 6] [--spend-every 3] [--out PATH]
+//   node packages/sim/bin/forks-search.ts [--runs 100] [--seeds dev] [--workers N] [--spend-every 3] [--out PATH]
 //
 // Fork 9 passes at a 100% match of best values between scoring one spend per
 // signature and scoring every spend. Fork 10 passes when greedy scry insertion
@@ -22,7 +22,7 @@ const flags = parseFlags(rest);
 const seeds = seedsOf(flags.pool, flags.runs, flags.from);
 const jobs = chunk(seeds, 5).map((s) => ({ game: NOIR, spec: { ...flags.spec, bot: "t2" as const }, seeds: s, difficulty: flags.difficulty, spendEvery }));
 const t0 = performance.now();
-const results = (await runJobs("forks", jobs, Math.min(6, flags.workers))).filter((r) => r !== undefined);
+const results = (await runJobs("forks", jobs, flags.workers)).filter((r) => r !== undefined);
 const spends: SpendCase[] = results.flatMap((r) => r.spends);
 const scries: ScryCase[] = results.flatMap((r) => r.scries);
 const pc = (n: number, d: number) => (d === 0 ? "-" : `${((100 * n) / d).toFixed(1)}%`);

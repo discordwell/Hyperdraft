@@ -3,7 +3,7 @@
 // model players. Per epsilon: Act 1 win rate, HP as the boss case starts, and
 // deaths per case.
 //
-//   node packages/sim/bin/dial.ts --eps 0,1,3,8,20 [--runs 500] [--seeds dev] [--workers 6] [--out PATH] [base flags of sim:runs]
+//   node packages/sim/bin/dial.ts --eps 0,1,3,8,20 [--runs 500] [--seeds dev] [--workers N] [--out PATH] [base flags of sim:runs]
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -24,7 +24,7 @@ const specOf = (e: number) => (e === 0 ? flags.spec : { ...flags.spec, fallible:
 const tasks: Task[] = eps.flatMap((e) => chunks.map((s) => ({ game: NOIR, spec: specOf(e), seeds: s, difficulty: flags.difficulty, overrides: flags.overrides })));
 const t0 = performance.now();
 let done = 0;
-const results = await runPool(tasks, Math.min(6, flags.workers), () => {
+const results = await runPool(tasks, flags.workers, () => {
   done++;
   process.stderr.write(`\r${done}/${tasks.length} tasks`);
 });

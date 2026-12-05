@@ -8,12 +8,16 @@ import type { FightLogResult } from "./fight-log.ts";
 import { fightLogJob } from "./fight-log.ts";
 import type { ForkArmResult } from "./fork-meter.ts";
 import { forkArmJob } from "./fork-meter.ts";
-import type { CensusJob, CensusSums, FitLabel, FitLabelJob } from "./fit.ts";
-import { censusJob, fitLabelJob } from "./fit.ts";
+import type { CensusJob, CensusSums, FitDecisionJob, FitDecisions, FitLabel, FitLabelJob } from "./fit.ts";
+import { censusJob, fitDecisionJob, fitLabelJob } from "./fit.ts";
 import type { BenchJob, BenchRow } from "./bench.ts";
 import type { CaseBoard, CaseHarvestJob, CaseReplay, CaseReplayJob } from "./case-bench.ts";
 import { caseHarvestJob, caseReplayJob } from "./case-bench.ts";
 import { benchJob } from "./bench.ts";
+import type { Frame, FrameScanJob, FrameTakeJob, Tagged } from "./frames.ts";
+import { frameScanJob, frameTakeJob } from "./frames.ts";
+import type { TraceJob } from "./trace.ts";
+import { traceJob } from "./trace.ts";
 import type { Task, TaskResult } from "./task.ts";
 import { runTask } from "./task.ts";
 
@@ -22,7 +26,8 @@ export type JobMap = {
   runs: [Task, TaskResult];
   harvest: [HarvestJob, FightStart[]];
   fights: [FightJob, FightResult[]];
-  fitLabels: [FitLabelJob, FitLabel[]];
+  fitDecisions: [FitDecisionJob, FitDecisions[]];
+  fitLabel: [FitLabelJob, FitLabel | null];
   census: [CensusJob, CensusSums];
   forks: [ForkJob, ForkResult];
   forkArms: [Task, ForkArmResult];
@@ -31,6 +36,9 @@ export type JobMap = {
   spread: [SpreadJob, SpreadRow[]];
   caseHarvest: [CaseHarvestJob, CaseBoard[]];
   caseReplay: [CaseReplayJob, CaseReplay[]];
+  trace: [TraceJob, string[]];
+  frameScan: [FrameScanJob, Tagged[]];
+  frameTake: [FrameTakeJob, Frame[]];
 };
 
 export type JobKind = keyof JobMap;
@@ -45,7 +53,9 @@ export function runJob(job: Job): Promise<unknown> {
       return harvestJob(job.input);
     case "fights":
       return fightJob(job.input);
-    case "fitLabels":
+    case "fitDecisions":
+      return fitDecisionJob(job.input);
+    case "fitLabel":
       return fitLabelJob(job.input);
     case "census":
       return censusJob(job.input);
@@ -63,5 +73,11 @@ export function runJob(job: Job): Promise<unknown> {
       return caseHarvestJob(job.input);
     case "caseReplay":
       return caseReplayJob(job.input);
+    case "trace":
+      return traceJob(job.input);
+    case "frameScan":
+      return frameScanJob(job.input);
+    case "frameTake":
+      return frameTakeJob(job.input);
   }
 }

@@ -119,7 +119,7 @@ function playChecking(start: GameState, label: string, t: Tally): void {
 }
 
 describe("a public sample cannot tell twins apart", () => {
-  it(`greedy runs on ${N} dev seeds: model key, samples, plan key and decision match on every twin with the same observation`, { timeout: 0 }, () => {
+  it(`greedy runs on ${N} dev seeds: model key, samples, plan key and decision match on every twin with the same observation`, { timeout: 600_000 }, () => {
     const t: Tally = { checked: {}, skipped: {}, diffs: [] };
     for (const runSeed of seedsOf("dev", N)) playChecking(newRun(noir, { seed: seed(runSeed), difficulty: "regular" }), `seed ${runSeed}`, t);
     console.log(JSON.stringify({ runs: N, checked: t.checked, skipped: t.skipped, diffs: t.diffs.length }));
@@ -128,7 +128,7 @@ describe("a public sample cannot tell twins apart", () => {
     expect(t.diffs.slice(0, 20)).toEqual([]);
   });
 
-  it(`${ENCOUNTERS.length} sampled encounters (any case, deck and relics): the same, hidden picks included`, { timeout: 0 }, () => {
+  it(`${ENCOUNTERS.length} sampled encounters (any case, deck and relics): the same, hidden picks included`, { timeout: 600_000 }, () => {
     const t: Tally = { checked: {}, skipped: {}, diffs: [] };
     for (const s of ENCOUNTERS) {
       playChecking(encounterState(noir, randomEncounterSetup(noir, rand(s)), s), `encounter ${s}`, t);

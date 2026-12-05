@@ -95,8 +95,19 @@ export function incomingStill(game: Game, c: CaseDef, runSeed: number, flags: re
 
 export type Pace = { readonly wilds: number; readonly kill: number };
 
+/** fastPace's answer for each content, worked out once: it reads every order of every hand the starting deck can draw. */
+const paces = new WeakMap<Content, Pace>();
+
 /** The starting deck's best spend in symbols (Hunch included) and its best turn of printed damage to one enemy (Exposed's 3/2 and energy cards included), each within one hand. */
 export function fastPace(c: Content): Pace {
+  const known = paces.get(c);
+  if (known !== undefined) return known;
+  const pace = searchPace(c);
+  paces.set(c, pace);
+  return pace;
+}
+
+function searchPace(c: Content): Pace {
   const deck = c.starterDeck.map((id) => c.cards[id]!).filter((d) => d.type !== "junk");
   const combos = <T,>(xs: readonly T[], k: number): T[][] => (k === 0 ? [[]] : xs.flatMap((x, i) => combos(xs.slice(i + 1), k - 1).map((rest) => [x, ...rest])));
   const perms = <T,>(xs: readonly T[]): T[][] => (xs.length === 0 ? [[]] : xs.flatMap((x, i) => perms([...xs.slice(0, i), ...xs.slice(i + 1)]).map((rest) => [x, ...rest])));

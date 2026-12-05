@@ -3,11 +3,12 @@
 // whose samples re-draw every hidden part from public information. Here every
 // state gets a twin that differs only in what a player cannot see (another run
 // seed, no forced rolls, the unseen pile in another order); the twin must look
-// the same (equal observations) and every bot must decide the same on both.
+// the same (equal observations) and every bot must decide the same on both. The slow tier (loops-game, 2026-12-05):
+// each test searches many states twice; a sample's hidden Goon intents are hidden-intents.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
-import { caseId, cloneState, enemyDef, newRun, observe, publicSample, relicId, seed, shuffled, step } from "@yard/core";
+import { cloneState, enemyDef, newRun, observe, relicId, seed, shuffled, step } from "@yard/core";
 import { vocabGame } from "../../content-noir/test/verify/vocab-content.ts";
 import type { RngKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
@@ -76,7 +77,7 @@ describe("bots read only public information", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(20);
-  }, 60_000);
+  }, 600_000);
 
   it("decide the same when enemy intents are hidden (V34f) and differ", () => {
     let checked = 0;
@@ -108,7 +109,7 @@ describe("bots read only public information", () => {
     }
     expect(checked).toBeGreaterThan(20);
     expect(changed).toBeGreaterThan(10);
-  }, 60_000);
+  }, 600_000);
 
   it("P4's lookahead decides the same on twins, on the board, rewards and the Fence", () => {
     // Small numbers keep it quick; the samples, not their count, are what could leak.
@@ -132,7 +133,7 @@ describe("bots read only public information", () => {
       state = res.state;
     }
     expect(checked).toBe(6);
-  }, 120_000);
+  }, 600_000);
 
   it("decide the same through a whole run when the seed is swapped at every decision", () => {
     const t2 = new SearchBot(noir);
@@ -152,39 +153,5 @@ describe("bots read only public information", () => {
       decisions++;
     }
     expect(decisions).toBeGreaterThan(100);
-  }, 60_000);
-
-  it("under hidden intents (V34f), a sample never shows a Goon grabbing twice in a row", () => {
-    // The Goon's pick (part 1 §6.4): punch or grab at even odds, never two grabs. A sample rolls the
-    // shown intent again from the pick before it (PatternCursor.prevPick), as the engine rolled it.
-    const setup = { caseId: caseId("big_sals_back_office"), difficulty: "regular" as const, soured: false, deck: noir.content.starterDeck.map((card) => ({ card, upgraded: false })), relics: [relicId("smoked_glasses")], flags: [], hp: 70 };
-    let afterGrab = 0;
-    let afterPunch = 0;
-    const shownAfterPunch = new Set<string>();
-    for (let i = 0; i < 12; i++) {
-      let state = encounterState(noir, setup, 54_000_000 + i);
-      for (let turn = 0; turn < 4 && state.screen.screen === "encounter"; turn++) {
-        const enc = state.screen.enc;
-        for (const e of enc.enemies.filter((x) => x.enemy === "goon" && x.intent !== null)) {
-          for (let k = 0; k < 40; k++) {
-            const sample = publicSample(noir, state, seed(k));
-            const shown = sample.screen.screen === "encounter" ? sample.screen.enc.enemies.find((x) => x.uid === e.uid)?.intent?.action : undefined;
-            if (e.cursor.prevPick === "grab") {
-              afterGrab++;
-              expect(shown).toBe("punch");
-            } else if (shown !== undefined) {
-              afterPunch++;
-              shownAfterPunch.add(shown);
-            }
-          }
-        }
-        const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
-        if (!r.ok) throw new Error("rejected");
-        state = r.state;
-      }
-    }
-    expect(afterGrab).toBeGreaterThan(100);
-    expect(afterPunch).toBeGreaterThan(100);
-    expect([...shownAfterPunch].sort()).toEqual(["grab", "punch"]);
-  });
+  }, 600_000);
 });

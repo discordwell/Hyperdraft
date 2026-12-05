@@ -372,7 +372,7 @@ let result: Result | null = null;
 const get = (): Result => (result ??= probe());
 
 describe("rule 129 on whole runs: a choice moves no unrelated roll", () => {
-  it(`greedy runs on ${SEEDS.length} dev seeds, each forked at a play, a target, a card reward and a board action: no pool draw, index or below roll moves`, { timeout: 0 }, () => {
+  it(`greedy runs on ${SEEDS.length} dev seeds, each forked at a play, a target, a card reward and a board action: no pool draw, index or below roll moves`, { timeout: 600_000 }, () => {
     const r = get();
     expect(r.totals["shuffle"]).toBeGreaterThan(0);
     expect(r.totals["draw"]).toBeGreaterThan(0);
@@ -385,7 +385,7 @@ describe("rule 129 on whole runs: a choice moves no unrelated roll", () => {
   // advances, so taking or skipping an earlier card, or an enemy adding Junk
   // earlier, moved a later card in every later deal. A card's roll now reads
   // its origin (engine/lookup.ts createCard).
-  it("a card's place in a shuffle does not depend on the cards gained before it", { timeout: 0 }, () => {
+  it("a card's place in a shuffle does not depend on the cards gained before it", { timeout: 600_000 }, () => {
     expect(get().findings.filter((f) => f.kind.startsWith("shuffle"))).toEqual([]);
   });
 
@@ -394,7 +394,7 @@ describe("rule 129 on whole runs: a choice moves no unrelated roll", () => {
   // Boys brings a Goon only while fewer than 2 stand, so killing a Goon early
   // gave every later Goon another uid and so other punches and grabs. An
   // enemy's rolls now read its origin (engine/encounter.ts arrivalOrigin).
-  it("an enemy's intents do not depend on how many enemies arrived before it", { timeout: 0 }, () => {
+  it("an enemy's intents do not depend on how many enemies arrived before it", { timeout: 600_000 }, () => {
     // Every enemy's roll is matched to an enemy the probe named, so none passes unchecked.
     expect(get().totals["unmapped"]).toBe(0);
     expect(get().findings.filter((f) => f.kind.startsWith("pick"))).toEqual([]);

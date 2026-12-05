@@ -41,7 +41,11 @@ export function stepComplete(es: EncSim, s: StepState): boolean {
 
 /** Unfilled steps with a Defeat way that is already true: they fill at once when their beat is open (rule 35). */
 export function defeatDoneKeys(es: EncSim): StepKey[] {
-  return progressSteps(es.enc.progress).filter((s) => !s.filled && s.def.goals.some((g) => defeatDone(es, g))).map((s) => s.key);
+  const out: StepKey[] = [];
+  // No Defeat way is true before an enemy is defeated, the common case at the end of a searched turn.
+  if (es.enc.defeated.length === 0) return out;
+  for (const s of progressSteps(es.enc.progress)) if (!s.filled && s.def.goals.some((g) => defeatDone(es, g))) out.push(s.key);
+  return out;
 }
 
 /**

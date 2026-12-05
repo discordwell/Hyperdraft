@@ -66,9 +66,16 @@ export function caseSteps(def: CaseDef): CaseStepDef[] {
   return def.beats.flatMap((b) => b.steps);
 }
 
-/** Every step of the case as it now stands, in the same order as caseSteps. */
-export function progressSteps(progress: CaseProgress): StepState[] {
-  return progress.beats.flatMap((b) => b.steps);
+/**
+ * Every step of the case as it now stands, in the same order as caseSteps. A case of one beat gives that beat's own
+ * list (no copy: the engine and the bots ask this many times a search), so the list is read-only.
+ */
+export function progressSteps(progress: CaseProgress): readonly StepState[] {
+  const beats = progress.beats;
+  if (beats.length === 1) return beats[0]!.steps;
+  const out: StepState[] = [];
+  for (const b of beats) for (const s of b.steps) out.push(s);
+  return out;
 }
 
 /**

@@ -1,14 +1,14 @@
 // The fight halves of the presets, each by a decision it changes (bots-check's test gaps, 2026-12-04: the Exposed refit,
 // the newcomer's rush and the newcomer's dial were each a mutation no behaviour test caught). Each test shows T2 one
-// position under the weights the named skill plays by and checks what it does there.
+// position under the weights the named skill plays by and checks what it does there. The newcomer's dial, read over 60
+// random positions, is presets.soak.test.ts.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { legalActions, step } from "@yard/core";
 import { enc, end, start } from "../../content-noir/test/verify/helpers.ts";
 import type { EvalWeights } from "../src/index.ts";
-import { EVAL_WEIGHTS, T2_DEFAULTS, applyOverrides, botOptions, determinize, encounterState, parseFlags, parseOverride, pickNear, rand, randomEncounterSetup, randomPolicy, searchTurn, splitFlags } from "../src/index.ts";
+import { EVAL_WEIGHTS, T2_DEFAULTS, applyOverrides, botOptions, determinize, parseFlags, parseOverride, searchTurn, splitFlags } from "../src/index.ts";
 
 const STARTER = ["jab", "duck", "rough_up", "snoop", "sweet_talk", "shot_of_rye", "case_file", "gumshoe", "jab", "duck"];
 
@@ -54,30 +54,4 @@ describe("the newcomer's rush at the case's named enemy (bots-calibrate's fit, d
     expect(bestPlan(s, weightsOf("newcomer")).plays).toEqual(["jab@big_sal", "jab@big_sal", "jab@big_sal"]);
     expect(bestPlan(s, weightsOf("expert")).plays.filter((p) => p === "jab@big_sal").length).toBeLessThan(3);
   });
-});
-
-describe("the newcomer's fight dial (bots-calibrate's fit, fallible 7)", () => {
-  // The dial picks among turn plans within its epsilon of the best, at random by a keyed roll. Over random positions
-  // the newcomer's picks give up up to 7 HP-equivalents, and some give up more than the stale 4 would allow.
-  it("picks plans up to 7 below the best, some of them more than 4 below", () => {
-    const spec = parseFlags(splitFlags("--skill newcomer")).spec;
-    const w = botOptions(spec).t2.weights;
-    const gaps: number[] = [];
-    for (let i = 0; i < 60 && gaps.length < 40; i++) {
-      const r = rand(43_000_000 + i);
-      let s = encounterState(noir, randomEncounterSetup(noir, r), 43_000_000 + i);
-      for (let m = 0; m < r.below(4) && s.screen.screen === "encounter"; m++) {
-        const next = step(noir, s, randomPolicy(r, legalActions(noir, s)).action, { events: false });
-        if (next.ok) s = next.state;
-      }
-      if (s.screen.screen !== "encounter" || enc(s).pending !== null || enc(s).outcome !== null) continue;
-      const plans = searchTurn(noir, determinize(noir, s, 7), { ...T2_DEFAULTS, weights: w }, { steps: 0 }).plans;
-      // The dial as the bot draws it (bots.ts SearchBot.decide), keyed by the position.
-      const pick = pickNear(plans, (p) => p.value, spec.fallible!, 44_000_000 + i);
-      gaps.push(plans[0]!.value - pick.value);
-    }
-    expect(gaps.length).toBeGreaterThan(30);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(7);
-    expect(gaps.some((g) => g > 4)).toBe(true);
-  }, 300_000);
 });

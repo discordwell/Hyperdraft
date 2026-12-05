@@ -55,6 +55,9 @@ export type FitParams = {
   /**
    * Whether each sample's build is played on the STAND-IN bench (bench.ts) by G1 (the greedy bot), one shuffle a
    * fight keyed by the sample, the same for every option, so the labels see what a decision leaves for later acts.
+   * Off by default (loops-game, 2026-12-05): the fit reads it only at `--bench-acts` above 0, whose default is 0, and
+   * it was a fifth of a label's time; the shipped table was fitted with it off (tune-rules). An option's act values
+   * are the same either way: the bench is played by its own bot on its own game after the act.
    */
   readonly bench: boolean;
   /**
@@ -67,7 +70,7 @@ export type FitParams = {
   readonly explore: number;
 };
 
-export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15, bench: true };
+export const FIT_DEFAULTS: FitParams = { samples: 4, death: 100, rollout: {}, fenceBuys: 4, explore: 0.15, bench: false };
 
 /** An option's act result on each sample, and the bench's value (bench.ts benchMean) of the build each sample's act left. */
 export type LabelOption = { readonly key: ActionKey; readonly values: readonly number[]; readonly deaths: number; readonly bench?: readonly number[] };
@@ -83,14 +86,22 @@ export type FitLabel = {
 
 export type GameSetup = { readonly game: GameRef; readonly overrides?: Overrides; readonly difficulty: Difficulty };
 
-export type FitLabelJob = GameSetup & {
+export type FitRunJob = GameSetup & {
   /** The bot that plays the runs and the rollouts; its run policy is the one being labeled. */
   readonly spec: BotSpec;
   /** The policy the runs play by (rates included), in place of the spec's table. */
   readonly policy: RunPolicy;
-  readonly seeds: readonly number[];
   readonly params: FitParams;
 };
+
+/** The decisions of the run on each of `seeds` that labels value (labelDecisions). */
+export type FitDecisionJob = FitRunJob & { readonly seeds: readonly number[] };
+
+/** A run's decisions that labels value: the index of each action of the run taken on a card reward, board day or Fence screen with two options or more to value. */
+export type FitDecisions = { readonly seed: number; readonly at: readonly number[] };
+
+/** One decision of the run on `seed` (its index among the run's actions, FitDecisions.at) to label. */
+export type FitLabelJob = FitRunJob & { readonly seed: number; readonly at: number };
 
 const CAP = 20_000;
 
@@ -155,54 +166,88 @@ export function rollout(game: Game, start: GameState, first: Action, bot: Bot): 
   return { lost, died, end: died ? null : { deck, relics: [...s.run.relics] } };
 }
 
-/** Labels for every decision of the runs on `seeds`. */
-export function labelRuns(game: Game, job: FitLabelJob): FitLabel[] {
-  const o: BotOptions = { ...botOptions(job.spec), run: job.policy };
+/**
+ * Plays the labeled run on `sd` by `player` (the Fence taken on explored board days), calling `at` before each of
+ * its actions on a card reward, board day or Fence screen with two options or more to value; `at` returns true to
+ * stop the run there.
+ */
+function walkRun(game: Game, job: FitRunJob, player: Bot, o: BotOptions, sd: number, at: (i: number, state: GameState, obs: Observation, options: readonly Action[]) => boolean): void {
+  let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
+  player.reset();
+  for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
+    const obs = observe(game, state);
+    const model = publicModel(game, state);
+    if (kindOf(obs) !== null) {
+      const options = labelOptions(game, obs, o, job.params);
+      if (options.length >= 2 && at(i, state, obs, options)) return;
+    }
+    const fence = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "fence");
+    const explore = fence !== undefined && obs.run.gold >= Math.min(...Object.values(game.content.economy.cardPrice)) && unit(mix(sd, state.run.day, 7)) < (job.params.explore ?? FIT_DEFAULTS.explore);
+    const d = explore ? { key: fence!.key } : player.decide(obs, model);
+    const legal = obs.legal.find((l) => l.key === d.key);
+    if (legal === undefined) throw new Error(`labels: ${d.key} is not legal`);
+    const r = step(game, state, legal.action, { events: false });
+    if (!r.ok) throw new Error("labels: a legal action was rejected");
+    state = r.state;
+  }
+}
+
+const playerOptions = (job: FitRunJob): BotOptions => ({ ...botOptions(job.spec), run: job.policy });
+
+/** The decisions of each run on `job.seeds` that labels value: one play of each run, no rollouts. */
+export function labelDecisions(game: Game, job: FitDecisionJob): FitDecisions[] {
+  const o = playerOptions(job);
+  const player = new SearchBot(game, o);
+  return job.seeds.map((sd) => {
+    const at: number[] = [];
+    walkRun(game, job, player, o, sd, (i) => {
+      at.push(i);
+      return false;
+    });
+    return { seed: sd, at };
+  });
+}
+
+/**
+ * The label of the decision `job.at` of the run on `job.seed`: the run played again to it, then every option taken on
+ * the same `samples` public samples and the act played to its end by T2 with the policy. Null for a choice with no
+ * consequence (every option alike on every sample) or an index that is no labeled decision.
+ */
+export function labelAt(game: Game, job: FitLabelJob): FitLabel | null {
+  const o = playerOptions(job);
   const player = new SearchBot(game, o);
   const roller = new SearchBot(game, { ...o, t2: { ...o.t2, ...job.params.rollout }, fallible: null, spread: null });
   const bench = job.params.bench ? benchGame(game) : null;
   const bencher = bench === null ? null : new SearchBot(bench, { ...o, fallible: null, spread: null }, true);
   const benched = (end: BenchBuild | null, k: number): number => benchMean(end === null ? null : benchBuild(bench!, end, bencher!, k));
-  const out: FitLabel[] = [];
-  for (const sd of job.seeds) {
-    let state: GameState = newRun(game, { seed: seed(sd), difficulty: job.difficulty });
-    player.reset();
-    for (let i = 0; i < CAP && state.screen.screen !== "over"; i++) {
-      const obs = observe(game, state);
-      const model = publicModel(game, state);
-      const kind = kindOf(obs);
-      if (kind !== null) {
-        const options = labelOptions(game, obs, o, job.params);
-        if (options.length >= 2) {
-          const samples = Array.from({ length: job.params.samples }, (_, k) => model.sample(1000 + k));
-          const rows = options.map((action) => {
-            const runs = samples.map((smp) => rollout(game, smp, action, roller));
-            return {
-              key: actionKey(action),
-              values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)),
-              deaths: runs.filter((r) => r.died).length,
-              ...(bench === null ? {} : { bench: runs.map((r, k) => benched(r.end, k)) }),
-            };
-          });
-          // A choice with no consequence (every option alike on every sample) is no label.
-          if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) out.push({ seed: sd, act: state.run.act, day: state.run.day, kind, obs, options: rows });
-        }
-      }
-      const fence = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "fence");
-      const explore = fence !== undefined && obs.run.gold >= Math.min(...Object.values(game.content.economy.cardPrice)) && unit(mix(sd, state.run.day, 7)) < (job.params.explore ?? FIT_DEFAULTS.explore);
-      const d = explore ? { key: fence!.key } : player.decide(obs, model);
-      const legal = obs.legal.find((l) => l.key === d.key);
-      if (legal === undefined) throw new Error(`labels: ${d.key} is not legal`);
-      const r = step(game, state, legal.action, { events: false });
-      if (!r.ok) throw new Error("labels: a legal action was rejected");
-      state = r.state;
-    }
-  }
-  return out;
+  let label: FitLabel | null = null;
+  walkRun(game, job, player, o, job.seed, (i, state, obs, options) => {
+    if (i < job.at) return false;
+    if (i > job.at) return true;
+    const model = publicModel(game, state);
+    const samples = Array.from({ length: job.params.samples }, (_, k) => model.sample(1000 + k));
+    const rows = options.map((action) => {
+      const runs = samples.map((smp) => rollout(game, smp, action, roller));
+      return {
+        key: actionKey(action),
+        values: runs.map((r) => -r.lost - (r.died ? job.params.death : 0)),
+        deaths: runs.filter((r) => r.died).length,
+        ...(bench === null ? {} : { bench: runs.map((r, k) => benched(r.end, k)) }),
+      };
+    });
+    // A choice with no consequence (every option alike on every sample) is no label.
+    if (!rows.every((r) => r.values.every((v, k) => v === rows[0]!.values[k]))) label = { seed: job.seed, act: state.run.act, day: state.run.day, kind: kindOf(obs)!, obs, options: rows };
+    return true;
+  });
+  return label;
 }
 
-export async function fitLabelJob(job: FitLabelJob): Promise<FitLabel[]> {
-  return labelRuns(await gameOf(job), job);
+export async function fitDecisionJob(job: FitDecisionJob): Promise<FitDecisions[]> {
+  return labelDecisions(await gameOf(job), job);
+}
+
+export async function fitLabelJob(job: FitLabelJob): Promise<FitLabel | null> {
+  return labelAt(await gameOf(job), job);
 }
 
 // ---------------------------------------------------------------------------
