@@ -70,11 +70,11 @@ test("every Act 1 case's first turn, photographed and read back", async ({ page 
   expect(errors).toEqual([]);
 });
 
-// The cases this run restaged, at the two smaller sizes too: the Peacoat on the steps with his line's tail clear of
-// his tell, the vault's Debtors one person each with Augie clear of them, the coal cellar's chute, Pier Nine's water,
-// the waiting pair by Ninth Street's pole, the Shell Game's beat cop at the lamp post, Cable Street's cellar door
-// behind the lookouts, Sorkin beside his drawers.
-const RESTAGED = ["twelve_dollars_and_a_watch", "sorkins_vault", "rats_in_the_coal_cellar_act1", "a_truck_off_pier_nine_act1", "ninth_street_shakedown", "shell_game_act1", "the_school_on_cable_street", "sorkin_writes_everything_down"];
+// The cases screen A4 restaged on the new art (art top-ups 2 and 3), at the two smaller sizes too: the picker at Her
+// Room's window under its blind, the rat in the morgue's coal hatch, the driver in the cab's window, the drifter at
+// Augie's left, the chalk read standing, the dips watched, the vault's three Debtors as three people, Sal behind his
+// desk, Bridget among the barrels, the Professor at the Flats' cellar door.
+const RESTAGED = ["somebodys_been_in_her_room", "a_clean_pair_of_hands", "a_truck_off_pier_nine_act1", "the_paddy_wagon_act1", "chalk_on_the_water_tower", "dips_on_the_trolley_act1", "sorkins_vault", "big_sals_back_office", "wine_cellar", "the_school_on_cable_street"];
 
 for (const [width, height] of [
   [1280, 720],
