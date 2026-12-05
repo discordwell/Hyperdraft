@@ -80,3 +80,14 @@ Task: fix screen look 3's defects (`screen-look-3.md`), worst first, each at its
   - Both rerun alone on 4831: pass (5.3 s, 9.4 s).
 - Skin A looked at in the suite's skins shots (shots/skin-b/A-*): the fight run bar "ACT 1", the room chip on the hull, the board's note; nothing drawn in skin B only.
 - The School's second beat photographed at three sizes (shots/v2/fix3/school-beat2-*).
+
+## Finish
+- `pnpm test` 188 files, 3,127 passed (98 s, load average 8 to 26); `pnpm typecheck` 0; `pnpm lint` 20/20; `pnpm wiki:check` ok (342 pages); `pnpm client:build` with `YARD_ART_OUT=…/B-frozen-1205` 0 (283 real images, 36 drawn).
+- The build the owner plays: built from 26b7829e on `yard-screen` with the real art and copied to `packages/client/play-build/` (gitignored; `play-build/BUILT-FROM.txt` says so). Commits after it touch these notes only. Served from that folder with any static server (`python3 -m http.server --directory play-build`), it loads the title and a new run's first case with no console error (shots/v2/fix3/play-build-*.png): no margin note, "ACT 1", the landlady's line.
+
+## Left, and why
+- Augie faces left nowhere: eight steps need `lips.left`, `force.left`, `book.left`, `boot.left` (art, `screen-art-asks.md` item 5). Until then he is drawn facing right in those steps.
+- The plates' occluders, a way's opening, Sneaky Pete's picture: art (`screen-art-asks.md` items 1, 2, 6).
+- The car barn comes on the Scene's third turn: ruling 27 moves it to the motorman's friend boarding, a pattern change for the retuning run (`screen-core-asks.md` item 8). The screen draws its "+1" whichever turn it comes.
+- The guided cellar's panel is still a tutorial's 40 to 60 words, and it is the title's first button on a first launch (SPEC §11.1); its stale sentences are corrected and it no longer covers Bridget's line. Whether the owner's first screen should be NEW RUN instead is the maintainer's call.
+- Not re-measured: the bystanders' breathing against the fighters' (look 3 section 6: the same few pixels); no defect was filed for it.
