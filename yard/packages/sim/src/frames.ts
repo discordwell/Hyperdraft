@@ -1,6 +1,6 @@
 // Frames for the graphics loop (loops-game, 2026-12-05; loops/README.md's contract): states from real play by the
 // named skills, each with tags from the README's vocabulary, so the graphics loop can draw them without playing.
-// `scanRun` plays a run and tags every state it passes through, keeping only where each is (skill, seed, action
+// `scanRuns` plays runs and tags every state they pass through, keeping only where each is (skill, seed, action
 // index); `framesOf` plays the same runs again to take the chosen states. loops/frames.ts chooses which.
 
 import type { Difficulty, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
