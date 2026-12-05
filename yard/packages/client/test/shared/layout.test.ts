@@ -1,5 +1,5 @@
 // The layout holds (SPEC §16): at 1440 by 900, 1280 by 800, 1280 by 720 and
-// 1024 by 768, with 1 to 6 enemies and 5 and 10 cards, no two sibling regions
+// 1024 by 768, with 1 to 9 enemies and 5 and 10 cards, no two sibling regions
 // overlap and the case band's panel stays in its strip; ten cards each
 // show at least 55 px; below 1024 by 700 the client asks for landscape. The
 // whole-picture stage keeps the maintainer's ruling (2026-12-03): the picture
@@ -56,7 +56,8 @@ describe("the encounter layout", () => {
     ] as const) {
       const f = frameFor({ w, h });
       if (!f.ok) throw new Error("frame");
-      for (const enemies of [1, 2, 3, 4, 5, 6])
+      // Rule 185 (the retuning, 2026-12-05): rooms met from day 9 hold up to nine (rats swarming in the cellars).
+      for (const enemies of [1, 2, 3, 4, 5, 6, 7, 8, 9])
             for (const hand of [1, 4, 5, 6, 10]) {
                 const l = encounterLayout(f.frame, { heights: normal(enemies), tallest: 1, hand, spendSlots: 2, augie: STAGE.detectiveX });
                 const at = `${w}x${h} e${enemies} h${hand}`;
@@ -76,7 +77,8 @@ describe("the encounter layout", () => {
                   const shown = l.handCards[1]!.x - l.handCards[0]!.x;
                   if (shown < 55) problems.push(`${at}: a card shows ${shown} px`);
                 }
-                for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
+                // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
+                if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
                 // Every enemy keeps its chips and plate inside its own slot.
                 l.enemySlots.forEach((slot, i) => {
                   for (const [name, r] of [["chips", chipRect(l, l.chips[i]!)], ["plate", l.enemyPlates[i]!]] as const)
@@ -389,11 +391,11 @@ describe("the whole-picture stage", () => {
     nightbird: [49, 65],
   };
 
-  it("fits one to six of any enemies so neighbours overlap by at most a fifth of the narrower", () => {
+  it("fits one to nine of any enemies so neighbours overlap by at most a fifth of the narrower", () => {
     const problems: string[] = [];
     const ids = Object.keys(IDLE_AT_1440);
     for (const [w, h] of SIZES)
-      for (const n of [1, 2, 3, 4, 5, 6])
+      for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9])
         for (let start = 0; start < ids.length; start++) {
           const { l } = layoutAt(w, h, n);
           const k = w / 1440;

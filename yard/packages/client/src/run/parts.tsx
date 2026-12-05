@@ -46,13 +46,18 @@ export function Fact(props: {
 }
 
 /** Pips for a count of `of`, `on` of them filled (the days off left, Study's upgrades left), their words a tooltip. */
-export function CountPips(props: { readonly on: number; readonly of: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
+/**
+ * `on` of `of` as filled pips. `usable`: of those on, how many can still be used; the rest are drawn hollow and dashed
+ * (the days off an act's days no longer leave room for, rule 109 and ruling 22).
+ */
+export function CountPips(props: { readonly on: number; readonly of: number; readonly usable?: number; readonly tip: TipWords; readonly data?: Record<string, string | number> }) {
   const tip = useTip(props.tip);
   const data = Object.fromEntries(Object.entries(props.data ?? {}).map(([k, v]) => [`data-${k}`, v]));
+  const usable = Math.min(props.on, props.usable ?? props.on);
   return (
     <span {...tip} {...data} className="count-pips" role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
       {Array.from({ length: props.of }, (_, i) => (
-        <span key={i} className="count-pip" data-on={i < props.on ? "true" : "false"} />
+        <span key={i} className="count-pip" data-on={i < usable ? "true" : i < props.on ? "out" : "false"} />
       ))}
     </span>
   );

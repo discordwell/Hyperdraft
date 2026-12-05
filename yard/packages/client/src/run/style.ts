@@ -46,6 +46,7 @@ export const RUN_CSS = `
 .count-pips { display: inline-flex; gap: 6px; align-items: center; flex: none; }
 .count-pip { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--paper); }
 .count-pip[data-on="true"] { background: var(--paper); }
+.count-pip[data-on="out"] { border-style: dashed; opacity: 0.6; }
 .count-pips:focus-visible { outline: 2px solid var(--paper); outline-offset: 3px; }
 
 /* The calendar (SPEC §7.1): a day's number, a past day's picture or symbol, the leads' pictures on their last days. */

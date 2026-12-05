@@ -38,3 +38,18 @@ short Playwright look on 4831; then the loops skeleton (package.json scripts, ya
   - protocol plan.test: (a) planOf's `acts` said a Hesitate actor acts in a closing spend (Hesitate's `nothing` is
     always null): acts is now `shown && came` (a real defect the merged content exposed); (b) the lethal check now
     skips plans with unknowns (hidden intents), whose tag is a floor.
+- 12:24 full suite on the merge: 195 files, 3,213 passed (110 s, load 5); typecheck 0; lint 20/20; wiki:check ok.
+  Committed the merge as 339f93ff.
+- Client draws what the retuning added (each from the observation, each with a unit test):
+  - the car barn (ruling 27): core TellView.onIn (the wave's own effect as parts; a contract change made here, the
+    client compiled); the tell's row draws the door then the Rewrite's pencil "+1" (chips.ts tellChips), and the step's
+    tile its coming rewrite from the tell (band.ts comingRewrites reads the Scene's move and the tell). chips.test.
+  - an elite's choice of two relics: the reward screen already lays out any relic choice; read-by-eye.test plays Big
+    Sal's office to the ledger and a killing blow, and checks two relic buttons with their takeRelic keys, no SKIP.
+  - days off earned (ruling 22): Board reads `offDutyNot` typed (the structural cast went); the pips draw the days off
+    the act can no longer fit (`offDutyUsable`) hollow and dashed (CountPips `usable`, data-on="out"). read-by-eye.test
+    (day 2 with no lead followed, day 5 after a day off, day 9 with four left and two usable).
+  - the Drunk tooltip (ruling 26): the chip's small line carries the observation's `drinking.tip` ("... come clean.").
+  - rows up to nine (rule 185's later rooms): plates take their slot when it is narrower than the readable minimum, so
+    rows of 8 and 9 no longer lay plates on each other (layout.test extended to 1-9; old code: 945 overlaps).
+  - The Mugger's Size Up: nothing in the client named it.

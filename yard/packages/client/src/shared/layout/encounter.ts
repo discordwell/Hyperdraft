@@ -500,8 +500,11 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
+  // A plate keeps its readable minimum while its slot allows it; in the rows the retuning's later rooms bring (rule 185,
+  // 2026-12-05: up to nine where rats swarm, day 9 on), it takes its slot, so no two plates lie on each other.
   const minPlate = x(N.minPlate, W.minPlate);
-  const plateW = Math.min(ENEMY_PLATE_MAX * u, Math.max(minPlate, slotW - 8));
+  const fits = slotW - 8;
+  const plateW = fits >= minPlate ? Math.min(ENEMY_PLATE_MAX * u, fits) : fits;
   const enemyPlates = enemySlots.map((s) => rect(s.x + (s.w - plateW) / 2, plateY, plateW, plateH));
   // A head that rises into the lane, every enemy facing left toward the detective, as the stage draws it.
   const enemyDrawn = enemyHeights.map((h) => h * Math.min(1, c.rowK ?? 1));

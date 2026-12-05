@@ -39,7 +39,9 @@ export function drunkChip(drinking: EncounterView["drinking"], drunk: number): {
     next === null || chances === null
       ? `Nothing happens at ${drinking.free} or under. It drops by 1 as each of your turns starts.`
       : `As your next turn starts, each Attack you draw misses on ${pct(chances.miss)} and each card loses its symbols on ${pct(chances.dead)}. Then it drops by 1.${reads}${next.mayRise ? " Hidden moves may pour you more, so these are the least." : ""}`;
-  const math = drinking.refuses ? words("refused").line : `At ${drinking.cap} he refuses another drink.`;
+  // Ruling 26 (2026-12-04: "Cards drawn during a turn come clean, and the screen says so"): the debuff's own words from
+  // the observation, which end with it.
+  const math = drinking.refuses ? words("refused").line : `${drinking.tip === null ? "" : `${drinking.tip} `}At ${drinking.cap} he refuses another drink.`;
   return { sym: drinking.refuses ? "refused" : "drunk", hurt: chances !== null || drinking.refuses, chances, mayRise: next?.mayRise === true, tip: { title: drinking.refuses ? `Drunk ${drunk} · ${words("refused").title}` : `Drunk ${drunk}`, line, math } };
 }
 

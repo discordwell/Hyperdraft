@@ -131,13 +131,12 @@ function WalkBeat(props: { readonly actionKey: string | null }) {
 const restPreviews = new WeakMap<Observation, { readonly heal: number; readonly after: number } | null>();
 
 /**
- * Why no day off may be taken today, from the observation: its own sentence where it gives one (`offDutyNot`, the
- * retuning run's ruling 22: "Days off are earned"), else none left in the act, else the lead that must be followed.
- * The client keeps no rule of its own about when a day off may be taken; a tile is open exactly when its action is legal.
+ * Why no day off may be taken today, from the observation: its own sentence where it gives one (`offDutyNot`, ruling
+ * 22: "Days off are earned"), else none left in the act, else the lead that must be followed. The client keeps no rule
+ * of its own about when a day off may be taken; a tile is open exactly when its action is legal.
  */
 export function offDutyWhyNot(board: BoardView): string {
-  const not = (board as BoardView & { readonly offDutyNot?: string | null }).offDutyNot;
-  if (typeof not === "string" && not !== "") return not;
+  if (board.offDutyNot !== null) return board.offDutyNot;
   if (board.offDutyLeft === 0) return "No days off are left in this act.";
   if (board.mustFollow !== null) return "A lead must be followed today.";
   return "Not today.";
@@ -196,12 +195,20 @@ function OffDuty() {
   const whyNot = board === null ? "Not today." : offDutyWhyNot(board);
   const economy = store.game.content.economy;
   const left = board?.offDutyLeft ?? 0;
+  const usable = board?.offDutyUsable ?? left;
   const keyFor = (what: "rest" | "study" | "fence") => keyOf(obs, "offDuty", (a) => a.what === what);
   // The engine's own Rest step on a copy (previewRest): no heal event is a heal of 0, at full HP.
   const heal = rest?.heal ?? 0;
   return (
     <div className="duty-row">
-      <CountPips on={left} of={economy.offDutyPerAct} tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${economy.offDutyPerAct} days off an act: Rest, Study or the Fence.` }} data={{ "off-duty-left": left }} />
+      {/* Ruling 22: a day off is earned, so of those left only `offDutyUsable` still fit the act's days; the rest are drawn hollow. */}
+      <CountPips
+        on={left}
+        of={economy.offDutyPerAct}
+        usable={usable}
+        tip={{ title: `${left} ${left === 1 ? "day" : "days"} off left`, line: `${usable < left ? `The days left allow ${usable}. ` : ""}${economy.offDutyPerAct} days off an act: Rest, Study or the Fence.` }}
+        data={{ "off-duty-left": left, "off-duty-usable": usable }}
+      />
       <DutyTile
         what="rest"
         title="REST"

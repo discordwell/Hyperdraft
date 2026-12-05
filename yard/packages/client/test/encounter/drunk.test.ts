@@ -15,6 +15,7 @@ import { legalOf } from "../../src/shared/app/legal.ts";
 import type { Mark } from "../../src/shared/timeline/cue.ts";
 import { layoutReplay } from "../../src/shared/timeline/timeline.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { drunkChip } from "../../src/encounter/PlayerPlate.tsx";
 import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
 
 const NIGHT = "drunk-the-night-after";
@@ -75,6 +76,9 @@ describe("drinking on the encounter screen", () => {
       // The tooltip: the chances as the next turn starts, and that it drops by one a turn.
       expect(chip[0]).toContain('data-tip="Drunk 5"');
       expect(chip[0]).toContain("aria-label=\"Drunk 5. As your next turn starts, each Attack you draw misses on 40% and each card loses its symbols on 20%. Then it drops by 1.\"");
+      // Ruling 26: the debuff's own words, that a card drawn later in the turn comes clean, in the tooltip's small line.
+      expect(e.drinking.tip).toMatch(/come clean\.$/);
+      expect(drunkChip(e.drinking, e.drunk).tip.math).toContain(e.drinking.tip!);
       // Nothing stands under END TURN any more (ui-v2 D19).
       expect(markup).not.toContain("data-end-turn-line");
       expect(markup).not.toContain("enc-glass");

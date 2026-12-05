@@ -5,11 +5,15 @@
 
 import { describe, expect, it } from "vitest";
 import type { Observation } from "@yard/core";
-import { leadHooks, noir } from "@yard/content-noir";
+import { legalActions, newRun, seed, step } from "@yard/core";
+import { A1_2, BIG_SAL, leadHooks, noir } from "@yard/content-noir";
 import { legalOf } from "../../src/shared/app/legal.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
+import { Session } from "../../src/shared/session/session.ts";
+import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
+import { salSpendGame } from "../encounter/sal-game.ts";
 
 function at(example: string, when: (o: Observation) => boolean) {
   for (let i = 0; i < 80; i++) {
@@ -60,6 +64,90 @@ describe("the board", () => {
     const closed = unescape(render(walk.store));
     for (const what of ["rest", "study", "fence"]) expect(tagsWith(closed, { "data-duty-closed": what })).toHaveLength(1);
     expect(closed).toContain("No days off are left in this act.");
+  });
+});
+
+/** A board on `day` with one lead open, as the act's record and the days off left make it (ruling 22's bars). */
+function boardOn(day: number, actLog: { readonly followed: number; readonly lastOffDuty: number }, offDutyLeft = 4) {
+  const s = newRun(noir, { seed: seed(11), difficulty: "regular", forced: {} });
+  s.screen = { screen: "board" };
+  s.run.day = day;
+  s.run.leads = [{ lead: A1_2, lastDay: day + 2, soured: false }];
+  s.run.offered = [A1_2];
+  s.run.actLog = { ...actLog };
+  s.run.offDutyLeft = offDutyLeft;
+  const t = testStore();
+  t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+  t.clock.advance(400);
+  const o = t.store.getSnapshot().obs!;
+  if (o.screen.view !== "board") throw new Error("not a board");
+  return { store: t.store, board: o.screen, obs: o };
+}
+
+// Ruling 22 (2026-12-04, built in the retuning's engine): "Days off are earned, not taken up front": none before a lead
+// is followed in the act and none on the day after another (rule 109). The board says which (`offDutyNot`) and how many
+// of those left the act's days still allow (`offDutyUsable`).
+describe("the board's days off, earned (ruling 22)", () => {
+  it("closes every day off with the board's own reason before a lead is followed, and the day after a day off", async () => {
+    await assets();
+    for (const [day, log] of [[2, { followed: 0, lastOffDuty: 0 }], [5, { followed: 2, lastOffDuty: 4 }]] as const) {
+      const { store, board, obs } = boardOn(day, log);
+      expect(legalOf(obs, "offDuty"), `day ${day}`).toEqual([]);
+      expect(board.offDutyNot, `day ${day}`).not.toBeNull();
+      const markup = unescape(render(store));
+      for (const what of ["rest", "study", "fence"]) expect(tagsWith(markup, { "data-duty-closed": what }), `day ${day} ${what}`).toHaveLength(1);
+      expect(markup, `day ${day}`).toContain(`aria-label="REST: closed today. ${board.offDutyNot}"`);
+    }
+    // A lead followed, no day off yesterday: the tiles open.
+    const { store } = boardOn(5, { followed: 2, lastOffDuty: 3 });
+    expect(tagsWith(render(store), { "data-duty-closed": "rest" })).toHaveLength(0);
+  });
+
+  it("draws the days off left as pips, those the act's days no longer fit hollow", async () => {
+    await assets();
+    const { store, board } = boardOn(9, { followed: 4, lastOffDuty: 0 });
+    expect(board.offDutyUsable).toBeLessThan(board.offDutyLeft);
+    const markup = render(store);
+    const pips = markup.slice(markup.indexOf(`data-off-duty-left="${board.offDutyLeft}"`));
+    const drawn = [...pips.slice(0, pips.indexOf("</span></span>") + 14).matchAll(/class="count-pip" data-on="(\w+)"/g)].map((x) => x[1]);
+    expect(drawn).toEqual([...Array<string>(board.offDutyUsable).fill("true"), ...Array<string>(board.offDutyLeft - board.offDutyUsable).fill("out"), ...Array<string>(noir.content.economy.offDutyPerAct - board.offDutyLeft).fill("false")]);
+    expect(markup).toContain(`data-off-duty-usable="${board.offDutyUsable}"`);
+  });
+});
+
+// Ruling 23 (2026-12-04, built in the retuning's engine): "An elite's relic is a choice of two (the boss's is a choice
+// of three), not one at random." The reward screen lays out a relic choice of any size from the observation.
+describe("an elite's reward", () => {
+  it("offers the elite's two relics, each the button that takes it, before the card, with no SKIP", async () => {
+    await assets();
+    // Big Sal's office with the ledger read, Sal alone at 1 HP: a blow at him fills his Defeat and the case closes.
+    const { game, states } = salSpendGame();
+    const read = states.find((x) => x.screen.screen === "encounter" && x.screen.enc.progress.beats.some((b) => b.steps.some((st) => st.key === "the_ledger" && st.filled)));
+    const s = structuredClone(read!);
+    if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+    s.screen.enc.enemies = s.screen.enc.enemies.filter((e) => e.enemy === BIG_SAL);
+    s.screen.enc.enemies[0]!.hp = 1;
+    s.screen.enc.enemies[0]!.block = 0;
+    const blow = legalActions(game, s).find((l) => l.action.t === "play" && l.action.target !== null);
+    expect(blow, "a blow at Sal in hand").toBeDefined();
+    const r = step(game, s, blow!.action);
+    if (!r.ok) throw new Error("refused");
+    const t = testStore();
+    t.store.load(new Session(game, r.state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    t.store.timeline.finish();
+    const o = t.store.getSnapshot().obs!;
+    if (o.screen.view !== "reward" || o.screen.choice.choice !== "eliteRelic") throw new Error(`not an elite's relic choice: ${o.screen.view}`);
+    const options = o.screen.choice.options;
+    expect(options).toHaveLength(noir.content.economy.eliteRelicOffer);
+    const markup = render(t.store);
+    expect(tagsWith(markup, { "data-region": "options", "data-choice": "eliteRelic" })).toHaveLength(1);
+    for (const opt of options) {
+      const key = legalOf(o, "takeRelic").find((l) => l.action.relic === opt.relic)!.key;
+      const tile = markup.slice(markup.indexOf(`data-relic-id="${opt.relic}"`));
+      expect(tile.slice(0, tile.indexOf("</button>")), opt.name).toContain(`data-action-key="${key.replace(/"/g, "&quot;")}"`);
+    }
+    expect(markup).not.toContain(">SKIP<");
   });
 });
 
