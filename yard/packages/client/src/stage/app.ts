@@ -2,11 +2,18 @@
 // the lamp's pools and the shadows, Augie and the enemies, the rain where it
 // rains, the shade the bottom band stands on, and the marks over the figures,
 // on WebGL. It never draws text. The driver (driver.ts) keeps the stage's time
-// and the director decides every beat; this file draws the director's rigs
-// each frame.
+// and the director decides every beat; this file draws the director's rigs.
+//
+// It renders only when the picture changes (the graphics loop, 2026-12-05: an
+// open fight screen redrew 60 times a second, 10 cores of software GL in the
+// test browser and a fifth of a core in Chrome): on the client's clock while
+// the director moves something, the rain falls, or an idle (a breath, a sway)
+// has moved a quarter pixel; once when a scene, a cue, a size or an image
+// lands; and never while the clock is held. A frozen page (`?frozen=1`, the
+// graphics loop's photographs) holds every idle and the rain at rest.
 
 import type { View } from "@yard/core";
-import { Application, Container, Graphics, Sprite, Texture, UPDATE_PRIORITY } from "pixi.js";
+import { Application, Container, Graphics, Sprite, Texture } from "pixi.js";
 import { catalogRow, occludersOf } from "../shared/assets/resolve.ts";
 import type { Clock } from "../shared/timeline/clock.ts";
 import type { Delivered } from "../shared/timeline/cue.ts";
@@ -31,7 +38,14 @@ export type StageDeps = {
   readonly env: Omit<DirectorEnv, "hasArt">;
   /** Told the enemies' row scale whenever it changes (stage/fit.ts), so the page stands its parts by the figures as drawn. */
   readonly onRowFit?: (k: number) => void;
+  /** A frozen page: every idle (breathing, sway) and the rain at rest, so a picture is the same whenever it is taken. */
+  readonly frozen?: boolean;
 };
+
+/** An idle that moved less than this (in the canvas's pixels) since the last render waits for the next frame. */
+const IDLE_STEP = 0.25;
+/** Frames that only the idles or the rain move come at most this often (ms): 60 a second, on a 120 Hz screen too. */
+const AMBIENT_MS = 1000 / 60 - 1;
 
 export type StageProbe = {
   /** Stage time now. */
@@ -69,10 +83,14 @@ export type StageProbe = {
   readonly fx: readonly string[];
   /** Every mark the stage draws over the figures now, as boxes on the canvas: none at rest (screen look 1, defect 4). */
   readonly marks: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[];
-  /** How long each of the last 120 frames took to lay out, in ms of real time. */
+  /** How long each of the last 120 rendered frames took to lay out, in ms of real time. */
   readonly frameMs: readonly number[];
-  /** How long each of the last 120 frames took to lay out and hand to the GPU (the whole tick, render included). */
+  /** How long each of the last 120 rendered frames took to lay out and hand to the GPU (render included). */
   readonly tickMs: readonly number[];
+  /** How many frames the stage has rendered since it started. */
+  readonly renders: number;
+  /** The enemies' row scale this frame (layout/encounter.ts rowFit): 1 when the row stands at its figures' own sizes. */
+  readonly rowK: number;
   /** The background picture's key, whether it is the reverse shot, and where it is drawn on the canvas. */
   readonly plate: { readonly key: string; readonly mirror: boolean; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
   /** How dark a cut has the stage now, 0 to 1 (ui-v2 section 9). */
@@ -110,7 +128,17 @@ export class StageApp {
   private readonly ink = inkFill();
   private readonly frameMs: number[] = [];
   private readonly tickMs: number[] = [];
-  private tickStart = 0;
+  private renders = 0;
+  private rowK = 1;
+  /** Something shown changed outside the clock (a scene, a cue, a size, an image), so the next tick renders. */
+  private dirty = true;
+  /** A tick asked for while the clock is held (an image landed), on the next animation frame. */
+  private queued = false;
+  /** The idles as last rendered, a quarter pixel at a time (see IDLE_STEP). */
+  private idleKey = "";
+  private renderedAt = Number.NEGATIVE_INFINITY;
+  /** Images still loading: the plate, the Scene's picture, the figures' poses. */
+  private readonly loading = new Set<Promise<unknown>>();
   private scene: StageScene | null = null;
   /** The picture on the canvas now, and the one being loaded to replace it. */
   private plateKey = "";
@@ -134,24 +162,20 @@ export class StageApp {
     this.occluder.visible = false;
     this.figures.addChild(this.occluder, this.occluderMask);
     app.stage.addChild(this.plate, this.sceneArt, this.floor, this.figures, this.rain.root, this.shade, this.fx.root, this.dip);
-    app.ticker.add(() => (this.tickStart = performance.now()), undefined, UPDATE_PRIORITY.HIGH);
-    app.ticker.add(() => this.frame());
-    // After the application's own render (UPDATE_PRIORITY.LOW): the whole frame's cost on the main thread.
-    app.ticker.add(
-      () => {
-        this.tickMs.push(performance.now() - this.tickStart);
-        if (this.tickMs.length > 120) this.tickMs.shift();
-      },
-      undefined,
-      UPDATE_PRIORITY.UTILITY,
-    );
+    // The client's clock runs the stage's ticks: every animation frame while time runs, and each step a test takes.
+    deps.clock.loop(() => {
+      if (this.destroyed) return false;
+      this.tick();
+      return true;
+    });
   }
 
   /** A stage on the canvas, or null when WebGL is missing or fails (the DOM fallback takes over). */
   static async create(canvas: HTMLCanvasElement, size: { readonly width: number; readonly height: number; readonly resolution: number }, deps: StageDeps): Promise<StageApp | null> {
     try {
       const app = new Application();
-      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl" });
+      // No ticker: the stage renders itself when its picture changes (see the header).
+      await app.init({ canvas, width: size.width, height: size.height, resolution: size.resolution, autoDensity: false, backgroundAlpha: 0, antialias: true, preference: "webgl", autoStart: false });
       return new StageApp(app, deps);
     } catch {
       return null;
@@ -161,6 +185,48 @@ export class StageApp {
   resize(width: number, height: number, resolution: number): void {
     this.app.renderer.resolution = resolution;
     this.app.renderer.resize(width, height);
+    this.invalidate();
+  }
+
+  /** Something shown changed outside the clock: the next tick renders, on the next animation frame even while time is held. */
+  private invalidate(): void {
+    this.dirty = true;
+    if (this.queued || this.destroyed || !this.deps.clock.frozen()) return;
+    this.queued = true;
+    requestAnimationFrame(() => {
+      this.queued = false;
+      if (this.dirty && !this.destroyed) this.tick();
+    });
+  }
+
+  /** Tracks an image load: the stage renders again when it lands. */
+  private track<T>(p: Promise<T>): Promise<T> {
+    this.loading.add(p);
+    void p.finally(() => {
+      this.loading.delete(p);
+      this.invalidate();
+    });
+    return p;
+  }
+
+  /**
+   * Resolves once every image the stage has asked for has landed and the frame after the last has rendered: the
+   * graphics loop photographs a state then (`window.__yardStage.ready()`).
+   */
+  async ready(): Promise<void> {
+    // A frame laid out asks for the images it draws (the figures' poses load as they are drawn), so lay out, wait for
+    // what it asked for, and again until a frame asks for nothing new.
+    for (let i = 0; i < 20 && !this.destroyed; i++) {
+      this.draw1();
+      if (this.loading.size === 0) return;
+      while (this.loading.size > 0) await Promise.allSettled([...this.loading]);
+    }
+  }
+
+  /** Renders one frame now, at the clock's time (`window.__yardStage.draw()`). */
+  draw1(): void {
+    this.dirty = true;
+    this.tick();
   }
 
   update(scene: StageScene): void {
@@ -168,11 +234,11 @@ export class StageApp {
     this.scene = scene;
     this.raining = scene.raining;
     // Fetched now, shown when the cut swaps it in (showPlate).
-    void loadPlate(scene.plateKey, scene.act);
+    void this.track(loadPlate(scene.plateKey, scene.act));
     if (caseChanged) {
       this.sceneArt.visible = false;
       if (catalogRow(`scene/${scene.caseId}`) !== null)
-        void loadPlate(`scene/${scene.caseId}`, scene.act).then((p) => {
+        void this.track(loadPlate(`scene/${scene.caseId}`, scene.act)).then((p) => {
           if (p === null || this.destroyed) return;
           this.sceneArt.texture = p.texture;
           this.sceneArt.visible = true;
@@ -180,8 +246,11 @@ export class StageApp {
         });
     }
     this.driver.place(scene);
+    // A frozen page shows every placement at its end: a walk to a new spot, a figure coming in, at once.
+    if (this.deps.frozen === true) this.driver.director.snap();
     this.showPlate(this.driver.time.now());
     this.fitPlate();
+    this.invalidate();
   }
 
   /**
@@ -194,7 +263,7 @@ export class StageApp {
     const want = `${s.plateKey}|${s.mirror}`;
     if (want === `${this.plateKey}|${this.plateMirror}` || want === this.plateLoading) return;
     this.plateLoading = want;
-    void loadPlate(s.plateKey, s.act).then((p) => {
+    void this.track(loadPlate(s.plateKey, s.act)).then((p) => {
       if (p === null || this.destroyed || this.plateLoading !== want) return;
       this.plateLoading = "";
       this.plate.texture = p.texture;
@@ -246,6 +315,7 @@ export class StageApp {
 
   onCue(d: Delivered): void {
     this.driver.onCue(d);
+    this.invalidate();
   }
 
   // -------------------------------------------------------------------------
@@ -261,19 +331,43 @@ export class StageApp {
     return v;
   }
 
-  private frame(): void {
-    const started = performance.now();
-    this.draw();
-    this.frameMs.push(performance.now() - started);
-    if (this.frameMs.length > 120) this.frameMs.shift();
-  }
-
-  private draw(): void {
+  /**
+   * One tick: lays the frame out and renders it when anything shown changed. Nothing is laid out while nothing can
+   * move; an idle that moved less than a quarter pixel waits; frames only the idles or the rain move come at most 60
+   * a second.
+   */
+  private tick(): void {
     const scene = this.scene;
     if (scene === null || this.destroyed) return;
     const t = this.driver.time.now();
+    const moving = this.driver.director.moving(t);
+    const still = scene.reducedMotion || this.deps.frozen === true;
+    const rain = this.raining && !still;
+    if (!this.dirty && !moving && !rain && still) return;
+    const started = performance.now();
+    if (!this.dirty && !moving && started - this.renderedAt < AMBIENT_MS) return;
+    const idles = this.draw(t);
+    const laid = performance.now();
+    if (!this.dirty && !moving && !rain && idles === this.idleKey) return;
+    this.app.render();
+    this.idleKey = idles;
+    this.dirty = false;
+    this.renderedAt = started;
+    this.renders++;
+    const done = performance.now();
+    this.frameMs.push(laid - started);
+    this.tickMs.push(done - started);
+    if (this.frameMs.length > 120) this.frameMs.shift();
+    if (this.tickMs.length > 120) this.tickMs.shift();
+  }
+
+  /** Lays the frame out at stage time `t`. Returns where the idles stand, a quarter pixel at a time. */
+  private draw(t: number): string {
+    const scene = this.scene!;
     const now = this.deps.clock.now();
     const d = this.driver.director;
+    const idles = this.deps.frozen !== true;
+    let idleKey = "";
     d.prune(t);
     const presented: View = this.deps.timeline.view();
     const enc = presented.encounter;
@@ -289,17 +383,20 @@ export class StageApp {
     const row: RowFigure[] = [];
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
-      v.load(r.id, r.role, scene.act);
+      for (const p of v.load(r.id, r.role, scene.act)) void this.track(p);
       const f = r.who === "augie" || r.kind !== "fighter" || r.leaveAt !== null ? null : v.rowFigure(r, t);
       if (f !== null) row.push(f);
     }
     // The enemies' row shrinks as one until no two neighbours overlap by more than a fifth of the narrower.
     const rowK = rowFit(row);
+    this.rowK = rowK;
     this.deps.onRowFit?.(rowK);
     for (const r of d.rigs.values()) {
       const v = this.view(r.who);
       v.rowK = rowK;
-      const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440 });
+      const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440, idles });
+      // What the idles move: the feet's x (a sway), the head's height (a breath) and its lean (the drunk sway).
+      idleKey += `${Math.round(s.x / IDLE_STEP)},${Math.round((r.height * s.sy) / IDLE_STEP)},${Math.round((r.height * s.rotation) / IDLE_STEP)};`;
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
       // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter.
       v.root.zIndex = r.clip === null ? s.ground : Math.min(s.ground, scene.floor - 1);
@@ -313,8 +410,9 @@ export class StageApp {
     }
     const p = scene.picture;
     const floorTop = scene.augie.feet.y - scene.unit * 0.03;
-    this.rain.draw(this.raining, now, scene.reducedMotion, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
+    this.rain.draw(this.raining, now, scene.reducedMotion || !idles, { w: scene.width, h: Math.min(scene.height, p.y + p.h) }, { x0: scene.width * 0.04, x1: scene.width * 0.96, y0: floorTop, y1: Math.min(scene.bandTop, p.y + p.h) - scene.unit * 0.02 }, scene.width / 1440);
     this.fx.draw(t, d.fx, spots, scene, scene.reducedMotion);
+    return idleKey;
   }
 
   /** What the stage shows now, for the test hooks (`window.__yardStage` under ?hooks=1). */
@@ -328,7 +426,7 @@ export class StageApp {
       t,
       lamp: d.lampHolder(),
       figures: [...d.rigs.values()].map((r) => {
-        const s = sample(r, t, { now, reduced, drunk });
+        const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true });
         const view = this.views.get(r.who);
         const spot = view?.spot(s, r);
         const head = view?.head(r, r.slot.final()) ?? null;
@@ -339,11 +437,32 @@ export class StageApp {
       marks: this.fx.marks(),
       frameMs: [...this.frameMs],
       tickMs: [...this.tickMs],
+      renders: this.renders,
+      rowK: this.rowK,
       plate: this.plate.texture === Texture.EMPTY ? null : this.plateDrawn(),
       dip: d.dipAt(t),
       raining: this.raining,
       rain: this.rain.offset(),
     };
+  }
+
+  /**
+   * Of the points of a patch of the canvas, which each figure covers with paint as drawn now (the test hooks: one
+   * figure over another's face), by `who`.
+   */
+  covers(points: readonly { readonly x: number; readonly y: number }[]): Record<string, readonly boolean[]> {
+    const t = this.driver.time.now();
+    const now = this.deps.clock.now();
+    const drunk = this.deps.timeline.view().encounter?.drunk ?? 0;
+    const reduced = this.scene?.reducedMotion === true;
+    const out: Record<string, readonly boolean[]> = {};
+    for (const r of this.driver.director.rigs.values()) {
+      const v = this.views.get(r.who);
+      if (v === undefined) continue;
+      const s = sample(r, t, { now, reduced, drunk, idles: this.deps.frozen !== true });
+      out[String(r.who)] = v.solidAt(r, s, points);
+    }
+    return out;
   }
 
   /** The plate as drawn: its bounds on the canvas, and whether it is flipped (read off the sprite, not intended). */

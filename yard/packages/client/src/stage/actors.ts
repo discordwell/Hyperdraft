@@ -39,6 +39,8 @@ export type PoseArt = {
   readonly headRight: number;
   readonly width: number;
   readonly height: number;
+  /** The alpha at most 256 px on its long side (`scale` of the texture's pixels), for the test hooks' cover reads. */
+  readonly mask: { readonly w: number; readonly h: number; readonly scale: number; readonly solid: Uint8Array } | null;
   /** Real art's manifest entry: its canvas is drawn at the picture's scale with (anchor, baseline) on the feet. */
   readonly placed: ManifestPerson | null;
   readonly poseScale: number;
@@ -76,11 +78,13 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
   small.width = cw;
   small.height = ch;
   const g = small.getContext("2d", { willReadFrequently: true });
-  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h };
+  const whole = { top: 0, bottom: h, left: 0, right: w, feetX: w / 2, headLeft: 0, headRight: w, width: w, height: h, mask: null };
   if (g === null) return whole;
   g.drawImage(c, 0, 0, cw, ch);
   const a = g.getImageData(0, 0, cw, ch).data;
   const solid = (x: number, y: number) => a[(y * cw + x) * 4 + 3]! > 16;
+  const mask = new Uint8Array(cw * ch);
+  for (let i = 0; i < mask.length; i++) mask[i] = a[i * 4 + 3]! > 128 ? 1 : 0;
   let top = ch;
   let bottom = -1;
   let left = cw;
@@ -114,7 +118,7 @@ function measure(c: HTMLCanvasElement): Omit<PoseArt, "texture" | "placed" | "po
         if (x < headLeft) headLeft = x;
         if (x > headRight) headRight = x;
       }
-  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h };
+  return { top: top / s, bottom: (bottom + 1) / s, left: left / s, right: (right + 1) / s, feetX: feet / s, headLeft: headLeft / s, headRight: (headRight + 1) / s, width: w, height: h, mask: { w: cw, h: ch, scale: s, solid: mask } };
 }
 
 /**
@@ -194,22 +198,25 @@ export class ActorView {
     this.body.visible = false;
   }
 
-  /** Loads every pose of the figure once, so a swap mid-move never waits. A bystander (role "person") has one figure. */
-  load(id: string, role: string, act: number): void {
+  /**
+   * Loads every pose of the figure once, so a swap mid-move never waits. A bystander (role "person") has one figure.
+   * Returns the loads it starts (none when the figure is already loading), so the stage draws again as each lands.
+   */
+  load(id: string, role: string, act: number): readonly Promise<void>[] {
     const want = `${id}@${act}`;
-    if (this.loading === want) return;
+    if (this.loading === want) return [];
     this.loading = want;
     this.id = id;
     this.act = act;
     this.arts.clear();
     this.idle = null;
-    for (const pose of posesOf(id, role)) {
-      void loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
+    return posesOf(id, role).map((pose) =>
+      loadPose(id, pose, act, role === "person" ? "person" : "char").then((art) => {
         if (art === null || this.destroyed || this.loading !== want) return;
         this.arts.set(pose, art);
         if (pose === "idle") this.idle = art;
-      });
-    }
+      }),
+    );
   }
 
   /** Whether the pose has its own art (not a stand-in or a drawing). */
@@ -405,6 +412,26 @@ export class ActorView {
     const ax = art.placed?.anchor ?? art.feetX;
     const ay = art.placed?.baseline ?? art.bottom;
     return { x: s.x + (art.left - ax) * k * s.sx, y: s.y + (art.top - ay) * k * s.sy, w: (art.right - art.left) * k * s.sx, h: (art.bottom - art.top) * k * s.sy };
+  }
+
+  /**
+   * Which of `points` (on the canvas) the figure's drawn pose covers with paint, as drawn at `s` (its turn left out):
+   * the test hooks' read of one figure standing over another's face.
+   */
+  solidAt(r: Rig, s: Sample, points: readonly { readonly x: number; readonly y: number }[]): boolean[] {
+    const art = this.arts.get(s.pose) ?? this.idle;
+    const k0 = this.scaleOf(r);
+    const m = art?.mask ?? null;
+    if (art === null || m === null || k0 === 0 || !this.body.visible) return points.map(() => false);
+    const kx = k0 * art.poseScale * s.sx;
+    const ky = k0 * art.poseScale * s.sy;
+    const ax = art.placed?.anchor ?? art.feetX;
+    const ay = art.placed?.baseline ?? art.bottom;
+    return points.map((p) => {
+      const tx = Math.floor((ax + (p.x - s.x) / kx) * m.scale);
+      const ty = Math.floor((ay + (p.y - s.y) / ky) * m.scale);
+      return tx >= 0 && ty >= 0 && tx < m.w && ty < m.h && m.solid[ty * m.w + tx] === 1;
+    });
   }
 
   /** The idle's head at rest, in the canvas's pixels (its top 15%), or null until loaded: what no intent bubble may cover. */

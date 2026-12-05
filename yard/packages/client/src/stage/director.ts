@@ -877,6 +877,22 @@ export class Director {
   }
 
   /**
+   * Whether anything the director runs still moves at or after `t`: a queued or running move, cut, flash, shake, walk,
+   * exit, mark or picture cut. The stage draws a frame while it does and none once it is still (stage/app.ts); the
+   * idles (breathing, sway) and the rain are not the director's.
+   */
+  moving(t: number): boolean {
+    if (this.cut !== null && t < this.cut.t1) return true;
+    if (this.fx.some((f) => t < f.t1)) return true;
+    for (const r of this.rigs.values()) {
+      if (r.leaveAt !== null || (r.shake !== null && t < r.shake.t0 + r.shake.ms) || (r.flash !== null && t < r.flash.t1) || (r.walk !== null && t < r.walk.t1)) return true;
+      if (r.pose.lastAt() > t || r.ink.lastAt() > t) return true;
+      for (const c of [r.slot, r.lunge, r.knock, r.lift, r.squash, r.tilt, r.drain, r.pool, r.dy, r.grow, r.value, r.rim, r.alpha]) if (!c.still(t)) return true;
+    }
+    return false;
+  }
+
+  /**
    * A snap (a skip to the end, or Instant): show the end state with no motion.
    * Every figure stands in its slot in its pose at rest, a leaving one is gone,
    * no cut is under way, and the lamp is back on Augie.

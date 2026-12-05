@@ -8,13 +8,16 @@ import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash,
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
+import { hashOf } from "../session/save.ts";
 import { exampleAction } from "../../run/teach/guided.ts";
 // Request K9 (SPEC §13) asks the wiki to export its examples; until then the client reads them by path, as
 // encounter/card/keywords.ts reads the wiki's rules.
 import { wikiExamples } from "../../../../wiki/src/examples/index.ts";
 import { clientExamples } from "./scenarios.ts";
 import type { ReferenceId } from "./reference.ts";
-import { referenceGame, referenceState } from "./reference.ts";
+import { REFERENCES, STAGE_STATES, referenceGame, referenceState } from "./reference.ts";
+
+const REFERENCE_IDS: readonly ReferenceId[] = [...REFERENCES, ...STAGE_STATES].map((r) => r.id);
 
 export type FixtureSpec =
   | { readonly newRun: { readonly seed: number; readonly difficulty: "regular" | "hard"; readonly coldOpen?: string } }
@@ -119,6 +122,11 @@ export function exampleSession(game: Game, id: string, at: "start" | "end" | num
  * the engine's own run and encounter start, so everything on the screen is the engine's (screen M3's pictures).
  */
 export function firstTurnSession(game: Game, id: string, seedValue = 1): Session {
+  return new Session(game, firstTurnState(game, id, seedValue), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+/** The state firstTurnSession opens on. */
+export function firstTurnState(game: Game, id: string, seedValue = 1): GameState {
   const caseId = id as CaseId;
   const run = initialRun(game, { seed: seed(seedValue), difficulty: "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [] });
   run.closed = [NIGHT_COURT];
@@ -126,10 +134,20 @@ export function firstTurnSession(game: Game, id: string, seedValue = 1): Session
   const sim = { game, state, log: createLog(false) };
   startEncounter(sim, { caseId, soured: false, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
   finishEndedEncounters(sim);
-  return new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+  return state;
 }
 
 const NIGHT_COURT = "night_court" as CaseId;
+
+/**
+ * A save (a GameState as the engine writes it: a frame of the graphics loop, loops/README.md) as a fixture session, on
+ * the game whose content it was written from: the page's, or a reference state's staged game.
+ */
+export function saveSession(game: Game, save: GameState): Session {
+  const on = [game, ...REFERENCE_IDS.map(referenceGame)].find((g) => hashOf(g) === save.contentHash);
+  if (on === undefined) throw new Error(`the save is from other content (${save.contentHash})`);
+  return new Session(on, save, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
 
 /** A reference state (reference.ts) as a fixture session, on the staged game, so the screen reads the staged cases. */
 export function referenceSession(id: ReferenceId): Session {

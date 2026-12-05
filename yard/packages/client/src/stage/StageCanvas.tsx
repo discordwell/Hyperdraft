@@ -51,12 +51,20 @@ export function stageEnv(store: Store): Omit<DirectorEnv, "hasArt"> {
   };
 }
 
-/** Under the test hooks, `window.__yardStage.probe()` reads what the stage shows (stage/app.ts StageProbe). */
-const hooks = globalThis as { __yardStage?: { readonly probe: () => unknown } };
+/**
+ * Under the test hooks, `window.__yardStage`: `probe()` reads what the stage shows (stage/app.ts StageProbe), `ready()`
+ * waits for its images and the frame after them, `draw()` renders one frame now.
+ */
+const hooks = globalThis as { __yardStage?: { readonly session: number; readonly probe: () => unknown; readonly ready: () => Promise<void>; readonly draw: () => void; readonly covers: (points: readonly { readonly x: number; readonly y: number }[]) => Record<string, readonly boolean[]> } };
 
 /** Whether the page runs with the test hooks (SPEC §14.2: `?hooks=1`). */
 function hooked(): boolean {
   return typeof location !== "undefined" && new URLSearchParams(location.search).get("hooks") === "1";
+}
+
+/** A frozen page (`?hooks=1&frozen=1`, main.tsx): the stage holds its idles and the rain at rest. */
+function frozenPage(): boolean {
+  return hooked() && new URLSearchParams(location.search).has("frozen");
 }
 
 export function StageCanvas(props: { readonly rect: Rect; readonly scale: number; readonly scene: StageScene }) {
@@ -70,9 +78,11 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
 
   useEffect(() => {
     if (failed || canvas.current === null) return;
+    // The session this stage draws (the canvas is keyed by it): the hooks wait for the stage of the session loaded.
+    const session = store.getSnapshot().session;
     let cancelled = false;
     let unsubscribe = () => {};
-    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k) }).then((a) => {
+    void StageApp.create(canvas.current, { width: props.rect.w, height: props.rect.h, resolution }, { clock: store.clock, timeline: store.timeline, env: stageEnv(store), onRowFit: (k) => stageFit(store).set(k), frozen: frozenPage() }).then((a) => {
       if (cancelled) {
         a?.destroy();
         return;
@@ -82,7 +92,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
-      if (hooked()) hooks.__yardStage = { probe: () => a.probe() };
+      if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       a.update(scene.current);
       unsubscribe = store.timeline.subscribe((d) => a.onCue(d));
     });
@@ -92,7 +102,7 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
       app.current?.destroy();
       app.current = null;
       stageFit(store).set(1);
-      if (hooked()) delete hooks.__yardStage;
+      if (hooked() && hooks.__yardStage?.session === session) delete hooks.__yardStage;
     };
     // The app lives as long as the encounter screen; size changes go through resize below.
   }, [failed]);

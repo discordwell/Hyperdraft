@@ -23,6 +23,13 @@ import { installAudio } from "./audio/install.ts";
 installSkin(skin);
 trackInput();
 const clock = new BrowserClock();
+const params = new URLSearchParams(location.search);
+// A frozen page (the graphics loop): time held from the start, so nothing moves until a test steps the clock, and
+// every CSS transition and animation at its end (theme/css.ts); the stage holds its idles and rain at rest.
+if (params.has("hooks") && params.has("frozen")) {
+  clock.freeze();
+  document.documentElement.dataset["frozen"] = "";
+}
 const store = new Store({
   game: noir,
   clock,
@@ -31,10 +38,10 @@ const store = new Store({
   randomSeed: () => crypto.getRandomValues(new Uint32Array(1))[0]!,
 });
 
-installAudio(store, { hooks: new URLSearchParams(location.search).has("hooks") });
+installAudio(store, { hooks: params.has("hooks") });
 
 const ready = Promise.all([initAssets(noir.content), document.fonts.ready]).then(() => undefined);
-if (new URLSearchParams(location.search).has("hooks")) installHooks(store, clock, ready);
+if (params.has("hooks")) installHooks(store, clock, ready);
 
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");

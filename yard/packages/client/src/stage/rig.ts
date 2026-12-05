@@ -65,6 +65,11 @@ export type SampleOpts = {
   readonly drunk: number;
   /** The canvas's scale against 1440 wide, for the idle's pixels. */
   readonly scale?: number;
+  /**
+   * Whether the idles run (breathing, a bystander's sway, the drunk sway). False on a frozen page (`?frozen=1`, the
+   * graphics loop's photographs): every idle at rest, so a picture is the same whenever it is taken.
+   */
+  readonly idles?: boolean;
 };
 
 /** The rig at stage time `t`. Reduced motion keeps the cuts (pose, ink, the lamp) and drops every move. */
@@ -76,11 +81,12 @@ export function sample(r: Rig, t: number, o: SampleOpts): Sample {
   }
   const squash = r.squash.at(t);
   const grow = r.grow.at(t);
-  const sway = r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
+  const idles = o.idles !== false;
+  const sway = idles && r.who === "augie" && o.drunk >= SWAY.from && pose === "idle" ? SWAY.radians * Math.sin((o.now / SWAY.period) * Math.PI * 2) : 0;
   // A bystander's slow sway (a waiting figure's at half), on the client's clock like its breathing.
-  const idle = r.kind === "fighter" ? 0 : r.kind === "waiting" ? IDLE.waitingShare : 1;
+  const idle = !idles || r.kind === "fighter" ? 0 : r.kind === "waiting" ? IDLE.waitingShare : 1;
   const drift = idle * IDLE.swayPx * (o.scale ?? 1) * Math.sin(((o.now + r.phase) / IDLE.swayPeriod) * Math.PI * 2);
-  const breathe = r.kind === "waiting" ? 1 + (breath(o.now, r.phase) - 1) * IDLE.waitingShare : breath(o.now, r.phase);
+  const breathe = !idles ? 1 : r.kind === "waiting" ? 1 + (breath(o.now, r.phase) - 1) * IDLE.waitingShare : breath(o.now, r.phase);
   return {
     x: r.slot.at(t) + r.side * (r.lunge.at(t) - r.knock.at(t)) + shakeAt(t, r.shake) + drift,
     y: r.feetY + r.dy.at(t) + r.lift.at(t) + walkBob(t, r.walk),

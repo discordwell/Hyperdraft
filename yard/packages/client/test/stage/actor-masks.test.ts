@@ -11,7 +11,7 @@ import { ActorView } from "../../src/stage/actors.ts";
 import type { Rig } from "../../src/stage/director.ts";
 import type { Sample } from "../../src/stage/rig.ts";
 
-const ART: PoseArt = { texture: Texture.EMPTY, top: 0, bottom: 200, left: 0, right: 80, feetX: 40, headLeft: 20, headRight: 60, width: 80, height: 200, placed: null, poseScale: 1, status: "real" };
+const ART: PoseArt = { texture: Texture.EMPTY, top: 0, bottom: 200, left: 0, right: 80, feetX: 40, headLeft: 20, headRight: 60, width: 80, height: 200, mask: null, placed: null, poseScale: 1, status: "real" };
 
 /** An ActorView with its idle loaded (loading reads images, which Node has none of). */
 function viewWithArt(): ActorView {

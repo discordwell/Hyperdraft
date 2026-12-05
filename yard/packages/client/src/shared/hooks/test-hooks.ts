@@ -3,18 +3,21 @@
 // uses this object. Every hook returns public data only: no hook hands out the
 // GameState or the presented View, because both hold the true draw order.
 
-import type { CardUid, Observation } from "@yard/core";
+import type { CardUid, GameState, Observation } from "@yard/core";
 import type { Store } from "../app/store.ts";
 import type { BrowserClock } from "../timeline/clock.ts";
 import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
 import { assetErrors } from "../assets/resolve.ts";
 import type { FixtureSpec } from "./fixtures.ts";
-import { cellarSession, exampleSession, firstTurnSession, referenceSession } from "./fixtures.ts";
+import { cellarSession, exampleSession, firstTurnSession, referenceSession, saveSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
 import { mountSymbolSheet } from "./symbol-sheet.tsx";
+import type { CheckOpts, CheckReport } from "./checks.ts";
+import type { WordCount } from "./words.ts";
+import { countWords } from "./words.ts";
 
 type Rect = { x: number; y: number; w: number; h: number };
 
@@ -22,6 +25,16 @@ export interface YardHooks {
   readonly version: 1;
   ready(): Promise<void>;
   load(spec: FixtureSpec, opts?: { readonly save?: boolean }): Promise<void>;
+  /** Opens a save (a frame's, loops/README.md) as a fixture with every cue landed: what the graphics loop draws. */
+  loadSave(save: GameState): Promise<void>;
+  /** Resolves once the fonts, the page's images and the stage's art have landed and the frame after them is drawn. */
+  settled(): Promise<void>;
+  /** The graphics loop's checks on what the page shows now (checks.ts), errors counted from the last loadSave. */
+  check(opts?: CheckOpts): Promise<CheckReport>;
+  /** The words the page shows now (words.ts). */
+  words(): WordCount;
+  /** Text against what is drawn behind it, read off the page's photograph (checks.ts textContrast). */
+  contrast(png: string): Promise<readonly string[]>;
   driveTo(view: "board" | "reward" | "fence" | "study" | "over", maxSteps?: number): Promise<boolean>;
   observation(): Observation;
   legal(): readonly { readonly key: string; readonly name: string }[];
@@ -50,6 +63,10 @@ const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms
 
 /** Console errors and uncaught errors, captured from the moment the hooks install. */
 export const consoleErrors: string[] = [];
+
+/** Where each error list stood when the last save was loaded: the graphics loop's checks count a frame's own. */
+export type ErrorMark = { readonly console: number; readonly store: number; readonly timeline: number; readonly asset: number };
+let since: ErrorMark = { console: 0, store: 0, timeline: 0, asset: 0 };
 
 export function installHooks(store: Store, clock: BrowserClock, ready: Promise<void>): YardHooks {
   const origError = console.error.bind(console);
@@ -120,6 +137,25 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else store.load(exampleSession(store.pageGame, spec.example, spec.at, spec.order));
       await untilIdle();
     },
+    loadSave: async (save) => {
+      since = { console: consoleErrors.length, store: store.errors.length, timeline: store.timeline.errors.length, asset: assetErrors.length };
+      store.load(saveSession(store.pageGame, save));
+      store.timeline.finish();
+      await untilIdle();
+    },
+    settled: async () => {
+      await document.fonts.ready;
+      // The fight screen's stage is made a moment after the screen: wait for the one drawing this session (or the
+      // fallback without WebGL), then for its art.
+      const stage = () => (globalThis as { __yardStage?: { session: number; ready(): Promise<void> } }).__yardStage;
+      for (let i = 0; i < 500 && document.body.dataset["screen"] === "encounter" && document.querySelector("[data-stage=fallback]") === null && stage()?.session !== store.getSnapshot().session; i++) await sleep(10);
+      for (let i = 0; i < 500 && ![...document.images].every((im) => im.complete); i++) await sleep(10);
+      await stage()?.ready();
+      await frame();
+    },
+    check: async (opts) => (await import("./checks.ts")).checkPage(store, since, opts),
+    words: () => countWords(),
+    contrast: async (png) => (await import("./checks.ts")).textContrast(png),
     driveTo: async (view, maxSteps = 2000) => {
       for (let i = 0; i < maxSteps; i++) {
         await untilIdle();

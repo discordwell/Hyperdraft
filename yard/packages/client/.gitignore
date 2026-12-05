@@ -9,3 +9,5 @@ shots/
 
 # The build the owner plays (screen fix 3): a copy of dist/ built with the real art, never committed.
 play-build/
+# The graphics loop's output (gfx/run.ts): frames, photographs, sheets, report.
+gfx/out/
