@@ -17,7 +17,7 @@ import { StageDriver } from "../../src/stage/driver.ts";
 import type { Sample } from "../../src/stage/rig.ts";
 import { sample } from "../../src/stage/rig.ts";
 import type { StageScene } from "../../src/stage/scene.ts";
-import { sceneOf } from "../../src/stage/scene.ts";
+import { roomIntentOf, sceneOf } from "../../src/stage/scene.ts";
 import { stageEnv } from "../../src/stage/StageCanvas.tsx";
 import { testStore } from "../shared/store-runs.ts";
 
@@ -35,7 +35,7 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   const augie = augieOf(encounter, presented);
   const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const layout = encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, presented.enemies.map((e) => drawnAs(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
-  return sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, drawnAs, pose: augie.pose, faces: augie.faces, stage: snap.stage });
+  return sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, drawnAs, pose: augie.pose, faces: augie.faces, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter) });
 }
 
 export type Mounted = {

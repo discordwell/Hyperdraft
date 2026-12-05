@@ -9,7 +9,7 @@ import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
 import { TipLayer } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
-import { sceneOf } from "../stage/scene.ts";
+import { roomIntentOf, sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { stageFit } from "../stage/fit.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
@@ -84,9 +84,10 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
   const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
+  const roomIntent = m === null ? null : roomIntentOf(snap, m.enc);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage })),
-    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion],
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage, roomIntent })),
+    [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion, roomIntent],
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();

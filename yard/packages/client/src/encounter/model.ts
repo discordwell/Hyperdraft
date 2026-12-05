@@ -17,7 +17,7 @@ import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
 import { artManifest, personEntry } from "../shared/assets/resolve.ts";
-import { standersOf, standingOf } from "../stage/scene.ts";
+import { arrivalsOf, roomIntentOf, standersOf, standingOf } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
@@ -171,7 +171,7 @@ export function augieOf(enc: EncounterView, pv: Presented): EncounterModel["augi
 }
 
 function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {
-  const st = standersOf(layout, snap.stage ?? standingOf(enc), content, enc.case.id);
+  const st = standersOf(layout, snap.stage === null ? standingOf(enc) : { ...snap.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(roomIntentOf(snap, enc)) } }, content, enc.case.id);
   const m = artManifest();
   // A figure seen through an opening shows only inside it: its box is the part of it there.
   const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined, clip: readonly Point[] | null) => {

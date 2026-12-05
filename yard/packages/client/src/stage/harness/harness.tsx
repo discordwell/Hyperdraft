@@ -17,7 +17,7 @@ import { frameFor } from "../../shared/layout/screens.ts";
 import { installSkin } from "../../shared/theme/css.ts";
 import { skin } from "../../shared/theme/skin.ts";
 import { BrowserClock } from "../../shared/timeline/clock.ts";
-import { sceneOf } from "../scene.ts";
+import { roomIntentOf, sceneOf } from "../scene.ts";
 import { StageCanvas } from "../StageCanvas.tsx";
 
 installSkin(skin);
@@ -37,7 +37,7 @@ function Harness() {
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
   const augie = augieOf(encounter, presented);
   const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => snap.knownEnemies.get(e.uid)?.figure ?? kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
-  const scene = sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, drawnAs: (uid) => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid), pose: augie.pose, faces: augie.faces, stage: snap.stage });
+  const scene = sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, drawnAs: (uid) => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid), pose: augie.pose, faces: augie.faces, stage: snap.stage, roomIntent: roomIntentOf(snap, encounter) });
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>
       <StageCanvas rect={layout.backdrop} scale={f.scale} scene={scene} />

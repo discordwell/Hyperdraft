@@ -5,7 +5,7 @@
 // in the canvas's pixels, which are the design box's (the canvas is the whole
 // screen).
 
-import type { AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, Mark, View } from "@yard/core";
+import type { ArrivalView, AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, IntentView, Mark, View } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
 import { catalogRow, drawnPose, manifestOpenings, occludersOf, plateKeyOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
@@ -85,14 +85,29 @@ export type SceneInput = {
   readonly faces: Facing;
   /** The stage as presented (shared/app/stage.ts); null before an encounter's first observation. */
   readonly stage: PresentedStage | null;
+  /** The room's intent as presented (store `intents`' "scene"): who it brings in stands at its spot's opening. */
+  readonly roomIntent: IntentView | null;
 };
 
-/** What the stage stands besides the fighters: the picture, the bystanders, the waiting figures and the tell. */
-export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell">;
+/**
+ * What the stage stands besides the fighters: the picture, the bystanders, the waiting figures and the tell, and the
+ * room's spot (`scene.at`) with who its intent as presented brings in there (the cellar's drain: one or two rats).
+ */
+export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell"> & { readonly room: { readonly at: Mark | null; readonly arrivals: readonly ArrivalView[] } };
+
+/** The room's intent as presented (its "scene" entry once an `intent` cue has landed), else the observation's. */
+export function roomIntentOf(snap: { readonly intents: ReadonlyMap<string, IntentView | null> }, enc: EncounterView): IntentView | null {
+  return snap.intents.has("scene") ? snap.intents.get("scene")! : enc.scene.intent;
+}
+
+/** Who an intent brings in (its `arrives` parts), as presented. */
+export function arrivalsOf(intent: IntentView | null): readonly ArrivalView[] {
+  return intent === null ? [] : intent.parts.flatMap((p) => (p.part === "arrives" ? p.arrivals : []));
+}
 
 /** The stage an encounter observation stands, before any replay moves it (shared/app/stage.ts `stageOf`). */
 export function standingOf(enc: EncounterView): Standing {
-  return { place: enc.stage.place, people: enc.stage.people, waiting: enc.stage.waiting, tell: enc.scene.tell };
+  return { place: enc.stage.place, people: enc.stage.people, waiting: enc.stage.waiting, tell: enc.scene.tell, room: { at: enc.scene.at, arrivals: arrivalsOf(enc.scene.intent) } };
 }
 
 /**
@@ -102,7 +117,8 @@ export function standingOf(enc: EncounterView): Standing {
  * it waits or while its tell shows (ui-v2 D12: "so they read as people at the glass and not as holes"; the tell's
  * figures after the waiting ones, so an arrival's `waiting` index still names its figure); and a bystander whose spot
  * lies in an opening is seen through it (the driver in the truck's cab). The stage draws them and the screen lays their
- * tooltips, the tell and the line over the same places.
+ * tooltips, the tell and the line over the same places. Where the room acts at an opening (the cellar's drain), who it
+ * brings in this turn stands in the opening too (ui-v2 D12: "the Scene's chip at the way in, and the people there").
  */
 export function standersOf(layout: EncounterLayout, stage: Standing, content: Content, caseId: string): { readonly people: readonly StagePerson[]; readonly waiting: readonly StageWaiting[] } {
   const plate = stage.place.plate;
@@ -117,9 +133,11 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const s = standAt(layout.picture, at, UPSTAGE);
     return { feet: { x: s.x, y: s.y }, height: layout.figureH * share * s.scale, clip: null };
   };
+  // The opening a spot lies in, if any: a bystander there is seen through it, and the room's arrivals stand in it.
+  const openingAt = (at: Mark) => manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(at)) * layout.picture.h }));
   const people = stage.people.map((p): StagePerson => {
     const share = personShare(p.who);
-    const seen = manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(p.at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(p.at)) * layout.picture.h }));
+    const seen = openingAt(p.at);
     return { key: `p:${p.who}`, who: p.who, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   const counts = new Map<number, number>();
@@ -146,6 +164,15 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
       waiting.push({ key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, opening, mirror, tell.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
+  const room = stage.room;
+  const roomOpening = room.at === null ? undefined : openingAt(room.at);
+  if (room.at !== null && roomOpening !== undefined) {
+    const who = room.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a));
+    who.forEach((a, n) => {
+      const share = enemyShare(content, a.enemy);
+      waiting.push({ key: `r:${n}`, wave: -1, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, roomOpening, mirror, room.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
+    });
+  }
   return { people, waiting };
 }
 
@@ -158,7 +185,7 @@ export function sceneOf(i: SceneInput): StageScene {
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
   const plateKey = catalogRow(place.plate) !== null ? place.plate : plateKeyOf(enc.case.id, act);
-  const standers = standersOf(layout, i.stage ?? standingOf(enc), content, enc.case.id);
+  const standers = standersOf(layout, i.stage === null ? standingOf(enc) : { ...i.stage, room: { at: enc.scene.at, arrivals: arrivalsOf(i.roomIntent) } }, content, enc.case.id);
   return {
     width: layout.backdrop.w,
     height: layout.backdrop.h,
