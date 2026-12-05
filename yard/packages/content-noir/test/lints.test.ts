@@ -439,7 +439,9 @@ describe("encounter v2's lints catch what they are for", () => {
  * Lint 20's clause on spots (audit item 20): Augie's spots lie left of the leftmost enemy of the case's largest row by at
  * least his width. Where the row stands is the screen's: today's client stands one to three enemies at 0.62, 0.77 and
  * 0.92 and four or more from 0.48 (client/src/shared/layout/encounter.ts STAGE and CROWD), and Augie's idle reaches
- * 0.041 left and 0.056 right of his feet (AUGIE_REACH). The redraw (audit 5.3, C3) decides where four to six stand.
+ * 0.041 left and 0.056 right of his feet (AUGIE_REACH). On the fight line the client moves the row's first enemy right
+ * of his reach in his step's pose and its own toward him (AUGIE_AHEAD; screen look 3, defect 8, 2026-12-05), drawing the
+ * row together toward its right end; this lint keeps his spots where that move stays small.
  */
 const leftmostOfRow = (n: number) => (n <= 3 ? 0.62 : 0.48);
 const AUGIE_WIDTH = 0.041 + 0.056;

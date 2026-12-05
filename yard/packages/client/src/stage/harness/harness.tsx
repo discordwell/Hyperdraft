@@ -36,7 +36,7 @@ function Harness() {
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
   const augie = augieOf(encounter, presented);
-  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at });
+  const layout = encounterLayout(f, { ...figureCounts(noir.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
   const scene = sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: noir.content, reducedMotion: reduced, kindOf, pose: augie.pose, faces: augie.faces, stage: snap.stage });
   return (
     <div style={{ position: "absolute", left: f.offset.x, top: f.offset.y, width: f.size.w, height: f.size.h, transform: `scale(${f.scale})`, transformOrigin: "0 0", background: "var(--ink)" }}>

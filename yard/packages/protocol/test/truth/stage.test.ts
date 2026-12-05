@@ -89,6 +89,54 @@ describe("encounter v2 2.6: Augie stands where the step is", () => {
   });
 });
 
+// Screen look 3, defect 4 (2026-12-05): a boss beat is a symbol step and the Defeat together; once the symbols filled,
+// the Defeat took none, so Augie stayed at the step long done for 8 to 12 turns (reading the shelves with his back to
+// the Ragman, kicking at air beside the Peacoat), and the Defeat's spot and pose were never drawn.
+describe("encounter v2 2.6: with only the fight left, Augie stands at the Defeat", () => {
+  const fight = caseOf("truth_fight", {
+    enemies: [POST],
+    steps: [
+      { key: "who_paid_him", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }] },
+      { key: "defeat_him", goals: [{ goal: "defeat", enemy: POST }] },
+    ],
+    beats: [[0, 1]],
+  });
+  const def: CaseDef = { ...fight, beats: [{ steps: [{ ...fight.beats[0].steps[0], at: 0.24, pose: "lips" }, { ...fight.beats[0].steps[1]!, at: 0.36, pose: "boot" }] }] };
+  const gf = gameWith({ cases: [def], cards: [lips, blank] });
+
+  it("turns to the Defeat's spot and pose as the step he worked fills, and the screen hears it", () => {
+    const s = start(gf, { case: "truth_fight", deck: ["truth_lips", "truth_book", "truth_book", "truth_book", "truth_book"] });
+    expect(screen(gf, s).stage.augie).toEqual({ step: stepKey("who_paid_him"), at: 0.24, pose: "lips", faces: "right" });
+    const r = act(gf, s, { t: "endTurn", spend: [1 as never], optionalFirst: false });
+    expect(flat(r.events).filter((e) => e.e === "stepWorked")).toEqual([{ e: "stepWorked", step: stepKey("defeat_him") }]);
+    expect(screen(gf, r.state).stage.augie).toEqual({ step: stepKey("defeat_him"), at: 0.36, pose: "boot", faces: "right" });
+  });
+
+  it("in every Act 1 case, over random play: whenever the open beat has only Defeat steps left, Augie stands at one of them", () => {
+    const r = rand(4);
+    let met = 0;
+    for (const c of Object.values(noir.content.cases).filter((x) => x.act === 1)) {
+      for (let seed = 1; seed <= 4; seed++) {
+        let s = encounterOf(noir, starter(noir, c.id), seed);
+        for (let k = 0; k < 60 && s.screen.screen === "encounter"; k++) {
+          const o = observe(noir, s);
+          if (o.screen.view !== "encounter") break;
+          const open = o.screen.beats.find((b) => b.state === "open");
+          const left = open?.steps.filter((st) => !st.filled) ?? [];
+          if (left.length > 0 && left.every((st) => st.goals.every((gl) => gl.goal === "defeat"))) {
+            met++;
+            expect(left.map((st) => st.key), `${c.id}: Augie at ${o.screen.stage.augie.step}`).toContain(o.screen.stage.augie.step);
+          }
+          // Attacks at the enemies, so the fights reach their Defeats.
+          const plays = o.legal.filter((l) => l.action.t === "play" && l.action.target !== null);
+          s = act(noir, s, (plays.length > 0 && r.next() < 0.7 ? plays[Math.floor(r.next() * plays.length)]! : randomAction(r, o.legal)).action).state;
+        }
+      }
+    }
+    expect(met).toBeGreaterThan(20);
+  }, 120_000);
+});
+
 describe("rule 184: a waiting figure", () => {
   it("stands at the window, lit only while its wave's tell shows, and walks in from there when its wave comes", () => {
     let s = opened();

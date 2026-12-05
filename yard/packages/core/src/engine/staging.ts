@@ -7,10 +7,10 @@ import type { CaseDef, EnemySlot, Line } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { caseDef } from "./lookup.ts";
-import { openBeatIndex } from "../query.ts";
+import { openBeatIndex, openSteps } from "../query.ts";
 import { beatLine, beatStart } from "../stage.ts";
 
-/** Augie puts symbols on a main step: he goes to work it, to its spot and pose, if he is not there already. */
+/** Augie goes to work a main step (he puts symbols on it, or it is what the beat has left): to its spot and pose, if he is not there already. */
 export function workStep(es: EncSim, key: StepKey): void {
   if (es.enc.stage.augie === key) return;
   es.enc.stage.augie = key;
@@ -36,12 +36,24 @@ function lineSaid(es: EncSim, def: CaseDef, line: Line | null): Line | null {
 /**
  * Rule 183, after a step of beat `was` filled: if that made the next beat the
  * open one, Augie walks to its first step, its line is said (rule 175), and
- * the screen hears what it changes.
+ * the screen hears what it changes. If the beat goes on with only Defeat steps
+ * left, Augie turns to the first of them, to its spot and pose, facing the one
+ * he fights (screen look 3, defect 4, 2026-12-05: for 8 to 12 turns of a boss
+ * fight he read the shelves with his back to the Ragman, or kicked at air, at a
+ * step long done; a Defeat takes no symbols, so "the step he last put symbols
+ * on" never moved him there). While a step that takes symbols is open, he stays
+ * at the step he last put symbols on, and his next spend moves him.
  */
 export function openNextBeat(es: EncSim, was: number): void {
   const { enc } = es;
   const open = openBeatIndex(enc.progress.beats);
-  if (enc.outcome !== null || open === -1 || open === was) return;
+  if (enc.outcome !== null || open === -1) return;
+  if (open === was) {
+    const left = openSteps(enc.progress);
+    const fight = left.length > 0 && left.every((s) => s.def.goals.every((g) => g.goal === "defeat"));
+    if (fight && !left.some((s) => s.key === enc.stage.augie)) workStep(es, left[0]!.key);
+    return;
+  }
   const def = caseDef(es.game.content, enc.caseId);
   const beat = def.beats[open];
   if (beat === undefined) return;

@@ -201,7 +201,10 @@ from the first turn, by at most an eighth, and the Scene's chips stand against
 Augie's side of their gap to give the lane room. The stage and its DOM fallback
 draw each figure at the layout's height.
 One to three enemies stand at 0.62, 0.77 and
-0.92; four to six spread evenly from 0.48 to 0.92, and the row shrinks as one
+0.92; four to six spread evenly from 0.48 to 0.92; on the fight line the first
+stands clear of Augie's reach in his step's pose and of its own toward him
+(`AUGIE_AHEAD`, measured on the finals; screen look 3, defect 8: his boot landed in
+the first of four), the row drawn together toward its right end; and the row shrinks as one
 until no two neighbours overlap by more than a fifth of the narrower (the stage
 measures each idle's reach and reports the row's scale, `stage/fit.ts`, so the
 chips, the line and the aim stand by the figures as drawn: the layout's
@@ -209,7 +212,9 @@ chips, the line and the aim stand by the figures as drawn: the layout's
 its way in, or the right edge.
 Augie stands at the spot of the step he last worked, in its pose (encounter v2
 2.6; the owner, 2026-12-04: "the characters will need to change their positions
-relative to what they're doing"), walks there when it changes, and goes to the
+relative to what they're doing"), or, once the beat has only its Defeat left, at
+the Defeat's spot squaring up to the one he fights (core `openNextBeat`; screen look
+3, defect 4), walks there when it changes, and goes to the
 enemy his Attack is aimed at and back; his plate follows him. The people a step
 names stand a step upstage, smaller and darker, swaying, with no plate and no
 ring; an aimed card dropped on one goes back (a card with no target plays

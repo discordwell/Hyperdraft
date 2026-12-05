@@ -27,10 +27,10 @@
 // bring an enemy taller than that room allows, every figure is drawn shorter
 // as one, by at most an eighth, so the big one stands nearer its story size.
 
-import type { Mark } from "@yard/core";
+import type { AugiePose, Mark } from "@yard/core";
 import type { Frame, Point, Rect } from "./screens.ts";
 import { between, bottom, rect, right } from "./screens.ts";
-import { STAGE, standAt } from "./stand.ts";
+import { STAGE, markLift, standAt } from "./stand.ts";
 import { skin } from "../theme/skin.ts";
 
 export { STAGE } from "./stand.ts";
@@ -50,6 +50,8 @@ export type EncounterCounts = {
    * owner, 2026-12-04 (BRIEF 5.4): "the characters will need to change their positions relative to what they're doing."
    */
   readonly augie: Mark;
+  /** The pose he stands in there (core's `stage.augie.pose`): how far he reaches toward the enemies (`AUGIE_AHEAD`). */
+  readonly pose?: AugiePose;
   /**
    * The scale the stage drew the enemies' row at (`rowFit`, from the art's own reach; 1 when they fit), so the chips,
    * the line and the aim stand by the figures as drawn (screen look 1, defect 11: in a crowded row the faces stood
@@ -173,20 +175,49 @@ export function rowFit(row: readonly RowFigure[]): number {
   return Math.max(0.05, k);
 }
 
-/** The enemies' centres as shares of the width. */
-export function enemyCentres(n: number): number[] {
-  if (n <= STAGE.enemyX.length) return STAGE.enemyX.slice(0, n);
-  const step = (CROWD.to - CROWD.from) / (n - 1);
-  return Array.from({ length: n }, (_, i) => CROWD.from + i * step);
+/**
+ * The enemies' centres as shares of the width; the first at `clear` or right of it, the row then drawn together toward
+ * its right end (screen look 3, defect 8, 2026-12-05: with four in a row the first stood 0.14 of the width from Augie, and
+ * his boot or jab landed in that enemy's face).
+ */
+export function enemyCentres(n: number, clear = 0): number[] {
+  const base = n <= STAGE.enemyX.length ? STAGE.enemyX.slice(0, n) : Array.from({ length: n }, (_, i) => CROWD.from + (i * (CROWD.to - CROWD.from)) / (n - 1));
+  const from = base[0];
+  const to = base[base.length - 1];
+  if (from === undefined || to === undefined || clear <= from) return base;
+  const start = Math.min(clear, ROW_FROM_MAX);
+  return n === 1 ? [start] : base.map((x) => start + ((x - from) * (to - start)) / (to - from));
 }
 
-/** The width each enemy's slot takes, as a share of the width: the spacing of the centres. */
-export function slotShare(n: number): number {
-  return n <= STAGE.enemyX.length ? STAGE.enemyX[1] - STAGE.enemyX[0] : (CROWD.to - CROWD.from) / (n - 1);
+/** The width each enemy's slot takes, as a share of the width: the spacing of the centres (as `enemyCentres` lays them). */
+export function slotShare(n: number, clear = 0): number {
+  const c = enemyCentres(Math.max(2, n), clear);
+  return c[1]! - c[0]!;
 }
+
+/** The room left between Augie's reach and the first enemy's, at u = 1, so the two read as two figures squaring up. */
+const ROW_CLEAR = 20;
+
+/** The furthest right a row's first enemy is moved to keep clear of Augie: past it the row would crowd the right edge. */
+const ROW_FROM_MAX = 0.64;
 
 /** How far Augie's idle reaches left and right of his feet, as shares of the width (style B's idle at 1440: 59 and 80 px). */
 const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
+
+/**
+ * How far each pose reaches ahead of his feet, toward the enemies, as a share of the width at the ruling's height:
+ * measured 2026-12-05 on style B's finals (B-frozen-1205), each pose's alpha from the anchor at the idle's scale (the
+ * idle's 172 texture px is AUGIE_REACH's 0.056). The force pose's shove and the boot's kick reach furthest.
+ */
+export const AUGIE_AHEAD: Readonly<Record<AugiePose, number>> = { idle: 0.056, boot: 0.096, lens: 0.075, lips: 0.092, key: 0.095, book: 0.055, drink: 0.066, hurt: 0.079, force: 0.121 };
+
+/**
+ * How far the first enemy reaches toward Augie, as a share of the detective's height (times the enemy's own height
+ * share when it is taller): measured on the same finals, an idle's alpha ahead of its anchor, from the Mack's 0.19 and
+ * a Pickpocket's watch held out (0.26) to the Mugger's 0.29 and the Jungle Buzzard's crouch (0.26 of a man); a rat's long
+ * body runs 1.14 of its own height ahead, about 0.29 of a man's.
+ */
+const ENEMY_AHEAD = 0.3;
 
 /**
  * An enemy's head as shares of its drawn height, with room to spare: how far it reaches ahead of its feet (every enemy
@@ -456,12 +487,15 @@ export function encounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const figureH = tallest <= 1 ? base : Math.min(base, Math.max(bigRoom / tallest, BIG_SHRINK * ruling));
   const enemyHeights = c.heights.map((share) => Math.min(share * figureH, share > 1 ? bigRoom : feetY - ceiling));
 
-  // Enemies across the right; Augie at his spot, smaller where it stands raised.
+  // Enemies across the right; Augie at his spot, smaller where it stands raised. On the fight line the row's first
+  // enemy stands clear of his reach in his pose, and of its own toward him (screen look 3, defect 8); a raised spot
+  // stands back off the fight line, behind the row.
   const spot = standAt(picture, c.augie);
   const augieX = spot.x;
   const augieH = figureH * spot.scale;
-  const shares = enemyCentres(c.heights.length);
-  const slotW = slotShare(Math.max(1, c.heights.length)) * W_;
+  const clear = markLift(c.augie) > 0 ? 0 : (augieX + AUGIE_AHEAD[c.pose ?? "idle"] * W_ * (augieH / ((STAGE.feet - STAGE.head) * unit)) + ENEMY_AHEAD * figureH * Math.max(1, c.heights[0] ?? 1) * Math.min(1, c.rowK ?? 1) + ROW_CLEAR * u) / W_;
+  const shares = enemyCentres(c.heights.length, clear);
+  const slotW = slotShare(Math.max(1, c.heights.length), clear) * W_;
   const enemySlots = shares.map((s) => rect(s * W_ - slotW / 2, below, slotW, feetY - below));
   const enemyFeet = shares.map((s) => ({ x: s * W_, y: feetY }));
   const minPlate = x(N.minPlate, W.minPlate);

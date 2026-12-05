@@ -443,6 +443,46 @@ for (const size of [SIZES[0], SIZES[1]]) {
   });
 }
 
+// Screen look 3, defect 8 (2026-12-05): with four in a row the first enemy stood 0.14 of the picture from Augie, and his
+// boot or jab pose landed in that enemy's face (Ninth Street's fourth turn, Twelve Dollars' sixth); with defect 4's fix he
+// stands at a boss's Defeat, nearer still. Played from their first turns by the largest spend, at every turn's start and
+// at three sizes: Augie's figure as drawn, in his step's pose, ends left of every fighter's.
+test("Augie and the enemies' row stand apart as drawn, in every pose he works, with four or five in the row (Ninth Street, Twelve Dollars)", async ({ page }) => {
+  test.setTimeout(900_000);
+  const errors = watchErrors(page);
+  const faults: string[] = [];
+  let crowded = 0;
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.setSpeed("instant"));
+    for (const [id, turns] of [["ninth_street_shakedown", 5], ["twelve_dollars_and_a_watch", 7]] as const) {
+      await page.evaluate((c) => (window as unknown as { __yard: Yard }).__yard.load({ firstTurn: c }), id);
+      await hooks(page, (y) => y.settle());
+      for (let turn = 1; turn <= turns; turn++) {
+        const o = await hooks(page, (y) => y.observation());
+        if (o.screen.view !== "encounter") break;
+        await page.waitForTimeout(300);
+        await expect.poll(async () => (await probe(page))?.figures.every((f) => f.box !== null) === true).toBe(true);
+        const p = (await probe(page))!;
+        const augie = p.figures.find((f) => f.who === "augie")!;
+        const fighters = p.figures.filter((f) => f.kind === "fighter" && f.who !== "augie" && !f.leaving);
+        if (fighters.length >= 4) crowded++;
+        for (const f of fighters) if (augie.box!.x + augie.box!.w > f.box!.x) faults.push(`${id} turn ${turn} at ${size.width}: Augie (${augie.pose}, to ${Math.round(augie.box!.x + augie.box!.w)}) reaches into ${f.id} (from ${Math.round(f.box!.x)}) with ${fighters.length} in the row`);
+        if (turn === turns - 1) await snap(page, `row-${id}`, size);
+        const ends = o.legal.filter((l) => l.action.t === "endTurn");
+        const end = ends.reduce((a, b) => ((b.action as { spend: readonly number[] }).spend.length > (a.action as { spend: readonly number[] }).spend.length ? b : a));
+        await page.evaluate((key) => (window as unknown as { __yard: Yard }).__yard.act(key), end.key);
+        await hooks(page, (y) => y.settle());
+      }
+    }
+  }
+  expect(crowded, "turns with four or more in the row").toBeGreaterThan(2);
+  expect(faults).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // 2026-12-04 (the task after screen look 1): "a sewer rat stands as high as the detective's hip in the cellar ... a big
 // rat is knee-high at most". The manifest drew the rat at 0.4 of Augie; no test compared a figure's size with the room.
 test("a sewer rat stands knee-high to the detective, at three sizes", async ({ page }) => {

@@ -125,6 +125,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     hand: hand.length,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
     augie: augie.at,
+    pose: augie.pose,
     rowK,
   });
   // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
