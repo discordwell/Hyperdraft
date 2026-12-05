@@ -17,8 +17,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { observe, step } from "@yard/core";
+import { endTurnPlan, observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
+import { allFrames, frame } from "./frames.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "../../e2e/helpers.ts";
 import type { Measure } from "../../e2e/palette.ts";
@@ -78,10 +80,15 @@ test.describe("the spend slots", () => {
       await expect(page.locator("[data-lost]")).toHaveCount(0);
       await expect(page.locator("[data-end-turn-line]")).toHaveCount(0);
       await still(page, "first-turn-rest");
-      // Duck alone: its key is held for the stairs (rule 28, ruling 10), drawn as the key on the held tray.
+      // Duck alone: its key, where the plan lands it (rule 28, ruling 10: held for a later beat; since the retuning's
+      // merge, 2026-12-05, lost on this first turn), drawn on the held tray or struck on the lost row as the plan says.
       await stage(page, ["Duck"]);
       await expect(page.locator("[data-staged=true][data-slot='0'] [data-sym='key']")).toHaveCount(1);
-      expect(await pool(page, "held")).toEqual(["key"]);
+      const duck = (await handOf(page)).find((h) => h.name === "Duck")!.uid;
+      const landing = endTurnPlan(referenceGame("v2-first-turn"), referenceState("v2-first-turn"), [duck as never], false)!.landing;
+      expect(await pool(page, "held")).toEqual(landing.held.symbols);
+      expect(await pool(page, "lost")).toEqual(landing.lost.symbols);
+      expect([...landing.held.symbols, ...landing.lost.symbols]).toEqual(["key"]);
       await still(page, "first-turn-held");
       await stage(page, ["Shot of Rye", "Case File"]);
       await expect(page.locator("[data-staged=true][data-slot]")).toHaveCount(2);
@@ -279,21 +286,27 @@ test.describe("by touch", () => {
 // office on turn 4 with a lips and a boot staged on his Defeat alone, the Ledger Cage on turn 5 with three keys held),
 // at 1024 by 768: every symbol of those rows is at least 16 px, on a chip of its own fill, and not faded.
 test("what a spend holds or loses stands on chips at 16 px or more at 1024", async ({ page }) => {
-  const LOOK_SAL = ["play:1:e1", "play:10:e1", "play:9", "endTurn:7,8", "play:2:e1", "play:4", "play:12:e2", "endTurn:6", "play:8", "play:5:e2", "play:12:e4", "endTurn:9,13"];
-  const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "play:4", "endTurn:5"];
-  for (const [id, keys, stage, what] of [["v2-sal", LOOK_SAL, [2, 3], "data-lost"], ["v2-boss", LOOK_BOSS, [], "data-held"]] as const) {
-    const errors = await open(page, id, { width: 1024, height: 768 });
-    // The look's turns stepped in Node and the state they reach loaded as a save: the page plays nothing.
-    const game = referenceGame(id);
-    let state = referenceState(id);
-    for (const k of keys) {
-      const legal = observe(game, state).legal.find((l) => l.key === k);
-      expect(legal, `${id} ${k}`).toBeDefined();
-      const r = step(game, state, legal!.action, { events: false });
-      if (!r.ok) throw new Error(`${id} ${k} refused`);
-      state = r.state;
+  // The look's games stopped replaying with the retuning (notes/loops-trunk.notes.md): the states are the frames' now,
+  // the first whose plan, for some legal spend, loses symbols, and the first that holds some (core's endTurnPlan).
+  const found = (want: "lost" | "held") => {
+    for (const f of [frame(["turn-start"])].concat(allFrames().filter((x) => x.tags.includes("turn-start")))) {
+      if (f.save.contentHash !== frame(["turn-start"]).save.contentHash) continue;
+      const o = observe(noir, f.save);
+      if (o.screen.view !== "encounter" || o.screen.pending !== null) continue;
+      for (const l of o.legal) {
+        if (l.action.t !== "endTurn" || l.action.optionalFirst) continue;
+        const land = endTurnPlan(noir, f.save, l.action.spend, false)?.landing;
+        if (land !== undefined && land[want].symbols.length > 0) return { save: f.save, stage: l.action.spend, id: f.id };
+      }
     }
-    await page.evaluate((st) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(st), state as unknown);
+    throw new Error(`no frame's spend ${want === "lost" ? "loses" : "holds"} a symbol`);
+  };
+  for (const what of ["data-lost", "data-held"] as const) {
+    const x = found(what === "data-lost" ? "lost" : "held");
+    const id = x.id;
+    const stage = x.stage;
+    const errors = await open(page, "v2-first-turn", { width: 1024, height: 768 });
+    await page.evaluate((st) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(st), x.save as unknown);
     await page.evaluate((u) => (window as unknown as { __yard: { stage(u: readonly number[]): void } }).__yard.stage(u), [...stage]);
     await page.waitForTimeout(100);
     const parts = await page.evaluate((attr) => [...document.querySelectorAll(`[${attr}]`)].map((p) => ({ fill: getComputedStyle(p).backgroundColor, symbols: [...p.querySelectorAll("[data-pool-symbol]")].map((s) => ({ size: s.getBoundingClientRect().height, opacity: getComputedStyle(s).opacity })) })), what);
@@ -305,7 +318,7 @@ test("what a spend holds or loses stands on chips at 16 px or more at 1024", asy
         expect(s.opacity, `${id}: a ${what} symbol faded`).toBe("1");
       }
     }
-    await page.screenshot({ path: `${OUT}table-trays-${id}-1024x768.png` });
+    await page.screenshot({ path: `${OUT}table-trays-${id.replace(/\//g, "__")}-1024x768.png` });
     expect(errors).toEqual([]);
   }
 });

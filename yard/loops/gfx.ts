@@ -37,5 +37,5 @@ if (!only) {
 run("client build", "pnpm", ["client:build"], true);
 run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
 // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the client's screens.
-if (!only) run("drawn", "npx", ["playwright", "test", "-c", "packages/client/gfx/playwright.config.ts", "--project", "drawn"]);
+if (!only) run("drawn", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"]);
 console.log(`pnpm gfx: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);

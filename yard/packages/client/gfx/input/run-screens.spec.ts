@@ -5,6 +5,8 @@
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
+import { observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import { frameWhere, loadFrame } from "./frames.ts";
 import { perform, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
@@ -76,7 +78,7 @@ for (const size of [
     await waitIdle(page);
     const after = await hooks(page, (y) => y.observation());
     await expect(page.locator("[data-region=run-bar] [data-hp]")).toHaveAttribute("data-hp", String(after.run.hp));
-    await expect(page.locator(".cal-day[data-day='2'] [data-what=rest]")).toHaveCount(1);
+    await expect(page.locator(`.cal-day[data-day='${obs.run.day}'] [data-what=rest]`)).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 }
@@ -111,7 +113,12 @@ test("Study marks what an upgrade changes on the card, upgrades the card pressed
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
-  await loadFrame(page, ["screen:study"]);
+  // A board with Study offered, and STUDY pressed: the stamp marks what this visit upgraded (the journal's), so the
+  // visit starts in the page.
+  const board = await loadFrame(page, [frameWhere(["screen:board"], (a) => a.t === "offDuty" && a.what === "study").id]);
+  const study = observe(noir, board).legal.find((l) => l.action.t === "offDuty" && l.action.what === "study")!;
+  await perform(page, study.key, study.action);
+  await waitIdle(page);
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "study") throw new Error("not in Study");
   const up = obs.screen.upgrades[0]!;

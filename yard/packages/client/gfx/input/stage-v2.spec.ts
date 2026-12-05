@@ -196,7 +196,8 @@ test("the picture cuts to the reverse shot on the beat that moves it, through a 
   expect((await probe(page))!.plate!.mirror).toBe(false);
   // Pressed, not awaited: the clock is frozen, and the frames are stepped below.
   await page.evaluate((k) => void (window as unknown as { __yard: Yard }).__yard.act(k), key);
-  expect(encOf(await hooks(page, (y) => y.observation())).stage.place.mirror).toBe(true);
+  // The press waits for the page to be idle before it steps: read the step's observation once it has.
+  await expect.poll(async () => encOf(await hooks(page, (y) => y.observation())).stage.place.mirror).toBe(true);
   const seen: { mirror: boolean; dip: number }[] = [];
   let shotDip = false;
   for (let i = 0; i < 600; i++) {

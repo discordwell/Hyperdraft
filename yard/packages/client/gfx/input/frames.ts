@@ -2,7 +2,7 @@
 // as a save. Never a whole game: a test that needs a board, Study or Room 9 loads one.
 
 import type { Page } from "@playwright/test";
-import type { Action, GameState } from "@yard/core";
+import type { Action, GameState, Observation } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Frame } from "../frames.ts";
@@ -18,6 +18,7 @@ export function frame(tags: readonly string[]): Frame {
     if (path === FIXTURE_FRAMES && frames.length === 0) throw new Error("no frames: run pnpm gfx (it writes the client's own)");
   }
   const f = frames.find((x) => (tags.length === 1 && x.id === tags[0]) || hasTags(x, tags));
+  if (tags.length === 0) return frames[0]!;
   if (f === undefined) throw new Error(`no frame tagged ${tags.join(" ")}`);
   return f;
 }
@@ -35,4 +36,18 @@ export function frameWhere(tags: readonly string[], want: (a: Action) => boolean
   const f = frames!.find((x) => hasTags(x, tags) && observe(noir, x.save).legal.some((l) => want(l.action)));
   if (f === undefined) throw new Error(`no frame tagged ${tags.join(" ")} with that action`);
   return f;
+}
+
+/** The first frame carrying every tag whose observation `want` takes. */
+export function frameObs(tags: readonly string[], want: (o: Observation) => boolean): Frame {
+  frame(tags);
+  const f = frames!.find((x) => hasTags(x, tags) && want(observe(noir, x.save)));
+  if (f === undefined) throw new Error(`no frame tagged ${tags.join(" ")} like that`);
+  return f;
+}
+
+/** Every frame of the file. */
+export function allFrames(): readonly Frame[] {
+  frame([]);
+  return frames!;
 }

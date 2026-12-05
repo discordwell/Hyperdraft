@@ -22,6 +22,8 @@ import { serve } from "./serve.ts";
 import type { Known } from "./known.ts";
 import { KNOWN, knownOf } from "./known.ts";
 import { writeSheets } from "./sheets.ts";
+import { specificFor } from "./specific.ts";
+import { GREY_PICTURES, measure, oneHue } from "../e2e/palette.ts";
 
 export const OUT = new URL("out/", import.meta.url).pathname;
 const PORT = 4831;
@@ -115,7 +117,7 @@ export function sampled(frames: readonly Frame[]): Set<string> {
   const out = new Set<string>();
   const firstOf = new Set<string>();
   for (const f of frames) {
-    if (f.id.startsWith("ref/") || f.id.startsWith("first/")) out.add(f.id);
+    if (f.id.startsWith("ref/") || f.id.startsWith("first/") || f.id.startsWith("ex/")) out.add(f.id);
     const screen = tagValue(f, "screen");
     if (screen !== null && !firstOf.has(screen)) {
       firstOf.add(screen);
@@ -127,7 +129,9 @@ export function sampled(frames: readonly Frame[]): Set<string> {
 
 const fileOf = (id: string, size: Size) => `${id.replace(/[^a-zA-Z0-9_.-]+/g, "__")}@${size.width}x${size.height}.png`;
 
-async function openPage(browser: Browser, url: string): Promise<{ page: Page; console: string[] }> {
+type Worker = { page: Page; console: string[] };
+
+async function openPage(browser: Browser, url: string, skin: "A" | "B" = "B"): Promise<Worker> {
   const ctx = await browser.newContext({ viewport: FULL, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const console: string[] = [];
@@ -135,16 +139,33 @@ async function openPage(browser: Browser, url: string): Promise<{ page: Page; co
     if (m.type() === "error") console.push(`console: ${m.text()}`);
   });
   page.on("pageerror", (e) => console.push(`page: ${e.message}`));
-  await page.goto(`${url}${FROZEN_PAGE}`);
+  await page.goto(`${url}${FROZEN_PAGE}${skin === "A" ? "&skin=A" : ""}`);
   await page.evaluate("window.__yard.ready()");
   return { page, console };
 }
 
+/**
+ * The palette measure (ui-v2 section 10; the owner, 2026-12-03: "all of your designs are primarily orange/black"): the
+ * interface photographed with every picture hidden on flat grey, held to the skin: B slate first, orange at most 2% of
+ * its saturated pixels and near-black at most 10% (stage-v2, chips, band, table's palette tests); A one hue.
+ */
+async function palette(page: Page, skin: "A" | "B"): Promise<string[]> {
+  const tag = await page.addStyleTag({ content: GREY_PICTURES });
+  const m = await measure(page, null);
+  await tag.evaluate((el) => (el as Element).remove());
+  if (skin === "A") return oneHue(m) ? [] : [`skin A's interface is not one hue: ${JSON.stringify(m.byHue)}`];
+  const out: string[] = [];
+  if (m.byHue["orange"]! > 2) out.push(`orange is ${m.byHue["orange"]}% of the interface's saturated pixels`);
+  if (m.nearBlack > 10) out.push(`near-black is ${m.nearBlack}% of the interface`);
+  if (m.byHue["blue-slate"]! <= m.byHue["red"]!) out.push(`slate ${m.byHue["blue-slate"]}% is not first over red ${m.byHue["red"]}%`);
+  return out;
+}
+
 /** Loads one frame at one size, checks it and photographs it. */
-async function shoot(p: { page: Page; console: string[] }, f: Frame, size: Size, opts: CheckOpts, shots: boolean): Promise<Shot> {
+async function shoot(p: Worker, f: Frame, size: Size, opts: CheckOpts, shots: boolean, extra: { readonly skin: "A" | "B"; readonly palette: boolean }): Promise<Shot> {
   const t0 = performance.now();
   const { page } = p;
-  const label = `${size.width}x${size.height}`;
+  const label = `${size.width}x${size.height}${extra.skin === "A" ? "-A" : ""}`;
   const phases: Record<string, number> = {};
   let mark = t0;
   const lap = (name: string) => {
@@ -160,21 +181,28 @@ async function shoot(p: { page: Page; console: string[] }, f: Frame, size: Size,
     lap("load");
     await page.evaluate("window.__yard.settled()");
     lap("settle");
-    const report = (await page.evaluate((o) => (window as unknown as { __yard: { check(o: unknown): Promise<CheckReport> } }).__yard.check(o), opts as unknown)) as CheckReport;
+    const report = (await page.evaluate((o) => (window as unknown as { __yard: { check(o: unknown): Promise<CheckReport> } }).__yard.check(o), opts as unknown)) as CheckReport & { results: CheckReport["results"][number][] };
     lap("check");
-    const pageErrors = p.console.filter((e) => e.startsWith("page:"));
+    // Uncaught errors and files that failed to load; console.error calls the page's own check counted.
+    const pageErrors = p.console.filter((e) => e.startsWith("page:") || e.includes("Failed to load resource"));
+    for (const c of specificFor(f.id, size)) {
+      const problems = await c.check(page);
+      if (problems.length > 0) report.results.push({ check: c.name, problems } as never);
+    }
     const full: CheckReport = pageErrors.length === 0 ? report : { ...report, results: [...report.results, { check: "page-errors", problems: pageErrors }] };
     // The photograph, which the contrast check reads too.
     const png = await page.screenshot();
     let file: string | null = null;
     if (shots) {
-      file = `shots/${fileOf(f.id, size)}`;
+      file = `shots/${fileOf(extra.skin === "A" ? `${f.id}-A` : f.id, size)}`;
       writeFileSync(`${OUT}${file}`, png);
     }
     lap("photo");
     const contrast = (await page.evaluate((b64) => (window as unknown as { __yard: { contrast(p: string): Promise<string[]> } }).__yard.contrast(b64), png.toString("base64"))) as string[];
     lap("contrast");
-    const checked: CheckReport = contrast.length === 0 ? full : { ...full, results: [...full.results, { check: "contrast", problems: contrast }] };
+    const colours = extra.palette && report.screen === "encounter" ? await palette(page, extra.skin) : [];
+    lap("palette");
+    const checked: CheckReport = { ...full, results: [...full.results, ...(contrast.length === 0 ? [] : [{ check: "contrast", problems: contrast }]), ...(colours.length === 0 ? [] : [{ check: "palette", problems: colours }])] };
     return { frame: f.id, size: label, file, ms: performance.now() - t0, phases, report: checked, failed: null };
   } catch (e) {
     return { frame: f.id, size: label, file: null, ms: performance.now() - t0, phases, report: null, failed: e instanceof Error ? e.message.split("\n")[0]! : String(e) };
@@ -192,12 +220,18 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
   rmSync(`${OUT}shots`, { recursive: true, force: true });
   mkdirSync(`${OUT}shots`, { recursive: true });
   const sample = a.sizes ? sampled(all) : new Set<string>();
-  type Job = { readonly f: Frame; readonly size: Size; readonly opts: CheckOpts };
+  // Every frame at 1440 by 900; the sample at the two smaller sizes, and in skin A at 1440 (skins.spec), with the palette
+  // measured on the sample in both skins.
+  type Job = { readonly f: Frame; readonly size: Size; readonly opts: CheckOpts; readonly skin: "A" | "B"; readonly palette: boolean };
   const jobs: Job[] = [];
   for (const f of all) {
     const opts = checkOpts(f);
-    jobs.push({ f, size: FULL, opts });
-    if (sample.has(f.id)) for (const s of SAMPLE_SIZES) jobs.push({ f, size: s, opts: { ...opts, staged: false } });
+    const sampledFrame = sample.has(f.id);
+    jobs.push({ f, size: FULL, opts, skin: "B", palette: sampledFrame });
+    if (sampledFrame) {
+      for (const s of SAMPLE_SIZES) jobs.push({ f, size: s, opts: { ...opts, staged: false }, skin: "B", palette: false });
+      jobs.push({ f, size: FULL, opts: { ...opts, staged: false, landing: null }, skin: "A", palette: true });
+    }
   }
   const server = await serve(PORT);
   const browser = await launch();
@@ -206,7 +240,7 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
   let framesMs = 0;
   try {
     const t1 = performance.now();
-    const workers = await Promise.all(Array.from({ length: Math.max(1, Math.min(a.workers, jobs.length)) }, () => openPage(browser, server.url)));
+    const workers = await Promise.all(Array.from({ length: Math.max(1, Math.min(a.workers, jobs.length)) }, async () => ({ B: await openPage(browser, server.url), A: null as Worker | null })));
     opened = performance.now() - t1;
     const t2 = performance.now();
     let next = 0;
@@ -214,7 +248,8 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
       workers.map(async (w) => {
         for (let j = next++; j < jobs.length; j = next++) {
           const job = jobs[j]!;
-          shots.push(await shoot(w, job.f, job.size, job.opts, a.shots));
+          const page = job.skin === "A" ? (w.A ??= await openPage(browser, server.url, "A")) : w.B;
+          shots.push(await shoot(page, job.f, job.size, job.opts, a.shots, job));
         }
       }),
     );
@@ -224,7 +259,7 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
     server.close();
   }
   const t3 = performance.now();
-  const order = new Map(jobs.map((j, i) => [`${j.f.id}@${j.size.width}x${j.size.height}`, i]));
+  const order = new Map(jobs.map((j, i) => [`${j.f.id}@${j.size.width}x${j.size.height}${j.skin === "A" ? "-A" : ""}`, i]));
   shots.sort((x, y) => order.get(`${x.frame}@${x.size}`)! - order.get(`${y.frame}@${y.size}`)!);
   if (a.shots) await writeSheets(OUT, all, shots);
   const sheetsMs = performance.now() - t3;
@@ -240,7 +275,7 @@ export function newProblems(s: Shot): { readonly fresh: readonly string[]; reado
   const known: Known[] = [];
   for (const c of s.report?.results ?? [])
     for (const p of c.problems) {
-      const k = knownOf(c.check, p);
+      const k = knownOf(c.check, p, `${s.frame}@${s.size}`);
       if (k === null) fresh.push(`${c.check}: ${p}`);
       else known.push(k);
     }

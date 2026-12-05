@@ -172,6 +172,9 @@ export async function textContrast(png: string): Promise<string[]> {
     const range = document.createRange();
     range.selectNodeContents(n);
     for (const r of range.getClientRects()) {
+      // Text another element stands over (the hand under the scry tray) is not seen, so it has no contrast to hold.
+      const hit = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      if (hit === null || !(el.contains(hit) || hit.contains(el))) continue;
       const x0 = Math.max(0, Math.floor(r.left * k));
       const y0 = Math.max(0, Math.floor(r.top * k));
       const w = Math.min(img.width, Math.ceil(r.right * k)) - x0;

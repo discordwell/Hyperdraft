@@ -36,6 +36,12 @@ const TYPES: Readonly<Record<string, string>> = {
 export function serve(port: number, skin = process.env["YARD_E2E_SKIN"]): Promise<{ readonly url: string; close(): void }> {
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://x");
+    // Chromium's new headless mode asks a host for its icon as a browser does (the headless shell never did); the site
+    // has none, and a 404 is a console error every spec counts.
+    if (url.pathname === "/favicon.ico") {
+      res.writeHead(204).end();
+      return;
+    }
     if (!url.pathname.startsWith(SUBPATH)) {
       res.writeHead(404).end("outside the subpath");
       return;

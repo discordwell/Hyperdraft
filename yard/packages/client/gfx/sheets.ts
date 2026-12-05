@@ -45,6 +45,7 @@ export async function writeSheets(out: string, frames: readonly Frame[], shots: 
   const dir = `${out}sheets/`;
   mkdirSync(dir, { recursive: true });
   const full = new Map(shots.filter((s) => s.size === "1440x900").map((s) => [s.frame, s]));
+  const skinA = shots.filter((s) => s.size.endsWith("-A"));
   const group = (key: (f: Frame) => string) => {
     const g = new Map<string, Shot[]>();
     for (const f of frames) {
@@ -63,6 +64,7 @@ export async function writeSheets(out: string, frames: readonly Frame[], shots: 
     "by-case": page("Frames by case", group((f) => tagValue(f, "case") ?? `screen: ${tagValue(f, "screen") ?? "?"}`)),
     "by-screen": page("Frames by screen", group((f) => tagValue(f, "screen") ?? `fight (${tagValue(f, "tier") ?? "?"})`)),
     sizes: page("The sampled frames at 1440 by 900, 1280 by 720 and 1024 by 768", sized.map((ss) => `<div class="grid" style="margin-bottom:10px">${ss.map((s) => figure(s)).join("")}</div>`).join("")),
+    "skin-a": page("The sample in skin A at 1440 by 900", `<div class="grid">${skinA.map((s) => figure(s)).join("")}</div>`),
     failing: page(`Failing frames (${failing.length})`, failing.length === 0 ? "<p>None.</p>" : `<div class="grid">${failing.map((s) => figure(s, true, true)).join("")}</div>`),
   };
   for (const [name, html] of Object.entries(sheets)) writeFileSync(`${dir}${name}.html`, html);

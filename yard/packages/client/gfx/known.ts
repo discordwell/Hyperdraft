@@ -3,7 +3,8 @@
 // which changes no picture. A problem that matches one here is reported as known and does not fail `pnpm gfx`; a known
 // finding that no frame shows any more is printed, so the list is cut when its cause is fixed.
 
-export type Known = { readonly check: string; readonly match: RegExp; readonly why: string };
+/** A finding: its check, its problem's words, where it shows (`frame@size`, when it is that frame's alone), and why. */
+export type Known = { readonly check: string; readonly match: RegExp; readonly where?: RegExp; readonly why: string };
 
 export const KNOWN: readonly Known[] = [
   {
@@ -44,10 +45,22 @@ export const KNOWN: readonly Known[] = [
   {
     check: "faces",
     match: /^plate \d+ covers 2\d% of goon's face$/,
-    why: "A Goon standing on raised ground behind the row has a fifth of his face under a plate (the coal cellar, played).",
+    why: "In the wine cellar with five standing (beat 3, a lost run's day 6), a Goon behind the rats' row has a fifth of his face under a rat's plate.",
+  },
+  {
+    check: "contrast",
+    match: /^"2" at 1\.00 to 1/,
+    where: /^ex\/scry-and-the-window@1@1440x900-A$/,
+    why: "Skin A draws the scry tray's \"2 more to reveal\" in ink on its ink panel: unreadable.",
+  },
+  {
+    check: "contrast",
+    match: /^"0" at 2\.09 to 1/,
+    where: /-A$/,
+    why: "Skin A draws an arrival chip's 0 (Call the Boys, nothing this turn) in paper on its pale chip: 2.1 to 1.",
   },
 ];
 
-export function knownOf(check: string, problem: string): Known | null {
-  return KNOWN.find((k) => k.check === check && k.match.test(problem)) ?? null;
+export function knownOf(check: string, problem: string, where = ""): Known | null {
+  return KNOWN.find((k) => k.check === check && k.match.test(problem) && (k.where === undefined || k.where.test(where))) ?? null;
 }
