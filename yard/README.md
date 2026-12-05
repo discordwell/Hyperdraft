@@ -12,7 +12,9 @@ no build step.
 
 ## Commands
 
-Run each command from this directory.
+Run each command from this directory. The two loops (`pnpm game` for gameplay, `pnpm gfx` for graphics, `pnpm full`
+for integration once before a review) and who owns which path are in [`loops/README.md`](loops/README.md); they are
+skeletons until their builders fill them.
 
 | Command | What it does |
 |---|---|

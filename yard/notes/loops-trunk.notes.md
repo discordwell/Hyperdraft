@@ -53,3 +53,15 @@ short Playwright look on 4831; then the loops skeleton (package.json scripts, ya
   - rows up to nine (rule 185's later rooms): plates take their slot when it is narrower than the readable minimum, so
     rows of 8 and 9 no longer lay plates on each other (layout.test extended to 1-9; old code: 945 overlaps).
   - The Mugger's Size Up: nothing in the client named it.
+- 12:35 gates at 58e99adb (load 4 to 10): `pnpm typecheck` 0 (1.8 s); `pnpm test` 195 files, 3,216 passed (121 s);
+  `pnpm lint` 20/20; `pnpm wiki:check` ok (342 pages, manual 11,999 words); `pnpm client:build` with
+  YARD_ART_OUT=…/B-frozen-1205c 0 (322 real images, 27 drawn).
+- The look (a one-off Playwright script in the session scratchpad, look/look.mjs, not committed): the built client
+  served on 4831, the six reference states (v2-first-turn, v2-tell, v2-tell-after, v2-elite, v2-boss, v2-cellar)
+  and the full board example loaded by the hooks: every one is its screen (encounter, board with 5 leads), no console
+  error and no page error, 14 s. Photographed; the board's pips show 3 filled and 1 dashed (day 6, 4 left, 3 usable).
+- 12:40 the skeleton: package.json scripts game, game:soak, game:frames, gfx, gfx:input, full, each `node loops/<file>.ts`;
+  loops/game.ts, soak.ts, frames.ts, gfx.ts, gfx-input.ts print what they will do and exit 1 (checked: each exits 1);
+  loops/full.ts runs `pnpm client:e2e` unchanged, its arguments and environment passed through (not run: it is
+  `full`); loops/tsconfig.json and `tsc -p loops` in typecheck (0); loops/README.md (the loops, the contract with the
+  frame line and the tag vocabulary, the ownership table); a pointer in yard/README.md's Commands.
