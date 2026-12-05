@@ -107,7 +107,7 @@ describe("neutral cards: text as part 4 section 7 prints it", () => {
     ["Brass Tacks", "Deal 8 damage. If this defeats the target, draw 1 card.", "Deal 11 damage. If this defeats the target, draw 1 card."],
     ["Off the Books", "Fill 1 on the optional step. Exhaust.", "Fill 1 on the optional step."],
     ["Fire Escape", "Gain 5 Block. Next turn, gain 5 Block.", "Gain 7 Block. Next turn, gain 7 Block."],
-    ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink 2. Exhaust.", "Gain 2 energy. Fill 2. Drink 2. Exhaust."],
+    ["Sacramental Wine", "Gain 1 energy. Fill 2. Drink. Exhaust.", "Gain 2 energy. Fill 2. Drink. Exhaust."],
     ["Absinthe", "Draw 3 cards. Drink 2.", "Draw 4 cards. Drink 2."],
     ["Burned Bridges", "Deal 4 damage, plus 3 for each card Exhausted this encounter.", "Deal 5 damage, plus 4 for each card Exhausted this encounter."],
     [
@@ -290,17 +290,18 @@ describe("commons", () => {
 // Uncommons
 
 describe("uncommons", () => {
-  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 2, adds 2 Drunk and Exhausts", () => {
+  // The maintainer's ruling 21 (2026-12-04): Drink 1, not 2 (its bill at the boss outweighed it).
+  it("Sacramental Wine gains 1 energy (2 upgraded), Fills 2, adds 1 Drunk and Exhausts", () => {
     const s = play(game, begin("n_post", ["sacramental_wine"]), 1);
-    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["2/40"], 2, [1]]);
+    expect([e(s).player.energy, caseShape(s), e(s).player.drunk, e(s).piles.exhausted]).toEqual([4, ["2/40"], 1, [1]]);
     expect(e(play(game, begin("n_post", [up("sacramental_wine")]), 1)).player.energy).toBe(5);
   });
 
   // 2026-12-04: a drink costs no spend; the next turn reads the Drunk it adds (rules 165-172).
-  it("Sacramental Wine costs no spend at any Drunk, and the next turn reads its Drunk from 1 or 2 (rules 165-172)", () => {
+  it("Sacramental Wine costs no spend at any Drunk, and the next turn reads its Drunk from 2 or 3 (rules 165-172)", () => {
     const from = (d: number) => play(game, setDrunk(begin("n_post", ["sacramental_wine"]), d), 1);
-    expect([0, 1, 2].map((d) => spendLimit(from(d)))).toEqual([2, 2, 2]);
-    expect([0, 1, 2].map((d) => next(from(d))?.drunk ?? null)).toEqual([null, 3, 4]);
+    expect([0, 1, 2, 3].map((d) => spendLimit(from(d)))).toEqual([2, 2, 2, 2]);
+    expect([0, 1, 2, 3].map((d) => next(from(d))?.drunk ?? null)).toEqual([null, null, 3, 4]);
   });
 
   it("Absinthe draws 3 (4 upgraded) and adds 2 Drunk; it can be played until Drunk 10", () => {

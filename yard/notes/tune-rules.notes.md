@@ -147,3 +147,50 @@ telling the truth; ruling 17's instrument; refit the run policy properly after 1
   3.26, 6.61; Study 3.25, Rest 0.69, Fence 0.00 a run; elite fights 1.99 a run (deaths 6: Big Sal 3, Twelve Dollars 3);
   ordinary 73% clean, mean 1.2, P90 4; elites 15.3 HP over 4 turns; boss 15.8 HP over 7 turns. The refit (lambda 30)
   learned elites (elite 1.73 -> 2.45, eliteDay 2.06 -> -1.60) and dropped the Fence (1.34 -> 0.51).
+- perCases, the expert by its 12-run table on dev[0..300) (measured, `r22-perCases.txt`): won 288 (96%), act damage
+  59.3 [56.4, 62.2]; days off on 3 (Study 74%, Rest 25%), 6 (Study 61%, Rest 23%) and 9 (Study 56%, Rest 21%), leads or
+  elites on the rest; upgrades at the 1st, 3rd and 6th lead 0.00, 1.52, 4.16; Study 2.18, Rest 0.81, Fence 0.00 a run
+  (2.99 days off: the 4th is never earned in time, as read off the rule); elite fights 1.99 a run, 11 deaths.
+- Before (rule 109 as it stood, the shipped table, with rulings 16, 18, 20, 23 to 27; `r22-any.txt`): Study on days 2,
+  3 and 4 (79%) or 5, the Fence on 4 or 5, leads on 6 to 11; upgrades at the 1st, 3rd and 6th lead 5.99, 6.00, 6.00;
+  won 300, act damage 14.9; elites 0.03 a run; boss forms Ledger Cage 57%, Vault 37%, Roofs 6% (ruling 18 raised the
+  Roofs from 11 to 18 of 300).
+- **Chosen: afterLead** (rules 109 and 111 reworded; economy.offDutyWhen "afterLead", "any" kept to measure against;
+  the perCases code and its record field deleted). It spreads the expert's days off through the act (3, 5, 7, 9), keeps
+  all four of them in Act 1 (perCases leaves three), says itself in one sentence ("none before you have followed a lead
+  in it and none on the day after another"), and the deadlines hold: day 2 always has three leads to follow (rule 114),
+  the midpoint's day 11 and Hard's day-10 elite are follows (rules 120, 132), and a day with no lead open and no day off
+  allowed walks the beat (rule 111 now says "may take no off-duty action"). The board says "No day off until you have
+  followed a lead this act" or "No day off two days running" (BoardView.offDutyNot), and how many of the days left still
+  allow (offDutyUsable, "Leads (3 off-duty actions left; the days left allow 2):"); the players read the usable count in
+  their urgency term.
+- A defect found by the save-and-load property (tier0.test.ts) when afterLead became the rule: RunState.actLog was
+  shared between a state and the next (clone.ts copied the run shallowly), so a search's or a lookahead's follows and
+  days off leaked into the state it searched from (the P4 twins disagreed; the players' session replay hashed wrong).
+  Fixed in cloneRun; the save-and-load property and the twins now pass. The probe's two 12-run tables were labelled on
+  the leaking code (their lookahead's days off could unbar or bar the next real day); their fights' main line was not
+  touched (the expert's board choice reads the table, not a lookahead). Inferred: a small effect on two probe tables; the
+  final refit runs on the fixed code.
+- Tests: calendar.test (afterLead's two bars, walking the beat, the usable count), protocol.test (the board's words),
+  the study example (no Study the day after one), board-state tests built as mid-act boards (a lead followed).
+
+## Ruling 21: Sacramental Wine (the card, fixed)
+
+- Forced in by `--prefer` against `--omit` (expert, dev[0..150), the shipped table under afterLead): +0.1 [-0.5, 0.7]
+  act damage; but only 22 runs were offered it (+0.4 [-3.4, 4.3] over those): the game2-drink reading (+1.0 [0.1, 2.0])
+  cannot be told from noise this way. So each arm put the card in the starting deck (`--card`), dev[0..200), paired
+  against no Wine (act damage B - A; boss HP lost a fight):
+  - the card as it was (Drink 2): +1.3 [-0.1, 2.8]; boss 9.6 -> 11.3; boss-end HP -1.7 [-2.8, -0.5]; ordinary fights
+    shorter (median 3 -> 2 turns, one-turn 2% -> 5%) and no cheaper.
+  - its text emptied, held and spent but never worth a play: +2.0 [0.6, 3.3]; boss 10.1. So playing it beats holding it
+    over the act; at the boss, playing it costs +1.1 [-0.1, 2.4] against holding it.
+  - without its Drink: -0.0 [-1.3, 1.2]; boss 10.3.
+  - played by a leaf that prices Drunk twice as heavily (missScale 2, drunkLater 1): against the card as it was, -0.6
+    [-1.5, 0.3]; boss 11.0. A better-priced play recovers a fifth of the boss's cost at most.
+  - Drink 1: -0.3 [-1.6, 1.0]; boss 9.9; one-turn closes 6%. Fill 3 with Drink 2: -1.7 [-3.1, -0.3], boss 9.7, but
+    one-turn closes 12% and a mean of 2.1 turns.
+- Verdict (inferred from the arms): the card. Its Drink 2 is paid at the boss, where Fill 2 and an energy do not repay
+  it, and no reasonable pricing of Drunk in the play makes it worth carrying. Drink 1 removes the harm without making
+  ordinary cases faster than the card already did; Fill 3 pays but feeds the blitz the length targets are against.
+  Changed to "Gain 1 energy. Fill 2. Drink. Exhaust." (upgraded 2 energy), with a dated comment; tests and bible part 4.
+- The scoring weight for Drunk (`drink`, the run policy's cost a Drunk added) is fitted in the final refit below.

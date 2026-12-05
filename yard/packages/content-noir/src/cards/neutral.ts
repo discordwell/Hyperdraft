@@ -98,8 +98,13 @@ export const neutralCards: readonly CardDef[] = [
     id: cardId("sacramental_wine"), name: "Sacramental Wine", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["book"],
     // 2026-12-04 (game2-drink item 2): Fill 2, not 1. At Fill 1 it was a wild and an energy for Drink 2, under a plain
     // card of its cost, and picked 3% of the times it was offered (drunk-verify finding 11).
-    base: face(0, [gainEnergy(1), fill(2), drink(2)], ["exhaust"]),
-    upgraded: face(0, [gainEnergy(2), fill(2), drink(2)], ["exhaust"]),
+    // The maintainer's ruling 21 (2026-12-04, "Sacramental Wine (forced in, the expert does worse) ... say whether the
+    // card or the play is wrong"): the card. In the expert's starting deck on 200 dev runs it cost +1.3 HP an act against
+    // no Wine, all of it its Drink 2 at the boss (11.3 HP against 9.6; without the drink 10.3, held unplayed 10.1); a
+    // leaf pricing Drunk twice as heavily moved the boss by 0.3. At Drink 1 it costs nothing (-0.3 [-1.6, 1.0]) and
+    // closes ordinary cases no faster than at Drink 2; at Fill 3 it paid (-1.7) but closed 12% of them in one turn.
+    base: face(0, [gainEnergy(1), fill(2), drink(1)], ["exhaust"]),
+    upgraded: face(0, [gainEnergy(2), fill(2), drink(1)], ["exhaust"]),
   },
   {
     id: cardId("absinthe"), name: "Absinthe", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["lips", "book"],
