@@ -113,6 +113,8 @@ for (let n = 3; n <= 10; n++) tag(`hand:${n}`);
 for (let n = 1; n <= 6; n++) tag(`enemies:${n}`);
 for (const x of ["board", "study", "fence", "reward", "relic", "rest", "won", "lost"]) tag(`screen:${x}`);
 for (let n = 2; n <= 5; n++) targets.push({ name: `screen:board leads:${n}`, need: true, test: (t) => has(t, "screen:board", `leads:${n}`) });
+// Rows past six where real play shows them (the graphics side's ask: rows of 8 and 9).
+for (let n = 7; n <= 9; n++) targets.push({ name: `enemies:${n}`, need: false, test: (t) => has(t, `enemies:${n}`) });
 // Every Act 1 case at every beat: some frame (needed), its first turn, a later turn; a tell and a wave come in.
 for (const c of act1) {
   for (let b = 1; b <= c.beats.length; b++) {
