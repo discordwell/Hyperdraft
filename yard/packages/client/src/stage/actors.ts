@@ -168,6 +168,10 @@ export class ActorView {
   private readonly pool = new Graphics();
   private readonly shadow = new Graphics();
   private readonly drainMask = new Graphics();
+  /** The body and its rim, which an opening clips (ui-v2 D12: a figure at the glass of a window or a doorway). */
+  private readonly fig = new Container();
+  private readonly clipMask = new Graphics();
+  private clipKey = "";
   /** A waiting figure's outline (ui-v2 D12): its silhouette in the rim colour at eight offsets, behind it. */
   private rim: Container | null = null;
   private readonly arts = new Map<string, PoseArt>();
@@ -183,7 +187,8 @@ export class ActorView {
   destroyed = false;
 
   constructor() {
-    this.root.addChild(this.body);
+    this.fig.addChild(this.body);
+    this.root.addChild(this.fig);
     this.floor.addChild(this.pool, this.shadow);
     this.shadow.ellipse(0, 0, UNIT, UNIT).fill({ color: SHADOW, alpha: skin.stage.shadowAlpha });
     this.body.visible = false;
@@ -272,6 +277,12 @@ export class ActorView {
       this.body.filters = want === "none" ? [] : [(want === "flash" ? filters.flash : filters.ink) as never];
     }
     this.drawDrain(art, ks, s.drain);
+    this.drawClip(r.clip, s);
+    // Seen through an opening, it stands on no floor of the room: no shadow, no pool.
+    if (r.clip !== null) {
+      this.floor.visible = false;
+      return;
+    }
     // The floor: overhead light puts the shadow straight under the feet; it stays on the floor when the figure lifts.
     const idle = this.idle ?? art;
     const w = Math.max(18, (idle.right - idle.left) * k);
@@ -307,7 +318,7 @@ export class ActorView {
       this.rim = new Container();
       this.rim.filters = [f];
       for (let i = 0; i < 8; i++) this.rim.addChild(new Sprite());
-      this.root.addChildAt(this.rim, 0);
+      this.fig.addChildAt(this.rim, 0);
     }
     this.rim.visible = lit > 0.01;
     if (!this.rim.visible) return;
@@ -323,10 +334,45 @@ export class ActorView {
     });
   }
 
+  /**
+   * Whether the figure is drawn clipped to an opening now. Pixi's `mask` reads undefined, not null, with no mask set:
+   * comparing it with null kept every mask off (screen A4, 2026-12-05: a killed figure never drained, a figure at a
+   * window stood whole down the wall).
+   */
+  clipped(): boolean {
+    return this.fig.mask != null;
+  }
+
+  /** Whether a killed figure is drawn draining now: its body masked to the part still standing. */
+  draining(): boolean {
+    return this.body.mask != null;
+  }
+
+  /** Clips the figure and its rim to the opening it is seen through, drawn in the figure's own frame (it does not turn). */
+  private drawClip(clip: Rig["clip"], s: Sample): void {
+    if (clip === null) {
+      if (this.fig.mask != null) {
+        this.fig.mask = null;
+        this.root.removeChild(this.clipMask);
+        this.clipKey = "";
+      }
+      return;
+    }
+    const key = `${Math.round(s.x)},${Math.round(s.y)}:${clip.map((p) => `${Math.round(p.x)},${Math.round(p.y)}`).join(" ")}`;
+    if (key !== this.clipKey) {
+      this.clipKey = key;
+      this.clipMask.clear().poly(clip.flatMap((p) => [p.x - s.x, p.y - s.y])).fill({ color: INK });
+    }
+    if (this.fig.mask == null) {
+      this.root.addChild(this.clipMask);
+      this.fig.mask = this.clipMask;
+    }
+  }
+
   /** A killed figure drains into the floor from the top: a mask over the part still standing. */
   private drawDrain(art: PoseArt, ks: number, drain: number): void {
     if (drain <= 0) {
-      if (this.body.mask !== null) {
+      if (this.body.mask != null) {
         this.body.mask = null;
         this.root.removeChild(this.drainMask);
       }
@@ -335,7 +381,7 @@ export class ActorView {
     const h = (art.bottom - art.top) * ks;
     const keep = h * (1 - drain);
     this.drainMask.clear().rect(-art.width * ks, -keep, art.width * ks * 2, keep + 4).fill({ color: INK });
-    if (this.body.mask === null) {
+    if (this.body.mask == null) {
       this.root.addChild(this.drainMask);
       this.body.mask = this.drainMask;
     }

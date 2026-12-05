@@ -55,3 +55,81 @@ export function figureBox(feet: { readonly x: number; readonly y: number }, heig
   const left = canvas === null || anchor === null ? 0.5 : anchor / canvas[0];
   return { x: feet.x - w * left, y: feet.y - height, w, h: height };
 }
+
+/** A polygon on a plate, as shares of the unmirrored picture (the art manifest's `ways`). */
+type Opening = readonly (readonly [number, number])[];
+
+/** A figure standing in a way's opening: its feet and height on screen, and the opening on screen, which clips it. */
+export type InOpening = { readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly clip: readonly { readonly x: number; readonly y: number }[] };
+
+/** The opening on screen: the plate's polygon in the picture's pixels, flipped for a reverse shot. */
+export function openingOnScreen(picture: Rect, opening: Opening, mirror: boolean): { readonly x: number; readonly y: number }[] {
+  return opening.map(([x, y]) => ({ x: picture.x + (mirror ? 1 - x : x) * picture.w, y: picture.y + y * picture.h }));
+}
+
+/** Where the vertical line at `x` crosses a polygon: its top and bottom, or null where it misses. */
+function spanAt(poly: readonly { readonly x: number; readonly y: number }[], x: number): { readonly top: number; readonly bottom: number } | null {
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    if ((a.x <= x && b.x >= x) || (b.x <= x && a.x >= x)) {
+      const y = a.x === b.x ? [a.y, b.y] : [a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y)];
+      for (const v of y) {
+        top = Math.min(top, v);
+        bottom = Math.max(bottom, v);
+      }
+    }
+  });
+  return top <= bottom ? { top, bottom } : null;
+}
+
+/** Whether a point lies inside a polygon (even-odd). */
+export function insidePolygon(poly: readonly { readonly x: number; readonly y: number }[], p: { readonly x: number; readonly y: number }): boolean {
+  let inside = false;
+  poly.forEach((a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    if (a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) / (b.y - a.y)) * (b.x - a.x)) inside = !inside;
+  });
+  return inside;
+}
+
+/**
+ * Where a figure of fight-line height `full` stands in a way's opening (ui-v2 D12: "clipped to the window or
+ * doorway, so they read as people at the glass and not as holes"; the art manifest's `ways`), the `i`th of `n` there,
+ * placed by the polygon and not by the floor line (screen A4, 2026-12-05: an upstaged rat at the drain's spot stood
+ * above the drain's gap, clipped away to nothing). In an opening half again its height whose inside its upstage stand
+ * at `mark` (`standAt`) lies in, it stands there (deep under the Jungle's arch). Otherwise, an opening it fits in standing (a
+ * doorway, the wagon's door) stands it on the opening's sill, no taller than the opening; one it does not fit in (a
+ * window, the cab's window, the drain's gap, a cellar door with steps going down) shows it from the chest up, sized by
+ * the opening, its head just under the top of the part of the opening the plate's cut foreground leaves open (Her
+ * Room's torn blind hangs over the window's upper half), as at the glass. Side by side, the figures stand a third of a
+ * figure apart, as a wave waiting at one spot does.
+ */
+export function standInOpening(picture: Rect, opening: Opening, mirror: boolean, mark: Mark, full: number, i = 0, n = 1, occluders: readonly Opening[] = []): InOpening {
+  const clip = openingOnScreen(picture, opening, mirror);
+  const xs = clip.map((p) => p.x);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const up = standAt(picture, mark, UPSTAGE);
+  const upH = full * up.scale;
+  const spread = Math.min(0.36 * upH, (x1 - x0) / Math.max(1, n));
+  const mid = Math.max(x0, Math.min(x1, up.x));
+  const x = Math.max(x0, Math.min(x1, mid + (i - (n - 1) / 2) * spread));
+  const span = spanAt(clip, x) ?? { top: Math.min(...clip.map((p) => p.y)), bottom: Math.max(...clip.map((p) => p.y)) };
+  const tall = span.bottom - span.top;
+  // An opening a figure stands deep inside (the Jungle's arch, half again a man's height), with its spot in it: there.
+  if (tall >= 1.4 * full && up.y <= span.bottom + 0.02 * tall && up.y - upH >= span.top - 0.05 * upH) return { feet: { x, y: up.y }, height: upH, clip };
+  const standing = full * (1 - UPSTAGE / DEPTH);
+  if (standing <= 1.1 * tall) {
+    const h = Math.min(standing, 0.92 * tall);
+    return { feet: { x, y: span.bottom - 0.02 * tall }, height: h, clip };
+  }
+  const h = Math.min(full, 1.6 * tall);
+  // The open part's top: under any cut foreground that hangs over the opening's top at x.
+  const open = occluders.reduce((top, o) => {
+    const c = spanAt(openingOnScreen(picture, o, mirror), x);
+    return c !== null && c.top <= top + 0.05 * tall && c.bottom > top ? Math.min(span.bottom, c.bottom) : top;
+  }, span.top);
+  return { feet: { x, y: open + 0.12 * (span.bottom - open) + h }, height: h, clip };
+}

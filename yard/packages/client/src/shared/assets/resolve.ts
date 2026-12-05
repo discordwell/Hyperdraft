@@ -109,6 +109,11 @@ export function occludersOf(key: string): readonly Polygon[] {
   return manifest?.occluders[key] ?? [];
 }
 
+/** Every opening the art cut on a background (the finals' manifest `ways`), a content way's or not (the truck's cab window). */
+export function manifestOpenings(key: string): readonly Polygon[] {
+  return Object.values(manifest?.ways[key] ?? {});
+}
+
 /** A way's opening on a background (the finals' manifest `ways`), as shares of the unmirrored plate, or null. */
 export function wayOpening(key: string, way: string): Polygon | null {
   return manifest?.ways[key]?.[way] ?? null;

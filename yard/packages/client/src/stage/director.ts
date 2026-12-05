@@ -116,6 +116,8 @@ export type Rig = {
   rest: string;
   /** A waiting figure's wave. */
   wave: number | null;
+  /** The opening a figure is seen through (a way's, the cab's window), on the canvas: it is drawn clipped to it; null for none. */
+  clip: readonly { readonly x: number; readonly y: number }[] | null;
   /** +1 faces right (Augie), -1 faces left (enemies): the way toward the other side. */
   readonly side: 1 | -1;
   /** Breathing phase, so a row of rats does not breathe in step. */
@@ -198,6 +200,7 @@ function newRig(who: Who, side: 1 | -1, kind: FigureKind = "fighter"): Rig {
     role: "",
     rest: "idle",
     wave: null,
+    clip: null,
     side,
     phase: phaseOf(who),
     height: 100,
@@ -289,12 +292,14 @@ export class Director {
       const key = p.key as Who;
       live.add(key);
       this.putExtra(key, "person", p.who, "person", null, p.feet.x, p.feet.y, p.height, false, t);
+      this.rigs.get(key)!.clip = p.clip;
     }
     for (const w of scene.waiting) {
       if (this.cameIn.has(w.wave)) continue;
       const key = w.key as Who;
       live.add(key);
       this.putExtra(key, "waiting", w.id, w.role, w.wave, w.feet.x, w.feet.y, w.height, w.due, t);
+      this.rigs.get(key)!.clip = w.clip;
     }
     for (const [who, r] of this.rigs) {
       if (live.has(who) || r.leaveAt !== null) continue;

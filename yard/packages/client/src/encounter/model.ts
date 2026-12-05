@@ -17,7 +17,7 @@ import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
 import { artManifest, personEntry } from "../shared/assets/resolve.ts";
-import { standersOf } from "../stage/scene.ts";
+import { standersOf, standingOf } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
 
 export type Presented = NonNullable<View["encounter"]>;
@@ -171,12 +171,21 @@ export function augieOf(enc: EncounterView, pv: Presented): EncounterModel["augi
 }
 
 function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {
-  const st = standersOf(layout, snap.stage ?? enc.stage, content);
+  const st = standersOf(layout, snap.stage ?? standingOf(enc), content, enc.case.id);
   const m = artManifest();
-  const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined) => figureBox(feet, height, art?.canvas ?? null, art?.anchor ?? null);
+  // A figure seen through an opening shows only inside it: its box is the part of it there.
+  const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined, clip: readonly Point[] | null) => {
+    const b = figureBox(feet, height, art?.canvas ?? null, art?.anchor ?? null);
+    if (clip === null) return b;
+    const x0 = Math.max(b.x, Math.min(...clip.map((p) => p.x)));
+    const y0 = Math.max(b.y, Math.min(...clip.map((p) => p.y)));
+    const x1 = Math.min(b.x + b.w, Math.max(...clip.map((p) => p.x)));
+    const y1 = Math.min(b.y + b.h, Math.max(...clip.map((p) => p.y)));
+    return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
+  };
   return [
-    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.who)) })),
-    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id]) })),
+    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.who), p.clip) })),
+    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id], w.clip) })),
   ];
 }
 

@@ -5,13 +5,14 @@
 // in the canvas's pixels, which are the design box's (the canvas is the whole
 // screen).
 
-import type { AugiePose, Content, EncounterView, EnemyId, Facing, View } from "@yard/core";
+import type { AugiePose, CaseId, Content, EncounterView, EnemyId, Facing, Mark, View } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { catalogRow, drawnPose, plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
+import { catalogRow, drawnPose, manifestOpenings, occludersOf, plateKeyOf, rainsOn, wayOpening } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
-import { UPSTAGE, markLift, markX, standAt } from "../shared/layout/stand.ts";
+import { STAGE } from "../shared/layout/encounter.ts";
+import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
 
 export type StageActor = {
   readonly uid: number;
@@ -24,11 +25,17 @@ export type StageActor = {
   readonly slotWidth: number;
 };
 
-/** A bystander (rule 184): in the picture, a step upstage of the fight, never in it. */
-export type StagePerson = { readonly key: string; readonly who: string; readonly name: string; readonly feet: Point; readonly height: number };
+/**
+ * A bystander (rule 184): in the picture, a step upstage of the fight, never in it. `clip`: the opening it is seen
+ * through (the cab's window), on screen, or null.
+ */
+export type StagePerson = { readonly key: string; readonly who: string; readonly name: string; readonly feet: Point; readonly height: number; readonly clip: readonly Point[] | null };
 
-/** An enemy of a wave still to come, standing where it waits (rule 184); `due` while its wave's tell shows (rule 179). */
-export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly cast: string | null; readonly feet: Point; readonly height: number; readonly due: boolean };
+/**
+ * An enemy of a wave still to come, standing where it waits (rule 184), or, for a wave told at a way in, at the way's
+ * opening (`clip`, on screen: ui-v2 D12); `due` while its wave's tell shows (rule 179).
+ */
+export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly cast: string | null; readonly feet: Point; readonly height: number; readonly due: boolean; readonly clip: readonly Point[] | null };
 
 export type StageScene = {
   readonly width: number;
@@ -79,29 +86,66 @@ export type SceneInput = {
   readonly stage: PresentedStage | null;
 };
 
+/** What the stage stands besides the fighters: the picture, the bystanders, the waiting figures and the tell. */
+export type Standing = Pick<PresentedStage, "place" | "people" | "waiting" | "tell">;
+
+/** The stage an encounter observation stands, before any replay moves it (shared/app/stage.ts `stageOf`). */
+export function standingOf(enc: EncounterView): Standing {
+  return { place: enc.stage.place, people: enc.stage.people, waiting: enc.stage.waiting, tell: enc.scene.tell };
+}
+
 /**
  * The bystanders and the waiting figures as the stage stands them: a step upstage of the fight line, at their spots,
- * smaller as the picture's perspective makes them (layout/stand.ts). The stage draws them and the screen lays their
+ * smaller as the picture's perspective makes them (layout/stand.ts). Where the art cut a way's opening on the plate
+ * (the manifest's `ways`; screen-art-asks item 1), a wave that comes in by that way stands in it, clipped to it, while
+ * it waits or while its tell shows (ui-v2 D12: "so they read as people at the glass and not as holes"; the tell's
+ * figures after the waiting ones, so an arrival's `waiting` index still names its figure); and a bystander whose spot
+ * lies in an opening is seen through it (the driver in the truck's cab). The stage draws them and the screen lays their
  * tooltips, the tell and the line over the same places.
  */
-export function standersOf(layout: EncounterLayout, stage: Pick<PresentedStage, "people" | "waiting">, content: Content): { readonly people: readonly StagePerson[]; readonly waiting: readonly StageWaiting[] } {
-  const upstage = (at: Parameters<typeof standAt>[1], share: number) => {
-    const s = standAt(layout.picture, at, UPSTAGE);
-    return { feet: { x: s.x, y: s.y }, height: layout.figureH * share * s.scale };
+export function standersOf(layout: EncounterLayout, stage: Standing, content: Content, caseId: string): { readonly people: readonly StagePerson[]; readonly waiting: readonly StageWaiting[] } {
+  const plate = stage.place.plate;
+  const mirror = stage.place.mirror;
+  const waves = content.cases[caseId as CaseId]?.waves ?? [];
+  const occluders = occludersOf(plate);
+  const openingOf = (wave: number) => {
+    const via = waves[wave]?.via;
+    return via === undefined ? null : wayOpening(plate, via);
   };
-  const waves = new Map<number, number>();
+  const upstage = (at: Mark, share: number) => {
+    const s = standAt(layout.picture, at, UPSTAGE);
+    return { feet: { x: s.x, y: s.y }, height: layout.figureH * share * s.scale, clip: null };
+  };
+  const people = stage.people.map((p): StagePerson => {
+    const share = personShare(p.who);
+    const seen = manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(p.at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(p.at)) * layout.picture.h }));
+    return { key: `p:${p.who}`, who: p.who, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, 0, 1, occluders)) };
+  });
+  const counts = new Map<number, number>();
   // A wave's figures wait at one spot; side by side there, half a figure apart, so each is seen.
   const together = (w: PresentedStage["waiting"][number]) => stage.waiting.filter((x) => x.wave === w.wave && markX(x.at) === markX(w.at) && markLift(x.at) === markLift(w.at)).length;
-  return {
-    people: stage.people.map((p) => ({ key: `p:${p.who}`, who: p.who, name: p.name, ...upstage(p.at, personShare(p.who)) })),
-    waiting: stage.waiting.map((w) => {
-      const n = waves.get(w.wave) ?? 0;
-      waves.set(w.wave, n + 1);
-      const at = upstage(w.at, enemyShare(content, w.enemy));
-      const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
-      return { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height };
-    }),
-  };
+  const waiting = stage.waiting.map((w): StageWaiting => {
+    const n = counts.get(w.wave) ?? 0;
+    counts.set(w.wave, n + 1);
+    const share = enemyShare(content, w.enemy);
+    const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
+    const opening = openingOf(w.wave);
+    if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, n, together(w), occluders) };
+    const at = upstage(w.at, share);
+    const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
+    return { ...base, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height, clip: null };
+  });
+  // A told wave with nobody waiting in the picture, at its way's opening: who the tell says comes, rim-lit.
+  const tell = stage.tell;
+  const opening = tell === null || tell.at === null || stage.waiting.some((w) => w.wave === tell.wave) ? null : openingOf(tell.wave);
+  if (tell !== null && tell.at !== null && opening !== null) {
+    const who = tell.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a));
+    who.forEach((a, n) => {
+      const share = enemyShare(content, a.enemy);
+      waiting.push({ key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, opening, mirror, tell.at!, layout.figureH * share, n, who.length, occluders) });
+    });
+  }
+  return { people, waiting };
 }
 
 /**
@@ -113,7 +157,7 @@ export function sceneOf(i: SceneInput): StageScene {
   const { layout, presented, enc, act, content } = i;
   const place = i.stage?.place ?? enc.stage.place;
   const plateKey = catalogRow(place.plate) !== null ? place.plate : plateKeyOf(enc.case.id, act);
-  const standers = standersOf(layout, i.stage ?? { people: enc.stage.people, waiting: enc.stage.waiting }, content);
+  const standers = standersOf(layout, i.stage ?? standingOf(enc), content, enc.case.id);
   return {
     width: layout.backdrop.w,
     height: layout.backdrop.h,

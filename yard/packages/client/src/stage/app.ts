@@ -57,6 +57,8 @@ export type StageProbe = {
     readonly rim: number;
     /** The figure's box as drawn now, on the canvas; null until it loads. */
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
+    /** The opening it is seen through and drawn clipped to (a way's, the cab's window), on the canvas, as drawn; or null. */
+    readonly clip: readonly { readonly x: number; readonly y: number }[] | null;
     /** The top of the figure's idle as drawn now (its head), on the canvas. */
     readonly top: number;
     /** The idle's head at rest in its slot (the alpha of its top 15%), on the canvas; null until it loads. */
@@ -297,7 +299,8 @@ export class StageApp {
       v.rowK = rowK;
       const s = sample(r, t, { now, reduced: scene.reducedMotion, drunk: enc?.drunk ?? 0, scale: scene.width / 1440 });
       v.draw(r, s, { flash: this.flash, ink: this.ink }, light);
-      v.root.zIndex = s.ground;
+      // A figure seen through an opening stands behind the room: behind the plate's cut foreground and every fighter.
+      v.root.zIndex = r.clip === null ? s.ground : Math.min(s.ground, scene.floor - 1);
       spots.set(r.who, v.spot(s, r));
     }
     const dip = d.dipAt(t);
@@ -328,7 +331,7 @@ export class StageApp {
         const spot = view?.spot(s, r);
         const head = view?.head(r, r.slot.final()) ?? null;
         const box = view?.box(s, r) ?? null;
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),
