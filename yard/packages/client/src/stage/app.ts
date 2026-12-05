@@ -59,6 +59,8 @@ export type StageProbe = {
     readonly box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
     /** The opening it is seen through and drawn clipped to (a way's, the cab's window), on the canvas, as drawn; or null. */
     readonly clip: readonly { readonly x: number; readonly y: number }[] | null;
+    /** Where its face shows when it is seen from the chest up through an opening, on the canvas; else null. */
+    readonly face: { readonly x: number; readonly y: number } | null;
     /** The top of the figure's idle as drawn now (its head), on the canvas. */
     readonly top: number;
     /** The idle's head at rest in its slot (the alpha of its top 15%), on the canvas; null until it loads. */
@@ -331,7 +333,7 @@ export class StageApp {
         const spot = view?.spot(s, r);
         const head = view?.head(r, r.slot.final()) ?? null;
         const box = view?.box(s, r) ?? null;
-        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
+        return { who: r.who, kind: r.kind, id: r.id, pose: s.pose, x: Math.round(s.x), y: Math.round(s.y), rotation: s.rotation, ink: s.ink, flash: s.flash, drain: s.drain, pool: s.pool, leaving: r.leaveAt !== null, value: s.value, alpha: s.alpha, rim: s.rim, box, clip: view?.clipped() === true ? r.clip : null, face: r.face, top: Math.round(r.feetY - (spot?.height ?? 0)), head };
       }),
       fx: d.fx.filter((f) => t >= f.t0 && (f.kind === "iris" || t < f.t1)).map((f) => f.kind),
       marks: this.fx.marks(),

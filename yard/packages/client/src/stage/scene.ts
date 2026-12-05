@@ -30,13 +30,13 @@ export type StageActor = {
  * A bystander (rule 184): in the picture, a step upstage of the fight, never in it. `clip`: the opening it is seen
  * through (the cab's window), on screen, or null.
  */
-export type StagePerson = { readonly key: string; readonly who: string; readonly name: string; readonly feet: Point; readonly height: number; readonly clip: readonly Point[] | null };
+export type StagePerson = { readonly key: string; readonly who: string; readonly name: string; readonly feet: Point; readonly height: number; readonly clip: readonly Point[] | null; readonly face: Point | null };
 
 /**
  * An enemy of a wave still to come, standing where it waits (rule 184), or, for a wave told at a way in, at the way's
  * opening (`clip`, on screen: ui-v2 D12); `due` while its wave's tell shows (rule 179).
  */
-export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly cast: string | null; readonly feet: Point; readonly height: number; readonly due: boolean; readonly clip: readonly Point[] | null };
+export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly cast: string | null; readonly feet: Point; readonly height: number; readonly due: boolean; readonly clip: readonly Point[] | null; readonly face: Point | null };
 
 export type StageScene = {
   readonly width: number;
@@ -131,7 +131,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   };
   const upstage = (at: Mark, share: number) => {
     const s = standAt(layout.picture, at, UPSTAGE);
-    return { feet: { x: s.x, y: s.y }, height: layout.figureH * share * s.scale, clip: null };
+    return { feet: { x: s.x, y: s.y }, height: layout.figureH * share * s.scale, clip: null, face: null };
   };
   // The opening a spot lies in, if any: a bystander there is seen through it, and the room's arrivals stand in it.
   const openingAt = (at: Mark) => manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(at)) * layout.picture.h }));
@@ -152,7 +152,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, { i: n, n: together(w), occluders, face: faceOf(w.enemy) ?? { down: 0.1, across: 0 } }) };
     const at = upstage(w.at, share);
     const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
-    return { ...base, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height, clip: null };
+    return { ...base, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height, clip: null, face: null };
   });
   // A told wave with nobody waiting in the picture, at its way's opening: who the tell says comes, rim-lit.
   const tell = stage.tell;

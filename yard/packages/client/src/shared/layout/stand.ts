@@ -59,8 +59,11 @@ export function figureBox(feet: { readonly x: number; readonly y: number }, heig
 /** A polygon on a plate, as shares of the unmirrored picture (the art manifest's `ways`). */
 type Opening = readonly (readonly [number, number])[];
 
-/** A figure standing in a way's opening: its feet and height on screen, and the opening on screen, which clips it. */
-export type InOpening = { readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly clip: readonly { readonly x: number; readonly y: number }[] };
+/**
+ * A figure standing in a way's opening: its feet and height on screen, the opening on screen, which clips it, and where
+ * its face shows when it is seen from the chest up (null when the whole figure stands in the opening).
+ */
+export type InOpening = { readonly feet: { readonly x: number; readonly y: number }; readonly height: number; readonly clip: readonly { readonly x: number; readonly y: number }[]; readonly face: { readonly x: number; readonly y: number } | null };
 
 /** The opening on screen: the plate's polygon in the picture's pixels, flipped for a reverse shot. */
 export function openingOnScreen(picture: Rect, opening: Opening, mirror: boolean): { readonly x: number; readonly y: number }[] {
@@ -121,11 +124,11 @@ export function standInOpening(picture: Rect, opening: Opening, mirror: boolean,
   const span = spanAt(clip, x) ?? { top: Math.min(...clip.map((p) => p.y)), bottom: Math.max(...clip.map((p) => p.y)) };
   const tall = span.bottom - span.top;
   // An opening a figure stands deep inside (the Jungle's arch, half again a man's height), with its spot in it: there.
-  if (tall >= 1.4 * full && up.y <= span.bottom + 0.02 * tall && up.y - upH >= span.top - 0.05 * upH) return { feet: { x, y: up.y }, height: upH, clip };
+  if (tall >= 1.4 * full && up.y <= span.bottom + 0.02 * tall && up.y - upH >= span.top - 0.05 * upH) return { feet: { x, y: up.y }, height: upH, clip, face: null };
   const standing = full * (1 - UPSTAGE / DEPTH);
   if (standing <= 1.1 * tall) {
     const h = Math.min(standing, 0.92 * tall);
-    return { feet: { x, y: span.bottom - 0.02 * tall }, height: h, clip };
+    return { feet: { x, y: span.bottom - 0.02 * tall }, height: h, clip, face: null };
   }
   const h = Math.min(full, 3 * tall);
   // The open part's top: under any cut foreground that hangs over the opening's top at x.
@@ -134,5 +137,5 @@ export function standInOpening(picture: Rect, opening: Opening, mirror: boolean,
     return c !== null && c.top <= top + 0.05 * tall && c.bottom > top ? Math.min(span.bottom, c.bottom) : top;
   }, span.top);
   const faceY = open + 0.35 * (span.bottom - open);
-  return { feet: { x: x - face.across * h, y: faceY - face.down * h + h }, height: h, clip };
+  return { feet: { x: x - face.across * h, y: faceY - face.down * h + h }, height: h, clip, face: { x, y: faceY } };
 }

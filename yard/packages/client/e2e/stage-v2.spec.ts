@@ -31,7 +31,7 @@ const SIZES = [
 type Size = (typeof SIZES)[number];
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean; readonly top: number; readonly clip: readonly { readonly x: number; readonly y: number }[] | null };
+type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean; readonly top: number; readonly clip: readonly { readonly x: number; readonly y: number }[] | null; readonly face: { readonly x: number; readonly y: number } | null };
 
 /** Whether a point lies inside a figure's clip (an opening on the canvas): even-odd. */
 const insideClip = (poly: readonly { readonly x: number; readonly y: number }[], p: { readonly x: number; readonly y: number }): boolean =>
@@ -159,7 +159,9 @@ for (const id of ["v2-crowd", "v2-first-turn", "v2-sal", "v2-cellar-open"] as co
       const problems: string[] = [];
       for (const f of p.figures) {
         if (f.box === null || f.leaving) continue;
-        const face = faceOf(f.box);
+        // A figure seen from the chest up through an opening shows its face where the opening puts it, not at its top.
+        const tall = f.y - f.top;
+        const face = f.face !== null ? { x: f.face.x - 0.12 * tall, y: f.face.y - 0.1 * tall, w: 0.24 * tall, h: 0.2 * tall } : faceOf(f.box);
         for (const g of p.figures) {
           if (g === f || g.box === null || g.y <= f.y || (f.kind === "fighter" && g.kind === "fighter" && f.who !== "augie" && g.who !== "augie")) continue;
           if (cross(face, g.box)) problems.push(`${String(g.who)} covers ${String(f.who)}'s face`);
