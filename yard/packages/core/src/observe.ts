@@ -35,6 +35,7 @@ import { cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
+import type { LeadCold, LeadPay } from "./run/leads.ts";
 import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
@@ -351,7 +352,11 @@ export type LeadView = {
   readonly routes: readonly string[];
   readonly lastDay: number;
   readonly reward: string;
+  /** `reward` as data (rules 100, 118): one entry per different pay of its routes, for the board's coin, card and relic. */
+  readonly pays: readonly LeadPay[];
   readonly cold: string;
+  /** `cold` as data (rules 115, 118, 120): never, vanishes, sours, or its consequence and the later cases that read it. */
+  readonly goesCold: LeadCold;
   readonly redPencil: boolean;
   readonly soured: boolean;
   /** Rule 122: the titles of the other open leads that lead to one of its cases, which can be played only once. */
@@ -837,7 +842,9 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
             routes: def.target.kind === "split" ? def.target.routes.map((r) => r.name) : [],
             lastDay: info.lastDay,
             reward: info.reward,
+            pays: info.pays,
             cold: info.cold,
+            goesCold: info.goesCold,
             redPencil: info.redPencil,
             soured: open.soured,
             sameCase: info.sameCase.map((l) => leadDef(game.content, l).title),

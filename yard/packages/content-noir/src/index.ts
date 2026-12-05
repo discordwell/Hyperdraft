@@ -60,3 +60,4 @@ export * from "./act1/leads.ts";
 export * from "./flags.ts";
 export * from "./people.ts";
 export { wineCellarExample } from "./examples/wine-cellar.ts";
+export * from "./act1/hooks.ts";
