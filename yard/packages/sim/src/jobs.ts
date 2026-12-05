@@ -14,6 +14,8 @@ import type { BenchJob, BenchRow } from "./bench.ts";
 import type { CaseBoard, CaseHarvestJob, CaseReplay, CaseReplayJob } from "./case-bench.ts";
 import { caseHarvestJob, caseReplayJob } from "./case-bench.ts";
 import { benchJob } from "./bench.ts";
+import type { TraceJob } from "./trace.ts";
+import { traceJob } from "./trace.ts";
 import type { Task, TaskResult } from "./task.ts";
 import { runTask } from "./task.ts";
 
@@ -31,6 +33,7 @@ export type JobMap = {
   spread: [SpreadJob, SpreadRow[]];
   caseHarvest: [CaseHarvestJob, CaseBoard[]];
   caseReplay: [CaseReplayJob, CaseReplay[]];
+  trace: [TraceJob, string[]];
 };
 
 export type JobKind = keyof JobMap;
@@ -63,5 +66,7 @@ export function runJob(job: Job): Promise<unknown> {
       return caseHarvestJob(job.input);
     case "caseReplay":
       return caseReplayJob(job.input);
+    case "trace":
+      return traceJob(job.input);
   }
 }
