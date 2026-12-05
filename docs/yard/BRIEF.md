@@ -633,6 +633,36 @@ What follows (decision, the maintainer's reading):
   whether something is an instruction or an example, the maintainer decides,
   says which it took it for, and carries on.
 
+### 5.6 The owner on two loops (2026-12-05)
+
+The builds had become slow: a browser test of one whole run took 10 to 28
+minutes, a refit of the test players two to three hours, and the machine's
+load passed 100. The owner's words:
+
+> Okay if the compute is that heavy, I actually want you to first make it so
+> that the game can be played headlessly so we can test the graphics and
+> gameplay separately. I want a super efficient setup: just a gameplay loop
+> and a graphics loop. This might require refactoring the code but that's
+> fine.
+
+> We'll do the full integration test once at the very end.
+
+What follows (decision, the maintainer's reading):
+
+- **Two loops.** The gameplay loop plays and measures the game with no
+  browser and never builds the client. The graphics loop draws states the
+  gameplay loop recorded and never plays the game. Each has one command and
+  is fast enough to run after every change.
+- **Integration is once, at the end.** Whole runs clicked through a real
+  browser, and independent looks that play the game in one, are not part of
+  either loop. They run once before a review stop.
+- Measured when this was decided (2026-12-05, a quiet machine): an expert
+  run takes 1.3 s on one thread; the unit suite is 647 file-seconds, 480 of
+  them in eight files that play whole runs; a page that is merely open keeps
+  the browser's GPU process at 6 to 10 cores, because the stage redraws 60
+  times a second in software; a refit round is 729 labels in 7,000 s on 4
+  workers.
+
 ## 6. What the research changed (2026-12-02)
 
 Sixteen briefs are in `docs/yard/research/`, each with a Verification section
