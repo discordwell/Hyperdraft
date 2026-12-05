@@ -37,3 +37,11 @@ Asked first in `screen-core-asks.md` item 5 and restated here so the art run has
 - `characters.sewer_rat.height`: 0.105 (0.25 of 0.42), so the manifest says what the story says and the override can go.
 - The rat's canvas puts its feet anchor (`anchor` 369 of 734) under its hind legs; the body's middle, between its front and hind feet, is near 250. The plate, the chips and the aim's ring stand over the anchor, so they stand under the rat's haunches with its head far to the left of them. An anchor at the body's middle (or a canvas cropped round the body) puts them under the whole rat.
 - The other figures were checked against the room: the Jungle Buzzard's 0.315 is a crouching man (0.75 of Augie standing), Big Sal's 1.2 and the Peacoat's 1.5 are the story's, and the people's (Bridget 0.95, June seated 0.76) fit. No other size is asked.
+
+## 4. Augie facing left, and the room's doorway (2026-12-04, screen fix 2, for screen look 2's defect 5)
+
+**Draws.** ui-v2 D14: Augie facing the subject of the step he works. \`screen-core-asks.md\` item 7 asks for a step's \`faces\`; this is the art it needs. Nothing is mirrored (the ruling: B's light comes from the upper left), so a pose that faces left is painted so, with the same light.
+
+**Asked.**
+- \`char.augie.lips.left\` (the wine cellar's *Calm her*: Augie at 0.15 turned to Bridget at 0.07 at his left, his talking hand toward her) and \`char.augie.boot.left\` (Somebody's Been in Her Room's *Down the stairs*: stepping out at the doorway on the left edge). Framed as their right-facing poses (canvas, baseline and anchor rules as \`characters.augie\`), painted facing left with the light still from the upper left; manifest keys beside the right-facing ones. The other poses facing left as the content needs them (none asked yet).
+- The doorway the landlady stands in (ruling 2: "The landlady stands in the doorway at the left edge"), painted at the left edge of \`bg/case/somebodys_been_in_her_room\`: today the plate's left edge (x 0 to 0.17) is wallpaper over the wainscot and the floor, with no door, so the landlady stands against a wall and *Down the stairs* has nowhere to go. An open door at about x 0 to 0.1, the stair head going down beyond it, with the landlady's figure (0.04) reading as standing in it.
