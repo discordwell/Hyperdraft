@@ -116,3 +116,10 @@ cover, loops/README.md for a newcomer. Report: yard/notes/loops-verify.md.
        1", "the arrival big_sal", "the tell").
   - Not breakable in a loop: an art file painted facing the wrong way (the stage draws it as named; no check reads a
     picture's direction). A look's job, listed for `full` and the art review.
+- 17:40 loops/README.md read as a newcomer: it lacked how to start (where to run, the art's YARD_ART_OUT, Playwright's
+  Chromium, game:frames before gfx), what a frame id means and how to see the run behind it, what the gameplay side
+  does when a contract change breaks the client's compile, that a real-play frame's id moves when the game changes
+  (specific.ts and known.ts), and what neither loop covers; two paragraphs were stale (the client's stand-in frames;
+  "Node works out from the save what a check needs the engine for"). Rewritten. yard/README.md's commands name every
+  loop command; packages/client/README.md no longer names the deleted `pnpm test`. run.ts reads YARD_FRAMES as
+  gfx:input does.

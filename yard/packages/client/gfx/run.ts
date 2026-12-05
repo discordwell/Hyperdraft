@@ -3,7 +3,7 @@
 // frozen, runs the checks the browser specs used to make after playing to a state (src/shared/hooks/checks.ts),
 // photographs every frame at 1440 by 900 and a sample at 1280 by 720, 1024 by 768 and in skin A, and writes contact sheets by case and by screen. It plays nothing: Node reads the frames' tags, never the engine.
 //
-//   node packages/client/gfx/run.ts [--tag case:wine_cellar]... [--id ref/v2-boss]... [--frames file.jsonl]
+//   node packages/client/gfx/run.ts [--tag case:wine_cellar]... [--id ref/v2-boss]... [--frames file.jsonl, or YARD_FRAMES]
 //                                   [--workers 4] [--no-sizes] [--no-shots]
 //
 // The client must be built (loops/gfx.ts builds it). Output: gfx/out/ (shots/, sheets/, report.json).
@@ -181,8 +181,9 @@ export type PassResult = { readonly frames: number; readonly shots: readonly Sho
 export async function pass(argv: readonly string[]): Promise<PassResult> {
   const a = args(argv);
   const t0 = performance.now();
-  const paths = framePaths(a.frames);
-  if (a.frames === undefined) await clientFrames();
+  const named = a.frames ?? process.env["YARD_FRAMES"];
+  const paths = framePaths(named);
+  if (named === undefined) await clientFrames();
   const all = readFrames(paths).filter((f) => (a.ids.length === 0 || a.ids.includes(f.id)) && hasTags(f, a.tags));
   rmSync(`${OUT}shots`, { recursive: true, force: true });
   mkdirSync(`${OUT}shots`, { recursive: true });

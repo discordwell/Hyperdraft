@@ -12,8 +12,11 @@ no build step.
 
 ## Commands
 
-Run each command from this directory. The two loops (`pnpm game` for gameplay, `pnpm gfx` for graphics, `pnpm full`
-for integration once before a review) and who owns which path are in [`loops/README.md`](loops/README.md).
+Run each command from this directory. Work happens in two loops, each one command, neither needing the other: the
+gameplay loop (`pnpm game` after every change, `pnpm game:soak` before a step is done, `pnpm game:frames` to record
+what the graphics loop draws) and the graphics loop (`pnpm gfx` after every change, `pnpm gfx:input` after a change
+to input). `pnpm full` is integration, run once before a review. How to work in each loop, the contract between them
+and who owns which path are in [`loops/README.md`](loops/README.md).
 
 | Command | What it does |
 |---|---|
@@ -21,6 +24,10 @@ for integration once before a review) and who owns which path are in [`loops/REA
 | `pnpm typecheck` | Typechecks every package, the tests and the scripts. |
 | `pnpm game` | The gameplay loop, after every change: typechecks the gameplay packages and compiles the client, runs their fast tests (units, the content lints, the determinism lint, the wine cellar example, the Tier 0 properties) and `wiki:check`. |
 | `pnpm game:soak` | The gameplay loop's slow tier, before a step is called done: the tests that play whole runs, the trace gate and a small fire census. |
+| `pnpm game:frames` | Records the frames the graphics loop draws: real play by the named skills, a small set covering every tag of the vocabulary, every Act 1 case's beats and three whole fights, to `loops/frames.jsonl` (cached by a hash of the game). `--seed N --every 1` records one whole run state by state. |
+| `pnpm gfx` | The graphics loop, after every change: typechecks the client, runs its unit tests beside the build, draws every recorded frame with motion frozen, checks what it draws and photographs it into contact sheets (`packages/client/gfx/out/sheets/`), then the drawn suite. Never plays the game. Needs `pnpm game:frames` first and `YARD_ART_OUT` for the real art. `--tag case:<id>` or `--id <frame>` draws a case or a frame alone. |
+| `pnpm gfx:input` | The graphics loop's interaction checks: drag, aim, keys, touch, tooltips, drawers and motion on a held clock, on loaded frames. |
+| `pnpm full` | Integration, once before a review: whole runs clicked through the page in lockstep with a Node copy, every example clicked, SPEC §15's acceptance list, sound over a played run, a lost run's account (`pnpm client:e2e`). |
 | `pnpm play` | Starts the text game: a whole run on Regular, seed 1. |
 | `pnpm play --example wine-cellar` | Starts the text game on the wine cellar with the bible's stated shuffles and arrivals, so section 7's replay can be played by hand. |
 | `pnpm sim` | Plays 2,000 random encounters and 400 whole runs with Tier 0 checks on every step, and prints outcomes per case and each mechanic's counter. Exits 1 on any crash or stuck state. Since Stalling went (encounter v2, 2026-12-04) a random deck that can neither close its case nor lose is a stuck state; the maintainer's rulings 10 and 11 ended the ones found (`packages/sim/test/stalemate.test.ts`), and random decks are drawn with an Attack card, as every deck a run can hold has one (rule 126). Tier 0 also checks that no enemy turn of a case with enemies starts on an empty board (rule 180). |
@@ -39,8 +46,8 @@ for integration once before a review) and who owns which path are in [`loops/REA
 | `pnpm wiki:check` | Runs the wiki's checks alone: the rules data against the bible, every example through the engine, enemy sentences against simulated fights, card text against effects, links, and the rule-coverage ratchet. `--raise-baseline` records new coverage. |
 | `pnpm client:dev` | Starts the browser game on Vite, port 4317, after syncing the art and rendering the sounds. |
 | `pnpm client:build` | Writes the browser game as a static site to `packages/client/dist/`, with the wiki copied to `dist/wiki/` when `pnpm wiki:build` has run. Every URL is relative, so the site works from any subpath. |
-| `pnpm client:test` | Runs the client's Vitest suites (vitest's `client` project). |
-| `pnpm client:e2e` | Builds the site, then plays it in Chromium through the real controls: a won Act 1 run, a run that ends in a death, and every executable example, checking the page against a Node copy of the game after every action; then SPEC §15's acceptance list, the screens a run rarely reaches, and the sound. Writes screenshots, `shots/cue-census.json` and `shots/acceptance.json` under `packages/client/`. Takes about 15 minutes. |
+| `pnpm client:test` | Runs the client's Vitest suites alone (vitest's `client` project; `pnpm gfx` runs them). |
+| `pnpm client:e2e` | What `pnpm full` runs: builds the site, then plays it in Chromium through the real controls (`packages/client/e2e/`): a won Act 1 run, a run that ends in a death and every executable example, checking the page against a Node copy of the game after every action; SPEC §15's acceptance list; the sound over a played run; a lost run's account. Writes screenshots, `shots/cue-census.json` and `shots/acceptance.json` under `packages/client/`. |
 
 `pnpm play` takes `--seed N`, `--hard`, `--example ID` and `--json`. With
 `--json`, each state is one JSON line holding what happened, the observation
