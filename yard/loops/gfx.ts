@@ -1,8 +1,9 @@
 // `pnpm gfx`: the graphics loop (BRIEF 5.6), run after every change. Owned by the graphics side (README.md). It never
-// plays the game: it typechecks the client, runs the client's unit tests, builds it, then draws every recorded frame
-// (loops/frames.jsonl, which `pnpm game:frames` writes, and the client's own reference states and examples) with motion
-// frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what a hook
-// draws with no save behind it (packages/client/gfx/drawn/).
+// plays the game: it typechecks the client, then side by side runs the client's unit tests and builds it, draws every
+// recorded frame (loops/frames.jsonl, which `pnpm game:frames` writes, and the client's own reference states and
+// examples) with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what
+// a hook draws with no save behind it (packages/client/gfx/drawn/). Every part runs to its end, so a failing unit test
+// never hides a failing frame's id.
 //
 //   pnpm gfx                          the whole loop
 //   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
@@ -10,7 +11,7 @@
 //
 // The art comes from YARD_ART_OUT when it is set (packages/client/scripts/sync-art.ts). Output: packages/client/gfx/out/.
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -19,17 +20,21 @@ const GAME_FRAMES = `${yard}loops/frames.jsonl`;
 const argv = process.argv.slice(2);
 const only = argv.some((a) => a === "--tag" || a === "--id");
 
-/** Runs a step; a quiet one prints its output only when it fails. */
-function run(label: string, cmd: string, args: readonly string[], quiet = false): void {
+/** Runs a step to its end; a quiet one prints its output only when it fails. Whether it passed. */
+function run(label: string, cmd: string, args: readonly string[], quiet = false): Promise<boolean> {
   const t0 = performance.now();
-  const r = spawnSync(cmd, args, { cwd: yard, stdio: quiet ? "pipe" : "inherit", encoding: "utf8" });
-  const s = ((performance.now() - t0) / 1000).toFixed(1);
-  if (r.status !== 0) {
-    if (quiet) process.stderr.write(`${r.stdout}${r.stderr}`);
-    console.error(`pnpm gfx: ${label} failed (${s} s)`);
-    process.exit(r.status ?? 1);
-  }
-  console.log(`pnpm gfx: ${label} ${s} s`);
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { cwd: yard, stdio: quiet ? "pipe" : "inherit" });
+    let out = "";
+    child.stdout?.on("data", (d: Buffer) => void (out += d.toString()));
+    child.stderr?.on("data", (d: Buffer) => void (out += d.toString()));
+    child.on("close", (code) => {
+      const s = ((performance.now() - t0) / 1000).toFixed(1);
+      if (code !== 0 && quiet) process.stderr.write(out);
+      console.log(`pnpm gfx: ${label} ${code === 0 ? "" : "FAILED "}${s} s`);
+      resolve(code === 0);
+    });
+  });
 }
 
 // The frames are the gameplay loop's to record; this loop draws them and never plays.
@@ -39,12 +44,20 @@ if (!existsSync(GAME_FRAMES)) {
 }
 
 const t0 = performance.now();
-if (!only) {
-  run("client typecheck", "npx", ["tsc", "-p", "packages/client"]);
-  run("client unit tests", "npx", ["vitest", "run", "packages/client"], true);
+const bin = (name: string) => `${yard}node_modules/.bin/${name}`;
+const results: boolean[] = [];
+if (!only) results.push(await run("client typecheck", bin("tsc"), ["-p", "packages/client"]));
+const drawing = async (): Promise<boolean> => {
+  if (!(await run("client build", "pnpm", ["client:build"], true))) return false;
+  const frames = await run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
+  // The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the client's screens.
+  const drawn = only || (await run("drawn", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"]));
+  return frames && drawn;
+};
+results.push(...(await Promise.all([...(only ? [] : [run("client unit tests", bin("vitest"), ["run", "--project", "client"], true)]), drawing()])));
+const secs = ((performance.now() - t0) / 1000).toFixed(1);
+if (results.every(Boolean)) console.log(`pnpm gfx: green in ${secs} s`);
+else {
+  console.log(`pnpm gfx: FAILED in ${secs} s`);
+  process.exit(1);
 }
-run("client build", "pnpm", ["client:build"], true);
-run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
-// The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the client's screens.
-if (!only) run("drawn", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "drawn"]);
-console.log(`pnpm gfx: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);

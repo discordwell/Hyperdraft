@@ -202,7 +202,7 @@ export async function textContrast(png: string): Promise<string[]> {
 // The fight screen
 
 /** The picture behind the whole screen (stage.spec): the box's width, at most 12% of its top cut, its foot on the screen. */
-function picture(p: StageProbe, e: EncounterView): string[] {
+function picture(p: StageProbe, e: EncounterView, real: ReadonlySet<string>): string[] {
   const out: string[] = [];
   const a = appBox()!;
   const plate = p.plate;
@@ -212,6 +212,10 @@ function picture(p: StageProbe, e: EncounterView): string[] {
   if (plate.y + plate.h > a.h + 1) out.push("the picture's foot is below the screen");
   if (plate.mirror !== e.stage.place.mirror) out.push(`the picture is ${plate.mirror ? "" : "not "}the reverse shot; the stage says ${e.stage.place.mirror}`);
   if (plate.key !== e.stage.place.plate && !plate.key.startsWith("bg/act/")) out.push(`the picture is ${plate.key}, the stage says ${e.stage.place.plate}`);
+  // A build with real case pictures has every one the stage names: a missing one is drawn in code or as the act's under
+  // the same key, which no other check reads (loops-verify, 2026-12-05). A stand-in build has none at all.
+  const named = e.stage.place.plate;
+  if (named.startsWith("bg/case/") && [...real].some((k) => k.startsWith("bg.case.")) && !real.has(named.replaceAll("/", "."))) out.push(`the art has no picture ${named}, which the stage names`);
   const rains = rainsOn(plate.key);
   if (p.raining !== rains) out.push(`it ${p.raining ? "rains" : "does not rain"} on ${plate.key}; the manifest says ${rains}`);
   return out;
@@ -647,7 +651,7 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     const p = probe();
     run("words", [...(atRest(words) > MAX_AT_REST ? [`${atRest(words)} words at rest (screen ${words.words.screen.length} + cards ${words.words.cards.length}): ${[...words.words.screen, ...words.words.cards].join(" ")}`] : []), ...words.long.map((l) => `a block of ${l.words} words: ${l.text}`), ...words.clock.map((c) => `a turn number or Heat: ${c}`)]);
     if (p !== null && (globalThis as { __yardStage?: unknown }).__yardStage !== undefined) {
-      run("picture", picture(p, e));
+      run("picture", picture(p, e, real));
       run("figures", figures(p, e, (f) => real.has(f)));
       run("faces", faces(p));
       run("sizes", sizes(p, innerWidth));
