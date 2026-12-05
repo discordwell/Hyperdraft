@@ -188,6 +188,12 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   );
 }
 
+/** The pin on a lead that came in this morning (the day line's old "New leads: ..."), its words a tooltip. */
+function NewPin() {
+  const tip = useTip({ title: "New today", line: "This lead came in this morning." }, { focusable: false });
+  return <span {...tip} className="lead-pin" role="img" aria-label="New today" />;
+}
+
 /** One route of a split lead (rule 147): its hint and FOLLOW under its picture, its name the tooltip. */
 function RouteButton(props: { readonly name: string; readonly hint: Sym | null; readonly actionKey: string | null; readonly onPressed: () => void }) {
   const tip = useTip({ title: props.name, line: props.hint === null ? "Follow it this way; the other way closes." : `Its case asks most for ${props.hint}. Follow it this way; the other way closes.` });
@@ -209,7 +215,7 @@ export function LeadCard(props: LeadCardProps) {
   const [clicked, setClicked] = useState(props.opened === true);
   const [focused, setFocused] = useState(false);
   const open = clicked || focused;
-  const text = useRef<HTMLDivElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
   useFitText(text, `${l.text}|${String(props.style.width)}|${String(props.style.height)}|${String(open)}`);
   const split = l.routes.length > 0;
   return (
@@ -223,22 +229,21 @@ export function LeadCard(props: LeadCardProps) {
       aria-label={`Lead: ${l.title}`}
       style={props.style}
     >
-      {props.arrived && <span className="lead-pin" aria-hidden="true" />}
+      {props.arrived && <NewPin />}
       <div className="lead-body on-paper" data-soured={l.soured ? "true" : undefined}>
         <button
           type="button"
           className="lead-face"
           data-control="lead-face"
           aria-expanded={open}
-          aria-label={`${l.title}${open ? "" : ". Show the whole lead"}`}
           onClick={() => setClicked((c) => !c)}
           onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
           onBlur={() => setFocused(false)}
         >
           {open ? (
-            <div className="lead-text typed" ref={text} data-lead-text="true">
+            <span className="lead-text typed" ref={text} data-lead-text="true">
               {l.text}
-            </div>
+            </span>
           ) : (
             <span className="lead-pics" data-split={split ? "true" : undefined}>
               {cases.map((c) => (
@@ -248,10 +253,10 @@ export function LeadCard(props: LeadCardProps) {
               ))}
             </span>
           )}
-          <h3 className="lead-title" data-pencil={l.redPencil ? "true" : undefined}>
+          <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
             {l.title}
-          </h3>
+          </span>
           {!open && hook !== null && (
             <span className="lead-hook typed" data-hook="true">
               {hook}

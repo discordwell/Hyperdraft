@@ -59,34 +59,39 @@ export function healOf(events: readonly LogEntry[]): number {
   return heal;
 }
 
+/** A lead that left the board this morning, as the day line draws it: its title struck, the mark of why, the words a tooltip. */
+export type DayNews = { readonly title: string; readonly why: "vanish" | "sour" | "consequence" | "pushedOut" | "closedRoute"; readonly line: string };
+
 /**
  * The board's day line (SPEC §7.1): what changed this morning, from the step's
- * leadGone events by title, in log order. A followed lead is not listed, and
- * neither are the leads that came in: each is pinned on its card (screen R4,
- * 2026-12-05: "New leads: Big Sal's Back Office, Down in the Wine Cellar, Chalk
- * on the Water Tower." was 15 words the cards themselves showed).
+ * leadGone events, in log order: each lead that left, by title, with why. A
+ * followed lead is not listed, and neither are the leads that came in: each is
+ * pinned on its card. Read by eye (screen R4, 2026-12-05): "New leads: Big Sal's
+ * Back Office, Down in the Wine Cellar, Chalk on the Water Tower." was 15 words
+ * the cards themselves showed, and "went sour", "was taken off the board" are
+ * now each a mark beside the struck title, their sentence its tooltip.
  */
-export function dayLine(events: readonly LogEntry[], content: Content): string[] {
-  const out: string[] = [];
+export function dayLine(events: readonly LogEntry[], content: Content): DayNews[] {
+  const out: DayNews[] = [];
   for (const x of eventsOf(events)) {
     if (x.e !== "leadGone") continue;
     switch (x.why) {
       case "vanish":
-        out.push(`${x.title} went cold.`);
+        out.push({ title: x.title, why: "vanish", line: "went cold." });
         break;
       case "sour":
-        out.push(`${x.title} went sour.`);
+        out.push({ title: x.title, why: "sour", line: "went sour: it is back, harder, and pays no card." });
         break;
       case "consequence": {
         const cold = content.leads[x.lead as LeadId]?.cold;
-        out.push(cold !== undefined && cold.cold === "consequence" ? `${x.title} went cold: ${cold.says.replace(/\.$/, "")}.` : `${x.title} went cold.`);
+        out.push({ title: x.title, why: "consequence", line: cold !== undefined && cold.cold === "consequence" ? `went cold: ${cold.says.replace(/\.$/, "")}.` : "went cold." });
         break;
       }
       case "pushedOut":
-        out.push(`${x.title} was taken off the board.`);
+        out.push({ title: x.title, why: "pushedOut", line: "was taken off the board." });
         break;
       case "closedRoute":
-        out.push(`${x.title} has no case left to lead to.`);
+        out.push({ title: x.title, why: "closedRoute", line: "has no case left to lead to." });
         break;
       case "followed":
         break;

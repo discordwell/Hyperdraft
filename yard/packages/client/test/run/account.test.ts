@@ -78,13 +78,14 @@ describe("the day line", () => {
       lead("closedRoute", "d", "Her Employer's Letter"),
       lead("followed", "e", "Chalk on the Water Tower"),
     ];
-    expect(dayLine(events, noir.content)).toEqual([
+    expect(dayLine(events, noir.content).map((n) => `${n.title} ${n.line}`)).toEqual([
       "The Gray Homburg went cold.",
-      "Big Sal's Back Office went sour.",
+      "Big Sal's Back Office went sour: it is back, harder, and pays no card.",
       `${consequence.title} went cold: ${says.replace(/\.$/, "")}.`,
       "Ninth Street Shakedown was taken off the board.",
       "Her Employer's Letter has no case left to lead to.",
     ]);
+    expect(dayLine(events, noir.content).map((n) => n.why)).toEqual(["vanish", "sour", "consequence", "pushedOut", "closedRoute"]);
   });
 });
 

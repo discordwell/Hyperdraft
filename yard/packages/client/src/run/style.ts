@@ -79,13 +79,13 @@ export const RUN_CSS = `
 .on-paper button.lead-face:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; box-shadow: none; }
 .lead-pics { position: relative; flex: 1; min-height: 64px; display: flex; gap: 4px; }
 .lead-pic { position: relative; display: block; flex: 1; min-width: 0; overflow: hidden; border: var(--stroke-hair) solid var(--ink); border-radius: 2px; }
-.lead-title { position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
+.lead-title { display: block; position: relative; flex: none; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; letter-spacing: var(--track-display); }
 /* The red pencil rings the title without crossing its first letter (VERIFY-client defect 14, 2026-12-03): the title steps in
    and the ring's left arc stands in the margin it leaves. */
 .lead-title[data-pencil="true"] { padding-left: 10px; margin-top: 4px; }
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lead-hook { flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
-.lead-text { flex: 1; min-height: 0; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.45; }
+.lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-text { display: block; flex: 1; min-height: 0; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.45; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
@@ -104,7 +104,10 @@ export const RUN_CSS = `
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
 .more-leads button[data-control="more-leads"]:not(:disabled) { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
 
-[data-region="day-line"] { padding-top: 5px; }
+[data-region="day-line"] { padding-top: 5px; display: flex; align-items: center; gap: 18px; white-space: nowrap; overflow: hidden; font-size: var(--fs-md); }
+.day-line .news { display: inline-flex; align-items: center; gap: 6px; }
+.day-line .news s { text-decoration-thickness: 2px; opacity: 0.85; }
+.day-line .fact { --cut: var(--ink); }
 
 /* The deck strip and the off-duty tiles (screen R4): what each day off gives as a symbol and a number. */
 .deck-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); }

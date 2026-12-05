@@ -24,3 +24,29 @@ Title 42, new run 34, reward 32 to 55, board 253 to 376, Fence 81 to 92, Study 1
 - 81c6e5fa: the screens. Subtracted first: SPEC §11.2's margin notes entirely (notes.ts, NoteCard/RunNote, the store's note state, Settings' MARGIN NOTES, the settings fields, notes.test, verify-fixes' and skins' note checks): every idea they taught is now the tooltip of the symbol it was about. Also gone: the lead's typed text on its face, its OPEN TO / PAYS / IF COLD rows, ELITE and MUST tags and warnings, the calendar's letters and words and its off-duty tokens, the tiles' "Uses the day and 1 off duty", Study's pairs, diff line and UPGRADE X buttons (`changedWords` replaced by `wordDiff`, now in shared/ui/card/diff.ts), the Fence's BUY / NEED N MORE / CARDS / RELICS / SOLD stamp and LEAVE's note, the reward's heading, the summary's account table, the guided panel's CHECKED captions (checkSentence no longer read by the client).
 - New symbols (theme/symbols.ts, slots lead, duty, run): relic (a medal), vanish (a snowflake: goes cold), sour (a lemon), consequence (a warning sign), upgrade, remove, closed (a padlock), casebook, log.
 - Looked at (shots/v2/r4/, scratch e2e/r4-shots.mjs): board (3 and 5 leads), Study, the Fence, the reward, the boss relic, the title, the new run, a lost Hard run's summary, each at 1440, 1280 and 1024. Fixed from the pictures: card text inside a button took the button's display caps (reset on .ware and .study-card); Case File's struck cost stood under the bar's edge (now after the disc); the dashed-slip "goes cold" read as a document (now a snowflake); Study's and the reward's cards too small for the room (face scale 1.3 and 1.6); day pips all ink with only the last day red.
+- 2308383a, 607e7a3a: the run screens on the slate (`--ink`) with their boxes (calendar cells, day-off tiles, the summary's days, the removal dialog) in the charcoal; a case's picture from its opening place (`place.plate`, the spot read from the far side when the place is a reverse shot: the Gray Homburg's padlock showed a blank wall); the Casebook lists the open leads in full; `words.ts RUN_TARGETS`/`runTarget`/`runWords` and `run-words.spec.ts`; `test/run/read-by-eye.test.ts`; the specs brought to the screens (acceptance S1 run bar, S13, S14, S15, S16, S17, S19, S20, S21; run-screens; faces' lead gallery now face up and turned over, measured by `helpers.ts leadsCut`; skins' run-bar buttons; seams' difficulty link; verify-fixes' first-run note test); README.
+- Fixed from the pictures, second round: the closed Rest tile said "+0" (the engine's preview is null when Rest is not legal, so no number is drawn; legal with no heal event is +0, full HP); the gallery's facts row ran past a 221 px card with many pips (wraps, pips smaller past 5); the elite ring was the act's yellow spot (now the mark's red: "the red pencil"); the lemon read as a dark blob (yellow on paper); three thumbnails in a 1024 calendar cell cut the third (16 px tall there); the day line stood against the calendar.
+
+## Words (measured, run-words.spec on two whole runs: won at 1440 by 900, lost at 1024 by 768; screen words at rest, the run bar's included, card and relic text apart)
+| Screen | Before (screen look 3) | After | Target |
+|---|---|---|---|
+| Board | 253 to 376 | 49 to 89 (89 with five leads, target 108; four leads at most 85, before the day line's marks) | 90 with four leads |
+| Study | 152 to 229 | 6 | 8 beyond card text |
+| The Fence | 81 to 92 | 20 | 40 |
+| Reward (cards, the boss relic) | 32 to 55 | 9 to 12 | 20 |
+| Summary | 164 to 170 | 25 (lost) to 32 (won) | 60 |
+| Title | 42 | 14 (first launch) to 19 (after a run) | 20 |
+| New run | 34 | 38 (the epigraph moved here from the title) | 40 (mine) |
+Card text on those screens: Study 25 card words and 28 rules words; the Fence 22 and 70; a reward 10 and 15.
+
+## Palette (measured, interface only: every img and canvas hidden; ui-v2 section 10's buckets; 1440 by 900)
+| Screen | Near-black, charcoal ground | Near-black, slate ground | Saturated by hue now: slate / red / yellow / orange |
+|---|---|---|---|
+| Board | 32.4% | 18.0% | 97.5 / 0.1 / 2.4 / 0 |
+| Study | 53.7% | 0.2% | 96.5 / 2.3 / 1.2 / 0 |
+| The Fence | 58.0% | 0.7% | 99.0 / 0.4 / 0.5 / 0 |
+| Reward | 73.7% | 0.5% | 99.0 / 0.7 / 0.3 / 0 |
+| Summary | 87.6% | 2.3% | 98.0 / 0.2 / 1.8 / 0 |
+No orange anywhere; the board's 18% near-black is its charcoal calendar and day-off tiles.
+
+- After the counts: four-lead boards reached 84 and 85, the day line's "X went sour. Y was taken off the board." taking 8 to 13 of them. The day's news is now each gone lead's title struck with the card's own mark (snowflake, lemon, warning, runner), its sentence the tooltip (`DayNews.line`); the new-lead pin has a tooltip; the lead face holds only phrasing content and reads its own name and hook to a screen reader.

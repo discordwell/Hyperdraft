@@ -42,7 +42,8 @@ export function Board(props: { readonly frame: Frame }) {
   const onlyWalk = walkKey !== null && obs.legal.length === 1;
   const { arrived, turned } = morning(snap.lastEvents);
   const must = board.mustFollow === null ? null : (board.leads.find((x) => x.lead === board.mustFollow?.lead) ?? null);
-  const dayText = [...(must === null ? [] : [`${must.title} must be followed today.`]), ...dayLine(snap.lastEvents, content), ...(board.leads.length === 0 ? ["No lead is open."] : [])].join(" ");
+  const news = dayLine(snap.lastEvents, content);
+  const dayText = [...(must === null ? [] : [`${must.title} must be followed today.`]), ...(board.leads.length === 0 ? ["No lead is open."] : [])].join(" ");
   // Centre the row when the leads leave room; with more than fit, the row scrolls from its left edge.
   const used = board.leads.length === 0 ? 0 : l.leadCards[board.leads.length - 1]!.x + l.leadCards[board.leads.length - 1]!.w - l.leads.x;
   const inset = l.hiddenLeads > 0 ? 0 : Math.max(0, (l.leads.w - used) / 2);
@@ -56,8 +57,14 @@ export function Board(props: { readonly frame: Frame }) {
       <div style={pos(l.calendar)}>
         <Calendar board={board} content={content} narrow={narrow} turned={turned} />
       </div>
-      <div data-region="day-line" className="typed" style={{ ...pos(l.dayLine), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", fontSize: "var(--fs-md)", paddingRight: l.hiddenLeads > 0 ? 130 : 0 }} title={dayText}>
-        {dayText}
+      <div data-region="day-line" className="typed day-line" style={{ ...pos(l.dayLine), paddingRight: l.hiddenLeads > 0 ? 130 : 0 }}>
+        {news.map((n, i) => (
+          <span key={i} className="news" data-news={n.why}>
+            <s>{n.title}</s>
+            <Fact sym={NEWS_SYM[n.why]} tone={n.why === "consequence" ? "hot" : n.why === "sour" ? "spot" : "paper"} size={18} tip={{ title: n.title, line: n.line }} />
+          </span>
+        ))}
+        {dayText !== "" && <span>{dayText}</span>}
       </div>
       <div
         data-region="leads"
@@ -106,6 +113,9 @@ export function Board(props: { readonly frame: Frame }) {
     </div>
   );
 }
+
+/** The mark beside a lead that left the board: the lead card's own marks for going cold, sour or its consequence; a runner for one pushed off. */
+const NEWS_SYM = { vanish: "vanish", sour: "sour", consequence: "consequence", pushedOut: "flee", closedRoute: "vanish" } as const;
 
 /** WALK THE BEAT (rule 111): the only thing a day with no lead and no day off left allows; why, in its tooltip. */
 function WalkBeat(props: { readonly actionKey: string | null }) {
