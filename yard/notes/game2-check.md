@@ -18,7 +18,7 @@
   - Held symbols pre-load later beats, so on-fill arrivals and returning waves never act. Ruling 16 on the main line removes this.
   - Hunch on 3-symbol cards closes 7-symbol cases in 2 turns.
   - Elites cost a strong player 8 to 12 HP each for a random relic. The expert preset skips them and loses 11 and 17 HP over Act 1 on my two seeds, against my 60 and 61.
-- **Rolls and secrets hold** (measured). Rule 129's probe over 300 seeds moved 0 rolls. The hidden-information twins found 0 differences at every preset.
+- **Rolls and secrets hold** (measured). Rule 129's probe over 300 seeds moved 0 rolls. The hidden-information twins found 0 differences at every preset: greedy, mid, newcomer and careless in runs and 300 encounters, and the expert in 20 runs.
 
 ## Gates
 
@@ -199,8 +199,8 @@ All measured unless marked.
   - expert: 20 runs (3,004 / 2,057);
   - mid: 20 runs (4,040 / 2,836 / 3) and 120 encounters (2,685 / 1,825);
   - newcomer: 20 runs (3,967 / 3,006 / 4) and 120 encounters (2,557 / 1,674);
-  - careless: CARELESS_PLACEHOLDER.
-  At 120 encounters the mid and newcomer runs met no hidden-pick twin, so the test's own count failed on that line, as game2-rules saw at 100. Rerun at 300: TWINS300_PLACEHOLDER.
+  - careless: 20 runs (3,102 / 2,324 / 6) and 300 encounters (6,954 / 4,526 / 202).
+  At 120 encounters the mid and newcomer runs met no hidden-pick twin, so the test's own count failed on that line, as game2-rules saw at 100. Rerun at 300 encounters both pass with 0 differences: mid 7,153 / 4,636 / 122, newcomer 6,917 / 4,338 / 183. The expert's 120-encounter half was still running after 100 minutes (a full T2 search a decision) and is not reported; bots-check ran it at 150 with 0 differences.
 
 ## 6. The suite, the wiki, the client, the fire census, and the expert's Act 1
 
@@ -287,4 +287,11 @@ Nothing is missing from the list.
 
 ## Commits
 
-COMMITS_PLACEHOLDER
+On `yard-core2`, each green on its own tests before the next and on all five gates at bba074b6:
+- 20ab7ac1: fix: a wave that brings no one is not said to come in; the lethal-left fight-log test's timeout; the Dips comment.
+- 8656f666: fix: an arrival in a closing spend named by its kind; held symbols placed mid-turn said as held.
+- bba074b6: fix: rule 29's words and its test; the pick fit's caseHp sign test; stale Blurred and Reeling fixture fields.
+- 9b3bcdcc: docs: the draft of this report, the notes, and the client asks.
+- This commit: docs: this report.
+
+The scratch tools are in the session scratchpad's `g2c/`, not in the repo: `cases27.ts`, `tells.ts`, `odds.ts`, `drinktext.ts`, `hp.ts` with the hand runs, `expert1.ts`, `artkeys.ts`, `asks.ts`, `mk_mutants.py` and `mutate.py` with `mutants.json` and its results, and the raw outputs.

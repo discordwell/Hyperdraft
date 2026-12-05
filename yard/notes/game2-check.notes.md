@@ -67,3 +67,6 @@ Progress for `game2-check.md`. Started at b7d74886 (2026-12-04). Scratch tools a
     never acted (the closing spend or kill filled everything at once); Umbrella's 8 Block covered whole turns.
   - Seed note: dev[i] is 1,000,003 + 7i, so 1000007 and 1000015 are not dev-pool seeds; they are fresh seeds of the
     dev range, used for hand play only.
+- Final gates at bba074b6: typecheck clean; test 169 files, 3,006 passed; lint 20; wiki:check all ok (manual 11,907
+  words); client:build ok. Census: 0 problems, 0 stalemates. Twins: 0 differences (greedy, expert runs, mid, newcomer,
+  careless; mid and newcomer encounters rerun at 300 so the hidden-pick count is met). Report: `game2-check.md`.
