@@ -42,6 +42,7 @@ export function artPaths(skin: SkinId, jobsDir?: string): ArtPaths {
     rawDir: join(runs, "raw", skin),
     finalDir: process.env["YARD_ART_OUT"] ?? join(runs, "final", skin),
     lockedDir: join(runs, "style", skin, "locked"),
+    rejectedDir: join(runs, "rejected", skin),
   };
 }
 

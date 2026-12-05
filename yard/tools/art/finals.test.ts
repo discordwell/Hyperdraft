@@ -19,7 +19,9 @@ import { describe, expect, it } from "vitest";
 import { noir } from "../../packages/content-noir/src/index.ts";
 import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts";
 import type { Box, Figure, Manifest } from "./finals.ts";
-import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals } from "./finals.ts";
+import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
+import { STAGE_CUTS } from "./cuts.ts";
+import { DEBTOR_FIGURES } from "./debtors.ts";
 import { PEOPLE } from "./people.ts";
 import { artRows } from "./rows.ts";
 import type { Scene } from "./scenes.ts";
@@ -108,8 +110,12 @@ describe("a character's poses share one canvas", () => {
 describe("the cast's heights", () => {
   const enemies = Object.keys(noir.content.enemies);
 
-  it("has a height for the detective and every enemy in content", () => {
-    expect(Object.keys(HEIGHTS).sort()).toEqual(["augie", ...enemies].sort());
+  it("has a height for the detective, every enemy in content and every Debtor figure (debtors.ts)", () => {
+    expect(Object.keys(HEIGHTS).sort()).toEqual(["augie", ...enemies, ...Object.keys(DEBTOR_FIGURES)].sort());
+    for (const id of Object.keys(DEBTOR_FIGURES)) {
+      expect(HEIGHTS[id]!.share, id).toBeGreaterThan(0.85);
+      expect(HEIGHTS[id]!.share, id).toBeLessThan(1.1);
+    }
   });
 
   it("keeps the story's sizes: ordinary adults at the detective's height, the rat small, Big Sal big, the Peacoat half again as tall", () => {
@@ -184,6 +190,37 @@ describe("raining backgrounds", () => {
   });
 });
 
+describe("stage cuts (cuts.ts; the screen's asks 1 and 2: occluders and ways as polygons of the unmirrored plate)", () => {
+  const desk: readonly (readonly [number, number])[] = [[0.2, 0.6], [0.7, 0.6], [0.7, 0.88], [0.2, 0.88]];
+  const door: readonly (readonly [number, number])[] = [[0.05, 0.4], [0.12, 0.4], [0.12, 0.85], [0.05, 0.85]];
+
+  it("writes a plate's occluders as a list and its ways by id, and gives a case staged on its district the district's", () => {
+    const staged = rows.find((r) => r.kind === "bgCase" && r.parent === "bg/district/flats")!;
+    const b = backgroundsOf(rows, PLATE_SCENES, {}, {
+      "bg/case/night_court": { raw: "x", occluders: { desk }, why: "test" },
+      "bg/district/flats": { raw: "x", ways: { cellar_door: door }, why: "test" },
+    });
+    expect(b["bg/case/night_court"]).toEqual({ raining: false, occluders: [desk] });
+    expect(b["bg/district/flats"]).toEqual({ raining: false, ways: { cellar_door: door } });
+    expect(b[staged.key]).toEqual({ raining: false, ways: { cellar_door: door } });
+    expect(b["bg/case/wine_cellar"]).toEqual({ raining: false });
+  });
+
+  it("checks every polygon of the style's cuts: three points or more, every point on the plate, every key a picture of its own", () => {
+    expect(polygonFault(desk)).toBeNull();
+    expect(polygonFault([[0, 0], [1, 1]])).toMatch(/2 points/);
+    expect(polygonFault([[0, 0], [1.2, 0.5], [0.5, 1]])).toMatch(/outside the plate/);
+    for (const [style, plates] of Object.entries(STAGE_CUTS))
+      for (const [key, c] of Object.entries(plates)) {
+        expect(PLATE_SCENES[key], `${style} ${key}`).toBeDefined();
+        expect(c.raw, `${style} ${key}`).toMatch(/^[0-9a-f]{12}$/);
+        expect((c.occluders === undefined ? 0 : Object.keys(c.occluders).length) + (c.ways === undefined ? 0 : Object.keys(c.ways).length), `${style} ${key}`).toBeGreaterThan(0);
+        for (const [name, p] of [...Object.entries(c.occluders ?? {}), ...Object.entries(c.ways ?? {})]) expect(polygonFault(p), `${style} ${key} ${name}`).toBeNull();
+        expect(c.why.length, `${style} ${key}`).toBeGreaterThan(20);
+      }
+  });
+});
+
 // ---------------------------------------------------------------------------
 // The whole command on painted test images.
 
@@ -217,9 +254,15 @@ figure("char.augie.idle", (300, 450), 100, 40, 80, 360, (20, 40))
 figure("char.augie.boot", (500, 400), 60, 100, 200, 240, (20, 70))
 figure("char.augie.force", (500, 400), 40, 60, 260, 300, (30, 230))
 figure("person.june", (500, 500), 80, 120, 300, 260, (40, 250))
-figure("char.sewer_rat.idle", (500, 300), 50, 100, 300, 120, (40, 260))
+figure("char.sewer_rat.idle", (500, 300), 50, 100, 300, 120, (40, 110))
 figure("bust.dot", (400, 300), 20, 40, 300, 200, (100, 200))
 figure("relic.lead_pipe", (300, 300), 100, 120, 60, 40, (30,))
+figure("duty.study", (500, 400), 40, 100, 400, 200, (100, 300))
+for pose in ("idle", "attack", "hit"):
+    figure(f"char.debtor_june.{pose}", (300, 450), 100, 40, 80, 340, (20, 40))
+figure("char.debtor_yard_man_2.idle", (300, 450), 100, 40, 80, 320, (20, 40))
+figure("char.debtor_yard_man_1.idle", (300, 450), 100, 40, 80, 330, (20, 40))
+figure("char.debtor_leon.attack", (300, 450), 100, 40, 80, 330, (20, 40))
 Image.new("RGB", (600, 300), (90, 60, 40)).save(f"{raw}/card.jab.png")
 Image.new("RGB", (836, 470), (20, 20, 60)).save(f"{raw}/bg.case.night_court.png")
 Image.new("RGB", (836, 470), (40, 20, 60)).save(f"{raw}/bg.case.chalk_on_the_water_tower.png")
@@ -249,6 +292,17 @@ for p in sys.argv[1:]:
 print(json.dumps(out))
 `;
 
+/** The middle of a final's alpha, weighted by coverage: a figure's body middle. */
+const BODY_X = `
+import json, sys
+from PIL import Image
+a = Image.open(sys.argv[1]).convert("RGBA").getchannel("A")
+w, h = a.size
+px = a.load()
+cols = [sum(px[x, y] for y in range(h)) for x in range(w)]
+print(json.dumps(sum((x + 0.5) * c for x, c in enumerate(cols)) / sum(cols)))
+`;
+
 describe("pnpm art:finals on painted images", () => {
   const root = mkdtempSync(join(tmpdir(), "yard-finals-test-"));
   const raw = join(root, "raw", "T");
@@ -262,13 +316,16 @@ describe("pnpm art:finals on painted images", () => {
   writeFileSync(join(out, RAINING_OVERRIDE), JSON.stringify({ "bg/case/night_court": true }));
   const rep = makeFinals({ style: "T", from: raw, out, j: 1 });
   const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
-  const files = ["char.augie.idle", "char.augie.boot", "char.augie.force", "char.sewer_rat.idle", "person.june", "bust.dot", "relic.lead_pipe", "card.jab", "bg.case.night_court", "bg.case.chalk_on_the_water_tower", "bg.act.2"];
+  const debtors = ["char.debtor_june.idle", "char.debtor_june.attack", "char.debtor_june.hit", "char.debtor_yard_man_1.idle", "char.debtor_yard_man_2.idle"];
+  const files = ["char.augie.idle", "char.augie.boot", "char.augie.force", "char.sewer_rat.idle", "person.june", "bust.dot", "relic.lead_pipe", "duty.study", "card.jab", "bg.case.night_court", "bg.case.chalk_on_the_water_tower", "bg.act.2", ...debtors];
   const seen = py(READ, ...files.map((f) => join(out, `${f}.webp`))) as Record<string, { size: [number, number]; format: string; box: Box | null; feet: number | null; left: number[]; right: number[] }>;
   const at = (f: string) => seen[join(out, `${f}.webp`)]!;
 
   it("writes WebP under the catalog's flat names, removes a stale final and keeps other files", () => {
     for (const f of files) expect(at(f).format).toBe("WEBP");
     expect(rep.written.map((w) => w.file).sort()).toEqual(files.map((f) => `${f}.webp`).sort());
+    // A Debtor figure with no idle has no scale, so its other poses are left out, and said so.
+    expect(rep.warnings).toContain("debtor_leon: no idle pose, so no scale; its 1 poses are left out");
     expect(existsSync(join(out, "char.goon.idle.webp"))).toBe(false);
     expect(rep.removed).toEqual(["char.goon.idle.webp"]);
     expect(existsSync(join(out, "notes.txt"))).toBe(true);
@@ -296,10 +353,23 @@ describe("pnpm art:finals on painted images", () => {
     expect(Math.abs(rat.box![3] - rat.box![1] - HEIGHTS["sewer_rat"]!.share * DETECTIVE_HEIGHT * SPRITE_PX_PER_UNIT)).toBeLessThanOrEqual(1);
   });
 
+  it("anchors the rat at its body's middle, not under its feet (the screen's ask 3: the plate and the aim's ring under the whole rat)", () => {
+    // The painted rat's feet stand in its left half, so its feet's middle is far from its body's.
+    expect(HEIGHTS["sewer_rat"]!.anchor).toBe("body");
+    const c = manifest.characters["sewer_rat"]!;
+    const rat = at("char.sewer_rat.idle");
+    const body = py(BODY_X, join(out, "char.sewer_rat.idle.webp")) as number;
+    expect(Math.abs(body - c.anchor)).toBeLessThanOrEqual(1.5);
+    expect(Math.abs(rat.feet! - c.anchor)).toBeGreaterThan(20);
+    // The detective keeps his feet's middle.
+    expect(Math.abs(at("char.augie.idle").feet! - manifest.characters["augie"]!.anchor)).toBeLessThanOrEqual(1.5);
+  });
+
   it("centres the bust and the relic on their squares and keeps the card and the plate whole", () => {
     expect(at("bust.dot").size).toEqual([1024, 1024]);
     expect(at("relic.lead_pipe").size).toEqual([512, 512]);
-    for (const f of ["bust.dot", "relic.lead_pipe"]) {
+    expect(at("duty.study").size).toEqual([1024, 1024]);
+    for (const f of ["bust.dot", "relic.lead_pipe", "duty.study"]) {
       const { size, box } = at(f);
       expect(Math.abs(box![0] - (size[0] - box![2]))).toBeLessThanOrEqual(2);
       expect(Math.abs(box![1] - (size[1] - box![3]))).toBeLessThanOrEqual(2);
@@ -323,10 +393,67 @@ describe("pnpm art:finals on painted images", () => {
 
   it("writes the manifest: the stage, each character's geometry, the Debtor on the Mugger's art only when it exists, every background's weather", () => {
     expect(manifest.stage).toEqual({ unit: "the background's height", head: 0.4, feet: 0.82, detectiveX: 0.17, enemyX: [0.62, 0.77, 0.92], spritePxPerUnit: SPRITE_PX_PER_UNIT });
-    expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "sewer_rat"]);
+    expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "debtor_june", "debtor_yard_man_1", "debtor_yard_man_2", "sewer_rat"]);
     expect(manifest.backgrounds["bg/case/night_court"]).toEqual({ raining: true });
     expect(manifest.backgrounds["bg/case/wine_cellar"]).toEqual({ raining: false });
     expect(manifest.backgrounds["bg/case/chalk_on_the_water_tower"]).toEqual({ raining: false });
+  });
+});
+
+describe("pnpm art:finals on the Debtors as people (top-up 3: debtors.ts)", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-debtors-"));
+  const raw = join(root, "raw", "T");
+  const out = join(root, "final", "T");
+  mkdirSync(raw, { recursive: true });
+  py(PAINT, raw);
+  makeFinals({ style: "T", from: raw, out, j: 1 });
+  const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
+
+  it("writes each cast name's figures with an idle final, in the order the screen takes them", () => {
+    expect(manifest.casts).toEqual({ debtor: { "June Lacey": ["debtor_june"], "a yard man": ["debtor_yard_man_1", "debtor_yard_man_2"] } });
+  });
+
+  it("stands each figure's poses on one canvas facing screen-left, at its own share of the detective's height", () => {
+    const c = manifest.characters["debtor_june"]!;
+    expect(c.facing).toBe("left");
+    expect([...c.poses].sort()).toEqual(["attack", "hit", "idle"]);
+    expect(c.height).toBeCloseTo(DEBTOR_FIGURES["debtor_june"]!.share * DETECTIVE_HEIGHT, 4);
+    expect(manifest.characters["debtor_yard_man_2"]!.height).toBeLessThan(manifest.characters["debtor_yard_man_1"]!.height);
+  });
+});
+
+describe("pnpm art:finals with stage cuts", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-cuts-"));
+  const raw = join(root, "raw", "T");
+  mkdirSync(raw, { recursive: true });
+  py(PAINT, raw);
+  const sha = (f: string): string => createHash("sha256").update(readFileSync(join(raw, f))).digest("hex").slice(0, 12);
+  const window: readonly (readonly [number, number])[] = [[0.85, 0.15], [0.97, 0.08], [0.97, 0.33], [0.85, 0.36]];
+  const out = join(root, "final");
+  const rep = makeFinals({
+    style: "T",
+    from: raw,
+    out,
+    j: 1,
+    cuts: {
+      "bg/case/night_court": { raw: sha("bg.case.night_court.png"), occluders: { rail: [[0, 0.7], [1, 0.7], [1, 0.8]] }, ways: { window }, why: "measured on this raw" },
+      "bg/case/chalk_on_the_water_tower": { raw: "000000000000", ways: { yard_office: window }, why: "measured on another raw" },
+    },
+  });
+  const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
+
+  it("writes the cuts measured on this plate into the manifest", () => {
+    expect(manifest.backgrounds["bg/case/night_court"]).toEqual({ raining: false, occluders: [[[0, 0.7], [1, 0.7], [1, 0.8]]], ways: { window } });
+  });
+
+  it("leaves out, and says so, the cuts measured on another picture of the plate", () => {
+    expect(manifest.backgrounds["bg/case/chalk_on_the_water_tower"]).toEqual({ raining: false });
+    expect(rep.warnings.join("\n")).toMatch(/bg\/case\/chalk_on_the_water_tower: STAGE_CUTS were measured on raw 000000000000, .*measure them again/);
+  });
+
+  it("refuses a polygon that cannot be drawn, or a key that is no picture of its own", () => {
+    expect(() => makeFinals({ style: "T", from: raw, out: join(root, "refused"), j: 1, cuts: { "bg/case/night_court": { raw: "x", ways: { door: [[0, 0], [1, 1]] }, why: "two points" } } })).toThrow(/STAGE_CUTS bg\/case\/night_court door: 2 points/);
+    expect(() => makeFinals({ style: "T", from: raw, out: join(root, "refused"), j: 1, cuts: { "char/augie/idle": { raw: "x", ways: { door: window }, why: "not a plate" } } })).toThrow(/STAGE_CUTS names char\/augie\/idle/);
   });
 });
 

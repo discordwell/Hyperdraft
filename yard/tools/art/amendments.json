@@ -94,6 +94,29 @@
   },
   "bg/act/3": {
    "why": "Top-up look (2026-12-03, try 1): the stone gateposts came back pale lilac from the top of the band to the floor, one right behind the detective and one behind the second enemy (behind-heads p95 181 to 187), and the ironwork gilt. The scene (scenes.ts) now stands the gates between the characters and lights the posts only above the band, the iron plain."
+  },
+  "card/sneaky_pete": {
+   "why": "Top-up 2 (2026-12-04), before the first try: the brief shows the Jungle Buzzard, and cards that showed a cast member without his sheet came back off-model (pulp looker, cards-1 and cards-2: closing_in, elementary, gumshoe, low_blow), so this card passes his sheet from the start.",
+   "sheets": [
+    "jungle_buzzard"
+   ]
+  },
+  "person/desk_sergeant": {
+   "why": "Top-up 2 look (2026-12-04): the figure turned his head and eyes to screen-right, as his portrait bust faces, though the pose asked for screen-left; the manifest says he faces left. The pose now says his head turns away from the way his portrait faces.",
+   "pose": "standing behind a high desk, both forearms resting on an open ledger on the desk top, his head and eyes turned to his right, toward screen-left, the other way from his portrait, looking over the ledger at someone at screen-left, bored and unhelpful, three-quarter view facing screen-left. The desk is part of the figure: a tall plain wooden desk of dark walnut brown, its top at the height of his chest and about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the chest"
+  },
+  "char/debtor_stanley/idle": {
+   "why": "Top-up 3's look (2026-12-05): his face, his eyes and his guard turned to screen-right, as his portrait bust faces, though the pose asked screen-left (an enemy faces screen-left, toward the detective); the desk sergeant's figure did the same in top-up 2.",
+   "pose": "standing with his fists raised in a boxer's guard toward screen-left, but badly: his elbows out, his chin up, his guard held too high and shaking, his swollen eye half shut, scared; his face, his chest and his guard all turned toward screen-left, his nose pointing at screen-left, three-quarter view facing screen-left"
+  },
+  "char/debtor_yard_man_1/hit": {
+   "why": "Top-up 3's look (2026-12-05): the hit put his brown felt hat back on his bald head, though his idle and attack hold it crushed in his hands, so the hat would pop on when the pose changes.",
+   "replace": [
+    {
+     "from": "worn black boots, and a brown felt hat.",
+     "to": "worn black boots, and a brown felt hat that is off his bald head and crushed in one hand."
+    }
+   ]
   }
  }
 }

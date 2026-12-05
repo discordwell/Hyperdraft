@@ -69,6 +69,13 @@ export type Scene = {
    * the time! Occasionally is good!" Four plates rain (packet B, Grounds and bands).
    */
   readonly raining?: boolean;
+  /**
+   * A plate painted again from its earlier picture, which the prompt passes by path so the place stays the same
+   * place (top-up 2, 2026-12-04, for the written cases): `from` is that picture's file among the style's rejected
+   * images (redo.py reject set it aside, so the change can be undone), `change` what the new picture changes. The
+   * scene's other fields describe the place as it is now.
+   */
+  readonly repaint?: { readonly from: string; readonly change: string };
 };
 
 /** The band sentence, in the probe's words (round 5). */
@@ -117,10 +124,17 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "One laundry line hangs high between the tenements above the band, with three sheets on it as large flat shapes.",
       "The backs of tall tenements rise on the right, their windows dark, their roofline and chimneys above the band.",
       "Under the arch, low and dark inside the band, the hobo camp is only the faint shapes of two lean-tos, unlit.",
+      // Top-up 2 (2026-12-04): the School on Cable Street opens on this plate, and the Professor comes in by a cellar door at 0.08 (yard-core2 content); the plate had none.
+      "At the far left edge, in the first tenth of the picture's width, a cellar doorway is cut into the foot of the tenement's brick wall, from the floor up to just below the band's top edge, as tall as a man: its plank door stands open inward and beyond it, unlit and dark in the band's Prussian blue shade, worn steps go down out of sight.",
     ],
     ground: chromeYellow("the night sky over the viaduct is a flat, clear chrome yellow, lit by the city below it"),
     band: prussian,
     floor: "The cinder ground of the rail yard runs straight across the floor in the band's Prussian blue, one plain dark plane.",
+    repaint: {
+      from: "bg.district.flats.a1.png",
+      change:
+        "an open cellar doorway now stands at the foot of the brick wall at the far left edge, in the first tenth of the picture's width, from the floor up to just below the band's top edge, with dark steps going down beyond its open door; the street lamp, the viaduct and its arch, the laundry line, the tenements and the floor stay exactly where they are",
+    },
   },
   "bg/district/narrows": {
     place: "Pier Nine in the Narrows, the docks of a 1931 port city on a lake, at night",
@@ -184,10 +198,17 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
       "An iron bedstead stands low and dark in the middle of the band, its thin mattress slit open.",
       "A small window high in the right wall, its blind torn half down, shows the dark night.",
       "Faded wallpaper peels from the upper back wall in a few broad strips.",
+      // Top-up 2 (the screen's ask 4, 2026-12-04): the landlady stands in the doorway at the left edge (ruling 2), and Down the stairs goes out by it.
+      "At the far left edge of the picture, in the first tenth of its width, an open doorway runs from the floor up to the band's top edge, as tall as a man and a little more: its door stands open against the wall, and beyond it, unlit and dark in the band's plum shade, the head of a narrow stair goes down out of sight.",
     ],
     ground: "The ground colour is a strong dusty rose: the wallpaper and the sloped ceiling above the band are a clear, saturated rose pink.",
     band: plum,
     floor: "Bare floorboards run straight across the floor in the band's plum, one plain dark plane, with one board pried up in the middle.",
+    repaint: {
+      from: "bg.case.somebodys_been_in_her_room.a1.png",
+      change:
+        "an open doorway now stands at the far left edge, in the first tenth of the picture's width, from the floor up to the band's top edge, with the head of a dark stair going down beyond it; the hanging lamp, the bed, the window, the crooked picture, the peeling paper and the floor stay exactly where they are",
+    },
   },
   // The probe's night court (round 5), which the owner saw on the composed screens.
   "bg/case/night_court": {
@@ -414,7 +435,12 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     light: lampPost("the jib of a harbour crane"),
     focal: "Beyond the pier's end, above the band, a moored freighter's dark hull and tall red funnel stand against the night sky, the funnel lit on its left; it is the focal point.",
     others: [
-      "A flatbed truck stands low and dark in the middle of the band, its load roped under a tarp.",
+      // Top-up 2 (yard-core2 notes/art-topup-2.md, 2026-12-04): the lead and the case say the truck "went off the end of Pier Nine" into "the cold water"; the first plate stood it on the quay.
+      // This wording made the plate kept (try 1, which hangs the truck down the pier's face with its cab window at 60-67% of the height). Try 2 asked
+      // for open water and the window at a standing head's height, where a staged figure's head is (the 40% line, yard-screen stand.ts), and came
+      // back with the wall and a lower, flatter truck (rejected/B/log.md): a cab half under water at the floor's edge cannot hold its window that high.
+      "Just beyond the pier's edge, in the middle of the band, a small bakery truck has gone off the pier and hangs nose-down in the water, seen side-on: its tail and rear wheels still caught up on the pier's edge on the left, its bonnet and front wheels down in the water on the right, its cab half under the dark water with the cab door and its window toward the viewer, about halfway across the picture; the whole truck low and dark in the band's teal shade.",
+      "An iron ladder runs down the pier's face at the far left, near the lamp post, its two rails curving up over the pier's edge, dark.",
       "A harbour crane rises on the left behind the lamp, its jib above the band.",
       "The flat, dark water of the lake fills the band behind the pier's end, unlit, with no reflections.",
     ],
@@ -422,6 +448,11 @@ export const PLATE_SCENES: Readonly<Record<string, Scene>> = {
     band: teal,
     floor: planks(teal, true),
     raining: true,
+    repaint: {
+      from: "bg.case.a_truck_off_pier_nine_act1.a1.png",
+      change:
+        "the truck no longer stands on the pier: it has gone off the pier's edge and hangs nose-down in the water, its tail caught up on the edge and its cab half under the dark water with the cab door toward the viewer, about halfway across the picture; an iron ladder now runs down the pier's face at the far left; the lamp post, the crane, the moored ship, the rain and the wet planks of the floor stay as they are",
+    },
   },
   "bg/case/two_drunks_swinging_act1": {
     place: "the street outside the Anchor, a dockside bar on Pier Nine, at night",
