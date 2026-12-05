@@ -13,9 +13,23 @@ export type CardSymbol = Sym | "wild";
  * [book, lens]); every list the player sees goes through this.
  */
 export function inSymbolOrder<S extends CardSymbol>(symbols: readonly S[]): S[] {
-  const rank = (s: CardSymbol): number => (s === "wild" ? SYMBOLS.length : SYMBOLS.indexOf(s));
-  return [...symbols].sort((a, b) => rank(a) - rank(b));
+  const out = [...symbols];
+  // A stable insertion sort by rank: the order a stable sort gives, without its cost on lists this short (a spend's).
+  for (let i = 1; i < out.length; i++) {
+    const s = out[i]!;
+    const r = RANK[s];
+    let j = i - 1;
+    while (j >= 0 && RANK[out[j]!] > r) {
+      out[j + 1] = out[j]!;
+      j--;
+    }
+    out[j + 1] = s;
+  }
+  return out;
 }
+
+/** Each symbol's place in rule 1's order, wilds last. */
+const RANK: Readonly<Record<CardSymbol, number>> = { boot: 0, lens: 1, lips: 2, key: 3, book: 4, wild: 5 };
 
 /** Rule 3: a card shows 0 to 3 symbols. Junk shows none (rule 9), so it has no field at all. */
 export type Symbols =

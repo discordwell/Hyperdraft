@@ -320,17 +320,36 @@ export type Pace = {
   readonly symbols: number;
 };
 
-export function paceOf(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): Pace {
+/**
+ * The deck's damage over its cards that are not Junk, and how many those are, against `enemies` enemies. A search
+ * values thousands of leaves of one deck, so the last deck read is kept: the same game, enemy count and card
+ * instances in the same order (cards are immutable and shared by every copy of a state; an upgrade is a new one) give
+ * the same sum by the same arithmetic.
+ */
+function deckDamage(es: EncSim): { readonly damage: number; readonly cards: number } {
   const { content } = es.game;
-  const draw = Math.max(1, content.tuning.draw + staticTotal(es, "drawPerTurn"));
+  const instances = Object.values(es.run.deck);
+  const enemies = es.enc.enemies.length;
+  const last = lastDeck;
+  if (last !== null && last.content === content && last.enemies === enemies && last.instances.length === instances.length && instances.every((c, i) => c === last.instances[i])) return last;
   let damage = 0;
   let cards = 0;
-  for (const c of Object.values(es.run.deck)) {
+  for (const c of instances) {
     const def = content.cards[c.card];
     if (def === undefined || def.type === "junk") continue;
     cards++;
-    damage += damageOf((c.upgraded ? def.upgraded : def.base).effect, es.enc.enemies.length);
+    damage += damageOf((c.upgraded ? def.upgraded : def.base).effect, enemies);
   }
+  lastDeck = { content, enemies, instances, damage, cards };
+  return lastDeck;
+}
+
+let lastDeck: { readonly content: object; readonly enemies: number; readonly instances: readonly object[]; readonly damage: number; readonly cards: number } | null = null;
+
+export function paceOf(es: EncSim, w: EvalWeights = EVAL_WEIGHTS): Pace {
+  const { content } = es.game;
+  const draw = Math.max(1, content.tuning.draw + staticTotal(es, "drawPerTurn"));
+  const { damage, cards } = deckDamage(es);
   const limit = content.tuning.spendLimit + staticTotal(es, "spendLimitAlways") + es.enc.encounterSpendDelta;
   return {
     damage: Math.max(1, (damage / Math.max(1, cards)) * draw * w.pacePlayed),

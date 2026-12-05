@@ -183,7 +183,7 @@ export function baseSymbols(es: EncSim, uid: CardUid): CardSymbol[] {
   const def = defOf(es.game, es.run, uid);
   if (def.type === "junk") return [];
   const wild = wildSymbols(es);
-  return inSymbolOrder(def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
+  return inSymbolOrder(wild.length === 0 ? def.symbols : def.symbols.map((s) => (s !== "wild" && wild.includes(s) ? "wild" : s)));
 }
 
 /**
