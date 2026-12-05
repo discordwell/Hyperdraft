@@ -248,13 +248,20 @@ test("every symbol and number on the combat screen is 12 pixels or more at 1024 
 test("the inspect panel: count first, the pattern, clear of Augie's plate and the hand, as the plate's tooltip says", async ({ page }) => {
   for (const size of SIZES) {
     const errors = await open(page, "v2-elite", size);
-    const peacoat = page.locator("[data-enemy-hp='34']");
+    // The Peacoat found by kind, not by his HP: the merged game's numbers made him 42, and the test read 34 (screen fix 3).
+    const o = await hooks(page, (h) => h.observation());
+    if (o.screen.view !== "encounter") throw new Error("not an encounter");
+    const uid = o.screen.enemies.find((e) => e.enemy === "peacoat")!.uid;
+    const peacoat = page.locator(`[data-enemy-uid="${uid}"] [data-enemy-hp]`).first();
     await peacoat.hover();
     await expect(page.locator("[data-tip-open]")).toContainText("what it does now, and its pattern");
     await peacoat.click();
     const panel = page.locator("[data-region=inspect]");
     await expect(panel).toBeVisible();
-    await expect(panel.locator("[data-inspect-now] [data-chip-sym=fist]")).toHaveText("2×8");
+    // Count first, and the hit as his intent chip draws it over his head.
+    const now = (await page.locator(`[data-intent-of="${uid}"] [data-chip-sym=fist]`).first().innerText()).replace(/\s+/g, "");
+    expect(now).toMatch(/^\d+×\d+/);
+    await expect(panel.locator("[data-inspect-now] [data-chip-sym=fist]")).toHaveText(now);
     await expect(panel.locator("[data-inspect-pattern] [data-pattern-move]")).not.toHaveCount(0);
     await expect(panel.locator("[data-pattern-move][data-now=true]")).not.toHaveCount(0);
     const p = (await panel.boundingBox())!;

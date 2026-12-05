@@ -67,3 +67,16 @@ Task: fix screen look 3's defects (`screen-look-3.md`), worst first, each at its
 - Sneaky Pete's picture (art): asked in `screen-art-asks.md` item 6.
 - The plates' occluders (art): restated in `screen-art-asks.md` ("Still open"), as look 3 saw them.
 - The first-encounter guard (BACK / END ANYWAY) on a save-started run: as designed, not changed.
+
+## Found while looking, outside the look's list
+- The guided wine cellar (the title's first button on a first launch) said what the screen no longer draws: beat 1 "The lit step is the only one that takes symbols now" (beats and held symbols since encounter v2), beat 4 "put it in the clip ... The dotted rings", beat 5 "Incoming says ... one more arrives from the right" (the heart tag; the drain). Rewritten to what the screen draws (dated comment); the guided test reads the new beat 1. Its panel also covered Bridget's opening line: `LineBubble` keeps clear of the guided panel as it does of the band. The panel itself (a tutorial a player chooses, 40 to 60 words) is left as SPEC §11.1 has it.
+
+## The browser suite (alone on 4831, skin B, the real art)
+- Started at 626d9970 (2026-12-05 02:44), `YARD_ART_OUT=…/B-frozen-1205 YARD_E2E_PORT=4831 pnpm client:e2e`: 219 tests. The scratch shooting specs were moved out of `e2e/` first.
+- Meanwhile: `pnpm typecheck` 0, `pnpm lint` 20/20; `play-build/` ignored in packages/client/.gitignore; README's departures list the fight run bar, the temporary tag, the Rewrite's count and the silent turn start.
+- Result at 626d9970: 217 passed, 2 failed, 53.2 min (act1.spec 20.1 min: the won run, the death run, every executable example and the cue census all pass; stage-v2 12.6 min). Both failures were stale tests, each failing on the base before this run:
+  - room.spec "Pier Nine: ... the cold water's chip on the water": hard-coded the water at x 0.56; screen M3 (ec585676) moved the content's `scene.at` to the hull at 0.75, and the chip stands there (0.19 off). Brought up to date: the expected x is read from the observation's `scene.at` in the app box's picture, within 0.03.
+  - table.spec "the inspect panel ...": found the Peacoat by `data-enemy-hp='34'` and expected "2×8"; the merged game (5af1eed3) gave him 42 HP, so no plate matched. Brought up to date: the Peacoat found by kind, and the panel's "now" chip held to his own intent chip's text, count first.
+  - Both rerun alone on 4831: pass (5.3 s, 9.4 s).
+- Skin A looked at in the suite's skins shots (shots/skin-b/A-*): the fight run bar "ACT 1", the room chip on the hull, the board's note; nothing drawn in skin B only.
+- The School's second beat photographed at three sizes (shots/v2/fix3/school-beat2-*).

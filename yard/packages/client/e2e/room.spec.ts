@@ -61,8 +61,13 @@ test("Pier Nine: the glovebox's coin and +10, and the cold water's chip on the w
     await expect(page.locator("[data-reward=coin][data-reward-n='+10']")).toHaveCount(1);
     const at = await roomChips(page);
     expect(at, "the water's chip on its hazard").not.toBeNull();
-    // At the harbour's waterline, x 0.56 of the picture (the picture is the screen's width).
-    expect(Math.abs(at!.x - 0.56)).toBeLessThan(0.05);
+    // Over the water's spot as the content stages it (screen M3 moved it from 0.56 to the hull at 0.75; this test still
+    // said 0.56, screen fix 3), read from the observation, in the picture the app box draws.
+    const o = await hooks(page, (y) => y.observation());
+    if (o.screen.view !== "encounter" || o.screen.scene.at === null) throw new Error("no hazard");
+    const spot = typeof o.screen.scene.at === "number" ? o.screen.scene.at : o.screen.scene.at.x;
+    const app = (await page.locator("[data-region=app]").boundingBox())!;
+    expect(Math.abs(at!.x - (app.x + spot * app.width) / page.viewportSize()!.width), `${size.width}: the chip over x ${spot}`).toBeLessThan(0.03);
     await shoot(page, "room-pier", size);
     expect(errors).toEqual([]);
   }
