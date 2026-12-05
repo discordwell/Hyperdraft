@@ -27,7 +27,7 @@ import { buildArtCatalog, enemyPose } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS, readPacket } from "./packets.ts";
 import { BYSTANDER, PEOPLE } from "./people.ts";
-import { artRows } from "./rows.ts";
+import { EXTRA_CARDS, artRows } from "./rows.ts";
 import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import { readStory } from "./story.ts";
 
@@ -42,7 +42,7 @@ function tempDir(): string {
 }
 function tempPaths(): ArtPaths {
   const root = tempDir();
-  const p = { jobsDir: join(root, "catalog"), rawDir: join(root, "raw"), finalDir: join(root, "final"), lockedDir: join(root, "locked") };
+  const p = { jobsDir: join(root, "catalog"), rawDir: join(root, "raw"), finalDir: join(root, "final"), lockedDir: join(root, "locked"), rejectedDir: join(root, "rejected") };
   for (const d of Object.values(p)) mkdirSync(d, { recursive: true });
   return p;
 }
@@ -82,6 +82,8 @@ const plates = cat.jobs.filter((j) => j.kind === "bgCase" || j.kind === "bgDistr
 /** The art's rows as a packet that clears its pictures makes them: a case with a scene of its own is painted, not staged on its district. */
 const art = artRows(rows, (r) => PLATE_SCENES[r.key] !== undefined);
 const raining = (key: string): boolean => PLATE_SCENES[key]?.raining === true;
+/** A plate's prompt lines from its stage line on: a plate painted again opens with the reference sentence for its earlier picture (scenes.ts `repaint`). */
+const plateLines = (j: Job): readonly string[] => j.prompt.split("\n").slice(PLATE_SCENES[j.key]?.repaint === undefined ? 0 : 1);
 const RAINING = ["bg/case/a_truck_off_pier_nine_act1", "bg/case/the_paddy_wagon_act1", "bg/case/the_roofs", "bg/case/two_drunks_swinging_act1"];
 
 describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic pulp cover)", () => {
@@ -153,7 +155,7 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
     expect(plates.filter((j) => raining(j.key)).map((j) => j.key).sort()).toEqual(RAINING);
     for (const j of all) expect(asksForRain(j.prompt), j.key).toBe(raining(j.key));
     for (const j of plates) {
-      expect(j.prompt.split("\n")[0], j.key).toBe(block(j.prompt.includes(core(3)) ? "Stage line, Act 3 (backgrounds)" : raining(j.key) ? "Stage line, Acts 1 and 2 (backgrounds), raining" : "Stage line, Acts 1 and 2 (backgrounds), dry"));
+      expect(plateLines(j)[0], j.key).toBe(block(j.prompt.includes(core(3)) ? "Stage line, Act 3 (backgrounds)" : raining(j.key) ? "Stage line, Acts 1 and 2 (backgrounds), raining" : "Stage line, Acts 1 and 2 (backgrounds), dry"));
       expect(j.prompt.includes("No painted rain"), j.key).toBe(!raining(j.key));
     }
     expect(() => readPacket("B", packetPath("B")).cleared!.stage(3, true)).toThrow(/no raining stage line for Act 3/);
@@ -202,7 +204,14 @@ describe("the detective (owner 2026-12-03; maintainer's ruling 1: a golden tan, 
 describe("which way every character faces (light in screen space: no sprite is ever mirrored)", () => {
   it("draws the detective facing screen-right and every enemy facing screen-left, sheets and poses alike", () => {
     expect(job("sheet/augie").prompt).toContain("in profile facing screen-right");
-    for (const j of cat.jobs.filter((x) => x.key.startsWith("char/augie/"))) expect(poseLine(j), j.key).toMatch(/facing screen-right\.$/);
+    // Poses painted facing left (rows.ts EXTRA_AUGIE_POSES) say so, keep the light at the upper left, and are never a mirror.
+    for (const j of cat.jobs.filter((x) => x.key.startsWith("char/augie/"))) {
+      if (!j.key.endsWith(".left")) expect(poseLine(j), j.key).toMatch(/facing screen-right\.$/);
+      else {
+        expect(poseLine(j), j.key).toMatch(/, three-quarter view facing screen-left\. He faces screen-left, so his left side is toward the viewer: the taped left hand is his near hand.* The light still comes from the upper left .*not a mirror image\.$/);
+        expect(poseLine(j), j.key).not.toMatch(/facing screen-right|at screen-right|right-hand punch|right shoulder/);
+      }
+    }
     for (const def of enemies.filter((d) => d.id !== "debtor")) {
       expect(job(`sheet/${def.id}`).prompt, def.id).toContain("in profile facing screen-left");
       const poses = cat.jobs.filter((x) => x.key.startsWith(`char/${def.id}/`));
@@ -311,7 +320,7 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
   it("open with the stage line's fractions, then a scene with one light source, one focal thing, a ground and a band", () => {
     expect(plates.length).toBe(35);
     for (const j of plates) {
-      const [stage, scene] = j.prompt.split("\n");
+      const [stage, scene] = plateLines(j);
       expect(stage, j.key).toContain("their heads at about 40% and their feet at about 82%");
       expect(stage, j.key).toContain("The band from 38% to 82% is in shadow");
       expect(stage, j.key).toContain("The bottom 18% is a plain floor running straight across the whole width");
@@ -405,6 +414,22 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
     }
   });
 
+  it("paints a plate again from its earlier picture, passed by path from the rejected images, so the place stays the same place", () => {
+    // Top-up 2 (2026-12-04): Dot's room gains the doorway the landlady stands in; the truck goes off the end of Pier Nine.
+    const again = Object.entries(PLATE_SCENES).filter(([, s]) => s.repaint !== undefined);
+    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/somebodys_been_in_her_room"]);
+    for (const [key, s] of again) {
+      const j = job(key);
+      expect(j.refs, key).toEqual([expect.stringMatching(new RegExp(`/rejected/${s.repaint!.from.replace(/\./g, "\\.")}$`))]);
+      expect(s.repaint!.from, key).toBe(`${j.file.replace(/\.png$/, "")}.a1.png`);
+      const first = j.prompt.split("\n")[0]!;
+      expect(first, key).toMatch(/^The reference image is an earlier painting of this same place\. .*change only this: .* This is a new painting, not an edit of the reference\.$/);
+      expect(first, key).toContain(s.repaint!.change);
+    }
+    // Every other plate passes nothing.
+    for (const j of plates.filter((x) => PLATE_SCENES[x.key]?.repaint === undefined)) expect(j.refs, j.key).toBeUndefined();
+  });
+
   it("skips a plate scenes.ts has not described, and says so", () => {
     const scenes = PLATE_SCENES as Record<string, unknown>;
     const saved = scenes["bg/case/night_court"];
@@ -427,7 +452,8 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     for (const j of people) {
       const id = j.key.slice("person/".length);
       const p = PEOPLE[id]!;
-      const bust = (BUSTS as readonly string[]).includes(id);
+      // From a bust: the client's portrait, or one the art paints first (people.ts `bust: "first"`).
+      const bust = (BUSTS as readonly string[]).includes(id) || p.bust === "first";
       expect(j.transparent, id).toBe(true);
       expect(j.file, id).toBe(`person.${id}.png`);
       expect(j.refs ?? [], id).toEqual(bust ? [expect.stringMatching(new RegExp(`/bust\\.${id}\\.png$`))] : []);
@@ -459,7 +485,30 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     expect(force.refs).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
     expect(poseLine(force)).toMatch(/^Pose: forcing a stuck door .*driving his right shoulder .*coat flaring .*braced.*, three-quarter view facing screen-right\.$/);
     expect(force.size).toEqual(job("char/augie/boot").size);
-    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force"]);
+    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "lips.left", "force.left", "boot.left"]);
+  });
+
+  it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {
+    // Top-up 2 (2026-12-04): the screen draws a speaker's face from `bust.<id>` (PersonFace); the voices and the landlady and the drifter speak.
+    const ahead = Object.entries(PEOPLE).filter(([, p]) => p.bust !== undefined);
+    expect(ahead.map(([id]) => id).sort()).toEqual(["brakeman", "desk_sergeant", "drifter", "housekeeper", "landlady", "motorman", "super"]);
+    for (const [id, p] of ahead) {
+      expect(BUSTS as readonly string[], id).not.toContain(id);
+      const b = job(`bust/${id}`);
+      expect(b.file, id).toBe(`bust.${id}.png`);
+      expect(b.transparent, id).toBe(true);
+      expect(b.prompt, id).toContain("A head-and-shoulders portrait of one character, three-quarter view facing screen-right");
+      expect(b.prompt, id).toContain(p.look);
+      expect(b.prompt, id).not.toContain(BYSTANDER);
+      if (p.bust === "fromFigure") {
+        expect(b.refs, id).toEqual([expect.stringMatching(new RegExp(`/person\\.${id}\\.png$`))]);
+        expect(b.prompt.startsWith("The reference image is a full-length figure of this person."), id).toBe(true);
+        expect(job(`person/${id}`).refs ?? [], id).toEqual([]);
+      } else {
+        expect(b.refs ?? [], id).toEqual([]);
+        expect(job(`person/${id}`).refs, id).toEqual([expect.stringMatching(new RegExp(`/bust\\.${id}\\.png$`))]);
+      }
+    }
   });
 });
 
@@ -589,7 +638,8 @@ describe("cards, objects and panels", () => {
   it("names the ground of every card, as its brief does, and notes a brief that does not", () => {
     // Packet B's card closing: "against a flat painted ground of one clear colour, which the picture names".
     const cards = cat.jobs.filter((j) => j.kind === "card");
-    expect(cards.length).toBe(Object.keys(content.cards).length);
+    // Every card in content, and those the art paints ahead of it (rows.ts EXTRA_CARDS).
+    expect(cards.length).toBe(Object.keys(content.cards).length + EXTRA_CARDS.length);
     for (const j of cards) expect(j.prompt, j.key).toMatch(/\bground\b[^.]* is |\bagainst (a|an|the)\b/);
     const someCard = Object.keys(content.cards)[0]!;
     expect(catalogOf("B", { card: { [someCard]: "a cracked tumbler on a wet bar" }, relic: {} }).notes.join(" ")).toContain(`card briefs that name no ground, which the card closing says the picture names: ${someCard}`);
@@ -657,12 +707,18 @@ describe("the picture briefs", () => {
   });
 
   it("counts the missing briefs and the briefs for ids content lacks", () => {
-    expect(briefed.briefs.card.total).toBe(Object.keys(content.cards).length);
-    expect(briefed.briefs.card.missing.length).toBe(Object.keys(content.cards).length - 1);
+    expect(briefed.briefs.card.total).toBe(Object.keys(content.cards).length + EXTRA_CARDS.length);
+    expect(briefed.briefs.card.missing.length).toBe(Object.keys(content.cards).length + EXTRA_CARDS.length - 1);
     expect(briefed.briefs.card.missing).not.toContain(someCard);
     expect(briefed.briefs.card.unknown).toEqual(["nonesuch"]);
     expect(briefed.briefs.relic.missing.length).toBe(Object.keys(content.relics).length - 1);
-    expect(bare.briefs.card.missing.length).toBe(Object.keys(content.cards).length);
+    expect(bare.briefs.card.missing.length).toBe(Object.keys(content.cards).length + EXTRA_CARDS.length);
+    // A card the art paints ahead of content is painted from its brief, and skipped, with its amendment, when there is none.
+    for (const id of EXTRA_CARDS) {
+      expect(content.cards[id as keyof typeof content.cards], id).toBeUndefined();
+      expect(job(`card/${id}`).prompt, id).toContain(briefs.card[id]!.replace(/\s*The ground behind [^.]*\.$/, ""));
+      expect(bare.skipped.map((x) => x.key), id).toContain(`card/${id}`);
+    }
   });
 
   it("dresses a cast member a brief shows in the colour of its approved sheet", () => {

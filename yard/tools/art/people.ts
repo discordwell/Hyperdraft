@@ -8,8 +8,11 @@
 // bystander at about 85% of the manifest's height, with a slow sway.
 //
 // A figure whose case leaves no surface for it carries its own: June's bench,
-// Tuesday's oil drum, Lottie's door post and Sorkin's counter are part of the
-// figure, so it reads the same wherever the stage puts it.
+// Tuesday's oil drum, Lottie's door post, Sorkin's counter, the desk
+// sergeant's desk and the motorman's controller are part of the figure, so it
+// reads the same wherever the stage puts it. A voice that says a line from
+// out of the picture (rule 175) is painted here too, with a bust, so its line
+// shows a face.
 
 import type { Facing } from "../../packages/client/src/shared/assets/catalog.ts";
 
@@ -31,6 +34,13 @@ export type Bystander = {
   readonly look: string;
   /** What the body does, facing included. */
   readonly pose: string;
+  /**
+   * A portrait bust the art paints for one the client's busts (assets/cast.ts) lack, so a line they say shows a face
+   * (rule 175; the screen's PersonFace cuts the face from `bust.<id>`). "first": the bust is painted first and the
+   * figure from it, as every bystander with a bust is; "fromFigure": the figure came first (top-up 1's landlady), so
+   * the bust is painted from the figure.
+   */
+  readonly bust?: "first" | "fromFigure";
 };
 
 /** The sentence every bystander's prompt carries, so nothing in the figure reads as a fighter. */
@@ -58,6 +68,8 @@ export const PEOPLE: Readonly<Record<string, Bystander>> = {
     canvas: "portrait",
     look: "A stout woman in her fifties with a broad, pale, heavy-jawed face, small sharp eyes and thin pressed lips, her grey hair pinned up under a brown hair net. A faded sage-green cotton housedress printed with small white flowers, its sleeves to the elbow, a long off-white apron tied over it, thick grey stockings and black lace-up shoes.",
     pose: "standing in a doorway that is not drawn, suspicious and scared: a big iron ring of keys clutched in one fist held at her waist, her other hand at her collar, her chin pulled in, her eyes on screen-right, three-quarter view facing screen-right",
+    // Top-up 2 (2026-12-04): she says the case's opening line, so the screen wants her face; her bust is painted from her figure.
+    bust: "fromFigure",
   },
   lottie: {
     name: "Lottie Brandt",
@@ -98,5 +110,90 @@ export const PEOPLE: Readonly<Record<string, Bystander>> = {
     canvas: "square",
     look: "He is the old pawnbroker of his portrait: bald on top with grey hair at the sides, a grey moustache, round gold wire spectacles, a green celluloid eyeshade on a band round his head, a cream shirt with black sleeve garters on his upper arms, a dark red tie, a navy-blue bib apron, and a jeweller's loupe hanging on a black cord round his neck.",
     pose: "standing behind his pawnshop counter, one hand laid flat on an open green cloth-bound ledger on the counter top, the other hand holding the loupe on its cord, looking at screen-left over his spectacles, wary and unbudging, three-quarter view facing screen-left. The counter is part of the figure: a plain wooden counter of dark walnut brown, waist high and about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the waist",
+  },
+  // Top-up 2 (2026-12-04), from the written cases (yard-core2 notes/art-topup-2.md, batch B3): two figures the cases
+  // stage, and five voices whose lines show a face (each a bust first, the figure from it, so a later staging can stand them in the picture).
+  driver: {
+    name: "The driver",
+    who: "the driver of a bakery truck, a heavy young man in his twenties, an adult",
+    cases: ["a_truck_off_pier_nine_act1"],
+    facing: "left",
+    share: 0.97,
+    why: "a heavy young man standing and swaying, his knees a little bent: a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "A heavy, broad young man in his twenties with a round, pale, clean-shaven face, his eyes half shut, his short fair hair plastered flat. A white double-breasted baker's jacket with cloth buttons and white baker's trousers, soaked through and darkened to a wet grey-white by the harbour, a crumpled white baker's cap, a deep teal neckerchief knotted at his throat, plain black shoes.",
+    pose: "standing and swaying, dazed and half drowned, a step behind where anyone fights: one arm hanging limp at his side, his other hand raised to shoulder height and closed round an iron ladder rung that is not drawn, his head lolling to one side, his knees a little bent, three-quarter view facing screen-left",
+  },
+  drifter: {
+    name: "The drifter",
+    who: "a drifter off a morning freight, a thin man in his forties who served in the war, an adult",
+    cases: ["the_paddy_wagon_act1"],
+    facing: "right",
+    share: 0.95,
+    why: "a thin man standing with his back to a wall, his hands raised no higher than his head: a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "A thin man in his forties with a hollow, grey-stubbled face, a long nose and tired, hopeful eyes. A too-big army greatcoat of faded grey wool hanging to his shins, its dull grey buttons done up wrong, its sleeves over his wrists, a plain dark green wool cap with no badge, worn brown trousers and worn brown boots, his clothes soaked dark by the rain.",
+    pose: "standing with his back flat against a wet tenement wall that is not drawn, both hands raised open to shoulder height, palms out, his shoulders hunched, his face turned to screen-right, half hopeful, as if calling to an old friend, three-quarter view facing screen-right. A small bindle, a bundle of faded blue cloth tied to a short stick, lies on the ground against his feet, part of the figure, level with his feet",
+    bust: "first",
+  },
+  desk_sergeant: {
+    name: "The desk sergeant",
+    who: "the desk sergeant of a city night court in 1931, a heavy policeman in his fifties, an adult",
+    cases: ["night_court"],
+    facing: "left",
+    share: 0.95,
+    why: "a heavy man standing behind his high desk: the box runs from his cap to the desk's foot, his height",
+    canvas: "square",
+    look: "A heavy, jowled man in his fifties with a broad, weathered face, a thick grey walrus moustache and heavy-lidded, bored eyes. A police sergeant's peaked cap of dark police blue with a small silver badge on its front, a pale grey-blue shirt with its sleeves rolled to the elbow and its collar open, black braces, and a wooden pen tucked behind his ear.",
+    pose: "standing behind a high desk, both forearms resting on an open ledger on the desk top, his head turned to look at screen-left over the ledger, bored and unhelpful, three-quarter view facing screen-left. The desk is part of the figure: a tall plain wooden desk of dark walnut brown, its top at the height of his chest and about as wide as his shoulders, its front one plain panel reaching down level with where his feet would be, hiding him below the chest",
+    bust: "first",
+  },
+  brakeman: {
+    name: "The brakeman",
+    who: "a night brakeman of the railroad, a wiry man in his thirties, an adult",
+    cases: ["chalk_on_the_water_tower"],
+    facing: "left",
+    share: 0.9,
+    why: "a wiry man standing hunched over a glass: the box is his stooped height",
+    canvas: "portrait",
+    look: "A wiry, narrow-shouldered man in his thirties with a thin, sallow, unshaven face and frightened eyes. A railroad cap in grey-and-white hickory stripes, a short canvas work jacket stained oil-dark, nearly black-brown, over a faded blue work shirt, grey-and-white hickory-striped overalls and heavy black work boots.",
+    pose: "standing hunched forward, both hands wrapped round a small shot glass held close at his chest, his eyes down on the glass, too frightened to look up, his shoulders drawn in, three-quarter view facing screen-left",
+    bust: "first",
+  },
+  motorman: {
+    name: "The motorman",
+    who: "the motorman of a city trolley car, a stout man in his forties, an adult",
+    cases: ["dips_on_the_trolley_act1"],
+    facing: "left",
+    share: 0.95,
+    why: "a stout man standing beside his controller, which comes to his waist: a little shorter than the tall detective",
+    canvas: "square",
+    look: "A stout, ruddy man in his forties with a clipped brown moustache and a patient, weary face. A mid-grey motorman's uniform: a peaked grey cap with a small nickel badge, a buttoned grey jacket with nickel buttons, grey trousers, black shoes, and a nickel coin changer on a black leather belt at his waist.",
+    pose: "standing beside his controller with one hand on its brass crank handle, turned to call back down the car to screen-left, his free hand cupped beside his mouth, three-quarter view facing screen-left. The controller is part of the figure: a waist-high round controller box of dark grey steel on a short pedestal, its base level with his feet, beside him at screen-right, its brass crank handle on top",
+    bust: "first",
+  },
+  super: {
+    name: "The super",
+    who: "the superintendent of a Flats tenement, a stocky man in his fifties, an adult",
+    cases: ["rats_in_the_coal_cellar_act1"],
+    facing: "right",
+    share: 0.93,
+    why: "a stocky man standing, leaning back a little: shorter than the tall detective",
+    canvas: "portrait",
+    look: "A stocky, balding man in his fifties with a fleshy, unshaven face and a sour, scared mouth. A sleeveless white undershirt, grey-brown work trousers held up by black braces, and scuffed black boots.",
+    pose: "standing at the top of a cellar stair that is not drawn, unwilling to go down, leaning back away from it, one hand holding up a dead, burnt-out match between finger and thumb at chest height, the other thumb hooked in one of his braces, three-quarter view facing screen-right",
+    bust: "first",
+  },
+  housekeeper: {
+    name: "The housekeeper",
+    who: "the housekeeper of a rich man's house on Crown Hill, a tall woman in her sixties, an adult",
+    cases: ["ashworth_study"],
+    facing: "right",
+    share: 0.95,
+    why: "a tall, thin woman standing very straight: a little shorter than the tall detective",
+    canvas: "portrait",
+    look: "A tall, thin, upright woman in her sixties with a long, pale, severe face, thin lips and iron-grey hair drawn back in a tight bun. A plain long-sleeved black dress to her ankles with a high white collar and white cuffs, a ring of steel keys on a chain at her waist, black lace-up shoes.",
+    pose: "standing very straight with her hands folded in front of her waist over the ring of keys, her chin raised, looking down her nose at screen-right, cold and disapproving, three-quarter view facing screen-right",
+    bust: "first",
   },
 };

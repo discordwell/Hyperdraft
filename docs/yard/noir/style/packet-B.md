@@ -293,6 +293,13 @@ A garment's colour in light and shade together, as the character's line under Ch
 | June Lacey | the dark walnut bench she sits on | `#4A3226` | navy-blue shoes | `#1E2440` | blue |
 | Old Tuesday | the grey steel oil drum before him | `#7A7C80` | worn brown boots | `#4A3424` | olive |
 | Abe Sorkin | the dark walnut counter before him | `#4A3226` | hidden by the counter | `#4A3226` | blue |
+| The driver | wet white baker's trousers | `#C9C6BC` | plain black shoes | `#1C1A1A` | white |
+| The drifter | worn brown trousers under a grey greatcoat to the shins | `#5C4A3A` | worn brown boots | `#4A3424` | grey |
+| The desk sergeant | the dark walnut desk before him | `#4A3226` | hidden by the desk | `#4A3226` | blue-grey |
+| The brakeman | grey-and-white hickory-striped overalls | `#8C8C88` | heavy black work boots | `#1E1C1B` | grey |
+| The motorman | mid-grey uniform trousers | `#7A7874` | black shoes | `#1C1A1A` | grey |
+| The super | grey-brown work trousers | `#6A5E52` | scuffed black boots | `#1C1A1A` | white |
+| The housekeeper | a long black dress to the ankles | `#1E1C1E` | black lace-up shoes | `#1A1818` | black |
 
 ## Character colours
 

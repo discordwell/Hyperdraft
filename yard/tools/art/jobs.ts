@@ -22,7 +22,7 @@ import { DISTRICT_NAMES, settingOf } from "../../packages/client/src/assets/sett
 import type { Layer, Recipe } from "./packets.ts";
 import { BYSTANDER, PEOPLE } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
-import { artRows } from "./rows.ts";
+import { EXTRA_CARDS, artRows } from "./rows.ts";
 import { PANEL_SCENES, PLATE_SCENES, sceneText } from "./scenes.ts";
 import type { Story } from "./story.ts";
 
@@ -55,6 +55,8 @@ export type ArtPaths = {
   readonly finalDir: string;
   /** The skin's stand-ins (`locked/`, with `recolour/` inside). */
   readonly lockedDir: string;
+  /** Raw images set aside (redo.py reject), where a plate painted again takes its earlier picture from (scenes.ts `repaint`). */
+  readonly rejectedDir: string;
 };
 
 /** The picture briefs (subjects/cards.json, subjects/relics.json): content id to what the picture shows. */
@@ -216,6 +218,10 @@ const ENEMY_KIND: Readonly<Record<string, { readonly kind: string; readonly noun
   chorister: { kind: "a choir singer of a secret society of rich men", noun: "choir singer" },
 };
 
+/** What a pose facing left says of the light and his one-sided details (packet B: one light from the upper left, no sprite mirrored). */
+const LEFT_LIGHT =
+  "He faces screen-left, so his left side is toward the viewer: the taped left hand is his near hand, and the brass top button on his right front edge is on the far side of the coat. The light still comes from the upper left of the picture and falls on his face and the front of his coat; this is a new painting facing left, not a mirror image";
+
 /** Augie's poses (story §2) as a painter needs them: the story's words, then what the body does. */
 const AUGIE_POSE: Readonly<Record<string, string>> = {
   idle: "standing stooped, cupping a lit match to a cigarette at his mouth in both hands, the flame a small flat shape with no glow",
@@ -228,6 +234,10 @@ const AUGIE_POSE: Readonly<Record<string, string>> = {
   hurt: "doubled over from a blow to the stomach, one arm across his middle, knees bent, hat still on",
   // Encounter v2 (design-v2/audit.md §5.5): "Augie driving his right shoulder into something at his right, coat flaring behind him, back foot braced", for boot steps on doors, the cab, the hatch, the stairs.
   force: "forcing a stuck door that is not drawn: driving his right shoulder hard into something at screen-right, his body leaning steeply forward into it behind the shoulder, his head tucked down, both hands drawn in at his chest, the open coat flaring out behind him, his back leg stretched out behind him with the foot braced flat and his front knee bent",
+  // Top-up 2 (the screen's ask 4, 2026-12-04): facing left, for a step whose subject is at his left; LEFT_LIGHT follows each.
+  "lips.left": "leaning in from the waist to talk to someone at screen-left, his taped left hand held out open toward them at waist height, palm up, his face pushed forward, his bare right hand loose at his side",
+  "boot.left": "throwing a short, ugly left-hand punch toward screen-left, his taped left fist driving forward at chin height, his bare right fist held up by his jaw",
+  "force.left": "forcing a stuck door that is not drawn: driving his left shoulder hard into something at screen-left, his body leaning steeply forward into it behind the shoulder, his head tucked down, both hands drawn in at his chest, the open coat flaring out behind him toward screen-right, his back leg stretched out behind him toward screen-right with the foot braced flat and his front knee bent",
 };
 
 /** What an enemy's body does in its attack moves, by enemy and move name; a move with no line here is named alone. */
@@ -405,6 +415,17 @@ const ORDINAL = ["first", "second", "third", "fourth"] as const;
 const BUST_REFERENCE =
   "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.";
 
+/** A bust painted from a bystander's figure that came first (people.ts `bust: "fromFigure"`): the figure fixes the face and colours. */
+const FIGURE_REFERENCE =
+  "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.";
+
+/**
+ * A plate painted again from its earlier picture (scenes.ts `repaint`), passed by path, so the place stays the same
+ * place: the same viewpoint, walls, colours, light and things where they were, and only the named change.
+ */
+const REPAINT_REFERENCE = (change: string): string =>
+  `The reference image is an earlier painting of this same place. Paint the same place again from the same viewpoint, keeping its walls, colours, light, layout and every thing in it where it is, and change only this: ${sentence(change)} This is a new painting, not an edit of the reference.`;
+
 /** The reference sentence for the sheets a picture passes, in order: the packet's own for one, the same words in the plural for several. */
 function references(recipe: Recipe, whos: readonly string[]): string {
   if (whos.length <= 1) return whos.length === 0 ? "" : recipe.reference(whos[0]!);
@@ -451,6 +472,7 @@ function statusOf(row: ArtRow, byKey: ReadonlyMap<string, ArtRow>, paths: ArtPat
 
 const NO_SUBJECTS: Subjects = { card: {}, relic: {} };
 const NO_SCENE = "no scene written for it in scenes.ts, which a packet that clears its pictures needs";
+const NO_BRIEF = "a card content does not have yet, with no brief in subjects/cards.json to paint it from";
 
 /** Every image the catalog's rows need, as batch jobs: the client's rows and what the art paints ahead of them (rows.ts). */
 export function buildArtCatalog(o: {
@@ -514,7 +536,12 @@ export function buildArtCatalog(o: {
     const scene = PLATE_SCENES[key];
     if (scene === undefined) return null;
     const raining = scene.raining === true;
-    return prompt([recipe.cleared.stage(act, raining), sceneText(scene), ...style("scenery", act, PLATE_ACCENT, false, raining), recipe.framing]);
+    return prompt([scene.repaint === undefined ? "" : REPAINT_REFERENCE(scene.repaint.change), recipe.cleared.stage(act, raining), sceneText(scene), ...style("scenery", act, PLATE_ACCENT, false, raining), recipe.framing]);
+  };
+  /** The earlier picture a plate painted again passes by path. */
+  const repaintRefs = (key: string): { readonly refs?: readonly string[] } => {
+    const r = recipe.cleared === null ? undefined : PLATE_SCENES[key]?.repaint;
+    return r === undefined ? {} : { refs: [relative(paths.jobsDir, join(paths.rejectedDir, r.from))] };
   };
 
   for (const row of rows) {
@@ -522,7 +549,7 @@ export function buildArtCatalog(o: {
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
     const job = (j: Omit<Job, "key" | "kind" | "file" | "status" | "out">): void =>
       void jobs.push({ key: row.key, kind: row.kind, file: `${row.file}.png`, status, out: out(`${row.file}.png`), ...j, prompt: amended(row.key, j.prompt) });
-    const plate = (p: string | null): void => (p === null ? skip(NO_SCENE) : job({ size: SIZE.plate, transparent: false, prompt: p }));
+    const plate = (p: string | null): void => (p === null ? skip(NO_SCENE) : job({ size: SIZE.plate, transparent: false, prompt: p, ...repaintRefs(row.key) }));
     if (row.parent !== null) {
       skip(`shows ${row.parent}'s art (story §10, §13)`);
       continue;
@@ -536,7 +563,7 @@ export function buildArtCatalog(o: {
         const pose =
           amends[row.key]?.pose ??
           (row.contentId === "augie"
-            ? `${own ?? `${named === undefined ? "" : `${named}: `}${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-right`
+            ? `${own ?? `${named === undefined ? "" : `${named}: `}${AUGIE_POSE[name] ?? "as the story says"}`}, three-quarter view facing screen-${row.facing}${row.facing === "left" ? `. ${LEFT_LIGHT}` : ""}`
             : enemyPose(content.enemies[row.contentId as keyof Content["enemies"]]!, name, recipe.pose(name)));
         const ref = sheetOf(row.contentId, row.facing);
         job({
@@ -550,8 +577,10 @@ export function buildArtCatalog(o: {
       case "person": {
         const p = PEOPLE[row.contentId];
         if (p === undefined) throw new Error(`no bystander ${row.contentId} in people.ts`);
-        const bust = (BUSTS as readonly string[]).includes(row.contentId);
-        const who = bust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.who ?? p.name));
+        // A client bust's person is described as the story has them; one the art paints a bust for first (people.ts) is drawn from that bust too.
+        const clientBust = (BUSTS as readonly string[]).includes(row.contentId);
+        const bust = clientBust || p.bust === "first";
+        const who = clientBust ? personText(row.contentId as PersonId, content, story, recipe).describe : sentence(cap(p.who ?? p.name));
         job({
           size: p.canvas === "square" ? SIZE.square : SIZE.portrait,
           transparent: true,
@@ -562,6 +591,18 @@ export function buildArtCatalog(o: {
       }
       case "bust": {
         const id = row.contentId as PersonId;
+        const ahead = (BUSTS as readonly string[]).includes(id) ? undefined : PEOPLE[id];
+        if (ahead !== undefined) {
+          // A bust the art paints ahead of the client (people.ts): the person in a painter's words, from their figure when it came first.
+          const fromFigure = ahead.bust === "fromFigure";
+          job({
+            size: SIZE.square,
+            transparent: true,
+            prompt: prompt([fromFigure ? FIGURE_REFERENCE : "", BUST_FRAME, sentence(cap(ahead.who ?? ahead.name)), ahead.look, ...style("figure", 1, "one small detail of their clothes"), recipe.spriteBackground]),
+            ...(fromFigure ? { refs: [out(`person.${id}.png`)] } : {}),
+          });
+          break;
+        }
         const p = personText(id, content, story, recipe);
         job({
           size: SIZE.square,
@@ -594,8 +635,14 @@ export function buildArtCatalog(o: {
         skip("no Scene in content is drawn (story §13: only the Landlord, in Act 2)");
         break;
       case "card": {
-        const def = content.cards[row.contentId as keyof Content["cards"]]!;
-        const subject = cardSubject(def, story, recipe, subjects.card[def.id]);
+        // A card the art paints ahead of content (rows.ts EXTRA_CARDS) has only its brief.
+        const def = content.cards[row.contentId as keyof Content["cards"]];
+        const brief = subjects.card[row.contentId];
+        if (def === undefined && brief === undefined) {
+          skip(NO_BRIEF);
+          break;
+        }
+        const subject = def === undefined ? withDetective(brief!, story, recipe) : cardSubject(def, story, recipe, brief);
         // The cleared treatment passes the detective's sheet to a card that shows him, as the probe's haymaker did, and an amendment the sheets of the cast members it shows.
         const cast = [...(recipe.cleared !== null && showsDetective(subject) ? ["augie"] : []), ...(amends[row.key]?.sheets ?? [])];
         job({
@@ -641,13 +688,16 @@ export function buildArtCatalog(o: {
   const made = new Map(jobs.map((j) => [j.key, j.kind]));
   for (const [key, a] of Object.entries(amends)) {
     const kind = made.get(key);
+    // A card painted ahead of content is skipped when no briefs are given (a catalog built without subjects); its amendment waits for it.
+    if (kind === undefined && skipped.some((s) => s.key === key && s.why === NO_BRIEF)) continue;
     if (kind === undefined) throw new Error(`amendments.json: ${key} is no image this catalog makes`);
     if (a.pose !== undefined && kind !== "char" && kind !== "person") throw new Error(`amendments.json: ${key} amends a pose, but it is a ${kind}`);
     if (a.sheets !== undefined && kind !== "card") throw new Error(`amendments.json: ${key} passes sheets, which only a card takes, but it is a ${kind}`);
   }
   const unscened = skipped.filter((s) => s.why === NO_SCENE).map((s) => s.key);
   if (unscened.length > 0) notes.push(`not made until scenes.ts describes them: ${unscened.join(", ")}`);
-  const groundless = recipe.cleared === null ? [] : Object.keys(content.cards).filter((id) => subjects.card[id] !== undefined && !namesGround(subjects.card[id]!));
+  const cardIds = [...Object.keys(content.cards), ...EXTRA_CARDS.filter((id) => content.cards[id as keyof Content["cards"]] === undefined)];
+  const groundless = recipe.cleared === null ? [] : cardIds.filter((id) => subjects.card[id] !== undefined && !namesGround(subjects.card[id]!));
   if (groundless.length > 0) notes.push(`card briefs that name no ground, which the card closing says the picture names: ${groundless.join(", ")}`);
   const unnamed = Object.keys(content.enemies).filter((id) => id !== "debtor" && ENEMY_KIND[id] === undefined);
   if (unnamed.length > 0) notes.push(`no painter's description in jobs.ts ENEMY_KIND for ${unnamed.join(", ")}: their prompts use the story's name alone`);
@@ -656,6 +706,6 @@ export function buildArtCatalog(o: {
     missing: ids.filter((id) => have[id] === undefined),
     unknown: Object.keys(have).filter((id) => !ids.includes(id)),
   });
-  const briefs = { card: count(subjects.card, Object.keys(content.cards)), relic: count(subjects.relic, Object.keys(content.relics)) };
+  const briefs = { card: count(subjects.card, cardIds), relic: count(subjects.relic, Object.keys(content.relics)) };
   return { sheets, jobs, skipped, briefs, notes };
 }

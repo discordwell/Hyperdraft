@@ -94,6 +94,12 @@
   },
   "bg/act/3": {
    "why": "Top-up look (2026-12-03, try 1): the stone gateposts came back pale lilac from the top of the band to the floor, one right behind the detective and one behind the second enemy (behind-heads p95 181 to 187), and the ironwork gilt. The scene (scenes.ts) now stands the gates between the characters and lights the posts only above the band, the iron plain."
+  },
+  "card/sneaky_pete": {
+   "why": "Top-up 2 (2026-12-04), before the first try: the brief shows the Jungle Buzzard, and cards that showed a cast member without his sheet came back off-model (pulp looker, cards-1 and cards-2: closing_in, elementary, gumshoe, low_blow), so this card passes his sheet from the start.",
+   "sheets": [
+    "jungle_buzzard"
+   ]
   }
  }
 }
