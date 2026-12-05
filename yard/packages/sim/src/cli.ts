@@ -24,7 +24,7 @@
 //   --la-samples N --la-horizon N --la-boss 0|1 --la-beam N --la-nodes N   P4's lookahead numbers
 //   --hard                      Hard difficulty
 //   --workers N                 threads (default: the fast cores less 4, pool.ts defaultWorkers; 0 runs on this thread)
-//   --task-size N               seeds per task (default 100)
+//   --task-size N               seeds per task (default: about four tasks a worker, at most 100)
 //   --out PATH                  where the JSON goes
 //   --tier0 off|on|deep         Tier 0 checks on every step (default off; deep adds the event fold and JSON round trip)
 
@@ -108,7 +108,7 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
   let pool: PoolName = "dev";
   let from = 0;
   let workers = defaultWorkers();
-  let taskSize = 100;
+  let taskSize: number | null = null;
   let out: string | null = null;
   let tier0: RunFlags["tier0"] = "off";
   let difficulty: Difficulty = "regular";
@@ -286,7 +286,16 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
     ...(policy === undefined ? {} : { policy }),
     ...(Object.keys(la).length === 0 ? {} : { lookahead: la }),
   };
-  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize, out, tier0, skill };
+  return { spec, overrides: { tuning, content, ...(relics.length === 0 ? {} : { relics }), ...(cards.length === 0 ? {} : { cards }) }, difficulty, runs, pool, from, workers, taskSize: taskSize ?? defaultTaskSize(runs, workers), out, tier0, skill };
+}
+
+/**
+ * Seeds a task when `--task-size` is not given: about four tasks a worker, so every worker has work to the end (loops-
+ * verify, 2026-12-05: at a fixed 100, 300 runs made 3 tasks and kept 3 of the default 8 workers busy, 153 s; at 10 a
+ * task, 66 s, every table the same), and at most 100.
+ */
+export function defaultTaskSize(runs: number, workers: number): number {
+  return Math.max(1, Math.min(100, Math.ceil(runs / (Math.max(1, workers) * 4))));
 }
 
 /** Splits a quoted flag string ("--bot t2 --tuning draw=6") into argv. */

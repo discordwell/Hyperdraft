@@ -345,7 +345,10 @@ export class StageApp {
     const rain = this.raining && !still;
     if (!this.dirty && !moving && !rain && still) return;
     const started = performance.now();
-    if (!this.dirty && !moving && started - this.renderedAt < AMBIENT_MS) return;
+    // The 60-a-second cap is against wall time, so it holds only on a live clock: a held clock's every step is a test's
+    // deliberate frame (loops-verify, 2026-12-05: a step 300 ms on within 16 ms of wall time drew nothing, and
+    // gfx:input's rain test failed one run in four).
+    if (!this.dirty && !moving && !this.deps.clock.frozen() && started - this.renderedAt < AMBIENT_MS) return;
     const idles = this.draw(t);
     const laid = performance.now();
     if (!this.dirty && !moving && !rain && idles === this.idleKey) return;

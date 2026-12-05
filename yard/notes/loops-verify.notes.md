@@ -18,9 +18,9 @@ cover, loops/README.md for a newcomer. Report: yard/notes/loops-verify.md.
     prefixes (ref/, first/, ex/).
   - The stand-in (gfx/fixture-frames.ts) plays whole runs and encounters in Node (step); it is still the fallback when
     loops/frames.jsonl is missing.
-- 16:05-16:40 joined:
+- 16:05-16:18 joined:
   - gfx draws loops/frames.jsonl (required: gfx, gfx:input and run.ts stop with "run `pnpm game:frames` first") and
-    the client's own frames (gfx/client-frames.ts, was fixture-frames.ts): the 17+11 reference states (three on staged
+    the client's own frames (gfx/client-frames.ts, was fixture-frames.ts): the 17 reference states (three on staged
     games) and the 17 examples the specs loaded, 34 frames, kept under a hash of what decides them, so a warm gfx run
     steps nothing. The stand-in's first/*, play/*, run-won and run-lost (whole runs played in Node) are deleted;
     gfx/frames-ready.ts deleted.
@@ -62,7 +62,7 @@ cover, loops/README.md for a newcomer. Report: yard/notes/loops-verify.md.
     wiki, docs/yard: no change. content-noir/test/incoming.ts memoizes fastPace (a test helper). players: one soak test.
   - The client (graphics side) changed how often the stage renders and added a frozen mode behind ?hooks&frozen; a
     player's page draws what it drew, its idles stepped to a quarter pixel (rig.ts, app.ts). No word or picture.
-- 16:23-16:50 separate (scratchpad sep/: watch.sh polls `ps` 10 times a second for this worktree's processes and any
+- 16:23-16:30 separate (scratchpad sep/: watch.sh polls `ps` 10 times a second for this worktree's processes and any
   Playwright browser; imports.mjs, loaded into every Node process by NODE_OPTIONS=--import, logs each process's argv,
   every module it resolves from packages/sim or packages/client, and, with a temporary counter in core step(),
   every engine step with its process):
@@ -83,7 +83,7 @@ cover, loops/README.md for a newcomer. Report: yard/notes/loops-verify.md.
       (test/shared/runs.ts, store-runs.ts; truth, band, stage, preview, preview-beats, save, undo, guided, account).
       So a sim does run inside `pnpm gfx`: the check fails there. The import logger saw no sim module in any other
       gfx process (it cannot see inside vitest's module runner; the grep can).
-- 16:55-17:35 breaks (each applied, the loop run, the file restored with `git checkout --`; logs in scratchpad breaks/):
+- 16:30-16:50 breaks (each applied, the loop run, the file restored with `git checkout --`; logs in scratchpad breaks/):
   - gameplay, all five caught by `pnpm game` (the fast tier), none needed the soak:
     1. Jab's damage 6 -> 7 (content-noir cards/starter.ts): 26 tests in 13 files and wiki:check (6 examples fail);
        17.7 s.
@@ -116,10 +116,29 @@ cover, loops/README.md for a newcomer. Report: yard/notes/loops-verify.md.
        1", "the arrival big_sal", "the tell").
   - Not breakable in a loop: an art file painted facing the wrong way (the stage draws it as named; no check reads a
     picture's direction). A look's job, listed for `full` and the art review.
-- 17:40 loops/README.md read as a newcomer: it lacked how to start (where to run, the art's YARD_ART_OUT, Playwright's
+- 16:55 loops/README.md read as a newcomer: it lacked how to start (where to run, the art's YARD_ART_OUT, Playwright's
   Chromium, game:frames before gfx), what a frame id means and how to see the run behind it, what the gameplay side
   does when a contract change breaks the client's compile, that a real-play frame's id moves when the game changes
   (specific.ts and known.ts), and what neither loop covers; two paragraphs were stale (the client's stand-in frames;
   "Node works out from the save what a check needs the engine for"). Rewritten. yard/README.md's commands name every
   loop command; packages/client/README.md no longer names the deleted `pnpm test`. run.ts reads YARD_FRAMES as
   gfx:input does.
+- 17:00-17:27 timings, alone (scratchpad time/run.sh; three runs each, sequential; load = 1-minute average before
+  and after; outputs in time/): game 18.3, 18.1, 18.6 (load 4.5-15.0); soak 70.5, 68.3, 69.3 (10.6-16.6);
+  game:frames cold (--force) 26.0, 28.5, 29.0 (13.2-16.6); warm 0.4 x3; gfx 180.6 (frames pass 145.5 under a load
+  spike to 22.9), 100.9, 101.8 (9.3-22.9); gfx:input 47.0, 47.0 (1 failed), 46.7 (9.0-12.3); expert a thread
+  (`sim:runs --skill expert --runs 20 --workers 0`) 1.130, 1.127, 1.134 s a run; 300 expert runs 151.9, 154.0, 152.7
+  (5.6-7.0); idle fight page (gfx/idle.ts v2-first-turn 1440x900, 8 s): new headless Chromium live 0.06 cores x3 at 29
+  fps, frozen 0.02 x3, the old headless shell 7.76, 8.42, 8.43.
+- gfx:input's one failure: "the rain falls, and stands still under reduced motion": a step of 300 ms on the held
+  clock left the rain where it was. Cause: stage/app.ts caps frames only idles or rain move at 60 a second against
+  wall time (performance.now()), so a held clock's step within 16 ms of the last render drew nothing. Fixed at the
+  cause: the cap holds only on a live clock. `--repeat-each 40` on that test: 4 of 40 failed before, 40 of 40 pass
+  after. A player's page (live clock) is unchanged; the frames pass's frozen page returns before the cap.
+- 300 expert runs used 3 threads, not the default 8: sim:runs cut the seeds into tasks of 100, so 300 runs were 3
+  tasks. Same 300 runs at --task-size 10: 65.9 s on 8 threads, every table identical (diff of the output without its
+  cost, wall and progress lines: 238 lines, none differ). Fixed: the default task size is about four tasks a worker,
+  at most 100 (cli.ts defaultTaskSize); packages/sim/test/task-size.test.ts holds it (fails on the fixed 100).
+- The expert a thread on the same seeds at the trunk (scratchpad gate/, `sim-runs.ts --skill expert --workers 0`):
+  dev[0..20) 1.653, 1.642, 1.641 s (HEAD 1.130: 1.45x); dev[0..10) 1.192, 1.183, 1.180 s (HEAD 0.836, 0.818, 0.821:
+  1.44x). The 0.8 s target depends on the seeds: met on neither set, 0.82 s on the ten the builder used.
