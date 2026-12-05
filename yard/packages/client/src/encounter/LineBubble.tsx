@@ -72,8 +72,8 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
     ...m.extras.filter((e) => e.id !== speaker).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
     own,
   ];
-  // A chip row, with the by-then mark that may stand over its number's corner.
-  const chip = (c: (typeof l.chips)[number]): Rect => ({ x: c.over - CHIP_HALF * u, y: c.foot - (CHIP_H + MARK_UP) * u, w: 2 * CHIP_HALF * u, h: (CHIP_H + MARK_UP) * u });
+  // A chip row as the layout stands it, before the page has measured it (measuredBlocks).
+  const chip = (c: (typeof l.chips)[number]): Rect => ({ x: c.over - CHIP_HALF * u, y: c.foot - CHIP_H * u, w: 2 * CHIP_HALF * u, h: CHIP_H * u });
   // Everyone else's body, which a bubble covers only where nothing better is clear.
   const body = (x: number, top: number, bh: number): Rect => ({ x: x - 0.2 * bh, y: top, w: 0.4 * bh, h: bh });
   const bodies: Rect[] = [
@@ -127,13 +127,12 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   return out.reduce((best, p) => (cost(p) < cost(best) ? p : best));
 }
 
-/** A chip row's half width at u = 1, as the bubble keeps clear of it, and how far a by-then mark rises over it. */
+/** A chip row's half width at u = 1, as the bubble keeps clear of it. */
 const CHIP_HALF = 58;
-const MARK_UP = 16;
 
 /**
  * What the page draws that a bubble stands on none of, in design pixels: the case band's panel and its tabs, and every
- * chip row on the stage as it is drawn, with what stands out of it (a by-then mark over a number's corner, a rider):
+ * chip row on the stage as it is drawn, with what stands out of it (a rider):
  * the enemies', the room's, the tell's, and an arrival's that a staged spend brings in. Screen look 2, defect 2
  * (2026-12-04): Talk terms staged before any play stood Big Sal's arrival chip under his opening line, because the
  * line kept clear of the layout's enemy rows and the room's slot only, and an arrival's row is the plan's, not the

@@ -284,6 +284,53 @@ test("the opening line crosses no chip row with any legal spend staged before th
   }
 });
 
+// Screen look 2, defect 6 (2026-12-04): on a Grab whose number counts a status by then, the by-then mark ("Exposed 2",
+// the status the number counts) sat half over the rider ("Exposed 2", the status the Grab puts on you), and at 1280 over
+// the top of the number too; two identical glyph-and-2 chips touched and only the tooltip told them apart. The old
+// tests read the mark's size and its count, never what it stood over. Every chip with a mark on v2-crowd5 (Goon C's
+// Grab) and v2-elite (the Peacoat's swings, a Grab before them): the mark crosses neither its number nor a rider, and it
+// is not drawn as the rider is (a status chip in the hurt or help family).
+test("a by-then mark crosses neither its number nor a rider, and is not drawn as a rider, at three sizes", async ({ page }) => {
+  let marks = 0;
+  for (const id of ["v2-crowd5", "v2-elite", "v2-sal"] as const) {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size);
+      const at = `${id} at ${size.width}`;
+      const found = await page.evaluate(() => {
+        const r = (el: Element) => el.getBoundingClientRect();
+        const cross = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+        return [...document.querySelectorAll("[data-by-then]")].map((m) => {
+          const chip = m.closest("[data-chip]")!;
+          const row = chip.parentElement!;
+          const number = m.parentElement!.closest("[data-chip-number]") ?? m.parentElement!;
+          const numberText = [...number.childNodes].find((n) => n.nodeType === Node.TEXT_NODE);
+          const range = document.createRange();
+          if (numberText !== undefined) range.selectNodeContents(numberText);
+          const digits = numberText === undefined ? null : range.getBoundingClientRect();
+          const riders = [...row.querySelectorAll("[data-rider]")].map((x) => r(x));
+          const mk = r(m);
+          const style = getComputedStyle(m);
+          return { overNumber: digits !== null && cross(mk, digits), overRider: riders.some((x) => cross(mk, x)), border: style.borderStyle, background: style.backgroundColor, height: mk.height };
+        });
+      });
+      marks += found.length;
+      const rider = await page.evaluate(() => {
+        const x = document.querySelector("[data-rider] [data-status-chip]");
+        return x === null ? null : { border: getComputedStyle(x).borderStyle, background: getComputedStyle(x).backgroundColor };
+      });
+      for (const f of found) {
+        expect.soft(f.overNumber, `${at}: the by-then mark crosses its number`).toBe(false);
+        expect.soft(f.overRider, `${at}: the by-then mark crosses a rider`).toBe(false);
+        if (rider !== null) expect.soft(f.border === rider.border && f.background === rider.background, `${at}: the by-then mark is drawn as the rider is`).toBe(false);
+        expect.soft(f.height, `${at}: the by-then mark's height`).toBeGreaterThanOrEqual(18);
+      }
+      await snap(page, `marks-${id}`, size);
+      expect(errors).toEqual([]);
+    }
+  }
+  expect(marks).toBeGreaterThan(0);
+});
+
 // Screen look 2, defect 7 (2026-12-04): the cellar's third rat stands on the drain, and the drain's chip (door, rat face,
 // 1) stood over the rat's bite 2, so the column read as two moves of that rat. The crowded-row test held each enemy's
 // chips over its own head and the room's chips off faces, and never asked whose column the room's chips stood in.

@@ -65,7 +65,7 @@ const NUMBER: CSSProperties = { fontFamily: "var(--font-display)", lineHeight: 1
 
 /**
  * A chip: its symbol, faces (who comes in), a hit count ("2×", small, ui-v2 D3), its number (big) with the by-then
- * mark on its corner (ui-v2 D5), and riders after it. `scale` is the screen's `u` (1 at 1440 by 900). Its accessible
+ * mark high after it as its small print (ui-v2 D5), and riders after that. `scale` is the screen's `u` (1 at 1440 by 900). Its accessible
  * name is `label`, the engine's words for what it shows.
  */
 export function SymChip(props: {
@@ -78,10 +78,10 @@ export function SymChip(props: {
   /** Drawn between the symbol and the number: the faces of who comes in. */
   readonly faces?: ReactNode;
   /**
-   * A status, not as the screen shows it now, that the number counts: a small status chip on the number's corner with
-   * its count by then, struck out when it will be gone (ui-v2 D5; screen look 1, defect 10).
+   * A status, not as the screen shows it now, that the number counts: its glyph and its count by then, high after the
+   * number in a dashed rim, struck out when it will be gone (ui-v2 D5; screen look 1, defect 10; screen look 2, defect 6).
    */
-  readonly mark?: { readonly sym: SymbolName; readonly n: number; readonly kind: "hurt" | "help" } | null;
+  readonly mark?: { readonly sym: SymbolName; readonly n: number } | null;
   /** Rule 155: the action would do nothing now; its glyph and faces are struck out. */
   readonly struck?: boolean;
   readonly attrs?: PartAttrs;
@@ -104,17 +104,20 @@ export function SymChip(props: {
       )}
       {props.times != null && props.times > 1 && <span style={{ ...NUMBER, fontSize: 20 * u }}>{props.times}×</span>}
       {props.n != null && (
-        <span style={{ ...NUMBER, fontSize: 34 * u, position: "relative" }}>
+        <span data-chip-number="true" style={{ ...NUMBER, fontSize: 34 * u }}>
           {props.n}
-          {props.mark != null && (
-            <span data-by-then={props.mark.sym} data-by-then-n={props.mark.n} style={{ ...family(props.mark.kind), position: "absolute", left: "70%", top: -14 * u, height: Math.max(20, 22 * u), padding: `0 ${4 * u}px 0 ${2 * u}px`, borderRadius: 5 * u, display: "inline-flex", alignItems: "center", gap: 1 * u, whiteSpace: "nowrap" }}>
-              <span style={{ position: "relative", display: "inline-flex" }}>
-                <Sym name={props.mark.sym} size={Math.max(14, 16 * u)} style={{ color: "var(--glyph)" }} />
-                {props.mark.n === 0 && <Strike />}
-              </span>
-              {props.mark.n > 0 && <span style={{ ...NUMBER, fontSize: Math.max(15, 17 * u) }}>{props.mark.n}</span>}
-            </span>
-          )}
+        </span>
+      )}
+      {props.n != null && props.mark != null && (
+        // 2026-12-04 (screen look 2, defect 6): the by-then mark stands in the chip, high after its number, as the number's
+        // own small print: the status it counts and its count by then, in the chip's own colours inside a dashed rim. It sat
+        // on the number's corner as a status chip, over the rider, the very chip it looked like ("Exposed 2" beside "Exposed 2").
+        <span data-by-then={props.mark.sym} data-by-then-n={props.mark.n} style={{ alignSelf: "flex-start", marginTop: 3 * u, marginLeft: -1 * u, height: Math.max(21, 22 * u), padding: `0 ${3 * u}px 0 ${2 * u}px`, borderRadius: 4 * u, border: `${Math.max(1, 1.5 * u)}px dashed currentColor`, display: "inline-flex", alignItems: "center", gap: 1 * u, whiteSpace: "nowrap" }}>
+          <span style={{ position: "relative", display: "inline-flex" }}>
+            <Sym name={props.mark.sym} size={Math.max(14, 16 * u)} style={{ color: "currentColor" }} />
+            {props.mark.n === 0 && <Strike />}
+          </span>
+          {props.mark.n > 0 && <span style={{ ...NUMBER, fontSize: Math.max(15, 17 * u) }}>{props.mark.n}</span>}
         </span>
       )}
       {props.children}
