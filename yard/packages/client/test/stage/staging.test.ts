@@ -153,11 +153,12 @@ describe("the stage's staging", () => {
     const start = m.look(uid, arrived!.t + 1)!;
     expect(Math.abs(start.x - (pic.x + markX(drain) * pic.w))).toBeLessThan(4);
     expect(start.x).toBeLessThan(sceneNow(m.store)!.width);
-    // The room's chips stand over the drain.
+    // The room's chips stand by the drain, their tail's end on it, and in no enemy's chip column (screen look 2, defect 7).
     const model = encounterModel(m.store.getSnapshot(), frameAt(1440, 900), m.store.game.content)!;
     const slot = roomSlot(model, drain);
-    expect(Math.abs(slot.over - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
+    expect(Math.abs(slot.spot.x - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
     expect(slot.foot).toBeLessThanOrEqual(model.layout.floor);
+    for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips beside an enemy's column, not in it").toBeGreaterThan(48 + 48);
   });
 
   it("cuts to the reverse shot on the beat that moves the picture, restaging Augie in the dip's hold", () => {

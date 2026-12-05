@@ -284,6 +284,45 @@ test("the opening line crosses no chip row with any legal spend staged before th
   }
 });
 
+// Screen look 2, defect 7 (2026-12-04): the cellar's third rat stands on the drain, and the drain's chip (door, rat face,
+// 1) stood over the rat's bite 2, so the column read as two moves of that rat. The crowded-row test held each enemy's
+// chips over its own head and the room's chips off faces, and never asked whose column the room's chips stood in.
+test("the room's chips stand in no enemy's chip column, their tail running down to the hazard, at three sizes", async ({ page }) => {
+  for (const id of ["v2-cellar-open", "v2-cellar"] as const) {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size);
+      const at = `${id} at ${size.width}`;
+      const k = await appScale(page);
+      const parts = await page.evaluate((k) => {
+        const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+        const box = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k };
+        };
+        return {
+          room: [...document.querySelectorAll("[data-scene-chips]")].map(box)[0] ?? null,
+          rows: [...document.querySelectorAll("[data-intent-of]")].map(box),
+          tail: document.querySelector("[data-room-tail]")?.getAttribute("data-room-tail") ?? null,
+        };
+      }, k);
+      const o = await page.evaluate(() => (window as unknown as { __yard: { observation(): Observation } }).__yard.observation());
+      const plate = (await probe(page))!.plate!;
+      const drain = encOf(o).scene.at!;
+      expect(parts.room, at).not.toBeNull();
+      const r = parts.room!;
+      // No enemy's chip row stands under or over the room's chips: their spans do not share a column.
+      for (const row of parts.rows) if (row.x < r.x + r.w && r.x < row.x + row.w) expect.soft(`the room's chips (${Math.round(r.x)} to ${Math.round(r.x + r.w)}) share a column with an enemy's (${Math.round(row.x)} to ${Math.round(row.x + row.w)})`, at).toBe("");
+      // The tail, when the chips stand off the drain, ends on it.
+      if (parts.tail !== null) {
+        const [tx] = parts.tail.split(",").map(Number);
+        expect(Math.abs(tx! - (plate.x + markX(drain) * plate.w)), `${at}: the tail ends at the drain`).toBeLessThan(3);
+      }
+      await snap(page, `room-${id}`, size);
+      expect(errors).toEqual([]);
+    }
+  }
+});
+
 // 2026-12-04 (the task after screen look 1): "a sewer rat stands as high as the detective's hip in the cellar ... a big
 // rat is knee-high at most". The manifest drew the rat at 0.4 of Augie; no test compared a figure's size with the room.
 test("a sewer rat stands knee-high to the detective, at three sizes", async ({ page }) => {
