@@ -50,6 +50,34 @@ Per turn over 24 boards a case, the expert's own play: incoming shown as the tur
 - Traced: Ninth Street on day 6 (seed 1000010): t1 Mugger Size Up (0) and Pickpocket Jostle 4 against Gumshoe+'s 6
   Block, the Pickpocket killed by Gumshoe+ and Cheap Shot+; t2 Mugger Swing 4 against Duck; closed on t3. 0 HP.
   The wine cellar on day 4 (seed 1000003): 3 rats biting 2 each (6), then 4 rats (8); Gumshoe+ and two Ducks; 4 HP.
+- Case by case (base case bench `ta/cb-base-expert.txt`: clean share and mean HP; then `ta/diag-base-expert.txt`'s
+  incoming on turns 1 / 2 against the Block the expert ends them with, and why):
+  - Coffee in the Jungle (95%, 0.1): a Buzzard opens with Swig (no damage) and the new man hits 4; one step of 3 closes
+    in turn 3, and 38% of fights are passed by killing the two.
+  - The Ragman's Cart (88%, 0.4): 8 on turn 1 against 6.8 Block, the bull leans on the wall (drawn, no target); half
+    close in two turns.
+  - The Jungle (88%, 0.6): the Buzzard's Swig and the kid's 4; *Not a bull* (2 lips) sends both off and the bull comes
+    in behind Lantern Up (8 Block, no hit), so turn 2 is 5.4 against a turn the bull spends blocking; 30% in two turns.
+  - Two Drunks (87%, 0.5): the big one Sizes Up on turn 1 (0), the little one jostles 4; 32% in two turns.
+  - Ninth Street (83%, 0.6): Size Up (0) and Jostle 4 against Gumshoe+'s 6; the Pickpocket dies on turn 1 or 2 and
+    the Mugger's 4 meets a Duck.
+  - Ashworth (83%, 0.7): the Butler never attacks; the footman's 3.6 on turn 1, then 1.4; the cufflink's key is free.
+  - The Anchor (84%, 0.7): Haller drinks with his friend (2.9 on turn 1), 7% closed in one turn.
+  - Sorkin (82%, 0.8), the Gray Homburg (77%, 0.8): one hitter at 4 or 5 against 4.5 to 5 Block on turns 1 and 2.
+  - Night Court (78%, 0.8): 4 on turn 1, 1.5 on turn 2 (one enemy, mostly blocking).
+  - The Shell Game (78%, 0.8): the muscle's 4; the beat cop drawn and no target until the last wave.
+  - The Paddy Wagon (80%, 1.1): 4, then 5.8 against 6.1 Block.
+  - The coal cellar (65%, 1.2): 6 from rats on turn 1 (hit 42% of fights for 0.8), then 3.5 against 6.4 Block.
+  - A Clean Pair of Hands (75%, 1.2): 5 against 7 Block, then 1.3.
+  - The Truck (71%, 1.3): the water's 4, then 5; 40% closed in two turns.
+  - The wine cellar (55%, 1.6): 3 rats biting 6, then 4 rats biting 8 against Gumshoe+ and two Ducks.
+  - Somebody's Been in Her Room (71%, 1.6): one Ragpicker's Hook 5 against Duck's 5, then Rags (a Bruise, no damage).
+  - The Dips (60%, 1.6): 8 from two dips on turn 1 (hit half the time), then 0: both Duck Away on turn 2.
+  - Tar Street (70%, 1.8): the fire's 4 and 4 against one Block card; hit on 58% of turn 2s for 1.3.
+  - The Water Tower (63%, 1.8): the gate bull opens with Lantern Up, so turn 1 is the Ragpicker's 5 and turn 2 a Bruise;
+    36% close in two turns.
+  - Fulton (54%, 1.8), the only case the starter deck plays: Size Up and Jostle 4, then the Mugger's 4 and the next
+    Jostle (38% of turn 2s hit, 1.3); it closes on turn 4 because the starter's symbols are thin.
 - Because nothing costs much, the deck's growth and the draw decide little: growth thirds 1.1 / 1.0 / 1.1, the draw's
   spread within a board SD 0.7 to 2.2, a clean shuffle and a 5+ one on the same board in 0 to 58% of boards.
 - Probes on the bench (expert, 30 boards a case x 4 shuffles, paired with the base):
