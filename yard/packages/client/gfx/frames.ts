@@ -1,6 +1,9 @@
-// The frame file, the contract between the two loops (loops/README.md): JSON lines, each one frame,
+// The frame files the graphics loop draws (loops/README.md): JSON lines, each one frame,
 // {"id": string, "tags": string[], "save": <a GameState exactly as the engine writes it and the session loads it>}.
-// `pnpm game:frames` writes it; the graphics loop reads it and changes nothing in it.
+//   - loops/frames.jsonl, which `pnpm game:frames` records from real play: the contract between the loops. Required.
+//   - gfx/out/client-frames.jsonl, the client's own curated states (client-frames.ts): the reference states, three
+//     on staged games (geometry tests, not moments of play), and the scripted examples the specs loaded.
+// The graphics loop reads them and changes nothing in them.
 
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -14,10 +17,10 @@ export const YARD = fileURLToPath(new URL("../../../", import.meta.url));
 /** Where `pnpm game:frames` writes the frame file. */
 export const GAME_FRAMES = `${YARD}loops/frames.jsonl`;
 
-/** The client's own frames (fixture-frames.ts) until the gameplay loop's exist. */
-export const FIXTURE_FRAMES = fileURLToPath(new URL("out/fixture-frames.jsonl", import.meta.url));
+/** The client's own frames (client-frames.ts writes them). */
+export const CLIENT_FRAMES = fileURLToPath(new URL("out/client-frames.jsonl", import.meta.url));
 
-export function readFrames(path: string): Frame[] {
+function readFile(path: string): Frame[] {
   return readFileSync(path, "utf8")
     .split("\n")
     .filter((l) => l.trim() !== "")
@@ -28,10 +31,25 @@ export function readFrames(path: string): Frame[] {
     });
 }
 
-/** The frame file gfx reads: the one named, else the gameplay loop's, else the client's own. */
-export function framesPath(named: string | undefined): string {
-  if (named !== undefined) return named;
-  return existsSync(GAME_FRAMES) ? GAME_FRAMES : FIXTURE_FRAMES;
+/**
+ * The files gfx draws: the one named (`--frames`, `YARD_FRAMES`) alone, else the gameplay loop's and the client's own.
+ * Throws when the gameplay loop's is missing: the graphics loop draws what play recorded and never plays itself.
+ */
+export function framePaths(named: string | undefined): readonly string[] {
+  if (named !== undefined) return [named];
+  if (!existsSync(GAME_FRAMES)) throw new Error(`no ${GAME_FRAMES}: run \`pnpm game:frames\` first (the gameplay loop records the frames the graphics loop draws)`);
+  return [GAME_FRAMES, CLIENT_FRAMES];
+}
+
+/** Every frame of the files, in order; an id twice is an error. */
+export function readFrames(paths: readonly string[]): Frame[] {
+  const out = paths.flatMap(readFile);
+  const seen = new Set<string>();
+  for (const f of out) {
+    if (seen.has(f.id)) throw new Error(`frame ${f.id} is in the frame files twice`);
+    seen.add(f.id);
+  }
+  return out;
 }
 
 /**

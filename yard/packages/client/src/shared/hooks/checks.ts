@@ -30,10 +30,10 @@ export type CheckReport = {
 };
 
 export type CheckOpts = {
-  /** The heart tag's HP an empty end of turn takes (computed in Node from the frame's save), or null to skip. */
-  readonly heartLoss?: number | null;
-  /** Each step's pips after the largest spend ends the turn (computed in Node), with that spend, or null to skip. */
-  readonly landing?: { readonly spend: readonly number[]; readonly placed: Readonly<Record<string, number>> } | null;
+  /** Hold the heart tag to the observation's Incoming after Block (rule 154). */
+  readonly heart?: boolean;
+  /** Stage the largest legal spend and hold the band's ghost pips to where the session's plan lands it. */
+  readonly ghosts?: boolean;
   /** Stage every legal spend in turn and hold the line, its tail and what stands off the fight line to each. */
   readonly staged?: boolean;
   /** False to leave the words uncounted (a drawer open over the title is read by its own rules, not the title's). */
@@ -539,11 +539,15 @@ function playerPlate(): string[] {
 }
 
 /** The heart tag is the HP an empty end of turn takes (chips.spec), the loss computed in Node from the frame's save. */
-function heart(loss: number): string[] {
+/**
+ * The heart tag says what the observation's Incoming gets past Block (chips.spec). That Incoming is what an empty end of
+ * turn takes is the gameplay loop's to hold (protocol/test/truth: forecast, properties), never re-played here.
+ */
+function heart(e: EncounterView): string[] {
+  if (e.pending !== null || e.incoming.unknown.length > 0) return [];
   const tag = document.querySelector("[data-region=player-plate] [data-heart-tag]");
-  const shownLoss = tag === null ? 0 : Number(tag.getAttribute("data-heart-tag"));
-  const hp = Number(document.querySelector("[data-region=player-plate] [data-hp]")?.getAttribute("data-hp") ?? Number.NaN);
-  return Math.min(hp, shownLoss) === loss ? [] : [`the heart tag says ${shownLoss}; an empty end of turn takes ${loss}`];
+  const shown = tag === null ? 0 : Number(tag.getAttribute("data-heart-tag"));
+  return shown === e.incoming.afterBlock ? [] : [`the heart tag says ${shown}; the observation's Incoming gets ${e.incoming.afterBlock} past Block`];
 }
 
 /** The band's tiles: each step's pips placed, ghosts and count. */
@@ -555,16 +559,25 @@ function tiles(): { key: string; optional: boolean; placed: number; count: numbe
   });
 }
 
-/** A staged spend's ghost pips are where its symbols land when the turn ends (band.spec), the landing computed in Node. */
-async function ghosts(store: Store, landing: NonNullable<CheckOpts["landing"]>): Promise<string[]> {
-  store.setStaging(landing.spend as never, false);
+/**
+ * The largest legal spend staged, its ghost pips are where the session's plan (core's endTurnPlan) lands its symbols
+ * (band.spec). That the plan is what ending the turn does is the gameplay loop's to hold (protocol/test/truth/landing).
+ */
+async function ghosts(store: Store, e: EncounterView, obs: Observation): Promise<string[]> {
+  if (e.pending !== null) return [];
+  const ends = obs.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.spend.length > 0 && !l.action.optionalFirst ? [l.action.spend] : []));
+  const spend = ends.reduce<readonly number[] | null>((a, b) => (a === null || b.length > a.length ? b : a), null);
+  const plan = spend === null ? null : (store.currentSession()?.plan(spend as never, false) ?? null);
+  if (spend === null || plan === null) return [];
+  const after = new Map(plan.landing.steps.filter((s) => !s.optional).map((s) => [s.step as string, s.after]));
+  store.setStaging(spend as never, false);
   await frame();
   await frame();
   const out: string[] = [];
   for (const t of tiles()) {
-    if (t.optional || t.count === 0 || landing.placed[t.key] === undefined) continue;
-    const want = landing.placed[t.key]!;
-    if (Math.min(t.count, t.placed + t.ghost) !== want) out.push(`${t.key}: ${t.placed} placed and ${t.ghost} ghosts drawn; ending the turn places ${want}`);
+    if (t.optional || t.count === 0) continue;
+    const want = Math.min(t.count, after.get(t.key) ?? t.placed);
+    if (Math.min(t.count, t.placed + t.ghost) !== want) out.push(`${JSON.stringify(spend)} staged: ${t.key}: ${t.placed} placed and ${t.ghost} ghosts drawn; the plan lands ${want}`);
   }
   store.setStaging([], false);
   await frame();
@@ -647,8 +660,8 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
     run("band", band(e));
     run("player-plate", playerPlate());
     if (innerWidth <= 1024) run("small", small());
-    if (opts.heartLoss !== undefined && opts.heartLoss !== null) run("heart", heart(opts.heartLoss));
-    if (opts.landing !== undefined && opts.landing !== null) run("ghosts", await ghosts(store, opts.landing));
+    if (opts.heart === true) run("heart", heart(e));
+    if (opts.ghosts === true && obs !== null) run("ghosts", await ghosts(store, e, obs));
     if (opts.staged === true && obs !== null) run("staged", await staged(store, obs));
   } else {
     const kind: RunScreenKind | null = screen === "board" || screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;

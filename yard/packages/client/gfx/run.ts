@@ -1,7 +1,7 @@
-// The graphics loop's frames pass (`pnpm gfx`, loops/README.md): reads the frame file, loads each frame's save into
-// the built client with motion frozen, runs the checks the browser specs used to make after playing to a state
-// (src/shared/hooks/checks.ts), photographs every frame at 1440 by 900 and a sample at 1280 by 720 and 1024 by 768,
-// and writes contact sheets by case and by screen. It plays nothing.
+// The graphics loop's frames pass (`pnpm gfx`, loops/README.md): reads the frame files (the gameplay loop's
+// loops/frames.jsonl and the client's own, gfx/frames.ts), loads each frame's save into the built client with motion
+// frozen, runs the checks the browser specs used to make after playing to a state (src/shared/hooks/checks.ts),
+// photographs every frame at 1440 by 900 and a sample at 1280 by 720, 1024 by 768 and in skin A, and writes contact sheets by case and by screen. It plays nothing: Node reads the frames' tags, never the engine.
 //
 //   node packages/client/gfx/run.ts [--tag case:wine_cellar]... [--id ref/v2-boss]... [--frames file.jsonl]
 //                                   [--workers 4] [--no-sizes] [--no-shots]
@@ -10,14 +10,11 @@
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Browser, Page } from "@playwright/test";
-import type { Game, GameState, LogEntry } from "@yard/core";
-import { contentHash, observe, step } from "@yard/core";
-import { noir } from "@yard/content-noir";
 import type { CheckOpts, CheckReport } from "../src/shared/hooks/checks.ts";
-import { REFERENCES, STAGE_STATES, referenceGame } from "../src/shared/hooks/reference.ts";
 import { FROZEN_PAGE, launch } from "./browser.ts";
+import { clientFrames } from "./client-frames.ts";
 import type { Frame } from "./frames.ts";
-import { FIXTURE_FRAMES, framesPath, hasTags, readFrames, tagValue } from "./frames.ts";
+import { framePaths, hasTags, readFrames, tagValue } from "./frames.ts";
 import { serve } from "./serve.ts";
 import type { Known } from "./known.ts";
 import { KNOWN, knownOf } from "./known.ts";
@@ -62,68 +59,38 @@ function args(argv: readonly string[]): Args {
   return a;
 }
 
-// ---------------------------------------------------------------------------
-// What Node works out from a frame's save for the checks: the game it was written on, the heart tag's loss, and
-// where the largest spend's symbols land.
-
-const GAMES: readonly Game[] = [noir, ...[...REFERENCES, ...STAGE_STATES].map((r) => referenceGame(r.id))];
-const HASHES = new Map<Game, string>();
-function gameOf(save: GameState): Game {
-  for (const g of GAMES) {
-    let h = HASHES.get(g);
-    if (h === undefined) HASHES.set(g, (h = contentHash(g.content)));
-    if (h === save.contentHash) return g;
-  }
-  throw new Error(`a save from other content (${save.contentHash})`);
-}
-
-/** The HP Augie's hits took in a step's log (`hp` events with cause "damage"). */
-function hitLoss(es: readonly LogEntry[]): number {
-  let n = 0;
-  for (const x of es) {
-    if ("block" in x) n += hitLoss(x.children);
-    else if (x.e === "hp" && x.unit.unit === "player" && x.cause === "damage") n -= x.delta;
-  }
-  return n;
-}
-
+/** The checks a frame gets beyond every frame's: the heart tag and the ghost pips on every fight, and every legal spend
+ * staged on a turn's start. Node reads only the tags: the graphics loop never steps the engine. */
 function checkOpts(f: Frame): CheckOpts {
-  const game = gameOf(f.save);
-  const o = observe(game, f.save);
-  if (o.screen.view !== "encounter" || o.screen.pending !== null) return {};
-  const empty = o.legal.find((l) => l.action.t === "endTurn" && l.action.spend.length === 0 && !l.action.optionalFirst);
-  let heartLoss: number | null = null;
-  // A plan with a part not known yet (a move picked as the enemy acts) makes the tag a floor, not the loss.
-  // The tag counts the hits (rule 154), so the loss it is held to is the hits' damage, not Bleeding's.
-  if (empty !== undefined && o.screen.incoming.unknown.length === 0) {
-    const r = step(game, f.save, empty.action);
-    if (r.ok) heartLoss = hitLoss(r.events);
-  }
-  const ends = o.legal.flatMap((l) => (l.action.t === "endTurn" && l.action.spend.length > 0 && !l.action.optionalFirst ? [l.action] : []));
-  let landing: CheckOpts["landing"] = null;
-  const end = ends.reduce<(typeof ends)[number] | null>((a, b) => (a === null || b.spend.length > a.spend.length ? b : a), null);
-  if (end !== null) {
-    const r = step(game, f.save, end, { events: false });
-    const after = r.ok ? observe(game, r.state).screen : null;
-    if (after !== null && after.view === "encounter") landing = { spend: end.spend, placed: Object.fromEntries(after.beats.flatMap((b) => b.steps).map((s) => [s.key, s.placed])) };
-  }
-  return { heartLoss, landing, staged: f.tags.includes("turn-start") };
+  return { heart: true, ghosts: true, staged: f.tags.includes("turn-start") };
 }
 
 // ---------------------------------------------------------------------------
 
-/** The frames photographed at the two smaller sizes too: the reference states, every case's first turn, the first of each screen. */
+/**
+ * The frames photographed at the two smaller sizes and in skin A too: the client's own (the reference states and the
+ * examples), each case's first turn (its first frame tagged turn-start and beat:1, else its first), the first of each
+ * screen.
+ */
 export function sampled(frames: readonly Frame[]): Set<string> {
   const out = new Set<string>();
+  const byCase = new Map<string, Frame>();
   const firstOf = new Set<string>();
   for (const f of frames) {
-    if (f.id.startsWith("ref/") || f.id.startsWith("first/") || f.id.startsWith("ex/")) out.add(f.id);
+    if (f.id.startsWith("ref/") || f.id.startsWith("ex/")) out.add(f.id);
+    const c = tagValue(f, "case");
+    if (c !== null && !f.id.startsWith("ref/") && !f.id.startsWith("ex/")) {
+      const had = byCase.get(c);
+      const opening = (x: Frame) => hasTags(x, ["turn-start", "beat:1"]);
+      if (had === undefined || (!opening(had) && opening(f))) byCase.set(c, f);
+    }
     const screen = tagValue(f, "screen");
     if (screen !== null && !firstOf.has(screen)) {
       firstOf.add(screen);
       out.add(f.id);
     }
   }
+  for (const f of byCase.values()) out.add(f.id);
   return out;
 }
 
@@ -214,9 +181,9 @@ export type PassResult = { readonly frames: number; readonly shots: readonly Sho
 export async function pass(argv: readonly string[]): Promise<PassResult> {
   const a = args(argv);
   const t0 = performance.now();
-  const path = framesPath(a.frames);
-  if (path === FIXTURE_FRAMES) await import("./fixture-frames.ts");
-  const all = readFrames(path).filter((f) => (a.ids.length === 0 || a.ids.includes(f.id)) && hasTags(f, a.tags));
+  const paths = framePaths(a.frames);
+  if (a.frames === undefined) await clientFrames();
+  const all = readFrames(paths).filter((f) => (a.ids.length === 0 || a.ids.includes(f.id)) && hasTags(f, a.tags));
   rmSync(`${OUT}shots`, { recursive: true, force: true });
   mkdirSync(`${OUT}shots`, { recursive: true });
   const sample = a.sizes ? sampled(all) : new Set<string>();
@@ -230,7 +197,7 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
     jobs.push({ f, size: FULL, opts, skin: "B", palette: sampledFrame });
     if (sampledFrame) {
       for (const s of SAMPLE_SIZES) jobs.push({ f, size: s, opts: { ...opts, staged: false }, skin: "B", palette: false });
-      jobs.push({ f, size: FULL, opts: { ...opts, staged: false, landing: null }, skin: "A", palette: true });
+      jobs.push({ f, size: FULL, opts: { ...opts, staged: false, ghosts: false }, skin: "A", palette: true });
     }
   }
   const server = await serve(PORT);
@@ -264,7 +231,7 @@ export async function pass(argv: readonly string[]): Promise<PassResult> {
   if (a.shots) await writeSheets(OUT, all, shots);
   const sheetsMs = performance.now() - t3;
   const result: PassResult = { frames: all.length, shots, ms: { total: performance.now() - t0, open: opened, frames: framesMs, sheets: sheetsMs } };
-  writeFileSync(`${OUT}report.json`, `${JSON.stringify({ file: path, ...result }, null, 1)}\n`);
+  writeFileSync(`${OUT}report.json`, `${JSON.stringify({ files: paths, ...result }, null, 1)}\n`);
   return result;
 }
 

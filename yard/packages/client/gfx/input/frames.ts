@@ -1,22 +1,19 @@
-// The states gfx:input opens: frames from the frame file (gfx/frames.ts), found by their tags, loaded through the hooks
-// as a save. Never a whole game: a test that needs a board, Study or Room 9 loads one.
+// The states gfx:input opens: frames from the frame files (gfx/frames.ts: the gameplay loop's and the client's own),
+// found by their tags, loaded through the hooks as a save. Never a whole game: a test that needs a board, Study or
+// Room 9 loads one.
 
 import type { Page } from "@playwright/test";
 import type { Action, GameState, Observation } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Frame } from "../frames.ts";
-import { FIXTURE_FRAMES, framesPath, hasTags, readFrames } from "../frames.ts";
+import { framePaths, hasTags, readFrames } from "../frames.ts";
 
 let frames: readonly Frame[] | null = null;
 
 /** The first frame carrying every tag (frames.ts hasTags), or its id. */
 export function frame(tags: readonly string[]): Frame {
-  if (frames === null) {
-    const path = framesPath(process.env["YARD_FRAMES"]);
-    frames = readFrames(path);
-    if (path === FIXTURE_FRAMES && frames.length === 0) throw new Error("no frames: run pnpm gfx (it writes the client's own)");
-  }
+  frames ??= readFrames(framePaths(process.env["YARD_FRAMES"]));
   const f = frames.find((x) => (tags.length === 1 && x.id === tags[0]) || hasTags(x, tags));
   if (tags.length === 0) return frames[0]!;
   if (f === undefined) throw new Error(`no frame tagged ${tags.join(" ")}`);

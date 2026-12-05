@@ -1,6 +1,7 @@
 // `pnpm gfx`: the graphics loop (BRIEF 5.6), run after every change. Owned by the graphics side (README.md). It never
 // plays the game: it typechecks the client, runs the client's unit tests, builds it, then draws every recorded frame
-// with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what a hook
+// (loops/frames.jsonl, which `pnpm game:frames` writes, and the client's own reference states and examples) with motion
+// frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what a hook
 // draws with no save behind it (packages/client/gfx/drawn/).
 //
 //   pnpm gfx                          the whole loop
@@ -10,9 +11,11 @@
 // The art comes from YARD_ART_OUT when it is set (packages/client/scripts/sync-art.ts). Output: packages/client/gfx/out/.
 
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
+const GAME_FRAMES = `${yard}loops/frames.jsonl`;
 const argv = process.argv.slice(2);
 const only = argv.some((a) => a === "--tag" || a === "--id");
 
@@ -27,6 +30,12 @@ function run(label: string, cmd: string, args: readonly string[], quiet = false)
     process.exit(r.status ?? 1);
   }
   console.log(`pnpm gfx: ${label} ${s} s`);
+}
+
+// The frames are the gameplay loop's to record; this loop draws them and never plays.
+if (!existsSync(GAME_FRAMES)) {
+  console.error(`pnpm gfx: no ${GAME_FRAMES}: run \`pnpm game:frames\` first (it records the frames this loop draws)`);
+  process.exit(1);
 }
 
 const t0 = performance.now();

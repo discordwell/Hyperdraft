@@ -5,6 +5,7 @@
 // loaded state, never a whole game. Arguments go to Playwright (a file's name, -g "a title").
 
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const yard = fileURLToPath(new URL("..", import.meta.url));
@@ -21,9 +22,14 @@ function run(label: string, cmd: string, args: readonly string[], quiet = false)
   console.log(`pnpm gfx:input: ${label} ${s} s`);
 }
 
+if (!existsSync(`${yard}loops/frames.jsonl`)) {
+  console.error("pnpm gfx:input: no loops/frames.jsonl: run `pnpm game:frames` first (it records the states these tests open)");
+  process.exit(1);
+}
+
 const t0 = performance.now();
 run("client build", "pnpm", ["client:build"], true);
-// The frames the tests open (gfx/input/frames.ts): the gameplay loop's file, else the client's own, written now.
-run("frames", "node", ["packages/client/gfx/frames-ready.ts"], true);
+// The frames the tests open (gfx/input/frames.ts): the gameplay loop's file (pnpm game:frames) and the client's own.
+run("client frames", "node", ["packages/client/gfx/client-frames.ts"], true);
 run("input", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "input", ...process.argv.slice(2)]);
 console.log(`pnpm gfx:input: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);

@@ -6,7 +6,8 @@
 // rounds until every needed item has one: each skill's whole runs, greedy's over many more seeds (cheap, and they
 // reach the rare cases), and sampled encounters played by greedy (random decks, as the fire census draws them) for
 // what whole runs seldom show (a hand of 10). Of every state played, a small set is kept that covers the coverage
-// list below, runs' states before sampled encounters' and the first skill's (the expert's) on a tie; the report lists
+// list below, runs' states before sampled encounters' and the first skill's (the expert's) on a tie, and beside them
+// every state of one whole fight of the first case, the wine cellar and Big Sal's office; the report lists
 // what each item got and fails (exit 1) when a tag value the vocabulary names is missing, or an Act 1 case's beat has
 // no frame. Items real play never showed (a later turn of a beat that always fills on its first) are listed apart.
 //
@@ -180,6 +181,28 @@ function cover(pool: readonly Tagged[], open: Set<number>): Tagged[] {
 }
 const open = new Set(targets.map((_, i) => i));
 const chosen = [...cover(states.filter((t) => t.where.kind === "run"), open), ...cover(states.filter((t) => t.where.kind === "encounter"), open)];
+
+// Whole fights, every state between actions (the graphics side's ask: cards played, energy spent, a choice open, the
+// states no tag tells apart) of the first case, the wine cellar and Big Sal's office: of each, the first fight in play
+// order that lasts three turns or more, else its longest.
+const WHOLE_FIGHTS = ["somebodys_been_in_her_room", "wine_cellar", "big_sals_back_office"];
+const runKey = (w: Where) => frameId({ ...w, at: -1 });
+for (const id of WHOLE_FIGHTS) {
+  const fights: Tagged[][] = [];
+  for (let i = 0; i < states.length; i++) {
+    const t = states[i]!;
+    if (t.where.kind !== "run" || !t.first || !has(t, `case:${id}`, "beat:1", "turn-start")) continue;
+    const fight: Tagged[] = [];
+    for (let j = i; j < states.length && runKey(states[j]!.where) === runKey(t.where) && has(states[j]!, `case:${id}`); j++) fight.push(states[j]!);
+    fights.push(fight);
+    i += fight.length - 1;
+  }
+  const turns = (f: readonly Tagged[]) => f.filter((t) => t.tags.includes("turn-start")).length;
+  const fight = fights.find((f) => turns(f) >= 3) ?? fights.reduce<Tagged[] | null>((a, b) => (a === null || b.length > a.length ? b : a), null);
+  if (fight === null) throw new Error(`game:frames: no run met ${id}`);
+  for (const t of fight) if (!chosen.some((c) => frameId(c.where) === frameId(t.where))) chosen.push(t);
+  targets.push({ name: `${id}: a whole fight, its ${fight.length} states over ${turns(fight)} turns`, need: true, test: (t) => fight.includes(t) });
+}
 
 // Take the chosen states: each run or encounter played again to its last chosen state.
 const groups = new Map<string, Where[]>();
