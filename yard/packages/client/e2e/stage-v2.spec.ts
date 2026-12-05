@@ -357,8 +357,15 @@ test("the room's chips stand in no enemy's chip column, their tail running down 
       const drain = encOf(o).scene.at!;
       expect(parts.room, at).not.toBeNull();
       const r = parts.room!;
-      // No enemy's chip row stands under or over the room's chips: their spans do not share a column.
-      for (const row of parts.rows) if (row.x < r.x + r.w && r.x < row.x + row.w) expect.soft(`the room's chips (${Math.round(r.x)} to ${Math.round(r.x + r.w)}) share a column with an enemy's (${Math.round(row.x)} to ${Math.round(row.x + row.w)})`, at).toBe("");
+      // The room's chips stand in no enemy's column: their middle is over no enemy's chip row, and a row they reach over
+      // sideways stands wholly under them, apart.
+      const mid = r.x + r.w / 2;
+      for (const row of parts.rows) {
+        if (mid > row.x && mid < row.x + row.w) expect.soft(`the room's chips (${Math.round(r.x)} to ${Math.round(r.x + r.w)}) stand in an enemy's column (${Math.round(row.x)} to ${Math.round(row.x + row.w)})`, at).toBe("");
+        else if (row.x < r.x + r.w && r.x < row.x + row.w && !(r.y + r.h <= row.y)) expect.soft(`the room's chips reach over an enemy's chips at their height`, at).toBe("");
+      }
+      // A tail never crosses more than the enemy it stands beside: it ends within two columns of the room's chips.
+      if (parts.tail !== null) expect(Math.abs(Number(parts.tail.split(",")[0]) - mid), `${at}: the tail's run`).toBeLessThan(2.5 * 96 * (size.width / 1440));
       // The tail, when the chips stand off the drain, ends on it.
       if (parts.tail !== null) {
         const [tx] = parts.tail.split(",").map(Number);

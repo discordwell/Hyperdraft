@@ -158,7 +158,7 @@ describe("the stage's staging", () => {
     const slot = roomSlot(model, drain);
     expect(Math.abs(slot.spot.x - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
     expect(slot.foot).toBeLessThanOrEqual(model.layout.floor);
-    for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips beside an enemy's column, not in it").toBeGreaterThan(48 + 48);
+    for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips in no enemy's column").toBeGreaterThan(48);
   });
 
   it("cuts to the reverse shot on the beat that moves the picture, restaging Augie in the dip's hold", () => {

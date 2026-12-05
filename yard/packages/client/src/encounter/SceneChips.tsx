@@ -60,12 +60,18 @@ export function roomSlot(m: EncounterModel, at: Mark): RoomSlot {
   }
   gaps.push({ from: edge, to: l.backdrop.w - 4 });
   const near = (g: { from: number; to: number }) => Math.abs(spot.x - Math.max(g.from, Math.min(g.to, spot.x)));
-  // Over the hazard when no column stands there; else the nearest stretch the row fits in, drawn smaller to fit (ChipRow).
-  const gap = gaps.filter((g) => g.to - g.from >= FIT * ROW_W * u).sort((a, b) => near(a) - near(b))[0];
+  // Over the hazard when no column stands there; else the nearest stretch the row fits in (drawn smaller to fit,
+  // ChipRow) within a column's reach; else, in a row too crowded for that, over the chips' line astride the two columns
+  // nearest the hazard, its middle in the gap between them, so it is neither's: a stretch at the row's far end would run
+  // its tail across every enemy (six rats in skin A at 1440).
+  const reach = 2 * COLUMN_HALF * u + half + GAP * u;
+  const gap = gaps.filter((g) => g.to - g.from >= FIT * ROW_W * u && near(g) <= reach).sort((a, b) => near(a) - near(b))[0];
   const free = gap !== undefined && near(gap) === 0 && spot.x - half >= gap.from && spot.x + half <= gap.to;
-  const span = free || gap === undefined ? { from: Math.max(4, spot.x - 2 * half), to: Math.min(l.backdrop.w - 4, spot.x + 2 * half) } : gap;
+  const between = columns.slice(1).map((c, i) => (columns[i]!.to + c.from) / 2).sort((a, b) => Math.abs(a - spot.x) - Math.abs(b - spot.x))[0];
+  const astride = gap === undefined && between !== undefined;
+  const span = free || (gap === undefined && !astride) ? { from: Math.max(4, spot.x - 2 * half), to: Math.min(l.backdrop.w - 4, spot.x + 2 * half) } : astride ? { from: Math.max(4, between! - half), to: Math.min(l.backdrop.w - 4, between! + half) } : gap!;
   const room = Math.min(half, (span.to - span.from) / 2);
-  const x = Math.max(span.from + room, Math.min(span.to - room, spot.x));
+  const x = astride ? between! : Math.max(span.from + room, Math.min(span.to - room, spot.x));
   const under = (a: number, w: number) => a < x + half && a + w > x - half;
   let foot = spot.y;
   l.enemySlots.forEach((sl, i) => {
