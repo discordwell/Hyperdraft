@@ -5,7 +5,7 @@
 // events `step` returned. Review findings R10, R23/R39, R26/R40, R27.
 
 import { describe, expect, it } from "vitest";
-import type { EventBlock, GameEvent, LogEntry, Observation } from "@yard/core";
+import type { EventBlock, Game, GameEvent, LogEntry, Observation } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Bot, Decision, Policy, PublicModel, RunRow, StepSeen } from "../src/index.ts";
@@ -44,12 +44,19 @@ const flat = (entries: readonly LogEntry[], out: GameEvent[] = []): GameEvent[] 
 
 type Played = { row: RunRow; stats: ReturnType<typeof newStats>; steps: StepSeen[] };
 
-function playOne(runSeed: number, bot: Bot, relics: readonly string[] = []): Played {
+function playOne(runSeed: number, bot: Bot, relics: readonly string[] = [], game: Game = noir): Played {
   const stats = newStats();
   const steps: StepSeen[] = [];
-  const row = playMeasuredRun(noir, runSeed, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (s) => steps.push(s), relics });
+  const row = playMeasuredRun(game, runSeed, bot, stats, { difficulty: "regular", cap: 20_000, tier0: "off", onStep: (s) => steps.push(s), relics });
   return { row, stats, steps };
 }
+
+/**
+ * The game with an elite case paying no relic to choose. Since the maintainer's ruling 23 (2026-12-04) a soured elite
+ * still opens its relic choice, so a day-11 elite never closes in the step that starts the boss; with no relic to choose
+ * it does, and the books of that chained step are what R23 reads.
+ */
+const NO_ELITE_RELIC: Game = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, eliteRelicOffer: 0 } } };
 
 const greedy = () => new SearchBot(noir, BOT_DEFAULTS, true);
 
@@ -62,7 +69,7 @@ describe("the harness books each fight", () => {
   // encounterEnded events.
   it("R23/R39: when a day-11 case and the boss share one step, the boss gets its own row and its start HP", () => {
     // Dev seed 1000010 with SteerBot: twelve_dollars_and_a_watch (soured) closes on day 11 and sorkins_vault starts in the same step.
-    const { row, stats, steps } = playOne(1_000_010, new SteerBot());
+    const { row, stats, steps } = playOne(1_000_010, new SteerBot(), [], NO_ELITE_RELIC);
     const events = steps.flatMap((s) => flat(s.events));
     const chained = steps.filter((s) => s.before.screen.screen === "encounter" && s.after.screen.screen === "encounter" && s.after.screen.enc.key !== s.before.screen.enc.key);
     expect(chained.length).toBe(1);
@@ -85,14 +92,14 @@ describe("the harness books each fight", () => {
   // R23: bot.ts playRun counted an encounter only on a step from another
   // screen into one, so the chained boss was missing from its count and list.
   it("R23: playRun counts the boss that starts in the day-11 case's closing step", () => {
-    const { steps } = playOne(1_000_010, new SteerBot());
+    const { steps } = playOne(1_000_010, new SteerBot(), [], NO_ELITE_RELIC);
     const keys = steps.map((s) => s.decision.key);
     let i = 0;
     const replay: Policy = (_r, legal) => {
       const key = keys[i++];
       return legal.find((l) => l.key === key)!;
     };
-    const run = playRun(noir, 1_000_010, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
+    const run = playRun(NO_ELITE_RELIC, 1_000_010, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
     expect(run.result).not.toBe("capped");
     const started = 1 + steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "encounterStarted").length;
     expect(run.encounters).toBe(started);

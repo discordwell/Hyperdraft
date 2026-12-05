@@ -378,7 +378,7 @@ describe("the board (rules 108-111, 119, 147)", () => {
     const offDuty = (game: Game, s: TestSim) => boardActions(game, s.state).filter((a) => a.t === "offDuty").length;
 
     it("afterLead: none before a lead is followed this act, and never on the day after another", () => {
-      const game = ruled({ when: "afterLead" });
+      const game = ruled("afterLead");
       const s = sim(game);
       s.state.run.offered.push(L("p1"));
       onDay(s, 2, [open("p1", 20)]);
@@ -395,50 +395,32 @@ describe("the board (rules 108-111, 119, 147)", () => {
     });
 
     it("afterLead: with no lead open on a day it bars, you walk the beat (rule 111)", () => {
-      const game = ruled({ when: "afterLead" });
+      const game = ruled("afterLead");
       const s = sim(game);
       onDay(s, 5, []);
-      s.state.run.actLog = { followed: 1, closed: 2, lastOffDuty: 4 };
+      s.state.run.actLog = { followed: 1, lastOffDuty: 4 };
       expect(boardActions(game, s.state)).toEqual([{ t: "walkBeat" }]);
     });
 
     it("afterLead: from a board day, the off-duty actions the act still leaves room for, every other day", () => {
-      const game = ruled({ when: "afterLead" });
+      const game = ruled("afterLead");
       const s = sim(game);
       onDay(s, 2, []);
       // Days 2 to 11, nothing followed yet: day 2 follows, then 3, 5, 7 and 9 off.
       expect(offDutyUsable(game, s.state.run)).toBe(4);
       s.state.run.day = 7;
-      s.state.run.actLog = { followed: 2, closed: 3, lastOffDuty: 6 };
+      s.state.run.actLog = { followed: 2, lastOffDuty: 6 };
       // Days 7 to 11, yesterday off: 8 and 10.
       expect(offDutyUsable(game, s.state.run)).toBe(2);
     });
 
-    it("perCases: one earned by every 2 cases closed this act, the cap kept", () => {
-      const game = ruled({ when: "perCases", cases: 2 });
-      const s = sim(game);
-      onDay(s, 3, []);
-      s.state.run.actLog.closed = 1;
-      expect(offDutyBar(game, s.state.run)).toBe("notEarned");
-      s.state.run.actLog.closed = 2;
-      expect(offDutyBar(game, s.state.run)).toBe(null);
-      boardAction(s, { t: "offDuty", what: "rest" });
-      s.state.run.actLog.closed = 3;
-      expect(offDutyBar(game, s.state.run)).toBe("notEarned");
-      s.state.run.actLog.closed = 10;
-      s.state.run.offDutyLeft = 0;
-      expect(offDutyBar(game, s.state.run)).toBe("noneLeft");
-    });
-
-    it("following a lead and closing a case count in the act's record", () => {
-      const game = ruled({ when: "afterLead" });
+    it("following a lead counts in the act's record", () => {
+      const game = ruled("afterLead");
       const s = sim(game);
       s.state.run.offered.push(L("p1"));
       onDay(s, 3, [open("p1", 20)]);
       followLead(s, L("p1"), null);
       expect(s.state.run.actLog.followed).toBe(1);
-      win(s);
-      expect(s.state.run.actLog.closed).toBe(1);
     });
   });
 

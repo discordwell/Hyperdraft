@@ -194,9 +194,9 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 106. An act has 12 days, and on each day you do exactly one thing.
 107. Day 1 is the act's cold open, a fixed case (in Act 1, one of three, rule 150), and day 12 is the act's boss.
 108. On days 2 to 11 you follow a lead from the board or take an off-duty action.
-109. You may take at most 4 off-duty actions in an act, and unused ones are lost when the act ends.
+109. You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.
 110. The off-duty actions are **Rest** (heal 30% of max HP, rounded down), **Study** (upgrade 2 cards) and **the Fence** (visit the shop).
-111. If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.
+111. If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.
 112. Each lead shows its hint text, one hint symbol (one per route for a split lead), its reward, the last day it is open, what happens if it goes cold, and a red pencil mark if its case holds an elite.
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
 114. Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.
@@ -837,6 +837,7 @@ Twelve Dollars and a Watch, the School on Cable Street, Sorkin's Vault, the Roof
 - **Ruling 20**, the engine: a trigger whose effect, and whatever it set off, changed nothing is not said to have fired (no `triggered` event, no "triggers." line).
 - **Ruling 26**: the drinking tooltip, the text game and the manual say that only rule 13's draw is marked (rule 169 unchanged).
 - **Ruling 27**, content: the trolley's car barn grows its step as the motorman's friend boards (his wave's own effect), not at the end of turn 3.
+- **Rules 109 and 111** (ruling 22): days off are earned: none before a lead has been followed in the act, and none on the day after another, the cap of 4 kept; a day with no lead open and no day off allowed walks the beat. Chosen by measurement over one day off earned by every two cases closed, which leaves no room for a 4th in Act 1.
 
 ## 12. Referee
 

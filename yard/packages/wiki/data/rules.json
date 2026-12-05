@@ -1227,7 +1227,7 @@
     {
       "n": 109,
       "section": "2.11",
-      "text": "You may take at most 4 off-duty actions in an act, and unused ones are lost when the act ends.",
+      "text": "You may take at most 4 off-duty actions in an act, none before you have followed a lead in it and none on the day after another, and unused ones are lost when the act ends.",
       "order": false,
       "terms": [],
       "cites": []
@@ -1247,7 +1247,7 @@
     {
       "n": 111,
       "section": "2.11",
-      "text": "If no lead is open and you have no off-duty action left, you walk the beat: you play a random street case.",
+      "text": "If no lead is open and you may take no off-duty action, you walk the beat: you play a random street case.",
       "order": false,
       "terms": [],
       "cites": []

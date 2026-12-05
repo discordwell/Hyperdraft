@@ -443,11 +443,11 @@ export type Economy = {
   readonly offDutyPerAct: number; // 4 (rule 109)
   /**
    * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front ... a player may not take
-   * the act's growth before its first fights"): when an off-duty action may be taken, the cap kept. `any`: any free day;
-   * `afterLead`: once a lead has been followed this act, and never on the day after another; `perCases`: one earned by
-   * every `cases` cases closed this act.
+   * the act's growth before its first fights"): when an off-duty action may be taken, the cap kept. `afterLead`, the
+   * rule: once a lead has been followed this act, and never on the day after another. `any`: on any free day, as before
+   * the ruling, kept to measure against.
    */
-  readonly offDutyWhen: { readonly when: "any" } | { readonly when: "afterLead" } | { readonly when: "perCases"; readonly cases: number };
+  readonly offDutyWhen: "any" | "afterLead";
   readonly leadsOnDay2: number; // 3 (rule 114)
   readonly leadCap: number; // 4 (rule 116)
   readonly studyUpgrades: number; // 2 (rule 110)

@@ -23,7 +23,6 @@ import {
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { economyValue } from "./economy.ts";
-import { idiv } from "../math.ts";
 import { openFence } from "./fence.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
@@ -78,7 +77,7 @@ export function endDay(sim: Sim): void {
     run.act = next.act;
     run.day = 1;
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
-    run.actLog = { followed: 0, closed: 0, lastOffDuty: 0 };
+    run.actLog = { followed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;
     for (const card of deckCards(run)) {
       if (card.lifetime !== "act") continue;
@@ -114,20 +113,15 @@ export function mustFollow(game: Game, state: GameState): { readonly lead: LeadI
 }
 
 /**
- * Rule 109 (the maintainer's ruling 22, 2026-12-04): why no off-duty action may be taken today, or null when one may:
- * none left this act; or, by economy.offDutyWhen, no lead followed yet this act, or one taken yesterday
- * (`afterLead`), or none earned yet by the cases closed this act (`perCases`).
+ * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front"): why no off-duty action
+ * may be taken today, or null when one may: none left this act; or, under economy.offDutyWhen's `afterLead`, no lead
+ * followed yet this act, or one taken yesterday.
  */
-export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" | "yesterday" | "notEarned" | null {
+export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" | "yesterday" | null {
   if (run.offDutyLeft <= 0) return "noneLeft";
-  const when = game.content.economy.offDutyWhen;
-  if (when.when === "afterLead") {
+  if (game.content.economy.offDutyWhen === "afterLead") {
     if (run.actLog.followed === 0) return "noLeadYet";
     if (run.actLog.lastOffDuty !== 0 && run.actLog.lastOffDuty === run.day - 1) return "yesterday";
-  }
-  if (when.when === "perCases") {
-    const used = economyValue(game, run, "offDutyPerAct") - run.offDutyLeft;
-    if (idiv(run.actLog.closed, Math.max(1, when.cases)) <= used) return "notEarned";
   }
   return null;
 }
@@ -145,7 +139,7 @@ export function offDutyUsable(game: Game, run: RunState): number {
     if (offDutyBar(game, r) === null) {
       used += 1;
       r = { ...r, offDutyLeft: r.offDutyLeft - 1, actLog: { ...r.actLog, lastOffDuty: day } };
-    } else r = { ...r, actLog: { ...r.actLog, followed: r.actLog.followed + 1, closed: r.actLog.closed + 1 } };
+    } else r = { ...r, actLog: { ...r.actLog, followed: r.actLog.followed + 1 } };
   }
   return used;
 }

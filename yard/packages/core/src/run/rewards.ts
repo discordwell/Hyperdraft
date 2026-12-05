@@ -216,7 +216,6 @@ export function closeCase(es: EncSim): void {
     if (grant.grant === "relic" && grant.tier === "boss") bonus.push({ choice: "bossRelic", key });
   });
   if (!run.closed.includes(def.id)) run.closed.push(def.id);
-  run.actLog.closed += 1;
   const choices: RewardRoll[] = [];
   // Rules 96, 100 (ruling 23, 2026-12-04: "An elite's relic is a choice of two"): the relic before the card, drawn on the
   // stream rule 100 drew one from, so the first option is the relic it drew.

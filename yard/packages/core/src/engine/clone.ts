@@ -26,6 +26,7 @@ function cloneRun(r: RunState): RunState {
     leads: r.leads.map((l): OpenLead => ({ ...l })),
     offered: [...r.offered],
     closed: [...r.closed],
+    actLog: { ...r.actLog },
   };
 }
 

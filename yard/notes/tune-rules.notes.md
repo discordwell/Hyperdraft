@@ -114,3 +114,36 @@ telling the truth; ruling 17's instrument; refit the run policy properly after 1
 - What is wrong with it is the content's, named for the next step: the expert closes the Anchor in one turn in 15% of
   its fights (Haller alone, a 14-HP Goon: put him down and ask his friends in the same spend), against the target of
   about 5% at most.
+
+## Rulings 17 and 28: the instruments (built)
+
+- Fight log (`fight-log.ts`): each fight row books `lingering` (ruling 17): the enemy turns that followed a turn ended
+  with the last enemy's kill in hand (the same test as ruling 9's lethal-left), the HP lost in them and the part that
+  enemy took; and per enemy type, its acts and the HP they cost by the turn of its life (1st to 5th, 6th and later).
+  And `hunches` (ruling 28): turns whose spend earned a Hunch.
+- Fight table (`sim:fights`): "Ruling 17: enemy turns after a turn ended with the last enemy's kill in hand ..." per
+  kind and case, against the HP an enemy turn costs in all; "Ruling 17: HP an enemy's act cost by the turn of its
+  life"; in the ordinary lines, "Hunch (ruling 28): spends that earned one, by the deck's home symbol" and "closed in
+  two turns or fewer: with a Hunch ... without one".
+- Tests (fight-log.test.ts): on three dev runs of T2, the after-lethal turns and HP equal those read independently off
+  each end-of-turn step's events up to the next turn start; the HP booked by turn of life equals the HP the enemies'
+  acts cost in the damage table, and acts never grow with the turn of life; Hunches equal the `hunch` events; the
+  ruling lines' Hunch shares and two-turn closes from fixtures.
+- Six expert runs, as a check of the printing: after a kill was left, 0.3 HP a turn against 0.3 in all (ordinary);
+  Hunches on 19% of boot decks' spends against 5% of key decks'; two-turn closes 63% with a Hunch against 15% without.
+
+## Ruling 22: the probe (running notes)
+
+- Both candidates built behind `economy.offDutyWhen` (core run/days.ts offDutyBar, offDutyUsable; RunState.actLog;
+  BoardView.offDutyNot and offDutyUsable; the text game's board line; the players' urgency reads the usable count).
+- Refits: the machine's load (20 to 117, other sessions) made a 40-run round take about 6 hours; the 40-run afterLead
+  fit was stopped after its first six label jobs and each candidate refit on 12 runs (one round), the afterLead one from
+  those six jobs (same seeds, same game). perCases read off the rule: from day 2, closing a case on every day it cannot go
+  off duty, it earns its days on 3, 6 and 9 and never a fourth in Act 1 (day 11's earned day has no day left), so it
+  keeps the owner's cap of 4 only on paper.
+- afterLead, the expert by its 12-run table on dev[0..300) (measured, `r22-afterLead.txt`): won 294 (98%), act damage
+  51.9 [49.8, 54.1]; days: 2 lead 64% / elite 36%; 3 Study 76% / Rest 23%; 4 lead or elite; 5 Study 86%; 6 lead or
+  elite; 7 Study 72%; 8 elite 50%; 9 Study 52%; 10 lead 61%; 11 lead 98%. Upgrades at the 1st, 3rd and 6th lead 0.00,
+  3.26, 6.61; Study 3.25, Rest 0.69, Fence 0.00 a run; elite fights 1.99 a run (deaths 6: Big Sal 3, Twelve Dollars 3);
+  ordinary 73% clean, mean 1.2, P90 4; elites 15.3 HP over 4 turns; boss 15.8 HP over 7 turns. The refit (lambda 30)
+  learned elites (elite 1.73 -> 2.45, eliteDay 2.06 -> -1.60) and dropped the Fence (1.34 -> 0.51).

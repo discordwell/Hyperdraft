@@ -47,7 +47,7 @@ export const economy: Economy = {
   offerOdds: { normal: { common: 6000, uncommon: 3700, rare: 300 }, elite: { common: 5000, uncommon: 4000, rare: 1000 } },
   rarePity: { start: -500, perCommon: 100 }, upgradedOfferByAct: [0, 2500, 5000], offerSize: 3,
     eliteRelicOffer: 2,
-    offDutyWhen: { when: "any" },
+    offDutyWhen: "any",
   daysPerAct: 12, offDutyPerAct: 4, leadsOnDay2: 3, leadCap: 4, studyUpgrades: 2,
   hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
 };
@@ -398,7 +398,7 @@ export function runState(spec: Spec = {}): RunState {
     seed: seed(11), forced: {}, difficulty: "regular", coldOpen: K.plain, act: 1, day: 1,
     hp: spec.hp ?? 70, maxHp: 70, gold: 99, deck, nextCardUid: (spec.deck?.length ?? 0) + 1,
     relics: [...(spec.relics ?? [])], flags: [...(spec.flags ?? [])], leads: [], offered: [], closed: [],
-    offDutyLeft: 4, actLog: { followed: 0, closed: 0, lastOffDuty: 0 }, removals: 0, rarePity: -500, fenceVisits: 0, lastEncounter: null,
+    offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 }, removals: 0, rarePity: -500, fenceVisits: 0, lastEncounter: null,
   };
 }
 

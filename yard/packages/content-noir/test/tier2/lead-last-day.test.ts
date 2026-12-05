@@ -20,7 +20,10 @@ import { newRun, observe, seed, step } from "@yard/core";
 import { flatEvents } from "../verify/helpers.ts";
 import { A1_3B, noir } from "../../src/index.ts";
 
-const G = noir;
+// These rest through days 9, 10 and 11 in a row to pass them, which ruling 22 (2026-12-04) bars (rule 109: no day off
+// on the day after another); a lead's last day does not depend on how the days pass, so they play under the rule as it
+// stood before, which economy.offDutyWhen keeps to measure against.
+const G = { ...noir, content: { ...noir.content, economy: { ...noir.content.economy, offDutyWhen: "any" as const } } };
 
 /**
  * Day 9's board, empty, with every Act 1 pool lead but The Brakeman's Tab

@@ -28,7 +28,9 @@ export const economy: Economy = {
   eliteRelicOffer: 2,
   daysPerAct: 12,
   offDutyPerAct: 4,
-  offDutyWhen: { when: "any" },
+  // The maintainer's ruling 22, 2026-12-04: "Days off are earned, not taken up front." Chosen by measurement over one off
+  // duty earned by every two cases closed, which leaves no room for a 4th day off in Act 1 (tune-rules notes).
+  offDutyWhen: "afterLead",
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,

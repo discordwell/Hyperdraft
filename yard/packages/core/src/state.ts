@@ -80,8 +80,8 @@ export type EncounterResult = {
   readonly turns: number;
 };
 
-/** Rule 109 (ruling 22): this act's leads followed, cases closed, and the day of its last off-duty action (0 for none). */
-export type ActLog = { followed: number; closed: number; lastOffDuty: number };
+/** Rule 109 (ruling 22): this act's leads followed, and the day of its last off-duty action (0 for none). */
+export type ActLog = { followed: number; lastOffDuty: number };
 
 export type RunState = {
   readonly seed: Seed;
@@ -111,8 +111,8 @@ export type RunState = {
   /** Rule 109. */
   offDutyLeft: number;
   /**
-   * Rule 109 (ruling 22): what this act has done that decides when an off-duty action may be taken: leads followed,
-   * cases closed, and the day of its last off-duty action (0 for none). Reset as an act starts.
+   * Rule 109 (ruling 22): what this act has done that decides when an off-duty action may be taken: leads followed, and
+   * the day of its last off-duty action (0 for none). Reset as an act starts.
    */
   actLog: ActLog;
   /** Rule 127: removals bought this run. */

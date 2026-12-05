@@ -112,7 +112,7 @@ export function encounterState(): GameState {
       leads: [],
       offered: [],
       closed: [],
-      offDutyLeft: 4, actLog: { followed: 0, closed: 0, lastOffDuty: 0 },
+      offDutyLeft: 4, actLog: { followed: 0, lastOffDuty: 0 },
       removals: 0,
       rarePity: -500,
       fenceVisits: 0,

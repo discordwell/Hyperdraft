@@ -59,40 +59,47 @@ export const restAndBeat: RunExample = {
   ],
 };
 
-/** Study upgrades 2 cards; a card is upgraded only once. */
+/** The starter deck with its first Jab already upgraded. */
+const starterJab1Up = [
+  card("Jab1", "jab", true), card("Jab2", "jab"), card("Duck1", "duck"), card("Duck2", "duck"), card("RoughUp", "rough_up"),
+  card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("ShotofRye", "shot_of_rye"), card("CaseFile", "case_file"), card("Gumshoe", "gumshoe"),
+];
+
+/**
+ * Study upgrades 2 cards; a card is upgraded only once; and no day off comes the day after another (rule 109, the
+ * maintainer's ruling 22, 2026-12-04: "Days off are earned").
+ */
 export const study: RunExample = {
   kind: "run",
   id: "study",
   title: "Study",
-  teaches: [11, 110],
-  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
+  teaches: [11, 109, 110],
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, deck: starterJab1Up, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
   script: [
     act({ do: "study" }),
     expect({ check: "screen", is: "study" }, { check: "study", left: 2 }, { check: "offDuty", is: 1 }),
-    act({ do: "upgrade", card: "Jab1" }),
-    act({ do: "upgrade", card: "Duck1" }),
-    expect({ check: "day", is: 7 }, { check: "card", card: "Jab1", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: true }),
-    act({ do: "study" }),
     expect({ check: "can", do: { do: "upgrade", card: "Jab1" }, is: false }, { check: "can", do: { do: "upgrade", card: "Jab2" }, is: true }),
+    act({ do: "upgrade", card: "Jab2" }),
+    act({ do: "upgrade", card: "Duck1" }),
+    expect({ check: "day", is: 7 }, { check: "card", card: "Jab2", inDeck: true, upgraded: true }, { check: "card", card: "Duck1", inDeck: true, upgraded: true }),
+    expect({ check: "can", do: { do: "study" }, is: false }, { check: "can", do: { do: "rest" }, is: false }),
   ],
 };
 
-/** The Fence's stock and prices; a removal costs 25 more each time. */
+/** The Fence's stock and prices; a removal costs 25 more for each one already bought (one bought before this visit). */
 export const fence: RunExample = {
   kind: "run",
   id: "the-fence",
   title: "The Fence",
   teaches: [126, 127],
-  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2 },
+  setup: { difficulty: "regular", seed: 1, start: { at: "board", day: 6 }, gold: 300, board: [open(L.midpoint, 11)], offDutyLeft: 2, removals: 1 },
   script: [
     act({ do: "fence" }),
-    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 75 }),
+    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 100 }),
     act({ do: "removeCard", card: "Jab1" }),
-    expect({ check: "gold", is: 225 }, { check: "card", card: "Jab1", inDeck: false }, { check: "can", do: { do: "removeCard", card: "Jab2" }, is: false }),
+    expect({ check: "gold", is: 200 }, { check: "card", card: "Jab1", inDeck: false }, { check: "can", do: { do: "removeCard", card: "Jab2" }, is: false }),
     act({ do: "leaveFence" }),
     expect({ check: "day", is: 7 }),
-    act({ do: "fence" }),
-    expect({ check: "fence", cards: 6, halfPrice: 1, relics: 3, removal: 100 }),
   ],
 };
 

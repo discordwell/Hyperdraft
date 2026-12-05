@@ -214,6 +214,11 @@ export type RunExampleSetup = {
   readonly closed?: readonly CaseId[];
   /** Off-duty actions left this act (rule 109). Default: all of them. */
   readonly offDutyLeft?: number;
+  /**
+   * Rule 109 (ruling 22): leads followed this act and the day of its last off-duty action (0 for none). Default: from
+   * day 3 on, one lead followed and no day off yesterday, as a run that reached the day by following leads; none before.
+   */
+  readonly actLog?: { readonly followed: number; readonly lastOffDuty: number };
   /** Removals already bought this run (rule 127). */
   readonly removals?: number;
   readonly encounters?: readonly StatedEncounter[];

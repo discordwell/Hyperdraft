@@ -836,11 +836,6 @@ function offDutyNotText(game: Game, run: RunState): string | null {
       return "No day off until you have followed a lead this act";
     case "yesterday":
       return "No day off two days running";
-    case "notEarned": {
-      const when = game.content.economy.offDutyWhen;
-      const per = when.when === "perCases" ? when.cases : 1;
-      return `No day off earned yet: one comes with every ${per} cases closed this act`;
-    }
     default:
       return null;
   }

@@ -325,6 +325,8 @@ describe("rule 115: from day 3, leads past their last day go cold, then the day'
       c.screen = { screen: "board" };
       c.run.day = day;
       c.run.offDutyLeft = 4;
+      // A mid-act board: a lead already followed this act, so a day off may be taken (rule 109, ruling 22).
+      c.run.actLog = { followed: 1, lastOffDuty: 0 };
       c.run.leads = [
         { lead: leadId("a1_2_employers_letter"), lastDay: day, soured: false },
         { lead: leadId("a1_1_wine_cellar"), lastDay: day + 2, soured: false },

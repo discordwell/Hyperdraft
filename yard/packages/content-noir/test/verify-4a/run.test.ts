@@ -14,6 +14,8 @@ function board(day: number, leads: { lead: string; lastDay: number }[]): GameSta
   s.run.day = day;
   s.run.leads = leads.map((l) => ({ lead: l.lead as never, lastDay: l.lastDay, soured: false }));
   s.run.offered = leads.map((l) => l.lead as never);
+  // A mid-act board: a lead already followed this act, so a day off may be taken (rule 109, ruling 22).
+  s.run.actLog = { followed: 1, lastOffDuty: 0 };
   return s;
 }
 

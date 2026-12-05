@@ -109,7 +109,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     offered: [],
     closed: [],
     offDutyLeft: eco.offDutyPerAct,
-    actLog: { followed: 0, closed: 0, lastOffDuty: 0 },
+    actLog: { followed: 0, lastOffDuty: 0 },
     removals: 0,
     rarePity: eco.rarePity.start,
     fenceVisits: 0,
