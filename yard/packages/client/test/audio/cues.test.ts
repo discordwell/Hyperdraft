@@ -28,6 +28,7 @@ function eventsOf(blocks: readonly EventBlock[]): { e: GameEvent; within: readon
 describe("the cue table over real runs", () => {
   const heard = new Map<SoundId, number>();
   const kinds = new Set<string>();
+  const atTurnStart: string[] = [];
   for (const [seed, policy] of [
     [7, "greedy"],
     [3, "random"],
@@ -39,6 +40,7 @@ describe("the cue table over real runs", () => {
       for (const { e, within } of eventsOf(committed.replay.events)) {
         kinds.add(e.e);
         for (const s of soundsFor(e, ctx(within))) heard.set(s.id, (heard.get(s.id) ?? 0) + 1);
+        if (e.e === "turnStarted") atTurnStart.push(...soundsFor(e, ctx(within)).map((s) => s.id));
       }
     });
   }
@@ -47,8 +49,14 @@ describe("the cue table over real runs", () => {
     for (const id of heard.keys()) expect(PATCHES[id], id).toBeDefined();
   });
 
+  // Screen look 3, defect 10 (2026-12-05): a clock ticked at every turn's start, the sound of a timer.
+  it("starts a turn with no sound of its own, so nothing ticks like a clock", () => {
+    expect(kinds.has("turnStarted")).toBe(true);
+    expect(atTurnStart).toEqual([]);
+  });
+
   it("makes the common sounds of an encounter", () => {
-    for (const id of ["card.draw", "card.play", "card.discard", "card.gather", "card.shuffle", "hit.attack", "block.gain", "case.place", "case.stamp", "case.open", "case.closed", "clock.tick", "paper.flick", "coins", "step.foot", "body.fall"] as const) {
+    for (const id of ["card.draw", "card.play", "card.discard", "card.gather", "card.shuffle", "hit.attack", "block.gain", "case.place", "case.stamp", "case.open", "case.closed", "paper.flick", "coins", "step.foot", "body.fall"] as const) {
       expect(heard.get(id) ?? 0, id).toBeGreaterThan(0);
     }
   });

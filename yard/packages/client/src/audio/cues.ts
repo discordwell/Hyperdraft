@@ -14,7 +14,7 @@ export type SoundId =
   | "ui.drawer" | "ui.lock" | "ui.thud" | "ui.stamp" | "step.foot" | "step.scurry" | "step.away" | "body.fall"
   | "relic.tick" | "relic.set" | "paper.flick" | "paper.tear" | "paper.crumple" | "case.open" | "case.place" | "case.hunch"
   | "case.floor" | "case.lost" | "case.stamp" | "case.typewriter" | "case.sting" | "case.closed" | "pen.scratch" | "pencil.scratch"
-  | "clock.tick" | "coins" | "run.lost" | "run.won";
+  | "coins" | "run.lost" | "run.won";
 
 export type SfxBus = "effects" | "ui";
 
@@ -136,7 +136,9 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),
   meterFull: () => one("case.sting", { duck: DUCK_DEEP }),
   encounterStarted: () => one("case.open"),
-  turnStarted: () => one("clock.tick"),
+  // Silent: a tick every turn was the sound of a timer (screen look 3, defect 10, 2026-12-05; the owner, 2026-12-04,
+  // BRIEF 5.4: "I don't want a timer"). The new hand's cards make their draws.
+  turnStarted: "silent",
   encounterEnded: (e) => (e.result === "victory" ? one("case.closed", { duck: DUCK_DEEP }) : one("run.lost", { stopMusic: true })),
   gold: () => one("coins"),
   flag: () => one("pencil.scratch"),
