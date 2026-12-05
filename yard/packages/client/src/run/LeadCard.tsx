@@ -122,16 +122,21 @@ export function leadCases(def: LeadDef): readonly CaseId[] {
   return def.target.kind === "case" ? [def.target.case] : def.target.routes.map((r) => r.case);
 }
 
-/** Where a case's picture is cropped: across at the spot of its first step, where Augie first works. */
+/**
+ * Where a case's picture is cropped: across at the spot of its first step, where Augie first works, on the picture as
+ * the encounter opens (a reverse shot shows its plate flipped, so the spot is read from the other side of the plate).
+ */
 export function cropX(content: Content, c: CaseId): number {
-  const at = content.cases[c]?.beats[0]?.steps[0]?.at;
+  const def = content.cases[c];
+  const at = def?.beats[0]?.steps[0]?.at;
   const x = at === undefined ? 0.5 : typeof at === "number" ? at : at.x;
-  return Math.max(0.15, Math.min(0.85, x));
+  return Math.max(0.15, Math.min(0.85, def?.place.mirror === true ? 1 - x : x));
 }
 
-/** A case's picture, cropped to the box at its first step. */
+/** A case's picture as the encounter opens (its place's plate, unflipped), cropped to the box at its first step. */
 export function CasePicture(props: { readonly content: Content; readonly caseId: CaseId; readonly act: number }) {
-  return <Art assetKey={plateKeyOf(props.caseId, props.act)} act={props.act} fit="cover" style={{ objectPosition: `${Math.round(cropX(props.content, props.caseId) * 100)}% 58%` }} />;
+  const plate = props.content.cases[props.caseId]?.place.plate ?? plateKeyOf(props.caseId, props.act);
+  return <Art assetKey={plate} act={props.act} fit="cover" style={{ objectPosition: `${Math.round(cropX(props.content, props.caseId) * 100)}% 58%` }} />;
 }
 
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
@@ -154,7 +159,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
           </span>
         ))}
       <Fact sym="pipOn" tip={daysTip} data={{ "lead-days": left }} tone={left <= 1 ? "hot" : "ink"}>
-        <span className="day-pips" aria-hidden="true">
+        <span className="day-pips" data-many={left > 5 ? "true" : undefined} aria-hidden="true">
           {Array.from({ length: Math.max(1, left) }, (_, i) => (
             <span key={i} className="day-pip" />
           ))}

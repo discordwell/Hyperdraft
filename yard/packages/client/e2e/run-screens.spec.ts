@@ -1,15 +1,16 @@
-// The run screens in a real browser (SPEC §7): the title's save and profile,
-// NEW RUN over a run in progress, the board's lead folders with their whole
-// text at both sizes, Rest, Study's diff and stamp, and a lost Hard run's
-// Room 9, account and AGAIN. Each fails on any console error.
+// The run screens in a real browser (SPEC §7, read by eye since screen R4):
+// the title's save and profile, NEW RUN over a run in progress, the board's
+// leads (picture, name, hook, the facts as symbols, the whole text a click
+// away) at both sizes, Rest, Study's marked upgrade and stamp, and a lost Hard
+// run's Room 9, its row of days and AGAIN. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
 import { perform, waitIdle } from "./drive.ts";
 import { hooks, shot, watchErrors } from "./helpers.ts";
 
-/** Every lead folder on screen shows its whole text: no lead text scrolls inside its folder. */
+/** Every lead on screen shows its name, hook and facts whole, and its whole text when turned over: none is cut. */
 async function leadTextsFit(page: import("@playwright/test").Page): Promise<string[]> {
-  return page.$$eval("[data-lead-id] .lead-text", (els) => els.filter((e) => e.scrollHeight > e.clientHeight + 1).map((e) => e.closest("[data-lead-id]")!.getAttribute("data-lead-id")!));
+  return page.$$eval("[data-lead-id] :is(.lead-text, .lead-hook, .lead-title, .lead-facts, .lead-body)", (els) => [...new Set(els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.closest("[data-lead-id]")!.getAttribute("data-lead-id")!))]);
 }
 
 test("the title keeps a save and the profile; NEW RUN says what it replaces", async ({ page }) => {
@@ -18,8 +19,9 @@ test("the title keeps a save and the profile; NEW RUN says what it replaces", as
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await hooks(page, (y) => y.ready());
-  // The very first launch puts the guided cellar first (SPEC §7.9).
-  await expect(page.locator("[data-region=title] nav button").first()).toHaveAttribute("data-control", "guided");
+  // NEW RUN is the first choice and the guided cellar the second, the very first launch too (screen R4, 2026-12-05).
+  await expect(page.locator("[data-region=title] nav button").nth(0)).toHaveAttribute("data-control", "new-run");
+  await expect(page.locator("[data-region=title] nav button").nth(1)).toHaveAttribute("data-control", "guided");
   await expect(page.locator("[data-control=continue]")).toHaveCount(0);
   await hooks(page, (y) => y.setSpeed("instant"));
   await hooks(page, (y) => y.load({ newRun: { seed: 3, difficulty: "regular" } }, { save: true }));
@@ -41,7 +43,7 @@ for (const size of [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
 ]) {
-  test(`the board's folders show every lead whole, and Rest heals, at ${size.width}`, async ({ page }) => {
+  test(`the board shows every lead read by eye and its whole text a click away, and Rest heals, at ${size.width}`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize(size);
     await page.goto("index.html?hooks=1");
@@ -53,19 +55,31 @@ for (const size of [
     if (obs.screen.view !== "board") throw new Error("not on the board");
     for (const lead of obs.screen.leads) {
       const card = page.locator(`[data-lead-id="${lead.lead}"]`);
-      await expect(card).toContainText(lead.title, { ignoreCase: true });
-      await expect(card.locator(".lead-text")).toHaveText(lead.text);
-      await expect(card.locator(".facts")).toContainText(lead.reward);
-      await expect(card.locator(".facts")).toContainText(lead.cold);
+      await expect(card.locator(".lead-title")).toContainText(lead.title, { ignoreCase: true });
+      await expect(card.locator("[data-hook]")).toHaveCount(1);
+      // The facts are the observation's, as symbols: what it pays and what going cold does.
+      await expect(card.locator("[data-pays]")).toHaveAttribute("data-pays", lead.reward);
+      for (const p of lead.pays) await expect(card.locator(`[data-pay-gold="${p.gold}"]`)).toHaveCount(1);
+      await expect(card.locator("[data-cold]")).toHaveCount(lead.goesCold.cold === "never" ? 0 : 1);
+      if (lead.goesCold.cold !== "never") await expect(card.locator("[data-cold]")).toHaveAttribute("data-cold", lead.goesCold.cold);
+      await expect(card.locator(".lead-text")).toHaveCount(0);
     }
     expect(await leadTextsFit(page)).toEqual([]);
     await shot(page, "run-board");
+    // A click turns a lead over to its whole text, and a second click back.
+    const first = obs.screen.leads[0]!;
+    const face = page.locator(`[data-lead-id="${first.lead}"] [data-control=lead-face]`);
+    await face.click();
+    await expect(page.locator(`[data-lead-id="${first.lead}"] .lead-text`)).toHaveText(first.text);
+    expect(await leadTextsFit(page)).toEqual([]);
+    await face.click();
+    await expect(page.locator(`[data-lead-id="${first.lead}"] .lead-text`)).toHaveCount(0);
     const rest = obs.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest")!;
     await perform(page, rest.key, rest.action);
     await waitIdle(page);
     const after = await hooks(page, (y) => y.observation());
     await expect(page.locator("[data-region=run-bar] [data-hp]")).toHaveAttribute("data-hp", String(after.run.hp));
-    await expect(page.locator(".cal-day[data-day='2'] .what")).toHaveText("REST");
+    await expect(page.locator(".cal-day[data-day='2'] [data-what=rest]")).toHaveCount(1);
     expect(errors).toEqual([]);
   });
 }
@@ -95,7 +109,7 @@ test("at 1024 a board of five leads scrolls to the leads past its edge", async (
   expect(errors).toEqual([]);
 });
 
-test("Study underlines what an upgrade changes and stamps the card it upgraded", async ({ page }) => {
+test("Study marks what an upgrade changes on the card, upgrades the card pressed, and stamps it", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
@@ -105,19 +119,19 @@ test("Study underlines what an upgrade changes and stamps the card it upgraded",
   const obs = await hooks(page, (y) => y.observation());
   if (obs.screen.view !== "study") throw new Error("not in Study");
   const up = obs.screen.upgrades[0]!;
-  const pair = page.locator(`[data-region=study] .pair[data-card-uid="${up.uid}"]`);
-  await expect(pair.locator(".diff")).toContainText(up.text);
-  expect(await pair.locator(".diff u").count()).toBeGreaterThan(0);
+  const slot = page.locator(`[data-region=study] .study-slot[data-card-uid="${up.uid}"]`);
+  expect(await slot.locator("[data-up=new]").count()).toBeGreaterThan(0);
+  expect(await slot.locator("[data-up]").count()).toBeGreaterThan(await slot.locator("[data-up=new]").count());
   const key = obs.legal.find((l) => l.action.t === "upgrade" && l.action.card === up.uid)!;
   await perform(page, key.key, key.action);
   await waitIdle(page);
-  await expect(page.locator(`[data-region=study] .pair[data-done="true"][data-card-uid="${up.uid}"] .plus-stamp`)).toBeVisible();
+  await expect(page.locator(`[data-region=study] .study-slot[data-done="true"][data-card-uid="${up.uid}"] .plus-stamp`)).toBeVisible();
   await expect(page.locator("[data-region=study] [data-left]")).toHaveAttribute("data-left", String(obs.screen.left - 1));
   await shot(page, "run-study");
   expect(errors).toEqual([]);
 });
 
-test("a lost Hard run: Room 9, the account of it, and AGAIN on Hard", async ({ page }) => {
+test("a lost Hard run: Room 9, its days, and AGAIN on Hard", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
   await page.evaluate(() => localStorage.clear());
@@ -131,18 +145,18 @@ test("a lost Hard run: Room 9, the account of it, and AGAIN on Hard", async ({ p
   await expect(page.locator("body")).toHaveAttribute("data-screen", "room9");
   await page.locator("[data-control=room9-next]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");
-  const rows = page.locator("[data-region=account] tr");
-  expect(await rows.count()).toBeGreaterThan(0);
-  // The fatal row says where he went down, never on which turn (screen look 1, defect 8; the owner: "I don't want a timer").
-  const fatal = page.locator("[data-region=account] tr[data-fatal=true]");
-  await expect(fatal).toContainText("went down");
-  await expect(fatal).not.toContainText(/\bturn\b/i);
+  const days = page.locator("[data-region=account] [data-day-tile]");
+  expect(await days.count()).toBeGreaterThan(0);
+  // The fatal day says where he went down, never on which turn (screen look 1, defect 8; the owner: "I don't want a timer").
+  const fatal = page.locator("[data-region=account] [data-fatal=true]");
+  await expect(fatal).toHaveAttribute("aria-label", /went down/);
+  await expect(fatal).not.toHaveAttribute("aria-label", /\bturn\b/i);
   await expect(page.locator("[data-region=fatal]")).toBeVisible();
   await shot(page, "run-over-lost");
   // A finished run offers its account on the title, never CONTINUE (owner: no continue after a loss).
   await page.reload();
   await hooks(page, (y) => y.ready());
-  await expect(page.locator("[data-control=continue]")).toContainText("THE LAST RUN'S ACCOUNT");
+  await expect(page.locator("[data-control=continue]")).toContainText("THE LAST RUN");
   await expect(page.locator("[data-control=new-run]")).toHaveClass(/spot-fill/);
   await page.locator("[data-control=continue]").click();
   await expect(page.locator("body")).toHaveAttribute("data-screen", "over");

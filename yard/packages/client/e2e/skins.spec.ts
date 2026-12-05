@@ -184,21 +184,21 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
     name: "drawer-deck",
     go: async (p, l) => {
       await s1(p, l);
-      await p.getByRole("button", { name: /^DECK/ }).click();
+      await p.locator("[data-region=run-bar] [data-control=deck]").click();
     },
   },
   {
     name: "drawer-log",
     go: async (p, l) => {
       await s1(p, l);
-      await p.getByRole("button", { name: "LOG" }).click();
+      await p.locator("[data-region=run-bar] [data-control=log]").click();
     },
   },
   {
     name: "drawer-casebook",
     go: async (p, l) => {
       await drive(p, l, 1, "board");
-      await p.getByRole("button", { name: /^CASEBOOK/ }).click();
+      await p.locator("[data-region=run-bar] [data-control=casebook]").click();
     },
   },
   { name: "board", go: (p, l) => drive(p, l, 1, "board") },
@@ -208,7 +208,7 @@ const SCREENS: readonly { readonly name: string; readonly go: (page: Page, look:
       await drive(p, l, 1, "board");
       await hooks(p, (y) => y.setSpeed("normal"));
       await hooks(p, (y) => y.clock.freeze());
-      await p.locator(".duty").first().click();
+      await p.locator("[data-region=off-duty] button.duty").first().click();
       await hooks(p, (y) => y.clock.advance(700));
       await expect(p.locator("[data-region=rest]")).toBeVisible();
     },

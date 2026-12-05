@@ -14,7 +14,9 @@ function zigzag(teeth: number, depth: string): string {
 
 export const RUN_CSS = `
 .run-screen { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
-.run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ground); color: var(--paper); }
+/* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
+   "all of your designs are primarily orange/black", the owner, 2026-12-03). */
+.run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
 .run-screen > [data-region="run-bar"] { flex: none; }
 .run-body { position: relative; flex: 1; min-height: 0; }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
@@ -37,7 +39,7 @@ export const RUN_CSS = `
 .fact-n { font-variant-numeric: tabular-nums; }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
-.fact[data-tone="paper"] { color: var(--paper); --cut: var(--ink); }
+.fact[data-tone="paper"] { color: var(--paper); --cut: var(--ground); }
 .fact[data-tone="dim"] { opacity: 0.5; }
 .fact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .count-pips { display: inline-flex; gap: 6px; align-items: center; flex: none; }
@@ -47,7 +49,7 @@ export const RUN_CSS = `
 
 /* The calendar (SPEC §7.1): a day's number, a past day's picture or symbol, the leads' pictures on their last days. */
 .cal { display: flex; gap: 4px; height: 100%; align-items: stretch; }
-.cal-day { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; background: var(--ink); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.cal-day { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 4px 6px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .cal-day .d { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
 .cal-day[data-past="true"] { border-style: dashed; }
 .cal-day[data-past="true"] .d { text-decoration: line-through; text-decoration-thickness: 2px; }
@@ -83,13 +85,15 @@ export const RUN_CSS = `
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .lead-hook { flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
 .lead-text { flex: 1; min-height: 0; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.45; }
-.lead-facts { flex: none; display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
+.lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 .lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
 .day-pips { display: inline-flex; gap: 3px; }
 .day-pip { width: 9px; height: 9px; border-radius: 50%; background: var(--on-paper); }
+.day-pips[data-many="true"] { gap: 2px; }
+.day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
 .fact[data-tone="hot"] .day-pip { background: var(--mark); }
 .lead-facts > .fact[data-fact="pipOn"] > svg { display: none; }
 .lead-go { flex: none; display: flex; gap: 6px; }
@@ -99,24 +103,26 @@ export const RUN_CSS = `
 .more-leads button { min-height: 0; height: 100%; padding: 0 10px; font-size: var(--fs-md); }
 .more-leads button[data-control="more-leads"]:not(:disabled) { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
 
+[data-region="day-line"] { padding-top: 5px; }
+
 /* The deck strip and the off-duty tiles (screen R4): what each day off gives as a symbol and a number. */
 .deck-strip { display: flex; align-items: center; gap: 18px; font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: var(--track-display); }
-.deck-strip .fact { --cut: var(--ground); }
+.deck-strip .fact { --cut: var(--ink); }
 .deck-strip .sym { display: inline-flex; align-items: center; gap: 5px; }
 .deck-strip .ghost { outline: var(--stroke-hair) dotted var(--paper); outline-offset: 2px; padding: 0 3px; }
 .duty-row { display: flex; gap: 14px; height: 100%; align-items: stretch; }
 .duty-row > .count-pips { flex-direction: column; justify-content: center; padding: 0 4px; }
 .duty-wrap { flex: 1; display: flex; min-width: 0; }
-.duty { flex: 1; min-width: 0; height: 100%; display: flex; align-items: stretch; gap: 14px; padding: 8px 12px; text-align: left; text-transform: none; background: var(--ink); color: var(--paper); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
+.duty { flex: 1; min-width: 0; height: 100%; display: flex; align-items: stretch; gap: 14px; padding: 8px 12px; text-align: left; text-transform: none; background: var(--ground); color: var(--paper); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .duty .duty-face { position: relative; flex: none; height: 100%; aspect-ratio: 1; background: var(--paper); overflow: hidden; }
 .duty .txt { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
 .duty .ttl { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; text-transform: uppercase; }
-.duty .fact { --cut: var(--ink); }
+.duty .fact { --cut: var(--ground); }
 .duty:disabled { border-style: dashed; }
 .duty:disabled .duty-face img { filter: grayscale(1) brightness(0.5); }
 .duty:disabled .txt { opacity: 0.6; }
 .duty-closed { position: absolute; inset: 0; display: grid; place-items: center; }
-.duty-closed .fact { --cut: var(--ink); }
+.duty-closed .fact { --cut: var(--ground); }
 
 /* The receipt (SPEC §7.3). */
 .receipt { display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 22px; background: var(--paper); color: var(--on-paper); clip-path: var(--receipt-edge); }
@@ -138,26 +144,28 @@ span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); o
 .relic-offer > .ware, .fence-relics .ware { width: 100%; height: 100%; }
 
 /* The Fence (SPEC §7.4). */
-.price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ground); line-height: 1; }
+.price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
-.sold .fact { --cut: var(--ground); }
+.sold .fact { --cut: var(--ink); }
 .fence-rosa .rosa-line { color: var(--paper); }
-.rosa-gold .fact { --cut: var(--ground); }
+.rosa-gold .fact { --cut: var(--ink); }
 .ware-remove { justify-content: center; }
 .remove-face { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; flex: 1; min-height: 100px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display); }
 .remove-face .fact { --cut: var(--paper); }
 button.ware-remove { color: var(--paper); }
-.dialog { position: absolute; z-index: var(--z-dialog); background: var(--ink); color: var(--paper); border: var(--stroke) solid var(--paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-.dialog .price, .dialog .fact { --cut: var(--ink); }
+.dialog { position: absolute; z-index: var(--z-dialog); background: var(--ground); color: var(--paper); border: var(--stroke) solid var(--paper); border-radius: var(--radius); display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+.dialog .price, .dialog .fact { --cut: var(--ground); }
 .pick { padding: 0; min-height: 0; min-width: 0; border: var(--stroke) solid transparent; background: transparent; text-transform: none; text-align: left; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 .pick[data-selected="true"] { border-color: var(--spot); background: var(--spot); }
 .pick:disabled { border: var(--stroke-hair) dashed var(--paper); opacity: 0.5; }
 
 /* Study (SPEC §7.5, screen R4): each card once, its upgrade marked on it; the card is the button. */
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
+.study-head .count-pip { width: 20px; height: 20px; }
+.study-head h1 { line-height: 1; }
 .study-slot { position: relative; display: flex; justify-content: center; }
 .study-slot[data-done="true"] > :first-child { opacity: 0.55; }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
@@ -168,16 +176,16 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
-.day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ink); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
+.day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .day-tile:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .day-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; }
 .day-hp { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: var(--fs-md); }
-.day-hp .fact, .day-off .fact { --cut: var(--ink); }
+.day-hp .fact, .day-off .fact { --cut: var(--ground); }
 .day-off { align-items: center; justify-content: center; min-height: 64px; border-style: dashed; }
 .day-tile[data-fatal="true"] { border: var(--stroke) solid var(--mark); }
 .day-tile[data-fatal="true"] .day-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px)); }
 .over-deck { display: flex; gap: 14px; align-items: flex-start; min-height: 0; overflow-y: auto; }
-.over-deck .fact, .over-relics .fact { --cut: var(--ground); }
+.over-deck .fact, .over-relics .fact { --cut: var(--ink); }
 .deck-list { flex: 1; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.2; }
 .deck-list li { list-style: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background: var(--card); color: var(--on-card); border-radius: 4px; }
 .over-relics { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }

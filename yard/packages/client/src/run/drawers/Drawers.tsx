@@ -79,6 +79,19 @@ export function Drawers(props: { readonly kind: DrawerKind }) {
     case "casebook":
       return (
         <Drawer title={`CASEBOOK ${obs.run.flags.length}`} kind="casebook">
+          {/* The open leads in full (screen R4, 2026-12-05): a lead's card shows its picture, name and hook; its whole text is here and a click on the card. */}
+          {obs.screen.view === "board" && obs.screen.leads.length > 0 && (
+            <div className="col" data-casebook-leads="true" style={{ gap: 12, marginBottom: 18 }}>
+              {obs.screen.leads.map((l) => (
+                <div key={l.lead} data-casebook-lead={l.lead} className="col" style={{ gap: 4 }}>
+                  <h3 style={{ fontSize: "var(--fs-lg)" }}>{l.title}</h3>
+                  <p className="type" style={{ margin: 0, fontSize: "var(--fs-md)", lineHeight: 1.45 }}>
+                    {l.text}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
           {obs.run.flags.length === 0 ? (
             <p className="serif">Nothing noted yet. What Augie learns that changes a later case is written here.</p>
           ) : (

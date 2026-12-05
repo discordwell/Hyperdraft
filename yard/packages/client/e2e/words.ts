@@ -9,6 +9,7 @@
 // - `line`, `tooltip`, `prompt`: a line bubble, an open tooltip (`[role=tooltip]`
 //   too) and an action prompt (`[data-words=...]`), counted apart;
 // - `cards`: everything else on a card (`[data-card]`): its name, type word, tabs;
+//   and a relic's name (`[data-relic-face]`), its text being `rules`;
 // - `screen`: the rest.
 // At rest the screen and the cards together are the count the owner's point is
 // measured by. A "block" is a text's nearest ancestor that is not inline: no
@@ -33,6 +34,24 @@ export const atRest = (c: WordCount): number => c.words.screen.length + c.words.
 /** The most words at rest on a reference state (audit 5.6 item 1). */
 export const MAX_AT_REST = 30;
 
+/**
+ * The screens between fights (screen R4, 2026-12-05): the most words each may show at rest beyond card and relic
+ * text, the run bar's included. The board's 90 is for four leads ("at most 90 words at rest with four leads, the hooks
+ * included"); each lead past four may bring its name, its hook and FOLLOW, at most 18 more. Study's 8 is "no words
+ * but card text and at most eight more". The new run's 40 is this run's own (the story's epigraph is 22). Measured
+ * before: board 253 to 376, Study 152 to 229, the Fence about 90, a reward 33 to 55, the summary 164, the title 42.
+ */
+export const RUN_TARGETS = { board: 90, study: 8, fence: 40, reward: 20, over: 60, title: 20, newRun: 40 } as const;
+export type RunScreenKind = keyof typeof RUN_TARGETS;
+
+/** A run screen's target for what it shows now; the board's grows by a lead's words past four leads. */
+export function runTarget(kind: RunScreenKind, leads = 0): number {
+  return kind === "board" ? RUN_TARGETS.board + 18 * Math.max(0, leads - 4) : RUN_TARGETS[kind];
+}
+
+/** What a run screen's target counts: the screen's words, a card's and a relic's own words apart. */
+export const runWords = (c: WordCount): number => c.words.screen.length;
+
 export function countWords(page: Page): Promise<WordCount> {
   return page.evaluate(() => {
     const vw = innerWidth;
@@ -42,7 +61,7 @@ export function countWords(page: Page): Promise<WordCount> {
       const tagged = el.closest<HTMLElement>("[data-words]");
       if (tagged !== null) return tagged.dataset["words"] as WordKind;
       if (el.closest("[role=tooltip]") !== null) return "tooltip";
-      if (el.closest("[data-card]") !== null) return "cards";
+      if (el.closest("[data-card], [data-relic-face]") !== null) return "cards";
       return "screen";
     };
     /** The part of a rect left after every clipping ancestor (overflow, clip) cuts it. */

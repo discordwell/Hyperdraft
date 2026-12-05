@@ -134,7 +134,7 @@ export function offDutyWhyNot(board: BoardView): string {
 }
 
 /** One day off as a picture tile (SPEC §7.1): what it gives as a symbol and a number; closed, with why, when it is not allowed. */
-function DutyTile(props: { readonly title: string; readonly face: string; readonly act: number; readonly actionKey: string | null; readonly sym: "heal" | "upgrade" | "coin"; readonly n: string; readonly tipLine: string; readonly whyNot: string; readonly what: string }) {
+function DutyTile(props: { readonly title: string; readonly face: string; readonly act: number; readonly actionKey: string | null; readonly sym: "heal" | "upgrade" | "coin"; readonly n: string | null; readonly tipLine: string; readonly whyNot: string; readonly what: string }) {
   const open = props.actionKey !== null;
   const tip = useTip(open ? { title: props.title, line: `${props.tipLine} Uses the day and one day off.` } : { title: `${props.title}: closed today`, line: props.whyNot });
   const body = (
@@ -149,7 +149,7 @@ function DutyTile(props: { readonly title: string; readonly face: string; readon
       </span>
       <span className="txt">
         <span className="ttl">{props.title}</span>
-        <span className="duty-gives" data-duty-gives={props.n}>
+        <span className="duty-gives" data-duty-gives={props.n ?? ""}>
           <Fact sym={props.sym} n={props.n} tone="paper" size={34} focusable={false} tip={{ title: props.title, line: props.tipLine }} />
         </span>
       </span>
@@ -187,6 +187,7 @@ function OffDuty() {
   const economy = store.game.content.economy;
   const left = board?.offDutyLeft ?? 0;
   const keyFor = (what: "rest" | "study" | "fence") => keyOf(obs, "offDuty", (a) => a.what === what);
+  // The engine's own Rest step on a copy (previewRest): no heal event is a heal of 0, at full HP.
   const heal = rest?.heal ?? 0;
   return (
     <div className="duty-row">
@@ -198,7 +199,7 @@ function OffDuty() {
         act={obs.run.act}
         actionKey={keyFor("rest")}
         sym={OFF_DUTY_SYM.rest}
-        n={`+${heal}`}
+        n={keyFor("rest") === null ? null : `+${heal}`}
         tipLine={heal === 0 ? "At Doc's. You are at full HP." : `At Doc's. Heal ${heal}, to ${rest?.after ?? obs.run.hp} of ${obs.run.maxHp}.`}
         whyNot={whyNot}
       />

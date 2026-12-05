@@ -101,7 +101,7 @@ export function Reward() {
       <div className="reward-grid">
         <div className="reward-receipt">{r !== null && <Receipt r={r} act={act} relics={obs.run.relics} />}</div>
         <div className="col" style={{ gap: 18, minHeight: 0, alignItems: "center", justifyContent: "center" }}>
-          <div data-region="options" data-choice={choice.choice} className="row" style={{ gap: 28, alignItems: "flex-start", justifyContent: "center", flexWrap: "nowrap" }}>
+          <div data-region="options" data-choice={choice.choice} className="row" style={{ gap: 28, alignItems: choice.choice === "card" ? "flex-start" : "stretch", justifyContent: "center", flexWrap: "nowrap" }}>
             {choice.choice === "card"
               ? choice.options.map((o, i) => {
                   // Two offers of one card share a key; the first carries it (one control per key, SPEC §14.1).
