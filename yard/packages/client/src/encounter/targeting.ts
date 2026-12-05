@@ -41,20 +41,22 @@ export function statusGhosts(session: Session | null, options: readonly PlayOpti
 }
 
 /**
- * The aim preview's targets (ui-v2 D13; rules 180 to 182): each target whose play, as the core's own step on a public
- * sample has it, leaves no enemy of the board standing, with what clearing the room brings. Nothing when the case has
- * no `ifCleared` (no enemies) or the play leaves anyone up: a kill that is not the last brings no one.
+ * The aim preview's targets (ui-v2 D13; rules 39, 180 to 182): each target whose play, as the core's own step on a
+ * public sample has it, leaves no enemy of the board standing, with what that play then did: the case closed, or who
+ * came in (the preview's `cleared`). Screen look 2, defect 1 (2026-12-04): the tag read the observation's ifCleared,
+ * which read only the waves, so a kill that filled the case's last steps promised a wave. Nothing on a play that leaves
+ * anyone up (a kill that is not the last brings no one), or one that closes nothing and brings no one.
  */
-export function clearTags(session: Session | null, options: readonly PlayOption[], board: readonly { readonly uid: number }[], ifCleared: IfClearedView | null): Map<number, IfClearedView> {
+export function clearTags(session: Session | null, options: readonly PlayOption[], board: readonly { readonly uid: number }[]): Map<number, IfClearedView> {
   const out = new Map<number, IfClearedView>();
-  if (session === null || ifCleared === null || board.length === 0) return out;
+  if (session === null || board.length === 0) return out;
   for (const o of options) {
     if (o.target === null) continue;
     const p = session.previewPlay(o.key);
-    if (p === null) continue;
+    if (p === null || p.cleared === null) continue;
     const down = new Set<number>();
     for (const { e } of eventsOf(p.events)) if (e.e === "defeated") down.add(e.enemy);
-    if (board.every((x) => down.has(x.uid))) out.set(o.target, ifCleared);
+    if (board.every((x) => down.has(x.uid))) out.set(o.target, p.cleared);
   }
   return out;
 }

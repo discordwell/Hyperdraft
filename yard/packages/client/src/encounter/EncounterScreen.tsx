@@ -80,7 +80,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const cuts = hpCuts(settled ? session : null, shownOptions);
   // Regression (2026-12-03, VERIFY-client defect 14): the play preview drew the HP cut but no ghost status chip.
   const ghosts = statusGhosts(settled ? session : null, shownOptions);
-  const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? [], m?.enc.ifCleared ?? null);
+  const clears = clearTags(settled ? session : null, shownOptions, m?.pv.enemies ?? []);
   const playKey = dragging?.target != null ? (options.find((o) => o.target === dragging.target)?.key ?? null) : options.length === 1 ? options[0]!.key : snap.aiming !== null && aim.focus !== null ? (aim.keys.get(aim.focus) ?? null) : null;
   const after = settled ? playAfter(session, playKey) : null;
   // A dragged card that names a target stands lifted in its place over the stage (AimLayer's line runs from it).

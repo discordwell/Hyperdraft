@@ -225,11 +225,14 @@ export function tellChip(tell: TellView): Chip {
 /**
  * The aim preview (ui-v2 D13; ui-v2-additions section 1; rules 180 to 182): what a blow that clears the room brings,
  * the tag at the end of the target's bar. The door with the faces of who comes in and how many, the door with its
- * loop for an elite's or boss's last wave coming back, or the case's folder for a case passed by fighting.
+ * loop for an elite's or boss's last wave coming back, or the case's folder for a case the blow closes (passed by
+ * fighting, or cracked when its fall fills the last steps).
  */
 export function aimChip(c: IfClearedView): Chip {
   const title = `Clears the room · ${c.text}`;
   if (c.then === "passed") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: words("folder").line }, hit: null };
+  // Screen look 2, defect 1 (2026-12-04): a kill that fills the case's last steps closes it, and nobody comes in.
+  if (c.then === "cracked") return { family: "case", sym: "folder", times: null, n: null, byThen: null, nothing: false, riders: [], faces: [], tip: { title, line: "It fills the case's last steps: the case closes, and nobody comes in." }, hit: null };
   const count = c.comes.reduce((n, a) => n + a.count, 0);
   const line = c.then === "again" ? "They come back each time the room is cleared." : "The room is clear, so the next wave comes in at once.";
   return { family: "board", sym: c.then === "again" ? "again" : "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(c.comes.map((a) => a.enemy))], tip: { title, line }, hit: null };

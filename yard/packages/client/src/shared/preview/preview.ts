@@ -5,8 +5,8 @@
 // cuts shows as words ("then draws"). Ending the turn is core's own plan
 // (session.ts `plan`, core's endTurnPlan), not a preview cut here.
 
-import type { Action, EventBlock, Game, GameEvent, GameState, LogEntry, Observation } from "@yard/core";
-import { observe, publicSample, seed, step } from "@yard/core";
+import type { Action, EventBlock, Game, GameEvent, GameState, IfClearedView, LogEntry, Observation } from "@yard/core";
+import { clearedBy, observe, publicSample, seed, step } from "@yard/core";
 
 export const PREVIEW_SEED = seed(0x5eed_0001);
 
@@ -21,6 +21,12 @@ export type Preview = {
   readonly cutWithin: readonly EventBlock["block"][] | null;
   /** observe() of the sampled result when nothing was cut. */
   readonly obs: Observation | null;
+  /**
+   * What the whole step did to the case, past any cut (core's clearedBy): the case closing, or who came in. The aim
+   * preview's tag reads it on a play that fells the last one standing (ui-v2 D13), so the tag is that play as it lands,
+   * a fill after its kill included. It names only what a player may know: types, counts and the way the case closed.
+   */
+  readonly cleared: IfClearedView | null;
 };
 
 /** The reveal an event is, or null (SPEC §6.4's list). */
@@ -70,7 +76,7 @@ export function previewAction(game: Game, state: GameState, action: Action): Pre
   if (!r.ok) return null;
   const out: CutState = { cut: null, within: null };
   const events = cut(r.events, out, []) as EventBlock[];
-  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null };
+  return { events, cut: out.cut, cutWithin: out.within, obs: out.cut === null ? observe(game, r.state) : null, cleared: clearedBy(game, [...eventsOf(r.events)].map((x) => x.e)) };
 }
 
 export function* eventsOf(entries: readonly LogEntry[], within: readonly EventBlock["block"][] = []): Generator<{ readonly e: GameEvent; readonly within: readonly EventBlock["block"][] }> {

@@ -9,12 +9,15 @@ import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
 import type { LegalAction } from "./actions.ts";
+import type { GameEvent } from "./events.ts";
 import type { EncSim, EventLog, Game, TextCtx } from "./rules.ts";
 import type { CardOffer, EffectCtx, EffectSource, GameState, RunState } from "./state.ts";
 import type { CardDef, PatternDef } from "./content.ts";
 import type { ActorRef, Effect, Op } from "./ops.ts";
 import { cardDef, caseDef, defOf, deckCards, encSim, enemyDef, faceOf, leadDef, relicDef } from "./engine/lookup.ts";
-import { cannotPlay } from "./engine/encounter.ts";
+import { cannotPlay, settle } from "./engine/encounter.ts";
+import { cloneState } from "./engine/clone.ts";
+import { SCREEN_SEED, redrawPiles } from "./engine/public-sample.ts";
 import { legalActions } from "./engine/step.ts";
 import type { NothingWhy } from "./engine/forecast.ts";
 export type { NothingWhy };
@@ -25,7 +28,7 @@ import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
 import { openBeatIndex, opsIn } from "./query.ts";
-import { toldWave } from "./engine/waves.ts";
+import { toldWave, wayOf } from "./engine/waves.ts";
 import { idiv } from "./math.ts";
 import { energyCarryCap } from "./engine/turn.ts";
 import { cardText, clauses, relicText } from "./text/render.ts";
@@ -35,7 +38,7 @@ import { leadInfo } from "./run/leads.ts";
 import { mustFollow } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
-import { goalsOf, partsOf, waveArrivals } from "./parts.ts";
+import { goalsOf, partsOf } from "./parts.ts";
 import { beatLine, peopleAt, placeAt, stepStaging, waitingSlots, waveMark } from "./stage.ts";
 
 /** A card as printed: what an offer shows. */
@@ -182,14 +185,18 @@ export type StageView = {
 };
 
 /**
- * Rules 180 to 182: what clearing the room now would do. `next`: the first
- * wave still to come comes in, `comes` who; `again`: an elite's or boss's last
- * wave comes in again; `passed`: an ordinary case is passed by fighting.
+ * Rules 39 and 180 to 182: what felling the last one standing now would do,
+ * as the engine's own kill does it (its Defeat step and what it opens first,
+ * then the cleared room). `cracked`: the case closes with every step filled
+ * (the kill fills the last Defeat, or opens a beat the held symbols fill,
+ * ruling 10); `passed`: an ordinary case is passed by fighting; `next`: the
+ * first wave still to come comes in (or a step the kill fills calls someone),
+ * `comes` who; `again`: an elite's or boss's last wave comes in again.
  */
 export type IfClearedView = {
-  readonly then: "next" | "again" | "passed";
+  readonly then: "next" | "again" | "passed" | "cracked";
   readonly comes: readonly ArrivalView[];
-  /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed". */
+  /** For the log: "2 Yard Bulls come in", "1 Debtor comes in again", "the case is passed", "the case is cracked". */
   readonly text: string;
 };
 
@@ -513,28 +520,59 @@ function personName(game: Game, who: PersonId): string {
 }
 
 /** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
-function comeInText(es: EncSim, arrivals: readonly ArrivalView[]): string {
+function comeInText(es: { readonly game: Game }, arrivals: readonly ArrivalView[]): string {
   const tc: TextCtx = { game: es.game, combat: null };
   const n = arrivals.reduce((k, a) => k + a.count, 0);
   return `${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${n === 1 ? "comes" : "come"} in`;
 }
 
-/** Rules 180 to 182: what clearing the room now brings, as engine/waves.ts checkCleared does it. */
+/**
+ * Rules 39 and 180 to 182: what felling every enemy on the board now brings, by the engine's own kill path
+ * (engine/encounter.ts settle) on a copy: each falls, the case track settles first (a Defeat step fills, the beat it
+ * opens takes the symbols held for it, ruling 10, and the case may close there), and only then does a room still open
+ * bring its wave (engine/waves.ts checkCleared). Screen look 2, defect 1 (2026-12-04): this read only the waves, so the
+ * Ragman alone with three keys held for the chute promised two Ragpickers, and his fall closed the case. The copy's
+ * piles are redrawn from public information, as the forecast's are, so it reads nothing hidden. Null in a case with no
+ * enemies (lint 19), once the encounter is over, and when the clear would close nothing and bring no one.
+ */
 function ifClearedView(es: EncSim): IfClearedView | null {
   const { enc } = es;
   const kase = caseDef(es.game.content, enc.caseId);
-  if (kase.enemies.length === 0 && kase.waves.length === 0) return null;
-  for (let i = 0; i < kase.waves.length; i++) {
-    const w = kase.waves[i]!;
-    if (enc.waves[i]!.came > 0) continue;
-    // A wave that would bring no one leaves the room cleared, and the next is brought.
-    const comes = waveArrivals(es, w.enemies, w.upTo, true);
-    if (comes.length > 0) return { then: "next", comes, text: comeInText(es, comes) };
+  if ((kase.enemies.length === 0 && kase.waves.length === 0) || enc.outcome !== null) return null;
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  const events: GameEvent[] = [];
+  const log: EventLog = { enabled: true, emit: (e) => void events.push(e), open() {}, close() {}, take: () => [] };
+  const sim = encSim({ game: es.game, state, log });
+  sim.enc.pending = null;
+  for (const e of sim.enc.enemies) e.hp = 0;
+  settle(sim);
+  if (sim.enc.outcome === "victory") events.push({ e: "encounterEnded", result: "victory", way: wayOf(sim.enc), turn: sim.enc.turn });
+  return clearedBy(es.game, events);
+}
+
+/**
+ * Rules 39 and 180 to 182 as a kill did them, read from its events: the case closing first (cracked or passed), else
+ * who came in, by type in the order they came and how many, "again" for an elite's or boss's last wave (rule 182). Null
+ * when it closed nothing and brought no one. The observation's `ifCleared` reads a copy's kill with it, and the screen's
+ * aim preview a play's own step on a public sample (ui-v2 D13), so a blow that fills a step after its kill (Throw Him
+ * Out) is read as it lands. It reads only what a player may know: types, counts and the way the case closed.
+ */
+export function clearedBy(game: Game, events: readonly GameEvent[]): IfClearedView | null {
+  for (const e of events) {
+    if (e.e !== "encounterEnded" || e.result !== "victory") continue;
+    return e.way === "passed" ? { then: "passed", comes: [], text: "the case is passed" } : { then: "cracked", comes: [], text: "the case is cracked" };
   }
-  const last = kase.waves[kase.waves.length - 1];
-  if (enc.tier === "normal" || last === undefined) return { then: "passed", comes: [], text: "the case is passed" };
-  const comes = waveArrivals(es, last.enemies, last.upTo, true);
-  return { then: "again", comes, text: `${comeInText(es, comes)} again` };
+  const comes: ArrivalView[] = [];
+  for (const e of events) {
+    if (e.e !== "arrived") continue;
+    const at = comes.findIndex((a) => a.enemy === e.def);
+    if (at === -1) comes.push({ enemy: e.def, name: enemyDef(game.content, e.def).name, count: 1 });
+    else comes[at] = { ...comes[at]!, count: comes[at]!.count + 1 };
+  }
+  if (comes.length === 0) return null;
+  const again = events.some((e) => e.e === "waveIn" && e.why === "again");
+  return { then: again ? "again" : "next", comes, text: `${comeInText({ game }, comes)}${again ? " again" : ""}` };
 }
 
 /** Rule 181's fist: an ordinary case with enemies, once no wave is left to come. */

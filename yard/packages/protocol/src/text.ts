@@ -147,7 +147,7 @@ function stageLines(v: EncounterView): string[] {
   if (st.people.length > 0) out.push(`Not in the fight: ${st.people.map((p) => p.name).join(", ")} (rule 184).`);
   if (st.waiting.length > 0) out.push(`Waiting to come in: ${st.waiting.map((w) => `${w.cast ?? w.name}${w.due ? " (next turn)" : ""}`).join(", ")} (rule 184).`);
   const c = v.ifCleared;
-  if (c !== null) out.push(`Clear the room and ${c.text} (rule ${c.then === "passed" ? 181 : c.then === "again" ? 182 : 180}).`);
+  if (c !== null) out.push(`Clear the room and ${c.text} (rule ${c.then === "cracked" ? 39 : c.then === "passed" ? 181 : c.then === "again" ? 182 : 180}).`);
   if (v.fightThrough !== null) out.push(`The last of them are in: beat the ${v.fightThrough.standing} standing to pass the case (rule 181).`);
   return out;
 }

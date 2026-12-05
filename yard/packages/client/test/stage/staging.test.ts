@@ -271,14 +271,14 @@ describe("the stage's staging", () => {
     };
     expect(e.enemies.length).toBe(1);
     expect(e.ifCleared?.then).toBe("next");
-    const kills = clearTags(session, plays("haymaker"), e.enemies, e.ifCleared);
+    const kills = clearTags(session, plays("haymaker"), e.enemies);
     expect([...kills.keys()]).toEqual([e.enemies[0]!.uid]);
     const chip = aimChip(kills.get(e.enemies[0]!.uid)!);
-    // The door, the picker's face and the count that comes in: the engine's own ifCleared.
+    // The door, the picker's face and the count that comes in: the play's own step, as the observation's ifCleared says.
     expect([chip.sym, chip.n, chip.faces]).toEqual(["arrive", "1", ["ragpicker"]]);
     expect(chip.tip.title).toBe("Clears the room · 1 Ragpicker comes in");
     // A Jab leaves him standing: no tag.
-    expect(clearTags(session, plays("jab"), e.enemies, e.ifCleared).size).toBe(0);
+    expect(clearTags(session, plays("jab"), e.enemies).size).toBe(0);
     expect(aimChip({ then: "passed", comes: [], text: "the case is passed" })).toMatchObject({ family: "case", sym: "folder", n: null });
     expect(aimChip({ then: "again", comes: [{ enemy: "goon" as never, name: "Goon", count: 2 }], text: "2 Goons come in again" })).toMatchObject({ sym: "again", n: "2" });
   });
