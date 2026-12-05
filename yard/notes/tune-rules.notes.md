@@ -80,7 +80,7 @@ telling the truth; ruling 17's instrument; refit the run policy properly after 1
 - 18: Sorkin's onClose sets ragman_warned when the case was passed by fighting (a `passed` condition read on closing:
   a step left unfilled); the flag's meaning, the story bible's two lines and the case's comment rewritten, dated, marked
   as the maintainer's choice for the owner. act1-b2 "beating everyone ... the brawl warns the Ragman"; act1-leads
-  engine text. Forms met: measured with the final baseline.
+  engine text. Forms met: see the baseline and the ruling 18 section at the end.
 - 24: a wave's roster is fixed as its tell first shows (WaveState.brings, SCHEMA 9; waves.ts fixTold after the coins in
   showIntents; bringIn, the waiting figures, ifCleared and a call's preview read it). The tell shows rule 55's cap with
   the count where it can cut them (TellView.upTo: the forecast brings fewer, or the board as it stands would pass it).
@@ -208,12 +208,105 @@ telling the truth; ruling 17's instrument; refit the run policy properly after 1
   and a third would not (the agreement is the labels' own noise at 4 samples a decision, not a count of labels).
   Stopped at two rounds for that reason. Held out, the refit loses 6.18 HP a decision against the start table's 8.44
   (random pick 9.47): the start table was fitted to the rule before ruling 22, and the refit learns the new board.
-- What moved: the elite terms (elite 1.73 -> -1.32, eliteDay 2.06 -> -6.88): on act-only labels an elite lead costs 10
-  to 15 HP of act damage against the best other lead (days 2 to 8) and its relic earns nothing the act can see; Study
-  3.54 -> 5.07; the Fence 1.34 -> 0.74; restBase 1.71 -> 0.54. So the refit expert skips elites again: the act-only labels
-  cannot see what a relic is worth past Act 1, which only the bench (benchActs) or the real later acts can price.
-  Named for the next step, beside the risky and safe routes measured below.
-- Ruling 21's Drunk weight (`drink`, the cost of each Drunk a reward card adds): -0.70 before, -0.69 after (lambda 1000
-  holds it). Fitted alone on the same labels with every other weight held at the table's (`tr/scripts/fitdrink.ts`), it
-  goes to 0, its sign's bound, from any start; on the held-out fifth -0.69 and 0 read the same (6.17 against 6.19 HP a
-  decision) and -3 reads worse (6.42). The labels price a reward card's Drunk at nothing measurable; kept at -0.69.
+- That first table failed two tests in the full suite, and both were defects of the fit, fixed at their causes
+  (commit 2c5754fe): (1) its 40 census runs met no elite (the table it played by skipped them), so the table kept no
+  elite fight costs (`rates.loss.elite`) and the board's elite risk read nothing: the refit priced an elite lead by its
+  flat `elite` weight alone (1.73 -> -1.32, eliteDay 2.06 -> -6.88) and the expert skipped elites (0.16 a run). Every
+  other census job now follows each elite lead (run variant elite=1000). (2) Its `take` of -3.0 skipped Case the Joint,
+  a free scry that draws (bots-check D1's test): a card reward's take is now waived for a card that costs 0 and draws a
+  card (nine cards: Shot of Rye, Case File, Tip-Off, Crime Scene, Loose Thread, Bourbon, Coffee Royale, Absinthe,
+  Night Owl); the never-takes fixture also prices drawing low.
+- The shipped table: refit from the same 1,105 labels (labels keep the board, so features are read again), from the
+  table of 2026-12-04, with the census redone. Held out 5.76 HP a decision against the start's 6.29 (random 9.47);
+  every lambda within one SE again, 1000 kept. What moved: Study 3.54 -> 4.96, elite 1.73 -> 3.80 with eliteDay 2.06
+  -> 0.93 (the elite's cost now carried by its risk terms, eliteCost -9.57 and eliteDeath -130), heal 0 -> 63, spend
+  0.52 -> 3.52, grit 2.42 -> 4.87, intent 5.44 -> 6.20, restBase 1.71 -> 0.86, the Fence 1.34 -> 0.93, buyCard -4.96
+  -> -5.95, cost -2.30 -> -3.12, followHint 1.25 -> 1.89, drink -0.70 -> -1.43.
+- Ruling 21's Drunk weight (`drink`, the cost of each Drunk a reward card adds): -1.43 in the joint refit. Fitted alone
+  on the same labels with every other weight held at the table's (`tr/scripts/fitdrink.ts`), it goes to 0, its sign's
+  bound, from any start; but on the held-out fifth -1.43 reads best (5.37 HP a decision, against 5.49 at 0 and 5.70 at
+  -3). Kept at -1.43: the labels price a reward card's Drunk at about one and a half HP of a decision's value.
+- The newcomer (`sim:calibrate --skill newcomer --salts 20 --dev 0`, on the final rules; it plays by its own table,
+  policy/newcomer.json, fitted 2026-12-04 to pilot-1's 14 runs under the rules before 16 to 29, so a refit on those
+  screens would fit choices made under a rule 109 that no longer stands): sum of z squared 203 over the 13 lines. Not calibrated: it loses more in ordinary fights (2.55 HP against the players' 0.95, z 7.3) and
+  far more at the Vault (42.5 against 8.0, z 9.6), studies and fences less (z -2.7, -4.1), plays more cards a turn (z
+  5.8), drinks less (z -3.3), reaches the boss with 56 HP against 67. It stays a weaker player than the model players,
+  not a model of them (as game2-players found); its won line (66% against 86%, z -1.8) is the nearest.
+
+## The expert's Act 1 baseline for the next steps (measured, the shipped table, commit 2c5754fe)
+
+Snapshot `tr/fin3` (HEAD 2c5754fe), `tr/final3.sh`; outputs `tr/f3-*.txt|json`. Expert = `sim:fights --skill expert`,
+dev[0..300).
+
+- Won 300 of 300; act damage 21.3 [20.2, 22.4]; HP as the boss starts 69.9, after it 56.3. 8.00 fights a run.
+- Day by day (every run the same): 1 cold open, 2 lead, 3 Study, 4 lead, 5 Study, 6 lead, 7 Fence, 8 lead, 9 Study,
+  10 lead, 11 lead (1% an elite), 12 the boss. Off duty a run: Study 3.00, Rest 0.00, Fence 1.00; leads 6.00.
+- Upgrades at the 1st, 3rd and 6th lead: 0.00, 4.00, 6.00 (cards 11.0, 12.9, 15.7; relics 0, 0, 0.33).
+  Before ruling 22 (rule 109 as it stood): 5.99, 6.00, 6.00.
+- Elites: 0.01 a run (2 fights in 300, the Peacoat, 14.5 HP over 10 turns). The table prices an elite by its risk
+  (eliteCost -9.57, its census costs now kept) and its relic choice, and on act-only labels the relic earns nothing
+  the act sees: the expert does not take them. Ruling 23's bar (the expert takes elites most of the time) is not met.
+- Boss forms: the Ledger Cage 252 (84%, 13.6 HP, 7 turns), Sorkin's Vault 39 (13%, 14.9 HP, 9 turns), the Roofs 9
+  (3%, 8.9 HP, 7 turns). Sorkin's lead seen in 299 runs, followed in 48, passed by fighting in 6. Ruling 18's line
+  (each form in at least one run in ten) fails for the Roofs; ruling 29 (the Roofs not the easiest) fails too, on 9.
+- Ordinary, 2,098 fights: clean (0-1 HP) 75%; HP lost median 0.0, mean 1.1, P90 4.0; 11+ HP 0%; deaths 0; turns
+  median 3.0, mean 3.0; one-turn closes 1%. The rulings' lines: clean 30-40%, median near 2, mean about 4, P90 near
+  11, one in ten at 11+, a rare death; median 3 turns, mean 3.3-3.7; one-turn about 5% at most. Growth thirds +1.3 /
+  +1.1 / +0.9 (the top should pay about half the bottom). Passed by fighting 3% (55 of 2,098). The Anchor's one-turn
+  closes 11% (92 fights); the water tower, the trolley 3%.
+- The Jungle: 300 fights, 0.6 HP, P90 2, 3 turns, one-turn 1%, spend lost 22%. Elites as forced
+  (`--run elite=1000`): below. Boss: 13.6 HP, P90 23, 7 turns, spend lost 29%.
+- Ruling 17: after a turn ended with the last enemy's kill in hand, an ordinary enemy turn cost 0.2 HP (1,299 turns)
+  against 0.6 a turn in all; the boss 0.2 against 2.0. By the turn of an enemy's life (HP an act; 1st to 5th, 6th+):
+  the Ragman 0.0, 2.6, 2.0, 3.9, 2.1, 1.5; Sewer Rat 0.5, 0.4, 0.3, 0.3, 0.0; Mugger 0.0, 0.7, 0.4; Pickpocket 0.4,
+  0.0, 0.1; Ragpicker 1.2, 0.0, 0.4, 0.0; Yard Bull 0.0, 1.6, 0.0, 1.0; Debtor 0.8, 0.3, 0.2, 0.3; Goon 0.4, 0.8, 0.6.
+  An ordinary enemy left alive does not grow: its second and later turns cost what its first did or less.
+- Ruling 28: spends that earned a Hunch by the deck's home symbol: none 4% (of 2,679), boot 9%, key 7%, lips 13%,
+  lens 5%, book 0% (of 3). Closed in two turns or fewer: 42% of 409 fights with a Hunch, 12% of 1,689 without.
+- Drinking: ordinary turns read at Drunk 3+ 1%; boss 7% (20% of fights). The drinks' pick rates (offered, taken):
+  Sacramental Wine 46, 63%; Needle Beer 123, 46%; Applejack 120, 64%; Coffee Royale 123, 88%; Black Coffee 129, 0%;
+  Bathtub Gin 45, 64%; Rotgut 123, 33%; Bourbon 147, 49%; Absinthe 40, 80%.
+- Waves: ordinary turn ends with one enemy standing 80%, lethal left standing 36% (ruling 9: look again past 15%).
+- The draw's spread (`sim:spread`, dev[0..60), 8 shuffles): ordinary 1.1 HP a shuffle, SD within a fight 1.4, best
+  to worst 3.6, between fights 1.0; best and worst 5+ apart 36%.
+
+The presets (dev[0..300), paired against the expert where it says so) and the builds each leaves Act 1 with, on the
+STAND-IN bench (`sim:bench`, 40 builds from dev[300..340); value = mean over its fights of minus the HP lost, a death
+100 more; higher is better):
+
+| preset | won | act damage | elites a run | Study / Rest / Fence | upgrades at lead 1/3/6 | build: cards, upgraded, relics | bench |
+|---|---|---|---|---|---|---|---|
+| expert | 300 | 21.3 | 0.01 | 3.00 / 0.00 / 1.00 | 0.00 / 4.00 / 6.00 | 16.8, 6.0, 1.4 | -12.0 [-14.5, -9.4] |
+| risky (every elite) | 288 (-4.0 pts [-6.2, -1.8]) | 56.5 (+35.2) | 1.97 | 1.68 / 0.96 / 0.98 | 0.00 / 0.96 / 3.31 | 17.0, 3.3, 3.4 | -14.0 [-17.3, -10.6] |
+| safe (no elite) | 300 | 21.3 | 0.01 | 3.00 / 0.00 / 1.00 | 0.00 / 4.00 / 6.00 | 16.8, 6.0, 1.4 | -12.0 [-14.5, -9.4] |
+| mid | 296 (-1.3) | 44.4 | 0.01 | 2.97 / 0.03 / 1.00 | 0.00 / 3.97 / 5.95 | 16.8, 6.0, 1.4 | -12.1 [-14.6, -9.5] |
+| newcomer | 216 (72%) | 96.0 | 1.79 | 0.47 / 0.86 / 0.30 | 0.00 / 0.23 / 0.66 | 20.8, 0.5, 3.0 | -28.1 [-33.1, -23.1] (26 alive) |
+| careless | 103 (34%) | 107.9 | 1.66 | 0.30 / 0.93 / 0.23 | 0.00 / 0.23 / 0.60 | 20.5, 0.9, 2.9 | -25.3 [-30.9, -19.7] (16 alive) |
+
+- Risky: elites 18.7 HP over 5 turns, 12 deaths in 590 fights; its build (3.4 relics, 3.3 upgrades) scores 2 points
+  worse on the bench than the expert's (6 upgrades, 1.4 relics), inside the noise: the relics an elite pays do not yet
+  make a better build than the Study days they cost. Ruling 23's relic work is the next step's.
+- Boss forms by preset: mid 11% / 84% / 5% (Vault / Cage / Roofs); newcomer 39% / 32% / 14% (Sorkin followed 184);
+  careless 21% / 21% / 13%; risky 4% / 92% / 0%.
+- Fire census on the shipped table (`sim:coverage 3000 300 500 --workers 4`): Sacramental Wine played 242 times in
+  whole runs (the expert takes it at 63% of offers); cards never played 4 (Bad Temper, Ahead of the Story, The Fix Is
+  In, Night Shift), relics never fired in a whole run 34 (24 on the first refit's table, whose expert took more
+  relics), stalemates 0, problems 0.
+
+## Ruling 18: why the Roofs miss one run in ten, and the smallest content change (probed, not built)
+
+- Why (measured): the expert follows Sorkin's lead in 48 of the 299 runs that see it (its steps take book, then lens
+  or book, which a boot or key deck rarely holds), and when it does, it stops the runner and closes by symbols (passed
+  by fighting in 6). The Roofs need the Ragman warned, so they come only from those 48: 9 runs.
+- Probed (expert, dev[0..300), the shipped table, `--content` overrides, paired act damage against the baseline):
+  - the runner's meter 3 -> 2 alone: forms Vault 11% / Cage 84% / Roofs 5%; +0.2 [-0.0, 0.4]. Not enough: the case
+    is still met in 48 runs.
+  - a key taken in both steps (tickets: key or book; the silver buyer: lens or key) with the meter at 2: Vault 49%,
+    Roofs 30%, Cage 21%; Sorkin followed in 237 runs; +0.8 [-0.4, 1.9]; one death at the Vault. Every form in more
+    than one run in ten.
+  - (first refit's table) the key alone: the Roofs 1%; Sorkin's leads warning him when they go cold: the Roofs 83%,
+    the Vault 5%.
+- Proposed, the smallest that passes: in Sorkin's case, a key accepted beside each step's symbols and the runner's
+  meter at 2 (two numbers and two symbols in one case). The key is the owner's to approve as story (the tickets as
+  a locked drawer); it is not built here. The Roofs stay the easiest form in every arm (11.5 HP against the Cage's
+  12.8 and the Vault's 16.4 in the passing arm): ruling 29 is the retune's.
