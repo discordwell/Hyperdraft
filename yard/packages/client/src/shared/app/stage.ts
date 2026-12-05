@@ -43,7 +43,8 @@ function speakerName(content: Content, line: Line): string {
   const w = line.who;
   if (w.by === "augie") return "Augie";
   if (w.by === "person") return content.people[w.person]?.name ?? w.person;
-  return content.enemies[w.enemy]?.name ?? w.enemy;
+  // Rule 146: an enemy shown under a fixed cast name speaks under it, as core's stage.line names him.
+  return w.cast ?? content.enemies[w.enemy]?.name ?? w.enemy;
 }
 
 /** The stage once event `e` has landed; `newest` is the observation the replay ends on. */

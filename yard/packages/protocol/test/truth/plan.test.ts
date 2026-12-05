@@ -57,6 +57,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     let arrivals = 0;
     let closing = 0;
     let floors = 0;
+    let lethal = 0;
     const bad: string[] = [];
     for (let i = 0; i < ENCOUNTERS; i++) {
       const r = rand(93_000_000 + i);
@@ -81,6 +82,15 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             continue;
           }
           arrivals += plan.actors.filter((a) => a.arrival !== null).length;
+          // You fall in the enemy turn (initialRun holds HP to the max, so a long fight can kill even here): no hit after
+          // that lands, and the plan, which plays the turn out unhurt (forecast.ts UNHURT) so its tag says the whole
+          // blow, must say it kills you: what gets past your Block is at least the HP you had.
+          const hpBefore = s.run.hp;
+          if (real.state.run.hp <= 0) {
+            lethal++;
+            if (plan.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and the tag says ${plan.afterBlock}`);
+            continue;
+          }
           if (plan.unknown.length > 0) {
             floors++;
             // A pick not yet rolled or a hidden intent is left out: what lands is at least the known part.
@@ -103,6 +113,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     // A step's call or a cleared room at the end of the turn brings someone in who acts: the case the old screen missed.
     expect(arrivals).toBeGreaterThan(0);
     expect(floors).toBeLessThan(checked);
+    expect(lethal).toBeLessThan(checked / 10);
   }, 240_000);
 
   it("is the observation's intents and Incoming when nothing is spent", () => {

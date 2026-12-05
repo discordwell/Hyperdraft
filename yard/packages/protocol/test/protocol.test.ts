@@ -189,7 +189,7 @@ describe("the Ashworth Study screen", () => {
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
     expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: sets *cufflink* (Augie pocketed the cufflink in the Ashworth study).");
-    expect(lines).toContain("  Rival: The letter burns: Rewrite step 3 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
+    expect(lines).toContain("  Rival: The letter burns: Rewrite step 2 to 3 of book, and set *letter_burned* (The Ashworth butler burned the Alderman's papers). Meter 0 of 4");
   });
 
   it("shows the Scene doing nothing on turn 1", () => {
@@ -205,6 +205,21 @@ describe("narration", () => {
       { block: "endTurn" as const, label: "", children: [{ e: "status" as const, unit: { unit: "player" as const }, status: "exposed" as const, delta: -2, after: 0 }] },
     ];
     expect(narrate(events, obs, obs)).toEqual(["Goon 2: you have 2 Exposed.", "You have no Exposed."]);
+  });
+
+  // Regression (game2-b2, 2026-12-04, found playing Night Court in the text game): an enemy shown under a cast name acted
+  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Goon.
+  it("names an acting enemy as the screen does, by its cast name", () => {
+    const deck = Array.from({ length: 10 }, (_, i) => ({ label: `d${i}`, card: cardId("sweet_talk"), upgraded: false }));
+    const state = buildExampleState(noir, {
+      case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 },
+      picks: [{ actor: "Haller", turn: 1, action: "punch" as never }],
+    });
+    const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
+    if (!r.ok) throw new Error("rejected");
+    const lines = narrate(r.events, observe(noir, state), observe(noir, r.state));
+    expect(lines).toContain("Fritz Haller: you take 5.");
+    expect(lines.some((l) => l.startsWith("Goon:"))).toBe(false);
   });
 });
 

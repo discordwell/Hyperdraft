@@ -165,18 +165,18 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   const stated: [CaseId, number[]][] = [
-    [C.WATER_TOWER, [0, 8, 8]],
+    [C.WATER_TOWER, [5, 8, 5]],
     [C.GRAY_HOMBURG, [4, 6, 8]],
     [C.CLEAN_HANDS, [5, 5, 5]],
     [C.SORKIN, [5, 4, 5]],
     [C.TWELVE_DOLLARS, [8, 14, 8]],
-    [C.CABLE_STREET_SCHOOL, [10, 10, 10]],
+    [C.CABLE_STREET_SCHOOL, [12, 8, 12]],
     [S.SHELL_GAME, [4, 4, 8]],
     [S.COAL_CELLAR, [6, 8, 8]],
     [S.TRUCK_OFF_THE_PIER, [4, 4, 4]],
-    [S.TWO_DRUNKS, [0, 8, 8]],
+    [S.TWO_DRUNKS, [4, 4, 8]],
     [S.PADDY_WAGON, [4, 8, 4]],
-    [S.RAGMANS_CART, [5, 8, 5]],
+    [S.RAGMANS_CART, [8, 3, 8]],
     [S.JUNGLE_COFFEE, [4, 7, 6]],
     [S.TROLLEY_DIPS, [8, 0, 8]],
   ];
@@ -227,16 +227,16 @@ function board(c: CaseId, n: number): string[][] {
 const deckOf = (...cards: string[]): string[] => cards;
 
 describe("Chalk on the Water Tower (story A1-3)", () => {
-  it("one Yard Bull starts; a second comes out as wave 2 on turn 2 and the third is the last wave, on turn 4 or 5 (4 on this seed)", () => {
-    expect(enemiesOf(begin(C.WATER_TOWER, 1, STARTER))).toEqual(["yard_bull"]);
-    expect(board(C.WATER_TOWER, 4).map((b) => b.length)).toEqual([2, 2, 3, 3]);
+  // Encounter v2 6.6 (batch B2, 2026-12-04): the gate bull and a Ragpicker at the tower; the bulls turn out of the yard office as the last wave.
+  it("the gate bull and a Ragpicker start; the last wave, a Yard Bull and the yard boss, comes on turn 4 or 5 (4 on this seed)", () => {
+    expect(enemiesOf(begin(C.WATER_TOWER, 1, STARTER))).toEqual(["yard_bull", "ragpicker"]);
+    expect(board(C.WATER_TOWER, 4).map((b) => b.length)).toEqual([2, 2, 4, 4]);
   });
-  it("its steps, optional step and hint read as the story writes them", () => {
+  it("its steps, optional step and hint: the brakeman is the opening voice, and the fence is through the gate bull or over it (rulings item 5)", () => {
     const v = view(begin(C.WATER_TOWER, 1, STARTER));
     expect(v.beats.flatMap((b) => b.steps).map((s) => `${s.name}: ${s.text}`)).toEqual([
-      "The mark, by matchlight: 2 of lens or book",
-      "The brakeman: 1 of lips",
-      "Over the fence: 3 of boot or key",
+      "The mark, by matchlight: 4 of lens or book",
+      "Over the fence: Defeat the gate bull, or 3 of boot or key",
     ]);
     expect(v.optional?.text).toBe("1 of book");
     expect(v.optional?.reward).toBe("sets *mark_copied*");
@@ -246,10 +246,10 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
     const s0 = start(game, { case: C.WATER_TOWER, deck: deckOf(plain("book"), plain("lens"), plain("lens"), plain("key"), plain("key"), plain("key")) });
     const withIt = end(game, s0, [1, 2], true);
     expect(withIt.run.flags).toContain(MARK_COPIED);
-    expect(caseShape(withIt)).toEqual(["1/2", "0/1", "0/3"]);
+    expect(caseShape(withIt)).toEqual(["1/4", "0/3"]);
     const without = end(game, s0, [1, 2], false);
     expect(without.run.flags).not.toContain(MARK_COPIED);
-    expect(caseShape(without)).toEqual(["done", "0/1", "0/3"]);
+    expect(caseShape(without)).toEqual(["2/4", "0/3"]);
   });
   it("closing it puts the chain's next link, The Gray Homburg, on the board", () => {
     const s = closeAndSkip(C.WATER_TOWER, "boot");
@@ -258,9 +258,9 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
 });
 
 describe("The Gray Homburg (story A1-4)", () => {
-  it("2 Sewer Rats start; 1 arrives each turn, up to 4", () => {
+  it("2 Sewer Rats start; 1 arrives each turn, up to 4; the Packard's driver is the last wave, on turn 4 or 5 (4 on this seed)", () => {
     expect(enemiesOf(begin(C.GRAY_HOMBURG, 1, STARTER))).toEqual(["sewer_rat", "sewer_rat"]);
-    expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 4, 4]);
+    expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 5, 5]);
   });
   it("the Scene's intent: the wiki prints the cap, the screen shows only what arrives (rule 155)", () => {
     expect(actionText({ game, combat: null }, C.grayHomburg.scene.pattern!.actions[0]!, "scene")).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats");
@@ -272,8 +272,8 @@ describe("The Gray Homburg (story A1-4)", () => {
 });
 
 describe("A Clean Pair of Hands (story A1-5)", () => {
-  it("one Ragpicker starts; another comes as wave 2 on turn 2 and a third is the last wave, on turn 4 or 5 (4 on this seed)", () => {
-    expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 3, 3]);
+  it("one Ragpicker starts; another comes as wave 2 on turn 2 and two more are the last wave, on turn 4 or 5 (4 on this seed)", () => {
+    expect(board(C.CLEAN_HANDS, 4).map((b) => b.length)).toEqual([2, 2, 4, 4]);
   });
   it("closing it sets joe_named", () => {
     const s = oneSymbolRun(C.CLEAN_HANDS, "lens", 3);
@@ -283,9 +283,9 @@ describe("A Clean Pair of Hands (story A1-5)", () => {
 });
 
 describe("Sorkin Writes Everything Down (story A1-8)", () => {
-  it("a Ragpicker and the runner start, the Pickpocket comes in the back as wave 2 on turn 2 and a second Ragpicker is the last wave, on turn 4 or 5 (5 on this seed)", () => {
+  it("a Ragpicker and the runner start, the Pickpocket comes in the back as wave 2 on turn 2 and two Ragpickers back from their rounds are the last wave, on turn 4 or 5 (5 on this seed)", () => {
     const first = ["ragpicker", "runner", "pickpocket"];
-    expect(board(C.SORKIN, 4)).toEqual([first, first, first, [...first, "ragpicker"]]);
+    expect(board(C.SORKIN, 4)).toEqual([first, first, first, [...first, "ragpicker", "ragpicker"]]);
   });
   // Encounter v2's A1 (2026-12-04): the runner was the Scene filling the meter; now he is an enemy, and stopping him stops it.
   it("the runner fills the meter by 1 each enemy turn and, full on turn 3, sets ragman_warned", () => {
@@ -304,7 +304,7 @@ describe("Sorkin Writes Everything Down (story A1-8)", () => {
     let s = start(game, { case: C.SORKIN, deck: Array<string>(15).fill(plain("book")) });
     s = end(game, s, [1, 2]);
     s = end(game, s, [6, 7]);
-    expect(caseShape(s)).toEqual(["done", "done", "1/2"]);
+    expect(caseShape(s)).toEqual(["done", "1/3"]);
     s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
     expect(won(s)).toBe(true);
     expect(s.run.flags).toContain(SORKIN_TICKETS);
@@ -366,7 +366,7 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { enc(c).turnState.spendDelta = 1; });
     expect(enemiesOf(s)).not.toContain("peacoat");
     s = end(game, s, enc(s).piles.hand.slice(0, 3).map((h) => h.uid));
-    expect(caseShape(s)).toEqual(["done", "open", "0/3"]);
+    expect(caseShape(s)).toEqual(["done", "0/3", "open"]);
     expect(enemiesOf(s)).toContain("peacoat");
   });
   it("a Peacoat defeated before Defeat the Peacoat is current fills it the moment it is (rule 35)", () => {
@@ -375,41 +375,45 @@ describe("Twelve Dollars and a Watch (story A1-10, the late elite)", () => {
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "peacoat")!; e.hp = 6; e.block = 0; enc(c).turnState.spendDelta = 1; });
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "peacoat")!.uid);
     expect(enemiesOf(s)).not.toContain("peacoat");
-    expect(caseShape(s)).toEqual(["0/3", "open", "0/3"]);
+    expect(caseShape(s)).toEqual(["0/3", "0/3", "open"]);
     s = end(game, s, [7, 8, 9]);
-    expect(caseShape(s)).toEqual(["done", "done", "0/3"]);
+    expect(caseShape(s)).toEqual(["done", "0/3", "done"]);
   });
   it("its steps read as the story writes them", () => {
     // Rule 183: the Peacoat and who paid him are open together (the owner, BRIEF 1.4: "defeat the elite and also resolve the symbols").
-    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["Defeat the Peacoat", "3 of boot or lips"]]);
+    expect(view(begin(C.TWELVE_DOLLARS, 1, STARTER)).beats.map((b) => b.steps.map((s) => s.text))).toEqual([["3 of lens or key"], ["3 of boot or lips", "Defeat the Peacoat"]]);
     expect(hintSymbol(C.twelveDollars)).toBe("boot");
   });
 });
 
+// Encounter v2 6.6, staged by hand (batch B3, 2026-12-04): three lookouts on Cable Street, the Professor up the area steps.
 describe("The School on Cable Street (story A1-11, the Hard elite)", () => {
-  it("the Professor, 2 Pickpockets and a cellar rat; Class Is in Session brings none while 2 Pickpockets stand", () => {
-    expect(board(C.CABLE_STREET_SCHOOL, 1)).toEqual([["professor", "pickpocket", "pickpocket", "sewer_rat"]]);
+  it("three of the pack keep watch; the Professor comes up the area steps as wave 2 on turn 2, once", () => {
+    expect(enemiesOf(begin(C.CABLE_STREET_SCHOOL, 1, STARTER))).toEqual(["pickpocket", "pickpocket", "pickpocket"]);
+    expect(board(C.CABLE_STREET_SCHOOL, 3)).toEqual([0, 1, 2].map(() => ["pickpocket", "pickpocket", "pickpocket", "professor"]));
   });
-  it("Class Is in Session replaces a Pickpocket killed before it acts", () => {
+  it("Class Is in Session replaces a Pickpocket killed before it acts, up to 2", () => {
     let s = begin(C.CABLE_STREET_SCHOOL, 1, Array<string>(10).fill(hit("boot")));
-    s = edit(s, (c) => { enc(c).enemies[1]!.hp = 6; });
-    const victim = enc(s).enemies[1]!.uid;
-    const card = enc(s).piles.hand[0]!.uid;
-    s = play(game, s, card, victim);
-    expect(enemiesOf(s)).toEqual(["professor", "pickpocket", "sewer_rat"]);
+    for (let t = 1; t <= 3; t++) s = pass(s);
+    // Turn 4 shows Class Is in Session; two of the three dips are gone before it acts.
+    s = edit(s, (c) => { enc(c).enemies = enc(c).enemies.filter((e, i) => e.enemy !== "pickpocket" || i === 0); });
+    expect(enemiesOf(s)).toEqual(["pickpocket", "professor"]);
     s = pass(s);
     expect(enemiesOf(s).filter((e) => e === "pickpocket")).toHaveLength(2);
   });
 });
 
 describe("street cases", () => {
-  it("The Shell Game: filling Watch his hands sends the Pickpocket off and leaves the Mugger", () => {
-    const s = end(game, start(game, { case: S.SHELL_GAME, deck: deckOf(plain("lens"), plain("key"), plain("boot"), plain("boot"), plain("boot")) }), [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "0/3"]);
+  it("The Shell Game: filling Watch the shells sends the shell man off and leaves his muscle", () => {
+    // Batch B4 (2026-12-04): the street cases ask 7 symbols, so the shells ask 3; the spend limit is raised for the test.
+    const s0 = start(game, { case: S.SHELL_GAME, deck: deckOf(plain("lens"), plain("key"), plain("lens"), plain("boot"), plain("boot")) });
+    const s = end(game, edit(s0, (c) => { enc(c).turnState.spendDelta = 1; }), [1, 2, 3]);
+    expect(caseShape(s)).toEqual(["done", "0/4"]);
     expect(enemiesOf(s)).toEqual(["mugger"]);
   });
-  it("Rats in the Coal Cellar: a rat each turn, never more than 4", () => {
-    expect(board(S.COAL_CELLAR, 3).map((b) => b.length)).toEqual([4, 4, 4]);
+  // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal, fills the cellar up to 6.
+  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings it to 6 (turn 4 on this seed)", () => {
+    expect(board(S.COAL_CELLAR, 3).map((b) => b.length)).toEqual([4, 4, 6]);
   });
   it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold", () => {
     const s0 = start(game, { case: S.TRUCK_OFF_THE_PIER, deck: deckOf(plain("book"), plain("boot"), hit("boot"), plain("boot"), plain("boot")) });
@@ -419,50 +423,55 @@ describe("street cases", () => {
     expect(view(s0).optional?.reward).toBe("gain 10 gold");
   });
   // Encounter v2's A1 (2026-12-04): its outlast way (Survive 2 enemy turns) and its Defeat-all way are gone; it is talked apart.
-  it("Two Drunks Swinging: get between them, then break it up with 3 of boot or lips", () => {
+  it("Two Drunks Swinging: get between them with 3 of lips or key, then break it up with 4 of boot or lips", () => {
     let s = start(game, { case: S.TWO_DRUNKS, deck: Array<string>(15).fill(plain("lips")) });
     s = end(game, s, [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "0/3"]);
+    expect(caseShape(s)).toEqual(["2/3", "0/4"]);
     s = end(game, s, [6, 7]);
-    expect(caseShape(s)).toEqual(["done", "2/3"]);
+    // Rule 28: the lips the first step has no room for are held for the second.
+    expect(caseShape(s)).toEqual(["done", "1/4"]);
+    s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
+    expect(caseShape(s)).toEqual(["done", "3/4"]);
     s = end(game, s, enc(s).piles.hand.slice(0, 2).map((h) => h.uid));
     expect(won(s)).toBe(true);
   });
   // Encounter v2's A1 (2026-12-04): the Scene fills no meter, so the wagon is the Scene's own arrival on the turn the meter filled.
-  it("The Paddy Wagon: the wagon is the last wave, a Yard Bull on turn 4 or 5 (5 on this seed); there is no meter", () => {
+  it("The Paddy Wagon: the wagon's men are the last wave, a Yard Bull and a Mugger on turn 4 or 5 (5 on this seed); there is no meter", () => {
     let s = begin(S.PADDY_WAGON, 1, STARTER);
     const seen: number[] = [];
     for (let t = 1; t <= 4; t++) {
       s = pass(s);
       seen.push(enemiesOf(s).length);
     }
-    expect(seen).toEqual([2, 2, 2, 3]);
+    expect(seen).toEqual([2, 2, 2, 4]);
     expect(view(s).meter).toBe(null);
-    expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull"]);
+    // Encounter v2 6.6 (batch B4): the wagon's men, a cop and the driver.
+    expect(enemiesOf(s)).toEqual(["yard_bull", "pickpocket", "yard_bull", "mugger"]);
   });
-  it("The Ragman's Cart: defeating the Ragpicker fills the last step with the Yard Bull still standing", () => {
-    let s = start(game, { case: S.RAGMANS_CART, deck: deckOf(plain("lens"), plain("book"), plain("boot"), plain("boot"), plain("boot"), hit("boot"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
-    s = end(game, s, [1, 2]);
-    expect(caseShape(s)).toEqual(["done", "0/3"]);
+  // Encounter v2 6.6 (batch B4, 2026-12-04): the yard bull waits on the wall; Which cart asks 5 and the coat 2.
+  it("The Ragman's Cart: defeating the Ragpicker fills the last step with the Debtor still standing and the bull on his wall", () => {
+    let s = start(game, { case: S.RAGMANS_CART, deck: deckOf(plain("lens"), plain("book"), plain("lens"), plain("book"), plain("lens"), hit("boot"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
+    s = end(game, edit(s, (c) => { enc(c).turnState.spendDelta = 3; }), [1, 2, 3, 4, 5]);
+    expect(caseShape(s)).toEqual(["done", "0/2"]);
     s = edit(s, (c) => { const e = enc(c).enemies.find((x) => x.enemy === "ragpicker")!; e.hp = 6; e.block = 0; });
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "ragpicker")!.uid);
     expect(won(s)).toBe(true);
   });
   it("Coffee in the Jungle: a rat gets in as wave 2 on turn 3, and the last wave comes on turn 4 or 5 (4 on this seed); sharing the coffee heals 4", () => {
-    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 5]);
+    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 4]);
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
     // Turn 1's Jostle lands 4 after the heal.
     expect(end(game, s0, [1, 2], true).run.hp).toBe(60);
     expect(end(game, s0, [1, 2], false).run.hp).toBe(56);
   });
-  it("Dips on the Trolley: on turn 3 the car barn Rewrites step 2 to 4 of key or book, keeping its progress", () => {
-    let s = start(game, { case: S.TROLLEY_DIPS, deck: deckOf(plain("lens"), plain("lens"), plain("boot"), plain("boot"), plain("boot"), plain("key"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
-    s = end(game, s, [1, 2]);
+  it("Dips on the Trolley: on turn 3 the car barn Rewrites step 2 to 5 of key or book, keeping its progress", () => {
+    let s = start(game, { case: S.TROLLEY_DIPS, deck: deckOf(plain("lens"), plain("lens"), plain("lens"), plain("boot"), plain("boot"), plain("key"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
+    s = end(game, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), [1, 2, 3]);
     s = end(game, s, [6]);
-    expect(caseShape(s)).toEqual(["done", "1/3"]);
-    s = end(game, s, []);
     expect(caseShape(s)).toEqual(["done", "1/4"]);
-    expect(view(s).beats[1]!.steps[0]).toMatchObject({ name: "Off at the car barn", text: "4 of key or book" });
+    s = end(game, s, []);
+    expect(caseShape(s)).toEqual(["done", "1/5"]);
+    expect(view(s).beats[1]!.steps[0]).toMatchObject({ name: "Off at the car barn", text: "5 of key or book" });
   });
   it("every street case is a street case of Act 1 that sets no flag", () => {
     for (const c of S.streetCases) {
@@ -482,7 +491,8 @@ type Expect = { kind: LeadDef["kind"]; lifespan: number; cold: string; hints: Sy
 const leadsExpected: [LeadDef, Expect][] = [
   [L.act1Leads.find((l) => l.id === L.A1_3)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_4)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
-  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["key"], story: true }],
+  // Encounter v2 6.6 (batch B2): the coal door is Doc's opening line, so the coat's lens leads the track (rule 113).
+  [L.act1Leads.find((l) => l.id === L.A1_5)!, { kind: "followUp", lifespan: 4, cold: "vanish", hints: ["lens"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_8)!, { kind: "pool", lifespan: 4, cold: "vanish", hints: ["book"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_10)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["boot"], story: true }],
   [L.act1Leads.find((l) => l.id === L.A1_11)!, { kind: "elite", lifespan: 4, cold: "sour", hints: ["lips"], story: true }],
@@ -550,10 +560,10 @@ describe("engine text", () => {
   it("Scene intents", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
     expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 4 damage to you");
-    expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 4 of key or book");
+    expect(scene(S.trolleyDips, "the_car_barn")).toBe("The car barn: Rewrite step 2 to 5 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
-    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("every Pickpocket flees");
+    expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("the shell man flees");
     expect(clauses(tc, C.cleanHands.onClose)).toBe("set *joe_named*");
     expect(clauses(tc, C.sorkin.onClose)).toBe("set *sorkin_tickets*");
     expect(clauses(withVoice(tc, "it"), S.jungleCoffee.optional!.reward, { orders: true })).toBe("heal 4");

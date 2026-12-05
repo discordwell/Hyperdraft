@@ -21,7 +21,8 @@ const acts = (c: CaseDef) => (c.scene.pattern?.actions ?? []).some((a) => opsIn(
 describe("a room that acts says where in its picture (SceneDef.at)", () => {
   it("every room that hurts you or brings someone in has a spot, inside the picture", () => {
     const rooms = Object.values(noir.content.cases).filter(acts);
-    expect(rooms.map((c) => c.id).sort()).toEqual(["a_truck_off_pier_nine_act1", "rats_in_the_coal_cellar_act1", "smoke_over_tar_street", "the_gray_homburg", "the_jungle_under_the_viaduct", "wine_cellar"]);
+    // The Jungle's Scene does nothing since batch B2 staged it (the second Buzzard is gone; the road kid stands from turn 1).
+    expect(rooms.map((c) => c.id).sort()).toEqual(["a_truck_off_pier_nine_act1", "rats_in_the_coal_cellar_act1", "smoke_over_tar_street", "the_gray_homburg", "wine_cellar"]);
     for (const c of rooms) {
       expect(c.scene.at, c.id).toBeDefined();
       const at = c.scene.at!;
@@ -40,6 +41,19 @@ describe("a room that acts says where in its picture (SceneDef.at)", () => {
     const arrived = events.filter((e) => e.e === "arrived");
     expect(arrived.length).toBeGreaterThan(0);
     for (const e of arrived) if (e.e === "arrived") expect(e.from).toBe(0.9);
+  });
+
+  it("the coal cellar's rats come up its chute, the way the chute is", () => {
+    const deck = Array<string>(15).fill("duck");
+    const s = start(noir, { case: "rats_in_the_coal_cellar_act1", deck });
+    const o = observe(noir, s);
+    if (o.screen.view !== "encounter") throw new Error("not in the coal cellar");
+    const chute = o.screen.stage.place.ways.find((w) => w.id === "chute")!.at;
+    expect(o.screen.scene.at).toEqual(chute);
+    const events = flatEvents(act(noir, s, { t: "endTurn", spend: [], optionalFirst: false }).events) as readonly GameEvent[];
+    const arrived = events.filter((e) => e.e === "arrived");
+    expect(arrived.length).toBeGreaterThan(0);
+    for (const e of arrived) if (e.e === "arrived") expect(e.from).toEqual(chute);
   });
 
   it("a room that acts nowhere in particular (the study's lights) has no spot", () => {

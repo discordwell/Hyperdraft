@@ -5,7 +5,7 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
-import type { ArtManifest, ArtStatus, CatalogRow } from "./catalog.ts";
+import type { ArtManifest, ArtStatus, CatalogRow, ManifestPerson } from "./catalog.ts";
 import { parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
@@ -14,6 +14,7 @@ import { panelSvg } from "./draw/plate.ts";
 import { svgUrl } from "./draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../assets/busts.ts";
 import type { FIGURES } from "../../assets/cast.ts";
+import { FIGURE_STANDS_AS } from "../../assets/cast.ts";
 import { figureSvg } from "../../assets/figures.ts";
 import { actPlateSvg, casePlateSvg, districtPlateSvg } from "../../assets/plates.ts";
 import type { DistrictId } from "../../assets/settings.ts";
@@ -66,6 +67,17 @@ async function fetchJson(file: string): Promise<unknown> {
 /** The finals' manifest: each character's height, canvas, baseline and anchor, and which backgrounds rain. */
 export function artManifest(): ArtManifest | null {
   return manifest;
+}
+
+/**
+ * A bystander's figure in the manifest: its own (rule 184), else, for a person not painted yet, the painted figure it
+ * stands as (cast.ts FIGURE_STANDS_AS: the drifter as the Jungle Buzzard), so it is placed and sized as that figure is.
+ */
+export function personEntry(who: string): ManifestPerson | undefined {
+  const own = manifest?.people[who];
+  if (own !== undefined) return own;
+  const as = FIGURE_STANDS_AS[who as (typeof FIGURES)[number]];
+  return as === undefined ? undefined : manifest?.characters[as];
 }
 
 /** The background an encounter stands on: its case's own picture, or its act's. */

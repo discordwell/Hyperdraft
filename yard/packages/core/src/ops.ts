@@ -70,8 +70,8 @@ export type Sel =
   | { readonly sel: "leftOfSelf" }
   /** The unit the triggering event touched ("deal 3 damage to it"). */
   | { readonly sel: "subject" }
-  /** Every enemy of this type, left to right. */
-  | { readonly sel: "named"; readonly enemy: EnemyId };
+  /** Every enemy of this type, left to right; with `cast`, only the one shown under that fixed cast name (rule 146), as Stanley Kowalczyk is one Pickpocket of the School on Cable Street. */
+  | { readonly sel: "named"; readonly enemy: EnemyId; readonly cast?: string };
 
 export type SelKind = Sel["sel"];
 export type SelOf<K extends SelKind> = Extract<Sel, { readonly sel: K }>;

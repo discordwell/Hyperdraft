@@ -9,8 +9,9 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
 import { endTurnPlan, observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
-import { referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
+import { referenceState } from "../../src/shared/hooks/reference.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import type { Chip } from "../../src/encounter/chips.ts";
@@ -20,7 +21,7 @@ import { testStore } from "../shared/store-runs.ts";
 import { encounterModel } from "../../src/encounter/model.ts";
 import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
-function encOf(state: GameState, game = stagedGame): EncounterView {
+function encOf(state: GameState, game = noir): EncounterView {
   const o = observe(game, state);
   if (o.screen.view !== "encounter") throw new Error("not an encounter");
   return o.screen;
@@ -85,7 +86,7 @@ describe("an intent's chips", () => {
   it("draws the by-then mark as the status with its count by then, and struck out when it will be gone", async () => {
     await assets();
     const t = testStore();
-    t.store.load(new Session(stagedGame, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.store.load(new Session(noir, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t.clock.advance(400);
     const markup = render(t.store);
     const e = ref("v2-elite");
@@ -93,7 +94,7 @@ describe("an intent's chips", () => {
     expect(marked.length).toBeGreaterThan(0);
     for (const b of marked) expect(tagsWith(markup, { "data-by-then": b.status, "data-by-then-n": String(b.stacks) }).length, `${b.status} ${b.stacks}`).toBeGreaterThan(0);
     const t2 = testStore();
-    t2.store.load(new Session(stagedGame, referenceState("v2-cellar"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t2.store.load(new Session(noir, referenceState("v2-cellar"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t2.clock.advance(400);
     expect(tagsWith(render(t2.store), { "data-struck": "true" })).toHaveLength(1);
   });
@@ -107,10 +108,10 @@ describe("an intent's chips", () => {
     s.screen.enc.enemies = s.screen.enc.enemies.slice(0, 1);
     const goon = s.screen.enc.enemies[0]!;
     const t = testStore();
-    t.store.load(new Session(stagedGame, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.store.load(new Session(noir, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t.clock.advance(400);
-    const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), stagedGame.content)!;
-    const tag = heartOf(endTurnPlan(stagedGame, s, [], false)!, encOf(s), model.enemyName)!;
+    const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), noir.content)!;
+    const tag = heartOf(endTurnPlan(noir, s, [], false)!, encOf(s), model.enemyName)!;
     expect(tag.tip.line).toMatch(new RegExp(`^Goon ${goon.uid}: `));
     expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon ${goon.uid}"`);
   });
@@ -118,7 +119,7 @@ describe("an intent's chips", () => {
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
     for (let k = 0; k < 6; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
-    const heart = heartOf(endTurnPlan(stagedGame, referenceState("v2-cellar"), [], false)!, e, (uid) => `Sewer Rat ${uid}`)!;
+    const heart = heartOf(endTurnPlan(noir, referenceState("v2-cellar"), [], false)!, e, (uid) => `Sewer Rat ${uid}`)!;
     expect(heart.loss).toBe(12);
     expect(heart.tip.title).toBe("−12 if you end now");
     expect(heart.tip.line).toMatch(/^(Sewer Rat \d+: 2, ){4}Sewer Rat \d+: 2 and Sewer Rat \d+: 2\.$/);
@@ -140,7 +141,7 @@ describe("the plates", () => {
   it("carry no name: an enemy's plate is its HP, its bar, its Block and its statuses; its name is its tooltip", async () => {
     await assets();
     const t = testStore();
-    t.store.load(new Session(stagedGame, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.store.load(new Session(noir, referenceState("v2-elite"), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t.clock.advance(400);
     const markup = render(t.store);
     const e = ref("v2-elite");
@@ -165,7 +166,7 @@ describe("the plates", () => {
     const debtor = enc.enemies.find((x) => x.enemy === "debtor")!;
     const cast: GameState = { ...state, screen: { screen: "encounter", enc: { ...enc, enemies: enc.enemies.map((x) => (x === debtor ? { ...x, cast: "June Lacey" } : x)) } } };
     const t = testStore();
-    t.store.load(new Session(stagedGame, cast, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.store.load(new Session(noir, cast, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
     t.clock.advance(400);
     const markup = render(t.store);
     const at = markup.indexOf(`data-enemy-uid="${debtor.uid}"`);

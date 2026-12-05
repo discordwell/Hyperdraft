@@ -99,9 +99,10 @@ const sorkinRunner: RunExample = {
 };
 
 /**
- * The Jungle under the viaduct with "Not a bull" filled on turn 1: Act 1's longest on-fill line ("When it fills, every
- * Jungle Buzzard flees and the Scene does nothing instead of ...") under a DONE stamp (VERIFY-client-b: it ran 6 px
- * past its card's foot at 1440).
+ * The Jungle under the viaduct with "Not a bull" filled on turn 1: a long on-fill line ("When it fills, every Jungle
+ * Buzzard flees and every Pickpocket flees.") under a DONE stamp (VERIFY-client-b: the old line ran 6 px past its
+ * card's foot at 1440). Encounter v2 batch B2 (2026-12-04): the road kid stands with the Buzzard, both flee, and the
+ * first yard bull comes in at once.
  */
 const viaductFilled: RunExample = {
   kind: "run",
@@ -111,7 +112,7 @@ const viaductFilled: RunExample = {
   setup: inCase("the_jungle_under_the_viaduct", {
     deck: [card("TalkA", "sweet_talk"), card("TalkB", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
     shuffles: [["TalkA", "TalkB", "Jab", "Duck", "Snoop"]],
-    enemies: { Buzzard: 1 },
+    enemies: { Buzzard: 1, Kid: 2, Bull: 3 },
   }),
   script: [endTurn("TalkA", "TalkB")],
 };
@@ -137,9 +138,10 @@ const jungleGoon: RunExample = {
 };
 
 /**
- * The Ragman's Cart on turn 2, "Which cart" filled: "The good coat" is open, the two-way step (rule 37, narrowed;
- * ui-v2-additions section 2): defeat the Ragpicker, or 3 of lips or book, whichever comes first. No seeded run
- * reaches this street case (audit 5.2 B4), so the band's two-way tile is shot from here.
+ * The Ragman's Cart on turn 3, "Which cart" filled: "The good coat" is open, the two-way step (rule 37, narrowed;
+ * ui-v2-additions section 2): defeat the Ragpicker, or 2 of lips or book, whichever comes first. No seeded run
+ * reaches this street case (audit 5.2 B4), so the band's two-way tile is shot from here. Batch B4 (2026-12-04) made
+ * Which cart 5 of lens or book and put a Debtor beside the picker: two Case Files on turn 1 and a Snoop on turn 2.
  */
 const twoWay: RunExample = {
   kind: "run",
@@ -147,11 +149,11 @@ const twoWay: RunExample = {
   title: "The good coat, either way",
   teaches: [],
   setup: inCase("the_ragmans_cart_act1", {
-    deck: [card("CaseFile", "case_file"), card("Talk", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
-    shuffles: [["CaseFile", "Talk", "Jab", "Duck", "Snoop"]],
-    enemies: { Ragpicker: 1, Bull: 2 },
+    deck: [card("FileA", "case_file"), card("FileB", "case_file"), card("Talk", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("JabB", "jab"), card("DuckB", "duck"), card("TalkB", "sweet_talk"), card("Rye", "shot_of_rye")],
+    shuffles: [["FileA", "FileB", "Talk", "Jab", "Duck", "Snoop", "JabB", "DuckB", "TalkB", "Rye"]],
+    enemies: { Ragpicker: 1, Debtor: 2, Bull: 3 },
   }),
-  script: [endTurn("CaseFile")],
+  script: [endTurn("FileA", "FileB"), endTurn("Snoop")],
 };
 
 /**

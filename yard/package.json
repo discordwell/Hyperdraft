@@ -21,6 +21,8 @@
     "sim:fights": "node packages/sim/bin/fights.ts",
     "sim:fit": "node packages/sim/bin/fit.ts",
     "sim:calibrate": "node packages/sim/bin/calibrate.ts",
+    "sim:bench": "node packages/sim/bin/sim-bench.ts",
+    "sim:spread": "node packages/sim/bin/sim-spread.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
     "wiki:manual": "node packages/wiki/bin/manual.ts",

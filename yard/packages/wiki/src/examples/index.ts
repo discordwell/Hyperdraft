@@ -273,13 +273,13 @@ const bothAndPocket: Example = {
   script: [
     play("Gun", "Mugger"),
     endTurn("JabA", "SweetTalk"),
-    { afterEnemyTurn: [{ check: "case", steps: [[3, 5]] }] },
+    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 4]] }] },
     {
       expect: [
         { check: "turn", is: 2 },
         { check: "hand", is: ["Ace", "DuckB", "Snoop", "JabB", "CaseFile", "Gumshoe"] },
         { check: "paired", are: ["Ace", "DuckB", "CaseFile", "Gumshoe"] },
-        { check: "case", steps: [[3, 5]] },
+        { check: "case", steps: ["done", [2, 4]] },
       ],
     },
   ],
@@ -307,19 +307,20 @@ const studyRewrite: Example = {
     enemies: { Butler: 1, Goon: 2 },
   },
   script: [
-    { expect: [{ check: "case", steps: [[0, 1], [0, 3], [0, 2]] }, { check: "optional", is: [0, 1] }, { check: "meter", is: 0 }, { check: "spendLimit", is: 2 }] },
+    { expect: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "optional", is: [0, 1] }, { check: "meter", is: 0 }, { check: "spendLimit", is: 2 }] },
     play("Jab", "Goon"),
     { expect: [{ check: "enemyHp", enemy: "Goon", is: 8 }] },
-    // The optional step goes first: it takes the key it needs, and the lips go on to the case.
+    // The optional step goes first: it takes the key it needs, and the lips, which no step takes, are lost.
     { act: { do: "endTurn", spend: ["SweetTalk", "Duck"], optionalFirst: true } },
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [0, 3], [0, 2]] }, { check: "meter", is: 1 }] },
-    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "scene", is: "The lights go out: Rewrite step 2 to 3 of lens" }] },
+    { afterEnemyTurn: [{ check: "case", steps: [[0, 4], [0, 2]] }, { check: "meter", is: 1 }] },
+    // Encounter v2 batch B2 (2026-12-04): the Butler turns the lamps down himself, still feeding the fire.
+    { expect: [{ check: "turn", is: 2 }, { check: "optional", is: "done" }, { check: "intent", actor: "Butler", is: "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }] },
     endTurn("Snoop"),
-    // The lights go out: step 2 now takes lens only, and keeps the 1 already on it.
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [1, 3], [0, 2]] }, { check: "meter", is: 2 }] },
-    // Case File shows lens and book; the rewritten step takes the lens, and the book is lost.
+    // The lamps go down: step 1 now takes lens only, and keeps the 1 already on it.
+    { afterEnemyTurn: [{ check: "case", steps: [[1, 4], [0, 2]] }, { check: "meter", is: 2 }] },
+    // Case File shows lens and book; the rewritten step takes the lens, and the book, which no step takes, is lost.
     endTurn("CaseFile"),
-    { afterEnemyTurn: [{ check: "case", steps: ["done", [2, 3], [0, 2]] }, { check: "meter", is: 3 }] },
+    { afterEnemyTurn: [{ check: "case", steps: [[2, 4], [0, 2]] }, { check: "meter", is: 3 }] },
   ],
 };
 

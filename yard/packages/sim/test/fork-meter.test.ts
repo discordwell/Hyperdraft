@@ -25,7 +25,6 @@ function measure(game: Game = noir, seeds = seedsOf("dev", 2), spec: BotSpec = {
   return { rows, stats };
 }
 
-/** What the screen shows of the bill, step by step: Reeling and Blurred cards at each turn's first decision, and plays of a card whose text says it will miss. */
 const sum = (rows: readonly ForkRow[], key: string) => rows.reduce((a, r) => a + (r.c[key] ?? 0), 0);
 
 describe("fork meter", () => {

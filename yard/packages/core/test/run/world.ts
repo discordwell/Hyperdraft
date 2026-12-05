@@ -211,7 +211,7 @@ export function world(o: { cases?: CaseDef[]; leads?: LeadDef[]; acts?: ActDef[]
   const content = {
     name: "test",
     economy,
-    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkFree: 2, drunkCap: 4, blurPerPoint: 2000, reelPerPoint: 2500, blurSpendable: false },
+    tuning: { spendLimit: 2, draw: 5, hunch: { threshold: 4, wilds: 1, allFive: 2 }, floor: { minSpent: 2, wilds: 1 }, drunkCap: 10, missByDrunk: [0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000, 8000], deadByDrunk: [0, 0, 0, 0, 2000, 2000, 4000, 4000, 6000, 6000, 8000] },
     cards: list(cards),
     relics: list(relics),
     enemies: {},

@@ -8,7 +8,7 @@
 
 import type { Action, CaseTier, Game } from "@yard/core";
 import type { BoardInput, Features, PlayRates, RunPolicy, RunWeights } from "./policy.ts";
-import { CARD_FEATURES, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
+import { CARD_FEATURES, SIGNS, boardFeatures, dot, printedShares, rewardFeatures } from "./policy.ts";
 import type { FightRunRow } from "./fight-log.ts";
 
 /** What a fight's plays were: cards played and spent, Habits and drink cards played, and the turn each enemy type was first killed. */
@@ -229,7 +229,7 @@ export const DRAFT_FEATURES: readonly string[] = [...CARD_FEATURES.filter((k) =>
 
 /** The weights a board fit moves: following a lead, Rest, Study, the Fence, walking the beat (policy.ts boardFeatures). */
 export const BOARD_FEATURES: readonly string[] = [
-  "follow", "followHint", "followExpiring", "followSoured", "elite", "eliteMiss", "eliteDay", "caseHp", "restBase", "rest", "restLow", "study", "studyDay", "fence", "urgency", "walk",
+  "follow", "followHint", "followExpiring", "followSoured", "elite", "eliteDeath", "eliteCost", "eliteDay", "caseHp", "restBase", "rest", "restLow", "study", "studyDay", "fence", "urgency", "walk",
 ];
 
 /** Each board day of `runs` as the board scores it under policy `p` (Study's and the Fence's worth read with its weights): one feature vector per action and the one taken. */
@@ -251,6 +251,19 @@ export function boardRows(game: Game, runs: readonly PlayerRun[], p: RunPolicy):
  * Newton steps from the prior; a feature no option carries keeps its prior.
  */
 export function fitPicks(rows: readonly PickRow[], prior: RunWeights, temp: number, ridge: number, keys0: readonly string[]): Record<string, number> {
+  // Each weight keeps its sign (policy.ts SIGNS; bots-check D1, game2-players 2026-12-04): one the picks push past zero
+  // is held at zero and the rest fitted again (an active set), so a free benefit never lowers a card's score.
+  const held: Record<string, number> = {};
+  for (let round = 0; round <= keys0.length; round++) {
+    const w = fitPicksFree(rows, { ...prior, ...held }, temp, ridge, keys0.filter((k) => !(k in held)));
+    const wrong = keys0.filter((k) => !(k in held) && (SIGNS[k] ?? 0) * (w[k] ?? 0) < 0);
+    if (wrong.length === 0) return w;
+    for (const k of wrong) held[k] = 0;
+  }
+  return { ...prior, ...held };
+}
+
+function fitPicksFree(rows: readonly PickRow[], prior: RunWeights, temp: number, ridge: number, keys0: readonly string[]): Record<string, number> {
   // A feature no option carries keeps its prior; the rest are measured by the RMS of their value where present.
   const scale = new Map<string, number>();
   for (const k of keys0) {

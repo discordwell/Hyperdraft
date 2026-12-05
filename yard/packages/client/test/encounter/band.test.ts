@@ -16,7 +16,7 @@ import type { EncounterView, EventBlock, GameEvent, GameState, LogEntry, StepKey
 import { newRun, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
-import { REFERENCES, referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
 import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Session } from "../../src/shared/session/session.ts";
 import { Session as RunSession } from "../../src/shared/session/session.ts";
@@ -79,7 +79,7 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
         if (end.action.t !== "endTurn") continue;
         t.store.setStaging(end.action.spend, end.action.optionalFirst);
         const tiles = drawnTiles(render(t.store, frameAt(1440, 900)));
-        const r = step(stagedGame, referenceState(ref.id), end.action);
+        const r = step(noir, referenceState(ref.id), end.action);
         if (!r.ok) throw new Error(`${ref.id}: ${end.key} refused`);
         const after = landed(r.events);
         const what = `${ref.id} ${end.key}`;
@@ -202,7 +202,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles[0]!.tip.line).toBe("Fills once the Peacoat is down, before or after this opens. Open together with “Who paid him”, in any order.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Fills once the Peacoat is down, before or after this opens. Open together with “Who paid him”, in any order.");
   });
 });
 
@@ -234,7 +234,8 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tagsWith(band, { "data-step-key": coat.key, "data-current": "true" })).toHaveLength(1);
     expect(tagsWith(band, { "data-defeat": "ragpicker" })).toHaveLength(1);
     expect(tagsWith(band, { class: "enc-way-or" })).toHaveLength(1);
-    expect(tagsWith(band, { "data-pips": "0/3" })).toHaveLength(1);
+    const way = coat.goals.find((g) => g.goal === "symbols");
+    expect(tagsWith(band, { "data-pips": `0/${way?.goal === "symbols" ? way.count : -1}` })).toHaveLength(1);
     expect(band).toContain(`>${coat.name}</div>`);
     expect(tagsWith(band, { "data-tip": `${coat.name} · either way` })).toHaveLength(1);
   });

@@ -3,7 +3,7 @@
 // changes what any rule does. Unit: engine (U1).
 
 import type { StepKey } from "../ids.ts";
-import type { CaseDef, Line } from "../content.ts";
+import type { CaseDef, EnemySlot, Line } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import type { EncounterState } from "../state.ts";
 import { caseDef } from "./lookup.ts";
@@ -26,9 +26,10 @@ export function workStep(es: EncSim, key: StepKey): void {
  */
 function lineSaid(es: EncSim, def: CaseDef, line: Line | null): Line | null {
   if (line === null || line.who.by !== "enemy") return line;
-  const who = line.who.enemy;
-  const here = es.enc.enemies.some((e) => e.enemy === who);
-  const waiting = es.enc.waves.some((w, i) => w.came === 0 && (def.waves[i]?.enemies.some((slot) => slot.enemy === who) ?? false));
+  const { enemy: who, cast } = line.who;
+  const here = es.enc.enemies.some((e) => e.enemy === who && (cast === undefined || e.cast === cast));
+  const isWho = (slot: EnemySlot) => slot.enemy === who && (cast === undefined || (slot.cast?.cast === "fixed" && slot.cast.name === cast));
+  const waiting = es.enc.waves.some((w, i) => w.came === 0 && (def.waves[i]?.enemies.some(isWho) ?? false));
   return here || waiting ? line : null;
 }
 

@@ -140,17 +140,16 @@ describe("the run policy prices new cards and relics from what they do", () => {
     });
   }
 
-  // A free benefit added to a card never makes it worse. The expert's table weighs scry at -1.26 a card scried and
-  // every operation it has no feature for (topdeck, the pocket keyword) at -1.29, so it takes the bare cantrip over
-  // the same card with Snoop's scry 3 on it, and skips Case the Joint. Pinned as failing until the fit stops it
-  // (bots-check notes, defect D1); the newcomer's table (scry +0.47) gets it right.
-  it.fails("--skill expert: takes Case the Joint (scry 3, draw 1, no cost) over the same card without the scry, and over nothing", () => {
-    const p = policies[0]![1];
-    expect(pick(offer([PROBE_CANTRIP, PROBE_SCRY]), p)).toEqual({ t: "takeCard", card: PROBE_SCRY });
-    expect(pick(offer([PROBE_SCRY]), p)).toEqual({ t: "takeCard", card: PROBE_SCRY });
-  });
-
-  it("--skill newcomer: takes Case the Joint over the same card without the scry", () => {
-    expect(pick(offer([PROBE_CANTRIP, PROBE_SCRY]), policies[1]![1])).toEqual({ t: "takeCard", card: PROBE_SCRY });
-  });
+  // A free benefit added to a card never makes it worse. The expert's table weighed scry at -1.26 a card scried and
+  // every operation it has no feature for (topdeck, the pocket keyword) at -1.29, so it took the bare cantrip over
+  // the same card with Snoop's scry 3 on it, and skipped Case the Joint (bots-check notes, defect D1). The refit holds
+  // every benefit's weight at zero or more (fit.ts SIGNS; game2-players, 2026-12-04).
+  for (const [i, flags] of [[0, "--skill expert"], [1, "--skill newcomer"]] as const) {
+    it(`${flags}: scores Case the Joint (scry 3, draw 1, no cost) no lower than the same card without the scry, and takes it over nothing`, () => {
+      const p = policies[i]![1];
+      const score = (card: string) => runChoice(game, offer([PROBE_CANTRIP, PROBE_SCRY]), p).find((s) => s.legal.action.t === "takeCard" && s.legal.action.card === card)!.score;
+      expect(score(PROBE_SCRY)).toBeGreaterThanOrEqual(score(PROBE_CANTRIP));
+      expect(pick(offer([PROBE_SCRY]), p)).toEqual({ t: "takeCard", card: PROBE_SCRY });
+    });
+  }
 });

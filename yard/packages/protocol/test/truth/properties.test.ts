@@ -53,7 +53,7 @@ type Expect =
   // `listed`: the hits as they land, one number each (a trigger between two hits changed them), not one number every hit lands as (rule 65).
   | { readonly kind: "hit"; readonly ns: readonly number[]; readonly all: boolean; readonly listed: boolean }
   | { readonly kind: "block" | "energy" | "draw" | "scry" | "fill" | "fillOptional" | "drunk" | "drunkTo" | "spendLimit" | "meter"; readonly n: number }
-  // Rules 170-171 (2026-12-03): while you are Reeling, an Attack card's damage reads "Miss." and deals nothing.
+  // Rules 167, 170 (2026-12-04): an Attack card marked to miss reads "Miss." where its damage would be and deals nothing.
   | { readonly kind: "miss"; readonly n: 0 }
   | { readonly kind: "status"; readonly status: StatusId; readonly n: number; readonly on: "target" | "all" | "you" };
 

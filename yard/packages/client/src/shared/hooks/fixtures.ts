@@ -28,7 +28,7 @@ export type FixtureSpec =
       readonly order?: readonly number[];
     }
   | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } }
-  /** One of the combat screen's reference states, on the game with its cases hand-staged (reference.ts). */
+  /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
   | { readonly reference: ReferenceId };
 
 function act(s: Session, key: string): void {

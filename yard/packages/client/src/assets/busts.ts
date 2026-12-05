@@ -132,6 +132,8 @@ const FIGURE_LOOK: { readonly [P in (typeof FIGURES)[number]]: { readonly bust: 
   june: { bust: "june", dress: "coat", apron: false, seated: true, stout: 1 },
   tuesday: { bust: "tuesday", dress: "coat", apron: false, seated: false, stout: 1.15 },
   sorkin: { bust: "sorkin", dress: "coat", apron: true, seated: false, stout: 1.05 },
+  drifter: { bust: "tuesday", dress: "coat", apron: false, seated: false, stout: 1 },
+  driver: { bust: "benny", dress: "coat", apron: false, seated: false, stout: 1.1 },
 };
 
 /** A bystander's full figure, as SVG text, in the act's spot: a still body, arms in, no stance a fighter would take. */

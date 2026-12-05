@@ -23,7 +23,7 @@ import { actionId, enemyId, newRun, seed, step } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
 import { BOT_DEFAULTS, SearchBot, publicModel } from "@yard/sim";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
-import { REFERENCES, referenceGame, referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 import { cellarSession, exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
 import { Session } from "../../src/shared/session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
@@ -380,7 +380,7 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
     expect(arrival).toHaveLength(1);
     const tag = drawnTag(markup);
     expect(tag.floor).toBe(false);
-    const r = step(stagedGame, mirror, talk.action);
+    const r = step(noir, mirror, talk.action);
     if (!r.ok) throw new Error("refused");
     const after = landed(r.events);
     expect(after.lost).toBe(tag.loss);
@@ -441,11 +441,11 @@ describe("the look's three cases (screen look 1, 2026-12-04)", () => {
           // What a player sees: no "?" on the tag (the old screen drew "−2?" here on 19 of 22 such tags, measured).
           expect(tagText(markup), `turn ${o.screen.turn} ${l.key}`).not.toContain("?");
         }
-        checkEveryEnd(stagedGame, mirror, session, `Big Sal turn ${o.screen.turn}`);
+        checkEveryEnd(noir, mirror, session, `Big Sal turn ${o.screen.turn}`);
       }
       const c = session.act(filler(session));
       if (!c.ok) throw new Error("refused");
-      const m = step(stagedGame, mirror, c.action, { events: false });
+      const m = step(noir, mirror, c.action, { events: false });
       if (!m.ok) throw new Error("mirror refused");
       mirror = m.state;
     }

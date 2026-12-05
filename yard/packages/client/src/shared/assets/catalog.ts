@@ -8,7 +8,7 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
-import { FIGURES, PEOPLE } from "../../assets/cast.ts";
+import { FIGURES, FIGURE_STANDS_AS, PEOPLE } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 
@@ -104,7 +104,7 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
 });
 
 /** Which way each bystander's figure faces: toward the room from where its case stands it (tools/art/people.ts). */
-const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left" };
+const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left", drifter: "left", driver: "left" };
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
 function casePlateStandin(caseId: string, act: number): string | null {
@@ -125,7 +125,11 @@ export function buildCatalog(content: Content): CatalogRow[] {
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
   }
-  for (const p of FIGURES) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const p of FIGURES) {
+    // A person not painted yet stands as a painted figure's idle (cast.ts FIGURE_STANDS_AS), as the Debtor wears the Mugger's art.
+    const as = FIGURE_STANDS_AS[p];
+    rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: as === undefined ? null : `char/${as}/idle`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  }
   for (const b of BUSTS) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));

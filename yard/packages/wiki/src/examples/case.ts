@@ -14,16 +14,19 @@ export const defeatStep: RunExample = {
   id: "defeat-step",
   title: "A Defeat step, and what a defeat pays",
   teaches: [35, 58, 59],
+  // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
+  // Which cart asks 5, so Double Shift lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
-    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("Jab", "jab")],
-    shuffles: [["Haymaker", "CaseFile", "Snoop", "Duck", "Jab"]],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file")],
+    shuffles: [["Haymaker", "CaseFile", "Snoop", "Shift", "CaseFileB"]],
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
-    expect({ check: "case", steps: [[0, 2], "open"] }),
+    expect({ check: "case", steps: [[0, 5], "open"] }),
     play("Haymaker", "Ragpicker"),
-    expect({ check: "enemies", are: ["YardBull"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 2], "open"] }),
-    endTurn("CaseFile", "Snoop"),
+    expect({ check: "enemies", are: ["Debtor"] }, { check: "gold", is: 99 }, { check: "case", steps: [[0, 5], "open"] }),
+    play("Shift"),
+    endTurn("CaseFile", "Snoop", "CaseFileB"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 1 }, { check: "gold", is: 114 }),
   ],
 };
@@ -36,33 +39,35 @@ export const lastHit: RunExample = {
   teaches: [67, 69],
   setup: inCase("the_ragmans_cart_act1", {
     deck: [
-      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck"), card("SweetTalk", "sweet_talk"),
+      card("JabA", "jab"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file"),
       card("JabB", "jab"), card("Dragnet", "dragnet"), card("RoughUp", "rough_up"), card("Gumshoe", "gumshoe"), card("Shot", "shot_of_rye"),
     ],
-    shuffles: [["JabA", "CaseFile", "Snoop", "Duck", "SweetTalk", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    shuffles: [["JabA", "CaseFile", "Snoop", "Shift", "CaseFileB", "JabB", "Dragnet", "RoughUp", "Gumshoe", "Shot"]],
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     play("JabA", "Ragpicker"),
-    endTurn("CaseFile", "Snoop"),
-    after({ check: "case", steps: ["done", [1, 3]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
+    play("Shift"),
+    endTurn("CaseFile", "Snoop", "CaseFileB"),
+    after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
     play("JabB", "Ragpicker"),
     expect({ check: "enemyHp", enemy: "Ragpicker", is: 2 }),
-    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Yard Bull is never hit and nothing is scried.
+    // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nothing is scried.
     play("Dragnet"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
   ],
 };
 
 /**
- * A step's on-fill effect happens before the turn's other symbols move on; a filled step can swap the Scene's action at
- * once; fleeing is defeat, and the Buzzards fleeing clears the room, so the last wave comes in at once; an optional step's flag.
+ * A step's on-fill effect happens before the turn's other symbols move on; fleeing is defeat, and the Buzzard and the
+ * road kid fleeing clears the room, so the next wave, the first yard bull, comes in at once; an optional step's flag.
+ * Encounter v2 batch B2 (2026-12-04) staged the Jungle: the bulls come one at a time, the second on turn 4 or 5.
  */
 export const onFillAndSwap: RunExample = {
   kind: "run",
   id: "on-fill-and-swap",
-  title: "On-fill effects, a Scene that changes its mind, and a cleared room",
-  teaches: [43, 103, 104, 138, 139, 180],
+  title: "On-fill effects and a cleared room",
+  teaches: [43, 103, 104, 138, 180],
   setup: inCase("the_jungle_under_the_viaduct", {
     deck: [card("SweetTalk", "sweet_talk"), card("Shot", "shot_of_rye"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Duck", "duck")],
     shuffles: [
@@ -71,21 +76,23 @@ export const onFillAndSwap: RunExample = {
       ["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"],
       ["Duck", "SweetTalk", "Shot", "CaseFile", "Snoop"],
     ],
-    enemies: { Buzzard: 1, BullA: 2, BullB: 3 },
+    // The last wave, the second bull, comes on turn 5 by its coin, so this case closes before it.
+    coins: [{ wave: 2, later: true }],
+    enemies: { Buzzard: 1, Kid: 2, BullA: 3, BullB: 4 },
   }),
   script: [
-    expect({ check: "enemies", are: ["Buzzard"] }, { check: "intent", actor: "scene", is: "1 Jungle Buzzard arrives" }),
-    // Not a bull fills: the Buzzard flees, the room is cleared and the yard bulls, the last wave, come in at once on Lantern Up (rules 138, 180).
+    expect({ check: "enemies", are: ["Buzzard", "Kid"] }),
+    // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once on Lantern Up (rules 138, 180).
     endTurn("SweetTalk", "Shot"),
-    after({ check: "case", steps: ["done", [0, 2], [0, 3]] }, { check: "enemies", are: ["BullA", "BullB"] }, { check: "hp", is: 70 }),
+    after({ check: "case", steps: ["done", [0, 2], [0, 3]] }, { check: "enemies", are: ["BullA"] }, { check: "hp", is: 70 }),
     endTurnOptionalFirst("CaseFile", "Snoop"),
-    // The bulls club together for 8 each.
-    after({ check: "hp", is: 54 }),
+    // The bull clubs for 8.
+    after({ check: "hp", is: 62 }),
     expect({ check: "case", steps: ["done", "done", [0, 3]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     endTurn("SweetTalk", "Shot"),
     endTurn("Duck", "SweetTalk"),
-    // Closed on turn 4 before the bulls club again, and healed 5 (rule 96).
-    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 4 }, { check: "hp", is: 59 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    // Closed on turn 4 before the bull clubs again, and healed 5 (rule 96).
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 4 }, { check: "hp", is: 67 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
@@ -105,8 +112,6 @@ export const castNames: RunExample = {
       { actor: "Haller", turn: 2, action: punch },
       { actor: "Haller", turn: 3, action: punch },
       { actor: "Haller", turn: 4, action: punch },
-      { actor: "G2", turn: 4, action: punch },
-      { actor: "G3", turn: 4, action: punch },
     ],
     // Closing time, the last wave, is due on turn 4 or 5; its coin falls on 4, tossed as turn 3's intents show (rule 178).
     coins: [{ wave: 0, later: false }],
@@ -116,24 +121,29 @@ export const castNames: RunExample = {
     expect({ check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "tell", is: null }),
     endTurn(),
     endTurn(),
-    expect({ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "none" }, { check: "tell", is: "2 Goons come in" }),
+    // Encounter v2 batch B2 (2026-12-04): his two friends at closing time are stevedores.
+    expect({ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "none" }, { check: "tell", is: "2 Muggers come in" }),
     endTurn(),
     after({ check: "enemies", are: ["Haller", "G2", "G3"] }),
     expect({ check: "turn", is: 4 }, { check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "cast", enemy: "G2", is: null }, { check: "cast", enemy: "G3", is: null }),
   ],
 };
 
-/** A defeated rival stops advancing its meter; a Rewrite aimed at a filled step does nothing. */
+/**
+ * A Rewrite aimed at a filled step does nothing; a defeated rival stops advancing its meter. Encounter v2 batch B2
+ * (2026-12-04): the Butler turns the lamps down himself on his second action, so the study is searched before it.
+ */
 export const rivalDown: RunExample = {
   kind: "run",
   id: "rival-defeated",
-  title: "A rival defeated, and a Rewrite too late",
-  teaches: [45, 62, 155],
+  title: "A Rewrite too late, and a rival defeated",
+  teaches: [45, 62],
   setup: inCase("ashworth_study", {
-    deck: [card("Haymaker", "haymaker"), card("Jab", "jab"), card("CrossRef", "cross_reference"), card("CaseFile", "case_file"), card("Duck", "duck")],
+    deck: [card("Haymaker", "haymaker"), card("Jab", "jab"), card("CrossRef", "cross_reference"), card("Gumshoe", "gumshoe"), card("Duck", "duck")],
     shuffles: [
-      ["Haymaker", "Jab", "CrossRef", "CaseFile", "Duck"],
-      ["Haymaker", "Jab", "CrossRef", "CaseFile", "Duck"],
+      ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"],
+      ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"],
+      ["Haymaker", "Jab", "CrossRef", "Gumshoe", "Duck"],
     ],
     picks: [
       { actor: "Goon", turn: 1, action: punch },
@@ -143,15 +153,18 @@ export const rivalDown: RunExample = {
     enemies: { Butler: 1, Goon: 2 },
   }),
   script: [
+    // Cross-Reference and Gumshoe show lens, key, book, lens and key: the search's 4 of lens or key fills, and the book is lost.
+    endTurn("CrossRef", "Gumshoe"),
+    after({ check: "meter", is: 1 }, { check: "case", steps: ["done", [0, 2]] }),
+    expect({ check: "turn", is: 2 }, { check: "intent", actor: "Butler", is: "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens" }),
+    // His lamps feed the meter, and their Rewrite of the filled search does nothing (rule 45).
+    endTurn(),
+    after({ check: "meter", is: 2 }, { check: "case", steps: ["done", [0, 2]] }),
     play("Haymaker", "Butler"),
     play("Jab", "Butler"),
     expect({ check: "enemies", are: ["Goon"] }),
-    endTurn("CrossRef", "CaseFile"),
-    after({ check: "meter", is: 0 }, { check: "case", steps: ["done", "done", [0, 2]] }),
-    // Rule 155: a Rewrite of a filled step does nothing (rule 45), so the Scene's intent shows it doing nothing.
-    expect({ check: "turn", is: 2 }, { check: "intent", actor: "scene", is: "The lights go out: Rewrite step 2 to 3 of lens (does nothing now)" }),
     endTurn(),
-    after({ check: "meter", is: 0 }, { check: "case", steps: ["done", "done", [0, 2]] }),
+    after({ check: "meter", is: 2 }, { check: "case", steps: ["done", [0, 2]] }),
   ],
 };
 
@@ -176,9 +189,9 @@ export const rivalFills: RunExample = {
     endTurn(),
     endTurn(),
     endTurn(),
-    after({ check: "meter", is: 3 }, { check: "case", steps: [[0, 1], [0, 3], [0, 2]] }),
+    after({ check: "meter", is: 3 }, { check: "case", steps: [[0, 4], [0, 2]] }),
     endTurn(),
-    after({ check: "meter", is: 4 }, { check: "case", steps: [[0, 1], [0, 3], [0, 3]] }),
+    after({ check: "meter", is: 4 }, { check: "case", steps: [[0, 4], [0, 3]] }),
     expect({ check: "screen", is: "encounter" }, { check: "turn", is: 5 }, { check: "flags", are: [flagId("letter_burned")] }),
   ],
 };
@@ -214,7 +227,7 @@ export const rags: RunExample = {
       ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
       ["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"],
     ],
-    enemies: { Ragpicker: 1, YardBull: 2 },
+    enemies: { Ragpicker: 1, Debtor: 2 },
   }),
   script: [
     endTurn(),
@@ -262,11 +275,11 @@ export const passedByFighting: RunExample = {
     enemies: { R1: 1, R2: 2, R3: 3, R4: 4, R5: 5, R6: 6 },
   }),
   script: [
-    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 2], [0, 3]] }),
+    expect({ check: "enemies", are: ["R1", "R2", "R3"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
     play("Shot"),
-    // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more, comes in at once (rule 180).
+    // The first Bar Brawl kills the three rats: the room is cleared, and the last wave, three more out of the coal, comes in at once (rule 180).
     play("BrawlA"),
-    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 2], [0, 3]] }),
+    expect({ check: "enemies", are: ["R4", "R5", "R6"] }, { check: "case", steps: [[0, 4], [0, 3]] }),
     // The second clears the room with no wave left: the case is passed, its steps unfilled, and pays as if cracked (rule 181).
     play("BrawlB"),
     expect({ check: "ended", result: "victory", way: "passed" }, { check: "turn", is: 1 }, { check: "hp", is: 65 }, { check: "gold", is: 114 }),

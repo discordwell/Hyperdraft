@@ -68,13 +68,19 @@ const relics: RelicDef[] = [
   { id: PROBE_KNUCKLES, name: "Brass Knuckles", rarity: "common", passives: { triggers: [{ on: "turnStart", when: null, effect: [{ op: "block", amount: 3 }] }], statics: [] } },
 ];
 
-/** The Jungle under the Viaduct with `arrival` walking in (twice) when Dot's bedroll fills, and the Scene's turn-3 bulls gone, as the refuter's "ja" arm. */
+/**
+ * The Jungle under the Viaduct with `arrival` walking in (twice) when Dot's bedroll fills, as the refuter's "ja" arm,
+ * on the Jungle that arm was written on: one Buzzard opening, no Scene, and the two yard bulls as one last wave on turn
+ * 4 or 5 (encounter v2's batch B2, 2026-12-04, staged it with a road kid and the bulls one at a time).
+ */
 export function jungleWith(arrival: EnemyId): CaseDef {
   const base = noir.content.cases["the_jungle_under_the_viaduct" as keyof typeof noir.content.cases]!;
-  const pattern = base.scene.pattern!;
+  const slot = (enemy: EnemyId) => ({ enemy, cast: null, ownStep: null });
   return {
     ...base,
-    scene: { ...base.scene, pattern: { ...pattern, opener: [actionId("second_buzzard"), actionId("quiet"), actionId("quiet")] } },
+    enemies: [slot("jungle_buzzard" as EnemyId)],
+    waves: [{ enemies: [slot("yard_bull" as EnemyId), slot("yard_bull" as EnemyId)], turn: [4, 5] }],
+    scene: { ...base.scene, pattern: null },
     beats: base.beats.map((b) => ({ ...b, steps: b.steps.map((s) => (s.key === stepKey("dots_bedroll") ? { ...s, onFill: [{ op: "summon", enemy: arrival, count: 2, upTo: null }] } : s)) })) as unknown as CaseDef["beats"],
   };
 }

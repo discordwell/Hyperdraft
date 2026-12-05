@@ -9,7 +9,7 @@ import type { EnemyDef, Op } from "@yard/core";
 import { enemyId } from "@yard/core";
 import { BRUISE } from "../cards/junk.ts";
 import { SNEAKY_PETE } from "../cards/given.ts";
-import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, self } from "../dsl.ts";
+import { action, advance, always, apply, attack, cycle, gainBlock, pick, player, rewrite, rewritten, self, summon, symbols } from "../dsl.ts";
 
 export const SEWER_RAT = enemyId("sewer_rat");
 export const PICKPOCKET = enemyId("pickpocket");
@@ -31,6 +31,7 @@ const leave: Op = { op: "flee", target: self };
 const jostle = action("jostle", "Jostle", [attack(4)], "fist");
 const punch = action("punch", "Punch", [attack(5)], "fist");
 const grab = action("grab", "Grab", [attack(2), apply("exposed", 2, player)], "fist");
+const feedsTheFire = action("feeds_the_fire", "Feeds the Fire", [advance(1)]);
 
 export const act1Enemies: readonly EnemyDef[] = [
   {
@@ -61,12 +62,15 @@ export const act1Enemies: readonly EnemyDef[] = [
     // "Never attacks. Whistle (a Mack arrives, up to 1), then Distract (2
     // Exposed on you); leaves on turn 4." Her Mack is shown as Leon Hatch
     // (rule 146 with the summon's own cast); she appears only in Night Court.
+    // Encounter v2 6.6 (2026-12-04): she whistles again on her third action, so a
+    // Nightbird left standing after her Mack falls is never a free turn (lint 16);
+    // the second whistle brings a Mack only if none stands.
     id: NIGHTBIRD, name: "Nightbird", acts: [1], role: "caller", hp: 8,
     pattern: cycle(
       [
         action("whistle", "Whistle", [{ op: "summon", enemy: MACK, count: 1, upTo: 1, cast: { cast: "fixed", name: LEON_HATCH } }]),
         distract,
-        distract,
+        action("whistle_again", "Whistles Again", [summon(MACK, 1, 1)]),
       ],
       [action("leave", "Leave", [leave])],
     ),
@@ -113,9 +117,13 @@ export const act1Enemies: readonly EnemyDef[] = [
     triggers: [],
   },
   {
-    // A rival: the Ashworth study's letter burns as he feeds the fire.
+    // A rival: the Ashworth study's letter burns as he feeds the fire. Encounter v2 batch B2 (2026-12-04): the lights
+    // going out on turn 2 were the room's own act on a fixed turn; now he turns the lamps down himself, his second
+    // action, shown a turn ahead, still feeding the fire as he does, so stopping him saves the light as well as the letter. The owner, 2026-12-04 (BRIEF
+    // 5.4): "I don't want a timer." and "it should still make sense". He fights only in the Ashworth study, whose
+    // "Search the study" the Rewrite aims at (lint 4).
     id: BUTLER, name: "The Butler", acts: [1], role: "rival", hp: 18,
-    pattern: always("feeds_the_fire", "Feeds the Fire", [advance(1)]),
+    pattern: cycle([feedsTheFire, action("turns_down_the_lamps", "Turns Down the Lamps", [advance(1), rewrite("search_the_study", rewritten("Search the study", [symbols(4, "lens")]))])], [feedsTheFire]),
     triggers: [],
   },
   {

@@ -7,7 +7,7 @@
 // under reduced motion). Input never waits on it.
 
 import { useMemo } from "react";
-import { artManifest, resolveAsset } from "../shared/assets/resolve.ts";
+import { artManifest, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import { skin } from "../shared/theme/skin.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { shadeAt, shadeStops } from "./shade.ts";
@@ -21,7 +21,7 @@ function Figure(props: { readonly id: string; readonly role: string; readonly ac
   const look = props.look ?? {};
   const key = look.person === true ? `person/${props.id}` : `char/${props.id}/${look.pose ?? "idle"}`;
   const real = resolveAsset(key, props.act)?.status === "real";
-  const entry = !real ? undefined : look.person === true ? artManifest()?.people[props.id] : artManifest()?.characters[props.id];
+  const entry = !real ? undefined : look.person === true ? personEntry(props.id) : artManifest()?.characters[props.id];
   const m = artManifest();
   // At the layout's height for it, as on the Pixi stage.
   const h = props.height;

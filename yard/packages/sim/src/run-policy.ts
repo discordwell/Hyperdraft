@@ -38,7 +38,10 @@ export const PRIOR_WEIGHTS: RunWeights = {
   // Taking, buying and removing.
   take: -2, takeDeck: -0.4, takeDay: 0, buyCard: -6.75, buyRelic: 0, removeCard: 3, price: -0.06, unknown: -100,
   // The board.
-  follow: 5, followHint: 2.1875, followExpiring: 1, followSoured: -3, elite: 3, eliteMiss: -3, eliteDay: 0, caseHp: 0,
+  follow: 5, followHint: 2.1875, followExpiring: 1, followSoured: -3, elite: 3, eliteDay: 0, caseHp: 0,
+  // What an elite's fight risks (policy.ts eliteRisk; game2-players, 2026-12-04), in the labels' units: a death costs the
+  // labels 100 and the HP going in (fit.ts), so about 130 at the HP a run takes an elite with; each 10 HP it costs, 10.
+  eliteDeath: -130, eliteCost: -10,
   restBase: 0.0938, rest: 63.2813, restLow: 0, study: 6, studyDay: 0, studyNone: -60, fence: 0, urgency: 0, walk: 0,
   // Archetype-forced decks (not fitted): per home symbol on a card, and for a card with none.
   home: 5, off: -6,

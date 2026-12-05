@@ -794,12 +794,18 @@ are now measured rather than guessed. Details and every run are in
   content change: a census of play rates, then lookahead labels (each option
   of a card reward, board day or Fence screen taken on the same public
   samples and the act played out by T2; survival first, then act damage,
-  plus `--carry` acts' worth of the build the act leaves, valued by weights
-  fitted to the act alone: with Act 1 the last act, act damage alone teaches
-  the bot to skip both elites), then ridge regression toward prior weights
-  (lambda by the one-standard-error rule; a feature with too little support,
-  and the missing-HP terms T2's labels cannot read, keep their priors), read
-  on held-out seeds. `--policy PATH|NAME` plays by another table
+  plus `--bench-acts` acts of the STAND-IN bench's value of the build each
+  sample's act leaves (`sim/src/bench.ts`: ten harder fights made from Act
+  1's cases, played by G1, until Acts 2 and 3 exist; the default is 0, by
+  measurement: G1's bench is too noisy and biased to fit on, so the bench,
+  played by T2, judges the fitted table instead), then ridge regression
+  toward prior weights with each benefit's weight held at zero or more and
+  each cost's at zero or less (lambda by the one-standard-error rule; a
+  feature with too little support, and the missing-HP terms T2's labels cannot
+  read, keep their priors), read on held-out seeds. An elite lead is its
+  relic's features for the build against the risk its fight carries at the
+  run's HP, read from the census's elite fights (no fixed HP line). `pnpm
+  sim:bench` scores the builds a preset's runs leave on the same bench. `--policy PATH|NAME` plays by another table
   (`policy/newcomer.json` is the newcomer's; `policy/prior.json` holds the
   priors). Notes: `notes/bots-scorer.notes.md`.
 - **EVAL_WEIGHTS** are tuned on fights (`sim/src/fights.ts`,
@@ -833,7 +839,20 @@ are now measured rather than guessed. Details and every run are in
   rewards and board days (`pnpm sim:calibrate --fit`), and its fight dial and
   its rush at the case's named enemy (EVAL_WEIGHTS `defeatTarget`, 0 for
   the expert) are fitted by playing their four seeds with many salts against
-  survival, HP and turns at each fight (`pnpm sim:calibrate`).
+  survival, HP and turns at each fight (`pnpm sim:calibrate`). Since
+  encounter v2 the newcomer is uncalibrated (game2-players, 2026-12-04): a
+  weaker player, never a dial.
+- **The leaf sees encounter v2** (game2-players, 2026-12-04): each wave still
+  to come on its turn is priced as the same enemies on the board times the
+  chance it comes before the case closes at the pace, a coin not tossed at the
+  root read at even odds (`LeafContext.dues`); held symbols count at a share
+  of placed ones; an optional step is worth what its reward does.
+- **The retuning's instruments** (game2-players, 2026-12-04): the STAND-IN
+  bench (`sim/src/bench.ts`, `pnpm sim:bench`) scores the build an act leaves
+  on ten harder fights made from Act 1's cases until Acts 2 and 3 exist; each
+  fight row books the build it was met with, and `sim:fights` reads ordinary
+  fights against the act1-rulings' lines (with the growth thirds); `pnpm
+  sim:spread` replays each followed ordinary case on other shuffles.
 - **Long jobs** run on a generic job pool (`sim/src/jobs.ts`: runs, harvest,
   fights, labels, forks). The pool starts fresh workers for each batch and
   they import the sources then, so a tuning run that lasts while the tree

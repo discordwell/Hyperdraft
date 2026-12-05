@@ -124,7 +124,7 @@ export function unitPhrase(tc: TextCtx, sel: Sel): string {
     case "allEnemies":
       return "all enemies";
     case "named":
-      return `each ${enemyName(tc, sel.enemy)}`;
+      return sel.cast === undefined ? `each ${enemyName(tc, sel.enemy)}` : sel.cast;
   }
 }
 

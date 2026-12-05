@@ -12,7 +12,7 @@ import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
-import { CAST, FIGURES, PEOPLE, VOICES } from "../../src/assets/cast.ts";
+import { CAST, FIGURES, FIGURE_STANDS_AS, PEOPLE, VOICES } from "../../src/assets/cast.ts";
 import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
@@ -81,6 +81,8 @@ describe("content names no character the catalog lacks", () => {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();
       expect(keys.has(`person/${p}`), p).toBe(true);
     }
+    // A person not painted yet stands as a painted figure's idle, never as nothing (the drifter as the Jungle Buzzard).
+    for (const [p, as] of Object.entries(FIGURE_STANDS_AS)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${as}/idle`);
   });
 
   it("has every pose core gives the detective, the ninth (force) included", () => {

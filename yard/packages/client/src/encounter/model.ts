@@ -16,7 +16,7 @@ import { encounterLayout } from "../shared/layout/encounter.ts";
 import { figureCounts } from "../shared/layout/figures.ts";
 import type { Frame, Point, Rect } from "../shared/layout/screens.ts";
 import { figureBox } from "../shared/layout/stand.ts";
-import { artManifest } from "../shared/assets/resolve.ts";
+import { artManifest, personEntry } from "../shared/assets/resolve.ts";
 import { standersOf } from "../stage/scene.ts";
 import { stepsOf } from "./beats.ts";
 
@@ -36,6 +36,8 @@ export type Extra = {
   /** A person id, or an enemy id. */
   readonly id: string;
   readonly name: string;
+  /** A waiting enemy's fixed cast name (rule 146: "the beat cop"), which a line's speaker may name; null for a person. */
+  readonly cast: string | null;
   readonly wave: number | null;
   /** A waiting figure whose wave's tell shows (rule 179). */
   readonly due: boolean;
@@ -58,6 +60,8 @@ export type EncounterModel = {
   readonly enemyName: (uid: number) => string;
   /** An enemy's kind (its EnemyId), a dying one's included, or null when no observation of this session named it. */
   readonly kindOf: (uid: number) => string | null;
+  /** An enemy's fixed cast name (rule 146), or null. */
+  readonly castOf: (uid: number) => string | null;
   /** An enemy's max HP, a dying one's included. */
   readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
@@ -111,6 +115,10 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     const k = known(uid);
     return k === null ? null : k.enemy;
   };
+  const castOf = (uid: number): string | null => {
+    const k = known(uid);
+    return k === null ? null : k.cast;
+  };
   const augie = augieOf(enc, pv);
   const layout = encounterLayout(frame, {
     ...figureCounts(content, enc.case.id, pv.enemies.map((e) => kindOf(e.uid))),
@@ -139,6 +147,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     playsOf: (uid) => plays.get(uid) ?? [],
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
     kindOf,
+    castOf,
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
@@ -161,8 +170,8 @@ function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, c
   const m = artManifest();
   const boxOf = (feet: Point, height: number, art: { readonly canvas: readonly [number, number]; readonly anchor: number } | undefined) => figureBox(feet, height, art?.canvas ?? null, art?.anchor ?? null);
   return [
-    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, m?.people[p.who]) })),
-    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id]) })),
+    ...st.people.map((p): Extra => ({ key: p.key, kind: "person", id: p.who, name: p.name, cast: null, wave: null, due: false, feet: p.feet, box: boxOf(p.feet, p.height, personEntry(p.who)) })),
+    ...st.waiting.map((w): Extra => ({ key: w.key, kind: "waiting", id: w.id, name: w.name, cast: w.cast, wave: w.wave, due: w.due, feet: w.feet, box: boxOf(w.feet, w.height, m?.characters[w.id]) })),
   ];
 }
 

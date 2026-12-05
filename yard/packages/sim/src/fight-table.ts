@@ -98,6 +98,8 @@ export type RunStat = {
   readonly bossEndHp: Mean;
   readonly fightsPerRun: number;
   readonly offDuty: { readonly rest: number; readonly study: number; readonly fence: number };
+  /** Each off-duty action: how many in all, and the HP and day it was taken at (means). */
+  readonly offDutyAt: Readonly<Record<string, { readonly n: number; readonly hp: number; readonly day: number }>>;
   readonly follows: number;
   /** Wall seconds a run on its worker thread: mean, P90 by nearest rank, the slowest, and runs over 2.5 s. */
   readonly seconds: { readonly mean: number; readonly p90: number; readonly max: number; readonly over: number };
@@ -108,7 +110,77 @@ export type RunStat = {
 /** The time limit a T2 run is held to (the bots-check task: a T2 run stays under 2.5 seconds). */
 export const RUN_SECONDS = 2.5;
 
-export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[] };
+export type FightTable = { readonly runs: RunStat; readonly kinds: readonly FightStat[]; readonly cases: readonly FightStat[]; readonly lines: RulingLines | null };
+
+/**
+ * Ordinary fights against the act1-rulings' lines (game2-players, 2026-12-04): the spread of what they cost (clean is 0
+ * or 1 HP), their length, one-turn closes; the growth thirds (each case's fights split by how much the deck had grown
+ * as it met them, cards taken, upgrades and relics, then pooled: the top third should pay about half what the bottom
+ * pays); and cracked against passed by the deck's home symbol.
+ */
+export type RulingLines = {
+  readonly fights: number;
+  readonly clean: number;
+  readonly hp: Spread;
+  readonly eleven: number;
+  readonly deaths: number;
+  readonly turnsMedian: number;
+  readonly turnsMean: number;
+  readonly oneTurn: number;
+  /** HP lost a fight in each third of growth, bottom to top. */
+  readonly thirds: readonly [Mean, Mean, Mean];
+  /** By the deck's home symbol: fights won, and the share passed by fighting. */
+  readonly passedByHome: Readonly<Record<string, { readonly won: number; readonly passed: number }>>;
+};
+
+/** How much a build had grown as it met a fight: cards past the starter's 10, upgrades and relics. */
+export const growthOf = (f: FightRow): number => f.build.cards - 10 + f.build.upgraded + f.build.relics;
+
+export function rulingLines(fs: readonly FightRow[]): RulingLines | null {
+  const ordinary = fs.filter((f) => f.tier === "normal");
+  if (ordinary.length === 0) return null;
+  const hp = ordinary.map(hpLost);
+  const turns = ordinary.map((f) => f.turns);
+  const byCase = new Map<string, FightRow[]>();
+  for (const f of ordinary) byCase.set(f.case, [...(byCase.get(f.case) ?? []), f]);
+  const thirds: number[][] = [[], [], []];
+  for (const list of byCase.values()) {
+    if (list.length < 3) continue;
+    const sorted = [...list].sort((a, b) => growthOf(a) - growthOf(b));
+    sorted.forEach((f, i) => thirds[Math.min(2, Math.floor((3 * i) / sorted.length))]!.push(hpLost(f)));
+  }
+  const passedByHome: Record<string, { won: number; passed: number }> = {};
+  for (const f of ordinary) {
+    if (f.result !== "won") continue;
+    const k = f.build.home ?? "none";
+    const e = (passedByHome[k] ??= { won: 0, passed: 0 });
+    e.won++;
+    if (f.waves.way === "passed") e.passed++;
+  }
+  return {
+    fights: ordinary.length,
+    clean: hp.filter((x) => x <= 1).length / hp.length,
+    hp: spread(hp),
+    eleven: hp.filter((x) => x >= 11).length / hp.length,
+    deaths: ordinary.filter((f) => f.result === "lost").length,
+    turnsMedian: spread(turns).median,
+    turnsMean: sum(turns) / turns.length,
+    oneTurn: turns.filter((t) => t === 1).length / turns.length,
+    thirds: [meanOf(thirds[0]!), meanOf(thirds[1]!), meanOf(thirds[2]!)],
+    passedByHome,
+  };
+}
+
+function rulingLinesText(l: RulingLines): string[] {
+  const out = [
+    `  ordinary, ${l.fights} fights: clean (0-1 HP) ${pc(l.clean)}; HP lost median ${f1(l.hp.median)}, mean ${f1(l.hp.mean)}, P90 ${f1(l.hp.p90)}; 11+ HP ${pc(l.eleven)}; deaths ${l.deaths}; turns median ${f1(l.turnsMedian)}, mean ${f1(l.turnsMean)}; one-turn closes ${pc(l.oneTurn)}`,
+    "  the rulings' lines: clean 30-40%, median near 2, mean about 4, P90 near 11, one in ten at 11+, a rare death; median 3 turns, mean 3.3-3.7; one-turn closes about 5% at most",
+    "  Slay the Spire's Act 1 hallway fights (A0 / first runs): median 3 turns (mean 3.3 / 3.7); no damage 40% / 16%; median HP lost 2.5% / 7.5% of max (1.8 / 5.3 of 70); P90 16% / 20% (11 / 14 of 70); deaths 0.5% a fight",
+    `  growth thirds (each case's fights by cards taken, upgrades and relics as met; HP lost a fight): bottom ${ci(l.thirds[0])}, middle ${ci(l.thirds[1])}, top ${ci(l.thirds[2])} (the rulings: the top pays about half the bottom)`,
+    `  passed by fighting, by the deck's home symbol: ${Object.entries(l.passedByHome).sort((a, b) => b[1].won - a[1].won).map(([k, v]) => `${k} ${v.passed} of ${v.won} (${pc(v.passed / Math.max(1, v.won))})`).join(", ")}`,
+  ];
+  return out;
+}
 
 export const hpLost = (f: FightRow): number => Math.max(0, f.hpStart - f.hpEnd);
 
@@ -215,10 +287,26 @@ function runStat(rows: readonly FightRunRow[]): RunStat {
     bossEndHp: meanOf(rows.flatMap((r) => (r.bossEndHp === null ? [] : [r.bossEndHp]))),
     fightsPerRun: per((r) => r.fights.length),
     offDuty: { rest: per((r) => r.offDuty.rest), study: per((r) => r.offDuty.study), fence: per((r) => r.offDuty.fence) },
+    offDutyAt: offDutyAtOf(rows),
     follows: per((r) => r.follows),
     seconds: secondsOf(rows.map((r) => r.seconds ?? 0)),
     habits: habitsOf(rows),
   };
+}
+
+function offDutyAtOf(rows: readonly FightRunRow[]): RunStat["offDutyAt"] {
+  const out: Record<string, { n: number; hp: number; day: number }> = {};
+  for (const d of rows.flatMap((r) => r.offDutyDays ?? [])) {
+    const e = (out[d.what] ??= { n: 0, hp: 0, day: 0 });
+    e.n++;
+    e.hp += d.hp;
+    e.day += d.day;
+  }
+  for (const e of Object.values(out)) {
+    e.hp /= e.n;
+    e.day /= e.n;
+  }
+  return out;
 }
 
 function secondsOf(xs: readonly number[]): RunStat["seconds"] {
@@ -250,7 +338,7 @@ export function fightTable(rows: readonly FightRunRow[], only: ReadonlySet<strin
   }
   const cases = [...byCase.entries()].map(([k, fs]) => fightStat(k, fs[0]!.tier, fs, true)).sort((a, b) => b.hpLost.mean - a.hpLost.mean);
   const kinds = KINDS.map((t) => fightStat(t, t, all.filter((f) => f.tier === t), false)).filter((s) => s.fights > 0);
-  return { runs: runStat(rows), kinds, cases };
+  return { runs: runStat(rows), kinds, cases, lines: rulingLines(all.filter((f) => only === null || only.has(f.case))) };
 }
 
 // ---------------------------------------------------------------------------
@@ -465,6 +553,7 @@ function runLines(r: RunStat): string[] {
     `act damage (HP lost over the act's fights, a death counting the HP going in): ${ad}`,
     `HP as the boss starts ${f1(r.bossHp.mean)} (${r.bossHp.n} runs); as the boss fight ends, before its heal (0 if it killed) ${f1(r.bossEndHp.mean)}`,
     `a run: leads followed ${r.follows.toFixed(2)}; off duty: Study ${r.offDuty.study.toFixed(2)}, Rest ${r.offDuty.rest.toFixed(2)}, Fence ${r.offDuty.fence.toFixed(2)}`,
+    `off-duty days as taken (mean HP, mean day): ${Object.entries(r.offDutyAt).map(([k, e]) => `${k} ${e.n} at HP ${f1(e.hp)}, day ${f1(e.day)}`).join("; ") || "none"}`,
     `time a run on its thread: mean ${r.seconds.mean.toFixed(2)} s, P90 ${r.seconds.p90.toFixed(2)}, slowest ${r.seconds.max.toFixed(2)}; ${r.seconds.over} of ${r.runs} over ${RUN_SECONDS} s`,
   ];
 }
@@ -477,6 +566,7 @@ function habitLines(r: RunStat): string[] {
 export function formatFightTable(t: FightTable, label: string): string {
   const out = [label, ...runLines(t.runs), "", "By kind (HP lost per fight; turns as played; shares of turns played):"];
   out.push(...table(FIGHT_HEAD, t.kinds.map(fightCells)));
+  if (t.lines !== null) out.push("", "Ordinary fights against the act1-rulings' lines and Slay the Spire's:", ...rulingLinesText(t.lines));
   out.push("", "By case:");
   out.push(...table(FIGHT_HEAD, t.cases.map(fightCells)));
   out.push("", "Damage by source, HP per fight (self: your own cards):");

@@ -517,7 +517,7 @@
     {
       "n": 29,
       "section": "2.3",
-      "text": "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.",
+      "text": "**Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.",
       "order": false,
       "terms": [
         "Floor"

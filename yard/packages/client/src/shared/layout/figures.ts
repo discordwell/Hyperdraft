@@ -6,7 +6,7 @@
 
 import type { CaseId, Content, EnemyId } from "@yard/core";
 import { enemiesOfCase } from "@yard/core";
-import { artManifest } from "../assets/resolve.ts";
+import { artManifest, personEntry } from "../assets/resolve.ts";
 import { STAGE } from "./encounter.ts";
 
 /**
@@ -40,7 +40,7 @@ export function enemyShare(content: Content, id: string): number {
 
 /** A bystander's height share (rule 184): the manifest's figure where the finals have one, else a little under the detective. */
 export function personShare(who: string): number {
-  const h = artManifest()?.people[who]?.height;
+  const h = personEntry(who)?.height;
   return h === undefined ? 0.93 : h / (STAGE.feet - STAGE.head);
 }
 

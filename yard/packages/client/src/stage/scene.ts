@@ -28,7 +28,7 @@ export type StageActor = {
 export type StagePerson = { readonly key: string; readonly who: string; readonly name: string; readonly feet: Point; readonly height: number };
 
 /** An enemy of a wave still to come, standing where it waits (rule 184); `due` while its wave's tell shows (rule 179). */
-export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly feet: Point; readonly height: number; readonly due: boolean };
+export type StageWaiting = { readonly key: string; readonly wave: number; readonly id: string; readonly role: string; readonly name: string; readonly cast: string | null; readonly feet: Point; readonly height: number; readonly due: boolean };
 
 export type StageScene = {
   readonly width: number;
@@ -95,7 +95,7 @@ export function standersOf(layout: EncounterLayout, stage: Pick<PresentedStage, 
       waves.set(w.wave, n + 1);
       const at = upstage(w.at, enemyShare(content, w.enemy));
       const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
-      return { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, due: w.due, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height };
+      return { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height };
     }),
   };
 }

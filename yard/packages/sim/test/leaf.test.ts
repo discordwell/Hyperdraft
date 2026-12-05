@@ -8,10 +8,13 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, Game, GameState } from "@yard/core";
-import { actionId, legalActions, observe, progressSteps, step } from "@yard/core";
+import { actionId, endTurnThroughEnemyTurn, legalActions, observe, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
-import { SearchBot, T2_DEFAULTS, applyOverrides, determinize, encounterState, parseOverride, publicModel, rand, randomEncounterSetup, randomPolicy, searchTurn } from "../src/index.ts";
+import {
+  EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, applyOverrides, determinize, encounterState, evaluate, paceOf, parseOverride, publicModel, rand, randomEncounterSetup, randomPolicy, rootContext,
+  searchTurn, simIn, simOf, wavesToCome,
+} from "../src/index.ts";
 
 function stepOk(game: Game, s: GameState, a: Action): GameState {
   const r = step(game, s, a, { events: false });
@@ -69,6 +72,10 @@ describe("a Habit in play is worth what it does over the turns the case has left
   });
 });
 
+/** The Jungle as these arms were written on: one Buzzard opening, and the two yard bulls as one last wave on turn 4 or 5. */
+const BUZZARD_ALONE = '[{"enemy":"jungle_buzzard","cast":null,"ownStep":null}]';
+const TWO_BULLS_LAST = '[{"enemies":[{"enemy":"yard_bull","cast":null,"ownStep":null},{"enemy":"yard_bull","cast":null,"ownStep":null}],"turn":[4,5]}]';
+
 describe("filling a step is progress even when its fill brings enemies", () => {
   // The refuter's "ja" arm (act1-diagnosis.notes.md Batch 2): Dot's bedroll brings a Yard Bull and a Goon, and the
   // Scene's turn-3 bulls are gone. Under it T2 died in the Jungle in 30 of 100 runs, at full HP, to Stalling.
@@ -78,13 +85,17 @@ describe("filling a step is progress even when its fill brings enemies", () => {
   // Encounter v2's A3 (2026-12-04): the bedroll and "Out before dark" are open together now (rule 183), and with both
   // open T2 spreads a lens and a key across them rather than fill the bedroll, so the arm keeps the three steps in
   // order, one to a beat, to hold the bedroll as the only step that can take progress.
+  // Encounter v2 batch B2 (2026-12-04) staged the Jungle with a road kid beside the Buzzard and its bulls one at a time;
+  // the arm keeps the Jungle it was written on: one Buzzard, no Scene, and the two bulls as one last wave.
   const ja = applyOverrides(noir, {
     tuning: [],
     content: [
       parseOverride(
         `cases.the_jungle_under_the_viaduct.beats=[{"steps":[{"key":"not_a_bull","name":"Not a bull","goals":[{"goal":"symbols","accepts":["lips"],"count":2}],"onFill":[{"op":"flee","target":{"sel":"named","enemy":"jungle_buzzard"}}],"startProgress":[]}]},{"steps":[{"key":"dots_bedroll","name":"Dot's bedroll","goals":[{"goal":"symbols","accepts":["lens","book"],"count":2}],"onFill":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}],"startProgress":[]}]},{"steps":[{"key":"out_before_dark","name":"Out before dark","goals":[{"goal":"symbols","accepts":["lips","key"],"count":3}],"onFill":[],"startProgress":[]}]}]`,
       ),
-      parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+      parseOverride(`cases.the_jungle_under_the_viaduct.enemies=${BUZZARD_ALONE}`),
+      parseOverride(`cases.the_jungle_under_the_viaduct.waves=${TWO_BULLS_LAST}`),
+      parseOverride("cases.the_jungle_under_the_viaduct.scene.pattern=null"),
       parseOverride("cases.the_jungle_under_the_viaduct.optional=null"),
     ],
   });
@@ -110,9 +121,10 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
     tuning: [],
     content: [
       parseOverride('cases.the_jungle_under_the_viaduct.beats.1.steps.0.onFill=[{"op":"summon","enemy":"yard_bull","count":1,"upTo":null},{"op":"swapAction","actor":{"actor":"scene"},"from":"quiet","to":"bull_late"}]'),
-      parseOverride('cases.the_jungle_under_the_viaduct.scene.pattern.opener=["second_buzzard","quiet","quiet"]'),
+      parseOverride(`cases.the_jungle_under_the_viaduct.enemies=${BUZZARD_ALONE}`),
+      parseOverride(`cases.the_jungle_under_the_viaduct.waves=${TWO_BULLS_LAST}`),
       parseOverride(
-        'cases.the_jungle_under_the_viaduct.scene.pattern.actions=[{"id":"second_buzzard","name":"Another_Buzzard","effect":[{"op":"summon","enemy":"jungle_buzzard","count":1,"upTo":null}]},{"id":"quiet","name":"Quiet","effect":[]},{"id":"yard_bulls","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null}]},{"id":"yard_bulls_and_a_goon","name":"The_yard_bulls","effect":[{"op":"summon","enemy":"yard_bull","count":2,"upTo":null},{"op":"summon","enemy":"goon","count":1,"upTo":null}]},{"id":"bull_late","name":"Another_bull","effect":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":2}]}]',
+        'cases.the_jungle_under_the_viaduct.scene.pattern={"actions":[{"id":"quiet","name":"Quiet","effect":[]},{"id":"bull_late","name":"Another_bull","effect":[{"op":"summon","enemy":"yard_bull","count":1,"upTo":2}]}],"opener":[],"then":{"kind":"cycle","order":["quiet"]},"swaps":[]}',
       ),
     ],
   });
@@ -147,11 +159,36 @@ describe("symbols held for a later step are progress", () => {
   });
 });
 
+// Encounter v2 section 8 item 4 ("A step that brings an enemy is still progress"). The leaf priced a summon on a
+// step's fill as on the track but not a call (rules 138, 176), so filling a step that calls the next wave read as that
+// wave's whole HP lost. In Sorkin's Vault (batch B3, 2026-12-04) the expert killed three Debtors, left one shaken rat
+// biting for 1, and never read the last ticket that brings the Ragman down: a hundred turns, then the step cap.
+describe("a step whose fill calls the next wave is still progress", () => {
+  it("in Sorkin's Vault, the tickets a lens short and nothing to play, T2 spends the lens and the Ragman comes down", () => {
+    let s = start(noir, { case: "sorkins_vault", deck: ["snoop", "duck", "duck", "duck", "duck", ...STARTER] });
+    s = edit(s, (c) => {
+      const e = enc(c);
+      const [door, tickets] = progressSteps(e.progress);
+      door!.placed = 2;
+      door!.filled = true;
+      tickets!.placed = 3;
+      // Nothing to play: the turn's one choice is what to spend. His three Debtors stand, so he brings none (rule 55).
+      e.player.energy = 0;
+    });
+    const { actions, after } = t2Turn(noir, s);
+    expect(actions.find((a) => a.startsWith("end "))).toContain("snoop");
+    expect(progressSteps(enc(after).progress)[1]!.filled).toBe(true);
+    expect(enc(after).enemies.some((e) => e.enemy === "ragman")).toBe(true);
+  }, 60_000);
+});
+
 describe("an enemy's statuses count only for the turns it has left", () => {
   // Sorkin's Vault on turn 12 (dev seed index 14 under T2, before this fix): the debts read, the Ragman at 6 HP with
-  // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21.
+  // Shaken 27, Exposed 7 and Grit 5, and "Defeat the Ragman" current. T2 never killed him and died on turn 21. Played
+  // in the Ledger Cage since batch B3 (2026-12-04) brought him into the vault as a later wave; its first three steps
+  // fill and its Defeat step is the fourth, as the vault's were.
   const vault = (): GameState =>
-    edit(start(noir, { case: "sorkins_vault", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
+    edit(start(noir, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);
       for (const i of [0, 1, 2]) progressSteps(e.progress)[i]!.filled = true;
       e.enemies = e.enemies.filter((x) => x.enemy === "ragman");
@@ -193,4 +230,65 @@ describe("a draw is valued at what it delivers", () => {
     expect(over.length).toBeGreaterThan(30);
     expect(over.reduce((a, b) => a + b, 0) / over.length).toBeLessThan(4.5);
   }, 180_000);
+});
+
+// Encounter v2 section 8 items 1 to 3 (game2-players, 2026-12-04): the waves still to come are part of the board. A wave
+// that comes on its turn is priced as the same enemies on the board, times the chance the case is still open when it
+// comes; a coin not yet tossed when the turn's search starts is read at even odds on its two turns (rule 178), never at
+// the toss a leaf's enemy turn makes on the sample, which is a roll the player cannot see.
+describe("the waves still to come are part of the board", () => {
+  const DECK = ["duck", "duck", "duck", "duck", "duck", ...STARTER];
+  /** Her Room on turn 2 (the second picker in, the last wave's coin for turns 4 or 5 not yet tossed), and the state after its enemy turn. */
+  function turnTwo(): { root: GameState; leaf: GameState } {
+    const root = end(noir, start(noir, { case: "somebodys_been_in_her_room", deck: DECK }), []);
+    const leaf = simOf(noir, determinize(noir, root, 3));
+    endTurnThroughEnemyTurn(leaf, [], false);
+    return { root, leaf: leaf.state };
+  }
+
+  it("reads a coin the leaf's enemy turn tosses at its public odds: the leaf is worth the same whichever way the sample's coin fell", () => {
+    const { root, leaf } = turnTwo();
+    const last = enc(root).waves.length - 1;
+    expect(enc(root).waves[last]!.due).toEqual([4, 5]);
+    expect(typeof enc(leaf).waves[last]!.due).toBe("number");
+    const ctx = rootContext(noir, root, T2_DEFAULTS, { steps: 0 });
+    const fell = (due: number) => edit(leaf, (c) => void (enc(c).waves[last]!.due = due));
+    expect(evaluate(simIn(noir, fell(4)), EVAL_WEIGHTS, ctx)).toBe(evaluate(simIn(noir, fell(5)), EVAL_WEIGHTS, ctx));
+    // Read off the sample instead, the earlier turn would cost more.
+    expect(evaluate(simIn(noir, fell(4)), EVAL_WEIGHTS)).toBeLessThan(evaluate(simIn(noir, fell(5)), EVAL_WEIGHTS));
+  });
+
+  it("prices a wave to come by the chance it comes before the case closes: little a symbol from the close, most of its liability far from it", () => {
+    const { root, leaf } = turnTwo();
+    const ctx = rootContext(noir, root, T2_DEFAULTS, { steps: 0 });
+    const placed = (n: number) => edit(leaf, (c) => {
+      // Who sent you and the floorboard filled; n of the stairs' 3 placed.
+      const [who, board, stairs] = progressSteps(enc(c).progress);
+      who!.filled = board!.filled = true;
+      stairs!.placed = n;
+      enc(c).progress.beats[0]!.steps.forEach((s) => (s.filled = true));
+    });
+    const w = { ...EVAL_WEIGHTS, waves: 1 };
+    const pace = (s: GameState) => paceOf(simIn(noir, s), w);
+    const near = placed(2);
+    const far = edit(leaf, () => {});
+    // The last wave, a Ragpicker (14) and a Mugger (26), on the board: 0.6 an HP and 4 a body.
+    const liability = 0.6 * (14 + 26) + 2 * 4;
+    const nearV = wavesToCome(simIn(noir, near), w, ctx, pace(near), []);
+    const farV = wavesToCome(simIn(noir, far), w, ctx, pace(far), []);
+    expect(farV).toBeGreaterThan(liability / 2);
+    expect(nearV).toBeLessThan(farV / 4);
+  });
+});
+
+describe("an optional step is worth what its reward does", () => {
+  // Coffee in the Jungle: Share the coffee (1 of lips) heals 4. At full HP a heal does nothing, so the lips goes to the
+  // case; the expert shared the coffee at full HP while its flat value was 6 (game2-b3).
+  const at = (hp: number) => start(noir, { case: "coffee_in_the_jungle_act1", deck: ["sweet_talk", "duck", "jab", "duck", "jab", ...STARTER], hp });
+
+  it("at full HP T2 does not fill the optional step first", () => {
+    const { actions } = t2Turn(noir, at(70));
+    expect(actions.find((a) => a.startsWith("end "))).toBeDefined();
+    expect(enc(t2Turn(noir, at(70)).after).progress.optional!.filled).toBe(false);
+  });
 });

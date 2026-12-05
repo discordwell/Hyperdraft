@@ -64,7 +64,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
 28. Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.
-29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.
+29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.
 
 ### 2.4 The case
 
@@ -482,7 +482,7 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Pickpocket | 1, skirmisher | 14 | Opens with Jostle (4 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
 | Goon | 1 and 2, minion | 14 | Each turn it punches for 5 or grabs (2 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
 | Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
-| The Butler | 1, rival | 18 | Every turn: Feeds the Fire (Advance 1). Never attacks. |
+| The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
 
 The Goon applies 2 Exposed because Exposed on you loses a stack at the end of your turn (rule 76), so 1 stack would expire before the next enemy turn.
@@ -490,8 +490,8 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 ### 6.5 Four encounters
 
 **Ninth Street Shakedown** (Act 1, combat). Lead: story A1-6. Hint boot. Open 4 days. 15 gold and a card. Cold: vanishes.
-- Enemies: Mugger, Pickpocket (40 HP). The last wave, a Mugger and a Pickpocket, comes in on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
-- Case: (1) *Run them off*: 5 of boot or lips. Every deck can spend to close it, about 3 turns of boot and lips, or beat all four to pass it (rule 181).
+- Enemies: Mugger, Pickpocket (40 HP). Their collector, a Mack shown as their collector, waits across the street by the telephone pole with a Mugger (rule 184); they are the last wave, on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
+- Case, in order: (1) *What they took*: 2 of boot or lens. (2) *Run them off*: 4 of boot or lips. Every deck can spend to close it in about 3 turns, or beat all four to pass it (rule 181).
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
 - Enemies: none, and no waves. Scene: "Fire: 4 damage to you" every turn, and "Fire: 6 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 4, 4, 4.
@@ -504,12 +504,13 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
-- Enemies: The Butler (rival, meter of 4), Goon. The last wave, a Goon, comes in on turn 4 or 5, or at once when the room is cleared.
-- Scene: on turn 2, "The lights go out: Rewrite step 2 to 3 of lens"; otherwise nothing.
+- The housekeeper's warning is the opening line, a voice: "Mr. Ashworth dines out Thursdays. You were never here." (rule 175).
+- Enemies: The Butler (rival, meter of 4), a Goon shown as the footman. The last wave, a Mugger shown as the Alderman's driver, comes in on turn 4 or 5, or at once when the room is cleared.
+- Scene: does nothing. The Butler's second action turns the lamps down: Advance 1, and *Search the study* asks for 4 of lens, keeping what is on it **[owner, BRIEF 5.4: "I don't want a timer."]**.
 - Optional step: *Pocket the cufflink*: 1 of key. Reward: sets *cufflink*, which the Act 1 boss case reads.
-- Rival result: "The letter burns": Rewrite step 3 to 3 of book, and set *letter_burned*.
-- Case: (1) *Past the housekeeper*: 1 of lips or key. (2) *Search the study*: 3 of lens or book. (3) *The writing desk*: 2 of key.
-- The meter fills on enemy turn 4, so a 3-turn case wins the race, and Bluffing or killing the Butler buys turns. The cufflink's key competes with the desk's two keys.
+- Rival result: "The letter burns": Rewrite step 2 to 3 of book, and set *letter_burned*.
+- Case, in order: (1) *Search the study*: 4 of lens or key. (2) *The locked cabinet*: 2 of key, on the reverse shot of the study with the bookcase on Augie's side.
+- The meter fills on enemy turn 4, so a 3-turn case wins the race, and Bluffing or killing the Butler buys turns and keeps the lamps lit. The cufflink's key competes with the search and the cabinet's two keys.
 
 ## 7. Playtest: Down in the Wine Cellar
 
@@ -803,6 +804,29 @@ The owner at the review of 2026-12-04 (BRIEF §5.3): "alcohol takes a turn to st
   - *The forecast and the preview* (rule 172): the debuff shows the Drunk now and both its chances while either is above 0; the forecast shows the Drunk the next turn will read and the one after, with their chances; a hand card shows its own marks, and a drink's preview the Drunk after it and the chances it gives.
 - **Kept:** Drink 1 or 2 (lint 3), Drunk clearing between encounters (rules 95, 97), and the drop of 1 a turn.
 - Part 4 §17 lists the cards and relics it changed.
+
+### 11.18 Encounter v2, batch B2: ten cases staged by hand (2026-12-04)
+
+Night Court, Fulton Street at Dawn, the Jungle under the Viaduct, the Anchor, the Ashworth Study, the Water Tower, the Gray Homburg, A Clean Pair of Hands, Ninth Street and Sorkin, each from encounter v2 §6.6: an opening line where a talk came before the fight (the desk sergeant, the spotting, Old Tuesday, Haller, the housekeeper, the brakeman, Doc, Sorkin), June, Tuesday and Sorkin in the picture (rule 184), Augie's spot and pose for each step, beats in order or together with the reason, and a last wave of the case's own. Story part 2 §5 and §8 print each case.
+- **Lint 8 decided some last waves.** A Goon's Grab puts Exposed on you, so a Goon beside any hitter shows 13 or more on the turn after, over the 12 a wave alone may show; two Goons show 14 and two Yard Bulls 16. Encounter v2's Goon pairs became a Mugger pair or a Mack and a Mugger, and the Jungle's two bulls come one at a time.
+- **Lint 16 decided two first waves.** The Jungle Buzzard opens with Swig and the Yard Bull with Lantern Up, and both serve street cases whose bands a reorder would break, so a road kid (a Pickpocket) stands with the Buzzard and a Ragpicker with the gate bull.
+- **Turn counts that went.** The Ashworth lights were the room's act on turn 2; the Butler turns the lamps down himself now, as his second action, still feeding the fire, so killing him keeps them lit.
+- **A speaker under a cast name** (rule 175): a line can be said by the one enemy shown under a name, as Fritz Haller opens the Anchor, and it is not said once that one has left the fight.
+- **Steps moved or renamed so the scene makes sense:** the desk sergeant, the spotting, the housekeeper, the brakeman, the coal door and Sorkin's denial left the track for opening lines; *Out before dark* is *Out past the bulls*, since the bulls come at dark; the study's *writing desk* is *the locked cabinet*, since the plate's bookcase holds it; the Anchor's *Defeat Haller* is *Corner Haller*'s second way (lint 15, rule 37); Ninth Street has two steps; the Gray Homburg's bill of lading asks book alone, since nobody in the warehouse can be talked to.
+
+### 11.19 Encounter v2, batches B3 and B4: the last twelve cases staged by hand (2026-12-04)
+
+Twelve Dollars and a Watch, the School on Cable Street, Sorkin's Vault, the Roofs and the eight street cases, each from encounter v2 §6.6 as B2's were. Every Act 1 case is now staged by hand, so no lint keeps a waiting list. Story part 2 §5, §8 and §10 print the elites and the boss's cases; the street cases are in `act1/street.ts` with their leads.
+- **The elites and the boss grow** (lint 17): the Peacoat at 42 HP (the maintainer's ruling 2); the Professor's Hold Forth gains 1 Grit, his cycle begun at Rap the Knuckles; the Ragman's Call in a Debt gains 1 Grit, so his first pattern grows as his second does, and his Open the Ledger brings a Debtor only while fewer than 3 stand.
+- **One enemy can be named by its cast in an effect** (rule 146): a step's on-fill can send off the one Pickpocket shown as Stanley Kowalczyk, or the shell man, and leave the others standing ("Stanley Kowalczyk flees").
+- **Talks that came before the fight became openings:** Cable Street's *Trail the pack* is Augie's line, and the fight starts at the area steps with *Past the lookouts*; the Roofs' climb is the Ragman's line. A step on a person who may be gone fills another way: *Talk Stanley out* by his defeat (ruling 12), *Who paid him* by whoever stands in the room, which an elite's returning wave never leaves empty (rule 182).
+- **Lints 1, 8 and 16 decided some first waves.** Sorkin's Vault is a heist, the Ragman out of sight until the tickets bring him down (or his guards are down, or turn 4 or 5 comes): its first wave is three Debtors and a rat, since encounter v2's two Debtors show 6 a turn under the boss band's 10, and with a picker in place of the rat a deck of only book closed it on fewer than half its seeds. Cable Street keeps three lookouts and brings the Professor up the steps on turn 2. Two Drunks is a big Mugger and a little Pickpocket, since two Muggers both open with Size Up. The Ragman's Cart pushes a Debtor with its picker (the picker alone shows 5, 0, 5). The cold water starts at 4, not encounter v2's 3.
+- **The street cases ask 7 symbols** (at encounter v2's 5 or 6 the expert closed them in a median of 2 turns and the Ragman's Cart in 1, since a late deck spends about 4 symbols a turn and rule 28 holds what one step has no room for); the elites keep section 3.3's 6 to 8 and the boss cases its 12 (the Roofs' last page of 5 is a page of 3 read together with the fire escape down, 2).
+- **Each street case keeps its own idea:** the shell man runs when his shells are watched; blocking the coal chute stops the rats (rule 139 on the Scene); the cab door lets the water in harder; the crowd outside the Anchor stands Augie a drink every other turn (rule 144); the wagon's men climb down from the wagon in the picture; the yard bull waits on the warehouse wall until the cart is clear; Old Tuesday answers before the camera turns to the new man's bindle; the trolley reaches the car barn on turn 3.
+
+### 11.20 The check of the game run (2026-12-04)
+
+- **Rule 29** said "nothing at all went onto a step or was held this turn"; the engine counts only this turn's symbols and wilds, so held symbols a kill's open beat takes during your turn (rule 28) do not stop the Floor at that turn's end. The sentence now says so (`protocol/test/truth/held-floor.test.ts`: Sorkin's Vault, the Ragman put down with a boot held for the loft stairs, then a spend that places nothing gets its wild).
 
 ## 12. Referee
 

@@ -30,18 +30,23 @@ const TAIL = 18;
 const TAIL_W = 7;
 
 /** Where the speaker's head is: x, the top of the head and the speaker's height as drawn, or null for a voice with no figure in the picture. */
+/**
+ * Whether the enemy `uid` on the board says the line: its kind, and, for a speaker named by a fixed cast (rule 146),
+ * that cast, so Fritz Haller's line goes over Haller and not over the first Goon (core2-client-asks, B2).
+ */
+const saysIt = (m: EncounterModel, line: Line, uid: number): boolean => line.who.by === "enemy" && m.kindOf(uid) === line.who.enemy && (line.who.cast === undefined || m.castOf(uid) === line.who.cast);
+
+/** Whether figure `e`, a bystander or a waiting enemy, says the line. */
+const extraSays = (line: Line, e: EncounterModel["extras"][number]): boolean =>
+  line.who.by === "person" ? e.kind === "person" && e.id === line.who.person : line.who.by === "enemy" && e.kind === "waiting" && e.id === line.who.enemy && (line.who.cast === undefined || e.cast === line.who.cast);
+
 export function speakerHead(m: EncounterModel, line: Line): { readonly x: number; readonly top: number; readonly h: number } | null {
   const l = m.layout;
-  const w = line.who;
-  if (w.by === "augie") return { x: l.augie.feet.x, top: l.augie.feet.y - l.augie.height, h: l.augie.height };
-  if (w.by === "person") {
-    const p = m.extras.find((e) => e.kind === "person" && e.id === w.person);
-    return p === undefined ? null : { x: p.feet.x, top: p.box.y, h: p.box.h };
-  }
-  const i = m.pv.enemies.findIndex((e) => m.kindOf(e.uid) === w.enemy);
+  if (line.who.by === "augie") return { x: l.augie.feet.x, top: l.augie.feet.y - l.augie.height, h: l.augie.height };
+  const i = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
   if (i >= 0) return { x: l.enemyFeet[i]!.x, top: l.floor - l.enemyDrawn[i]!, h: l.enemyDrawn[i]! };
-  const waiting = m.extras.find((e) => e.kind === "waiting" && e.id === w.enemy);
-  return waiting === undefined ? null : { x: waiting.feet.x, top: waiting.box.y, h: waiting.box.h };
+  const x = m.extras.find((e) => extraSays(line, e));
+  return x === undefined ? null : { x: x.feet.x, top: x.box.y, h: x.box.h };
 }
 
 const overlaps = (a: Rect, b: Rect): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -64,12 +69,12 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   const ceiling = bottom(l.runBar) + 4 * u;
   const bandFoot = l.band.y + l.band.h + 6 * u;
   if (head === null) return { x: 12 * u, y: bandFoot, tail: null };
-  const speaker = line.who.by === "person" ? line.who.person : line.who.by === "enemy" ? line.who.enemy : "augie";
+  const augieSays = line.who.by === "augie";
   const own = faceBox(head.x, head.top, head.h);
   const faces: Rect[] = [
-    ...(speaker === "augie" ? [] : [faceBox(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
-    ...m.pv.enemies.flatMap((e, i) => (m.kindOf(e.uid) === speaker ? [] : [faceBox(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
-    ...m.extras.filter((e) => e.id !== speaker).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
+    ...(augieSays ? [] : [faceBox(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
+    ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [faceBox(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
+    ...m.extras.filter((e) => !extraSays(line, e)).map((e) => faceBox(e.feet.x, e.box.y, e.box.h)),
     own,
   ];
   // A chip row as the layout stands it, before the page has measured it (measuredBlocks).
@@ -77,11 +82,11 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   // Everyone else's body, which a bubble covers only where nothing better is clear.
   const body = (x: number, top: number, bh: number): Rect => ({ x: x - 0.2 * bh, y: top, w: 0.4 * bh, h: bh });
   const bodies: Rect[] = [
-    ...(speaker === "augie" ? [] : [body(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
-    ...m.pv.enemies.flatMap((e, i) => (m.kindOf(e.uid) === speaker ? [] : [body(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
-    ...m.extras.filter((e) => e.id !== speaker).map((e) => e.box),
+    ...(augieSays ? [] : [body(l.augie.feet.x, l.augie.feet.y - l.augie.height, l.augie.height)]),
+    ...m.pv.enemies.flatMap((e, i) => (saysIt(m, line, e.uid) ? [] : [body(l.enemyFeet[i]!.x, l.floor - l.enemyDrawn[i]!, l.enemyDrawn[i]!)])),
+    ...m.extras.filter((e) => !extraSays(line, e)).map((e) => e.box),
   ];
-  const mine = m.pv.enemies.findIndex((e) => m.kindOf(e.uid) === speaker);
+  const mine = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
   const myChips = mine >= 0 && l.chips[mine] !== undefined ? chip(l.chips[mine]!) : null;
   const things: Rect[] = [...l.chips.map(chip), ...(sceneChips ? [l.scene] : []), ...blocks];
   const clampX = (x: number) => Math.max(8, Math.min(l.backdrop.w - 8 - w, x));

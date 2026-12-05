@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
 import { SCHEMA, caseSteps, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
-import { FightLog, applyOverrides, fightTable, flat, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, seedsOf } from "../src/index.ts";
+import { FightLog, applyOverrides, fightTable, flat, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, rulingLines, seedsOf } from "../src/index.ts";
 import { edit, enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
@@ -124,6 +124,11 @@ describe("the fight log on whole T2 runs", () => {
     expect(sumOf(rows.map((r) => r.offDuty.study))).toBe(offDuty["study"] ?? 0);
     expect(sumOf(rows.map((r) => r.offDuty.rest))).toBe(offDuty["rest"] ?? 0);
     expect(sumOf(rows.map((r) => r.offDuty.fence))).toBe(offDuty["fence"] ?? 0);
+    // Each off-duty day with its day and the run's HP as it was taken.
+    for (const r of rows) {
+      expect(r.offDutyDays.length).toBe(r.offDuty.study + r.offDuty.rest + r.offDuty.fence);
+      for (const d of r.offDutyDays) expect(d.hp).toBeGreaterThan(0);
+    }
   });
 
   it("pairs an arm with itself to no difference anywhere", () => {
@@ -272,8 +277,9 @@ describe("pairing two arms", () => {
     drink: { turns: [turns], deadCards: [0], deadSymbols: [0], misses: [0], missLost: [0], placed: [0], dealt: [0], drankPast: 0, burstWin: false, lastRead: 0 },
     waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
+    build: { cards: 10, upgraded: 0, relics: 0, home: null },
   });
-  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {}, leadsSeen: [] });
+  const run = (sd: number, fights: FightRow[]): FightRunRow => ({ seed: sd, result: fights.some((f) => f.result === "lost") ? "lost" : "won", act: 1, day: 12, bossHp: null, bossEndHp: null, offDuty: { rest: 0, study: 1, fence: 0 }, offDutyDays: [{ what: "study", day: 3, hp: 70 }], follows: 6, fights, picks: [], fence: [], seconds: 0, habits: {}, leadsSeen: [] });
 
   it("pairs each case's fights by seed and gives B minus A", () => {
     const a = [run(1, [fight("sal", 10, 7)]), run(2, [fight("sal", 20, 9), fight("peacoat", 5, 5)]), run(3, [fight("peacoat", 8, 6)])];
@@ -334,5 +340,30 @@ describe("lethal left standing (ruling 9)", () => {
     }).rows.flatMap((r) => r.fights);
     expect(fights.map((f) => f.waves.lethalLeft)).toEqual([...seen.values()]);
     expect(fights.reduce((a, f) => a + f.waves.turnEnds, 0)).toBeGreaterThan(0);
+  }, 60_000);
+});
+
+describe("ordinary fights against the rulings' lines", () => {
+  const ord = (lost: number, turns: number, growth: number, home: string, way: "cracked" | "passed" = "cracked", k = "a"): FightRow => ({
+    case: k, tier: "normal", act: 1, day: 2, hpStart: 70, hpEnd: 70 - lost, result: "won", turns,
+    steps: [], filled: {}, dmg: { x: lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0,
+    drink: { turns: [turns], deadCards: [0], deadSymbols: [0], misses: [0], missLost: [0], placed: [0], dealt: [0], drankPast: 0, burstWin: false, lastRead: 0 },
+    waves: { way, turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
+    play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
+    build: { cards: 10 + growth, upgraded: 0, relics: 0, home },
+  });
+
+  it("reads the clean share, the spread, the length, one-turn closes, the growth thirds within each case and passing by home symbol", () => {
+    // Case a: the least grown decks pay 12, the middle 6, the most grown 0; case b alike at 9, 3, 0.
+    const fights = [ord(12, 4, 0, "boot", "passed"), ord(6, 3, 3, "lens"), ord(0, 1, 6, "lens"), ord(9, 3, 1, "boot", "passed", "b"), ord(3, 3, 4, "lens", "cracked", "b"), ord(0, 2, 8, "key", "cracked", "b")];
+    const l = rulingLines(fights)!;
+    expect(l.fights).toBe(6);
+    expect(l.clean).toBeCloseTo(2 / 6, 9);
+    expect(l.eleven).toBeCloseTo(1 / 6, 9);
+    expect(l.oneTurn).toBeCloseTo(1 / 6, 9);
+    expect(l.turnsMean).toBeCloseTo(16 / 6, 9);
+    expect(l.thirds.map((t) => t.mean)).toEqual([10.5, 4.5, 0]);
+    expect(l.passedByHome["boot"]).toEqual({ won: 2, passed: 2 });
+    expect(l.passedByHome["lens"]).toEqual({ won: 3, passed: 0 });
   });
 });

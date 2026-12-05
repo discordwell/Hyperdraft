@@ -509,7 +509,7 @@ function stageView(es: EncSim): StageView {
 function lineView(game: Game, line: Line | null): StageView["line"] {
   if (line === null) return null;
   const who = line.who;
-  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : enemyDef(game.content, who.enemy).name;
+  const name = who.by === "augie" ? "Augie" : who.by === "person" ? personName(game, who.person) : (who.cast ?? enemyDef(game.content, who.enemy).name);
   return { who, name, says: line.says };
 }
 
@@ -580,7 +580,9 @@ function fightThroughView(es: EncSim): EncounterView["fightThrough"] {
   const { enc } = es;
   const kase = caseDef(es.game.content, enc.caseId);
   if (enc.tier !== "normal" || (kase.enemies.length === 0 && kase.waves.length === 0)) return null;
-  if (enc.waves.some((w) => w.came === 0)) return null;
+  // A wave whose every enemy its flag leaves out (the Jungle's Goon without fire_unanswered) brings no one, so it is not still to come.
+  const brings = (i: number) => kase.waves[i]!.enemies.some((slot) => slot.ifFlag === undefined || es.run.flags.includes(slot.ifFlag));
+  if (enc.waves.some((w, i) => w.came === 0 && brings(i))) return null;
   return { standing: enc.enemies.length };
 }
 
@@ -674,14 +676,17 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
 
   const kase = caseDef(game.content, enc.caseId);
   // Rule 138: the on-fill effect, with rule 139's swaps from the moment the step fills (the Scene's, and those of the
-  // enemies on the board), happens later, when the step fills, so a count in it prints as its rule.
+  // enemies on the board or in a wave still to come), happens later, when the step fills, so a count in it prints as
+  // its rule. A wave's enemies are told too: in Sorkin's Vault the Ragman is in the loft until the tickets bring him
+  // down, and his read swaps hold from the moment the step fills (batch B3, 2026-12-04).
   const swapsOn = (key: StepKey): Op[] => {
     const out: Op[] = [];
     const add = (actor: ActorRef, pattern: PatternDef | null) => {
       for (const sw of pattern?.swaps ?? []) if (sw.when.swap === "stepFilled" && sw.when.step === key) out.push({ op: "swapAction", actor, from: sw.from, to: sw.to });
     };
     add({ actor: "scene" }, kase.scene.pattern);
-    for (const type of new Set(enc.enemies.map((e) => e.enemy))) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
+    const coming = kase.waves.flatMap((w, i) => (enc.waves[i]?.came === 0 ? w.enemies.map((s) => s.enemy) : []));
+    for (const type of new Set([...enc.enemies.map((e) => e.enemy), ...coming])) add({ actor: "enemy", enemy: type }, enemyDef(game.content, type).pattern);
     return out;
   };
   const onFill = (key: StepKey, effect: Effect): string | null => {

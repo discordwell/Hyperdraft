@@ -1,6 +1,6 @@
 // The stage's staging (encounter v2 2.6; ui-v2 D12 to D17 and section 9),
 // checked on the director's rigs while the real store replays real steps on
-// the hand-staged cases (hooks/reference.ts). The owner, 2026-12-04 (BRIEF
+// the cases as content stages them (hooks/reference.ts). The owner, 2026-12-04 (BRIEF
 // 5.4): "the characters will need to change their positions relative to what
 // they're doing", a person mentioned in the background should have "slight
 // animation ... while still being clear that they're not interactable with",

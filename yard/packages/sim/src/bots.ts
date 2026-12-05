@@ -76,7 +76,7 @@ function legalFor(obs: Observation, action: Action): LegalAction {
   return found;
 }
 
-function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
+export function pickNear<T>(items: readonly T[], value: (t: T) => number, f: Fallible | null, key: number): T {
   const best = items[0]!;
   if (f === null || items.length < 2) return best;
   const top = value(best);

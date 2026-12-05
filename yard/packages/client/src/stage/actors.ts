@@ -13,7 +13,7 @@
 // upper left in screen space).
 
 import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
-import { artManifest, catalogRow, resolveAsset } from "../shared/assets/resolve.ts";
+import { artManifest, catalogRow, personEntry, resolveAsset } from "../shared/assets/resolve.ts";
 import type { ManifestPerson } from "../shared/assets/catalog.ts";
 import { AUGIE_POSES, BOSS_POSES, ENEMY_POSES } from "../shared/assets/catalog.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
@@ -134,7 +134,7 @@ export function loadPose(id: string, pose: string, act: number, kind: "char" | "
             .then((c) => {
               const m = measure(c);
               const manifest = artManifest();
-              const entry = r.status !== "real" ? null : kind === "person" ? (manifest?.people[id] ?? null) : (manifest?.characters[id] ?? null);
+              const entry = r.status !== "real" ? null : kind === "person" ? (personEntry(id) ?? null) : (manifest?.characters[id] ?? null);
               // A manifest canvas that is not this file's size is not this file's: measure its feet instead.
               const placed = entry !== null && entry.canvas[0] === m.width && entry.canvas[1] === m.height ? entry : null;
               return { ...m, texture: Texture.from(c), placed, poseScale: r.status === "standin" ? r.row.poseScale : 1, status: r.status };

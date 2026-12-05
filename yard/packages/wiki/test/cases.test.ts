@@ -1,8 +1,8 @@
 // Case pages and the flags page say, in plain sentences, what the content does.
 
 import { describe, expect, it } from "vitest";
-import type { CaseId } from "@yard/core";
-import { observe } from "@yard/core";
+import type { CaseId, PatternDef } from "@yard/core";
+import { actionId, enemyId, observe, stepKey } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { renderObservation } from "@yard/protocol";
 import { encounterState } from "@yard/sim";
@@ -12,13 +12,18 @@ import { caseFacts, describeScene, flagFacts } from "../src/cases.ts";
 const scene = (id: string) => describeScene(noir, noir.content.cases[id as CaseId]!.scene.pattern!).sentences.map(plainSentence);
 
 describe("Scene sentences", () => {
+  // Encounter v2 batch B2 (2026-12-04) gave the Ashworth study's lights to the Butler; the trolley's car barn is a Scene's one turn now.
   it("say what the Scene does on which turn, and that it does nothing otherwise", () => {
-    expect(scene("ashworth_study")).toEqual(["Turn 2: The lights go out: Rewrite step 2 to 3 of lens.", "On other turns it does nothing."]);
+    expect(scene("dips_on_the_trolley_act1")).toEqual(["Turn 3: The car barn: Rewrite step 2 to 5 of key or book.", "On other turns it does nothing."]);
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
     expect(scene("wine_cellar")).toEqual(["Every turn, at random: 1 Sewer Rat arrives, up to 6 Sewer Rats (about 50%) or 2 Sewer Rats arrive, up to 6 Sewer Rats (about 50%)."]);
-    expect(scene("the_jungle_under_the_viaduct")).toContain("Once the step “Not a bull” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
+    // The Jungle's Scene as it stood before batch B2: a second Buzzard on turn 1, sent away by "Not a bull".
+    const arrive = { id: actionId("second_buzzard"), name: "Another Buzzard", effect: [{ op: "summon" as const, enemy: enemyId("jungle_buzzard"), count: 1, upTo: null }] };
+    const quiet = { id: actionId("quiet"), name: "Quiet", effect: [] };
+    const swapping: PatternDef = { actions: [arrive, quiet], opener: [arrive.id], then: { kind: "cycle", order: [quiet.id] }, swaps: [{ when: { swap: "stepFilled", step: stepKey("not_a_bull") }, from: arrive.id, to: quiet.id }] };
+    expect(describeScene(noir, swapping).sentences.map(plainSentence)).toContain("Once the step “Not a bull” has filled, it does nothing in place of 1 Jungle Buzzard arrives.");
   });
 
   // Review R37: a Scene's pick goes through the same odds as an enemy's, so its first pick is given apart too.
@@ -51,7 +56,8 @@ describe("wave sentences (rules 176-182)", () => {
       "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared (rule 182).",
     ]);
     expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
-    expect(waves("the_jungle_under_the_viaduct")[0]).toContain("2 Yard Bulls and 1 Goon come in (the Goon only if nobody answered the fire on Tar Street)");
+    // Encounter v2 batch B2: the bulls one at a time, and the Goon a wave of his own between them.
+    expect(waves("the_jungle_under_the_viaduct")[1]).toBe("When the room is cleared (rule 180): 1 Goon comes in (the Goon only if nobody answered the fire on Tar Street).");
     expect(waves("smoke_over_tar_street")).toEqual([]);
   });
 });
@@ -66,13 +72,18 @@ describe("on-fill sentences", () => {
     expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
     expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Fire: 6 damage to you” instead of “Fire: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
-    expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and the Scene does nothing instead of “1 Jungle Buzzard arrives”.");
+    expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });
 
   it("are printed word for word on the text screen of each case's first turn", () => {
     const deck = noir.content.starterDeck.map((card) => ({ card, upgraded: false }));
     const withOnFill = facts.filter((c) => c.steps.some((s) => s.onFill !== null));
-    expect(withOnFill.map((c) => c.def.id).sort()).toEqual(["big_sals_back_office", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault", "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs"]);
+    // Batches B3 and B4 (2026-12-04): the truck's cab door lets the water in harder, the coal chute blocked stops the
+    // rats (both Scene swaps, rule 139), and Stanley walks when he is talked out.
+    expect(withOnFill.map((c) => c.def.id).sort()).toEqual([
+      "a_truck_off_pier_nine_act1", "big_sals_back_office", "rats_in_the_coal_cellar_act1", "shell_game_act1", "smoke_over_tar_street", "sorkins_vault",
+      "the_jungle_under_the_viaduct", "the_ledger_cage", "the_roofs", "the_school_on_cable_street",
+    ]);
     for (const c of withOnFill) {
       const screen = renderObservation(observe(noir, encounterState(noir, { caseId: c.def.id, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 7))).split("\n");
       for (const s of c.steps) if (s.onFill !== null) expect(screen.find((l) => l.includes(`${s.name}: ${s.text}`)), c.def.id).toMatch(new RegExp(`\\. ${s.onFill.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`));

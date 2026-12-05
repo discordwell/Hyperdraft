@@ -432,11 +432,12 @@ describe("section 6.4 enemies", () => {
     const full = fight(["big_sal", "goon", "goon"], 3);
     expect(full.log.map((l) => l.enemies)).toEqual([3, 3, 3]);
   });
-  it("The Butler: 18 HP, advances its meter by 1 each turn and never attacks", () => {
+  // Encounter v2 batch B2 (2026-12-04): his second action turns the study's lamps down.
+  it("The Butler: 18 HP, advances its meter by 1, turns the lamps down, then advances it each turn, and never attacks", () => {
     // Rule 155: Feeds the Fire shows only while there is a meter for it to fill, so this case gives the Butler one.
     const { log, s } = fight(["butler"], 3, [], { name: "R", meter: 9, advancedBy: ["butler" as never], result: [] });
     expect(log.map((l) => l.hp)).toEqual([70, 70, 70]);
-    expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
+    expect(log.map((l) => l.intents[0])).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1"]);
     expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
   it("Chorister: 34 HP; Hold the Note (every enemy 1 Grit), then Hymnal 6 and Hold the Note in turn", () => {
@@ -472,24 +473,27 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
     expect(oc.screen.scene.intent?.text).toBe("1 Sewer Rat arrives");
   });
 
-  it("the Ashworth Study prints its rival result and optional reward: 'Rewrite step 3 to 3 of book, and set *letter_burned*', 'sets *cufflink*'", () => {
+  it("the Ashworth Study prints its rival result and optional reward: 'Rewrite step 2 to 3 of book, and set *letter_burned*', 'sets *cufflink*'", () => {
     const s = start(g, { case: "ashworth_study", deck });
     const o = observe(g, s);
     if (o.screen.view !== "encounter") throw new Error("not in the study");
-    expect(o.screen.meter?.result).toBe("Rewrite step 3 to 3 of book, and set *letter_burned*");
+    expect(o.screen.meter?.result).toBe("Rewrite step 2 to 3 of book, and set *letter_burned*");
     expect(o.screen.optional?.reward).toBe("sets *cufflink*");
   });
 
-  it("the Ashworth Study's Scene: on turn 2 the lights go out, otherwise nothing", () => {
+  it("the Ashworth Study: the Butler turns the lamps down on his second action, shown a turn ahead; the Scene does nothing", () => {
     let s = start(g, { case: "ashworth_study", deck });
-    const shown: (string | null)[] = [];
+    const scene: (string | null)[] = [];
+    const butler: (string | null)[] = [];
     for (let t = 1; t <= 4; t++) {
       const o = observe(g, s);
       if (o.screen.view !== "encounter") throw new Error("not in the study");
-      shown.push(o.screen.scene.intent?.text ?? null);
+      scene.push(o.screen.scene.intent?.text ?? null);
+      butler.push(o.screen.enemies.find((e) => e.enemy === "butler")?.intent?.text ?? null);
       s = end(g, s, []);
     }
-    expect(shown).toEqual([null, "The lights go out: Rewrite step 2 to 3 of lens", null, null]);
+    expect(scene).toEqual([null, null, null, null]);
+    expect(butler).toEqual(["Feeds the Fire: Advance 1", "Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens", "Feeds the Fire: Advance 1", "Feeds the Fire: Advance 1"]);
   });
 
   // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.

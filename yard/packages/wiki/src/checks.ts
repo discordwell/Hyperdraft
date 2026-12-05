@@ -186,9 +186,10 @@ export function checkOnFill(model: Model, files: ReadonlyMap<string, string>): C
       if (acts && printed === null) details.push(`${who}: it does something when it fills, and its page says nothing`);
       else if (!acts && printed !== null) details.push(`${who}: it does nothing when it fills, and its page says “${printed}”`);
       else if (printed !== said) details.push(`${who}: its page says “${printed}”, the screen “${said}”`);
+      // The screen tells the swaps of the enemies on the board and of those in a wave still to come (core observe.ts).
       for (const e of swappers) {
-        if (e === "scene" || screen.enemies.some((x) => x.enemy === e)) continue;
-        details.push(`${who}: the ${model.game.content.enemies[e]?.name ?? e}'s swap when it fills is in no sentence, since none is on the board as the case opens`);
+        if (e === "scene" || screen.enemies.some((x) => x.enemy === e) || c.def.waves.some((w) => w.enemies.some((s) => s.enemy === e))) continue;
+        details.push(`${who}: the ${(model.game.content.enemies[e]?.name ?? e).replace(/^The /, "")}'s swap when it fills is in no sentence, since none is on the board as the case opens nor in a wave`);
       }
     });
   }

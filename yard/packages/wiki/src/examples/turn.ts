@@ -123,7 +123,7 @@ export const greasePalm: RunExample = {
     play("Grease"),
     expect({ check: "spendLimit", is: 3 }),
     endTurn("JabA", "SweetTalk", "JabB"),
-    after({ check: "case", steps: [[3, 5]] }),
+    after({ check: "case", steps: ["done", [1, 4]] }),
     expect({ check: "turn", is: 2 }, { check: "spendLimit", is: 2 }),
   ],
 };
@@ -142,9 +142,10 @@ export const fillAndWildBooks: RunExample = {
   }),
   script: [
     play("Deduce"),
-    expect({ check: "case", steps: [[1, 5]] }, { check: "pile", pile: "exhausted", is: ["Deduce"] }),
+    expect({ check: "case", steps: [[1, 2], [0, 4]] }, { check: "pile", pile: "exhausted", is: ["Deduce"] }),
+    // Case File's lens finishes What they took; its book, made wild, goes on Run them off, which takes no book.
     endTurn("CaseFile", "Snoop"),
-    after({ check: "case", steps: [[2, 5]] }),
+    after({ check: "case", steps: ["done", [1, 4]] }),
   ],
 };
 
@@ -341,7 +342,7 @@ export const spentPaired: RunExample = {
     expect({ check: "paired", are: ["DoubleDealing", "JabA", "JabB"] }),
     play("DoubleDealing"),
     endTurn("JabA", "JabB"),
-    after({ check: "case", steps: [[4, 5]] }),
+    after({ check: "case", steps: ["done", [2, 4]] }),
   ],
 };
 

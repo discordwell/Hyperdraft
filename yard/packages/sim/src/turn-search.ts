@@ -410,17 +410,19 @@ export function habitWorth(game: Game, root: GameState, uid: CardUid, turns: Hab
  * turn's symbol work taken off the turns symbols count for.
  */
 export function rootContext(game: Game, root: GameState, params: T2Params, counter: SearchCounter): LeafContext {
-  if (params.habitSamples <= 0) return NO_CONTEXT;
   const es = simIn(game, root);
+  // Each wave's turn as the root shows it (rule 178): a coin the leaves' enemy turns toss is read at even odds.
+  const dues = es.enc.waves.map((w) => w.due);
+  if (params.habitSamples <= 0) return { ...NO_CONTEXT, dues };
   const habits = es.enc.piles.hand.filter((h) => defOf(game, es.run, h.uid).type === "habit");
-  if (habits.length === 0) return NO_CONTEXT;
+  if (habits.length === 0) return { ...NO_CONTEXT, dues };
   const left = caseTurnsLeft(es, paceOf(es, params.weights));
   const all = Math.max(0, left.turns - 1);
   const symbolsNow = openSteps(es.enc.progress).some((s) => s.def.goals.some((g) => g.goal === "symbols"));
   const turns: HabitTurns = { all, symbols: Math.min(all, Math.max(0, left.symbolTurns - (symbolsNow ? 1 : 0))) };
   const values = new Map<CardUid, number>();
   for (const h of habits) values.set(h.uid, all <= 0 ? 0 : habitWorth(game, root, h.uid, turns, params, counter));
-  return { habits: values };
+  return { habits: values, dues };
 }
 
 /**

@@ -46,7 +46,7 @@ The client draws a background's occluders when the finals' manifest gives them: 
 
 ## 6. Not asks, noted
 
-- The reference fixtures (`packages/client/src/shared/hooks/reference.ts`) lay encounter v2 section 6's staging over four Act 1 cases still in A4's mechanical conversion: the room (6.2), the cellar (6.1), Twelve Dollars (6.6) and the Ledger Cage (6.5). When the content batches stage those cases, each patch there goes and the fixture reads the case as it is; `test/shared/reference.test.ts` says which moment moved.
+- The reference fixtures (`packages/client/src/shared/hooks/reference.ts`) laid encounter v2 section 6's staging over four Act 1 cases still in A4's mechanical conversion. Every case is staged by hand now (batches B1 to B4), so the last patch (Twelve Dollars) went in screen M3 (2026-12-04) and every fixture reads the case as content stages it; only the two crowded pictures (`v2-crowd`, `v2-crowd5`) lay a geometry test over a real case.
 - Drinking's third design (`drunk {count, next: {miss, dead}, refuses}`, ui-v2 7.6) is not in the observation yet; the symbol table carries its words (`drunk`, `miss`, `dead`, `refused`) for when it is.
 
 ## Answered (screen T0, 2026-12-04)

@@ -6,11 +6,12 @@
 import { describe, expect, it } from "vitest";
 import type { EncounterView } from "@yard/core";
 import { observe } from "@yard/core";
+import { noir } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
-import { REFERENCES, referenceState, stagedGame } from "../../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
 
 function enc(id: ReferenceId): EncounterView {
-  const o = observe(stagedGame, referenceState(id));
+  const o = observe(noir, referenceState(id));
   if (o.screen.view !== "encounter") throw new Error(`${id} is not in an encounter`);
   return o.screen;
 }

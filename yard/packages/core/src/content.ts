@@ -159,7 +159,8 @@ export type SceneDef = {
 export type SymbolsGoal = { readonly goal: "symbols"; readonly accepts: NonEmpty<Sym>; readonly count: number };
 /**
  * Rule 35: an enemy of one type, or the one enemy shown under a fixed cast
- * name (rule 146), as "Defeat Haller" names one Goon of three.
+ * name (rule 146), as the Water Tower's fence names the gate bull, one Yard
+ * Bull of two.
  */
 export type DefeatTarget = EnemyId | { readonly cast: string };
 export type DefeatGoal = { readonly goal: "defeat"; readonly enemy: DefeatTarget };
@@ -228,8 +229,11 @@ export type PersonDef = { readonly id: PersonId; readonly name: string };
  */
 export type Person = { readonly who: PersonId; readonly at: Mark };
 
-/** Who says a line: Augie, a person, or an enemy (on the board or waiting where it stands). */
-export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId };
+/**
+ * Who says a line: Augie, a person, or an enemy (on the board or waiting where it stands). An enemy of a type a case
+ * holds more than one of, or one shown under a fixed cast name (rule 146), is named by `cast`: Fritz Haller is a Goon.
+ */
+export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readonly person: PersonId } | { readonly by: "enemy"; readonly enemy: EnemyId; readonly cast?: string };
 
 /** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
 export type Line = { readonly who: Speaker; readonly says: string };
