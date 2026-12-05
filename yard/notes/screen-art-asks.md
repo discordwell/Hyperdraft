@@ -67,8 +67,14 @@ Asked first in `screen-core-asks.md` item 5 and restated here so the art run has
 
 **Asked.** `card.sneaky_pete.webp` in the card set's frame and light: a cheap pour of grain alcohol cut with wine, a jelly jar or a chipped tumbler handed across, the bottle unlabelled (story: what a jungle or a dock crowd passes round).
 
+## Answered (art top-ups 2 and 3; on the screen since screen A4, 2026-12-05)
+
+- Items 1 and 2: the manifest's `ways` and `occluders` (14 plates). The screen stands a wave told at a way, and who the room brings in, in the opening, clipped to it (`layout/stand.ts standInOpening`), and the driver in the cab's window (`cab_window`, not a content way); Big Sal, Bridget, the landlady's bed, the torn blind and the lamp posts cut the figures upstage of them.
+- Item 3: the rat at 0.105 with its anchor under its body; the client's story-size override is deleted.
+- Items 4 and 5: lips, force, boot, book and lens painted facing left, and `look` both ways; the doorway in Her Room.
+- Item 6: `card.sneaky_pete`.
+- Unasked, used: the Debtor's seven figures and `casts.debtor`, the busts of the five voices, the landlady and the drifter, the driver's and the drifter's own figures, Study's tile.
+
 ## Still open from earlier items
 
-- Item 2 (occluders: Big Sal's desk, the bed in Her Room, the cellar's barrels): screen look 3 saw all three still in front of the furniture (Big Sal's legs over his desk while he waits; the landlady and Bridget before the bed and the barrels).
-- Item 1 (a way's opening): still no figures stand at a way; screen fix 3's way rows run a dashed tail down to the way's spot instead.
-- Not asked: Night Court's rail has no gate and Pier Nine paints no ladder at the lamp; screen fix 3 restaged both steps on what the plates hold (Augie squares up to the Nightbird's people; he talks the driver up from the lamp), so neither picture needs to change.
+- None of items 1 to 6. The voices' figures (`person.desk_sergeant` and the others) are painted but not stood in the picture: a voice speaks from out of it (encounter v2 §7), and its bust shows at its line's head.
