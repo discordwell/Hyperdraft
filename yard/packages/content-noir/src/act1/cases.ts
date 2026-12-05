@@ -77,8 +77,9 @@ export const ninthStreet: CaseDef = {
   // concurrently or they can be done in parallel." In order: find what they took off the vendor before you run them
   // off, or the money leaves with them.
   beats: inOrder(
-    // In the room: the hoods lean on the stand, and Augie spots the vendor's Friday money on one of them.
-    step("what_they_took", "What they took", [symbols(2, "boot", "lens")], { at: 0.24, pose: "lens" }),
+    // In the room: the hoods lean on the stand, and Augie spots the vendor's Friday money on one of them: he stands and
+    // watches them (screen A4, 2026-12-05: `look`, art top-up 3; the crouch searched the pavement).
+    step("what_they_took", "What they took", [symbols(2, "boot", "lens")], { at: 0.24, pose: "look" }),
     // In the room: Augie runs them off the corner, by talk or by boot, while their collector watches from the pole.
     step("run_them_off", "Run them off", [symbols(4, "boot", "lips")], { at: 0.34, pose: "boot" }),
   ),
@@ -285,10 +286,12 @@ export const waterTower: CaseDef = {
   // concurrently or they can be done in parallel." In order: the mark is what he came to read, and the fence is the
   // way out once he has it.
   beats: [
-    // In the room: Augie strikes a match at the tower leg and reads the chalk while the gate bull comes at him.
+    // In the room: Augie strikes a match at the tower leg and reads the chalk while the gate bull comes at him. The chalk
+    // is at eye height on the left leg, so he stands and reads it, turned to it (screen A4, 2026-12-05: `look`, painted
+    // facing left by art top-up 3; the crouch read the ground under it).
     // 4, not encounter v2's 3: with 3, the gate bull put down on turn 1 and the mark read in the same turn closed the case
     // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
-    together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(4, "lens", "book")], { at: 0.3, pose: "lens" })),
+    together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(4, "lens", "book")], { at: 0.36, pose: "look", faces: "left", subject: { thing: "the chalk mark", at: { x: 0.29, lift: 0.4 } } })),
     // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
     // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
     { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
@@ -332,8 +335,9 @@ export const grayHomburg: CaseDef = {
   beats: [
     // In the room: rats boil out from under the pier while Augie works the new padlock on the old door.
     together(step("the_new_padlock", "The new padlock", [symbols(2, "key")], { at: 0.36, pose: "key" })),
-    // In the room: inside the warehouse, Augie prises the crates open and finds silver plate and hand mirrors.
-    { steps: [step("the_crates", "The crates", [symbols(3, "lens", "book")], { at: 0.16, pose: "lens" })], place: warehouse },
+    // In the room: inside the warehouse, Augie prises the crates open and finds silver plate and hand mirrors: the crates
+    // are stacked at his left, under the crate of mirrors (screen A4, 2026-12-05: `lens.left`, art top-up 3).
+    { steps: [step("the_crates", "The crates", [symbols(3, "lens", "book")], { at: 0.16, pose: "lens", faces: "left", subject: { thing: "the crates", at: 0.06 } })], place: warehouse },
     // In the room: in the crate with the mirrors he reads the bill of lading: "C.I.L., by hand".
     together(step("the_bill_of_lading", "The bill of lading", [symbols(2, "book")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the crate of mirrors", at: { x: 0.12, lift: 0.4 } } })),
   ],
@@ -406,8 +410,9 @@ export const sorkin: CaseDef = {
   beats: inOrder(
     // In the room: Augie pulls drawer after drawer of tickets while the runner edges for the door.
     step("twenty_eight_years_of_tickets", "Twenty-eight years of tickets", [symbols(3, "book")], { at: 0.3, pose: "book" }),
-    // In the room: Augie finds who buys the Ragman's silver: "A charity. Melts it down for soup kitchens."
-    step("the_silver_buyer", "The silver buyer", [symbols(3, "lens", "book")], { at: 0.36, pose: "lens" }),
+    // In the room: Augie finds who buys the Ragman's silver: "A charity. Melts it down for soup kitchens." He reads it
+    // off a ticket from the drawers over the counter (screen A4, 2026-12-05: `book`; the crouch searched the floor).
+    step("the_silver_buyer", "The silver buyer", [symbols(3, "lens", "book")], { at: 0.36, pose: "book" }),
   ),
   optional: null,
   rival: { name: "The runner reaches the Ragman", meter: 3, advancedBy: [RUNNER], result: [setFlag(RAGMAN_WARNED)] },
@@ -446,8 +451,9 @@ export const twelveDollars: CaseDef = {
   scene: { name: "Under the Viaduct", pattern: null },
   beats: [
     // In the room: the payday crowd presses round the steps, two dips working it, and Augie shoves through toward the
-    // Peacoat. In order: he has to be through the crowd before he can get at the man on the steps.
-    together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")], { at: 0.24, pose: "lens" })),
+    // Peacoat. In order: he has to be through the crowd before he can get at the man on the steps. He stands and reads
+    // the crowd (screen A4, 2026-12-05: `look`, art top-up 3).
+    together(step("through_the_payday_crowd", "Through the payday crowd", [symbols(3, "lens", "key")], { at: 0.24, pose: "look" })),
     // In the room: Augie and the Peacoat at the foot of the steps, the dips still working the crowd. Together, the
     // owner, 2026-12-02 (BRIEF 1.4): "Elite encounters: defeat the elite and also resolve the symbols." Who paid him is
     // beaten or talked out of him while he swings, or, once he is down, out of the shipmates who come back each time the

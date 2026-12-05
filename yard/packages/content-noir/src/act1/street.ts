@@ -69,8 +69,9 @@ export const shellGame: CaseDef = {
   // concurrently or they can be done in parallel." In order: the game is shown crooked before the crowd will take its
   // money back.
   beats: inOrder(
-    // In the room: Augie watches the shells on the crate until he sees the pea palmed, and the shell man bolts.
-    step("watch_the_shells", "Watch the shells", [symbols(3, "lens", "key")], { at: 0.36, pose: "lens", onFill: [fleeCast(E.pickpocket, SHELL_MAN)] }),
+    // In the room: Augie watches the shells on the crate until he sees the pea palmed, and the shell man bolts (screen
+    // A4, 2026-12-05: `look`, standing and watching, art top-up 3).
+    step("watch_the_shells", "Watch the shells", [symbols(3, "lens", "key")], { at: 0.36, pose: "look", onFill: [fleeCast(E.pickpocket, SHELL_MAN)] }),
     // In the room: the muscle sits on the cash box, the crowd behind Augie, the beat cop looking on from the lamp post.
     step("the_crowds_money", "The crowd's money", [symbols(4, "lips", "key")], { at: 0.3, pose: "lips" }),
   ),
@@ -117,8 +118,14 @@ export const coalCellar: CaseDef = {
   optional: null, rival: null, onClose: [], followUps: [],
 };
 
-/** The quay in the rain: the crane at the left, the bakery truck across the middle with its cab at the right of it, a ship beyond. */
+/**
+ * The quay wall in the rain, seen from the harbour (art top-up 2's plate): the lamp and the iron ladder at the left, the
+ * crane on the quay, the bakery truck hung nose-down off the quay into the water with its cab window at 0.47 to 0.52, a
+ * ship beyond. Augie is in the water at the wall's foot.
+ */
 const quay: Place = { plate: "bg/case/a_truck_off_pier_nine_act1", mirror: false, ways: [] };
+/** In the cab, seen through its window (the art manifest's `cab_window`, a clipped draw: screen A4, 2026-12-05). */
+const IN_THE_CAB: Mark = { x: 0.495, lift: 0.16 };
 const coldWater = action("cold_water", "Cold water", [damage(4, { target: player })], "water");
 
 /**
@@ -132,24 +139,25 @@ export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
   place: quay,
   opening: null,
-  // In the cab, out of sight, until its door is open (screen M3: a standing figure at the cab stood over Augie's hat).
-  people: [],
+  // In the cab, seen through its window until he is out (screen A4, 2026-12-05; screen M3: a standing figure at the
+  // cab stood over Augie's hat).
+  people: [{ who: DRIVER, at: IN_THE_CAB }],
   enemies: [],
   waves: [],
-  // The cold water of the harbour, at the waterline where the ship floats behind the quay wall (the mock r-rain).
-  // The harbour's water at the quay wall by the ship's hull, clear of the truck and of Augie.
-  scene: { name: "The Cold Water", at: { x: 0.75, lift: 0.38 }, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(5, { target: player })], "water") }]) },
+  // The cold water of the harbour Augie stands in, at the foot of the quay wall right of the truck, clear of it and of
+  // him (screen A4, 2026-12-05: art top-up 2's plate puts the water in front of the wall, not by the ship's hull).
+  scene: { name: "The Cold Water", at: 0.75, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(5, { target: player })], "water") }]) },
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
-    // In the room: Augie wrenches at the cab door against the water.
-    together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.48, pose: "force", subject: { thing: "the cab door", at: { x: 0.54, lift: 0.15 } } })),
-    // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake.
-    // The cab door open, the driver slumped against it, at Augie's right.
-    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: { x: 0.62, lift: 0.04 } }] },
-    // In the room: by the lamp at the quay's edge, Augie talks the half-drowned driver up the pier's iron ladder, the
-    // driver at his right. Screen look 3, defect 7 (2026-12-05): with the driver at 0.14 the two were drawn as one figure,
-    // and the ladder Augie shouldered is not painted.
-    { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.1, pose: "lips", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: 0.27 }] },
+    // In the room: Augie wrenches at the cab door against the water, the driver slumped in the cab's window at his right.
+    together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
+    // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake,
+    // working it through the open door: the driver still in the cab, at his right.
+    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.4, pose: "key", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
+    // In the room: in the water by the iron ladder, Augie talks the half-drowned driver, out of the cab now, to it, the
+    // driver at his right. Screen look 3, defect 7 (2026-12-05): with the driver at 0.14 the two were drawn as one figure.
+    // Screen A4: art top-up 2 painted the ladder at 0.07, so Augie stands clear of it.
+    { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.16, pose: "lips", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: 0.3 }] },
   ],
   optional: { key: stepKey("the_glovebox"), name: "The glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
   rival: null, onClose: [], followUps: [],
@@ -195,8 +203,7 @@ const wagonStreet: Place = { plate: "bg/case/the_paddy_wagon_act1", mirror: fals
 /**
  * A drifter to get clear before the wagon's men climb down. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): a
  * yard bull has a drifter off the morning freight against the wall, a stoolie beside him who called the wagon, and the
- * wagon stands at the kerb. The drifter is a bystander (rule 184), drawn with the Jungle Buzzard's idle at bystander
- * scale, and his line opens it. The wagon's men climb down as the last wave on turn 4 or 5, by its back door: a cop (a
+ * wagon stands at the kerb. The drifter is a bystander (rule 184), and his line opens it. The wagon's men climb down as the last wave on turn 4 or 5, by its back door: a cop (a
  * Yard Bull) and the driver (a Mugger), whose club and swing line up for 12. The wagon is there in the picture, so
  * encounter v2's Out past the boxcars is Get him clear. Incoming 4, 8, 4.
  */
@@ -204,18 +211,20 @@ export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   place: wagonStreet,
   opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! From the Fourth! Tell him I'm all right!" },
-  // The drifter by the wagon, between Augie and the bull who lanterns him (screen look 3, defect 7, 2026-12-05: at Augie's
-  // left he stood half behind Augie's coat, and Augie, who faces left in no painted pose, had his back to him).
-  people: [{ who: DRIFTER, at: 0.34 }],
+  // The drifter at Augie's left, his hands up to him and the bull (screen A4, 2026-12-05: his own figure, art top-up 2,
+  // faces right; Augie turns to him in the lips pose painted facing left). Screen look 3, defect 7: at 0.06 the Jungle
+  // Buzzard's figure stood half behind Augie's coat.
+  people: [{ who: DRIFTER, at: 0.07 }],
   enemies: [slot(E.yardBull), cast(E.pickpocket, "the stoolie")],
   waves: [wave([cast(E.yardBull, "the wagon cop"), cast(MUGGER, "the wagon driver")], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
   scene: { name: "The Wagon", pattern: null },
   // In order: he is heard out before Augie vouches for him and takes him off.
   beats: [
-    // In the room: Augie hears who the drifter is while the bull lanterns him; the drifter at his right.
-    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.16, pose: "lips", subject: { person: DRIFTER } })),
-    // In the room: Augie works the bull's cuffs off the drifter and gets him moving up the street.
-    together(step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.18, pose: "key", subject: { person: DRIFTER } })),
+    // In the room: Augie hears who the drifter is while the bull lanterns him; the drifter at his left.
+    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.2, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
+    // In the room: the drifter steps up to the bull with his hands out, and Augie works the cuffs off him from behind
+    // (the key pose is painted facing right only): the drifter at his right.
+    { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.18, pose: "key", subject: { person: DRIFTER } })], people: [{ who: DRIFTER, at: 0.32 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -242,8 +251,9 @@ export const ragmansCart: CaseDef = {
   scene: { name: "Pier Nine", pattern: null },
   // In order: the right cart is found before the coat in it.
   beats: inOrder(
-    // In the room: Augie goes through the cart's heap for the widow's description while the picker hooks at him.
-    step("which_cart", "Which cart", [symbols(5, "lens", "book")], { at: 0.28, pose: "lens" }),
+    // In the room: Augie goes through the cart's heap for the widow's description while the picker hooks at him. The
+    // heap stands over his head on the cart's bed: he stands and reads it (screen A4, 2026-12-05: `look`, art top-up 3).
+    step("which_cart", "Which cart", [symbols(5, "lens", "book")], { at: 0.28, pose: "look" }),
     // In the room: the coat in his hands, Augie talks the picker out of it, or the picker is put down.
     step("the_good_coat", "The good coat", [defeat(E.ragpicker), symbols(2, "lips", "book")], { at: 0.34, pose: "lips" }),
   ),
@@ -308,8 +318,9 @@ export const trolleyDips: CaseDef = {
   },
   // In order: the dips are spotted before Augie can go into the lifter's coat for what he took.
   beats: inOrder(
-    // In the room: Augie watches the two of them work the car, the jostler and the lifter.
-    step("spot_the_dips", "Spot the dips", [symbols(3, "lens", "lips")], { at: 0.24, pose: "lens" }),
+    // In the room: Augie watches the two of them work the car, the jostler and the lifter (screen A4, 2026-12-05:
+    // `look`, standing and watching, art top-up 3).
+    step("spot_the_dips", "Spot the dips", [symbols(3, "lens", "lips")], { at: 0.24, pose: "look" }),
     // In the room: Augie goes into the lifter's coat for the wallets before the trolley stops.
     step("before_the_next_stop", "Before the next stop", [symbols(4, "key", "book")], { at: 0.3, pose: "key" }),
   ),

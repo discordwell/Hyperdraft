@@ -131,8 +131,8 @@ export const fultonStreetAtDawn: CaseDef = {
   // In order: you cannot corner the one who has it until you know which one it is, nor ask what Dot took until he is
   // cornered (encounter v2 6.6).
   beats: inOrder(
-    // In the room: Augie watches the two of them to see whose coat sags.
-    step("which_one_has_it", "Which one has it", [symbols(2, "lens", "lips")], { at: 0.22, pose: "lens" }),
+    // In the room: Augie watches the two of them to see whose coat sags (screen A4, 2026-12-05: `look`, art top-up 3).
+    step("which_one_has_it", "Which one has it", [symbols(2, "lens", "lips")], { at: 0.22, pose: "look" }),
     // In the room: Augie pins that one against the shutters, his mate swinging at him.
     step("corner_him", "Corner him", [symbols(3, "boot", "key")], { at: 0.36, pose: "boot" }),
     // In the room: with him pinned, Augie makes him say what Dot took and who has it now.

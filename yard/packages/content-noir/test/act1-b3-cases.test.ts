@@ -50,7 +50,8 @@ describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => 
     expect(screen(s).stage.waiting.map((w) => [w.name, w.at])).toEqual([["The Peacoat", { x: 0.9, lift: 0.15 }]]);
     expect(onBoard(s)).toEqual(["pickpocket", "pickpocket"]);
     expect(targets(s)).toEqual(uids(s));
-    expect(augie(s)).toMatchObject({ at: 0.24, pose: "lens" });
+    // Standing and reading the crowd (screen A4, 2026-12-05: `look`).
+    expect(augie(s)).toMatchObject({ at: 0.24, pose: "look" });
     expect(beats(s)).toEqual([["open", ["Through the payday crowd: 3 of lens or key"]], ["locked", ["Who paid him: 3 of boot or lips", "Defeat the Peacoat: Defeat the Peacoat"]]]);
   });
 
@@ -246,20 +247,22 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(enc(s).enemies.length).toBe(rats);
   });
 
-  it("A Truck Off Pier Nine: the driver is in the cab, out of sight, then at its open door, out of the fight; the water comes in harder once the cab door is open, and he comes up the ladder with Augie", () => {
+  it("A Truck Off Pier Nine: the driver is in the cab, seen through its window, until his belt is free, out of the fight; the water comes in harder once the cab door is open, and he comes up the ladder with Augie", () => {
     // Three Ducks [key] for the door; Snoop [lens] and Sweet Talk [lips] for the belt on turn 2.
     let s = start(noir, { case: "a_truck_off_pier_nine_act1", deck: [...ducks(5), "snoop", "sweet_talk", ...ducks(8)] });
-    // Out of sight in the cab until its door is open (screen M3), then at the open door.
-    expect(people(s)).toEqual([]);
+    // In the cab at its window (the art's cab_window, screen A4), at Augie's right while he forces the door.
+    const inTheCab = { x: 0.495, lift: 0.16 };
+    expect(people(s)).toEqual([["The driver", inTheCab]]);
+    expect(augie(s)).toMatchObject({ at: 0.38, pose: "force", faces: "right" });
     expect(screen(s).scene.intent?.text).toBe("Cold water: 4 damage to you");
     s = spendAll(s, [1, 2, 3]);
     expect(screen(s).scene.intent?.text).toBe("Cold water: 5 damage to you");
-    expect(augie(s)).toMatchObject({ at: 0.52, pose: "lens" });
-    expect(people(s)).toEqual([["The driver", { x: 0.62, lift: 0.04 }]]);
+    expect(augie(s)).toMatchObject({ at: 0.4, pose: "key", faces: "right" });
+    expect(people(s)).toEqual([["The driver", inTheCab]]);
     s = end(noir, s, [6, 7]);
     expect(open(s)).toEqual(["Up the ladder"]);
-    expect(people(s)).toEqual([["The driver", 0.27]]);
-    expect(augie(s)).toMatchObject({ at: 0.1, pose: "lips", faces: "right" });
+    expect(people(s)).toEqual([["The driver", 0.3]]);
+    expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips", faces: "right" });
   });
 
   it("Two Drunks Swinging: the big one's line; the little one jostles on turn 1; the betting crowd stands Augie a drink every other turn", () => {
@@ -273,11 +276,11 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(screen(s).scene.intent).toBeNull();
   });
 
-  it("The Paddy Wagon: the drifter's line, the drifter by the wagon out of the fight at Augie's right; the wagon's men climb down by its back door", () => {
+  it("The Paddy Wagon: the drifter's line, the drifter out of the fight at Augie's left, Augie turned to him; the wagon's men climb down by its back door", () => {
     let s = start(noir, { case: "the_paddy_wagon_act1", deck: ducks(20), coins: [{ wave: 0, later: false }] });
     expect(screen(s).stage.line).toMatchObject({ name: "The drifter", says: "Sloane! From the Fourth! Tell him I'm all right!" });
-    expect(people(s)).toEqual([["The drifter", 0.34]]);
-    expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips", faces: "right" });
+    expect(people(s)).toEqual([["The drifter", 0.07]]);
+    expect(augie(s)).toMatchObject({ at: 0.2, pose: "lips", faces: "left" });
     expect(onBoard(s)).toEqual(["yard_bull", "the stoolie"]);
     for (let t = 1; t < 3; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Yard Bull and 1 Mugger come in", at: { x: 0.76, lift: 0.1 } });

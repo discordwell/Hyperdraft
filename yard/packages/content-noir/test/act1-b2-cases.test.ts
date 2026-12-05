@@ -81,7 +81,8 @@ describe("Fulton Street at Dawn (encounter v2 6.6)", () => {
       ["locked", ["Corner him: 3 of boot or key"]],
       ["locked", ["What Dot took: 2 of lips or book"]],
     ]);
-    expect(augie(s)).toMatchObject({ at: 0.22, pose: "lens" });
+    // Standing and watching the two of them (screen A4, 2026-12-05: `look`).
+    expect(augie(s)).toMatchObject({ at: 0.22, pose: "look" });
   });
 
   it("cornering him is a step on a person (the jab), and the rest of the crew, two Muggers, come on their coin's turn", () => {
@@ -233,7 +234,8 @@ describe("Chalk on the Water Tower (encounter v2 6.6)", () => {
     expect(screen(s).stage.line).toMatchObject({ name: "The brakeman", says: "Didn't see nothing. A gentleman. Buy me another." });
     expect(onBoard(s)).toEqual(["the gate bull", "ragpicker"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/chalk_on_the_water_tower", mirror: false });
-    expect(augie(s)).toMatchObject({ at: 0.3, pose: "lens" });
+    // Standing at the chalk on the tower's left leg, turned to it (screen A4, 2026-12-05).
+    expect(augie(s)).toMatchObject({ at: 0.36, pose: "look", faces: "left" });
     // The Ragpicker hooks on enemy turn 1 while the bull lanterns up (lint 16).
     expect(screen(s).enemies.map((e) => e.intent?.text)).toEqual(["Lantern Up: gains 8 Block", "Hook 5"]);
   });
@@ -269,7 +271,8 @@ describe("The Gray Homburg (encounter v2 6.6)", () => {
     expect(flatEvents(r.events).find((e) => e.e === "beatOpened")).toMatchObject({ beat: 1, place: { plate: "bg/case/the_gray_homburg", mirror: true } });
     s = r.state;
     expect(open(s)).toEqual(["The crates"]);
-    expect(augie(s)).toMatchObject({ at: 0.16, pose: "lens" });
+    // Crouched at the crates stacked at his left (screen A4, 2026-12-05).
+    expect(augie(s)).toMatchObject({ at: 0.16, pose: "lens", faces: "left" });
     expect(onBoard(s).every((e) => e === "sewer_rat")).toBe(true);
   });
 
