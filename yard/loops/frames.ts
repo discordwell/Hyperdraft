@@ -131,18 +131,20 @@ for (const x of ["board", "study", "fence", "reward", "rest", "relic", "lost"])
 // The boss's relic comes on the act's last day only.
 for (const when of ["early", "middle", "late"] as const) targets.push({ name: `choice:eliteRelic ${when}`, need: false, test: (t) => has(t, "choice:eliteRelic") && third(dayOf(t)) === when });
 
-// The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 16 seeds of each
-// skill's whole runs, 200 of greedy's (they are cheap and reach the rare cases), a quarter of each on Hard, and 50
-// sampled encounters played by greedy.
-const ROUNDS = 4;
+// The play, in rounds until every needed item has a state (at most ROUNDS): each round the next 200 seeds of greedy's
+// whole runs (they are cheap and reach the rare cases) and 50 sampled encounters played by greedy, and every other
+// round, the first among them, the next 16 seeds of each other skill's runs; a quarter of each skill's runs on Hard.
+const ROUNDS = 5;
 const states: Tagged[] = [];
 const needed = targets.filter((t) => t.need);
 let played = 0;
 for (let r = 0; r < ROUNDS; r++) {
   const batch: Where[] = [];
   for (const skill of TRACE_SKILLS) {
+    if (skill !== "greedy" && r % 2 === 1) continue;
     const n = skill === "greedy" ? 200 : 16;
-    for (const [i, s] of seedsOf("dev", n, 8000 + r * n).entries()) batch.push({ kind: "run", skill, seed: s, difficulty: (r * n + i) % 4 === 3 ? "hard" : "regular", at: 0 });
+    const from = skill === "greedy" ? r * n : (r / 2) * n;
+    for (const [i, s] of seedsOf("dev", n, 8000 + from).entries()) batch.push({ kind: "run", skill, seed: s, difficulty: (from + i) % 4 === 3 ? "hard" : "regular", at: 0 });
   }
   for (let i = 0; i < 50; i++) batch.push({ kind: "encounter", skill: "greedy", seed: 7_400_001 + r * 50 + i, difficulty: "regular", at: 0 });
   // Long jobs first, so the pool ends together; the results back in play order.
