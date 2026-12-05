@@ -1,6 +1,29 @@
-// `pnpm gfx:input`: the graphics loop's input checks (BRIEF 5.6). Owned by the graphics side (README.md). A skeleton
-// until its builder fills it: it says what it will do and fails.
+// `pnpm gfx:input`: the graphics loop's interaction checks (BRIEF 5.6), after a change to input. Owned by the graphics
+// side (README.md). Builds the client, then runs packages/client/gfx/input/ (Playwright, four workers, port 4831): drag
+// and click to play and to spend, aim and its tag, the kill guard, tooltips by hover, focus and long press, keys,
+// touch, the drawers, a lead turned over, an upgrade, the Fence, motion stepped on a clock the test holds; each on a
+// loaded state, never a whole game. Arguments go to Playwright (a file's name, -g "a title").
 
-console.error(`pnpm gfx:input: not built yet. It will check dragging, aiming, keys and touch on a handful of recorded
-  frames in the client, never playing a whole run.`);
-process.exit(1);
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const yard = fileURLToPath(new URL("..", import.meta.url));
+
+function run(label: string, cmd: string, args: readonly string[], quiet = false): void {
+  const t0 = performance.now();
+  const r = spawnSync(cmd, args, { cwd: yard, stdio: quiet ? "pipe" : "inherit", encoding: "utf8" });
+  const s = ((performance.now() - t0) / 1000).toFixed(1);
+  if (r.status !== 0) {
+    if (quiet) process.stderr.write(`${r.stdout}${r.stderr}`);
+    console.error(`pnpm gfx:input: ${label} failed (${s} s)`);
+    process.exit(r.status ?? 1);
+  }
+  console.log(`pnpm gfx:input: ${label} ${s} s`);
+}
+
+const t0 = performance.now();
+run("client build", "pnpm", ["client:build"], true);
+// The frames the tests open (gfx/input/frames.ts): the gameplay loop's file, else the client's own, written now.
+run("frames", "node", ["packages/client/gfx/frames-ready.ts"], true);
+run("input", "npx", ["playwright", "test", "-c", "packages/client/gfx/playwright.config.ts", "--project", "input", ...process.argv.slice(2)]);
+console.log(`pnpm gfx:input: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);

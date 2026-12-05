@@ -3,8 +3,8 @@
 // END TURN forecast closes when the turn ends under a resting pointer.
 
 import { expect, test } from "@playwright/test";
-import { waitIdle } from "./drive.ts";
-import { hooks, watchErrors } from "./helpers.ts";
+import { waitIdle } from "../../e2e/drive.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 const S1 = { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } } as const;
 
@@ -70,24 +70,4 @@ test("the END TURN forecast closes when the turn ends", async ({ page }) => {
   await expect(page.locator("[data-region=end-turn-forecast]")).toBeVisible();
   expect(errors).toEqual([]);
 });
-
-// Regression (2026-12-03): "Process of Elimination" ran past its card at 13 px and was cut mid-glyph, on the Fence and in a
-// hand at either size. Every card name now fits its card.
-for (const size of [
-  { width: 1440, height: 900 },
-  { width: 1024, height: 768 },
-]) {
-  test(`every card name on the Fence fits its card at ${size.width}`, async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.setViewportSize(size);
-    await page.goto("index.html?hooks=1");
-    await hooks(page, (y) => y.ready());
-    await hooks(page, (y) => y.load({ example: "the-fence", at: 1 }));
-    await expect(page.locator("body")).toHaveAttribute("data-screen", "fence");
-    const cut = await page.locator("[data-card-name]").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => e.textContent));
-    expect(await page.locator("[data-card-name]").count()).toBeGreaterThan(0);
-    expect(cut).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-}
 

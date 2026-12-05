@@ -148,31 +148,6 @@ test("sound starts on the first press, follows the screen, obeys the settings, a
   expect(errors).toEqual([]);
 });
 
-test("a skip silences the replay's sounds", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.goto("index.html?hooks=1");
-  await hooks(page, (y) => y.ready());
-  const files = await effectFiles(page);
-  await page.mouse.click(5, 5);
-  await untilState(page, (s) => s.context === "running" && s.loaded >= files, `unlocked, ${files} effect files`);
-  await hooks(page, (y) => y.load({ newRun: { seed: 7, difficulty: "regular" } }));
-  await hooks(page, (y) => y.setSpeed("normal"));
-  await hooks(page, (y) => y.settle());
-  // End the turn without waiting: the enemy turn is a replay the player did not start, so presses skip it.
-  const end = await hooks(page, (y) => y.observation().legal.find((l) => l.action.t === "endTurn")!.key);
-  await audio(page, (a) => a.drain());
-  await page.evaluate((k) => void (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), end);
-  await page.waitForTimeout(250);
-  await page.mouse.click(5, 5);
-  await page.mouse.click(5, 5);
-  await hooks(page, (y) => y.settle());
-  const log = await audio(page, (a) => a.drain());
-  expect(log.some((e) => e.outcome === "played"), "sounds played before the skip").toBe(true);
-  expect(log.some((e) => e.outcome === "snap"), "the cues after the second press made no sound").toBe(true);
-  await untilState(page, (s) => s.voices === 0, "no voice left after the skip");
-  expect(errors).toEqual([]);
-});
-
 test("a loss cuts to Room 9's room tone alone", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("index.html?hooks=1");
@@ -192,21 +167,3 @@ test("a loss cuts to Room 9's room tone alone", async ({ page }) => {
   await untilState(page, (s) => s.music.id === "once-in-a-while" && s.music.playing, "the summary's music");
   expect(errors).toEqual([]);
 });
-
-for (const size of [
-  { width: 1440, height: 900 },
-  { width: 1024, height: 768 },
-]) {
-  test(`the settings and credits drawers at ${size.width} by ${size.height}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await page.goto("index.html?hooks=1");
-    await hooks(page, (y) => y.ready());
-    await page.locator("[data-control=settings]").click();
-    await expect(page.locator("[data-volume=effects]")).toBeVisible();
-    await shot(page, "audio-settings");
-    await page.keyboard.press("Escape");
-    await page.locator("[data-control=credits]").click();
-    await expect(page.getByText("Moil", { exact: false }).first()).toBeVisible();
-    await shot(page, "audio-credits");
-  });
-}

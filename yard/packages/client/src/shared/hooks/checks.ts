@@ -36,6 +36,8 @@ export type CheckOpts = {
   readonly landing?: { readonly spend: readonly number[]; readonly placed: Readonly<Record<string, number>> } | null;
   /** Stage every legal spend in turn and hold the line, its tail and what stands off the fight line to each. */
   readonly staged?: boolean;
+  /** False to leave the words uncounted (a drawer open over the title is read by its own rules, not the title's). */
+  readonly words?: boolean;
 };
 
 const cross = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -646,7 +648,8 @@ export async function checkPage(store: Store, since: ErrorMark, opts: CheckOpts 
   } else {
     const kind: RunScreenKind | null = screen === "board" || screen === "study" || screen === "fence" || screen === "reward" || screen === "over" || screen === "title" || screen === "newRun" ? screen : null;
     const leads = obs?.screen.view === "board" ? obs.screen.leads.length : 0;
-    if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${screen} over ${runTarget(kind, leads)}: ${words.words.screen.join(" ")}`]);
+    if (opts.words === false) run("words", []);
+    else if (kind !== null && runWords(words) > runTarget(kind, leads)) run("words", [`${runWords(words)} words on ${screen} over ${runTarget(kind, leads)}: ${words.words.screen.join(" ")}`]);
     else run("words", words.clock.map((c) => `a turn number: ${c}`));
   }
   run("cut", cut());

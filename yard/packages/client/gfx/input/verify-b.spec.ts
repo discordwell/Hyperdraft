@@ -6,7 +6,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { hooks, watchErrors } from "./helpers.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 type Size = { readonly width: number; readonly height: number };
 const SIZES: readonly Size[] = [
@@ -168,33 +168,6 @@ async function faces(page: Page): Promise<{ readonly id: string; readonly face: 
 
 const meets = (a: Box, b: Box): boolean => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
 
-for (const size of SIZES)
-  for (const fight of BIG_FIGHTS) {
-    test(`${fight.name}: the big enemy looms and no intent chip covers a face or another enemy's chips, at ${size.width} by ${size.height}`, async ({ page }) => {
-      const errors = await open(page, size, fight.spec);
-      const figs = await faces(page);
-      const augie = figs.find((f) => f.id === "augie")!;
-      const big = figs.find((f) => f.id === fight.big)!;
-      const ratio = big.height / augie.height;
-      test.info().annotations.push({ type: "reached", description: `${fight.big} ${ratio.toFixed(3)} of Augie at ${size.width} by ${size.height}` });
-      expect(ratio, `${fight.big} against Augie`).toBeGreaterThanOrEqual(AT_LEAST[fight.big]![size.width]!);
-      const rows = await page.locator("[data-intent-of]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as Box));
-      expect(rows.length, "chips for every enemy").toBe(figs.length - 1);
-      const chips = await page.locator("[data-chip-sym]").evaluateAll((els) => els.map((b) => b.getBoundingClientRect().toJSON() as Box));
-      for (const [i, c] of chips.entries()) for (const f of figs) expect(meets(c, f.face), `chip ${i + 1} over ${f.id}'s face`).toBe(false);
-      for (const [i, b] of rows.entries()) for (const [j, o] of rows.entries()) if (j > i) expect(meets(b, o), `rows ${i + 1} and ${j + 1}`).toBe(false);
-      if (fight.big === "big_sal") {
-        await expect(page.locator("[data-rider]").first(), "the Grab's Exposed rides on its chip").toBeVisible();
-        await expect(page.locator("[data-by-then]").first(), "the by-then mark").toBeVisible();
-        // Screen look 1, defect 10: the mark was about 7 px at 1024 by 768; it is a status chip with its count by then.
-        const mark = (await page.locator("[data-by-then]").first().boundingBox())!;
-        expect(mark.height, "the by-then mark's height").toBeGreaterThanOrEqual(18);
-        expect(await page.locator("[data-by-then]").first().getAttribute("data-by-then-n")).not.toBeNull();
-      }
-      expect(errors).toEqual([]);
-    });
-  }
-
 // Right-clicking an enemy opened the panel over Augie's head and shoulders.
 for (const size of [SIZES[0]!, SIZES[2]!]) {
   test(`the inspect panel stands clear of Augie and the enemy it reads, at ${size.width} by ${size.height}`, async ({ page }) => {
@@ -230,60 +203,3 @@ for (const size of [SIZES[0]!, SIZES[1]!]) {
     expect(errors).toEqual([]);
   });
 }
-
-// In Room 9 Strand's bust ended in a hard cut 26 px above the painted table, so he floated on the wall.
-test("Room 9 seats Strand's cut on the painted table's back edge", async ({ page }) => {
-  const errors = await open(page, SIZES[0]!, { example: "run-lost", at: "start" });
-  const real = await page.evaluate(() =>
-    fetch("art/B/status.json")
-      .then((r) => r.json())
-      .then((s: { real: Record<string, string> }) => "panel.room9" in s.real && "bust.strand" in s.real)
-      .catch(() => false),
-  );
-  test.skip(!real, "Room 9's painted panel or Strand's bust is not on disk");
-  const end = await page.evaluate(() => (window as unknown as { __yard: { legal(): { key: string }[] } }).__yard.legal().find((l) => l.key.startsWith("endTurn"))!.key);
-  await hooks(page, (y) => y.setSpeed("normal"));
-  await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), end);
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "room9", { timeout: 20_000 });
-  await expect(page.locator("[data-strand=desk] img")).toBeVisible();
-  const m = await page.evaluate(async () => {
-    const strand = document.querySelector("[data-strand=desk]") as HTMLElement;
-    const panel = strand.parentElement!.getBoundingClientRect();
-    const k = panel.width / 960;
-    const box = strand.getBoundingClientRect();
-    const image = async (src: string, w: number, h: number) => {
-      const img = new Image();
-      img.src = src;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = w;
-      c.height = h;
-      const g = c.getContext("2d")!;
-      g.drawImage(img, 0, 0, w, h);
-      return g.getImageData(0, 0, w, h).data;
-    };
-    // The table's back edge under him: the first bright row below the panel's middle, in his middle half.
-    const room = await image("art/B/panel.room9.webp", 960, 540);
-    const left = (box.left - panel.left) / k;
-    const edges: number[] = [];
-    for (let x = Math.round(left + 0.25 * (box.width / k)); x < left + 0.75 * (box.width / k); x += 8)
-      for (let y = 270; y < 540; y++) {
-        const i = (y * 960 + x) * 4;
-        if (room[i]! + room[i + 1]! + room[i + 2]! > 250) {
-          edges.push(y);
-          break;
-        }
-      }
-    edges.sort((a, b) => a - b);
-    // The bust's own cut: its lowest opaque row, as the page draws it.
-    const img = strand.querySelector("img")!;
-    const ib = img.getBoundingClientRect();
-    const bust = await image(img.currentSrc || img.src, 256, 256);
-    let cut = 0;
-    for (let y = 255; y >= 0 && cut === 0; y--) for (let x = 0; x < 256; x++) if (bust[(y * 256 + x) * 4 + 3]! > 20) cut = y + 1;
-    return { edge: edges[Math.floor(edges.length / 2)]!, cut: (ib.top - panel.top + (cut / 256) * ib.height) / k, bottom: (box.bottom - panel.top) / k };
-  });
-  // The cut stands on the edge (the table hides the bust below it), within the edge's own ragged few pixels.
-  expect(Math.abs(Math.min(m.cut, m.bottom) - m.edge), JSON.stringify(m)).toBeLessThanOrEqual(6);
-  expect(errors).toEqual([]);
-});

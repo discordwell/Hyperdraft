@@ -15,6 +15,8 @@ import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
 import { mountSymbolSheet } from "./symbol-sheet.tsx";
+import { browserStore, envelopeOf, writeSave } from "../session/save.ts";
+import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import type { CheckOpts, CheckReport } from "./checks.ts";
 import type { WordCount } from "./words.ts";
 import { countWords } from "./words.ts";
@@ -26,7 +28,7 @@ export interface YardHooks {
   ready(): Promise<void>;
   load(spec: FixtureSpec, opts?: { readonly save?: boolean }): Promise<void>;
   /** Opens a save (a frame's, loops/README.md) as a fixture with every cue landed: what the graphics loop draws. */
-  loadSave(save: GameState): Promise<void>;
+  loadSave(save: GameState, opts?: { readonly save?: boolean }): Promise<void>;
   /** Resolves once the fonts, the page's images and the stage's art have landed and the frame after them is drawn. */
   settled(): Promise<void>;
   /** The graphics loop's checks on what the page shows now (checks.ts), errors counted from the last loadSave. */
@@ -137,9 +139,15 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
       else store.load(exampleSession(store.pageGame, spec.example, spec.at, spec.order));
       await untilIdle();
     },
-    loadSave: async (save) => {
+    loadSave: async (save, opts = {}) => {
       since = { console: consoleErrors.length, store: store.errors.length, timeline: store.timeline.errors.length, asset: assetErrors.length };
-      store.load(saveSession(store.pageGame, save));
+      // With `save`, as a run the player continues: written to the slot and resumed, so a reload keeps it.
+      const slot = opts.save === true ? browserStore() : null;
+      if (slot !== null) {
+        writeSave(slot, envelopeOf(store.pageGame, save, [], NEW_CLIENT_PROFILE, null));
+        store.toTitle();
+        if (!store.continueRun()) throw new Error("the save did not load");
+      } else store.load(saveSession(store.pageGame, save));
       store.timeline.finish();
       await untilIdle();
     },

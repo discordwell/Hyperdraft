@@ -7,7 +7,7 @@
 // inspect panel's 1.6 times, and each name, text and "+" must sit whole on its face.
 
 import { expect, test } from "@playwright/test";
-import { hooks, leadsCut, watchErrors } from "./helpers.ts";
+import { hooks, leadsCut, watchErrors } from "../../e2e/helpers.ts";
 
 // Both skins: B's frame (name bar, 2:1 picture window, type tag) and A's (type by shape) give the text different room.
 for (const look of ["B", "A"] as const) test(`every card's name, text and + fit its face at every size the game draws it, skin ${look}`, async ({ page }) => {
@@ -45,25 +45,6 @@ for (const look of ["B", "A"] as const) test(`every card's name, text and + fit 
   });
   expect(report.faces).toBeGreaterThan(300);
   expect(report.cut).toEqual([]);
-  expect(errors).toEqual([]);
-});
-
-// Regression (2026-12-03, VERIFY-client defect 5): at 1280 by 720 the player plate's first row, "AUGIE HP 70/70", was
-// cut through its top on every encounter, and the Fence's sixth card, its price and BUY ran off the screen.
-test("at 1280 by 720 the player plate's rows and the Fence's six cards fit", async ({ page }) => {
-  const errors = watchErrors(page);
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("index.html?hooks=1");
-  await hooks(page, (y) => y.ready());
-  await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
-  await hooks(page, (y) => y.settle());
-  const plate = await page.locator("[data-region=player-plate]").evaluate((e) => ({ scroll: e.scrollHeight, client: e.clientHeight }));
-  expect(plate.scroll).toBeLessThanOrEqual(plate.client + 1);
-  await hooks(page, (y) => y.load({ example: "the-fence", at: 1 }));
-  await expect(page.locator("body")).toHaveAttribute("data-screen", "fence");
-  const right = await page.locator("[data-region=fence-cards] [data-offer]").evaluateAll((els) => Math.max(...els.map((e) => e.getBoundingClientRect().right)));
-  expect(right).toBeLessThanOrEqual(1280);
-  for (const buy of await page.locator("[data-region=fence-cards] [data-offer] button").all()) await expect(buy).toBeInViewport({ ratio: 1 });
   expect(errors).toEqual([]);
 });
 

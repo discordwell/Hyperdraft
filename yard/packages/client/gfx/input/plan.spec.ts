@@ -10,12 +10,12 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
 import type { CardUid } from "@yard/core";
 import { noir, wineCellarExample } from "@yard/content-noir";
-import type { ReferenceId } from "../src/shared/hooks/reference.ts";
-import { exampleSession, referenceSession } from "../src/shared/hooks/fixtures.ts";
-import type { Session } from "../src/shared/session/session.ts";
-import { hooks, watchErrors } from "./helpers.ts";
+import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
+import { exampleSession, referenceSession } from "../../src/shared/hooks/fixtures.ts";
+import type { Session } from "../../src/shared/session/session.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
-const OUT = new URL("../shots/v2/", import.meta.url).pathname;
+const OUT = new URL("../out/shots/v2/", import.meta.url).pathname;
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },

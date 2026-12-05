@@ -95,25 +95,33 @@ export function examplePlay(game: Game, id: string): ExamplePlay {
 
 /** An executable example after `at` of its actions, content's or the wiki's; with `order`, its enemies then stand in that order. */
 export function exampleSession(game: Game, id: string, at: "start" | "end" | number, order?: readonly number[]): Session {
-  const play = examplePlay(game, id);
-  const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
   if (order === undefined) {
+    const play = examplePlay(game, id);
+    const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
     const s = new Session(game, play.state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
     for (const a of play.actions.slice(0, n)) act(s, actionKey(a));
     return s;
   }
+  return new Session(game, exampleState(game, id, at, order), { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+/** The state exampleSession opens on (the graphics loop's frames record it). */
+export function exampleState(game: Game, id: string, at: "start" | "end" | number, order?: readonly number[]): GameState {
+  const play = examplePlay(game, id);
+  const n = at === "start" ? 0 : at === "end" ? play.actions.length : at;
   let state = play.state;
   for (const a of play.actions.slice(0, n)) {
     const r = step(game, state, a, { events: false });
     if (!r.ok) throw new Error(`fixture action ${actionKey(a)} refused`);
     state = r.state;
   }
+  if (order === undefined) return state;
   const moved = cloneState(state);
   if (moved.screen.screen !== "encounter") throw new Error(`example ${id} is not in an encounter at ${at}`);
   const enc = moved.screen.enc;
   if (order.length !== enc.enemies.length || !order.every((uid) => enc.enemies.some((e) => e.uid === uid))) throw new Error(`order ${order.join(",")} does not name the enemies on the board`);
   enc.enemies = order.map((uid) => enc.enemies.find((e) => e.uid === uid)!);
-  return new Session(game, moved, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+  return moved;
 }
 
 /**

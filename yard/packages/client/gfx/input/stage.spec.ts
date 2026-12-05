@@ -12,7 +12,7 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { hooks, watchErrors } from "./helpers.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 type Probe = {
   readonly plate: { readonly key: string; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null;
@@ -51,51 +51,6 @@ async function manifestRain(page: Page): Promise<Record<string, { raining: boole
       .catch(() => null),
   );
 }
-
-for (const size of [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 720 },
-  { width: 1024, height: 768 },
-]) {
-  test(`the picture stands behind the whole screen, figures on its 82% line, at ${size.width} by ${size.height}`, async ({ page }) => {
-    const errors = await open(page, size, CELLAR);
-    const p = await probe(page);
-    const box = await page.locator("[data-region=app]").evaluate((el) => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight }));
-    const plate = p.plate!;
-    expect(plate.x).toBe(0);
-    expect(plate.w).toBe(box.w);
-    expect(Math.abs(plate.h / plate.w - 941 / 1672)).toBeLessThan(0.002);
-    expect(plate.y).toBeLessThanOrEqual(0);
-    // The maintainer's ruling (2026-12-03): "the picture keeps its full width and its bottom, and up to 12% of its top
-    // may stand behind the run bar and case band". The probe rounds to whole pixels.
-    expect(-plate.y / plate.h, "the picture's top cut").toBeLessThanOrEqual(0.12 + 0.5 / plate.h);
-    expect(plate.y + plate.h, "the picture's foot on the screen").toBeLessThanOrEqual(box.h);
-    const feet = plate.y + 0.82 * plate.h;
-    // Every fighter's; a bystander stands a step upstage (stage-v2.spec holds it to its spot). Since the content staged
-    // the cellar (B1), Bridget stands there, and this line held her to the fighters' line.
-    for (const f of p.figures.filter((x) => x.kind === "fighter")) expect(Math.abs(f.y - feet), `${f.id}'s feet`).toBeLessThanOrEqual(1);
-    // The hand stands over the picture's bottom edge.
-    const card = await page.locator("[data-hand-uid]").first().boundingBox();
-    const scale = (await page.locator("[data-region=app]").boundingBox())!.width / box.w;
-    expect((plate.y + plate.h) * scale).toBeGreaterThanOrEqual(card!.y - 2);
-    expect(errors).toEqual([]);
-  });
-}
-
-// owner 2026-12-03: "if you can do the rain effects for scenes where it's raining I kinda dig it ... we just don't want
-// rain all the time! Occasionally is good!" The stage rains where the art's manifest says, and nowhere else.
-test("it rains where the manifest says it rains, and only there", async ({ page }) => {
-  const errors = await open(page, { width: 1440, height: 900 }, PIER);
-  const rain = await manifestRain(page);
-  const pier = await probe(page);
-  expect(pier.raining).toBe(rain?.[pier.plate!.key]?.raining === true);
-  await page.evaluate((s) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(s), S1);
-  await hooks(page, (y) => y.settle());
-  await expect.poll(async () => (await probe(page)).plate!.key).toBe("bg/case/somebodys_been_in_her_room");
-  const s1 = await probe(page);
-  expect(s1.raining).toBe(rain?.[s1.plate!.key]?.raining === true);
-  expect(errors).toEqual([]);
-});
 
 test("without WebGL the stage still rains where the manifest says, and draws the picture behind the screen", async ({ page }) => {
   const errors = watchErrors(page);

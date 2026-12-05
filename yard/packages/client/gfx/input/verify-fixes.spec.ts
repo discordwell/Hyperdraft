@@ -4,8 +4,8 @@
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import { waitIdle } from "./drive.ts";
-import { hooks, watchErrors } from "./helpers.ts";
+import { waitIdle } from "../../e2e/drive.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
 type Obs = { screen: { view: string; turn?: number; enemies?: { uid: number; hp: number }[]; window?: { name: string }[]; pending?: unknown; hand?: { uid: number; name: string }[] } };
 

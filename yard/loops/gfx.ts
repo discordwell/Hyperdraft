@@ -1,6 +1,7 @@
 // `pnpm gfx`: the graphics loop (BRIEF 5.6), run after every change. Owned by the graphics side (README.md). It never
 // plays the game: it typechecks the client, runs the client's unit tests, builds it, then draws every recorded frame
-// with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts).
+// with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts), and draws what a hook
+// draws with no save behind it (packages/client/gfx/drawn/).
 //
 //   pnpm gfx                          the whole loop
 //   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
@@ -35,4 +36,6 @@ if (!only) {
 }
 run("client build", "pnpm", ["client:build"], true);
 run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
+// The states a hook draws with no save behind them: the card and lead galleries, the symbol sheet, the client's screens.
+if (!only) run("drawn", "npx", ["playwright", "test", "-c", "packages/client/gfx/playwright.config.ts", "--project", "drawn"]);
 console.log(`pnpm gfx: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);

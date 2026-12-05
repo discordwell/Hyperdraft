@@ -14,9 +14,9 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { hooks, watchErrors } from "./helpers.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
 
-const OUT = new URL("../shots/v2/", import.meta.url).pathname;
+const OUT = new URL("../out/shots/v2/", import.meta.url).pathname;
 
 /**
  * Two symbols whose inked pixels coincide this much (intersection over union) look alike at a glance. 0.72 until screen

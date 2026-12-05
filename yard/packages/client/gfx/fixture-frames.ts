@@ -10,7 +10,7 @@ import { dirname } from "node:path";
 import type { Action, Game, GameState, LogEntry, Observation } from "@yard/core";
 import { caseDef, newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { firstTurnState } from "../src/shared/hooks/fixtures.ts";
+import { exampleState, firstTurnState } from "../src/shared/hooks/fixtures.ts";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES, STAGE_STATES, referenceGame, referenceState } from "../src/shared/hooks/reference.ts";
 import { COLD_OPEN, findSeed } from "../e2e/mirror.ts";
@@ -59,6 +59,28 @@ const ACT1 = Object.values(noir.content.cases)
   .map((c) => c.id)
   .sort();
 for (const c of ACT1) add(`first/${c}`, noir, firstTurnState(noir, c), { turnStart: true, waveIn: false });
+
+// The examples the browser specs loaded (`__yard.load({ example })`), at the moment each loaded.
+const EXAMPLES: readonly { readonly id: string; readonly at: "start" | "end" | number; readonly order?: readonly number[] }[] = [
+  { id: "client-two-way", at: "end" },
+  { id: "client-sorkin-runner", at: "start" },
+  { id: "client-pier-nine", at: "start" },
+  { id: "optional-rival-rewrite", at: "start" },
+  { id: "client-viaduct-filled", at: "end" },
+  { id: "client-marked-goon", at: 3 },
+  { id: "client-marked-goon", at: "end" },
+  { id: "client-marked-goon", at: "end", order: [1, 3, 2] },
+  { id: "client-peacoat", at: "end" },
+  { id: "the-fence", at: 1 },
+  { id: "a-full-board", at: "start" },
+  { id: "scry-and-the-window", at: 1 },
+  { id: "rest-and-walk-the-beat", at: 1 },
+  { id: "run-lost", at: "start" },
+  { id: "junk-and-targets", at: "start" },
+  { id: "passed-by-fighting", at: "start" },
+  { id: "on-fill-and-swap", at: "start" },
+];
+for (const x of EXAMPLES) add(`ex/${x.id}@${x.at}${x.order === undefined ? "" : `@${x.order.join("")}`}`, noir, exampleState(noir, x.id, x.at, x.order), { turnStart: x.at === "start", waveIn: false });
 
 /** Plays from `state` with the e2e player until `stop` says so, recording each state `keep` names. */
 function play(prefix: string, game: Game, start: GameState, player: Player, keep: (o: Observation, moment: { turnStart: boolean; waveIn: boolean }) => boolean, stop: (o: Observation) => boolean): void {

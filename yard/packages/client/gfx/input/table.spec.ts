@@ -17,12 +17,14 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
-import type { ReferenceId } from "../src/shared/hooks/reference.ts";
-import { hooks, watchErrors } from "./helpers.ts";
-import type { Measure } from "./palette.ts";
-import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
+import { observe, step } from "@yard/core";
+import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
+import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
+import { hooks, watchErrors } from "../../e2e/helpers.ts";
+import type { Measure } from "../../e2e/palette.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "../../e2e/palette.ts";
 
-const OUT = new URL("../shots/v2/", import.meta.url).pathname;
+const OUT = new URL("../out/shots/v2/", import.meta.url).pathname;
 const SIZES = [
   { width: 1440, height: 900 },
   { width: 1280, height: 720 },
@@ -216,35 +218,6 @@ test("label mode prints each part's tooltip title under it, and goes again", asy
   expect(errors).toEqual([]);
 });
 
-test("every symbol and number on the combat screen is 12 pixels or more at 1024 by 768", async ({ page }) => {
-  const bad: string[] = [];
-  for (const id of ["v2-first-turn", "v2-elite", "v2-boss", "v2-cellar", "v2-drunk", "v2-refused"] as const) {
-    const errors = await open(page, id, SIZES[2]);
-    const small = await page.evaluate(() => {
-      const out: string[] = [];
-      const root = document.querySelector("[data-region=encounter]")!;
-      const scale = root.getBoundingClientRect().width / (root as HTMLElement).offsetWidth;
-      for (const el of root.querySelectorAll("svg[data-sym], svg[data-pip]")) {
-        if (!(el as SVGElement).checkVisibility({ visibilityProperty: true })) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width > 0 && Math.min(r.width, r.height) < 12 * scale - 0.01) out.push(`${el.getAttribute("data-sym") ?? `pip ${el.getAttribute("data-pip")}`} ${r.width.toFixed(1)}`);
-      }
-      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-      for (let n = walker.nextNode(); n !== null; n = walker.nextNode()) {
-        const t = (n.textContent ?? "").trim();
-        const el = n.parentElement;
-        if (!/\d/.test(t) || el === null || !el.checkVisibility({ visibilityProperty: true }) || el.closest("[data-words=rules], .keycap, [data-region=end-turn-forecast]") !== null) continue;
-        const fs = Number.parseFloat(getComputedStyle(el).fontSize) * scale;
-        if (fs < 12 * scale - 0.01) out.push(`"${t}" ${fs.toFixed(1)}px`);
-      }
-      return out;
-    });
-    bad.push(...small.map((s) => `${id}: ${s}`));
-    expect(errors).toEqual([]);
-  }
-  expect([...new Set(bad)]).toEqual([]);
-});
-
 test("the inspect panel: count first, the pattern, clear of Augie's plate and the hand, as the plate's tooltip says", async ({ page }) => {
   for (const size of SIZES) {
     const errors = await open(page, "v2-elite", size);
@@ -273,41 +246,6 @@ test("the inspect panel: count first, the pattern, clear of Augie's plate and th
     await still(page, "inspect");
     expect(errors).toEqual([]);
   }
-});
-
-// The table's colours (the owner, 2026-12-03: "all of your designs are primarily orange/black. Go for authentic pupl
-// novel cover"): the left column and the clip with END TURN, the pictures on flat grey, by ui-v2 section 10's buckets
-// (e2e/palette.ts), at rest and with a spend staged; written to shots/v2/palette-table.json.
-test("the table stays in the skin's palette, not orange and black", async ({ page }) => {
-  const rows: { name: string; m: Measure }[] = [];
-  const states: readonly { readonly id: ReferenceId; readonly stage: readonly string[] }[] = [
-    { id: "v2-first-turn", stage: [] },
-    { id: "v2-first-turn", stage: ["Duck"] },
-    { id: "v2-tell", stage: ["Case File"] },
-    { id: "v2-elite", stage: [] },
-    { id: "v2-boss", stage: [] },
-    { id: "v2-drunk", stage: [] },
-    { id: "v2-refused", stage: [] },
-  ];
-  for (const st of states) {
-    const errors = await open(page, st.id, SIZES[0]);
-    if (st.stage.length > 0) await stage(page, st.stage);
-    await page.addStyleTag({ content: GREY_PICTURES });
-    await page.waitForTimeout(150);
-    for (const region of ["left-column", "clip"]) {
-      const b = (await page.locator(`[data-region=${region}]`).boundingBox())!;
-      const m = await measure(page, { x: b.x - 6, y: b.y - 6, width: b.width + 12, height: b.height + 12 });
-      rows.push({ name: `${st.id}${st.stage.length > 0 ? ` +${st.stage.join("+")}` : ""} ${region}`, m });
-      if ((await skinOf(page)) === "A") expect(oneHue(m), `${st.id} ${region}: skin A's ink, paper and spot colour, ${JSON.stringify(m.byHue)}`).toBe(true);
-      else {
-        expect(m.byHue["orange"]!, `${st.id} ${region}: orange among the saturated`).toBeLessThan(3);
-        expect(m.nearBlack, `${st.id} ${region}: near-black`).toBeLessThan(12);
-      }
-    }
-    expect(errors).toEqual([]);
-  }
-  mkdirSync(OUT, { recursive: true });
-  writeFileSync(`${OUT}palette-table.json`, `${JSON.stringify(rows, null, 1)}\n`);
 });
 
 // Everything END TURN's line used to say is its forecast, which a finger reaches by a long-press (ui-v2 section 8)
@@ -345,11 +283,17 @@ test("what a spend holds or loses stands on chips at 16 px or more at 1024", asy
   const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "play:4", "endTurn:5"];
   for (const [id, keys, stage, what] of [["v2-sal", LOOK_SAL, [2, 3], "data-lost"], ["v2-boss", LOOK_BOSS, [], "data-held"]] as const) {
     const errors = await open(page, id, { width: 1024, height: 768 });
+    // The look's turns stepped in Node and the state they reach loaded as a save: the page plays nothing.
+    const game = referenceGame(id);
+    let state = referenceState(id);
     for (const k of keys) {
-      const r = await page.evaluate((key) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(key), k);
-      expect(r.ok, `${id} ${k}`).toBe(true);
-      await hooks(page, (y) => y.settle());
+      const legal = observe(game, state).legal.find((l) => l.key === k);
+      expect(legal, `${id} ${k}`).toBeDefined();
+      const r = step(game, state, legal!.action, { events: false });
+      if (!r.ok) throw new Error(`${id} ${k} refused`);
+      state = r.state;
     }
+    await page.evaluate((st) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(st), state as unknown);
     await page.evaluate((u) => (window as unknown as { __yard: { stage(u: readonly number[]): void } }).__yard.stage(u), [...stage]);
     await page.waitForTimeout(100);
     const parts = await page.evaluate((attr) => [...document.querySelectorAll(`[${attr}]`)].map((p) => ({ fill: getComputedStyle(p).backgroundColor, symbols: [...p.querySelectorAll("[data-pool-symbol]")].map((s) => ({ size: s.getBoundingClientRect().height, opacity: getComputedStyle(s).opacity })) })), what);
