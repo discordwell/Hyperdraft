@@ -21,6 +21,7 @@ import { buildCatalog } from "../../packages/client/src/shared/assets/catalog.ts
 import type { Box, Figure, Manifest } from "./finals.ts";
 import { DETECTIVE_HEIGHT, DRAWN_SCALE, HEIGHTS, MANIFEST, PAD, RAINING_OVERRIDE, SPRITE_PX_PER_UNIT, backgroundsOf, layoutCharacter, layoutFlat, layoutSquare, makeFinals, polygonFault } from "./finals.ts";
 import { STAGE_CUTS } from "./cuts.ts";
+import { DEBTOR_FIGURES } from "./debtors.ts";
 import { PEOPLE } from "./people.ts";
 import { artRows } from "./rows.ts";
 import type { Scene } from "./scenes.ts";
@@ -109,8 +110,12 @@ describe("a character's poses share one canvas", () => {
 describe("the cast's heights", () => {
   const enemies = Object.keys(noir.content.enemies);
 
-  it("has a height for the detective and every enemy in content", () => {
-    expect(Object.keys(HEIGHTS).sort()).toEqual(["augie", ...enemies].sort());
+  it("has a height for the detective, every enemy in content and every Debtor figure (debtors.ts)", () => {
+    expect(Object.keys(HEIGHTS).sort()).toEqual(["augie", ...enemies, ...Object.keys(DEBTOR_FIGURES)].sort());
+    for (const id of Object.keys(DEBTOR_FIGURES)) {
+      expect(HEIGHTS[id]!.share, id).toBeGreaterThan(0.85);
+      expect(HEIGHTS[id]!.share, id).toBeLessThan(1.1);
+    }
   });
 
   it("keeps the story's sizes: ordinary adults at the detective's height, the rat small, Big Sal big, the Peacoat half again as tall", () => {
@@ -251,6 +256,12 @@ figure("person.june", (500, 500), 80, 120, 300, 260, (40, 250))
 figure("char.sewer_rat.idle", (500, 300), 50, 100, 300, 120, (40, 110))
 figure("bust.dot", (400, 300), 20, 40, 300, 200, (100, 200))
 figure("relic.lead_pipe", (300, 300), 100, 120, 60, 40, (30,))
+figure("duty.study", (500, 400), 40, 100, 400, 200, (100, 300))
+for pose in ("idle", "attack", "hit"):
+    figure(f"char.debtor_june.{pose}", (300, 450), 100, 40, 80, 340, (20, 40))
+figure("char.debtor_yard_man_2.idle", (300, 450), 100, 40, 80, 320, (20, 40))
+figure("char.debtor_yard_man_1.idle", (300, 450), 100, 40, 80, 330, (20, 40))
+figure("char.debtor_leon.attack", (300, 450), 100, 40, 80, 330, (20, 40))
 Image.new("RGB", (600, 300), (90, 60, 40)).save(f"{raw}/card.jab.png")
 Image.new("RGB", (836, 470), (20, 20, 60)).save(f"{raw}/bg.case.night_court.png")
 Image.new("RGB", (836, 470), (40, 20, 60)).save(f"{raw}/bg.case.chalk_on_the_water_tower.png")
@@ -304,13 +315,16 @@ describe("pnpm art:finals on painted images", () => {
   writeFileSync(join(out, RAINING_OVERRIDE), JSON.stringify({ "bg/case/night_court": true }));
   const rep = makeFinals({ style: "T", from: raw, out, j: 1 });
   const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
-  const files = ["char.augie.idle", "char.augie.boot", "char.augie.force", "char.sewer_rat.idle", "person.june", "bust.dot", "relic.lead_pipe", "card.jab", "bg.case.night_court", "bg.case.chalk_on_the_water_tower", "bg.act.2"];
+  const debtors = ["char.debtor_june.idle", "char.debtor_june.attack", "char.debtor_june.hit", "char.debtor_yard_man_1.idle", "char.debtor_yard_man_2.idle"];
+  const files = ["char.augie.idle", "char.augie.boot", "char.augie.force", "char.sewer_rat.idle", "person.june", "bust.dot", "relic.lead_pipe", "duty.study", "card.jab", "bg.case.night_court", "bg.case.chalk_on_the_water_tower", "bg.act.2", ...debtors];
   const seen = py(READ, ...files.map((f) => join(out, `${f}.webp`))) as Record<string, { size: [number, number]; format: string; box: Box | null; feet: number | null; left: number[]; right: number[] }>;
   const at = (f: string) => seen[join(out, `${f}.webp`)]!;
 
   it("writes WebP under the catalog's flat names, removes a stale final and keeps other files", () => {
     for (const f of files) expect(at(f).format).toBe("WEBP");
     expect(rep.written.map((w) => w.file).sort()).toEqual(files.map((f) => `${f}.webp`).sort());
+    // A Debtor figure with no idle has no scale, so its other poses are left out, and said so.
+    expect(rep.warnings).toContain("debtor_leon: no idle pose, so no scale; its 1 poses are left out");
     expect(existsSync(join(out, "char.goon.idle.webp"))).toBe(false);
     expect(rep.removed).toEqual(["char.goon.idle.webp"]);
     expect(existsSync(join(out, "notes.txt"))).toBe(true);
@@ -353,7 +367,8 @@ describe("pnpm art:finals on painted images", () => {
   it("centres the bust and the relic on their squares and keeps the card and the plate whole", () => {
     expect(at("bust.dot").size).toEqual([1024, 1024]);
     expect(at("relic.lead_pipe").size).toEqual([512, 512]);
-    for (const f of ["bust.dot", "relic.lead_pipe"]) {
+    expect(at("duty.study").size).toEqual([1024, 1024]);
+    for (const f of ["bust.dot", "relic.lead_pipe", "duty.study"]) {
       const { size, box } = at(f);
       expect(Math.abs(box![0] - (size[0] - box![2]))).toBeLessThanOrEqual(2);
       expect(Math.abs(box![1] - (size[1] - box![3]))).toBeLessThanOrEqual(2);
@@ -377,10 +392,32 @@ describe("pnpm art:finals on painted images", () => {
 
   it("writes the manifest: the stage, each character's geometry, the Debtor on the Mugger's art only when it exists, every background's weather", () => {
     expect(manifest.stage).toEqual({ unit: "the background's height", head: 0.4, feet: 0.82, detectiveX: 0.17, enemyX: [0.62, 0.77, 0.92], spritePxPerUnit: SPRITE_PX_PER_UNIT });
-    expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "sewer_rat"]);
+    expect(Object.keys(manifest.characters).sort()).toEqual(["augie", "debtor_june", "debtor_yard_man_1", "debtor_yard_man_2", "sewer_rat"]);
     expect(manifest.backgrounds["bg/case/night_court"]).toEqual({ raining: true });
     expect(manifest.backgrounds["bg/case/wine_cellar"]).toEqual({ raining: false });
     expect(manifest.backgrounds["bg/case/chalk_on_the_water_tower"]).toEqual({ raining: false });
+  });
+});
+
+describe("pnpm art:finals on the Debtors as people (top-up 3: debtors.ts)", () => {
+  const root = mkdtempSync(join(tmpdir(), "yard-finals-debtors-"));
+  const raw = join(root, "raw", "T");
+  const out = join(root, "final", "T");
+  mkdirSync(raw, { recursive: true });
+  py(PAINT, raw);
+  makeFinals({ style: "T", from: raw, out, j: 1 });
+  const manifest = JSON.parse(readFileSync(join(out, MANIFEST), "utf8")) as Manifest;
+
+  it("writes each cast name's figures with an idle final, in the order the screen takes them", () => {
+    expect(manifest.casts).toEqual({ debtor: { "June Lacey": ["debtor_june"], "a yard man": ["debtor_yard_man_1", "debtor_yard_man_2"] } });
+  });
+
+  it("stands each figure's poses on one canvas facing screen-left, at its own share of the detective's height", () => {
+    const c = manifest.characters["debtor_june"]!;
+    expect(c.facing).toBe("left");
+    expect([...c.poses].sort()).toEqual(["attack", "hit", "idle"]);
+    expect(c.height).toBeCloseTo(DEBTOR_FIGURES["debtor_june"]!.share * DETECTIVE_HEIGHT, 4);
+    expect(manifest.characters["debtor_yard_man_2"]!.height).toBeLessThan(manifest.characters["debtor_yard_man_1"]!.height);
   });
 });
 

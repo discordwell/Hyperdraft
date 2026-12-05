@@ -23,7 +23,7 @@
 // - A bystander (people.ts): its one figure cropped to its alpha box, scaled
 //   to its height in PEOPLE, and padded to its own canvas with the feet on a
 //   baseline and the middle of the feet on an anchor, as a character's idle is.
-// - A bust or relic: cropped to its alpha box and centred on a square.
+// - A bust, relic or off-duty tile (Study's, rows.ts DUTY_TILES): cropped to its alpha box and centred on a square.
 // - A card, plate or panel: the catalog's width at the picture's own aspect,
 //   with no crop, so nothing it shows is lost.
 //
@@ -33,7 +33,8 @@
 // key's `raining` (scenes.ts; a `raining.override.json` in the out folder, a
 // map of background key to boolean, overrides it for test stand-ins) and its
 // stage cuts, `occluders` and `ways` (cuts.ts), where the raw picture is the one
-// they were measured on. The out
+// they were measured on, and `casts`: for an enemy content casts as people (the Debtor, debtors.ts), each cast name
+// to the figures painted for it, in the order the screen takes them. The out
 // folder converges on the raw folder: a catalog-named final with no raw image
 // is removed. The pixel work is finals.py (Pillow); every number is decided here.
 // To look at the result: `python3 tools/art/finals.py sheet <out> --to x.png`
@@ -52,6 +53,7 @@ import { artPaths } from "./catalog.ts";
 import { SIZE } from "./jobs.ts";
 import type { SkinId } from "./packets.ts";
 import { SKINS } from "./packets.ts";
+import { DEBTOR_FIGURES, debtorCasts } from "./debtors.ts";
 import { PEOPLE } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
 import { artRows } from "./rows.ts";
@@ -89,8 +91,8 @@ export const PAD = 4;
 /** Clear share of a bust's or relic's square on each side. */
 export const SQUARE_MARGIN = 0.03;
 
-/** The square a bust (the catalog's square) and a relic (shown at 64 px at most) are centred on. */
-export const SQUARE_SIDE: Readonly<Record<"bust" | "relic", number>> = { bust: SIZE.square[0], relic: 512 };
+/** The square a bust (the catalog's square), an off-duty tile (shown as a bust is) and a relic (shown at 64 px at most) are centred on. */
+export const SQUARE_SIDE: Readonly<Record<"bust" | "duty" | "relic", number>> = { bust: SIZE.square[0], duty: SIZE.square[0], relic: 512 };
 
 /**
  * Each character's idle figure height (its alpha box, props included) as a
@@ -119,6 +121,8 @@ export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly
   professor: { share: 1, why: "§10: frail, in a mortarboard; frail is not small" },
   ragman: { share: 1, why: "§10: a coat of fifty coats, wider than tall: wide, not tall; the box includes the hook above his head" },
   chorister: { share: 1, why: "§10: white surplice, hymnal high; an ordinary adult" },
+  // Top-up 3 (2026-12-05): the Debtors as people, each at its own size (debtors.ts).
+  ...Object.fromEntries(Object.entries(DEBTOR_FIGURES).map(([id, d]) => [id, { share: d.share, why: d.why }])),
 };
 
 /**
@@ -143,8 +147,8 @@ export const DRAWN_SCALE: Readonly<Record<string, Readonly<Record<string, DrawnS
 };
 
 /** The kinds that can have images of their own (an act's plate when the style painted one); scene rows have none. */
-const MADE: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "relic", "card", "bgCase", "bgDistrict", "bgAct", "panel"]);
-const ALPHA: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "relic"]);
+const MADE: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "duty", "relic", "card", "bgCase", "bgDistrict", "bgAct", "panel"]);
+const ALPHA: ReadonlySet<ArtKind> = new Set(["char", "person", "bust", "duty", "relic"]);
 const BACKGROUND: ReadonlySet<ArtKind> = new Set(["bgCase", "bgDistrict", "bgAct"]);
 const FLAT_SIZE: Readonly<Partial<Record<ArtKind, Size>>> = { card: SIZE.card, bgCase: SIZE.plate, bgDistrict: SIZE.plate, bgAct: SIZE.plate, panel: SIZE.plate };
 
@@ -271,6 +275,12 @@ export type Manifest = {
   /** The bystanders (people.ts) that have a final. */
   readonly people: Readonly<Record<string, PersonEntry>>;
   readonly backgrounds: Readonly<Record<string, BackgroundEntry>>;
+  /**
+   * For an enemy content casts as people (the Debtor: content boss.ts DEBTOR_FACES), each cast name to the
+   * `characters` painted for it, in the order the screen takes them: a Debtor showing a name is drawn as the first of
+   * its figures no other standing Debtor is drawn as. Only figures with an idle final are listed.
+   */
+  readonly casts: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 };
 
 /**
@@ -476,7 +486,7 @@ export function makeFinals(o: {
 
     for (const r of inputs) {
       if (r.kind === "person") continue;
-      if (r.kind === "bust" || r.kind === "relic") {
+      if (r.kind === "bust" || r.kind === "duty" || r.kind === "relic") {
         const f = figure(r);
         if (f !== null) push(r, layoutSquare(f.box, SQUARE_SIDE[r.kind]));
       } else if (r.kind !== "char") {
@@ -511,6 +521,7 @@ export function makeFinals(o: {
       characters: sortKeys(characters),
       people: sortKeys(people),
       backgrounds: backgroundsOf(rows, scenes, readOverride(join(o.out, RAINING_OVERRIDE)), cuts),
+      casts: casts(characters),
     };
     writeFileSync(join(o.out, MANIFEST), `${JSON.stringify(manifest, null, 1)}\n`);
     const have = new Set(written.map((w) => w.file.replace(/\.(webp|png)$/, "")));
@@ -522,12 +533,18 @@ export function makeFinals(o: {
   }
 }
 
+/** The manifest's `casts`: the Debtor's figures that have an idle final; none while none is painted. */
+function casts(characters: Readonly<Record<string, CharacterEntry>>): Manifest["casts"] {
+  const debtor = debtorCasts(Object.keys(characters).filter((id) => DEBTOR_FIGURES[id] !== undefined && characters[id]!.poses.includes("idle")));
+  return Object.keys(debtor).length === 0 ? {} : { debtor };
+}
+
 const round4 = (x: number): number => Math.round(x * 1e4) / 1e4;
 const sortKeys = <T>(o: Readonly<Record<string, T>>): Record<string, T> => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : 1)));
 
 /** Whether an art row is played in Act 1: its character's, case's or act's act, a bystander's cases, or every bust, card, relic and district. */
 function inAct1(r: ArtRow): boolean {
-  if (r.kind === "char") return r.contentId === "augie" || (noir.content.enemies[r.contentId as keyof typeof noir.content.enemies]?.acts.includes(1) ?? false);
+  if (r.kind === "char") return r.contentId === "augie" || DEBTOR_FIGURES[r.contentId] !== undefined || (noir.content.enemies[r.contentId as keyof typeof noir.content.enemies]?.acts.includes(1) ?? false);
   if (r.kind === "person") return PEOPLE[r.contentId]?.cases.some((c) => noir.content.cases[c as keyof typeof noir.content.cases]?.act === 1) ?? false;
   if (r.kind === "bgCase" || r.kind === "bgAct") return r.act === 1;
   return r.kind !== "panel" || r.contentId === "room9";
@@ -561,6 +578,7 @@ function main(argv: readonly string[]): number {
   console.log(`style ${style}: ${rep.written.length} finals from ${from} to ${out} in ${((Date.now() - t) / 1000).toFixed(0)} s (mattes: ${rep.mattes.existing} from the matte folder, ${rep.mattes.made} made now)`);
   for (const [kind, k] of byKind) console.log(`  ${kind.padEnd(11)} ${String(k.n).padStart(3)} files, ${kb(k.bytes).padStart(8)}, ${kb(k.bytes / k.n)} each, ${k.n - k.webp} PNG`);
   for (const [id, c] of Object.entries(rep.manifest.characters)) console.log(`  ${id.padEnd(15)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}  baseline ${c.baseline}  anchor ${c.anchor}${c.shows === undefined ? "" : `  (shows ${c.shows})`}`);
+  for (const [enemy, names] of Object.entries(rep.manifest.casts)) console.log(`  casts ${enemy}: ${Object.entries(names).map(([n, ids]) => `${n} -> ${ids.join(", ")}`).join("; ")}`);
   for (const [id, c] of Object.entries(rep.manifest.people)) console.log(`  person ${id.padEnd(8)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}  baseline ${c.baseline}  anchor ${c.anchor}  faces ${c.facing}`);
   const rain = Object.entries(rep.manifest.backgrounds).filter(([, b]) => b.raining).map(([k]) => k);
   console.log(`  raining: ${rain.length === 0 ? "none" : rain.join(", ")}${existsSync(join(out, RAINING_OVERRIDE)) ? ` (with ${RAINING_OVERRIDE})` : ""}`);

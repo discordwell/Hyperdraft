@@ -19,6 +19,8 @@ import { BOSS_POSES, BUSTS, ENEMY_POSES } from "../../packages/client/src/shared
 import type { PersonId } from "../../packages/client/src/assets/cast.ts";
 import type { DistrictId } from "../../packages/client/src/assets/settings.ts";
 import { DISTRICT_NAMES, settingOf } from "../../packages/client/src/assets/settings.ts";
+import { DEBTOR_FIGURES, DEBTOR_LINE } from "./debtors.ts";
+import type { DebtorFigure } from "./debtors.ts";
 import type { Layer, Recipe } from "./packets.ts";
 import { BYSTANDER, PEOPLE } from "./people.ts";
 import type { ArtKind, ArtRow } from "./rows.ts";
@@ -241,6 +243,11 @@ const AUGIE_POSE: Readonly<Record<string, string>> = {
   "lips.left": "leaning in from the waist to talk to someone at screen-left, his taped left hand held out open toward them at waist height, palm up, his face pushed forward, his bare right hand loose at his side",
   "boot.left": "throwing a short, ugly left-hand punch toward screen-left, his taped left fist driving forward at chin height, his bare right fist held up by his jaw",
   "force.left": "forcing a stuck door that is not drawn: driving his left shoulder hard into something at screen-left, his body leaning steeply forward into it behind the shoulder, his head tucked down, both hands drawn in at his chest, the open coat flaring out behind him toward screen-right, his back leg stretched out behind him toward screen-right with the foot braced flat and his front knee bent",
+  // Top-up 3 (2026-12-05): the screen's ask 5 (book.left), the crouch facing left, and a standing look for the lens steps that watch people.
+  "book.left": "standing with his head bowed over a small notebook held open in his taped left hand, a rubber band round its cover, thumbing the pages with his bare right hand",
+  "lens.left": "crouched low on his heels, a struck match held low to the floor in his taped left hand, peering at the ground ahead of him",
+  look: "standing still and watching: his weight on one leg, the other knee easy, his hat brim tipped low, his eyes narrowed at something across the room at screen-right, his taped left hand pushed into his coat pocket and his bare right hand raised to his chin, two fingers along his jaw; a man watching people, not searching the floor",
+  "look.left": "standing still and watching: his weight on one leg, the other knee easy, his hat brim tipped low, his eyes narrowed at something across the room at screen-left, his bare right hand pushed into his coat pocket and his taped left hand raised to his chin, two fingers along his jaw; a man watching people, not searching the floor",
 };
 
 /** What an enemy's body does in its attack moves, by enemy and move name; a move with no line here is named alone. */
@@ -418,6 +425,28 @@ const ORDINAL = ["first", "second", "third", "fourth"] as const;
 const BUST_REFERENCE =
   "The reference image is a head-and-shoulders portrait of this person. Draw the same person, matching the face, hair, hat, clothes and colours exactly, now seen full length from the top of the head to the feet. This is a new image, not an edit of the reference.";
 
+/** A Debtor figure's attack and hit (debtors.ts), painted from its own idle so the three poses are one person. */
+const IDLE_REFERENCE =
+  "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, hat, clothes, colours and proportions exactly, now in the pose below. This is a new image, not an edit of the reference.";
+
+/**
+ * Study's tile on the board of leads (top-up 3), framed as the Rest and Fence tiles' pictures are: those are busts
+ * (yard-screen run/Board.tsx: `bust/doc`, `bust/rosa`), a subject cut out on a clear square, centred and filling most
+ * of it, ended at the bottom by a straight horizontal cut, which the board shows on its paper-coloured tile.
+ */
+const DUTY_FRAME =
+  "One still life for a small square game tile, cut out the way a head-and-shoulders portrait is: seen from the front and a little above, centred, filling about 80% of the canvas's width, with clear space above it and at both sides; the desk top runs across the picture and ends at the bottom in a straight horizontal cut.";
+
+/** What each off-duty tile's picture shows (rows.ts DUTY_TILES). */
+const DUTY: Readonly<Record<string, string>> = {
+  study:
+    "Augie Sloane's desk at night, the near end of it, with nobody there: a desk top of dark walnut brown, and on it, from left to right, a brass banker's lamp with a green glass shade, lit, its light falling white and pale cream on the desk top, never orange or amber; a small notebook lying open in the lamp's light, a pencil across its pages and a rubber band pushed back off its cover; a plain white china cup of black coffee gone cold, with no steam. Behind them a narrow strip of cork board stands upright along the back of the desk, with a row of four white index cards pinned across it with steel pins, each card with a few faint grey pencil lines and no readable writing.",
+};
+
+/** A tile's picture is cut out with its desk, which the objects' background line ("no table, surface") would take away. */
+export const DUTY_BACKGROUND =
+  "Background: fully transparent. Only the desk top, the cork board and the things on them, with no wall, floor, backdrop, cast shadow beyond the desk, reflection or glow.";
+
 /** A bust painted from a bystander's figure that came first (people.ts `bust: "fromFigure"`): the figure fixes the face and colours. */
 const FIGURE_REFERENCE =
   "The reference image is a full-length figure of this person. Paint the same person, matching the face, hair, clothes and colours exactly, now as a head-and-shoulders portrait. This is a new image, not an edit of the reference.";
@@ -548,6 +577,22 @@ export function buildArtCatalog(o: {
     return r === undefined ? {} : { refs: [relative(paths.jobsDir, join(rejected, r.from))] };
   };
 
+  /**
+   * A Debtor painted as a person (debtors.ts): the idle from the person's bust where there is one, the attack and the
+   * hit from that idle; the hit in the packet's words, as every enemy's.
+   */
+  const debtorJob = (row: ArtRow, d: DebtorFigure): Omit<Job, "key" | "kind" | "file" | "status" | "out"> => {
+    const pose = row.pose ?? "idle";
+    const own = pose === "idle" ? d.idle : pose === "attack" ? d.attack : (recipe.pose(pose) ?? enemyPose(content.enemies["debtor" as keyof Content["enemies"]]!, pose));
+    const ref = pose !== "idle" ? out(`char.${row.contentId}.idle.png`) : d.bust === undefined ? null : out(`bust.${d.bust}.png`);
+    return {
+      size: SIZE.portrait,
+      transparent: true,
+      prompt: prompt([pose !== "idle" ? IDLE_REFERENCE : ref === null ? "" : BUST_REFERENCE, SPRITE_FRAME(false), `Pose: ${amends[row.key]?.pose ?? own}.`, d.look, DEBTOR_LINE, ...style("figure", 1, "one small detail of their clothes"), recipe.spriteBackground]),
+      ...(ref === null ? {} : { refs: [ref] }),
+    };
+  };
+
   for (const row of rows) {
     const status = statusOf(row, byKey, paths);
     const skip = (why: string): void => void skipped.push({ key: row.key, file: row.file, status, why });
@@ -560,6 +605,11 @@ export function buildArtCatalog(o: {
     }
     switch (row.kind) {
       case "char": {
+        const debtor = DEBTOR_FIGURES[row.contentId];
+        if (debtor !== undefined) {
+          job(debtorJob(row, debtor));
+          break;
+        }
         const c = character(row.contentId, content, story, recipe);
         const name = row.pose ?? "idle";
         const own = row.contentId === "augie" ? recipe.pose(`detective ${name}`) : null;
@@ -614,6 +664,12 @@ export function buildArtCatalog(o: {
           prompt: prompt([...(id === "augie" ? [recipe.reference("detective")] : []), BUST_FRAME, p.describe, ...style("figure", 1, p.accent, id === "augie"), recipe.spriteBackground]),
           ...(id === "augie" ? { refs: [sheetOf("augie", "right")] } : {}),
         });
+        break;
+      }
+      case "duty": {
+        const scene = DUTY[row.contentId];
+        if (scene === undefined) throw new Error(`no picture for the off-duty tile ${row.contentId} in jobs.ts DUTY`);
+        job({ size: SIZE.square, transparent: true, prompt: prompt([DUTY_FRAME, scene, ...style("icon", 1, ICON_ACCENT), DUTY_BACKGROUND]) });
         break;
       }
       case "bgDistrict": {
