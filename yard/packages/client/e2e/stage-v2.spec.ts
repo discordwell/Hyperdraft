@@ -18,7 +18,7 @@ import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES, STAGE_STATES } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 import type { Measure } from "./palette.ts";
-import { GREY_PICTURES, measure } from "./palette.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -438,9 +438,12 @@ test("the stage's interface stays in the skin's palette, not orange and black", 
     await page.waitForTimeout(100);
     const m = await measure(page, null);
     rows.push({ id, m });
-    expect(m.byHue["orange"]!, `${id}: orange share of the saturated pixels`).toBeLessThanOrEqual(2);
-    expect(m.nearBlack, `${id}: near-black share`).toBeLessThanOrEqual(10);
-    expect(m.byHue["blue-slate"]!, `${id}: slate first`).toBeGreaterThan(m.byHue["red"]!);
+    if ((await skinOf(page)) === "A") expect(oneHue(m), `${id}: skin A's ink, paper and spot colour, ${JSON.stringify(m.byHue)}`).toBe(true);
+    else {
+      expect(m.byHue["orange"]!, `${id}: orange share of the saturated pixels`).toBeLessThanOrEqual(2);
+      expect(m.nearBlack, `${id}: near-black share`).toBeLessThanOrEqual(10);
+      expect(m.byHue["blue-slate"]!, `${id}: slate first`).toBeGreaterThan(m.byHue["red"]!);
+    }
   }
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}palette-stage.json`, `${JSON.stringify(rows, null, 1)}\n`);

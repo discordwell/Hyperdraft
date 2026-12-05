@@ -201,6 +201,22 @@ const ART_STEPS = [1, 0.75, 0.5, 0.25] as const;
 
 type Fit = { readonly name: number; readonly wrap: boolean; readonly text: number; readonly art: number };
 
+/**
+ * Whether the text's ink (its glyph boxes and its keywords' dotted underlines) runs under the card's PAIRED tab. The
+ * text's overflow cannot see it: the tab stands in the text's foot padding and a pixel above it, and the overflow is
+ * rounded to whole pixels. Regression (2026-12-04, screen E2E): in skin A at 1280 by 720 Mutual Friend's last line box
+ * stood 0.3 px into the foot, so its text kept 12 px and "BLEEDING."'s underline ran under the tab (VERIFY-client-b
+ * defect 4's class, which skin B's smaller text had kept clear of).
+ */
+function underPairedTab(text: HTMLElement): boolean {
+  const tab = text.closest(".enc-card")?.querySelector("[data-paired-tab]")?.getBoundingClientRect();
+  if (tab === undefined) return false;
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const ink = [...range.getClientRects(), ...[...text.querySelectorAll(".kw")].flatMap((e) => [...e.getClientRects()])];
+  return ink.some((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom);
+}
+
 export function Card(props: CardProps) {
   const f = props.face;
   const store = useStore();
@@ -232,7 +248,7 @@ export function Card(props: CardProps) {
       if (now.name < names.length - 1) next = { ...next, name: now.name + 1 };
       else if (!now.wrap) next = { ...next, wrap: true };
     }
-    if (text.scrollHeight > text.clientHeight + 1) {
+    if (text.scrollHeight > text.clientHeight + 1 || (paired && underPairedTab(text))) {
       if (now.text < texts.length - 1) next = { ...next, text: now.text + 1 };
       else if (now.art < ART_STEPS.length - 1) next = { ...next, art: now.art + 1 };
     }

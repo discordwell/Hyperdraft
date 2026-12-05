@@ -22,7 +22,7 @@ type Size = (typeof SIZES)[number];
 async function open(page: Page, spec: unknown, size: Size): Promise<string[]> {
   const errors = watchErrors(page);
   await page.setViewportSize(size);
-  await page.goto("index.html?hooks=1&skin=B");
+  await page.goto("index.html?hooks=1");
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   await page.evaluate((s) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(s), spec);

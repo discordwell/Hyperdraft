@@ -15,7 +15,7 @@ import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 import type { Measure } from "./palette.ts";
-import { GREY_PICTURES, measure } from "./palette.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -217,8 +217,11 @@ test("the band stays in the skin's palette, not orange and black", async ({ page
     const y = Math.min(...boxes.map((b) => b.top));
     const m = await measure(page, { x, y, width: Math.max(...boxes.map((b) => b.right)) - x, height: Math.max(...boxes.map((b) => b.bottom)) - y });
     rows.push({ name: st.name, m });
-    expect(m.byHue["orange"]!, `${st.name}: orange among the saturated`).toBeLessThan(3);
-    expect(m.nearBlack, `${st.name}: near-black`).toBeLessThan(12);
+    if ((await skinOf(page)) === "A") expect(oneHue(m), `${st.name}: skin A's ink, paper and spot colour, ${JSON.stringify(m.byHue)}`).toBe(true);
+    else {
+      expect(m.byHue["orange"]!, `${st.name}: orange among the saturated`).toBeLessThan(3);
+      expect(m.nearBlack, `${st.name}: near-black`).toBeLessThan(12);
+    }
     expect(errors).toEqual([]);
   }
   mkdirSync(OUT, { recursive: true });

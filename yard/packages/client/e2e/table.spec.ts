@@ -20,7 +20,7 @@ import { expect, test } from "@playwright/test";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 import type { Measure } from "./palette.ts";
-import { GREY_PICTURES, measure } from "./palette.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -281,8 +281,11 @@ test("the table stays in the skin's palette, not orange and black", async ({ pag
       const b = (await page.locator(`[data-region=${region}]`).boundingBox())!;
       const m = await measure(page, { x: b.x - 6, y: b.y - 6, width: b.width + 12, height: b.height + 12 });
       rows.push({ name: `${st.id}${st.stage.length > 0 ? ` +${st.stage.join("+")}` : ""} ${region}`, m });
-      expect(m.byHue["orange"]!, `${st.id} ${region}: orange among the saturated`).toBeLessThan(3);
-      expect(m.nearBlack, `${st.id} ${region}: near-black`).toBeLessThan(12);
+      if ((await skinOf(page)) === "A") expect(oneHue(m), `${st.id} ${region}: skin A's ink, paper and spot colour, ${JSON.stringify(m.byHue)}`).toBe(true);
+      else {
+        expect(m.byHue["orange"]!, `${st.id} ${region}: orange among the saturated`).toBeLessThan(3);
+        expect(m.nearBlack, `${st.id} ${region}: near-black`).toBeLessThan(12);
+      }
     }
     expect(errors).toEqual([]);
   }

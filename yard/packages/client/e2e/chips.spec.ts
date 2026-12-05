@@ -15,7 +15,7 @@ import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES } from "../src/shared/hooks/reference.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 import type { Measure } from "./palette.ts";
-import { GREY_PICTURES, measure } from "./palette.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
 
 const OUT = new URL("../shots/v2/", import.meta.url).pathname;
 const SIZES = [
@@ -24,10 +24,11 @@ const SIZES = [
   { width: 1024, height: 768 },
 ] as const;
 
-async function open(page: Page, id: ReferenceId, size: { readonly width: number; readonly height: number } = SIZES[0], skin: "A" | "B" = "B"): Promise<string[]> {
+/** Opens a reference state in the skin named, else in the run's (B, or YARD_E2E_SKIN's: README "Skins"). */
+async function open(page: Page, id: ReferenceId, size: { readonly width: number; readonly height: number } = SIZES[0], skin?: "A" | "B"): Promise<string[]> {
   const errors = watchErrors(page);
   await page.setViewportSize(size);
-  await page.goto(`index.html?hooks=1&skin=${skin}`);
+  await page.goto(`index.html?hooks=1${skin === undefined ? "" : `&skin=${skin}`}`);
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   await page.evaluate((r) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ reference: r }), id);
@@ -173,6 +174,11 @@ test("the chips and plates stay in the skin's palette, not orange and black", as
     const clip = { x, y, width: Math.max(...boxes.map((b) => b.right)) - x, height: Math.max(...boxes.map((b) => b.bottom)) - y };
     const m = await measure(page, clip);
     rows.push({ id: r.id, scope: "chips and plates", m });
+    if ((await skinOf(page)) === "A") {
+      expect(oneHue(m), `${r.id}: skin A's ink, paper and spot colour, ${JSON.stringify(m.byHue)}`).toBe(true);
+      expect(errors).toEqual([]);
+      continue;
+    }
     expect(m.byHue["orange"]!, `${r.id}: orange among the saturated`).toBeLessThan(3);
     // Near-black here is the HP bars' charcoal troughs and the numbers' shadow (B3's health bar). Since the Scene plaque's
     // cream left this box (audit 5.3 C2, 2026-12-04) they weigh more: the boss's state, Augie at 30 of 70, reads 13.3%.

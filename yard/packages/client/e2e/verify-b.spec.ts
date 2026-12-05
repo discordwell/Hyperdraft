@@ -17,10 +17,11 @@ const SIZES: readonly Size[] = [
 
 type Figure = { readonly id: string; readonly who: string | number; readonly x: number; readonly y: number; readonly top: number };
 
-async function open(page: Page, size: Size, spec: unknown, save = false): Promise<string[]> {
+/** Opens in the run's skin (B, or YARD_E2E_SKIN's), or in the one named: END ANYWAY's pennant is skin B's alone. */
+async function open(page: Page, size: Size, spec: unknown, save = false, skin?: "B"): Promise<string[]> {
   const errors = watchErrors(page);
   await page.setViewportSize(size);
-  await page.goto("index.html?hooks=1");
+  await page.goto(`index.html?hooks=1${skin === undefined ? "" : `&skin=${skin}`}`);
   await hooks(page, (y) => y.ready());
   await hooks(page, (y) => y.setSpeed("instant"));
   await load(page, spec, save);
@@ -104,7 +105,8 @@ for (const size of SIZES) {
         const text = c.querySelector(".enc-text")!;
         const range = document.createRange();
         range.selectNodeContents(text);
-        return [...range.getClientRects()].filter((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom).map(() => (c as HTMLElement).dataset["card"] ?? "?");
+        // The keywords' dotted underlines too: in skin A at 1280 "BLEEDING."'s ran under the tab (screen E2E, 2026-12-04).
+        return [...range.getClientRects(), ...[...text.querySelectorAll(".kw")].flatMap((k) => [...k.getClientRects()])].filter((r) => r.width > 0 && r.right > tab.left && r.left < tab.right && r.bottom > tab.top && r.top < tab.bottom).map(() => (c as HTMLElement).dataset["card"] ?? "?");
       }),
     );
     expect(hits).toEqual([]);
@@ -234,7 +236,7 @@ test("the first encounter's margin note stops short of Augie, its pencil line un
 // END ANYWAY's label sat on the pennant's top edge.
 for (const size of [SIZES[0]!, SIZES[1]!]) {
   test(`END ANYWAY's label stands in the middle of its pennant, at ${size.width} by ${size.height}`, async ({ page }) => {
-    const errors = await open(page, size, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true);
+    const errors = await open(page, size, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true, "B");
     await page.keyboard.press("e");
     const anyway = page.locator("[data-region=end-turn] button", { hasText: "END ANYWAY" });
     await expect(anyway).toBeVisible();

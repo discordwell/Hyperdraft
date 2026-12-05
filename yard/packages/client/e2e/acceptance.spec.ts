@@ -16,7 +16,7 @@ import { noir } from "@yard/content-noir";
 import { examplePlay } from "../src/shared/hooks/fixtures.ts";
 import { waitIdle } from "./drive.ts";
 import { hooks, watchErrors } from "./helpers.ts";
-import { GREY_PICTURES, measure } from "./palette.ts";
+import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
 import { MAX_AT_REST, atRest, countWords } from "./words.ts";
 
 test.describe.configure({ mode: "serial" });
@@ -161,7 +161,9 @@ async function shoot(page: Page, name: string, opts: { readonly rest?: boolean }
   await page.waitForTimeout(100);
   const m = await measure(page, null);
   await grey.evaluate((el) => (el as Element).remove());
-  check(id, "With the pictures on grey, orange is under 3% of the interface's saturated pixels and near-black under 12% of its pixels", m.byHue["orange"]! < 3 && m.nearBlack < 12, `${JSON.stringify(m.byHue)}; near-black ${m.nearBlack}%`);
+  // Skin A is the first ink-and-paper look: ink, paper and the act's spot colour only, so its saturated pixels are one hue.
+  if ((await skinOf(page)) === "A") check(id, "Skin A: the interface draws only in ink, paper and the act's spot colour, its saturated pixels one hue", oneHue(m), `${JSON.stringify(m.byHue)}; near-black ${m.nearBlack}%`);
+  else check(id, "With the pictures on grey, orange is under 3% of the interface's saturated pixels and near-black under 12% of its pixels", m.byHue["orange"]! < 3 && m.nearBlack < 12, `${JSON.stringify(m.byHue)}; near-black ${m.nearBlack}%`);
   // The owner, 2026-12-04: "there are way too many words ... I don't want to read a bunch of language if I don't have to".
   if (opts.rest === true) {
     check(id, `At most ${MAX_AT_REST} words at rest, the screen's and the cards' names and types (card rules text beside it)`, atRest(words) <= MAX_AT_REST, `${atRest(words)} = screen ${words.words.screen.length} + cards ${words.words.cards.length}; rules ${words.words.rules.length}; line ${words.words.line.length}: ${words.words.screen.join(" ")}`);

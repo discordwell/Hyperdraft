@@ -1416,7 +1416,7 @@ interface YardHooks {
 
 ## 15. Acceptance list
 
-`e2e/acceptance.spec.ts` takes each shot from its named fixture with fonts loaded, at the named size, after `__yard.settle()`, into `shots/acceptance/`, checks every line a page or `__yard.observation()` can answer, and writes each line's result to `shots/acceptance.json`. A line marked (look) is ticked by reading the shot. The lines describe the combat screen of audit 5.3 (ui-v2; the owner, 2026-12-04, BRIEF 5.4: "there are way too many words ... I want the combat to be visual"), in skin B.
+`e2e/acceptance.spec.ts` takes each shot from its named fixture with fonts loaded, at the named size, after `__yard.settle()`, into `shots/acceptance/`, checks every line a page or `__yard.observation()` can answer, and writes each line's result to `shots/acceptance.json`. A line marked (look) is ticked by reading the shot. The lines describe the combat screen of audit 5.3 (ui-v2; the owner, 2026-12-04, BRIEF 5.4: "there are way too many words ... I want the combat to be visual"), in skin B, and hold in skin A too when the run opens its pages there (`YARD_E2E_SKIN=A`).
 
 **Every shot**
 - [ ] No horizontal or vertical scrollbar on the page.
@@ -1424,7 +1424,7 @@ interface YardHooks {
 - [ ] No text is smaller than 11 px.
 - [ ] HYPERDRAFT, where it appears, is in capitals.
 - [ ] No turn number, Heat or timer (the owner: "I don't want a timer"); a card's or relic's rules text that names a turn is a rule, not a count.
-- [ ] On an encounter, with the pictures on grey, orange is under 3% of the interface's saturated pixels and near-black under 12% of its pixels (the owner, 2026-12-03: not "primarily orange/black"). Elsewhere the interface draws only in its skin's colours, over style B's picture (look).
+- [ ] On an encounter, with the pictures on grey, orange is under 3% of the interface's saturated pixels and near-black under 12% of its pixels (the owner, 2026-12-03: not "primarily orange/black"); in skin A (`YARD_E2E_SKIN=A`), the first ink-and-paper look, every saturated pixel is the act's spot colour. Elsewhere the interface draws only in its skin's colours, over style B's picture (look).
 - [ ] On an encounter at rest (settled, nothing pointed at, no choice open) with a hand of five or fewer: at most 30 words, the screen's and the cards' names and types, with card rules text counted beside them; and no block of five words or more but a line, card rules text, a prompt or an open tooltip. (S6's and S9's ten cards put their names over 30 by themselves: card names and types stay, ui-v2 D19.)
 
 **S1 `encounter-first`**, 1440 by 900 and 1024 by 768. Fixture: `{ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }`, the first case as the content stages it.
