@@ -74,6 +74,82 @@ export function planPlacement(progress: CaseProgress, pool: Pool, optionalFirst:
  */
 export function planPlacementDetail(progress: CaseProgress, pool: Pool, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold = holdsNow(progress, defeatDoneKeys)): PlacementPlan {
   const bag = bagOf(pool);
+  const key = planKey(progress, bag, optionalFirst, defeatDoneKeys, hold);
+  const h = hashKey(key);
+  const bucket = plans.get(h);
+  if (bucket !== undefined) for (const e of bucket) if (sameKey(e.key, key)) return e.plan;
+  const plan = searchPlacement(progress, bag, optionalFirst, defeatDoneKeys, hold);
+  if (plans.size >= PLAN_CACHE || ids.size >= PLAN_CACHE) {
+    plans.clear();
+    ids.clear();
+    return plan;
+  }
+  const entry = { key: [...key], plan };
+  if (bucket === undefined) plans.set(h, [entry]);
+  else bucket.push(entry);
+  return plan;
+}
+
+/**
+ * Plans already searched (loops-game, 2026-12-05), by everything a plan reads (planKey). A search bot ends the same
+ * turn on the same case hundreds of thousands of times a run with a few thousand distinct pools and cases, and a plan
+ * is a pure function of these, so each is searched once. Plans are read-only, so callers share them. Keyed by a hash
+ * of the key's numbers, each entry holding the whole key, so two keys that hash alike are told apart.
+ */
+const plans = new Map<number, { readonly key: readonly number[]; readonly plan: PlacementPlan }[]>();
+const PLAN_CACHE = 100_000;
+/** A number for each step key and symbol goal a key has named (goals by identity: content's objects, shared by every copy of a state). */
+const ids = new Map<StepKey | SymbolsGoal, number>();
+/** The key being built, reused. */
+const scratch: number[] = [];
+
+function idOf(x: StepKey | SymbolsGoal): number {
+  let n = ids.get(x);
+  if (n === undefined) {
+    n = ids.size + 1;
+    ids.set(x, n);
+  }
+  return n;
+}
+
+/** Everything planPlacementDetail reads, as numbers: whether the optional step goes first and the placement holds; the Defeat ways already true; the pool; each beat's steps (key, filled, symbols placed, symbol goal); the optional step when it goes first. */
+function planKey(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold: boolean): number[] {
+  const k = scratch;
+  k.length = 0;
+  k.push((optionalFirst ? 1 : 0) + (hold ? 2 : 0), defeatDoneKeys.length);
+  for (const d of defeatDoneKeys) k.push(idOf(d));
+  k.push(bag.wilds, ...bag.counts, progress.beats.length);
+  for (const b of progress.beats) {
+    k.push(b.steps.length);
+    for (const st of b.steps) {
+      const goal = symbolGoalOf(st.def);
+      k.push(idOf(st.key), st.filled ? 1 : 0, st.placed, goal === null ? 0 : idOf(goal));
+    }
+  }
+  if (optionalFirst) {
+    const o = progress.optional;
+    if (o === null) k.push(-1);
+    else k.push(o.filled ? 1 : 0, o.placed, idOf(o.def.goal));
+  }
+  return k;
+}
+
+function hashKey(k: readonly number[]): number {
+  let h = 0x811c9dc5;
+  for (const x of k) {
+    h ^= x;
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function sameKey(a: readonly number[], b: readonly number[]): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+function searchPlacement(progress: CaseProgress, bag: Bag, optionalFirst: boolean, defeatDoneKeys: readonly StepKey[], hold: boolean): PlacementPlan {
   const total = bagSize(bag);
   const search = new BeatSearch(progress.beats, new Set(defeatDoneKeys), hold);
   const start = progress.beats.findIndex((b) => b.steps.some((s) => !s.filled));
@@ -154,7 +230,8 @@ const EMPTY_TAKE: Take = { symbols: [], wilds: 0 };
 const NO_WALK: Walk = { filled: 0, progress: 0, steps: [], held: EMPTY_TAKE };
 
 function bagOf(pool: Pool): Bag {
-  const counts = SYMBOLS.map((s) => pool.symbols.filter((x) => x === s).length);
+  const counts = SYMBOLS.map(() => 0);
+  for (const x of pool.symbols) counts[SYMBOLS.indexOf(x)]!++;
   return { counts, wilds: pool.wilds };
 }
 
