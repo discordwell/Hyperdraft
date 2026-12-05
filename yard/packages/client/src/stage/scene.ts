@@ -12,6 +12,7 @@ import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
 import { STAGE } from "../shared/layout/encounter.ts";
+import { faceOf } from "../shared/assets/heads.ts";
 import { UPSTAGE, insidePolygon, markLift, markX, openingOnScreen, standAt, standInOpening } from "../shared/layout/stand.ts";
 
 export type StageActor = {
@@ -119,7 +120,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
   const people = stage.people.map((p): StagePerson => {
     const share = personShare(p.who);
     const seen = manifestOpenings(plate).find((o) => insidePolygon(openingOnScreen(layout.picture, o, mirror), { x: layout.picture.x + markX(p.at) * layout.picture.w, y: layout.picture.y + (STAGE.feet - markLift(p.at)) * layout.picture.h }));
-    return { key: `p:${p.who}`, who: p.who, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, 0, 1, occluders)) };
+    return { key: `p:${p.who}`, who: p.who, name: p.name, ...(seen === undefined ? upstage(p.at, share) : standInOpening(layout.picture, seen, mirror, p.at, layout.figureH * share, { occluders })) };
   });
   const counts = new Map<number, number>();
   // A wave's figures wait at one spot; side by side there, half a figure apart, so each is seen.
@@ -130,7 +131,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const share = enemyShare(content, w.enemy);
     const base = { key: `w:${w.wave}:${n}`, wave: w.wave, id: w.enemy, role: content.enemies[w.enemy]?.role ?? "minion", name: w.cast ?? w.name, cast: w.cast, due: w.due };
     const opening = openingOf(w.wave);
-    if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, n, together(w), occluders) };
+    if (opening !== null) return { ...base, ...standInOpening(layout.picture, opening, mirror, w.at, layout.figureH * share, { i: n, n: together(w), occluders, face: faceOf(w.enemy) ?? { down: 0.1, across: 0 } }) };
     const at = upstage(w.at, share);
     const spread = (n - (together(w) - 1) / 2) * 0.36 * at.height;
     return { ...base, feet: { x: at.feet.x + spread, y: at.feet.y }, height: at.height, clip: null };
@@ -142,7 +143,7 @@ export function standersOf(layout: EncounterLayout, stage: Standing, content: Co
     const who = tell.arrivals.flatMap((a) => Array.from({ length: a.count }, () => a));
     who.forEach((a, n) => {
       const share = enemyShare(content, a.enemy);
-      waiting.push({ key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, opening, mirror, tell.at!, layout.figureH * share, n, who.length, occluders) });
+      waiting.push({ key: `t:${tell.wave}:${n}`, wave: tell.wave, id: a.enemy, role: content.enemies[a.enemy]?.role ?? "minion", name: a.name, cast: null, due: true, ...standInOpening(layout.picture, opening, mirror, tell.at!, layout.figureH * share, { i: n, n: who.length, occluders, face: faceOf(a.enemy) ?? { down: 0.1, across: 0 } }) });
     });
   }
   return { people, waiting };

@@ -38,7 +38,7 @@ describe("a figure in a way's opening", () => {
   });
 
   it("stands a man in a window from the chest up, his head under the torn blind, sized by the window", () => {
-    const r = standInOpening(PICTURE, WINDOW, false, { x: 0.9, lift: 0.3 }, FULL, 0, 1, [BLIND]);
+    const r = standInOpening(PICTURE, WINDOW, false, { x: 0.9, lift: 0.3 }, FULL, { occluders: [BLIND] });
     const head = { x: r.feet.x, y: r.feet.y - r.height + 0.05 * r.height };
     expect(insidePolygon(r.clip, head)).toBe(true);
     // Not behind the blind.
@@ -49,8 +49,8 @@ describe("a figure in a way's opening", () => {
   });
 
   it("stands a man in a cellar door that goes down, and two side by side, apart", () => {
-    const a = standInOpening(PICTURE, DOOR, true, 0.9, FULL, 0, 2);
-    const b = standInOpening(PICTURE, DOOR, true, 0.9, FULL, 1, 2);
+    const a = standInOpening(PICTURE, DOOR, true, 0.9, FULL, { i: 0, n: 2 });
+    const b = standInOpening(PICTURE, DOOR, true, 0.9, FULL, { i: 1, n: 2 });
     expect(b.feet.x).toBeGreaterThan(a.feet.x);
     // A reverse shot flips the opening with the plate: the door at the right.
     expect(Math.min(...a.clip.map((p) => p.x))).toBeGreaterThan(0.85 * PICTURE.w);

@@ -5,36 +5,10 @@
 // the disc holds the hat glyph, so nothing is guessed from a drawing.
 
 import type { CSSProperties } from "react";
+import { HEADS } from "../assets/heads.ts";
 import { artManifest, castsFigures, catalogRow, resolveAsset } from "../assets/resolve.ts";
 import { Sym } from "./Sym.tsx";
 
-/**
- * Where each painted enemy's head is in its idle canvas: the centre's x as a share of the canvas's width, its y and
- * the disc's radius as shares of its height (measured on style B's finals for the ui-v2 mocks, final/tools/screen.js
- * HEADS). A kind not listed is cut over its feet near the top.
- */
-const HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
-  ragpicker: [0.43, 0.22, 0.075],
-  // 2026-12-04 (screen look 1, defect 10): the Debtor and the Ragman cut to the face, not the cap: at a tab's size the
-  // wider cuts were 10 px blobs of hat.
-  mugger: [0.295, 0.225, 0.06],
-  goon: [0.46, 0.11, 0.08],
-  // 2026-12-05: the rat's canvas cropped round its body (art top-up 2), and the Debtor's seven figures (top-up 3), each
-  // read off its idle on a 0.05 grid and drawn back as a disc (screen A4).
-  sewer_rat: [0.23, 0.51, 0.17],
-  debtor_june: [0.433, 0.125, 0.065],
-  debtor_leon: [0.43, 0.108, 0.062],
-  debtor_haller: [0.52, 0.115, 0.062],
-  debtor_stanley: [0.374, 0.11, 0.062],
-  debtor_yard_man_1: [0.28, 0.13, 0.065],
-  debtor_yard_man_2: [0.335, 0.135, 0.065],
-  debtor_yard_man_3: [0.32, 0.085, 0.062],
-  peacoat: [0.4, 0.1, 0.07],
-  pickpocket: [0.47, 0.11, 0.08],
-  big_sal: [0.47, 0.13, 0.075],
-  ragman: [0.465, 0.19, 0.062],
-  yard_bull: [0.55, 0.11, 0.08],
-};
 
 const disc = (size: number, ring: string): CSSProperties => ({ width: size, height: size, flex: "none", borderRadius: "50%", border: `2px solid ${ring}`, background: "var(--paper)", overflow: "hidden", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--on-paper)" });
 

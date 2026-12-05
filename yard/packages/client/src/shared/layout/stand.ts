@@ -99,14 +99,16 @@ export function insidePolygon(poly: readonly { readonly x: number; readonly y: n
  * doorway, so they read as people at the glass and not as holes"; the art manifest's `ways`), the `i`th of `n` there,
  * placed by the polygon and not by the floor line (screen A4, 2026-12-05: an upstaged rat at the drain's spot stood
  * above the drain's gap, clipped away to nothing). In an opening half again its height whose inside its upstage stand
- * at `mark` (`standAt`) lies in, it stands there (deep under the Jungle's arch). Otherwise, an opening it fits in standing (a
- * doorway, the wagon's door) stands it on the opening's sill, no taller than the opening; one it does not fit in (a
- * window, the cab's window, the drain's gap, a cellar door with steps going down) shows it from the chest up, sized by
- * the opening, its head just under the top of the part of the opening the plate's cut foreground leaves open (Her
- * Room's torn blind hangs over the window's upper half), as at the glass. Side by side, the figures stand a third of a
- * figure apart, as a wave waiting at one spot does.
+ * at `mark` (`standAt`) lies in, it stands there (deep under the Jungle's arch). Otherwise, an opening it fits in
+ * standing (a doorway, the wagon's door) stands it on the opening's sill, no taller than the opening; one it does not
+ * fit in (a window, the cab's window, the drain's gap, a cellar door with steps going down) shows its head and
+ * shoulders, as near the glass as a third of its height fills the opening, its face (`face`: shares of its height down
+ * from its top and across from its feet) a third of the way down the part of the opening the plate's cut foreground
+ * leaves open (Her Room's torn blind hangs over the window's upper half), and in the middle of the opening's width.
+ * Side by side, the figures stand a third of a figure apart, as a wave waiting at one spot does.
  */
-export function standInOpening(picture: Rect, opening: Opening, mirror: boolean, mark: Mark, full: number, i = 0, n = 1, occluders: readonly Opening[] = []): InOpening {
+export function standInOpening(picture: Rect, opening: Opening, mirror: boolean, mark: Mark, full: number, opts: { readonly i?: number; readonly n?: number; readonly occluders?: readonly Opening[]; readonly face?: { readonly down: number; readonly across: number } } = {}): InOpening {
+  const { i = 0, n = 1, occluders = [], face = { down: 0.1, across: 0 } } = opts;
   const clip = openingOnScreen(picture, opening, mirror);
   const xs = clip.map((p) => p.x);
   const x0 = Math.min(...xs);
@@ -125,11 +127,12 @@ export function standInOpening(picture: Rect, opening: Opening, mirror: boolean,
     const h = Math.min(standing, 0.92 * tall);
     return { feet: { x, y: span.bottom - 0.02 * tall }, height: h, clip };
   }
-  const h = Math.min(full, 1.6 * tall);
+  const h = Math.min(full, 3 * tall);
   // The open part's top: under any cut foreground that hangs over the opening's top at x.
   const open = occluders.reduce((top, o) => {
     const c = spanAt(openingOnScreen(picture, o, mirror), x);
     return c !== null && c.top <= top + 0.05 * tall && c.bottom > top ? Math.min(span.bottom, c.bottom) : top;
   }, span.top);
-  return { feet: { x, y: open + 0.12 * (span.bottom - open) + h }, height: h, clip };
+  const faceY = open + 0.35 * (span.bottom - open);
+  return { feet: { x: x - face.across * h, y: faceY - face.down * h + h }, height: h, clip };
 }
