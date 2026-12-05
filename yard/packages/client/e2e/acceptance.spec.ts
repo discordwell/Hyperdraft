@@ -199,7 +199,9 @@ for (const size of [WIDE, NARROW]) {
       const e = enc(o);
       const id = `S1 ${size.width}`;
       const bar = await text(page, "[data-region=run-bar]");
-      check(id, "The run bar reads ACT 1, THE PRUITT GIRL (1440 only), day 1 lit, GOLD and DECK equal to the observation's", bar.includes("ACT 1") && bar.includes("THE PRUITT GIRL") && bar.includes(`GOLD ${o.run.gold}`) && bar.includes(`DECK ${o.run.deck.length}`) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, bar);
+      // Screen look 3, defect 6 (2026-12-05): on the encounter the act's name is the bar's tooltip, not three of the owner's 30 words.
+      const actTip = await page.locator("[data-region=run-bar] [title]").first().getAttribute("title");
+      check(id, "The run bar reads ACT 1 (its name THE PRUITT GIRL the tooltip), day 1 lit, GOLD and DECK equal to the observation's", bar.includes("ACT 1") && !bar.includes("THE PRUITT GIRL") && actTip === "The Pruitt Girl" && bar.includes(`GOLD ${o.run.gold}`) && bar.includes(`DECK ${o.run.deck.length}`) && (await page.locator("[data-region=run-bar] [data-today=true]").count()) === 1, bar);
       // Audit 5.3 C2 (the owner, 2026-12-04: "way too many words", "I don't want a timer"): the band is the case's beats
       // as tiles; its title, turn track and fuse are gone, the case's name is the band's tooltip and accessible name.
       const band = page.locator("[data-band]");

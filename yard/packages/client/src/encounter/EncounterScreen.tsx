@@ -95,7 +95,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <StageCanvas key={snap.session} rect={m.layout.backdrop} scale={props.frame.scale} scene={scene} />
       {/* The band the figures act in: no drawing of its own, the region a dropped card plays in. */}
       <div data-region="stage" aria-hidden="true" style={at(m.layout.stage, { pointerEvents: "none" })} />
-      <RunBar hideHp style={at(m.layout.runBar)} />
+      <RunBar fight style={at(m.layout.runBar)} />
       <CaseBand m={m} preview={plan?.plan.landing ?? null} reduced={reducedMotion} />
       <InPlayRail m={m} />
       <Standers m={m} reduced={reducedMotion} />

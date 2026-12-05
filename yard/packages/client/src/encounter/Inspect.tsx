@@ -21,6 +21,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { IntentContext } from "./chips.ts";
 import { intentChips } from "./chips.ts";
 import { IntentChip } from "./IntentChips.tsx";
+import { fxOf } from "./fx/fx.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
@@ -132,14 +133,18 @@ function EnemyPanel(props: { readonly m: EncounterModel; readonly e: EncounterVi
   );
 }
 
-function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel }) {
+/**
+ * A card at reading size. A temporary card says so here, with the word's definition, and not on the hand's face (screen
+ * look 3, defect 6, 2026-12-05: "SKILL · TEMPORARY" put a sixth card's screen over the owner's 30 words).
+ */
+function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterModel; readonly temporary: boolean }) {
   const f = props.face;
   const c = props.m.layout.card;
-  const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${f.text}`);
+  const words = keywordList(`${f.type === "habit" ? "Habit. " : ""}${props.temporary ? "Temporary. " : ""}${f.text}`);
   return (
     <Inspect title={`${f.name}${f.upgraded ? "+" : ""}`.toUpperCase()} wiki={wiki(`cards/${wikiSlug(f.card)}.html`)} place={placeOf(props.m, "hand")}>
       <div style={{ display: "flex", justifyContent: "center" }}>
-        <Card face={f} act={props.m.act} w={Math.round(c.w * 1.6)} h={Math.round(c.h * 1.6)} />
+        <Card face={f} act={props.m.act} w={Math.round(c.w * 1.6)} h={Math.round(c.h * 1.6)} temporary={props.temporary} />
       </div>
       <div className="small" style={{ marginTop: 6 }}>
         SPENDS {f.symbols.length === 0 ? "nothing" : f.symbols.join(", ")}
@@ -150,6 +155,7 @@ function CardPanel(props: { readonly face: CardFaceView; readonly m: EncounterMo
 }
 
 export function EncounterInspect(props: { readonly m: EncounterModel; readonly target: InspectTarget }) {
+  const store = useStore();
   const { m, target } = props;
   if (target.kind === "enemy") {
     const e = m.enc.enemies.find((x) => x.uid === target.uid);
@@ -158,7 +164,7 @@ export function EncounterInspect(props: { readonly m: EncounterModel; readonly t
   if (target.kind === "card") {
     const f = m.faceOf(target.uid);
     if (f === null) return null;
-    return <CardPanel face={f} m={m} />;
+    return <CardPanel face={f} m={m} temporary={fxOf(store).seen.temporary.has(target.uid)} />;
   }
   const s = stepsOf(m.enc.beats).find((x) => x.key === target.key) ?? (m.enc.optional?.key === target.key ? m.enc.optional : undefined);
   if (s === undefined) return null;

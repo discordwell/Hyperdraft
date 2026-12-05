@@ -199,6 +199,43 @@ test(`a new player's first run: at most ${MAX_AT_REST} words at rest on every se
 });
 
 /**
+ * Six cards in hand (screen look 3, defect 6, 2026-12-05): the two cases that pour (Two Drunks, Coffee in the Jungle)
+ * deal a sixth card, Sneaky Pete, whose type tag read "SKILL · TEMPORARY", and their screens reached 31 and 32 words at
+ * rest. Each is played from its first turn by the largest spend and every settled turn start counted at three sizes.
+ */
+test(`the cases that pour a sixth card: at most ${MAX_AT_REST} words at rest on every turn's start, at three sizes`, async ({ page }) => {
+  test.setTimeout(600_000);
+  const over: string[] = [];
+  let six = 0;
+  for (const size of SIZES) {
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await hooks(page, (y) => y.setSpeed("instant"));
+    for (const id of ["two_drunks_swinging_act1", "coffee_in_the_jungle_act1"]) {
+      await page.evaluate((c) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ firstTurn: c }), id);
+      await hooks(page, (y) => y.settle());
+      for (let turn = 1; turn <= 8; turn++) {
+        const o = await hooks(page, (y) => y.observation());
+        if (o.screen.view !== "encounter") break;
+        if (o.screen.hand.length >= 6) six++;
+        await page.waitForTimeout(80);
+        const w = await countWords(page);
+        if (atRest(w) > MAX_AT_REST) over.push(`${id} turn ${turn} at ${size.width} (${o.screen.hand.length} cards): ${atRest(w)}: ${[...w.words.screen, "|", ...w.words.cards].join(" ")}`);
+        const ends = legalOf(o, "endTurn");
+        const end = ends.reduce((a, b) => (b.action.spend.length > a.action.spend.length ? b : a));
+        await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), end.key);
+        await hooks(page, (y) => y.settle());
+      }
+    }
+    expect(errors).toEqual([]);
+  }
+  expect(six, "turn starts with six cards in hand").toBeGreaterThan(2);
+  expect(over).toEqual([]);
+});
+
+/**
  * With the keyboard's keycaps up (screen look 2, defect 8, 2026-12-04): D, X, S, Z and E were drawn as keycaps on every
  * screen once a key was pressed, five one-letter words (the cellar's third turn counted 31; the first case's first
  * screen would count 35), and words.spec had only ever counted a screen a mouse had last touched. A key that does

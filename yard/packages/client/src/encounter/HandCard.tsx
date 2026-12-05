@@ -220,7 +220,7 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           store.inspect({ kind: "card", uid: uid as CardUid });
         }}
       >
-        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} temporary={fx.seen.temporary.has(uid as CardUid)} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} />
+        <Card face={raw} act={m.act} w={r.w} h={r.h} uid={uid} playable={playable} paired={slot.paired} onSpend={stage === undefined ? undefined : () => !drag.swallowClick && stage()} tips faceDown={faceDown} marks={drink} />
         <span className="enc-slot-no keycap" aria-hidden="true">
           {slotKey(index)}
         </span>
