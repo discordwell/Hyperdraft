@@ -745,9 +745,10 @@ export class Director {
 
   /**
    * A wave comes in (rules 176-182): its waiting figures are the enemies now, and its arrivals walk in from where they
-   * waited, else from its way in (`from`), else from the right edge (ui-v2 section 9).
+   * waited, else from where each says it comes in (`arrived.from`: the wave's way in), else from the right edge (ui-v2
+   * section 9). A wave with nobody in it (rule 55's cap; game2-check) leaves nothing behind for a later arrival.
    */
-  waveIn(wave: number, from: Mark | null, t: number): void {
+  waveIn(wave: number, t: number): void {
     this.cameIn.add(wave);
     const waited: (Stand & { readonly height: number })[] = [];
     for (const [who, r] of this.rigs)
@@ -755,7 +756,7 @@ export class Director {
         waited.push({ x: r.slot.at(t), y: r.feetY + r.dy.at(t), scale: 1, height: r.height * r.grow.at(t) });
         this.rigs.delete(who);
       }
-    this.entries = waited.length > 0 ? waited : from === null ? [] : [{ ...standAt(this.picture, from), height: null }];
+    this.entries = waited;
   }
 
   /**

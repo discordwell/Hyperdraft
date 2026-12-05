@@ -48,3 +48,21 @@ do and every case makes sense to the eye.
   a cast speaker's bubble over that one enemy; client-two-way refound (two Case Files, then a Snoop).
 
 ## Step 2: the check's asks of the client
+- (a) An empty wave: the client already drew nothing for it (no tell: the engine's tell is null when the forecast
+  brings no one; `encounterCues.waveIn` null). Held now by staging.test "draws nothing for a wave that comes in with
+  nobody in it" (the cellar's six rats: no arrived, no new figure, no tell, no "come in"). The director no longer
+  sets an entry spot from `waveIn.from` (each arrival's own `arrived.from` carries the way), so an empty wave leaves
+  nothing for a later arrival.
+- (b) An arrival in a closing spend: the store named an enemy no observation shows "Enemy 3" (plate tooltip, inspect,
+  heart tag); `learnArrivals` names it from its event ("Yard Bull 3"). Test fails on the old store.
+- (c) Held symbols: `held` was silent and the tray read the newest observation, so a kill's open beat filled the rings
+  with nothing flying and the tray emptied at the press. The tray now reads the presented View (`m.pv.held`); fx tracks
+  the tray (from the replay's first cue, before any `held` folds) and flies held symbols pool -> tray (added > 0) and
+  tray -> pool -> step (added < 0, the `placed` after it carries them). Two tests, both fail on the old client.
+- (d) The tell vs END TURN: core `TellView.upTo` (rule 55's cap when it can cut; the retuning's field name and meaning)
+  and `EndTurnPlan.tell` (the told wave as the spend leaves it; the observation's tell is the plan's with no spend);
+  TellChip draws the plan's tell with a spend staged, the count a bound ("≤3") only where something hidden acts first.
+  protocol plan.test "says, at every legal spend, who the told wave brings" (random, coal cellar, wine cellar: told,
+  changed by a spend and capped all met, no mismatch); client test: the chute blocked in the staged spend draws 3,
+  nothing staged draws 2 with "up to 6" in its words. No engine rule changed.
+- Full suite 185 files, 3115 passed.

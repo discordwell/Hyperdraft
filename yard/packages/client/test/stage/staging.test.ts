@@ -23,7 +23,7 @@ import { UPSTAGE, markLift, markX } from "../../src/shared/layout/stand.ts";
 import { skin } from "../../src/shared/theme/skin.ts";
 import { beat, walkMs } from "../../src/stage/director.ts";
 import type { Mounted } from "./stage-harness.ts";
-import { mount, sceneNow } from "./stage-harness.ts";
+import { endTurnEmpty, mount, sceneNow } from "./stage-harness.ts";
 
 const enc = (o: Observation | null): EncounterView => {
   if (o === null || o.screen.view !== "encounter") throw new Error("not an encounter");
@@ -159,6 +159,34 @@ describe("the stage's staging", () => {
     expect(Math.abs(slot.spot.x - (model.layout.picture.x + markX(drain) * model.layout.picture.w))).toBeLessThan(2);
     expect(slot.foot).toBeLessThanOrEqual(model.layout.floor);
     for (const c of model.layout.chips) if (c !== undefined) expect(Math.abs(c.over - slot.over), "the room's chips in no enemy's column").toBeGreaterThan(48);
+  });
+
+  // The game check (2026-12-04): a wave can come in with nobody in it (rule 55's cap: the cellar's backed-up drain with six
+  // rats standing). The engine still sends `waveIn` and counts the wave as come; the screen draws nothing for it: no
+  // figure, no tell after the fact, no words.
+  it("draws nothing for a wave that comes in with nobody in it", () => {
+    const m = at("v2-cellar");
+    const d = m.driver()!.director;
+    const fighters = () => [...d.rigs.values()].filter((r) => r.kind === "fighter" && r.leaveAt === null).length;
+    expect(enc(m.store.getSnapshot().obs).enemies).toHaveLength(6);
+    const standing = fighters();
+    let waveIn: (typeof m.cues)[number] | undefined;
+    for (let turn = 0; turn < 4 && waveIn === undefined; turn++) {
+      const before = m.cues.length;
+      endTurnEmpty(m);
+      m.settle();
+      m.run(600);
+      waveIn = m.cues.slice(before).find((c) => c.d.cue.t === "event" && c.d.cue.event.e === "waveIn");
+      if (waveIn === undefined) continue;
+      const after = m.cues.slice(m.cues.indexOf(waveIn) + 1);
+      expect(after.some((c) => c.d.cue.t === "event" && c.d.cue.event.e === "arrived")).toBe(false);
+      expect(m.store.getSnapshot().announce.some((l) => /come[s]? in/i.test(l))).toBe(false);
+    }
+    expect(waveIn).toBeDefined();
+    expect(fighters()).toBe(standing);
+    expect([...d.rigs.values()].some((r) => r.kind === "waiting")).toBe(false);
+    expect(m.store.getSnapshot().stage?.tell ?? null).toBeNull();
+    expect(enc(m.store.getSnapshot().obs).scene.tell).toBeNull();
   });
 
   it("cuts to the reverse shot on the beat that moves the picture, restaging Augie in the dip's hold", () => {

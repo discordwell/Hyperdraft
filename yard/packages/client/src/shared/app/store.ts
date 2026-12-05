@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage and audio subscribe
 // to the timeline's cues. No state library (SPEC §12).
 
-import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, Observation, ScreenView, View } from "@yard/core";
+import type { Action, CardUid, Difficulty, EncounterView, EventBlock, Game, IntentView, LogEntry, Observation, ScreenView, View } from "@yard/core";
 import type { JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
 import type { Committed, Session } from "../session/session.ts";
@@ -309,6 +309,27 @@ export class Store {
     if (fresh) this.known = new Map(this.enemies);
   }
 
+  /**
+   * An enemy no screen shows: one that comes in during a spend that also closes the case (held symbols filling the next
+   * beat as the Jungle's bull walks in). Its event says its kind, so it is named as the log names it ("Yard Bull 3"),
+   * never "Enemy 3" (game2-check, 2026-12-04).
+   */
+  private learnArrivals(events: readonly LogEntry[]): void {
+    let fresh = false;
+    const walk = (list: readonly LogEntry[]) => {
+      for (const x of list) {
+        if ("block" in x) walk(x.children);
+        else if (x.e === "arrived" && !this.enemies.has(x.enemy)) {
+          const name = this.game.content.enemies[x.def]?.name ?? x.def;
+          this.enemies.set(x.enemy, { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def });
+          fresh = true;
+        }
+      }
+    };
+    walk(events);
+    if (fresh) this.known = new Map(this.enemies);
+  }
+
   nameOf(key: string): string {
     return this.session?.nameOf(key) ?? key;
   }
@@ -434,6 +455,7 @@ export class Store {
 
   private afterCommit(r: Committed): void {
     this.learnEnemies(r.before, r.after);
+    this.learnArrivals(r.replay.events);
     this.before = r.before;
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;

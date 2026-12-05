@@ -23,7 +23,7 @@ import type { NothingWhy } from "./engine/forecast.ts";
 export type { NothingWhy };
 import { forecastTurn } from "./engine/forecast.ts";
 import type { PlanUnknown } from "./plan.ts";
-import { planOf } from "./plan.ts";
+import { comeInText, planOf, tellView } from "./plan.ts";
 import { baseSymbols, effectiveSymbols, hasStatic, staticTotal } from "./engine/triggers.ts";
 import { deadSpendable, drunkChances, drunkFree, missPaidExtra, playCost, willMiss } from "./engine/drunk.ts";
 import type { TurnForecast } from "./engine/forecast.ts";
@@ -103,6 +103,12 @@ export type TellView = {
   /** The wave, by its place in the case's waves. */
   readonly wave: number;
   readonly arrivals: readonly ArrivalView[];
+  /**
+   * Rule 55: how many of its enemy may stand on the board before the wave stops bringing them, when that can cut who
+   * comes (it already brings fewer than its own count, or as many more would stand than it allows as the board is now);
+   * null otherwise. The text then says it ("3 Sewer Rats come in, up to 6 Sewer Rats on the board"), as a summon's does.
+   */
+  readonly upTo: number | null;
   readonly text: string;
   /** Where the tell stands: where the wave's figures wait, or the way it comes in by; null for the right edge of the picture (core/src/stage.ts waveMark). */
   readonly at: Mark | null;
@@ -468,19 +474,6 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
 // ---------------------------------------------------------------------------
 // Intents (rules 47 and 155: read from engine/forecast.ts, which ends the turn on a copy)
 
-/** Rule 179: the told wave's enemies (one wave a turn, rule 177), by type in the order they first come, and where they come in. */
-function tellView(es: EncSim, comes: readonly EnemyId[]): TellView | null {
-  const wave = toldWave(es.enc);
-  if (comes.length === 0 || wave === null) return null;
-  const arrivals: ArrivalView[] = [];
-  for (const enemy of comes) {
-    const at = arrivals.findIndex((a) => a.enemy === enemy);
-    if (at === -1) arrivals.push({ enemy, name: enemyDef(es.game.content, enemy).name, count: 1 });
-    else arrivals[at] = { ...arrivals[at]!, count: arrivals[at]!.count + 1 };
-  }
-  const text = capitalize(comeInText(es, arrivals));
-  return { wave, arrivals, text, at: waveMark(caseDef(es.game.content, es.enc.caseId), openBeatIndex(es.enc.progress.beats), wave) };
-}
 
 // ---------------------------------------------------------------------------
 // The stage (rules 175, 184) and the room (rules 180-182)
@@ -519,12 +512,6 @@ function personName(game: Game, who: PersonId): string {
   return def.name;
 }
 
-/** "2 Yard Bulls and 1 Goon come in": who arrives, as the tell says it (rule 179). */
-function comeInText(es: { readonly game: Game }, arrivals: readonly ArrivalView[]): string {
-  const tc: TextCtx = { game: es.game, combat: null };
-  const n = arrivals.reduce((k, a) => k + a.count, 0);
-  return `${andList(arrivals.map((a) => enemyCount(tc, a.enemy, a.count)))} ${n === 1 ? "comes" : "come"} in`;
-}
 
 /**
  * Rules 39 and 180 to 182: what felling every enemy on the board now brings, by the engine's own kill path

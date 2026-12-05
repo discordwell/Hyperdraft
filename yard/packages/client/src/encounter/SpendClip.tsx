@@ -261,8 +261,9 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const legal = key !== null && store.isLegal(key);
   const spending = staged.length + enc.bothSpends.length > 0;
   // Rule 28 (ruling 10): what is held for a later beat once this spend is placed, or, with nothing staged, what earlier
-  // turns hold now; what the staged spend loses. Nothing is said about spends until a card is staged.
-  const held: SymbolPool = s !== null && spending ? s.held : enc.held;
+  // turns hold now as presented, so a replay fills and empties the tray as its `held` events land (the symbols fly in
+  // and out of it, fx.ts); what the staged spend loses. Nothing is said about spends until a card is staged.
+  const held: SymbolPool = s !== null && spending ? s.held : m.pv.held;
   const lost: SymbolPool | null = s !== null && spending && s.lost.symbols.length + s.lost.wilds > 0 ? s.lost : null;
   const sym = Math.max(16, 22 * u);
   // Rule 29: the Floor's wilds a step takes are a gain; those that go nowhere are in the held or lost chip with the rest.

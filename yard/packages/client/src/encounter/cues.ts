@@ -24,6 +24,12 @@ export type FxRequest =
   | { readonly fx: "placed"; readonly step: StepKey; readonly n: number; readonly after: number }
   /** What the case could not take drops off and crumbles. */
   | { readonly fx: "lost"; readonly n: number }
+  /**
+   * Rule 28: symbols held for a later beat fly from the pool into the held tray (`added` > 0), or out of the tray into the
+   * pool as a beat takes them (`added` < 0), the `placed` after it carrying them to their step, at a spend or as a kill
+   * opens the beat mid-turn (game2-check: "Held: 3 on Out the rag chute").
+   */
+  | { readonly fx: "held"; readonly added: number }
   | { readonly fx: "stamp"; readonly target: string; readonly text: string; readonly size: "sm" | "lg"; readonly id?: string; readonly hold?: number }
   | { readonly fx: "pop"; readonly target: string; readonly text: string; readonly dir: "up" | "down" };
 
@@ -63,8 +69,7 @@ export const encounterCues: EventCueTable<FxRequest | null> = {
   floor: (e) => ({ fx: "wilds", label: `FLOOR +${e.wilds} WILD`, n: e.wilds }),
   placed: (e) => ({ fx: "placed", step: e.step, n: e.n, after: e.after }),
   symbolsLost: (e) => ({ fx: "lost", n: e.n }),
-  // Rule 28 (ruling 10): held symbols are drawn from the observation's `held`; the event needs no stamp of its own.
-  held: null,
+  held: (e) => ({ fx: "held", added: e.added }),
   // The tile draws its own tick; this stamp only times its slam (fx.stampOf).
   stepFilled: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "DONE", size: "sm", id: `done:${e.step}` }),
   rewritten: (e) => ({ fx: "stamp", target: `[data-step-key="${e.step}"]`, text: "REWRITTEN", size: "sm" }),

@@ -216,10 +216,16 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
  * A wave's tell (rule 179; ui-v2 D12): the paper door with the faces of who comes in and how many, at the end of the
  * enemy turn. Its title is the engine's sentence ("1 Ragpicker comes in").
  */
-export function tellChip(tell: TellView): Chip {
+/**
+ * A wave's tell: the door, the faces, how many. Its title is the engine's sentence, rule 55's cap in it when the cap can
+ * cut who comes ("3 Sewer Rats come in, up to 6 Sewer Rats on the board"), as a summon's is. `bound`: something hidden
+ * acts first and the cap can cut, so the count is drawn as the most that come ("≤3").
+ */
+export function tellChip(tell: TellView, bound = false): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
   const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
-  return { family: "board", sym: "arrive", times: null, n: String(count), byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
+  const n = bound && tell.upTo !== null ? `≤${count}` : String(count);
+  return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line }, hit: null };
 }
 
 /**

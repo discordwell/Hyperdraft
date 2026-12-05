@@ -66,10 +66,15 @@ export function TellChip(props: { readonly m: EncounterModel; readonly plan: Scr
   const snap = useSnap();
   const store = useStore();
   const { m, plan } = props;
-  const tell = snap.stage !== null ? snap.stage.tell : m.enc.scene.tell;
+  // With a spend staged, the tell is the plan's: who the wave brings if the turn ends with that spend, which a fill in it
+  // can change (the coal chute blocked brings 3 where nothing spent brings 2; game2-check question 2), so END TURN's plan
+  // and the tell never disagree. The plan has none when the spend closes the case or brings the told wave in now (its
+  // chips then stand over its figures). Between replays and with nothing staged, the stage's (rule 179).
+  const tell = plan !== null && plan.staged ? plan.plan.tell : snap.stage !== null ? snap.stage.tell : m.enc.scene.tell;
   if (tell === null) return null;
-  // A staged spend that closes the case, or brings the told wave in now (its chips then stand over its figures), leaves no tell to show.
-  if (plan !== null && plan.staged && (plan.plan.closes || plan.plan.actors.some((a) => a.arrival?.wave === tell.wave))) return null;
+  // Where something hidden acts first (Smoked Glasses' hidden intents, a pick not rolled), rule 55's cap may cut the
+  // count below what the plan reads: the count is then a bound.
+  const bound = plan !== null && plan.plan.unknown.some((u) => u.why !== "unseenCard");
   const tallest = Math.max(...tell.arrivals.map((a) => enemyShare(store.game.content, a.enemy)));
-  return <ChipRow m={m} chips={[tellChip(tell)]} slot={tellSlot(m, tell, tallest)} reduced={props.reduced} row={{ "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave }} />;
+  return <ChipRow m={m} chips={[tellChip(tell, bound)]} slot={tellSlot(m, tell, tallest)} reduced={props.reduced} row={{ "aria-label": tell.text, "data-tell": tell.text, "data-tell-wave": tell.wave, "data-tell-count": tell.arrivals.reduce((n, a) => n + a.count, 0) }} />;
 }
