@@ -57,7 +57,7 @@ function EndFace(props: { readonly label: string; readonly state: PennantState; 
       <span className="pennant-label" data-long={props.label.length > 16 ? "true" : undefined} {...words}>
         {props.label}
       </span>
-      <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: 6, top: -4 }}>
+      <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: 6, top: -4 }}>
         E
       </span>
     </>
@@ -197,7 +197,7 @@ function EmptySlot(props: { readonly i: number; readonly r: Rect; readonly close
         <Sym name={props.opens ? "plus" : "spend"} size={Math.max(12, 22 * props.u)} style={{ opacity: 0.8 }} />
       )}
       {props.i === 0 && (
-        <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
+        <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
           S
         </span>
       )}
@@ -282,19 +282,19 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (
-          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)}: no open step takes ${held.symbols.length + held.wilds === 1 ? "it, so it goes" : "them, so they go"} on the case as the next beat opens (rule 28).` }} reduced={reduced} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dashed var(--paper)", borderRadius: 4 }}>
+          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)}: no open step takes ${held.symbols.length + held.wilds === 1 ? "it, so it goes" : "them, so they go"} on the case as the next beat opens.` }} reduced={reduced} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dashed var(--paper)", borderRadius: 4 }}>
             <PoolSyms pool={held} size={sym} struck={false} />
             <Sym name="chevron" size={sym} />
           </Part>
         )}
         {lost !== null && (
-          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}, so ${lost.symbols.length + lost.wilds === 1 ? "it is" : "they are"} lost (rule 28).` }} reduced={reduced} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}, so ${lost.symbols.length + lost.wilds === 1 ? "it is" : "they are"} lost.` }} reduced={reduced} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}
         {s !== null && s.hunch > 0 && (
           // Rule 26 as the engine fired it: the kinds spent, and the wilds they give.
-          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `${kinds.size} kinds of symbol spent (${[...kinds].join(", ")}) give ${s.hunch} wild (rule 26).` }} reduced={reduced} attrs={{ "data-hunch": s.hunch }}>
+          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `${kinds.size} kinds of symbol spent (${[...kinds].join(", ")}) give ${s.hunch} wild.` }} reduced={reduced} attrs={{ "data-hunch": s.hunch }}>
             {KINDS.map((k) => (
               <Sym key={k} name={k as SymbolName} size={Math.max(12, 14 * u)} style={{ opacity: kinds.has(k) ? 1 : 0.3 }} />
             ))}
@@ -305,11 +305,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
-          <Part tip={{ title: "No Floor this turn", line: "Something already went onto the case this turn, so the Floor's wild cannot happen (rule 29)." }} reduced={reduced} attrs={{ "data-floor-off": "true" }}>
+          <Part tip={{ title: "No Floor this turn", line: "Something already went onto the case this turn, so the Floor's wild cannot happen." }} reduced={reduced} attrs={{ "data-floor-off": "true" }}>
             <PoolSyms pool={{ symbols: [], wilds: 1 }} size={sym} struck />
           </Part>
         ) : s !== null && s.floor > 0 ? (
-          <Part tip={{ title: `Floor +${s.floor} wild`, line: "The spend puts nothing else on the case, so the Floor gives a wild (rule 29)." }} reduced={reduced} attrs={{ "data-floor": s.floor, "data-preview": "true" }}>
+          <Part tip={{ title: `Floor +${s.floor} wild`, line: "The spend puts nothing else on the case, so the Floor gives a wild." }} reduced={reduced} attrs={{ "data-floor": s.floor, "data-preview": "true" }}>
             +{s.floor}
             <Sym name="wild" size={sym} />
           </Part>
@@ -419,7 +419,7 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
       style={at({ x: layout.endTurn.x - side - 12, y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "grid", placeItems: "center", borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
     >
       <Sym name="undo" size={Math.max(12, side * 0.55)} />
-      <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
+      <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
         Z
       </span>
     </button>

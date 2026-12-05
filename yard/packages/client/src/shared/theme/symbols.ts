@@ -31,6 +31,11 @@ export type SymbolDef = {
   readonly title: string;
   /** The tooltip's one line, a template. */
   readonly line: string;
+  /**
+   * The key that presses it, shown in its tooltip as a keycap only while the keyboard was the last input (screen look
+   * 2, defect 11: touch tooltips named keys, "Key D").
+   */
+  readonly key?: string;
 };
 
 const S = 'stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"';
@@ -385,7 +390,8 @@ export const SYMBOLS = {
     svg: `<path d="M4 3.6h16" ${S} stroke-width="2.8"/><path d="M12 21V10.4" ${S} stroke-width="3"/><path d="M12 6.4l5.4 5.8H6.6Z"/>`,
     name: "Fill this first",
     title: "Fill this first",
-    line: "This turn's symbols go here before the case. Key O.",
+    line: "This turn's symbols go here before the case.",
+    key: "O",
   },
   next: {
     family: "you",
@@ -400,14 +406,16 @@ export const SYMBOLS = {
     svg: `<rect x="7.6" y="2.6" width="12.4" height="16" rx="1.6"/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6" ${CUT(1.6)}/><rect x="4" y="5.6" width="12.4" height="16" rx="1.6"/><path d="M10.2 10.2l2.4 3.4-2.4 3.4-2.4-3.4Z" ${CUT(1.4)}/>`,
     name: "Draw pile",
     title: "Draw pile, {n} unseen",
-    line: "Their order is unknown. Cards seen on top stand under the eye. Key D.",
+    line: "Their order is unknown. Cards seen on top stand under the eye.",
+    key: "D",
   },
   discard: {
     family: "table",
     svg: `<rect x="3.4" y="7.4" width="11.6" height="14.6" rx="1.4" transform="rotate(-14 9.2 14.7)"/><rect x="9.6" y="4.2" width="11.6" height="14.6" rx="1.4" transform="rotate(16 15.4 11.5)" ${CUT(1.8)}/><rect x="9.6" y="4.2" width="11.6" height="14.6" rx="1.4" transform="rotate(16 15.4 11.5)"/>`,
     name: "Discard pile",
     title: "Discard pile, {n}",
-    line: "Played and spent cards. Key X.",
+    line: "Played and spent cards.",
+    key: "X",
   },
   eye: {
     family: "table",
@@ -428,14 +436,16 @@ export const SYMBOLS = {
     svg: `<path d="M3 13.4v6.8h18v-6.8" ${S} stroke-width="2.6"/><path d="M12 16.6V5" ${S} stroke-width="2.8"/><path d="M12 1.8 17.2 7.4H6.8Z"/>`,
     name: "Spend",
     title: "Spend",
-    line: "Cards here put their symbols on the case when you end your turn. Key S.",
+    line: "Cards here put their symbols on the case when you end your turn.",
+    key: "S",
   },
   undo: {
     family: "table",
     svg: `<path d="M8.2 6.8h7a5.6 5.6 0 0 1 0 11.2H8.4" ${S} stroke-width="2.8"/><path d="M3 6.8 9.2 1.8v10Z"/>`,
     name: "Undo",
     title: "Undo",
-    line: "Take back your last action. Key Z.",
+    line: "Take back your last action.",
+    key: "Z",
   },
   link: {
     family: "card",
@@ -532,7 +542,7 @@ export function partSymbol(p: PartView): SymbolName {
 }
 
 /** A symbol's tooltip title and line with its names filled; a name the template uses and `values` lacks throws. */
-export function words(name: SymbolName, values: Readonly<Record<string, string | number>> = {}): { readonly title: string; readonly line: string } {
+export function words(name: SymbolName, values: Readonly<Record<string, string | number>> = {}): { readonly title: string; readonly line: string; readonly key?: string } {
   const fill = (t: string): string =>
     t.replace(/\{(\w+)\}/g, (_, k: string) => {
       const v = values[k];
@@ -540,7 +550,7 @@ export function words(name: SymbolName, values: Readonly<Record<string, string |
       return String(v);
     });
   const d: SymbolDef = SYMBOLS[name];
-  return { title: fill(d.title), line: fill(d.line) };
+  return d.key === undefined ? { title: fill(d.title), line: fill(d.line) } : { title: fill(d.title), line: fill(d.line), key: d.key };
 }
 
 /** The names each template asks for, so a test can fill every one. */

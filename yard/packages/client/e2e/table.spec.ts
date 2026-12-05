@@ -150,15 +150,25 @@ test("a click that selects a card leaves no play control under the pointer, wher
   expect(errors).toEqual([]);
 });
 
-test("keycaps show only once a key has been used", async ({ page }) => {
+// Screen look 2, defect 8 (2026-12-04): once a key was pressed, D, X, S, Z and E stood as keycaps on every screen, five
+// one-letter words. A number's keycap (a card's, a slot's) shows while the keyboard was the last input; a letter's only
+// on the control the keyboard's focus is on, and in its tooltip.
+test("keycaps show only once a key has been used, a letter's only on the focused control", async ({ page }) => {
   const errors = await open(page, "v2-first-turn", SIZES[0]);
+  const shown = () => page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).map((e) => e.textContent?.trim() ?? ""));
   await page.mouse.click(700, 400);
-  expect(await page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).length)).toBe(0);
+  expect(await shown()).toEqual([]);
   await page.keyboard.press("ArrowRight");
-  expect(await page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).length)).toBeGreaterThan(5);
+  const keys = await shown();
+  expect(keys.length).toBeGreaterThanOrEqual(5);
+  expect(keys.filter((k) => /\p{L}/u.test(k)), "letters at rest").toEqual([]);
   await still(page, "keycaps");
+  await page.locator("[data-pile=draw]").focus();
+  // The pile's own keycap, and its tooltip's (focus opens it).
+  expect([...new Set((await shown()).filter((k) => /\p{L}/u.test(k)))], "the focused pile's letter").toEqual(["D"]);
+  await expect(page.locator("[data-tip-key=D]")).toBeVisible();
   await page.mouse.click(700, 400);
-  expect(await page.locator(".keycap").evaluateAll((els) => els.filter((e) => (e as HTMLElement).checkVisibility()).length)).toBe(0);
+  expect(await shown()).toEqual([]);
   expect(errors).toEqual([]);
 });
 

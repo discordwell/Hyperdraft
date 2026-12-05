@@ -9,7 +9,22 @@
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null };
+/**
+ * A tooltip's words: a title, one line, a small line of arithmetic, and the key that presses its part (a keycap after
+ * the line, drawn only while the keyboard was the last input, shared/app/input.ts).
+ */
+export type TipWords = { readonly title: string; readonly line: string; readonly math?: string | null; readonly key?: string | undefined };
+
+/**
+ * A tooltip speaks to a player: it names no rule ("(rule 28)") and no key in its words; a key is its `key`, a keycap a
+ * touch player never sees (screen look 2, defect 11). Checked on every tooltip as it is drawn, in development and tests.
+ */
+function checkWords(w: TipWords): void {
+  if (!import.meta.env.DEV) return;
+  const text = `${w.title} ${w.line} ${w.math ?? ""}`;
+  if (/\brules? \d/i.test(text)) throw new Error(`a tooltip names a rule: "${text}"`);
+  if (/\bkeys? [A-Z0-9]\b/.test(text)) throw new Error(`a tooltip names a key in its words: "${text}"`);
+}
 
 type Open = { readonly id: number; readonly words: TipWords; readonly el: HTMLElement; readonly pinned: boolean };
 
@@ -87,6 +102,7 @@ export type TipProps = {
  * tooltips at once). `focusable` false leaves the element out of Tab's way (a part inside a button that already is).
  */
 export function useTip(words: TipWords, opts: { readonly reduced?: boolean; readonly focusable?: boolean } = {}): TipProps {
+  checkWords(words);
   const id = useRef(0);
   if (id.current === 0) id.current = tips.id();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -192,7 +208,14 @@ export function TipLayer() {
       <div className="display" style={{ fontSize: "var(--fs-lg)", letterSpacing: "var(--track-display)", lineHeight: 1.05, textTransform: "uppercase" }}>
         {open.words.title}
       </div>
-      <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>{open.words.line}</div>
+      <div style={{ fontSize: "var(--fs-sm)", lineHeight: "var(--lh-body)" }}>
+        {open.words.line}
+        {open.words.key !== undefined && (
+          <span className="keycap" data-tip-key={open.words.key} style={{ marginLeft: 6, verticalAlign: "middle" }}>
+            {open.words.key}
+          </span>
+        )}
+      </div>
       {open.words.math != null && <div style={{ fontSize: "var(--fs-xs)", lineHeight: "var(--lh-body)", fontStyle: "italic", marginTop: 2 }}>{open.words.math}</div>}
     </div>
   );

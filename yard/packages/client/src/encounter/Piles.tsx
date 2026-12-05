@@ -39,7 +39,7 @@ function Pile(props: { readonly kind: PileKind; readonly n: number; readonly u: 
       <Sym name={p.sym} size={Math.max(12, 22 * u)} />
       {props.n}
       {p.key !== null && (
-        <span className="keycap" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
+        <span className="keycap letter" aria-hidden="true" style={{ position: "absolute", right: -6, top: -8 }}>
           {p.key}
         </span>
       )}

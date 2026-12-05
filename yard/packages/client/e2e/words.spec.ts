@@ -144,6 +144,48 @@ for (const c of PLAYED) {
 }
 
 /**
+ * With the keyboard's keycaps up (screen look 2, defect 8, 2026-12-04): D, X, S, Z and E were drawn as keycaps on every
+ * screen once a key was pressed, five one-letter words (the cellar's third turn counted 31; the first case's first
+ * screen would count 35), and words.spec had only ever counted a screen a mouse had last touched. A key that does
+ * nothing (F2) marks the page keyboard-driven; every reference state, then the look's own game of the cellar by its keys
+ * (Snoop's scry among its screens), is counted with the keycaps the keyboard brings.
+ */
+const LOOK_CELLAR = ["play:1:e1", "play:6", "scryPlace:0", "scryPlace:0", "scryPlace:discard", "play:3", "endTurn:8,9", "play:3", "play:8", "play:7:e2", "endTurn:4,10"];
+
+test(`with the keyboard last used: at most ${MAX_AT_REST} words at rest on every reference state and every screen of a played cellar`, async ({ page }) => {
+  const over: string[] = [];
+  const counts: number[] = [];
+  for (const ref of REFERENCES) {
+    const errors = await open(page, ref.id, SIZES[0]);
+    await page.keyboard.press("F2");
+    await expect.poll(() => page.evaluate(() => document.documentElement.getAttribute("data-input"))).toBe("keys");
+    const w = await countWords(page);
+    counts.push(atRest(w));
+    if (atRest(w) > MAX_AT_REST) over.push(`${ref.id}: ${atRest(w)}: ${w.words.screen.join(" ")}`);
+    expect(errors, ref.id).toEqual([]);
+  }
+  const errors = await open(page, "v2-cellar-open", SIZES[0]);
+  await hooks(page, (y) => y.clock.release());
+  await page.keyboard.press("F2");
+  for (const key of ["", ...LOOK_CELLAR]) {
+    if (key !== "") {
+      const done = await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), key);
+      expect(done.ok, key).toBe(true);
+      await hooks(page, (y) => y.settle());
+    }
+    const o = await hooks(page, (y) => y.observation());
+    if (o.screen.view !== "encounter") break;
+    const w = await countWords(page);
+    counts.push(atRest(w));
+    if (atRest(w) > MAX_AT_REST) over.push(`the cellar after ${key || "nothing"}: ${atRest(w)}: ${w.words.screen.join(" ")}`);
+    expect.soft(w.long, `the cellar after ${key}: blocks of five words or more`).toEqual([]);
+  }
+  expect(over).toEqual([]);
+  expect(counts.length).toBeGreaterThan(REFERENCES.length + 5);
+  expect(errors).toEqual([]);
+});
+
+/**
  * Every pending choice's screen (screen look 2, defect 3, 2026-12-04): Snoop's scry on the cellar's first turn read 47
  * to 54 words at rest, its two instruction lines untagged as prompts, and no counted encounter had opened a choice, so
  * nothing held a choice's screen to the count. Each choice the rules have is opened here: the scry, a card put on top

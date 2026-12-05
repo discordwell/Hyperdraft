@@ -43,16 +43,18 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
   // Rule 13's energy per turn, from the observation: "3/3" is the energy over it.
   const per = enc.energyPerTurn;
   const label = `Energy ${pv.energy} of ${per}${next === null ? "" : `, ${next} after this card`}`;
+  // Screen look 2, defect 11 (2026-12-04): the burst had no tooltip by hover, focus or long-press.
+  const burstTip = useTip({ title: `Energy ${pv.energy} of ${per}`, line: `A card costs the energy on its corner. Each turn starts with ${per}.` }, { reduced: props.reduced });
   const f = energyFigures(pv.energy, per);
   return (
     <div data-region="left-column" className="enc-panel" style={at(layout.leftColumn, { display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 6 * u })}>
       <div style={{ display: "flex", alignItems: "center", gap: 6 * u, flex: "none" }}>
         {skin.parts.energy === "burst" ? (
-          <span data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: "-8px 0 -8px -8px" }}>
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} data-energy-burst="true" role="img" aria-label={label} style={{ position: "relative", flex: "none", width: burst + 6, height: burst + 6, margin: "-8px 0 -8px -8px" }}>
             <EnergyBurst size={burst} value={pv.energy} per={per} />
           </span>
         ) : (
-          <span data-energy={pv.energy} data-energy-per={per} role="img" aria-label={label} className="display" style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", lineHeight: 1, position: "relative", flex: "none" }}>
+          <span {...burstTip} data-energy={pv.energy} data-energy-per={per} role="img" aria-label={label} className="display" style={{ width: disc, height: disc, borderRadius: "50%", border: "var(--stroke) solid var(--paper)", lineHeight: 1, position: "relative", flex: "none" }}>
             {[f.now, f.per].map((p, i) => (
               <span key={i} data-burst-part={i === 0 ? "now" : "per"} style={{ position: "absolute", left: `${50 + p.dx * 100}%`, top: `${50 + p.dy * 100}%`, transform: "translate(-50%, -50%)", fontSize: p.fs * disc * 1.05, whiteSpace: "nowrap" }}>
                 {p.text}
@@ -70,13 +72,13 @@ export function LeftColumn(props: { readonly m: EncounterModel; readonly after: 
             </Aside>
           )}
           {enc.energyCarry !== null && (
-            <Aside tip={{ title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one (rule 17).` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
+            <Aside tip={{ title: `Keeps ${enc.energyCarry}`, line: `End your turn now and ${enc.energyCarry} energy carries into the next one.` }} u={u} reduced={props.reduced} attrs={{ "data-energy-keeps": enc.energyCarry }}>
               <Sym name="next" size={Math.max(12, 16 * u)} />
               {enc.energyCarry}
             </Aside>
           )}
           {enc.plays !== null && (
-            <Aside tip={{ title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: `${enc.plays.text} (rule 160).` }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
+            <Aside tip={{ title: `${enc.plays.played} of ${enc.plays.limit} plays`, line: enc.plays.text }} u={u} reduced={props.reduced} attrs={{ "data-plays": enc.plays.played }}>
               {enc.plays.played}/{enc.plays.limit}
             </Aside>
           )}

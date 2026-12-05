@@ -95,21 +95,18 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     list.push({ key: l.key, target: l.action.target });
     plays.set(l.action.card, list);
   }
-  // A plate's title is the cast or the enemy's name, numbered as the log numbers it (the uid) while another enemy on
-  // the board shares it. An enemy dying in a replay is gone from the newest observation; the store remembers it.
-  // Regressions (2026-12-03, VERIFY-client defects 13 and 14): a dying plate read "?" and its current HP over
-  // itself, and two Ragpickers' plates both read RAGPICKER while the log said Ragpicker 1 and Ragpicker 2.
+  // A plate's title is the cast or the enemy's name, numbered as the log numbers it (the uid; protocol narrate.ts),
+  // always: the last Goon standing is "Goon 2" in the log, so it is in every tooltip. An enemy dying in a replay is gone
+  // from the newest observation; the store remembers it. Regressions (2026-12-03, VERIFY-client defects 13 and 14): a
+  // dying plate read "?" and its current HP over itself, and two Ragpickers' plates both read RAGPICKER while the log
+  // said Ragpicker 1 and Ragpicker 2; (screen look 2, defect 11) with one Goon left the heart tag said "Goon: 7".
   const known = (uid: number) => enc.enemies.find((e) => e.uid === uid) ?? snap.knownEnemies.get(uid) ?? null;
   const titleOf = (uid: number): string => {
     const k = known(uid);
     return k === null ? `Enemy ${uid}` : "title" in k ? k.title : (k.cast ?? k.name);
   };
   const onBoard = [...new Set([...pv.enemies.map((e) => e.uid), ...enc.enemies.map((e) => e.uid)])];
-  const names = new Map<number, string>();
-  for (const uid of onBoard) {
-    const t = titleOf(uid);
-    names.set(uid, onBoard.some((o) => o !== uid && titleOf(o) === t) ? `${t} ${uid}` : t);
-  }
+  const names = new Map<number, string>(onBoard.map((uid) => [uid, `${titleOf(uid)} ${uid}`]));
   const kindOf = (uid: number): string | null => {
     const k = known(uid);
     return k === null ? null : k.enemy;

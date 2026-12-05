@@ -3,7 +3,11 @@
 // press marks the page `data-input="keys"`; a pointer press marks it
 // `"pointer"`. A keycap (`.keycap`) is drawn only while the keyboard was the
 // last input, so a mouse or touch player never sees one (screen look 1: the
-// slot numbers showed with no key ever pressed).
+// slot numbers showed with no key ever pressed). A letter's keycap (`.keycap
+// .letter`: D, X, S, Z, E) shows only on the control that has the keyboard's
+// focus, and in its tooltip: five letters at rest on every screen were five
+// words (screen look 2, defect 8). A number's keycap (a card's, a slot's)
+// shows whenever the keyboard was the last input.
 
 export type InputWay = "keys" | "pointer";
 
@@ -11,7 +15,9 @@ export type InputWay = "keys" | "pointer";
 export const INPUT_ATTR = "data-input";
 
 /** The rule that hides every keycap until a key is used. Installed with the encounter's styles and the run screens'. */
-export const KEYCAP_CSS = `:root:not([${INPUT_ATTR}="keys"]) .keycap { display: none !important; }`;
+export const KEYCAP_CSS = `:root:not([${INPUT_ATTR}="keys"]) .keycap { display: none !important; }
+.keycap.letter { display: none !important; }
+:root[${INPUT_ATTR}="keys"] :focus-visible .keycap.letter { display: inline-flex !important; }`;
 
 /** Marks the page with the last input from now on; returns the uninstall. A no-op without a document (Node). */
 export function trackInput(doc: Document | undefined = globalThis.document): () => void {

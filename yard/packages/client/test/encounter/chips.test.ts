@@ -17,7 +17,8 @@ import type { Chip } from "../../src/encounter/chips.ts";
 import { intentChips, statusChips } from "../../src/encounter/chips.ts";
 import { heartOf } from "../../src/encounter/plan.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, render, tagsWith } from "./helpers.ts";
+import { encounterModel } from "../../src/encounter/model.ts";
+import { assets, frameAt, render, tagsWith } from "./helpers.ts";
 
 function encOf(state: GameState, game = stagedGame): EncounterView {
   const o = observe(game, state);
@@ -97,6 +98,23 @@ describe("an intent's chips", () => {
     expect(tagsWith(render(t2.store), { "data-struck": "true" })).toHaveLength(1);
   });
 
+  // Screen look 2, defect 11: with one Goon left the heart tag's words said "Goon: 7", while the log said "Goon 2"; the
+  // client numbered a name only while another on the board shared it.
+  it("names an enemy in the heart tag's words as the log does, with its number, the last of its kind too", async () => {
+    await assets();
+    const s = structuredClone(referenceState("v2-sal"));
+    if (s.screen.screen !== "encounter") throw new Error("not an encounter");
+    s.screen.enc.enemies = s.screen.enc.enemies.slice(0, 1);
+    const goon = s.screen.enc.enemies[0]!;
+    const t = testStore();
+    t.store.load(new Session(stagedGame, s, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    t.clock.advance(400);
+    const model = encounterModel(t.store.getSnapshot(), frameAt(1440, 900), stagedGame.content)!;
+    const tag = heartOf(endTurnPlan(stagedGame, s, [], false)!, encOf(s), model.enemyName)!;
+    expect(tag.tip.line).toMatch(new RegExp(`^Goon ${goon.uid}: `));
+    expect(tagsWith(render(t.store), { "data-enemy-uid": String(goon.uid) })[0]).toContain(`data-tip="Goon ${goon.uid}"`);
+  });
+
   it("draws every rat's bite as 2, and the heart tag sums them with no Block", () => {
     const e = ref("v2-cellar");
     for (let k = 0; k < 6; k++) expect(chipsOf(e, "Sewer Rat", k).map(look)).toEqual([{ family: "harm", sym: "bite", times: null, n: "2", riders: [], byThen: null, faces: [] }]);
@@ -131,7 +149,7 @@ describe("the plates", () => {
       expect(plate, x.name).toMatch(/data-tip="[^"]+"/);
     }
     const peacoat = e.enemies.find((x) => x.name === "The Peacoat")!;
-    expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat"');
+    expect(tagsWith(markup, { "data-enemy-uid": String(peacoat.uid) })[0]).toContain('data-tip="The Peacoat 3"');
     expect(tagsWith(markup, { "data-enemy-block": String(peacoat.block) })).toHaveLength(peacoat.block > 0 ? 1 : 0);
     // Augie's plate: the heart tag and the hatch for what the enemy turn takes past Block.
     expect(tagsWith(markup, { "data-heart-tag": String(e.incoming.afterBlock) })).toHaveLength(1);
@@ -154,7 +172,7 @@ describe("the plates", () => {
     const tag = markup.slice(markup.lastIndexOf("<", at), markup.indexOf(">", at) + 1);
     // The plate's own markup and its chips, up to the next enemy's plate.
     const plate = markup.slice(markup.indexOf(">", at) + 1, markup.indexOf("data-enemy-uid=", at + 20));
-    expect(tag).toContain('data-tip="June Lacey · Debtor"');
+    expect(tag).toContain('data-tip="June Lacey 1 · Debtor"');
     expect(plate).toContain('data-face="june"');
     expect(plate.replace(/<[^>]*$/, "").replace(/<[^>]+>/g, " ")).not.toMatch(/[A-Za-z]{2,}/);
   });
