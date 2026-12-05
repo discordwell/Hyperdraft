@@ -258,8 +258,8 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(people(s)).toEqual([["The driver", { x: 0.62, lift: 0.04 }]]);
     s = end(noir, s, [6, 7]);
     expect(open(s)).toEqual(["Up the ladder"]);
-    expect(people(s)).toEqual([["The driver", 0.14]]);
-    expect(augie(s)).toMatchObject({ at: 0.08, pose: "force" });
+    expect(people(s)).toEqual([["The driver", 0.27]]);
+    expect(augie(s)).toMatchObject({ at: 0.1, pose: "lips", faces: "right" });
   });
 
   it("Two Drunks Swinging: the big one's line; the little one jostles on turn 1; the betting crowd stands Augie a drink every other turn", () => {
@@ -273,10 +273,11 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(screen(s).scene.intent).toBeNull();
   });
 
-  it("The Paddy Wagon: the drifter's line, the drifter against the wall out of the fight; the wagon's men climb down by its back door", () => {
+  it("The Paddy Wagon: the drifter's line, the drifter by the wagon out of the fight at Augie's right; the wagon's men climb down by its back door", () => {
     let s = start(noir, { case: "the_paddy_wagon_act1", deck: ducks(20), coins: [{ wave: 0, later: false }] });
     expect(screen(s).stage.line).toMatchObject({ name: "The drifter", says: "Sloane! From the Fourth! Tell him I'm all right!" });
-    expect(people(s)).toEqual([["The drifter", 0.12]]);
+    expect(people(s)).toEqual([["The drifter", 0.34]]);
+    expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips", faces: "right" });
     expect(onBoard(s)).toEqual(["yard_bull", "the stoolie"]);
     for (let t = 1; t < 3; t++) s = end(noir, s, []);
     expect(screen(s).scene.tell).toMatchObject({ text: "1 Yard Bull and 1 Mugger come in", at: { x: 0.76, lift: 0.1 } });

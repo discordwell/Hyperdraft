@@ -45,3 +45,30 @@ Asked first in `screen-core-asks.md` item 5 and restated here so the art run has
 **Asked.**
 - `char.augie.lips.left` (the wine cellar's *Calm her*: Augie at 0.15 turned to Bridget at 0.07 at his left, his talking hand toward her) and `char.augie.boot.left` (Somebody's Been in Her Room's *Down the stairs*: stepping out at the doorway on the left edge). Framed as their right-facing poses (canvas, baseline and anchor rules as `characters.augie`), painted facing left with the light still from the upper left; manifest keys beside the right-facing ones. The other poses facing left as the content needs them (none asked yet).
 - The doorway the landlady stands in (ruling 2: "The landlady stands in the doorway at the left edge"), painted at the left edge of `bg/case/somebodys_been_in_her_room`: today the plate's left edge (x 0 to 0.17) is wallpaper over the wainscot and the floor, with no door, so the landlady stands against a wall and *Down the stairs* has nowhere to go. An open door at about x 0 to 0.1, the stair head going down beyond it, with the landlady's figure (0.04) reading as standing in it.
+
+## 5. Augie's poses facing left, every one the content now asks for (2026-12-05, screen fix 3, for screen look 3's defect 7)
+
+**Draws.** Item 4's ask, grown to the whole act: the content gives eight Act 1 steps `faces: "left"` toward a subject at Augie's left (a person whose painted figure faces right, or a thing at the picture's left edge), and the client turns him only where the manifest lists the pose painted facing left (`characters.augie.poses` holding `"<pose>.left"`, the file `char.augie.<pose>.left`; `resolve.ts leftFacing`). The frozen finals (B-frozen-1205) list none, so in each of these he is drawn facing right with his back to what he works (screen look 3: "Augie talks to the rats, the Buzzard or the wagon cop with his back to the person he is talking to"). Screen fix 3 restaged the steps whose subject could stand at his right (the Paddy Wagon's drifter, Pier Nine's driver: their stand-in figures face left, toward him there; Tar Street's window became Lottie herself); the eight below cannot move, because the person's own figure faces right or the thing is at the left edge.
+
+**Asked.** Four poses painted facing left, framed as their right-facing poses (canvas, baseline and anchor as `characters.augie`), the light still from the upper left (nothing mirrored, the maintainer's ruling of 2026-12-03), manifest keys beside the right-facing ones:
+
+| Pose | The steps (case: step, Augie's spot, his subject at his left) |
+|---|---|
+| `lips.left` | Down in the Wine Cellar: *Calm her* (0.15, Bridget at 0.07) and *Get her out* (the stairs, Bridget on them); Coffee in the Jungle: *Ask Tuesday about him* (0.16, Tuesday at his fire) |
+| `force.left` | The Gray Homburg's reverse shot: *Over the fence* (0.3); The Roofs: *Down the fire escape* (0.08, the escape at the left edge); Rats in the Coal Cellar: *Block the chute* (0.15, the chute at his left) |
+| `book.left` | The Gray Homburg: *The bill of lading* (0.24, the crate of mirrors at his left) |
+| `boot.left` | Somebody's Been in Her Room: *Down the stairs* (0.12, the door off the left edge; item 4's doorway) |
+
+`lips.left` is the most seen (two cases' first beats, with a person speaking to him), then `force.left`.
+
+## 6. Sneaky Pete's card picture (2026-12-05, screen look 3's defect 10)
+
+**Draws.** `card/sneaky_pete` (catalog row `card.sneaky_pete`), the drink the Jungle's Buzzard and Two Drunks' betting crowd pour into the hand every other turn: a sixth card in two cases' hands. The frozen finals have no `card.sneaky_pete.webp` (`dist/art/B/status.json` lists it drawn), so the hand shows the code's stand-in motif (a stirring rod) beside five painted cards.
+
+**Asked.** `card.sneaky_pete.webp` in the card set's frame and light: a cheap pour of grain alcohol cut with wine, a jelly jar or a chipped tumbler handed across, the bottle unlabelled (story: what a jungle or a dock crowd passes round).
+
+## Still open from earlier items
+
+- Item 2 (occluders: Big Sal's desk, the bed in Her Room, the cellar's barrels): screen look 3 saw all three still in front of the furniture (Big Sal's legs over his desk while he waits; the landlady and Bridget before the bed and the barrels).
+- Item 1 (a way's opening): still no figures stand at a way; screen fix 3's way rows run a dashed tail down to the way's spot instead.
+- Not asked: Night Court's rail has no gate and Pier Nine paints no ladder at the lamp; screen fix 3 restaged both steps on what the plates hold (Augie squares up to the Nightbird's people; he talks the driver up from the lamp), so neither picture needs to change.

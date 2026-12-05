@@ -146,9 +146,10 @@ export const truckOffThePier: CaseDef = {
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake.
     // The cab door open, the driver slumped against it, at Augie's right.
     { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: { x: 0.62, lift: 0.04 } }] },
-    // In the room: the driver over his shoulder, up the pier's iron ladder at the lamp.
-    // The iron ladder is at the lamp, at his left.
-    { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the ladder", at: 0.03 } })], people: [{ who: DRIVER, at: 0.14 }] },
+    // In the room: by the lamp at the quay's edge, Augie talks the half-drowned driver up the pier's iron ladder, the
+    // driver at his right. Screen look 3, defect 7 (2026-12-05): with the driver at 0.14 the two were drawn as one figure,
+    // and the ladder Augie shouldered is not painted.
+    { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.1, pose: "lips", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: 0.27 }] },
   ],
   optional: { key: stepKey("the_glovebox"), name: "The glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
   rival: null, onClose: [], followUps: [],
@@ -203,17 +204,18 @@ export const paddyWagon: CaseDef = {
   id: PADDY_WAGON, name: "The Paddy Wagon", act: 1, tier: "normal", street: true,
   place: wagonStreet,
   opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! From the Fourth! Tell him I'm all right!" },
-  people: [{ who: DRIFTER, at: 0.12 }],
+  // The drifter by the wagon, between Augie and the bull who lanterns him (screen look 3, defect 7, 2026-12-05: at Augie's
+  // left he stood half behind Augie's coat, and Augie, who faces left in no painted pose, had his back to him).
+  people: [{ who: DRIFTER, at: 0.34 }],
   enemies: [slot(E.yardBull), cast(E.pickpocket, "the stoolie")],
   waves: [wave([cast(E.yardBull, "the wagon cop"), cast(MUGGER, "the wagon driver")], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
   scene: { name: "The Wagon", pattern: null },
   // In order: he is heard out before Augie vouches for him and takes him off.
   beats: [
-    // In the room: Augie between the drifter and the bull, hearing who he is while the bull lanterns him.
-    // The drifter stands at his left, by the lamp.
-    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.22, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
+    // In the room: Augie hears who the drifter is while the bull lanterns him; the drifter at his right.
+    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.16, pose: "lips", subject: { person: DRIFTER } })),
     // In the room: Augie works the bull's cuffs off the drifter and gets him moving up the street.
-    { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.16, pose: "key", faces: "left", subject: { person: DRIFTER } })], people: [{ who: DRIFTER, at: 0.06 }] },
+    together(step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.18, pose: "key", subject: { person: DRIFTER } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

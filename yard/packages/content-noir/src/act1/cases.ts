@@ -115,8 +115,9 @@ export const tarStreet: CaseDef = {
     // Encounter v2 6.3 asks 3 (it was 2): the expert's median goes from 2 turns to 3. His shoulder to the door, a boot
     // step on an object (the maintainer's ruling 4).
     together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
-    // Lottie in the doorway, coughing, then out the window with him.
-    { steps: [step("out_the_window", "Out the window", [symbols(2, "boot", "key")], { at: 0.7, pose: "force", subject: { thing: "the window", at: { x: 0.74, lift: 0.4 } } })], people: [{ who: LOTTIE, at: 0.86 }] },
+    // Lottie in the doorway, coughing; Augie under the window calls her to it and out (screen look 3, defect 7,
+    // 2026-12-05: his force pose at 0.7 shoved at Lottie, not at the window high over his head).
+    { steps: [step("out_the_window", "Out the window", [symbols(2, "boot", "key")], { at: 0.62, pose: "lips", subject: { person: LOTTIE } })], people: [{ who: LOTTIE, at: 0.86 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

@@ -59,7 +59,7 @@ describe("Night Court (encounter v2 6.6)", () => {
     s = end(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), [1, 2, 3]);
     expect(open(s)).toEqual(["Out before the lawyer"]);
     expect(people(s)).toEqual([]);
-    expect(augie(s)).toMatchObject({ at: 0.1, pose: "force" });
+    expect(augie(s)).toMatchObject({ at: 0.24, pose: "boot" });
   });
 
   it("the lawyer's men, the last wave, are told the turn before they come in on their coin's turn", () => {

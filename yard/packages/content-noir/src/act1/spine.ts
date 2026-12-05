@@ -104,8 +104,10 @@ export const nightCourt: CaseDef = {
   beats: [
     // In the room: Augie leans on the rail and gets June talking while the Nightbird's people go for him.
     together(step("junes_story", "June's story", [symbols(3, "lens", "lips")], { at: 0.26, pose: "lips", subject: { person: JUNE } })),
-    // In the room: June slips out by the side door, and Augie shoulders it open after her before the lawyer comes.
-    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.1, pose: "force", subject: { thing: "the gate in the rail", at: 0.13 } })], people: [] },
+    // In the room: June has slipped out by the side door, and Augie squares up to the Nightbird's people between him and
+    // it before the lawyer comes. Screen look 3, defect 7 (2026-12-05): the force pose at the left edge shouldered empty
+    // air toward the Pickpocket, since the courtroom's rail is painted with no gate in it.
+    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.24, pose: "boot" })], people: [] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

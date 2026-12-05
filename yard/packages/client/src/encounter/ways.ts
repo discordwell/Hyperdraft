@@ -41,6 +41,8 @@ export type WaySpec = {
    * the strip (Tar Street's fire, high in the picture).
    */
   readonly coming: boolean;
+  /** From off the picture's right edge: its tail, when it steps aside, runs level from it to the edge, over every head. */
+  readonly edge?: boolean;
 };
 
 /** Where a row stands, the spot it is about, whether a tail runs down to it, and about how wide it is drawn. */
@@ -69,8 +71,9 @@ export function standSpec(m: EncounterModel, waiting: readonly Extra[], at: Mark
     const mark = standAt(l.picture, at);
     return { spot: { x: mark.x, y: mark.y }, foot: mark.y - l.figureH * tallest * mark.scale - gap, w, tail: "aside", coming: true };
   }
-  const half = (w * l.u) / 2;
-  return { spot: { x: l.backdrop.w - 8 - half, y: l.floor - l.figureH * 0.5 }, foot: l.floor - l.figureH - gap, w, tail: "aside", coming: true };
+  // From off the picture's right edge: the row over the heads' line there, its tail (when it steps aside) level to the
+  // edge itself, so it ends on no one standing at the right.
+  return { spot: { x: l.backdrop.w, y: l.floor - l.figureH }, foot: l.floor - l.figureH - gap, w, tail: "aside", coming: true, edge: true };
 }
 
 /**
@@ -143,7 +146,8 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const top = (!s.coming && under(l.band.x, l.band.w) ? Math.max(l.band.y + l.band.h, l.runBar.y + l.runBar.h) : l.runBar.y + l.runBar.h) + CHIP_H * u + 4;
   const crowded = foot < top && before.some((p) => p.over - p.rowW / 2 < x + half && p.over + p.rowW / 2 > x - half && p.foot - CHIP_H * u < top + GAP * u);
   foot = Math.max(top, foot);
-  const off = Math.hypot(spot.x - x, spot.y - foot) >= 12 * u;
+  const to = s.edge === true ? { x: spot.x, y: foot - (CHIP_H * u) / 2 } : spot;
+  const off = Math.hypot(to.x - x, to.y - foot) >= 12 * u;
   const tail = s.tail === "far" ? off : off && Math.abs(x - x0) > 2;
-  return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot, tail, rowW: 2 * half }, crowded };
+  return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot: to, tail, rowW: 2 * half }, crowded };
 }
