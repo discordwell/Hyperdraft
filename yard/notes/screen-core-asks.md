@@ -85,3 +85,10 @@ The screen draws nothing of this until the field and the art land: a facing it d
   reverse shot), *Block the chute*, *Up the ladder*, *The bill of lading* (the crate of mirrors). *Down the stairs* is
   boot at 0.12, as item 7 proposed, until the doorway is painted. The client turns him only where the manifest lists
   the pose painted facing left; the frozen finals (B-frozen-1205) list none, so he is drawn as before.
+
+## 8. Built in the screen branch, for the merge (2026-12-05, screen fix 3)
+
+Not asks: what screen fix 3 changed in `packages/core` and the content, so the retuning run's merge knows. No number changed anywhere.
+- `core/src/engine/staging.ts openNextBeat`: after a step fills, if the beat goes on with only Defeat steps left and Augie is not at one, he works the first of them (`stepWorked`), so a boss's or an elite's Defeat spot and pose are drawn (screen look 3, defect 4). Test: `protocol/test/truth/stage.test.ts`.
+- Content staging only (spots, poses, subjects, a person's spot): Night Court's *Out before the lawyer*, Pier Nine's *Up the ladder* and its driver, Tar Street's *Out the window*, the Paddy Wagon's drifter and both its steps (screen look 3, defect 7); `act1-b2` and `act1-b3` tests follow them.
+- Left for the retuning run, as its rulings say: ruling 27 (the car barn tied to the motorman's friend boarding, not the Scene's third turn). The screen now draws the car barn's Rewrite as "+1" on its chip and on the step's tile, whichever turn it comes on.

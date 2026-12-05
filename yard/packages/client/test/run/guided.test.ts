@@ -58,7 +58,7 @@ describe("the guided panel", () => {
     clock.advance(400);
     let markup = render(store);
     expect(markup).toContain("Play Jab on Sewer Rat 1.");
-    expect(markup).toContain("The lit step is the only one that takes symbols now");
+    expect(markup).toContain("Its steps fill left to right, and the lit one takes symbols now.");
     expect(markup).not.toMatch(/#\d/);
     const jab = enc(store).hand.find((h) => h.name === "Jab")!.uid;
     expect(tagsWith(markup, { "data-hand-uid": String(jab), "data-guide": "play" })).toHaveLength(1);

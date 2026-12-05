@@ -175,7 +175,9 @@ function measuredBlocks(): Rect[] {
     const y0 = Math.min(...rs.map((r) => r.top));
     return { x: (x0 - a.left) / k, y: (y0 - a.top) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k };
   };
-  const band = [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => rect([e.getBoundingClientRect()]));
+  // The guided cellar's panel too: it stands in the left margin, where the first case's speaker does (screen fix 3: it
+  // covered Bridget's opening line).
+  const band = [...document.querySelectorAll("[data-band], [data-band] .enc-tab, [data-region=guide] > *")].map((e) => rect([e.getBoundingClientRect()]));
   const rows = [...new Set(document.querySelectorAll(ROWS))].flatMap((e) => {
     const rs = [e, ...e.querySelectorAll("*")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     return rs.length === 0 ? [] : [rect(rs)];

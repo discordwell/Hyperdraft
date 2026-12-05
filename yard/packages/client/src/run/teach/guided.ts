@@ -59,11 +59,13 @@ const BEAT_OF_ACTION: readonly (readonly number[])[] = [[2], [3], [4, 5], [6], [
 
 /** SPEC §11.1's "The screen points at" column, in words a player reads. Instructions for the script, never strategy. */
 const BEAT_LOOK: Readonly<Record<number, string>> = {
-  1: "The case band is the case. The lit step is the only one that takes symbols now, and steps fill left to right.",
+  // 2026-12-05 (screen fix 3): beats 1, 4 and 5 said what the screen no longer draws ("Incoming", the clip, rats from
+  // the right); they now name what it draws: the band's steps, the slots and their rings, the heart tag, the drain.
+  1: "The case band is the case. Its steps fill left to right, and the lit one takes symbols now.",
   2: "Select the card and press AIM, then press the rat's plate. Or drag the card onto the rat.",
   3: "Rough Up costs 2. Watch the energy disc reach 0.",
-  4: "A card you do not play can be spent: press its band to put it in the clip. The dotted rings show where its symbols will go.",
-  5: "Incoming says what the rats will do to you. When you end the turn, the spend goes on the case, the rats bite, and one more arrives from the right.",
+  4: "A card you do not play can be spent: press its band, or drag it to a slot. A ring with a dot in it shows where each symbol will go.",
+  5: "The heart by your bar is what you lose if you end now. Ending the turn puts the spend on the case; the rats bite, and the drain sends one more.",
   6: "Case File draws 2 cards. Your draw pile is empty, so your discard pile is shuffled into a new one first. A drawn card that shares a symbol with the card to its left makes both Paired.",
   7: "A Drink gives energy and raises Drunk.",
   8: "Duck gives Block, which takes a hit first. Shaken makes an enemy's hit smaller; watch its intent change.",
