@@ -13,6 +13,11 @@ type Names = {
   card(uid: CardUid): string;
   unit(u: UnitRef): string;
   enemy(uid: number): string;
+  /**
+   * An enemy that arrives, by its uid and kind: as a screen names it, or by its kind and uid when no screen in the step
+   * shows it (a wave that comes in and a case that closes in one spend: "Yard Bull 3", not "enemy 3").
+   */
+  arrival(uid: number, def: string): string;
   step(key: string): string;
   goals(key: string): string | null;
   relic(id: string): string;
@@ -52,13 +57,18 @@ function namesOf(before: Observation, after: Observation): Names {
   const cases = new Map<string, string>();
   const leads = new Map<string, string>();
   const intents = new Map<number, string | null>();
+  // Each enemy kind's name, from every place a screen names one before it is on the board (game2-check, 2026-12-04).
+  const kinds = new Map<string, string>();
   for (const obs of [before, after]) {
     for (const c of obs.run.deck) cards.set(c.uid, `${c.name}${c.upgraded ? "+" : ""}`);
     for (const r of obs.run.relics) relics.set(r.relic, r.name);
     if (obs.screen.view === "board") for (const l of obs.screen.leads) leads.set(l.lead, l.title);
     if (obs.screen.view === "encounter") {
       cases.set(obs.screen.case.id, obs.screen.case.name);
+      for (const w of obs.screen.stage.waiting) kinds.set(w.enemy, w.name);
+      for (const a of [...(obs.screen.ifCleared?.comes ?? []), ...(obs.screen.scene.tell?.arrivals ?? [])]) kinds.set(a.enemy, a.name);
       for (const e of obs.screen.enemies) {
+        kinds.set(e.enemy, e.name);
         enemies.set(e.uid, `${e.cast ?? e.name} ${e.uid}`);
         // The later screen's intent wins: it is the one a card just changed.
         intents.set(e.uid, e.intent === null ? null : e.intent.text);
@@ -74,6 +84,11 @@ function namesOf(before: Observation, after: Observation): Names {
   return {
     card: (uid) => cards.get(uid) ?? `card #${uid}`,
     enemy,
+    arrival: (uid, def) => {
+      const name = enemies.get(uid) ?? `${kinds.get(def) ?? "enemy"} ${uid}`;
+      enemies.set(uid, name);
+      return name;
+    },
     unit: (u) => (u.unit === "player" ? "you" : enemy(u.uid)),
     step: (key) => steps.get(key) ?? key,
     goals: (key) => goals.get(key) ?? null,
@@ -122,8 +137,11 @@ function triggerName(n: Names, by: TriggerSource): string {
 
 type Flat = { readonly e: GameEvent; readonly actor: string; readonly within: readonly BlockKind[] };
 
-/** Where a pool of symbols and wilds being placed came from: spent cards (with Hunch's wilds or not), the Floor, or a Fill as a card or trigger runs (rule 38). */
-type PoolFrom = "spent" | "spentHunch" | "floor" | "fill";
+/**
+ * Where a pool of symbols and wilds being placed came from: spent cards (with Hunch's wilds or not), the Floor, a Fill
+ * as a card or trigger runs (rule 38), or the symbols held for a later step, placed as its beat opens (rule 28).
+ */
+type PoolFrom = "spent" | "spentHunch" | "floor" | "fill" | "held";
 
 /** Rule 28's loss, saying what was lost: a wild lost on a step that takes no symbols read as a spent symbol (tier 2 pilot 1, wording 8). */
 function lostLine(n: number, from: PoolFrom): string {
@@ -132,7 +150,9 @@ function lostLine(n: number, from: PoolFrom): string {
       ? `${n} spent ${n === 1 ? "symbol" : "symbols"}`
       : from === "spentHunch"
         ? `${n} of the spent symbols and Hunch's wilds`
-        : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
+        : from === "held"
+          ? `${n} held ${n === 1 ? "symbol" : "symbols"}`
+          : `${n} ${from === "floor" ? "Floor " : "Fill "}${n === 1 ? "wild" : "wilds"}`;
   return `${what} lost: no step could take ${n === 1 ? "it" : "them"}.`;
 }
 
@@ -235,6 +255,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   // Rule 13's energy refill opens each turn and the screen shows it; a gain a trigger makes after it is news.
   let triggeredThisTurnStart = false;
   let pool: PoolFrom = "spent";
+  // Outside the spend a placing is a Fill's, unless it is the held symbols a kill's open beat takes (rule 28): from the
+  // `held` event that takes them out until the next card is played (game2-check, 2026-12-04).
+  let heldOut = false;
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
   const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after));
@@ -245,6 +268,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     const inSpend = within.includes("spend");
     switch (e.e) {
       case "cardMoved": {
+        if (e.to === "resolving") heldOut = false;
         const join = joined.get(e.card);
         const pile = join === undefined || e.from !== "deck" ? null : pileName(e.to);
         if (join !== undefined && pile !== null) {
@@ -298,7 +322,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`Spend limit ${e.delta > 0 ? "+" : ""}${e.delta} this ${e.lasts}.`);
         break;
       case "arrived":
-        lines.push(`${by}${e.cast ?? n.enemy(e.enemy)} arrives (HP ${e.hp}).`);
+        lines.push(`${by}${e.cast ?? n.arrival(e.enemy, e.def)} arrives (HP ${e.hp}).`);
         break;
       case "waveIn":
         // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are
@@ -332,15 +356,17 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`The Floor: ${e.wilds} wild.`);
         break;
       case "placed":
-        // Outside the spend, only a Fill places wilds (rule 38); a player could not tell whether a card's Fill had happened.
-        lines.push(`${inSpend ? "" : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
+        // Outside the spend a Fill places wilds (rule 38), or a beat a kill opened takes the held symbols (rule 28); a player
+        // could not tell whether a card's Fill had happened.
+        lines.push(`${inSpend ? "" : heldOut ? "Held: " : "Fill: "}${e.n} on ${n.step(e.step)} (${e.after}).`);
         break;
       case "symbolsLost":
-        lines.push(lostLine(e.n, inSpend ? pool : "fill"));
+        lines.push(lostLine(e.n, inSpend ? pool : heldOut ? "held" : "fill"));
         break;
       case "held":
         // Rule 28: what no open step took, held for a later step; taken out again as a beat opens, where its placings follow.
         if (e.added > 0) lines.push(`${e.added} held for a later step (${heldText(e.symbols, e.wilds)} in all).`);
+        else if (e.added < 0 && !inSpend) heldOut = true;
         break;
       case "stepFilled":
         lines.push(`${n.step(e.step)} is filled.`);

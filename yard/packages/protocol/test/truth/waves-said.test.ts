@@ -42,4 +42,38 @@ describe("a wave with no one in it is not said to come in", () => {
     const lines = narrate(r.events, before, observe(noir, r.state));
     expect(lines.filter((l) => l === "More come in.")).toEqual([]);
   });
+
+  it("a wave that comes in as the case closes, in one spend, is named by its kind: the Jungle's bull is a Yard Bull, not an enemy", () => {
+    // Beat 2 pre-loaded by held symbols (rule 28): two lips fill Not a bull, the jungle scatters, the cleared room brings
+    // the first bull, and the held symbols close the case in the same spend, so no screen ever shows him.
+    const s = edit(start(noir, { case: "the_jungle_under_the_viaduct", deck: ["sweet_talk", "sweet_talk", ...Array<string>(8).fill("duck")] }), (c) => {
+      enc(c).progress.held = { symbols: ["lens", "lens", "key", "key", "key"], wilds: 0 };
+    });
+    const before = observe(noir, s);
+    const r = act(noir, s, { t: "endTurn", spend: [cardUid(1), cardUid(2)], optionalFirst: false });
+    expect(r.state.screen.screen).not.toBe("encounter");
+    const lines = narrate(r.events, before, observe(noir, r.state));
+    expect(lines).toContain("Yard Bull 3 arrives (HP 16).");
+    expect(lines.some((l) => /enemy 3/i.test(l))).toBe(false);
+  });
+
+  it("held symbols placed as a kill opens the next beat are said as held, not as a Fill (rule 28)", () => {
+    // The Ledger Cage with every step but the Ragman done and the rag chute's three held: the kill opens the last beat.
+    const s = edit(start(noir, { case: "the_ledger_cage", deck: Array<string>(10).fill("jab") }), (c) => {
+      const e = enc(c);
+      for (const b of e.progress.beats.slice(0, 2)) for (const st of b.steps) Object.assign(st, { filled: true, placed: 3 });
+      const page = e.progress.beats[2]!.steps.find((st) => st.key === "dots_page")!;
+      Object.assign(page, { filled: true, placed: 3 });
+      e.progress.held = { symbols: ["boot", "boot", "key"], wilds: 0 };
+      const ragman = e.enemies.find((x) => x.enemy === "ragman")!;
+      ragman.hp = 1;
+      e.enemies = [ragman];
+    });
+    const before = observe(noir, s);
+    const ragman = enc(s).enemies[0]!.uid;
+    const r = act(noir, s, { t: "play", card: cardUid(1), target: ragman });
+    const lines = narrate(r.events, before, observe(noir, r.state));
+    expect(lines).toContain("Held: 3 on Out the rag chute (3).");
+    expect(lines.some((l) => l.startsWith("Fill:"))).toBe(false);
+  });
 });

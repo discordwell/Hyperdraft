@@ -38,3 +38,10 @@ Progress for `game2-check.md`. Started at b7d74886 (2026-12-04). Scratch tools a
      board changes who comes untold: the Coal Cellar's Block the chute, filled at the end of the turn of the tell, stops
      the Scene's rat and the wave brings 3 where the tell said 2 (5 of 40 random seeds); Cable Street's Talk Stanley out
      sends him off and a capped class wave with no tell brings 1.
+- Hand run 1 (dev 1000007, `g2c/hand/r1.txt` and `.log`), two narration defects found and fixed, each with a test in
+  `protocol/test/truth/waves-said.test.ts` that fails before the fix:
+  3. DEFECT (fixed): a wave that comes in and a case that closes in one spend named the arrival "Enemy 3 arrives (HP
+     16)." (the Jungle, Not a bull filled with beat 2 pre-loaded by held symbols, so no screen ever showed the bull).
+     The narrator now names an arrival by its kind from any screen of the step (waiting figures, ifCleared, the tell).
+  4. DEFECT (fixed): held symbols placed when a kill opens the next beat were said as a Fill ("Fill: 3 on Out the rag
+     chute (3).", the Ledger Cage), and held symbols lost then as "Fill wilds". Now "Held: 3 on ...".
