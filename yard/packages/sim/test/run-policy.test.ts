@@ -313,7 +313,9 @@ describe("sim:fit", () => {
   it("plays by a table given with --policy", () => {
     const dir = mkdtempSync(join(tmpdir(), "policy-"));
     const path = join(dir, "never-takes.json");
-    writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000 }, rates: RUN_POLICY.rates }));
+    // A card that costs nothing and draws pays no `take` (policy.ts takeFeatures), so the table that never takes a card
+    // also prices drawing far below nothing.
+    writeFileSync(path, JSON.stringify({ version: 1, about: {}, weights: { ...RUN_POLICY.weights, take: -1000, draw: -1000 }, rates: RUN_POLICY.rates }));
     const spec = parseFlags(["--bot", "greedy", "--policy", path]).spec;
     expect(botOptions(spec).run.weights["take"]).toBe(-1000);
     // A name reads a table in policy/: the prior table the newcomer plays by.

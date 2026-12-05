@@ -505,6 +505,23 @@ function gainFeatures(game: Game, deckSize: number, day: number, card: string, u
   return x;
 }
 
+/**
+ * A card reward's take: its features and `take`, the cost of one more card in the deck (the draws it dilutes), which a
+ * card that costs nothing and draws a card does not pay: played, it gives back the draw it took. Without this the refit
+ * of 2026-12-05 (take -3.0) skipped a free scry that draws, which no competent player does (bots-check D1's test).
+ */
+function takeFeatures(game: Game, deckSize: number, day: number, card: string, upgraded: boolean, rates: PlayRates, shares: Record<Sym, number>): Features {
+  return { ...gainFeatures(game, deckSize, day, card, upgraded, rates, shares), take: replacesItself(game, card, upgraded) ? 0 : 1 };
+}
+
+/** A card that costs 0 energy and draws at least one card whatever happens: it takes no draw from a hand. */
+function replacesItself(game: Game, card: string, upgraded: boolean): boolean {
+  const def = game.content.cards[card as keyof typeof game.content.cards];
+  if (def === undefined || def.type === "junk") return false;
+  const face = upgraded ? def.upgraded : def.base;
+  return face.cost === 0 && face.effect.some((op) => op.op === "draw" && typeof op.n === "number" && op.n >= 1);
+}
+
 /** The symbol shares of a deck given as card ids, read from each card's printed symbols. */
 export function printedShares(game: Game, deck: readonly (readonly [string, boolean])[]): Record<Sym, number> {
   return sharesOf(deck.map(([id]) => {
@@ -521,7 +538,7 @@ export function printedShares(game: Game, deck: readonly (readonly [string, bool
  */
 export function rewardFeatures(game: Game, deck: readonly (readonly [string, boolean])[], day: number, options: readonly (readonly [string, boolean])[], rates: PlayRates): Features[] {
   const shares = printedShares(game, deck);
-  return [...options.map(([card, upgraded]) => ({ ...gainFeatures(game, deck.length, day, card, upgraded, rates, shares), take: 1 })), {}];
+  return [...options.map(([card, upgraded]) => takeFeatures(game, deck.length, day, card, upgraded, rates, shares)), {}];
 }
 
 /** The value Study's upgrades add: the `left` best upgrade differences (only those that add value). */
@@ -673,9 +690,7 @@ export function optionFeatures(game: Game, obs: Observation, p: RunPolicy): { le
           if (a.t === "skipCard") return [{ legal, x: {} }];
           if (a.t !== "takeCard") return [];
           const view = choice.options.find((o) => o.card === a.card);
-          const x = gainFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares);
-          x["take"] = 1;
-          return [{ legal, x }];
+          return [{ legal, x: takeFeatures(game, obs.run.deck.length, obs.run.day, a.card, view?.upgraded ?? false, rates, shares) }];
         });
       }
       return obs.legal.flatMap((legal) => {
