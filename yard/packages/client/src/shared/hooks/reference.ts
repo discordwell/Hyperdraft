@@ -42,13 +42,28 @@ const crowd5Game: Game = (() => {
   return { content: { ...noir.content, cases: { ...cases, [BIG_SAL_OFFICE]: office } }, rules: noir.rules };
 })();
 
+/**
+ * An arrival whose move is a pick not rolled yet, brought in by a staged spend (plan test, not a moment of play): the
+ * Jungle with its Goon (Call the Boys' kind: punch or grab, picked as he comes) as the wave a cleared room brings
+ * first, so staging Not a bull sends the Buzzard and the road kid off and brings him. Batch B2's Jungle brings a Yard
+ * Bull first, whose move is fixed, and no Act 1 case's spend now brings in a picking enemy (searched over every case),
+ * so the screen's floor tag with the arriver's face is held here (plan.spec).
+ */
+const pickGame: Game = (() => {
+  const jungle = cases[caseId("the_jungle_under_the_viaduct")]!;
+  const [bull, , last] = jungle.waves;
+  const goon: CaseDef["waves"][number] = { ...bull!, enemies: [slot(GOON)] };
+  const staged: CaseDef = { ...jungle, waves: [goon, bull!, last!] };
+  return { content: { ...noir.content, cases: { ...cases, [jungle.id]: staged } }, rules: noir.rules };
+})();
+
 // ---------------------------------------------------------------------------
 // The states.
 
 export type ReferenceId = "v2-first-turn" | "v2-tell" | "v2-tell-after" | "v2-elite" | "v2-boss" | "v2-cellar" | "v2-drunk" | "v2-refused" | StageId;
 
 /** The stage's own states (screen C3), beside the six the word count measures: cases from their first turn, and the crowded picture. */
-export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim" | "v2-crowd5" | "v2-roofs" | "v2-fulton" | "v2-homburg";
+export type StageId = "v2-sal" | "v2-cellar-open" | "v2-crowd" | "v2-aim" | "v2-crowd5" | "v2-roofs" | "v2-fulton" | "v2-homburg" | "v2-pick-arrival";
 
 /**
  * How a reference state is reached: a seeded new run (its cold open) and the legal keys a player
@@ -209,6 +224,20 @@ function onPlate(id: string, caseId: string, enemies: Readonly<Record<string, nu
   };
 }
 
+/** The Jungle's first turn with two Sweet Talks in hand: two lips fill Not a bull (v2-pick-arrival). */
+const pickArrival: RunExample = {
+  kind: "run",
+  id: "v2-pick-arrival",
+  title: "Not a bull to stage, a Goon behind it",
+  teaches: [],
+  setup: inCase("the_jungle_under_the_viaduct", {
+    deck: [card("TalkA", "sweet_talk"), card("TalkB", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
+    shuffles: [["TalkA", "TalkB", "Jab", "Duck", "Snoop"]],
+    enemies: { Buzzard: 1, Kid: 2 },
+  }),
+  script: [],
+};
+
 /** The stage's states: each case from its first turn, the crowded picture, and a killing blow in hand. */
 export const STAGE_STATES: readonly Reference[] = [
   { id: "v2-sal", title: "Big Sal's office, turn 1: Sal waiting behind his desk", mock: "6-five-drinks", start: { example: sal, at: 0 } },
@@ -219,6 +248,7 @@ export const STAGE_STATES: readonly Reference[] = [
   { id: "v2-roofs", title: "The Roofs, turn 1: a dark plate", mock: "r-boss", start: { example: onPlate("v2-roofs", "the_roofs", { Debtor: 1, Ragman: 2 }, 12), at: 0 } },
   { id: "v2-fulton", title: "Fulton Street at Dawn, turn 1: a bright plate", mock: "1-same-moment", start: { example: onPlate("v2-fulton", "fulton_street_at_dawn", { Pickpocket: 1, Mugger: 2 }), at: 0 } },
   { id: "v2-homburg", title: "The Gray Homburg, turn 1: a bright plate", mock: "7a-padlock-beat-1", start: { example: onPlate("v2-homburg", "the_gray_homburg", { RatA: 1, RatB: 2 }), at: 0 } },
+  { id: "v2-pick-arrival", title: "Not a bull to stage, a Goon who picks his move first through the arch", mock: "a1-aim-next", start: { example: pickArrival, at: 0 }, game: pickGame },
   { id: "v2-crowd5", title: "Five on the board, Big Sal among them, a bystander and Sal's line", mock: "r-big-sal", start: { example: { ...sal, id: "v2-crowd5", setup: { ...sal.setup, encounters: (sal.setup.encounters ?? []).map((e) => ({ ...e, enemies: { GoonA: 1, GoonB: 2, Sal: 3, GoonC: 4, Mugger: 5 } })) } }, at: 0 }, game: crowd5Game },
 ];
 

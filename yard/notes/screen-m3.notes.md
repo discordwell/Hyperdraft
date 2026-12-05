@@ -122,3 +122,31 @@ do and every case makes sense to the eye.
   head is not cut at its corner, and a tail through any chip row is costed. line-tail.test fails on the old code.
 - The m3 spec also counts each first turn's words at rest (<= 30, the line apart) and photographs the eight
   restaged cases at 1280x720 and 1024x768.
+- Browser runs (alone on 4831, the build with the frozen finals, 283 real): m3-cases (27 first turns at 1440, eight
+  restaged at 1280 and 1024, word counts 25 to 30 at rest) 3/3; stage-v2, words, band and plan 72 of 73: plan.spec's
+  "a Goon the staged spend brings in picks his move" had lost its moment (batch B2's Jungle brings a Yard Bull, fixed
+  move, first; searched every Act 1 case over random play: no spend now brings a picking enemy). The scenario
+  `client-jungle-goon` is gone; `v2-pick-arrival` (the Jungle with the Goon as the first cleared-room wave, a plan
+  test over a real case like the crowd states) holds the floor tag, and reference.test holds it to its moment. Rerun:
+  4/4.
+- tools/art's own suite (not in `pnpm test`) has 7 failures that predate this run: the runner (an enemy since core2
+  A1, before this branch's base) has no art job, height or brief.
+
+## Finish
+- `pnpm typecheck` 0; `pnpm test` 187 files, 3122 passed; `pnpm lint` 20/20; `pnpm wiki:check` all ok (184 rules,
+  58 examples, 15,593 links); `pnpm client:build` with YARD_ART_OUT (283 real, 36 drawn). Under load (average 30 to 70)
+  three tests timed out in one full run (players cli 5 s, upgrades R19 5 s, sim hidden 60 s) and passed alone.
+
+## Left, and why
+- Augie faces left nowhere on screen yet: eleven steps say `faces: "left"`, the frozen finals paint no left-facing
+  pose; the client turns him the moment the manifest lists one (the art run is painting them).
+- Big Sal waits with his legs over the desk's front, the landlady and Bridget stand in front of the bed and the
+  barrels: the manifest has no occluders; the polygons are measured in screen-art-asks item 2.
+- Her Room has no doorway at its left edge (Down the stairs boots out at 0.12 facing right until it and the
+  left-facing boot are painted). Pier Nine's plate shows the truck on the quay, not in the water (art note).
+- The Debtor wears the Mugger's art (story section 10); with a met face the plate shows the bust disc, without one he
+  is "a yard man". Who a Debtor can be is content's `DEBTOR_FACES` (four names from three cases).
+- Lint 20's spot clause measures Augie's idle reach (0.097 of the width); a wide pose (key, boot, force) reaches
+  further, as the vault door showed. A per-pose reach needs the art's widths in the lint; spots were moved by eye.
+- Sorkin at 0.47 and the Peacoat at 0.9 clear the first-turn rows; a row of four or more (from 0.48) can still stand
+  over Sorkin late in his case.

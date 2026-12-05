@@ -129,8 +129,8 @@ test("Read the debts staged: the Debtor's chip goes and the Ragman's swapped mov
 });
 
 test("a Goon the staged spend brings in picks his move as he comes: the tag is the known part, his face beside it", async ({ page }) => {
-  const spec = { example: "client-jungle-goon", at: "start" };
-  const talk = spendWhere(exampleSession(noir, "client-jungle-goon", "start"), (p) => p.unknown.some((u) => u.why === "hiddenPick"));
+  const spec = ref("v2-pick-arrival");
+  const talk = spendWhere(referenceSession("v2-pick-arrival"), (p) => p.unknown.some((u) => u.why === "hiddenPick"));
   for (const size of SIZES) {
     const errors = await open(page, spec, size);
     await stage(page, talk);

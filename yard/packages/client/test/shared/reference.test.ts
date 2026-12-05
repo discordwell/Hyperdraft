@@ -5,10 +5,10 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView } from "@yard/core";
-import { observe } from "@yard/core";
+import { endTurnPlan, legalActions, observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
-import { REFERENCES, referenceState } from "../../src/shared/hooks/reference.ts";
+import { REFERENCES, referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 
 function enc(id: ReferenceId): EncounterView {
   const o = observe(noir, referenceState(id));
@@ -84,6 +84,14 @@ describe("the reference states", () => {
     expect(e.stage.line?.who).toEqual({ by: "enemy", enemy: "ragman" });
     expect(e.enemies.map((x) => x.enemy)).toEqual(["debtor", "ragman"]);
     expect(e.fightThrough).toBeNull();
+  });
+
+  it("v2-pick-arrival: a staged spend fills Not a bull and brings in a Goon whose move is a pick not rolled yet", () => {
+    const s = referenceState("v2-pick-arrival");
+    const g = referenceGame("v2-pick-arrival");
+    const ends = legalActions(g, s).flatMap((l) => (l.action.t === "endTurn" && l.action.spend.length > 0 ? [endTurnPlan(g, s, l.action.spend, false)!] : []));
+    const brings = ends.find((p) => p.unknown.some((u) => u.why === "hiddenPick"));
+    expect(brings?.actors.find((a) => a.arrival !== null)?.arrival?.enemy).toBe("goon");
   });
 
   it("v2-cellar: six rats standing, the drain's pick doing nothing (rule 155), Bridget among the barrels", () => {

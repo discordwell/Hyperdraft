@@ -118,26 +118,6 @@ const viaductFilled: RunExample = {
 };
 
 /**
- * The Jungle on turn 1 with the fire on Tar Street left unanswered (screen T0): "Not a bull" staged sends the Buzzard
- * out, the room is clear and its last wave comes in at once, two Yard Bulls and a Goon, who act this enemy turn. The
- * Bulls' moves are their cycle's first; the Goon's is a pick he makes as he comes in (rule 48), so the heart tag is the
- * known part with his face beside it.
- */
-const jungleGoon: RunExample = {
-  kind: "run",
-  id: "client-jungle-goon",
-  title: "Not a bull staged, a Goon in the last wave",
-  teaches: [],
-  setup: inCase("the_jungle_under_the_viaduct", {
-    deck: [card("TalkA", "sweet_talk"), card("TalkB", "sweet_talk"), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop")],
-    shuffles: [["TalkA", "TalkB", "Jab", "Duck", "Snoop"]],
-    flags: [flagId("fire_unanswered")],
-    enemies: { Buzzard: 1 },
-  }),
-  script: [],
-};
-
-/**
  * The Ragman's Cart on turn 3, "Which cart" filled: "The good coat" is open, the two-way step (rule 37, narrowed;
  * ui-v2-additions section 2): defeat the Ragpicker, or 2 of lips or book, whichever comes first. No seeded run
  * reaches this street case (audit 5.2 B4), so the band's two-way tile is shot from here. Batch B4 (2026-12-04) made
@@ -256,4 +236,4 @@ const choice = (id: string, title: string, label: string, cardIdOf: string): Exa
 const topdeckChoice = choice("client-topdeck", "Tip-Off played: put two cards on top of the draw pile", "TipOff", "tip_off");
 const exhaustChoice = choice("client-exhaust", "Process of Elimination played: Exhaust up to two cards", "Process", "process_of_elimination");
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, jungleGoon, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice];
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice];
