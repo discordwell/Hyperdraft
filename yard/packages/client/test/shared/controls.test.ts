@@ -62,20 +62,37 @@ describe("controls", () => {
         views.set(obs.screen.view, (views.get(obs.screen.view) ?? 0) + 1);
         resetUi(store);
         const legal = new Set(obs.legal.map((l) => l.key as string));
-        for (const [key, n] of enabledKeys(render(store))) {
+        // Each UI state's controls, rendered once (the graphics loop, 2026-12-05: a render per legal key was 8,221
+        // whole-screen renders, 13 of the test's 15.6 s; a card's targets and the rest share one render each).
+        const seen = new Map<string, Map<string, number>>();
+        const controls = (ui: string, set: () => void): Map<string, number> => {
+          let keys = seen.get(ui);
+          if (keys === undefined) {
+            resetUi(store);
+            set();
+            seen.set(ui, (keys = enabledKeys(render(store))));
+          }
+          return keys;
+        };
+        for (const [key, n] of controls("rest", () => {})) {
           if (!legal.has(key)) problems.push(`seed ${seed} step ${i}: control for ${key}, which is not legal`);
           if (n > 1) problems.push(`seed ${seed} step ${i}: ${n} controls carry ${key}`);
         }
         for (const l of obs.legal) {
-          resetUi(store);
           const a = l.action;
+          let keys: Map<string, number>;
           if (a.t === "play") {
-            store.select(a.card);
-            if (!enabledKeys(render(store)).has(l.key)) store.aim(a.card);
-          } else if (a.t === "endTurn") store.setStaging(a.spend, a.optionalFirst);
-          else if (a.t === "removeCard") store.setRemoval({ pick: a.card as CardUid });
+            keys = controls(`select ${a.card}`, () => store.select(a.card));
+            if (!keys.has(l.key))
+              keys = controls(`aim ${a.card}`, () => {
+                store.select(a.card);
+                store.aim(a.card);
+              });
+          } else if (a.t === "endTurn") keys = controls(`stage ${a.spend.join(",")} ${a.optionalFirst}`, () => store.setStaging(a.spend, a.optionalFirst));
+          else if (a.t === "removeCard") keys = controls(`remove ${a.card}`, () => store.setRemoval({ pick: a.card as CardUid }));
+          else keys = controls("rest", () => {});
           // An end of turn that kills arms in two presses (SPEC §6.8); its arm button carries the key it will send.
-          const n = enabledKeys(render(store)).get(l.key) ?? 0;
+          const n = keys.get(l.key) ?? 0;
           if (n !== 1) problems.push(`seed ${seed} step ${i} (${obs.screen.view}): ${n} enabled controls carry ${l.key}`);
         }
         resetUi(store);

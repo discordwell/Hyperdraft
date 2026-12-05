@@ -33,7 +33,16 @@ export const SAMPLE_SIZES: readonly Size[] = [
   { width: 1024, height: 768 },
 ];
 
-export type Shot = { readonly frame: string; readonly size: string; readonly file: string | null; readonly ms: number; readonly report: CheckReport | null; readonly failed: string | null };
+export type Shot = {
+  readonly frame: string;
+  readonly size: string;
+  readonly file: string | null;
+  readonly ms: number;
+  /** Where the time went: load, settle, check (the staged spends among it), photograph, contrast. */
+  readonly phases: Readonly<Record<string, number>>;
+  readonly report: CheckReport | null;
+  readonly failed: string | null;
+};
 
 type Args = { tags: string[]; ids: string[]; frames: string | undefined; workers: number; sizes: boolean; shots: boolean };
 
@@ -136,13 +145,23 @@ async function shoot(p: { page: Page; console: string[] }, f: Frame, size: Size,
   const t0 = performance.now();
   const { page } = p;
   const label = `${size.width}x${size.height}`;
+  const phases: Record<string, number> = {};
+  let mark = t0;
+  const lap = (name: string) => {
+    const now = performance.now();
+    phases[name] = Math.round(now - mark);
+    mark = now;
+  };
   try {
     const vp = page.viewportSize();
     if (vp?.width !== size.width || vp.height !== size.height) await page.setViewportSize(size);
     p.console.length = 0;
     await page.evaluate((save) => (window as unknown as { __yard: { loadSave(s: unknown): Promise<void> } }).__yard.loadSave(save), f.save as unknown);
+    lap("load");
     await page.evaluate("window.__yard.settled()");
+    lap("settle");
     const report = (await page.evaluate((o) => (window as unknown as { __yard: { check(o: unknown): Promise<CheckReport> } }).__yard.check(o), opts as unknown)) as CheckReport;
+    lap("check");
     const pageErrors = p.console.filter((e) => e.startsWith("page:"));
     const full: CheckReport = pageErrors.length === 0 ? report : { ...report, results: [...report.results, { check: "page-errors", problems: pageErrors }] };
     // The photograph, which the contrast check reads too.
@@ -152,11 +171,13 @@ async function shoot(p: { page: Page; console: string[] }, f: Frame, size: Size,
       file = `shots/${fileOf(f.id, size)}`;
       writeFileSync(`${OUT}${file}`, png);
     }
+    lap("photo");
     const contrast = (await page.evaluate((b64) => (window as unknown as { __yard: { contrast(p: string): Promise<string[]> } }).__yard.contrast(b64), png.toString("base64"))) as string[];
+    lap("contrast");
     const checked: CheckReport = contrast.length === 0 ? full : { ...full, results: [...full.results, { check: "contrast", problems: contrast }] };
-    return { frame: f.id, size: label, file, ms: performance.now() - t0, report: checked, failed: null };
+    return { frame: f.id, size: label, file, ms: performance.now() - t0, phases, report: checked, failed: null };
   } catch (e) {
-    return { frame: f.id, size: label, file: null, ms: performance.now() - t0, report: null, failed: e instanceof Error ? e.message.split("\n")[0]! : String(e) };
+    return { frame: f.id, size: label, file: null, ms: performance.now() - t0, phases, report: null, failed: e instanceof Error ? e.message.split("\n")[0]! : String(e) };
   }
 }
 

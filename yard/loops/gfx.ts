@@ -1,8 +1,38 @@
-// `pnpm gfx`: the graphics loop (BRIEF 5.6). Owned by the graphics side (README.md). A skeleton until its builder
-// fills it: it says what it will do and fails.
+// `pnpm gfx`: the graphics loop (BRIEF 5.6), run after every change. Owned by the graphics side (README.md). It never
+// plays the game: it typechecks the client, runs the client's unit tests, builds it, then draws every recorded frame
+// with motion frozen, checks what each draws and photographs it (packages/client/gfx/run.ts).
+//
+//   pnpm gfx                          the whole loop
+//   pnpm gfx --tag case:wine_cellar   one case's frames alone: build and draw only, no typecheck or unit tests
+//   pnpm gfx --id ref/v2-boss         one frame alone (repeat --tag or --id; --frames <file>, --workers <n>)
+//
+// The art comes from YARD_ART_OUT when it is set (packages/client/scripts/sync-art.ts). Output: packages/client/gfx/out/.
 
-console.error(`pnpm gfx: not built yet. It will, never playing the game:
-  - load the frames pnpm game:frames recorded into the client with motion frozen;
-  - check what each draws (the observation's numbers, symbols and words on the screen) and photograph it;
-  fast enough to run after every change. Input (drag, aim, keys, touch) is pnpm gfx:input.`);
-process.exit(1);
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const yard = fileURLToPath(new URL("..", import.meta.url));
+const argv = process.argv.slice(2);
+const only = argv.some((a) => a === "--tag" || a === "--id");
+
+/** Runs a step; a quiet one prints its output only when it fails. */
+function run(label: string, cmd: string, args: readonly string[], quiet = false): void {
+  const t0 = performance.now();
+  const r = spawnSync(cmd, args, { cwd: yard, stdio: quiet ? "pipe" : "inherit", encoding: "utf8" });
+  const s = ((performance.now() - t0) / 1000).toFixed(1);
+  if (r.status !== 0) {
+    if (quiet) process.stderr.write(`${r.stdout}${r.stderr}`);
+    console.error(`pnpm gfx: ${label} failed (${s} s)`);
+    process.exit(r.status ?? 1);
+  }
+  console.log(`pnpm gfx: ${label} ${s} s`);
+}
+
+const t0 = performance.now();
+if (!only) {
+  run("client typecheck", "npx", ["tsc", "-p", "packages/client"]);
+  run("client unit tests", "npx", ["vitest", "run", "packages/client"], true);
+}
+run("client build", "pnpm", ["client:build"], true);
+run("frames", "node", ["packages/client/gfx/run.ts", ...argv]);
+console.log(`pnpm gfx: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
