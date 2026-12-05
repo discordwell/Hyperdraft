@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, GameState } from "@yard/core";
-import { observe } from "@yard/core";
+import { SCHEMA, caseId, contentHash, createLog, initialRun, observe, seed, startEncounter } from "@yard/core";
 import { noir } from "../src/index.ts";
 import { act, edit, enc, end, flatEvents, play, start } from "./verify/helpers.ts";
 
@@ -46,7 +46,8 @@ describe("Twelve Dollars and a Watch (encounter v2 6.6, the late elite)", () => 
   it("the Peacoat laughs the opening line from the viaduct steps, a waiting figure and no target; the payday crowd's two dips are on the floor", () => {
     const s = viaduct(["jab", ...ducks(9)]);
     expect(screen(s).stage.line).toMatchObject({ name: "The Peacoat", says: "Twelve bucks and a watch, flatfoot. Want the time?" });
-    expect(screen(s).stage.waiting.map((w) => [w.name, w.at])).toEqual([["The Peacoat", { x: 0.76, lift: 0.2 }]]);
+    // At the top of the lower flight, right of the dips' row (screen M3).
+    expect(screen(s).stage.waiting.map((w) => [w.name, w.at])).toEqual([["The Peacoat", { x: 0.9, lift: 0.15 }]]);
     expect(onBoard(s)).toEqual(["pickpocket", "pickpocket"]);
     expect(targets(s)).toEqual(uids(s));
     expect(augie(s)).toMatchObject({ at: 0.24, pose: "lens" });
@@ -134,6 +135,21 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
 });
 
 describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () => {
+  // Rule 146: the Debtors wear the faces of people the run met; a person is one person. Regression (screen M3,
+  // 2026-12-04): with Night Court closed the vault opened on two Debtors both shown as June Lacey, each rolling its own
+  // name with no regard to the others.
+  it("shows no one person on two Debtors at once: with Night Court closed, June Lacey, Leon Hatch and a yard man", () => {
+    const run = initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {}, hp: 70, gold: 99, relics: [], flags: [] });
+    run.closed = [caseId("night_court")];
+    for (const sd of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const r = { ...structuredClone(run), seed: seed(sd) };
+      const state: GameState = { schema: SCHEMA, contentHash: contentHash(noir.content), run: r, screen: { screen: "board" } };
+      startEncounter({ game: noir, state, log: createLog(false) }, { caseId: caseId("sorkins_vault"), soured: false, street: null });
+      const casts = (observe(noir, state).screen as EncounterView).enemies.filter((e) => e.enemy === "debtor").map((e) => e.cast);
+      expect([...casts].sort(), `seed ${sd}`).toEqual(["June Lacey", "Leon Hatch", "a yard man"]);
+    }
+  });
+
   const vault = (deck: string[], upgraded = false) => start(noir, { case: "sorkins_vault", deck: deck.map((card) => ({ card, upgraded })) });
 
   it("a heist: Augie's line, three Debtors and a rat at the vault, and no Ragman in the room", () => {
@@ -141,7 +157,7 @@ describe("Sorkin's Vault (encounter v2 6.6, the boss with sorkin_tickets)", () =
     expect(screen(s).stage.line).toMatchObject({ name: "Augie", says: "Sorkin's tickets said under the loft. There's his vault." });
     expect(onBoard(s).filter((e) => e !== "sewer_rat")).toHaveLength(3);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor", "debtor", "debtor", "sewer_rat"]);
-    expect(augie(s)).toMatchObject({ at: 0.36, pose: "key" });
+    expect(augie(s)).toMatchObject({ at: 0.3, pose: "key" });
     expect(beats(s)).toEqual([
       ["open", ["The vault door: 2 of key"]],
       ["locked", ["The tickets: 4 of lens or book"]],
@@ -218,7 +234,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     let s = start(noir, { case: "rats_in_the_coal_cellar_act1", deck: ducks(20) });
     expect(screen(s).stage.line).toMatchObject({ name: "The super", says: "Dollar's yours if you light it. I ain't going down." });
     expect(screen(s).stage.place).toMatchObject({ mirror: true });
-    expect(augie(s)).toMatchObject({ at: 0.1, pose: "force" });
+    expect(augie(s)).toMatchObject({ at: 0.15, pose: "force", faces: "left" });
     expect(screen(s).scene.intent?.text).toBe("1 Sewer Rat arrives");
     // Four Ducks [key] fill the chute's 4 of boot or key.
     s = spendAll(s, [1, 2, 3, 4]);
@@ -230,14 +246,16 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(enc(s).enemies.length).toBe(rats);
   });
 
-  it("A Truck Off Pier Nine: the driver is in the cab, out of the fight; the water comes in harder once the cab door is open, and he comes up the ladder with Augie", () => {
+  it("A Truck Off Pier Nine: the driver is in the cab, out of sight, then at its open door, out of the fight; the water comes in harder once the cab door is open, and he comes up the ladder with Augie", () => {
     // Three Ducks [key] for the door; Snoop [lens] and Sweet Talk [lips] for the belt on turn 2.
     let s = start(noir, { case: "a_truck_off_pier_nine_act1", deck: [...ducks(5), "snoop", "sweet_talk", ...ducks(8)] });
-    expect(people(s)).toEqual([["The driver", { x: 0.56, lift: 0.16 }]]);
+    // Out of sight in the cab until its door is open (screen M3), then at the open door.
+    expect(people(s)).toEqual([]);
     expect(screen(s).scene.intent?.text).toBe("Cold water: 4 damage to you");
     s = spendAll(s, [1, 2, 3]);
     expect(screen(s).scene.intent?.text).toBe("Cold water: 5 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.52, pose: "lens" });
+    expect(people(s)).toEqual([["The driver", { x: 0.62, lift: 0.04 }]]);
     s = end(noir, s, [6, 7]);
     expect(open(s)).toEqual(["Up the ladder"]);
     expect(people(s)).toEqual([["The driver", 0.14]]);

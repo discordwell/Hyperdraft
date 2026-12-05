@@ -94,3 +94,31 @@ do and every case makes sense to the eye.
   one); with a face (June, Leon, Haller, Stanley) the plate wears the bust disc. Who a Debtor's faces are drawn from is
   content (`DEBTOR_FACES`); the first-turn fixture closes Night Court, as a run that reaches the Ragman has.
 - Full suite 186 files, 3119 passed.
+
+## Step 5: the 27 first turns (shots/v2/m3/)
+- `{ firstTurn: id }` fixture (`firstTurnSession`: the engine's own run and encounter start, starter deck, full HP, a
+  street case on day 2, Night Court closed so Debtors wear met faces) and `e2e/m3-cases.spec.ts` (each case: the
+  observation's turn 1, Augie's probe pose and spot against the observation, the reverse shot, no console error;
+  writes `stage.json` beside the 27 pictures). First run: 27 shots in 1.5 min, all checks pass.
+- Looked at every picture. Plainly wrong, fixed:
+  - Sorkin's Vault: two Debtors both "June Lacey" (core `castName` rolled each name alone): a name an enemy standing
+    shows is not chosen again (rule 146's sentence, rules.json; test fails on the old engine). Augie's key pose at
+    0.36 reached the first of three Debtors from 0.48: the vault door at 0.3.
+  - Twelve Dollars: the Peacoat waited at {0.76, 0.2}, behind the second dip, his tell stacked on the dip's chip:
+    now {0.9, 0.15}, the top of the lower flight by the tower, right of the row.
+  - Sorkin Writes: Sorkin at 0.54 stood behind the Ragpicker: now 0.47, his desk's end beside the drawers.
+  - Ninth Street: the waiting pair at 0.93 ran off the right edge: {0.9, lift 0.08}.
+  - Tar Street: the fire's spot at lift 0.58 was behind the case band, its chip hung from the band by its tail:
+    {0.3, lift 0.5}, on the burnt wall.
+  - The Gray Homburg: the room's spot at 0.6 put its ring on the first rat: 0.52.
+  - The coal cellar: Augie at 0.1 in the force pose ran off the left edge, the chute's tail ran through him: Block
+    the chute at 0.15, the chute's mouth {0.04, lift 0.12}.
+  - Pier Nine: the driver (the Goon stand-in) at {0.56, 0.16} stood tiny on Augie's hat, the water's chip on top:
+    the driver is out of sight in the cab until its door is open, then at the open door {0.62, 0.04}; the water's
+    spot {0.75, 0.38}, by the ship's hull.
+- Second look at the reshoot: one more defect, Twelve Dollars' Peacoat line: the bubble over his head ran its tail
+  straight down through his tell's door chip. Fixed in LineBubble: a chip row over a waiting speaker's head counts as
+  his own chips (the bubble stands over them with its tail beside), feet further out are tried so a row wider than the
+  head is not cut at its corner, and a tail through any chip row is costed. line-tail.test fails on the old code.
+- The m3 spec also counts each first turn's words at rest (<= 30, the line apart) and photographs the eight
+  restaged cases at 1280x720 and 1024x768.

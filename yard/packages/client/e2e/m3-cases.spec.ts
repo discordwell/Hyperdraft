@@ -11,6 +11,7 @@ import { expect, test } from "@playwright/test";
 import type { EncounterView } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { hooks, watchErrors } from "./helpers.ts";
+import { MAX_AT_REST, atRest, countWords } from "./words.ts";
 
 const OUT = new URL("../shots/v2/m3/", import.meta.url).pathname;
 const ACT1 = Object.values(noir.content.cases)
@@ -55,9 +56,42 @@ test("every Act 1 case's first turn, photographed and read back", async ({ page 
       expect(Math.abs((augie?.x ?? 0) - (p.plate.x + spot * p.plate.w)), `${id}: Augie at his spot`).toBeLessThan(2);
       expect(p.plate.mirror, `${id}: the reverse shot`).toBe(e.stage.place.mirror);
     }
-    read[id] = { place: e.stage.place, augie: e.stage.augie, people: e.stage.people, waiting: e.stage.waiting, line: e.stage.line, tell: e.scene.tell, scene: { at: e.scene.at, intent: e.scene.intent?.text ?? null }, enemies: e.enemies.map((x) => [x.uid, x.name, x.cast]), probe: p };
+    // The owner's word rule (audit 5.6): at most 30 visible words at rest, card words counted beside the screen's; the
+    // opening line is counted apart.
+    const words = await countWords(page);
+    expect(atRest(words), `${id}: ${[...words.words.screen, ...words.words.cards].join(" ")}`).toBeLessThanOrEqual(MAX_AT_REST);
+    read[id] = { words: { atRest: atRest(words), screen: words.words.screen, line: words.words.line.length }, place: e.stage.place, augie: e.stage.augie, people: e.stage.people, waiting: e.stage.waiting, line: e.stage.line, tell: e.scene.tell, scene: { at: e.scene.at, intent: e.scene.intent?.text ?? null }, enemies: e.enemies.map((x) => [x.uid, x.name, x.cast]), probe: p };
     await still(page, `${OUT}${id}.png`);
   }
   writeFileSync(`${OUT}stage.json`, JSON.stringify(read, null, 1));
   expect(errors).toEqual([]);
 });
+
+// The cases this run restaged, at the two smaller sizes too: the Peacoat on the steps with his line's tail clear of
+// his tell, the vault's Debtors one person each with Augie clear of them, the coal cellar's chute, Pier Nine's water,
+// the waiting pair by Ninth Street's pole, the Shell Game's beat cop at the lamp post, Cable Street's cellar door
+// behind the lookouts, Sorkin beside his drawers.
+const RESTAGED = ["twelve_dollars_and_a_watch", "sorkins_vault", "rats_in_the_coal_cellar_act1", "a_truck_off_pier_nine_act1", "ninth_street_shakedown", "shell_game_act1", "the_school_on_cable_street", "sorkin_writes_everything_down"];
+
+for (const [width, height] of [
+  [1280, 720],
+  [1024, 768],
+] as const) {
+  test(`the restaged cases' first turns at ${width} by ${height}`, async ({ page }) => {
+    test.setTimeout(300_000);
+    mkdirSync(OUT, { recursive: true });
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width, height });
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    for (const id of RESTAGED) {
+      await page.evaluate((c) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load({ firstTurn: c }), id);
+      await hooks(page, (y) => y.settle());
+      await page.waitForTimeout(1900);
+      const words = await countWords(page);
+      expect(atRest(words), `${id} at ${width}`).toBeLessThanOrEqual(MAX_AT_REST);
+      await still(page, `${OUT}${id}-${width}x${height}.png`);
+    }
+    expect(errors).toEqual([]);
+  });
+}

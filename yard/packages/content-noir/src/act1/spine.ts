@@ -247,7 +247,8 @@ export const sorkinsVault: CaseDef = {
   // bring him down; then the debts and the man together; then out.
   beats: [
     // In the room: his guards shove Augie off the vault door while he works its wheel.
-    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.36, pose: "key" })),
+    // 0.3, not 0.36: in the key pose his hand reached the first of three Debtors standing from 0.48 (screen M3).
+    together(step("the_vault_door", "The vault door", [symbols(2, "key")], { at: 0.3, pose: "key" })),
     // In the room: the vault open, Augie leafs through the Ragman's pawn tickets, every debt in the Flats, and the noise
     // brings the Ragman down the loft ladder.
     together(step("the_tickets", "The tickets", [symbols(4, "lens", "book")], { at: 0.3, pose: "book", onFill: [call] })),

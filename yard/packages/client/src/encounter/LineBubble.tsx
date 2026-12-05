@@ -87,14 +87,34 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
     ...m.extras.filter((e) => !extraSays(line, e)).map((e) => e.box),
   ];
   const mine = m.pv.enemies.findIndex((e) => saysIt(m, line, e.uid));
-  const myChips = mine >= 0 && l.chips[mine] !== undefined ? chip(l.chips[mine]!) : null;
   const things: Rect[] = [...l.chips.map(chip), ...(sceneChips ? [l.scene] : []), ...blocks];
+  // The chips over the speaker's head: an enemy's own row, else any row the page stands right over the head (a waiting
+  // figure's tell: screen M3, the Peacoat's door chip), which a tail run straight down would cross.
+  const myChips =
+    mine >= 0 && l.chips[mine] !== undefined
+      ? chip(l.chips[mine]!)
+      : (things.find((c) => c.x < head.x && c.x + c.w > head.x && c.y + c.h <= head.top + 0.1 * head.h && c.y + c.h > head.top - 2 * h) ?? null);
   const clampX = (x: number) => Math.max(8, Math.min(l.backdrop.w - 8 - w, x));
   const area = (r: Rect, of: readonly Rect[]) => of.reduce((a, c) => a + (overlaps(r, c) ? (Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x)) * (Math.min(r.y + r.h, c.y + c.h) - Math.max(r.y, c.y)) : 0), 0);
+  // How much of the tail runs through a chip row, sampled along it: a tail through a chip reads as the line's (screen
+  // M3: the Peacoat's line over his tell, its tail through the door chip to his face).
+  const tailThrough = (p: BubblePlace): number => {
+    const t = p.tail;
+    if (t === null) return 0;
+    const from = t.side === "bottom" ? { x: p.x + t.from, y: p.y + h } : { x: t.side === "left" ? p.x : p.x + w, y: p.y + t.from };
+    const to = { x: p.x + t.to.x, y: p.y + t.to.y };
+    let n = 0;
+    for (let i = 1; i < 12; i++) {
+      const q = { x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 };
+      if (things.some((c) => q.x > c.x && q.x < c.x + c.w && q.y > c.y && q.y < c.y + c.h)) n++;
+    }
+    return n;
+  };
   const cost = (p: BubblePlace) => {
     const r = { x: p.x, y: p.y, w, h };
-    // A face covered is worst, then a chip, the band or a tab, then someone's body; under the run bar always.
-    return (p.y < ceiling ? 1e9 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
+    // A face covered is worst, then a chip, the band or a tab (or a tail through one), then someone's body; under the
+    // run bar always.
+    return (p.y < ceiling ? 1e9 : 0) + area(r, faces) * 100 + area(r, things) + tailThrough(p) * 600 * u * u + area(r, bodies) * 0.2;
   };
   const out: BubblePlace[] = [];
   // Over the head: centred, else slid along; lifted over whatever stands beside the speaker.
@@ -119,8 +139,9 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   // Over the speaker's own chips: the tail runs down beside them to the cheek.
   if (myChips !== null) {
     const top = myChips.y - GAP * u - h;
-    for (const side of [-1, 1] as const) {
-      const foot = side < 0 ? myChips.x - 6 * u : myChips.x + myChips.w + 6 * u;
+    // The tail's foot beside the chips, or further out, so a row wider than the head is not cut at its corner.
+    for (const [side, off] of [-1, 1].flatMap((sd) => [6, 46, 86].map((o) => [sd as -1 | 1, o] as const))) {
+      const foot = side < 0 ? myChips.x - off * u : myChips.x + myChips.w + off * u;
       const cheek = { x: head.x + side * 0.1 * head.h, y: head.top + 0.17 * head.h };
       for (const x of [clampX(foot - w + TAIL * u + TAIL_W * u), clampX(foot - w / 2), clampX(foot - TAIL * u - TAIL_W * u)]) {
         if (foot < x + TAIL * u || foot > x + w - TAIL * u) continue;

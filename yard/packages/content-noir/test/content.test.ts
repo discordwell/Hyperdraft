@@ -702,7 +702,7 @@ describe("section 6.5: four encounters", () => {
     expect([c.tier, c.scene.pattern, c.enemies.map((s) => s.enemy), hpOnBoard(c.id)]).toEqual(["normal", null, ["mugger", "pickpocket"], 40]);
     expect(steps(c.id)).toEqual(["What they took: 2 of boot or lens", "Run them off: 4 of boot or lips"]);
     expect(c.beats.map((b) => b.steps.length)).toEqual([1, 1]);
-    expect(c.waves.map((w) => [w.enemies.map((s) => s.cast?.cast === "fixed" ? s.cast.name : s.enemy), w.turn, w.waits])).toEqual([[["their collector", "mugger"], [4, 5], 0.93]]);
+    expect(c.waves.map((w) => [w.enemies.map((s) => s.cast?.cast === "fixed" ? s.cast.name : s.enemy), w.turn, w.waits])).toEqual([[["their collector", "mugger"], [4, 5], { x: 0.9, lift: 0.08 }]]);
   });
 
   it("Smoke Over Tar Street: no enemies, no waves, the fire 4 a turn and 6 once the door is open, three steps in order", () => {

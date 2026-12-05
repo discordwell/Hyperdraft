@@ -80,7 +80,8 @@ export const shellGame: CaseDef = {
 /** The coal cellar, mirrored: the furnace at the left, the coal chute's wooden bin at the far left, the coal heaped across the floor. */
 const CHUTE = wayId("chute");
 const COAL = wayId("coal");
-const CHUTE_MOUTH: Mark = { x: 0.08, lift: 0.1 };
+/** The bin's mouth at the left edge: its chip and tail stand clear of Augie at the bin (screen M3). */
+const CHUTE_MOUTH: Mark = { x: 0.04, lift: 0.12 };
 const coalCellarPlace: Place = { plate: "bg/case/rats_in_the_coal_cellar_act1", mirror: true, ways: [{ id: CHUTE, at: CHUTE_MOUTH }, { id: COAL, at: 0.62 }] };
 const ratsUpTheChute = action("rats", "Rats", [summon(E.sewerRat, 1, 4)]);
 
@@ -109,7 +110,7 @@ export const coalCellar: CaseDef = {
   beats: inOrder(
     // In the room: rats boil out of the chute while Augie shoulders the coal bin's boards across its mouth.
     // The coal bin's chute is at his left (the plate is mirrored): he shoulders its boards across the mouth.
-    step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
+    step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.15, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
     // In the room: the chute boarded, Augie kicks the furnace's grate free and lights it among what is left of them.
     step("the_furnace", "The furnace", [symbols(3, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
   ),
@@ -131,17 +132,20 @@ export const truckOffThePier: CaseDef = {
   id: TRUCK_OFF_THE_PIER, name: "A Truck Off Pier Nine", act: 1, tier: "normal", street: true,
   place: quay,
   opening: null,
-  people: [{ who: DRIVER, at: { x: 0.56, lift: 0.16 } }],
+  // In the cab, out of sight, until its door is open (screen M3: a standing figure at the cab stood over Augie's hat).
+  people: [],
   enemies: [],
   waves: [],
   // The cold water of the harbour, at the waterline where the ship floats behind the quay wall (the mock r-rain).
-  scene: { name: "The Cold Water", at: { x: 0.56, lift: 0.36 }, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(5, { target: player })], "water") }]) },
+  // The harbour's water at the quay wall by the ship's hull, clear of the truck and of Augie.
+  scene: { name: "The Cold Water", at: { x: 0.75, lift: 0.38 }, pattern: cycle([], [coldWater], [{ when: { swap: "stepFilled", step: stepKey("the_cab_door") }, from: coldWater, to: action("the_water_floods_in", "Cold water", [damage(5, { target: player })], "water") }]) },
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water.
     together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.48, pose: "force", subject: { thing: "the cab door", at: { x: 0.54, lift: 0.15 } } })),
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake.
-    together(step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: DRIVER } })),
+    // The cab door open, the driver slumped against it, at Augie's right.
+    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: { x: 0.62, lift: 0.04 } }] },
     // In the room: the driver over his shoulder, up the pier's iron ladder at the lamp.
     // The iron ladder is at the lamp, at his left.
     { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the ladder", at: 0.03 } })], people: [{ who: DRIVER, at: 0.14 }] },

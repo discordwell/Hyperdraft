@@ -35,12 +35,16 @@ export type EncounterStart = {
 /**
  * Rule 146: a fixed name, or one chosen from the closed cases it lists, with a
  * fallback. A case's enemy rolls on its slot's key; an arrival that names a
- * cast (SummonOp.cast) rolls on its own origin's key.
+ * cast (SummonOp.cast) rolls on its own origin's key. A person is one person:
+ * a name an enemy standing already shows is not chosen again (screen M3,
+ * 2026-12-04: Sorkin's Vault opened on two Debtors both shown as June Lacey).
  */
 export function castName(sim: Sim, roll: RngKey, cast: CastRef | null): string | null {
   if (cast === null) return null;
   if (cast.cast === "fixed") return cast.name;
-  const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case));
+  const screen = sim.state.screen;
+  const shown = screen.screen === "encounter" ? screen.enc.enemies.flatMap((e) => (e.cast === null ? [] : [e.cast])) : [];
+  const closed = cast.choices.filter((c) => sim.state.run.closed.includes(c.case) && !shown.includes(c.name));
   if (closed.length === 0) return cast.fallback;
   // Rule 129: closing another case changes the name only when one of its names is the one drawn. A case may give several.
   const chosen = rollFrom(sim.state.run, roll, closed, (c) => `${c.case}/${c.name}`);

@@ -334,7 +334,9 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
     const both = faces([NIGHT_COURT, ANCHOR]);
     expect(Object.keys(both).sort()).toEqual(["Fritz Haller", "June Lacey", "Leon Hatch"]);
     for (const name of ["Fritz Haller", "June Lacey", "Leon Hatch"]) expect(Math.abs(both[name]! / 800 - 1 / 3)).toBeLessThanOrEqual(0.05);
-    expect(faces([CABLE_STREET_SCHOOL], 20)).toEqual({ "Stanley Kowalczyk": 40 });
+    // A person is one person (rule 146; screen M3, 2026-12-04): with only Stanley met, the second Debtor, brought while
+    // he stands, is a yard man, not a second Stanley.
+    expect(faces([CABLE_STREET_SCHOOL], 20)).toEqual({ "Stanley Kowalczyk": 20, "a yard man": 20 });
   });
 
   it("rule 107: the boss case is the Roofs with ragman_warned, else Sorkin's Vault with sorkin_tickets, else the Ledger Cage", () => {

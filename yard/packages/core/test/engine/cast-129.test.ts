@@ -20,7 +20,7 @@ describe("rule 146's cast name under rule 129", () => {
     overSeeds((n) =>
       expectStable(`seed ${n}`, closed, (gone) => {
         const run = { ...runState(), seed: seed(n), closed: closed.filter((c) => c !== gone) };
-        const name = castName({ state: { run } } as unknown as Sim, key, cast);
+        const name = castName({ state: { run, screen: { screen: "board" } } } as unknown as Sim, key, cast);
         return closed.filter((c) => name === `name of ${c}`) as CaseId[];
       }),
     );

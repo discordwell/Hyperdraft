@@ -306,10 +306,13 @@ describe("A Clean Pair of Hands (encounter v2 6.6)", () => {
   });
 });
 
+/** Their collector and the Mugger wait by the telephone pole, a step back, both inside the picture (screen M3). */
+const BY_THE_POLE = { x: 0.9, lift: 0.08 };
+
 describe("Ninth Street Shakedown (encounter v2 6.6)", () => {
   it("their collector waits across the street by the pole, drawn and no target, lit the turn before he comes over with his muscle", () => {
     let s = start(noir, { case: "ninth_street_shakedown", deck: ["jab", ...ducks(19)], coins: [{ wave: 0, later: false }] });
-    expect(screen(s).stage.waiting.map((w) => [w.name, w.cast, w.at, w.due])).toEqual([["Mack", "their collector", 0.93, false], ["Mugger", null, 0.93, false]]);
+    expect(screen(s).stage.waiting.map((w) => [w.name, w.cast, w.at, w.due])).toEqual([["Mack", "their collector", BY_THE_POLE, false], ["Mugger", null, BY_THE_POLE, false]]);
     expect(targets(s)).toEqual(uids(s));
     for (let t = 1; t < 3; t++) s = end(noir, s, []);
     expect(screen(s).stage.waiting.map((w) => w.due)).toEqual([true, true]);
@@ -331,7 +334,8 @@ describe("Sorkin Writes Everything Down (encounter v2 6.6)", () => {
   it("Sorkin denies it from behind his desk, out of the fight; the room is mirrored so the ticket drawers are on Augie's side", () => {
     const s = start(noir, { case: "sorkin_writes_everything_down", deck: ["jab", ...ducks(9)] });
     expect(screen(s).stage.line).toMatchObject({ name: "Abe Sorkin", says: "Never heard of her. Never heard of him." });
-    expect(people(s)).toEqual([["Abe Sorkin", 0.54]]);
+    // Beside the drawers at his desk's end, left of the fight's row (screen M3).
+    expect(people(s)).toEqual([["Abe Sorkin", 0.47]]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/sorkin_writes_everything_down", mirror: true });
     expect(targets(s)).toEqual(uids(s));
     expect(beats(s)).toEqual([["open", ["Twenty-eight years of tickets: 3 of book"]], ["locked", ["The silver buyer: 3 of lens or book"]]]);

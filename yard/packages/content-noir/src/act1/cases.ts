@@ -10,7 +10,7 @@
 // Scene's arrivals until encounter v2, 2026-12-04; a wave keeps the turn the
 // Scene brought it on). Each case notes how it differs from the story.
 
-import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
+import type { CaseDef, EnemyId, EnemySlot, Mark, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
 import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
@@ -64,11 +64,14 @@ export const ANCHOR = caseId("closing_time_at_the_anchor");
  */
 const ninthStreetPlate: Place = { plate: "bg/case/ninth_street_shakedown", mirror: false, ways: [] };
 
+/** By the telephone pole at the right, a step back so the pair stands side by side inside the picture (at 0.93 the second was cut by its edge). */
+const BY_THE_POLE: Mark = { x: 0.9, lift: 0.08 };
+
 export const ninthStreet: CaseDef = {
   id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
   place: ninthStreetPlate, opening: null, people: [],
   enemies: [slot(MUGGER), slot(PICKPOCKET)],
-  waves: [wave([{ enemy: MACK, cast: { cast: "fixed", name: "their collector" }, ownStep: null }, slot(MUGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
+  waves: [wave([{ enemy: MACK, cast: { cast: "fixed", name: "their collector" }, ownStep: null }, slot(MUGGER)], LAST_WAVE_TURN.normal, undefined, { waits: BY_THE_POLE })],
   scene: { name: "Ninth Street", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: find what they took off the vendor before you run them
@@ -102,7 +105,9 @@ export const tarStreet: CaseDef = {
   enemies: [],
   waves: [],
   // The fire burns through the ceiling at the left, over the stairs.
-  scene: { name: "The Fire", pattern: cycle([], [fire], [{ when: { swap: "stepFilled", step: stepKey("the_jammed_door") }, from: fire, to: fireThroughTheDoor }]), at: { x: 0.18, lift: 0.58 } },
+  // The fire at the burnt wall under the burning ceiling, below the case band's strip, so its chip stands on it
+  // (screen M3: at lift 0.58 the spot was behind the band and the chip hung from it by its tail).
+  scene: { name: "The Fire", pattern: cycle([], [fire], [{ when: { swap: "stepFilled", step: stepKey("the_jammed_door") }, from: fire, to: fireThroughTheDoor }]), at: { x: 0.3, lift: 0.5 } },
   // In order: he must find her before the door, and get the door open before the window. With no enemies he uses the
   // whole hall.
   beats: [
@@ -317,9 +322,9 @@ export const grayHomburg: CaseDef = {
   // A Mugger, not encounter v2's Goon: with two rats and a 14-HP Goon to beat, the expert passed it by fighting on turn 1,
   // before the Scene's rats had come (measured, game2-b2 notes).
   waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: WAREHOUSE_DOOR })],
-  // Where the room acts, one spot that holds on both pictures: outside, the foot of the pier wall beside the door;
-  // inside, under the crates stacked along the back wall. The rats come out there.
-  scene: { name: "Under the Pier", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]), at: { x: 0.6, lift: 0.04 } },
+  // Where the room acts, one spot that holds on both pictures: outside, the foot of the pier wall right of the door;
+  // inside, under the crates stacked along the back wall. The rats come out there, clear of the rats' own slots.
+  scene: { name: "Under the Pier", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]), at: { x: 0.52, lift: 0.04 } },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the door before the room behind it, and the bill of
   // lading is in the crate with the mirrors.
@@ -390,7 +395,8 @@ export const sorkin: CaseDef = {
   opening: { who: { by: "person", person: SORKIN_PERSON }, says: "Never heard of her. Never heard of him." },
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
-  people: [{ who: SORKIN_PERSON, at: 0.54 }],
+  // At his desk's end beside the drawers, left of the fight's row: at 0.54 the Ragpicker stood in front of him.
+  people: [{ who: SORKIN_PERSON, at: 0.47 }],
   enemies: [slot(E.ragpicker), slot(RUNNER)],
   waves: [wave([slot(E.pickpocket)], 2), wave([slot(E.ragpicker), slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
   scene: { name: "The Back Room", pattern: null },
@@ -411,7 +417,9 @@ export const sorkin: CaseDef = {
 /** Under the Kessler Viaduct: the lamp at the left, shuttered arches, and the iron steps up to the viaduct at the right. */
 const viaduct: Place = { plate: "bg/case/twelve_dollars_and_a_watch", mirror: false, ways: [] };
 /** Where the Peacoat laughs on the viaduct steps until he comes down (rule 184). */
-const ON_THE_STEPS = { x: 0.76, lift: 0.2 };
+// At the top of the lower flight by the steel tower, right of the crowd's row: halfway up at 0.76 he stood behind the
+// second dip, his tell over the dip's chip (screen M3).
+const ON_THE_STEPS = { x: 0.9, lift: 0.15 };
 
 /**
  * A1-10, the late elite. Encounter v2 6.6, staged by hand (batch B3,
