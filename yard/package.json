@@ -14,8 +14,6 @@
     "gfx:input": "node loops/gfx-input.ts",
     "full": "node loops/full.ts",
     "typecheck": "tsc -p packages/core && tsc -p packages/mechanics && tsc -p packages/content-noir && tsc -p packages/protocol && tsc -p packages/sim && tsc -p packages/wiki && tsc -p packages/players && tsc -p packages/client && tsc -p tools/art && tsc -p loops && tsc -p tsconfig.test.json",
-    "test": "vitest run",
-    "lint": "vitest run packages/core/test/determinism.test.ts",
     "play": "node packages/protocol/bin/play.ts",
     "sim": "node packages/sim/bin/random-runs.ts",
     "bench": "node packages/sim/bin/bench.ts",
