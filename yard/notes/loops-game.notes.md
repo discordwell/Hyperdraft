@@ -259,3 +259,12 @@ totals: trunk 397 file-s; game 49; soak 237
 - At the default 8 workers (load 10 to 13): pnpm game 18.7, 17.9, 18.0 s (median 18.0); pnpm game:soak 70.7, 69.4,
   69.3 s (median 69.4).
 - 15:03 a refit round on the default 8 workers started (scratchpad fit-round-8).
+- A refit round on the default 8 workers (15:05:16 to 15:49:45): census 10 s, 769 label jobs, 2,668 s = 44.5 min, load
+  9.8 at the start, 11 to 14 most of it, 50 to 75 from 15:25 to 15:35 (labels 400 to 500 took 10 min there; every
+  other hundred 4.3 to 5.4 min). At its quiet rate a round is about 36 min. Its 769 label files are byte-identical to
+  the 6-worker round's, and the fitted table the same (weights and rates). Not met: 35 min (by about 1 min at the
+  quiet rate, by 9.5 with the spike). What limits it: the rollouts themselves, about 20 a label (5.1 options x 4
+  samples), each T2 playing the act out (about 1 s a rollout on one thread), on 8 workers of a shared machine.
+- Label jobs now start earliest decision first (longest rollouts), the fit reading them in seed and decision order:
+  a 2-run round's 38 label files byte-identical to the 8-worker round's (same census).
+- pnpm game, final: 18.5 s on 8 workers, green.
