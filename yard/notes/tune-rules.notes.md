@@ -194,3 +194,26 @@ telling the truth; ruling 17's instrument; refit the run policy properly after 1
   ordinary cases faster than the card already did; Fill 3 pays but feeds the blitz the length targets are against.
   Changed to "Gain 1 energy. Fill 2. Drink. Exhaust." (upgraded 2 energy), with a dated comment; tests and bible part 4.
 - The scoring weight for Drunk (`drink`, the run policy's cost a Drunk added) is fitted in the final refit below.
+
+## The run policy refit (measured; `tr/fitfinal`, `tr/fitfinal.txt`)
+
+- `pnpm sim:fit --runs 40,20 --rounds 2 --no-bench --workers 4` on the final rules (16 to 29, Sacramental Wine at Drink
+  1, the act record copied), from the shipped table. --no-bench because the fit's bench weight is 0 by game2-players'
+  measurement, so the labels' bench part is never read; it saves its G1 bench games (inferred: a fifth of a label job).
+  Round 1: 747 decisions from 40 runs in 2 h 56 min (load 8 to 40, other sessions); round 2: 358 from 20 runs played by
+  round 1's table in 26 min. 1,105 decisions in all.
+- The labels' split-half agreement: 27.6% overall (cards 31.0%, board 26.6%, Fence 21.4%), as in game2-players (27 to
+  29%). Every lambda tried reads within one SE of the best on the held-out fifth (6.10 to 6.35 HP +- 0.70), so the fit
+  keeps the largest, 1000, in both rounds: a second round of on-policy labels did not lift the agreement or the lambda,
+  and a third would not (the agreement is the labels' own noise at 4 samples a decision, not a count of labels).
+  Stopped at two rounds for that reason. Held out, the refit loses 6.18 HP a decision against the start table's 8.44
+  (random pick 9.47): the start table was fitted to the rule before ruling 22, and the refit learns the new board.
+- What moved: the elite terms (elite 1.73 -> -1.32, eliteDay 2.06 -> -6.88): on act-only labels an elite lead costs 10
+  to 15 HP of act damage against the best other lead (days 2 to 8) and its relic earns nothing the act can see; Study
+  3.54 -> 5.07; the Fence 1.34 -> 0.74; restBase 1.71 -> 0.54. So the refit expert skips elites again: the act-only labels
+  cannot see what a relic is worth past Act 1, which only the bench (benchActs) or the real later acts can price.
+  Named for the next step, beside the risky and safe routes measured below.
+- Ruling 21's Drunk weight (`drink`, the cost of each Drunk a reward card adds): -0.70 before, -0.69 after (lambda 1000
+  holds it). Fitted alone on the same labels with every other weight held at the table's (`tr/scripts/fitdrink.ts`), it
+  goes to 0, its sign's bound, from any start; on the held-out fifth -0.69 and 0 read the same (6.17 against 6.19 HP a
+  decision) and -3 reads worse (6.42). The labels price a reward card's Drunk at nothing measurable; kept at -0.69.
