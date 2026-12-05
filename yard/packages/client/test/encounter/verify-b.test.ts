@@ -25,6 +25,7 @@ describe("the end-of-turn forecast", () => {
         ],
         hunch: 0,
         floor: 0,
+        floorPlaced: 0,
         lost: { symbols: [], wilds: 0 },
         held: { symbols: [], wilds: 0 },
         certain: true,

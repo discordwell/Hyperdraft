@@ -24,7 +24,8 @@ import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
-import { Sym } from "../shared/ui/Sym.tsx";
+import type { ChipFamily } from "../shared/ui/Sym.tsx";
+import { Sym, chipColours } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
@@ -90,10 +91,17 @@ function Receipt(props: { readonly plan: EndTurnPlan; readonly m: EncounterModel
 }
 
 /** A focusable part of the clip with its words in a tooltip. */
-function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readonly attrs?: Readonly<Record<`data-${string}`, string | number | undefined>>; readonly style?: CSSProperties; readonly children: ReactNode }) {
+/**
+ * One part of what the staged spend does that the slots do not show, as a small chip of its family (screen look 2,
+ * defect 9: the held, lost and Hunch rows were 14 to 20 px faded glyphs alone on the panel, the struck lens all but
+ * gone at 1024): held on paper in a dashed rim, lost on the hurt chip, a gain to the case on the case's yellow.
+ */
+function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readonly family?: ChipFamily | "hurt"; readonly u?: number; readonly attrs?: Readonly<Record<`data-${string}`, string | number | undefined>>; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const tip = useTip(props.tip, { reduced: props.reduced });
+  const u = props.u ?? 1;
+  const chip: CSSProperties = props.family === undefined ? {} : { ...chipColours(props.family), padding: `${3 * u}px ${6 * u}px`, borderRadius: 5 * u, boxShadow: "0 0 0 1.5px var(--chip-ring)" };
   return (
-    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...props.style }}>
+    <span {...tip} {...props.attrs} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`} style={{ display: "inline-flex", alignItems: "center", gap: 2, ...chip, ...props.style }}>
       {props.children}
     </span>
   );
@@ -105,10 +113,11 @@ function PoolSyms(props: { readonly pool: SymbolPool; readonly size: number; rea
   return (
     <>
       {all.map((s, i) => (
-        <span key={i} data-pool-symbol={s} style={{ position: "relative", display: "inline-flex", opacity: props.struck ? 0.75 : 1 }}>
-          <Sym name={CARD_SYMBOL[s]} size={props.size} />
+        <span key={i} data-pool-symbol={s} style={{ position: "relative", display: "inline-flex" }}>
+          <Sym name={CARD_SYMBOL[s]} size={props.size} style={{ color: props.struck ? "var(--on-chip-hurt)" : "var(--glyph)" }} />
           {props.struck && (
             <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "visible" }}>
+              <path d="M3 21 21 3" style={{ stroke: "var(--cut)", strokeWidth: 5.6, strokeLinecap: "round" }} />
               <path d="M3 21 21 3" style={{ stroke: "var(--hot)", strokeWidth: 3.2, strokeLinecap: "round" }} />
             </svg>
           )}
@@ -255,7 +264,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   // turns hold now; what the staged spend loses. Nothing is said about spends until a card is staged.
   const held: SymbolPool = s !== null && spending ? s.held : enc.held;
   const lost: SymbolPool | null = s !== null && spending && s.lost.symbols.length + s.lost.wilds > 0 ? s.lost : null;
-  const sym = Math.max(12, 20 * u);
+  const sym = Math.max(16, 22 * u);
+  // Rule 29: the Floor's wilds a step takes are a gain; those that go nowhere are in the held or lost chip with the rest.
+  const floorLands = s?.floorPlaced ?? 0;
+  const floorLost = s !== null && s.floor > floorLands && lost !== null && lost.wilds > 0;
   const last = slots[slots.length - 1];
   const rowsTop = last === undefined ? layout.clip.y + 8 : last.y + last.h + 6 * u;
   return (
@@ -282,21 +294,21 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {held.symbols.length + held.wilds > 0 && (
-          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)}: no open step takes ${held.symbols.length + held.wilds === 1 ? "it, so it goes" : "them, so they go"} on the case as the next beat opens.` }} reduced={reduced} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dashed var(--paper)", borderRadius: 4 }}>
+          <Part tip={{ title: "Held for a later step", line: `${poolWords(held)}: no open step takes ${held.symbols.length + held.wilds === 1 ? "it, so it goes" : "them, so they go"} on the case as the next beat opens.` }} reduced={reduced} family="board" u={u} attrs={{ "data-held": held.symbols.length + held.wilds }} style={{ borderStyle: "dashed" }}>
             <PoolSyms pool={held} size={sym} struck={false} />
             <Sym name="chevron" size={sym} />
           </Part>
         )}
         {lost !== null && (
-          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}, so ${lost.symbols.length + lost.wilds === 1 ? "it is" : "they are"} lost.` }} reduced={reduced} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
+          <Part tip={{ title: "Lost", line: `No step left in this case takes ${poolWords(lost)}${floorLost ? ", the Floor's wild among them" : ""}, so ${lost.symbols.length + lost.wilds === 1 ? "it is" : "they are"} lost.` }} reduced={reduced} family="hurt" u={u} attrs={{ "data-lost": lost.symbols.length + lost.wilds }}>
             <PoolSyms pool={lost} size={sym} struck />
           </Part>
         )}
         {s !== null && s.hunch > 0 && (
           // Rule 26 as the engine fired it: the kinds spent, and the wilds they give.
-          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `${kinds.size} kinds of symbol spent (${[...kinds].join(", ")}) give ${s.hunch} wild.` }} reduced={reduced} attrs={{ "data-hunch": s.hunch }}>
+          <Part tip={{ title: `Hunch +${s.hunch} wild`, line: `${kinds.size} kinds of symbol spent (${[...kinds].join(", ")}) give ${s.hunch} wild.` }} reduced={reduced} family="case" u={u} attrs={{ "data-hunch": s.hunch }}>
             {KINDS.map((k) => (
-              <Sym key={k} name={k as SymbolName} size={Math.max(12, 14 * u)} style={{ opacity: kinds.has(k) ? 1 : 0.3 }} />
+              <Sym key={k} name={k as SymbolName} size={Math.max(14, 16 * u)} style={{ color: "var(--glyph)", opacity: kinds.has(k) ? 1 : 0.3 }} />
             ))}
             <span data-preview="true" style={{ display: "inline-flex", alignItems: "center", gap: 1, marginLeft: 2 }}>
               +{s.hunch}
@@ -305,13 +317,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </Part>
         )}
         {enc.floorOff && staged.length + enc.bothSpends.length >= 2 ? (
-          <Part tip={{ title: "No Floor this turn", line: "Something already went onto the case this turn, so the Floor's wild cannot happen." }} reduced={reduced} attrs={{ "data-floor-off": "true" }}>
+          <Part tip={{ title: "No Floor this turn", line: "Something already went onto the case this turn, so the Floor's wild cannot happen." }} reduced={reduced} family="hurt" u={u} attrs={{ "data-floor-off": "true" }}>
             <PoolSyms pool={{ symbols: [], wilds: 1 }} size={sym} struck />
           </Part>
-        ) : s !== null && s.floor > 0 ? (
-          <Part tip={{ title: `Floor +${s.floor} wild`, line: "The spend puts nothing else on the case, so the Floor gives a wild." }} reduced={reduced} attrs={{ "data-floor": s.floor, "data-preview": "true" }}>
-            +{s.floor}
-            <Sym name="wild" size={sym} />
+        ) : floorLands > 0 ? (
+          <Part tip={{ title: `Floor +${floorLands} wild`, line: "The spend puts nothing else on the case, so the Floor gives a wild, and a step takes it." }} reduced={reduced} family="case" u={u} attrs={{ "data-floor": floorLands, "data-preview": "true" }}>
+            +{floorLands}
+            <Sym name="wild" size={sym} style={{ color: "var(--glyph)" }} />
           </Part>
         ) : null}
         {snap.status !== null && (

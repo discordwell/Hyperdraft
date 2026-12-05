@@ -52,6 +52,11 @@ export type SpendLanding = {
   readonly hunch: number;
   /** Rule 29: the Floor's wilds. */
   readonly floor: number;
+  /**
+   * Of the Floor's wilds, those a step takes; the rest are held or lost with the spend's other symbols. The screen draws
+   * the Floor's "+N wild" from this, so a wild that goes nowhere never reads as a gain (screen look 2, defect 9).
+   */
+  readonly floorPlaced: number;
   /** Rule 28: symbols and wilds no step took and no later step needs. */
   readonly lost: SymbolPool;
   /** Rule 28 (ruling 10): the symbols and wilds held for later steps once the spend is placed, those held before it included. */
@@ -191,6 +196,9 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
   const filled: { step: StepKey; optional: boolean }[] = [];
   let hunch = 0;
   let floor = 0;
+  let floorPlaced = 0;
+  // The placements right after the Floor's wilds come, until what is left of them is held or lost (mechanics spend.ts).
+  let afterFloor = false;
   const lostSymbols: Sym[] = [];
   let lostWilds = 0;
   let held: SymbolPool = { symbols: [...es.enc.progress.held.symbols], wilds: es.enc.progress.held.wilds };
@@ -201,22 +209,29 @@ export function endTurnPlan(game: Game, state: GameState, spend: readonly CardUi
     listen(e, enemyTurn) {
       if (enemyTurn) return;
       if (e.e === "placed") {
+        if (afterFloor) floorPlaced += e.n;
         let s = steps.find((x) => x.step === e.step && x.optional === e.optional);
         if (s === undefined) steps.push((s = { step: e.step, optional: e.optional, adds: 0, after: e.after }));
         s.adds += e.n;
         s.after = e.after;
       } else if (e.e === "stepFilled") filled.push({ step: e.step, optional: e.optional });
       else if (e.e === "hunch") hunch += e.wilds;
-      else if (e.e === "floor") floor += e.wilds;
-      else if (e.e === "symbolsLost") {
+      else if (e.e === "floor") {
+        floor += e.wilds;
+        afterFloor = true;
+      } else if (e.e === "symbolsLost") {
+        afterFloor = false;
         lostSymbols.push(...e.symbols);
         lostWilds += e.wilds;
-      } else if (e.e === "held") held = { symbols: [...e.symbols], wilds: e.wilds };
+      } else if (e.e === "held") {
+        afterFloor = false;
+        held = { symbols: [...e.symbols], wilds: e.wilds };
+      }
       else if ((e.e === "cardMoved" && e.from === "unseen") || e.e === "shuffled") certain = false;
     },
   });
   const { actors, unknown } = planOf(es, fc);
-  return { landing: { steps, filled, hunch, floor, lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
+  return { landing: { steps, filled, hunch, floor, floorPlaced: Math.min(floor, floorPlaced), lost: { symbols: inSymbolOrder(lostSymbols), wilds: lostWilds }, held, certain }, closes: fc.closes, actors, total: fc.hits, afterBlock: fc.pastBlock, unknown, kept: fc.kept, bleedNext: fc.bleedNext };
 }
 
 /** One move of an enemy's pattern: what it is, its printed words, and what it does part by part (its glyphs). */

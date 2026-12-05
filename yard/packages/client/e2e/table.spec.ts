@@ -328,3 +328,33 @@ test.describe("by touch", () => {
     expect(errors).toEqual([]);
   });
 });
+
+// Screen look 2, defect 9 (2026-12-04): the held, lost and Hunch rows under the slots were 14 to 20 px glyphs, the lost
+// ones faded, alone on the panel; at 1024 the struck lens was all but invisible. On the look's own games (Big Sal's
+// office on turn 4 with a lips and a boot staged on his Defeat alone, the Ledger Cage on turn 5 with three keys held),
+// at 1024 by 768: every symbol of those rows is at least 16 px, on a chip of its own fill, and not faded.
+test("what a spend holds or loses stands on chips at 16 px or more at 1024", async ({ page }) => {
+  const LOOK_SAL = ["play:1:e1", "play:10:e1", "play:9", "endTurn:7,8", "play:2:e1", "play:4", "play:12:e2", "endTurn:6", "play:8", "play:5:e2", "play:12:e4", "endTurn:9,13"];
+  const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "play:4", "endTurn:5"];
+  for (const [id, keys, stage, what] of [["v2-sal", LOOK_SAL, [2, 3], "data-lost"], ["v2-boss", LOOK_BOSS, [], "data-held"]] as const) {
+    const errors = await open(page, id, { width: 1024, height: 768 });
+    for (const k of keys) {
+      const r = await page.evaluate((key) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(key), k);
+      expect(r.ok, `${id} ${k}`).toBe(true);
+      await hooks(page, (y) => y.settle());
+    }
+    await page.evaluate((u) => (window as unknown as { __yard: { stage(u: readonly number[]): void } }).__yard.stage(u), [...stage]);
+    await page.waitForTimeout(100);
+    const parts = await page.evaluate((attr) => [...document.querySelectorAll(`[${attr}]`)].map((p) => ({ fill: getComputedStyle(p).backgroundColor, symbols: [...p.querySelectorAll("[data-pool-symbol]")].map((s) => ({ size: s.getBoundingClientRect().height, opacity: getComputedStyle(s).opacity })) })), what);
+    expect(parts.length, `${id}: a ${what} part`).toBeGreaterThan(0);
+    for (const p of parts) {
+      expect(p.fill, `${id}: the ${what} part's fill`).not.toBe("rgba(0, 0, 0, 0)");
+      for (const s of p.symbols) {
+        expect(s.size, `${id}: a ${what} symbol's size`).toBeGreaterThanOrEqual(16);
+        expect(s.opacity, `${id}: a ${what} symbol faded`).toBe("1");
+      }
+    }
+    await page.screenshot({ path: `${OUT}table-trays-${id}-1024x768.png` });
+    expect(errors).toEqual([]);
+  }
+});
