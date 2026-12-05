@@ -12,7 +12,7 @@
 // portrait bust.
 
 import { existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import type { CardDef, Content, EnemyDef } from "../../packages/core/src/index.ts";
 import type { CatalogRow } from "../../packages/client/src/shared/assets/catalog.ts";
 import { BOSS_POSES, BUSTS, ENEMY_POSES } from "../../packages/client/src/shared/assets/catalog.ts";
@@ -55,8 +55,11 @@ export type ArtPaths = {
   readonly finalDir: string;
   /** The skin's stand-ins (`locked/`, with `recolour/` inside). */
   readonly lockedDir: string;
-  /** Raw images set aside (redo.py reject), where a plate painted again takes its earlier picture from (scenes.ts `repaint`). */
-  readonly rejectedDir: string;
+  /**
+   * Raw images set aside (redo.py reject), where a plate painted again takes its earlier picture from (scenes.ts
+   * `repaint`); when absent, `rejected/<skin>` beside `raw/<skin>`, as catalog.ts lays the folders out.
+   */
+  readonly rejectedDir?: string;
 };
 
 /** The picture briefs (subjects/cards.json, subjects/relics.json): content id to what the picture shows. */
@@ -541,7 +544,8 @@ export function buildArtCatalog(o: {
   /** The earlier picture a plate painted again passes by path. */
   const repaintRefs = (key: string): { readonly refs?: readonly string[] } => {
     const r = recipe.cleared === null ? undefined : PLATE_SCENES[key]?.repaint;
-    return r === undefined ? {} : { refs: [relative(paths.jobsDir, join(paths.rejectedDir, r.from))] };
+    const rejected = paths.rejectedDir ?? join(dirname(dirname(paths.rawDir)), "rejected", basename(paths.rawDir));
+    return r === undefined ? {} : { refs: [relative(paths.jobsDir, join(rejected, r.from))] };
   };
 
   for (const row of rows) {

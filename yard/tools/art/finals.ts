@@ -31,7 +31,9 @@
 // units (a unit is the background's height), its canvas, baseline, anchor and
 // facing, and each background
 // key's `raining` (scenes.ts; a `raining.override.json` in the out folder, a
-// map of background key to boolean, overrides it for test stand-ins). The out
+// map of background key to boolean, overrides it for test stand-ins) and its
+// stage cuts, `occluders` and `ways` (cuts.ts), where the raw picture is the one
+// they were measured on. The out
 // folder converges on the raw folder: a catalog-named final with no raw image
 // is removed. The pixel work is finals.py (Pillow); every number is decided here.
 // To look at the result: `python3 tools/art/finals.py sheet <out> --to x.png`
@@ -274,7 +276,7 @@ export type Manifest = {
 /**
  * Every background key's `raining`: the override's, then for a key that shows
  * another's picture (a case staged on its district) the picture's, then its
- * scene's field, else false.
+ * scene's field, else false; and the stage cuts (cuts.ts) of the picture it shows.
  */
 export function backgroundsOf(
   rows: readonly ArtRow[],

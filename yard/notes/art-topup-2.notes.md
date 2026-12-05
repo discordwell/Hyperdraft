@@ -112,3 +112,30 @@ yard-core2 and yard-screen worktrees. Image calls: codex_image.py batch -j 3, on
   63.7), Sneaky Pete 26.8 (cards 36.9), repainted plates 17.2 (their earlier pictures 16.3); whole set 34.5 -> 34.3.
   Near-black (L* < 20) rises only on coloured darks (Sneaky Pete's blue ground, black_C 27; the sergeant's walnut
   desk, 24) and the housekeeper's black dress; whole set 22.8 -> 22.9.
+- `pnpm art:catalog B` then `pnpm art:finals B` -> final/B: 301 finals. Against a sha256 snapshot
+  (looks/topup2/final_B_before.sha, final_B_after.sha) exactly the 18 new files were added, and the three repainted
+  plates, the rat's three poses (story size, body anchor) and manifest.json changed; Augie's canvas did not grow
+  (737x815, anchor 360), so his nine poses are byte for byte as they were. final/B-frozen-1205 and review/ untouched.
+  The screen's parseManifest (yard-screen catalog.ts) reads the new manifest: 13 people, occluders on 6 plates;
+  it does not read `ways` yet.
+- The client's own test builds ArtPaths without the new rejected folder, so `rejectedDir` is optional (default
+  rejected/<skin> beside raw/<skin>); client tests 165/165, art tests 76/76, `pnpm typecheck` exit 0.
+- Sheets (art-runs/yard-noir/sheets/act1-art-B, scripts copied from review/act1-art-B/scripts, which stays the
+  owner's): chars (Augie's row with his three left poses), backgrounds (35 plates, the three repainted among them),
+  people (13), cards (Sneaky Pete among the drinks), relics, busts (23), panels. Second look on the real finals:
+  looks/topup2/sheet_backgrounds_changed.png, the busts row.
+- qa/B/topup2.json: 21 verdicts (pass, each redo's history); generated.json rebuilt: 301 ok, 301 pass, top-up calls
+  44 (24 this run: 23 ok, 1 refused by moderation and made on retry).
+
+## Result
+- 21 pictures in final/B, all passed alone and in place: card.sneaky_pete; person.driver, drifter, desk_sergeant,
+  brakeman, motorman, super, housekeeper; bust.landlady, drifter, desk_sergeant, brakeman, motorman, super,
+  housekeeper; char.augie.lips.left, force.left, boot.left; bg.case.somebodys_been_in_her_room,
+  bg.case.a_truck_off_pier_nine_act1, bg.district.flats (repainted, earlier pictures in rejected/B as a1). 24 image
+  calls in 3 batches. Redone: the truck (try 2 rejected, try 1 kept), desk_sergeant (facing), boot.left (moderation).
+- Manifest: `backgrounds[key].occluders` and `.ways` on 14 plates; `characters.sewer_rat` height 0.105, anchor 207 of
+  439 (its body's middle); `people` gains 7; `characters.augie.poses` gains lips.left, force.left, boot.left.
+- Left for the screen and content: a way's figures drawn at the way's spot a step upstage miss several openings
+  (the drain's gap is at 0.79-0.85, below where an upstaged rat stands); the driver cannot be in the cab window by
+  standing (cab_window is there for a clipped draw); Calm her and the drifter's story (Augie 0.22, the drifter at
+  0.12 at his left) can use lips.left; Down the stairs uses force.left.
