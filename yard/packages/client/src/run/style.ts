@@ -95,8 +95,8 @@ export const RUN_CSS = `
 .day-pip { width: 9px; height: 9px; border-radius: 50%; background: var(--on-paper); }
 .day-pips[data-many="true"] { gap: 2px; }
 .day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
-.fact[data-tone="hot"] .day-pip { background: var(--mark); }
-.lead-facts > .fact[data-fact="pipOn"] > svg { display: none; }
+.day-pips[data-last="true"] .day-pip { background: var(--mark); }
+.day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-go { flex: none; display: flex; gap: 6px; }
 .lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }

@@ -30,7 +30,7 @@ Title 42, new run 34, reward 32 to 55, board 253 to 376, Fence 81 to 92, Study 1
 ## Words (measured, run-words.spec on two whole runs: won at 1440 by 900, lost at 1024 by 768; screen words at rest, the run bar's included, card and relic text apart)
 | Screen | Before (screen look 3) | After | Target |
 |---|---|---|---|
-| Board | 253 to 376 | 49 to 89 (89 with five leads, target 108; four leads at most 85, before the day line's marks) | 90 with four leads |
+| Board | 253 to 376 | 49 to 89 (89 with five leads, target 108; four leads at most 80) | 90 with four leads |
 | Study | 152 to 229 | 6 | 8 beyond card text |
 | The Fence | 81 to 92 | 20 | 40 |
 | Reward (cards, the boss relic) | 32 to 55 | 9 to 12 | 20 |
@@ -50,3 +50,16 @@ Card text on those screens: Study 25 card words and 28 rules words; the Fence 22
 No orange anywhere; the board's 18% near-black is its charcoal calendar and day-off tiles.
 
 - After the counts: four-lead boards reached 84 and 85, the day line's "X went sour. Y was taken off the board." taking 8 to 13 of them. The day's news is now each gone lead's title struck with the card's own mark (snowflake, lemon, warning, runner), its sentence the tooltip (`DayNews.line`); the new-lead pin has a tooltip; the lead face holds only phrasing content and reads its own name and hook to a screen reader.
+
+## The browser suite and the gates
+- Full suite at 607e7a3a (`pnpm client:e2e`, YARD_ART_OUT=B-frozen-1205c, port 4831, skin B, alone): 223 passed, 1 failed, 1.3 h under load averages of 18 to 63. The won and the death Act 1 runs pass with every action clicked and the page's display equal to the observation after each. The failure was mine: symbols.spec found the lemon and the burst too like the pip disc, because I had put the pip symbols in the lead and day-off slots though the day pips and the days off left are drawn as dots. The slots now hold only symbols drawn there, and the day pips are their own part (no hidden symbol). Rerun after the fix and the day line's change (1e4537db and after) with symbols, run-words, run-screens, faces and acceptance: 39 passed.
+- `pnpm test` 193 files, 3,146 passed; `pnpm typecheck` 0; `pnpm lint` 20/20; `pnpm wiki:check` ok (342 pages); `pnpm client:build` with the frozen art 0 (322 real images, 27 drawn).
+- Shots: `packages/client/shots/v2/r4/` (gitignored): board (3, 4 and 5 leads, a day's news, every tile closed and WALK THE BEAT), Study, the Fence (rich and poor), a reward, the boss relic, the title, the new run, summaries won and lost, each at 1440 by 900, 1280 by 720 and 1024 by 768, and `run-{won-1440,lost-1024}-*.png` from the whole runs; the lead gallery at 300 px. Skin A's run screens: `shots/skin-b/A-*.png` from skins.spec. The photographer: `notes/screen-r4-tools/r4-shots.mjs`.
+
+## Left, and why
+- An elite's choice of two relics: the retuning run adds it (`choice: "eliteRelic"`, core2). The reward draws any non-card choice as relic buttons, one wide, two or three narrower; seen here with the boss's three only. After the merge, look at it once.
+- The retuning run's "days off are earned" (`board.offDutyNot`, `offDutyUsable`): the tiles close exactly when the observation's actions do, and `Board.tsx offDutyWhyNot` reads `offDutyNot` when the observation carries it (a structural read, no rule kept in the client). The pips still count `offDutyLeft`; after the merge, pips past `offDutyUsable` could be drawn hollow-dashed.
+- The new run screen counts 38 words, 4 more than before, because the story's epigraph moved there from the title (title and new run together: 76 before, 52 now). "A death starts the whole run again." stays in words under the owner's rule's dated comment.
+- The Room 9 panel and the intro card were not asked for and are unchanged.
+- The guided cellar's panel is cut to the next move and one line; whether its ten one-liners teach enough is a question for a first-time player, not measurable here.
+- Four-lead boards reach 80 of 90 words on the two runs; a board of four elites with long names and a consequence in the day's news could pass 90. The run-words spec would catch it on a run that meets it.

@@ -570,10 +570,10 @@ export const SLOTS: { readonly [slot: string]: readonly SymbolName[] } = {
   table: ["deck", "discard", "eye", "exhaust", "spend", "undo", "next", "first", "plus", "chevron", "link", "wild"],
   /** A step's pips. */
   pips: ["pip", "pipOn", "pipGhost"],
-  /** A lead's card on the board: its hint, its days left, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow. */
-  lead: ["boot", "lens", "lips", "key", "book", "pip", "pipOn", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee"],
-  /** The days off: what each gives, the count left, a closed one; and the calendar's past days and its boss. */
-  duty: ["heal", "upgrade", "coin", "closed", "pip", "pipOn", "ko", "tick"],
+  /** A lead's card on the board: its hint, what it pays, what going cold does, a lead to the same case, one pushed off tomorrow (its days left are dots, not symbols). */
+  lead: ["boot", "lens", "lips", "key", "book", "coin", "gift", "relic", "vanish", "sour", "consequence", "link", "flee"],
+  /** The days off: what each gives and a closed one; and the calendar's past days and its boss (the days off left are dots, not symbols). */
+  duty: ["heal", "upgrade", "coin", "closed", "ko", "tick"],
   /** The run bar and the summary: HP, gold, the deck, the Casebook, the Log, a relic, a case's cost in HP. */
   run: ["heart", "coin", "deck", "casebook", "log", "relic", "remove", "tick"],
 };

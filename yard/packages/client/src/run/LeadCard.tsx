@@ -139,6 +139,18 @@ export function CasePicture(props: { readonly content: Content; readonly caseId:
   return <Art assetKey={plate} act={props.act} fit="cover" style={{ objectPosition: `${Math.round(cropX(props.content, props.caseId) * 100)}% 58%` }} />;
 }
 
+/** The days a lead is still open as dots, today's included, the last day's red; its words a tooltip. */
+function DayPips(props: { readonly left: number; readonly tip: { readonly title: string; readonly line: string } }) {
+  const tip = useTip(props.tip);
+  return (
+    <span {...tip} className="day-pips" data-lead-days={props.left} data-many={props.left > 5 ? "true" : undefined} data-last={props.left <= 1 ? "true" : undefined} role="img" aria-label={`${props.tip.title}. ${props.tip.line}`}>
+      {Array.from({ length: Math.max(1, props.left) }, (_, i) => (
+        <span key={i} className="day-pip" />
+      ))}
+    </span>
+  );
+}
+
 /** The lead's facts as symbols (screen R4), each with its words as a tooltip. */
 function Facts(props: { readonly lead: LeadView; readonly day: number }) {
   const l = props.lead;
@@ -158,13 +170,7 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
             <Fact sym={h} tip={{ title: `Hint: ${h}`, line: "The symbol its case asks for most." }} data={{ hint: h }} />
           </span>
         ))}
-      <Fact sym="pipOn" tip={daysTip} data={{ "lead-days": left }} tone={left <= 1 ? "hot" : "ink"}>
-        <span className="day-pips" data-many={left > 5 ? "true" : undefined} aria-hidden="true">
-          {Array.from({ length: Math.max(1, left) }, (_, i) => (
-            <span key={i} className="day-pip" />
-          ))}
-        </span>
-      </Fact>
+      <DayPips left={left} tip={daysTip} />
       <span className="lead-pays" data-pays={l.reward}>
         {l.pays.map((p, i) => (
           <span key={i} className="pay">
