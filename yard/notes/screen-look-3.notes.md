@@ -107,3 +107,12 @@ Report: notes/screen-look-3.md; shots in packages/client/shots/v2/look3/; tools 
   held symbols reads "cracked" and the case closes: look 2's defect 1 holds fixed). Big Sal's killing blow with three
   others standing closes the case and shows no tag (by design: only the last one standing gets one).
 - Drawers mid-case (grown Sal): LOG 197 words, CASEBOOK 55, DECK 93, menu 122; no turn number or old rule.
+- Whole runs (fullrun.py, the page's own random run from the title): mouse at 1440 won (8 cases, the Ledger Cage
+  boss), touch at 1024 won (8 cases, Sorkin's Vault boss in 20 turns). Skin B everywhere; no turn number or old rule
+  on any run screen; the board 253 to 376 words, the Study 152 to 229; the first encounter screen of a new run 56
+  (1440) and 57 (1024) words with a teaching note over the landlady. The Study at 1024 scrolls by a swipe (my first
+  tap went below the fold).
+- Report written: notes/screen-look-3.md (defects worst first; the 27 cases; the sweep 7,097 staged, 0 differ outside
+  the death cap; the runs; drinking; the owner's sentences; sound and motion; the builders' claims).
+- Finish: pnpm client:build with the frozen art 0 (283 real, 36 drawn); typecheck 0; lint 0; wiki:check ok; pnpm test
+  3118 of 3122 under load 25 to 45, the 4 timeouts passed alone (295 of 295).
