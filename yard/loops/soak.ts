@@ -8,6 +8,7 @@
 //
 //   pnpm game:soak [--workers N]     (default: the machine's fast cores less 4; at least 5 is best)
 
+import { rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { finish, runStep, vitest, workersOf } from "./steps.ts";
@@ -24,4 +25,6 @@ const steps: Step[] = [
   vitest("slow tests", "soak", Math.max(1, workers - trace - 1), { YARD_TRACE_WORKERS: String(trace) }),
   { name: "fire census (small)", cmd: "node", args: ["packages/sim/bin/coverage.ts", "300", "30", "20", "--workers", "1", "--out", census] },
 ];
-process.exit(finish("pnpm game:soak", t0, await Promise.all(steps.map(runStep))));
+const done = await Promise.all(steps.map(runStep));
+rmSync(census, { force: true });
+process.exit(finish("pnpm game:soak", t0, done));
