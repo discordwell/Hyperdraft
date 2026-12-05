@@ -38,6 +38,8 @@ describe("action names", () => {
       screen: {
         view: "board",
         offDutyLeft: 4,
+        offDutyNot: null,
+        offDutyUsable: 4,
         mustFollow: null,
         leads: [
           {
@@ -63,6 +65,9 @@ describe("action names", () => {
       ],
     };
     expect(actionNames(board).map((n) => n.name)).toEqual(["follow Her Employer's Letter by the docks", "follow Her Employer's Letter by the house", "rest"]);
+    // Rule 109 (ruling 22, 2026-12-04): a day when no day off may be taken says why, and how many the days still allow.
+    const barred = renderObservation({ ...board, screen: { ...board.screen, offDutyLeft: 3, offDutyUsable: 2, offDutyNot: "No day off two days running" } as never, legal: board.legal.slice(0, 2) });
+    expect(barred.split("\n").slice(1, 3)).toEqual(["Leads (3 off-duty actions left; the days left allow 2):", "  No day off two days running (rule 109)."]);
 
     const fence: Observation = {
       run: base.run,
@@ -172,6 +177,13 @@ describe("the text screen", () => {
       legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }],
     });
     expect(reward.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "Actions:", "  1. take Matchbook"]);
+    // Ruling 23 (2026-12-04): an elite's relic is chosen of two, on the same screen.
+    const elite = renderObservation({
+      run: base.run,
+      screen: { view: "reward", choice: { choice: "eliteRelic", options: [{ relic: relicId("matchbook"), name: "Matchbook", text: "Text." }, { relic: relicId("umbrella"), name: "Umbrella", text: "Rain." }] } },
+      legal: [{ key: key("takeRelic:matchbook"), action: { t: "takeRelic", relic: relicId("matchbook") } }, { key: key("takeRelic:umbrella"), action: { t: "takeRelic", relic: relicId("umbrella") } }],
+    });
+    expect(elite.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "  Umbrella: Rain.", "Actions:", "  1. take Matchbook", "  2. take Umbrella"]);
     const over = renderObservation({ run: base.run, screen: { view: "over", result: "won" }, legal: [] });
     expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
   });

@@ -162,7 +162,7 @@ function build(deck: Record<string, string>, relics: string[] = []): Built {
     contentHash: "test",
     run: {
       seed: seed(7), forced: {}, difficulty: "regular", coldOpen: caseId("cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
-      deck: {}, nextCardUid: 1, relics: relics.map(relicId), flags: [], leads: [], offered: [], closed: [], offDutyLeft: 4,
+      deck: {}, nextCardUid: 1, relics: relics.map(relicId), flags: [], leads: [], offered: [], closed: [], offDutyLeft: 4, actLog: { followed: 0, closed: 0, lastOffDuty: 0 },
       removals: 0, rarePity: -500, fenceVisits: 0, lastEncounter: null,
     },
     screen: {

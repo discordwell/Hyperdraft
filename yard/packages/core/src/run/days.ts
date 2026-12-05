@@ -23,6 +23,7 @@ import {
 } from "./leads.ts";
 import { openStudy, rest } from "./off-duty.ts";
 import { economyValue } from "./economy.ts";
+import { idiv } from "../math.ts";
 import { openFence } from "./fence.ts";
 
 /** Rule 107: day 1's case. Act 1's is the run's chosen variant (rule 150); later acts have one. */
@@ -77,6 +78,7 @@ export function endDay(sim: Sim): void {
     run.act = next.act;
     run.day = 1;
     run.offDutyLeft = economyValue(game, run, "offDutyPerAct");
+    run.actLog = { followed: 0, closed: 0, lastOffDuty: 0 };
     run.fenceVisits = 0;
     for (const card of deckCards(run)) {
       if (card.lifetime !== "act") continue;
@@ -112,17 +114,55 @@ export function mustFollow(game: Game, state: GameState): { readonly lead: LeadI
 }
 
 /**
+ * Rule 109 (the maintainer's ruling 22, 2026-12-04): why no off-duty action may be taken today, or null when one may:
+ * none left this act; or, by economy.offDutyWhen, no lead followed yet this act, or one taken yesterday
+ * (`afterLead`), or none earned yet by the cases closed this act (`perCases`).
+ */
+export function offDutyBar(game: Game, run: RunState): "noneLeft" | "noLeadYet" | "yesterday" | "notEarned" | null {
+  if (run.offDutyLeft <= 0) return "noneLeft";
+  const when = game.content.economy.offDutyWhen;
+  if (when.when === "afterLead") {
+    if (run.actLog.followed === 0) return "noLeadYet";
+    if (run.actLog.lastOffDuty !== 0 && run.actLog.lastOffDuty === run.day - 1) return "yesterday";
+  }
+  if (when.when === "perCases") {
+    const used = economyValue(game, run, "offDutyPerAct") - run.offDutyLeft;
+    if (idiv(run.actLog.closed, Math.max(1, when.cases)) <= used) return "notEarned";
+  }
+  return null;
+}
+
+/**
+ * Rule 109 (ruling 22): how many of the off-duty actions left the act's free days still leave room for, from today
+ * (a board day) to the day before the boss, each taken on the first day the rule allows it and a lead followed on every
+ * other day. Public: the rule, the day and what the act has done.
+ */
+export function offDutyUsable(game: Game, run: RunState): number {
+  let r: RunState = { ...run, actLog: { ...run.actLog } };
+  let used = 0;
+  for (let day = run.day; day <= game.content.economy.daysPerAct - 1; day++) {
+    r = { ...r, day };
+    if (offDutyBar(game, r) === null) {
+      used += 1;
+      r = { ...r, offDutyLeft: r.offDutyLeft - 1, actLog: { ...r.actLog, lastOffDuty: day } };
+    } else r = { ...r, actLog: { ...r.actLog, followed: r.actLog.followed + 1, closed: r.actLog.closed + 1 } };
+  }
+  return used;
+}
+
+/**
  * The board's legal actions: follow each open lead (each route of a split
- * lead); off duty while run.offDutyLeft > 0; walkBeat only when neither exists
- * (rule 111). Day 11 with the midpoint open allows only following it (rule
- * 120); on Hard the first elite must be followed by day 10 (rule 132).
+ * lead); off duty while rule 109 allows it today (offDutyBar); walkBeat only
+ * when neither exists (rule 111). Day 11 with the midpoint open allows only
+ * following it (rule 120); on Hard the first elite must be followed by day 10
+ * (rule 132).
  */
 export function boardActions(game: Game, state: GameState): Action[] {
   const run = state.run;
   const forced = mustFollow(game, state);
   if (forced !== null) return followActions(game, run, forced.lead);
   const out = run.leads.flatMap((l) => followActions(game, run, l.lead));
-  if (run.offDutyLeft > 0) {
+  if (offDutyBar(game, run) === null) {
     out.push({ t: "offDuty", what: "rest" }, { t: "offDuty", what: "study" }, { t: "offDuty", what: "fence" });
   }
   if (out.length === 0) out.push({ t: "walkBeat" });

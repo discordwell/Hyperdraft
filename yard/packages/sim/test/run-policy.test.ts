@@ -140,6 +140,28 @@ describe("the run policy reads what things do", () => {
       const better = applyOverrides(noir, { tuning: [], content: [{ path: ["relics", "umbrella", "passives", "triggers", "0", "effect", "0", "amount"], value: 40 }] });
       expect(at(70, p, better)).toBeGreaterThan(at(70));
     });
+
+    // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two ... not one at random." The lead is
+    // priced at the relic the policy would take of the choice, which is worth more the more there are to choose from.
+    it("is worth more the more relics its choice offers (ruling 23), and a choice of one is the mean relic", () => {
+      const offering = (n: number) => applyOverrides(noir, { tuning: [], content: [{ path: ["economy", "eliteRelicOffer"], value: n }] });
+      expect(at(70, p, offering(2))).toBeGreaterThan(at(70, p, offering(1)));
+      expect(at(70, p, offering(3))).toBeGreaterThan(at(70, p, offering(2)));
+    });
+  });
+
+  it("chooses an elite's relic by the weights that score every relic (ruling 23): the one that scores higher is taken", () => {
+    const relics = ["umbrella", "matchbook"] as RelicId[];
+    const view = { view: "reward" as const, choice: { choice: "eliteRelic" as const, options: relics.map((r) => ({ relic: r, name: r, text: "" })) } };
+    const take = (r: RelicId): LegalAction => {
+      const action: Action = { t: "takeRelic", relic: r };
+      return { key: actionKey(action), action };
+    };
+    const obs: Observation = { ...boardObs, screen: view, legal: relics.map(take) };
+    const scores = relics.map((r) => dot(RUN_POLICY.weights, runFeatures(noir, obs).find((f) => f.key === take(r).key)!.x));
+    const best = relics[scores[0]! >= scores[1]! ? 0 : 1]!;
+    expect(runChoice(noir, obs)[0]!.legal.key).toBe(take(best).key);
+    expect(scores[0]).not.toBe(scores[1]);
   });
 });
 

@@ -116,7 +116,8 @@ describe("rule 129: a draw from a pool lands where it would have when another ca
     );
   });
 
-  it("R42: an owned relic changes an elite's relic only when it is the one drawn", () => {
+  // Ruling 23 (2026-12-04): the elite's relic is a choice of two, drawn on rule 100's stream.
+  it("R42: an owned relic changes an elite's relic choice only where it is one drawn", () => {
     const game = world({ cases: [mkCase("sal", { tier: "elite" })] });
     overSeeds((n) =>
       expectStable(`seed ${n}`, RELICS, (gone) => {
@@ -126,7 +127,8 @@ describe("rule 129: a draw from a pool lands where it would have when another ca
         s.state.run.day = 5;
         playCase(s, C("sal"), false);
         win(s);
-        return s.state.run.relics.filter((r) => !held.includes(r));
+        const screen = s.state.screen;
+        return screen.screen === "reward" && screen.queue[0]?.choice === "eliteRelic" ? screen.queue[0].options : [];
       }),
     );
   });

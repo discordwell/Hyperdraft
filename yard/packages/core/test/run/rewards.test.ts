@@ -49,20 +49,24 @@ const kinds = (events: GameEvent[], keep: readonly string[]) =>
   events.filter((e) => keep.includes(e.e)).map((e) => (e.e === "hp" ? `hp+${e.delta}` : e.e === "gold" ? `gold+${e.delta}` : e.e));
 
 describe("closing a case (rules 96, 98, 100)", () => {
-  it("rule 96 (order): the case's closing effect, heal, gold, relic, then the card choice, and the follow-ups join only after it", () => {
+  it("rule 96 (order): the case's closing effect, heal, gold, the relic choice, then the card choice, and the follow-ups join only after it", () => {
     const game = world({
       cases: [mkCase("sal", { tier: "elite", onClose: [{ op: "setFlag", flag: F("sal_closed") }], followUps: ["f1"] }), mkCase("f1")],
       leads: [mkLead("f1", { kind: "followUp", lifespan: 2 })],
     });
     const s = sim(game, { hp: 50 });
     const enc = closeOn(s, "sal");
-    expect(kinds(s.log.events, ["flag", "hp", "gold", "relic", "leadArrived"])).toEqual(["flag", "hp+5", "gold+30", "relic"]);
+    expect(kinds(s.log.events, ["flag", "hp", "gold", "relic", "leadArrived"])).toEqual(["flag", "hp+5", "gold+30"]);
     // Rule 39 stops effects once the case has closed; the closing effect ran anyway, and the outcome stands.
     expect(outcomesSeen).toEqual([null]);
     expect(enc.outcome).toBe("victory");
     expect(s.state.run.closed).toEqual([C("sal")]);
     expect(s.state.screen.screen).toBe("reward");
     expect(s.state.run.leads).toEqual([]);
+    const relics = rewardActions(game, s.state);
+    expect(relics.map((a) => a.t)).toEqual(["takeRelic", "takeRelic"]);
+    rewardAction(s, relics[0]!);
+    expect(kinds(s.log.events, ["relic"])).toEqual(["relic"]);
     const offer = rewardActions(game, s.state);
     expect(offer.map((a) => a.t)).toEqual(["takeCard", "takeCard", "takeCard", "skipCard"]);
     rewardAction(s, offer[0]!);
@@ -77,18 +81,39 @@ describe("closing a case (rules 96, 98, 100)", () => {
     expect(s.state.run.hp).toBe(70);
   });
 
-  it("rule 100: a case pays 15 gold, an elite case 30 gold and a relic, a boss case 100 gold", () => {
+  it("rule 100: a case pays 15 gold, an elite case 30 gold and a relic of 2, a boss case 100 gold", () => {
     const s = sim(game2(), { gold: 0 });
     closeOn(s, "x");
     expect(s.state.run).toMatchObject({ gold: 15, relics: [] });
     skipRewards(s);
     closeOn(s, "sal");
     expect(s.state.run.gold).toBe(45);
+    skipRewards(s);
     expect(s.state.run.relics).toHaveLength(1);
     expect(["rc1", "rc2", "ru1", "rr1"]).toContain(s.state.run.relics[0]);
-    skipRewards(s);
     closeOn(s, "boss", { day: 12 });
     expect(s.state.run.gold).toBe(145);
+  });
+
+  // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not
+  // one at random."
+  it("rule 100 (ruling 23): an elite's relic is a choice of 2 drawn as rule 100 drew one, the first being the one it drew, and either can be taken", () => {
+    const relicChoice = (pick: number) => {
+      const s = sim(game2(), { gold: 0 });
+      closeOn(s, "sal");
+      const screen = s.state.screen;
+      if (screen.screen !== "reward" || screen.queue[0]?.choice !== "eliteRelic") throw new Error("expected an elite relic choice");
+      const options = screen.queue[0].options;
+      expect(new Set(options).size).toBe(2);
+      for (const r of options) expect(["rc1", "rc2", "ru1", "rr1"]).toContain(r);
+      rewardAction(s, { t: "takeRelic", relic: options[pick]! });
+      return { options, relics: s.state.run.relics };
+    };
+    const first = relicChoice(0);
+    expect(first.relics).toEqual([first.options[0]]);
+    const second = relicChoice(1);
+    expect(second.options).toEqual(first.options);
+    expect(second.relics).toEqual([first.options[1]]);
   });
 
   it("rules 118 and 148: a soured lead's case pays its gold but no card", () => {

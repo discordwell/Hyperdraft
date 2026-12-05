@@ -30,7 +30,7 @@ import { actionText, cardText, clauses, relicText } from "./text/render.ts";
 import { handCardText } from "./text/hand.ts";
 import { andList, capitalize, enemyCount, withVoice } from "./text/grammar.ts";
 import { leadInfo } from "./run/leads.ts";
-import { mustFollow } from "./run/days.ts";
+import { mustFollow, offDutyBar, offDutyUsable } from "./run/days.ts";
 import { stepSize } from "./view.ts";
 import type { ArrivalView, GoalView, PartView } from "./parts.ts";
 import { goalsOf, partsOf, waveArrivals, zeroed } from "./parts.ts";
@@ -341,6 +341,14 @@ export type BoardView = {
   readonly view: "board";
   readonly leads: readonly LeadView[];
   readonly offDutyLeft: number;
+  /**
+   * Rule 109 (the maintainer's ruling 22, 2026-12-04: "Days off are earned"): why no off-duty action may be taken today
+   * though some are left, as the board says it ("no day off until you have followed a lead this act"); null when one
+   * may, or none is left.
+   */
+  readonly offDutyNot: string | null;
+  /** Rule 109 (ruling 22): how many of the off-duty actions left can still be taken this act, each as soon as the rule allows. */
+  readonly offDutyUsable: number;
   /** Rules 120 and 132: the one lead that must be followed today, and the rule that makes it so; null on a free day. */
   readonly mustFollow: { readonly lead: LeadId; readonly rule: 120 | 132 } | null;
 };
@@ -349,7 +357,8 @@ export type RewardView = {
   readonly view: "reward";
   readonly choice:
     | { readonly choice: "card"; readonly options: readonly CardFaceView[] }
-    | { readonly choice: "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
+    /** Rule 100 (ruling 23): an elite case's relic, one of two; rule 101: a boss's, one of three. */
+    | { readonly choice: "eliteRelic" | "bossRelic"; readonly options: readonly { readonly relic: RelicId; readonly name: string; readonly text: string }[] };
 };
 
 export type FenceView = {
@@ -820,6 +829,23 @@ function relicView(game: Game, relic: RelicId): { relic: RelicId; name: string; 
   return { relic, name: def.name, text: relicText({ game, combat: null }, def) };
 }
 
+/** Rule 109 (ruling 22): the board's words for a day when no off-duty action may be taken though some are left. */
+function offDutyNotText(game: Game, run: RunState): string | null {
+  switch (offDutyBar(game, run)) {
+    case "noLeadYet":
+      return "No day off until you have followed a lead this act";
+    case "yesterday":
+      return "No day off two days running";
+    case "notEarned": {
+      const when = game.content.economy.offDutyWhen;
+      const per = when.when === "perCases" ? when.cases : 1;
+      return `No day off earned yet: one comes with every ${per} cases closed this act`;
+    }
+    default:
+      return null;
+  }
+}
+
 function screenView(game: Game, state: GameState, legal: readonly LegalAction[], wilds: ReadonlySet<CardSymbol>): ScreenView {
   const run = state.run;
   const screen = state.screen;
@@ -830,6 +856,8 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
       return {
         view: "board",
         offDutyLeft: run.offDutyLeft,
+        offDutyNot: offDutyNotText(game, run),
+        offDutyUsable: offDutyUsable(game, run),
         mustFollow: mustFollow(game, state),
         leads: run.leads.map((open): LeadView => {
           const def = leadDef(game.content, open.lead);
@@ -858,7 +886,7 @@ function screenView(game: Game, state: GameState, legal: readonly LegalAction[],
         const options = choice === undefined ? [] : choice.options.map((o) => offerView(game, o, wilds));
         return { view: "reward", choice: { choice: "card", options } };
       }
-      return { view: "reward", choice: { choice: "bossRelic", options: choice.options.map((r) => relicView(game, r)) } };
+      return { view: "reward", choice: { choice: choice.choice, options: choice.options.map((r) => relicView(game, r)) } };
     }
     case "fence":
       return {

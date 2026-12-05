@@ -57,3 +57,60 @@ telling the truth; ruling 17's instrument; refit the run policy properly after 1
   meter and the rest are no longer said.
 - Tests: relics-a "ruling 20" (Hair of the Dog with and without a dead card, Breath Mints at 0 and 2, Swizzle Stick on an
   empty board, Fountain Pen's stored draw); protocol truth waves-said "Hair of the Dog ... says nothing of the relic".
+- heldProgress re-probed under ruling 16 (the expert, dev[0..300), paired against 0.1): 0 gives act damage +0.3
+  [-0.1, 0.6], all of it the boss (+0.3 [-0.1, 0.6]); 0.25 gives -0.1 [-0.4, 0.2]. Ordinary fights are the same
+  to the HP at all three (holding now happens only behind a Defeat). Kept at 0.1 (measured: no better value).
+
+## Ruling 23: an elite's relic is a choice of two (built)
+
+- Engine (run/rewards.ts): an elite case's close queues an `eliteRelic` choice before the card, drawn on rule 100's
+  own stream (rngKeys.relic) from the same pool, `economy.eliteRelicOffer` (2) of them, so its first option is the relic
+  rule 100 drew before; takeRelic takes either. The boss's choice of three is unchanged. Rule 100 reworded ("your choice
+  of 2 relics drawn evenly ..."). The observation's reward screen shows `eliteRelic` with the relics' names and text; the
+  text game prints it as it prints the boss's ("Choose a relic:"); narration says "Relic: X." as taken.
+- The players: the reward screen scores a relic by the weights that score every relic (one code path for both
+  choices); an elite lead is priced at the relic the policy would take of the choice, in expectation over the draw
+  (policy.ts eliteRelicFeatures: each relic ranked by the weights, the i-th of n taken with chance C(n-i, k-1)/C(n, k)).
+- Tests: rewards.test (the choice, either option taken, the first is rule 100's draw), pool-draws-129 R42 (an owned
+  relic moves the choice only where it was drawn), protocol (the text screen), run-policy (the choice follows the relic
+  weights; an elite lead is worth more as the choice grows from 1 to 2 to 3).
+
+## Rulings 18, 24 to 27 (built; tests named in each)
+
+- 18: Sorkin's onClose sets ragman_warned when the case was passed by fighting (a `passed` condition read on closing:
+  a step left unfilled); the flag's meaning, the story bible's two lines and the case's comment rewritten, dated, marked
+  as the maintainer's choice for the owner. act1-b2 "beating everyone ... the brawl warns the Ragman"; act1-leads
+  engine text. Forms met: measured with the final baseline.
+- 24: a wave's roster is fixed as its tell first shows (WaveState.brings, SCHEMA 9; waves.ts fixTold after the coins in
+  showIntents; bringIn, the waiting figures, ifCleared and a call's preview read it). The tell shows rule 55's cap with
+  the count where it can cut them (TellView.upTo: the forecast brings fewer, or the board as it stands would pass it).
+  Rule 179 reworded. protocol/test/truth/tell-fixed.test.ts: the coal cellar (3 told up to 6; blocking the chute brings
+  3, not blocking 2), Cable Street (2 told up to 3; Talk Stanley out lets 1 in), a flag set by a fill after the tell
+  changes only the next wave.
+- 25: lints.test lint 25 (ordinary cases, every flag version; last wave HP >= the first's, or more incoming alone over 3
+  turns). Fails on the six game2-check named and a seventh it missed, the Shell Game (beat cop 16 HP, 2.7 a turn,
+  against 40 HP and 5.3): all seven on LINT_25_WAITING for the next step; a case off the list fails.
+- 26: DrinkingView.tip ("Each Attack card you draw as your turn starts has a 40% chance to miss, and each card a 20%
+  chance that its symbols are dead. Cards you draw later in the turn come clean."), the text game's draw line ends
+  "cards drawn later this turn come clean (rule 169)", the manual's Drinking section opens with it.
+- 27: WaveDef.onIn (a wave's own effect the first time it comes in, as the case's); the trolley's car barn Rewrite moved
+  from the Scene's turn 3 to the motorman's friend's wave; its tell and ifCleared say it ("1 Goon comes in; then Rewrite
+  step 2 to 5 of key or book"), the wiki's wave sentence too. act1-b3 (turn 3 moves nothing; the step grows as he
+  boards, on his turn or at once when the dips are down).
+
+## Ruling 19: the docks route (the Anchor)
+
+- The 0% was game2-rules' reading (before batch B2 restaged the case and before the players' refit 0104d348). At this
+  run's base (750a40dd, the refit table) the expert already takes it: of 300 dev runs, 218 see Her Employer's Letter;
+  84 take the docks route (the Anchor), 117 the house route (the Ashworth Study), 17 neither (measured,
+  `r16-before-expert.json`). In the forced-elite runs 25 of 111 (fewer free days). So the cause was the run policy's old
+  table, and the refit removed it (inferred from the two readings; the old table on today's content cannot be read
+  fairly: its features changed).
+- Traced boards (`tr/scripts/anchor.ts`, 15 dev runs played by G1, the shipped table): on the 11 boards with the letter
+  open the policy took the docks 4 times, the house 5; the two routes score 6.04 and 5.94 on average, the docks' hint
+  (boot) matching more of the deck (followHint 1.41 against 1.28) and its enemies' HP a little higher (caseHp 6.6
+  against 5.8, weight -0.08). Nothing in its cost or reward keeps a strong player away (both pay the same follow-up and
+  flag; each costs the expert 0.3 HP).
+- What is wrong with it is the content's, named for the next step: the expert closes the Anchor in one turn in 15% of
+  its fights (Haller alone, a 14-HP Goon: put him down and ask his friends in the same spend), against the target of
+  about 5% at most.

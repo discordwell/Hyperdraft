@@ -24,8 +24,11 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+  // The maintainer's ruling 23, 2026-12-04: "An elite's relic is a choice of two (the boss's is a choice of three), not one at random."
+  eliteRelicOffer: 2,
   daysPerAct: 12,
   offDutyPerAct: 4,
+  offDutyWhen: { when: "any" },
   leadsOnDay2: 3,
   leadCap: 4,
   studyUpgrades: 2,

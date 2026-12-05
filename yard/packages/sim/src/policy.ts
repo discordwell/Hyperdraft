@@ -383,6 +383,10 @@ export type BoardInput = {
   /** The deck's symbol shares, as the screen prints its cards' symbols. */
   readonly shares: Record<Sym, number>;
   readonly relics: readonly string[];
+  /**
+   * The off-duty actions that can still be taken this act: the board's usable count (rule 109 as ruling 22 makes it,
+   * 2026-12-04: earned, not taken up front), which is the actions left when any free day may be taken.
+   */
   readonly offDutyLeft: number;
   readonly leads: readonly { readonly lead: string; readonly hints: readonly Sym[]; readonly lastDay: number; readonly soured: boolean; readonly redPencil: boolean }[];
 };
@@ -392,7 +396,7 @@ export function boardInput(obs: Observation): BoardInput {
   return {
     day: obs.run.day, hp: obs.run.hp, maxHp: obs.run.maxHp, gold: obs.run.gold,
     deck: obs.run.deck, shares: deckShares(obs), relics: obs.run.relics.map((r) => r.relic),
-    offDutyLeft: s.view === "board" ? s.offDutyLeft : 0, leads: s.view === "board" ? s.leads : [],
+    offDutyLeft: s.view === "board" ? s.offDutyUsable : 0, leads: s.view === "board" ? s.leads : [],
   };
 }
 
@@ -424,7 +428,7 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
           // relic's features (scored by the weights that score every card and relic), against what its fight risks at
           // the HP the run has (eliteRisk), with no fixed HP line.
           x["elite"] = 1;
-          scaled((relic ??= eliteRelicFeatures(game, b, p.rates)), 1, x);
+          scaled((relic ??= eliteRelicFeatures(game, b, p)), 1, x);
           const risk = eliteRisk(b.hp, p.rates);
           add(x, "eliteDeath", risk.death);
           add(x, "eliteCost", risk.cost / 10);
@@ -455,15 +459,31 @@ export function boardFeatures(game: Game, b: BoardInput, actions: readonly Actio
 }
 
 /**
- * The relic an elite case pays (rule 100: drawn evenly from the common, uncommon and rare relics the run does not own),
- * as the mean of their features for this deck: what the elite's relic is worth to the build, in the units that score
- * every card and relic.
+ * The relic an elite case pays (rule 100, the maintainer's ruling 23, 2026-12-04: the choice of `eliteRelicOffer`
+ * drawn evenly from the common, uncommon and rare relics the run does not own): the features of the one this policy
+ * would take, in expectation over the draw. Each relic of the pool is scored by the weights that score every card and
+ * relic; the one ranked i-th of n is taken when it is drawn and none ranked above it is, a chance of C(n-i, k-1) / C(n,
+ * k) for a choice of k (the first i-1 left out, it and k-1 of the n-i below drawn).
  */
-export function eliteRelicFeatures(game: Game, b: BoardInput, rates: PlayRates): Features {
+export function eliteRelicFeatures(game: Game, b: BoardInput, p: RunPolicy): Features {
   const owned = new Set(b.relics);
-  const pool = Object.values(game.content.relics).filter((r) => (r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare") && !owned.has(r.id));
+  const pool = Object.values(game.content.relics)
+    .filter((r) => (r.rarity === "common" || r.rarity === "uncommon" || r.rarity === "rare") && !owned.has(r.id))
+    .map((r) => {
+      const x = relicFeatures(r, b.deck.length, p.rates);
+      return { x, v: dot(p.weights, x) };
+    })
+    .sort((a, c) => c.v - a.v);
+  const n = pool.length;
+  const k = Math.min(n, Math.max(1, game.content.economy.eliteRelicOffer));
   const out: Features = {};
-  for (const r of pool) scaled(relicFeatures(r, b.deck.length, rates), 1 / pool.length, out);
+  // C(n-i, k-1) / C(n, k) for i = 1..n, worked out as a running ratio so no factorial is formed.
+  let chance = n === 0 ? 0 : k / n;
+  pool.forEach((r, i) => {
+    if (chance > 0) scaled(r.x, chance, out);
+    // From rank i+1 to i+2: C(n-i-2, k-1) / C(n-i-1, k-1) = (n-i-k) / (n-i-1).
+    chance = n - i - 1 <= 0 ? 0 : (chance * Math.max(0, n - i - k)) / (n - i - 1);
+  });
   return out;
 }
 

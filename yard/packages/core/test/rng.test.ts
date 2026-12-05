@@ -11,7 +11,7 @@ const uids = (...ns: number[]): CardUid[] => ns.map(cardUid);
 function run(forced: RunState["forced"]): RunState {
   return {
     seed: seed(7), forced, difficulty: "regular", coldOpen: caseId("wine_cellar"), act: 1, day: 1, hp: 70, maxHp: 70, gold: 99,
-    deck: {}, nextCardUid: 1, relics: [], flags: [], leads: [], offered: [], closed: [], offDutyLeft: 4, removals: 0,
+    deck: {}, nextCardUid: 1, relics: [], flags: [], leads: [], offered: [], closed: [], offDutyLeft: 4, actLog: { followed: 0, closed: 0, lastOffDuty: 0 }, removals: 0,
     rarePity: -500, fenceVisits: 0, lastEncounter: null,
   };
 }

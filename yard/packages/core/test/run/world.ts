@@ -53,6 +53,8 @@ export const economy: Economy = {
   rarePity: { start: -500, perCommon: 100 },
   upgradedOfferByAct: [0, 2500, 5000],
   offerSize: 3,
+    eliteRelicOffer: 2,
+    offDutyWhen: { when: "any" },
   daysPerAct: 12,
   offDutyPerAct: 4,
   leadsOnDay2: 3,

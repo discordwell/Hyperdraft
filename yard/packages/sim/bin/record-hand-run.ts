@@ -1,8 +1,9 @@
 // Records the run protocol/test/hand-run.test.ts replays: a whole Regular run
 // on a seed, as the action names a player types (protocol's actionNames), one
 // a line. A T2 plays it, steered so the run meets every situation the test
-// reads: the Regular elite it can win when open (a relic drawn at random, rule
-// 100; the Peacoat's Two Swings), studies once from day 5, plays one Both card
+// reads: the Regular elite it can win when open (its relic chosen of two, rule
+// 100 as the maintainer's ruling 23 made it; the Peacoat's Two Swings), studies
+// once from day 5 when the board allows it (rule 109), plays one Both card
 // or Inside Job, takes Inside Job or Smoking Gun when a card reward offers
 // one, and takes Late Hours when a boss relic choice offers it. Each seed
 // tried prints which checks its run meets; the first that meets them all is
@@ -91,7 +92,8 @@ for (let n = Number(fromS); n < Number(fromS) + Number(countS); n++) {
     won: state.screen.screen === "over" && state.screen.result === "won",
     lateHours: state.run.relics.includes("late_hours" as never),
     relicChoice: screens.some((x) => x.includes("Choose a relic:")),
-    drawnRelic: narration.some((l) => l.startsWith("Relic, drawn at random (rule 100):")),
+    // Ruling 23 (2026-12-04): the elite's relic is chosen of two, so the run takes two relics by choice (the elite's and the boss's).
+    eliteRelicChosen: narration.filter((l) => l.startsWith("Relic: ")).length >= 2 && screens.filter((x) => x.includes("Choose a relic:")).length >= 2,
     namedCold: narration.some((l) => /^“.+” goes cold/.test(l)),
     discardShuffle: narration.some((l) => l.startsWith("The discard pile is shuffled")),
     twoSwings: all.includes("intends Two Swings 7x2\n"),

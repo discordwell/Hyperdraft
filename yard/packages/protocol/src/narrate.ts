@@ -400,8 +400,9 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "relic":
-        // Rule 100: a case's relic is drawn, not chosen; players read "a relic" on the lead as a choice (tier 2 pilot 1, wording 13).
-        lines.push(within.includes("encounterEnd") ? `Relic, drawn at random (rule 100): ${n.relic(e.relic)}.` : `Relic: ${n.relic(e.relic)}.`);
+        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
+        // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
+        lines.push(within.includes("encounterEnd") ? `Relic, drawn at random: ${n.relic(e.relic)}.` : `Relic: ${n.relic(e.relic)}.`);
         break;
       case "cardGained": {
         const leaves = e.lifetime === "run" ? "" : ` (it leaves at the end of the ${e.lifetime})`;

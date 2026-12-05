@@ -274,6 +274,7 @@ describe("pairing two arms", () => {
   const fight = (k: string, lost: number, turns: number, died = false): FightRow => ({
     case: k, tier: "elite", act: 1, day: 2, hpStart: 70, hpEnd: died ? 0 : 70 - lost, result: died ? "lost" : "won", turns,
     steps: [], filled: {}, dmg: { x: died ? 70 : lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0,
+    lingering: { afterLethal: { turns: 0, hp: 0, fromIt: 0 }, byAct: {} }, hunches: 0,
     drink: { turns: [turns], deadCards: [0], deadSymbols: [0], misses: [0], missLost: [0], placed: [0], dealt: [0], drankPast: 0, burstWin: false, lastRead: 0 },
     waves: { way: died ? null : "cracked", turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
@@ -343,10 +344,59 @@ describe("lethal left standing (ruling 9)", () => {
   }, 60_000);
 });
 
+// The maintainer's ruling 17 (2026-12-04): "Leaving the last enemy standing is a decision, and it must cost something
+// ... The retuning reports, for turns after a kill was left, the HP they cost." Ruling 28: "the retuning measures the
+// share of spends that earn a Hunch by deck".
+describe("what leaving the last enemy costs (ruling 17), and the Hunches (ruling 28)", () => {
+  type Seen = { lethal: number; hpAfter: number; hunches: number; acts: number };
+  const seen = new Map<string, Seen>();
+  const fights = logRuns(noir, seedsOf("dev", 3), { bot: "t2" }, (st) => {
+    if (st.before.screen.screen !== "encounter" || st.action.t !== "endTurn") return;
+    const k = `${st.before.run.seed}/${st.before.screen.enc.key}`;
+    const e = seen.get(k) ?? { lethal: 0, hpAfter: 0, hunches: 0, acts: 0 };
+    const events = flat(st.events);
+    e.hunches += events.filter((x) => x.e === "hunch").length;
+    // Until the next turn starts: the HP the enemy turn after this turn end took.
+    const upTo = events.findIndex((x) => x.e === "turnStarted");
+    const window = upTo === -1 ? events : events.slice(0, upTo);
+    if (lethalOnTheLast(noir, st.before)) {
+      e.lethal++;
+      e.hpAfter += window.reduce((a, x) => a + (x.e === "hp" && x.unit.unit === "player" && x.delta < 0 ? -x.delta : 0), 0);
+    }
+    seen.set(k, e);
+  }).rows.flatMap((r) => r.fights);
+
+  it("books the enemy turns after a kill was left in hand, and the HP they cost, as the events give them", () => {
+    const booked = fights.map((f) => [f.lingering.afterLethal.turns, f.lingering.afterLethal.hp]);
+    const mine = [...seen.values()].map((s) => [s.lethal, s.hpAfter]);
+    // The cold open starts inside newRun, before any step; its fight is first in both.
+    expect(booked.slice(-mine.length)).toEqual(mine);
+    expect(fights.every((f) => f.lingering.afterLethal.fromIt <= f.lingering.afterLethal.hp)).toBe(true);
+    expect(fights.reduce((a, f) => a + f.lingering.afterLethal.turns, 0)).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("books each enemy's acts by the turn of its life, and the HP they took is the HP the enemies' acts cost", () => {
+    const notActs = (k: string) => /^(Scene|relic|self): |^(habit|Bleeding|other)$|: trigger$/.test(k);
+    for (const f of fights) {
+      const byAct = Object.values(f.lingering.byAct).reduce((a, b) => a + b.hp.reduce((x, y) => x + y, 0), 0);
+      const fromDmg = Object.entries(f.dmg).filter(([k]) => !notActs(k)).reduce((a, [, v]) => a + v, 0);
+      expect(byAct, f.case).toBe(fromDmg);
+      // An enemy acts a first time before a second: the acts never grow with the turn of life.
+      for (const b of Object.values(f.lingering.byAct)) for (let i = 1; i < b.acts.length - 1; i++) expect(b.acts[i]!).toBeLessThanOrEqual(b.acts[i - 1]!);
+    }
+  });
+
+  it("counts the spends that earned a Hunch as the events did", () => {
+    expect(fights.slice(-seen.size).map((f) => f.hunches)).toEqual([...seen.values()].map((s) => s.hunches));
+    expect(fights.reduce((a, f) => a + f.hunches, 0)).toBeGreaterThan(0);
+  });
+});
+
 describe("ordinary fights against the rulings' lines", () => {
-  const ord = (lost: number, turns: number, growth: number, home: string, way: "cracked" | "passed" = "cracked", k = "a"): FightRow => ({
+  const ord = (lost: number, turns: number, growth: number, home: string, way: "cracked" | "passed" = "cracked", k = "a", spends = 0, hunches = 0): FightRow => ({
     case: k, tier: "normal", act: 1, day: 2, hpStart: 70, hpEnd: 70 - lost, result: "won", turns,
-    steps: [], filled: {}, dmg: { x: lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: 0, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0,
+    steps: [], filled: {}, dmg: { x: lost }, healed: 0, zeroTurns: 0, idleCaseTurns: 0, spendTurns: spends, defeatTurns: 0, noSymbolTurns: 0, lostTurns: 0,
+    lingering: { afterLethal: { turns: 0, hp: 0, fromIt: 0 }, byAct: {} }, hunches,
     drink: { turns: [turns], deadCards: [0], deadSymbols: [0], misses: [0], missLost: [0], placed: [0], dealt: [0], drankPast: 0, burstWin: false, lastRead: 0 },
     waves: { way, turnEnds: turns, oneLeft: 0, oneLeftWaveToCome: 0, lethalLeft: 0, waveDmg: 0, lastWave: null },
     play: { plays: 0, spent: 0, habits: 0, drinks: 0, kills: {} },
@@ -365,5 +415,13 @@ describe("ordinary fights against the rulings' lines", () => {
     expect(l.thirds.map((t) => t.mean)).toEqual([10.5, 4.5, 0]);
     expect(l.passedByHome["boot"]).toEqual({ won: 2, passed: 2 });
     expect(l.passedByHome["lens"]).toEqual({ won: 3, passed: 0 });
+  });
+
+  // Ruling 28 (2026-12-04): the share of spends that earn a Hunch by deck, and two-turn closes with and without one.
+  it("reads the share of spends that earned a Hunch by home symbol, and the two-turn closes with and without one", () => {
+    const fights = [ord(0, 2, 0, "lens", "cracked", "a", 2, 1), ord(0, 3, 0, "lens", "cracked", "a", 3, 1), ord(0, 2, 0, "boot", "cracked", "a", 2, 0), ord(0, 4, 0, "boot", "cracked", "a", 4, 0)];
+    const l = rulingLines(fights)!;
+    expect(l.hunchByHome).toEqual({ lens: { spends: 5, hunches: 2 }, boot: { spends: 6, hunches: 0 } });
+    expect(l.twoTurns).toEqual({ withHunch: { fights: 2, share: 0.5 }, without: { fights: 2, share: 0.5 } });
   });
 });

@@ -80,6 +80,9 @@ export type EncounterResult = {
   readonly turns: number;
 };
 
+/** Rule 109 (ruling 22): this act's leads followed, cases closed, and the day of its last off-duty action (0 for none). */
+export type ActLog = { followed: number; closed: number; lastOffDuty: number };
+
 export type RunState = {
   readonly seed: Seed;
   readonly forced: Partial<Record<RngKey, ForcedRoll>>;
@@ -107,6 +110,11 @@ export type RunState = {
   closed: CaseId[];
   /** Rule 109. */
   offDutyLeft: number;
+  /**
+   * Rule 109 (ruling 22): what this act has done that decides when an off-duty action may be taken: leads followed,
+   * cases closed, and the day of its last off-duty action (0 for none). Reset as an act starts.
+   */
+  actLog: ActLog;
   /** Rule 127: removals bought this run. */
   removals: number;
   /** Rule 124, in basis points. */
@@ -421,6 +429,8 @@ export type CardOffer = { readonly card: CardId; readonly upgraded: boolean };
 /** Rule 96 / 101: a choice to make after closing a case, with what it offers. */
 export type RewardChoice =
   | { readonly choice: "card"; readonly options: readonly CardOffer[] }
+  /** Rule 100 (ruling 23): an elite case's relic, chosen of `economy.eliteRelicOffer` drawn as rule 100 draws one. */
+  | { readonly choice: "eliteRelic"; readonly options: readonly RelicId[] }
   | { readonly choice: "bossRelic"; readonly options: readonly RelicId[] };
 
 /**
@@ -430,6 +440,7 @@ export type RewardChoice =
  */
 export type RewardRoll =
   | { readonly choice: "card"; readonly key: RngKey; readonly tier: CaseTier | "rare" }
+  | { readonly choice: "eliteRelic"; readonly key: RngKey }
   | { readonly choice: "bossRelic"; readonly key: RngKey };
 
 export type FenceStock = {

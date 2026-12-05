@@ -44,8 +44,10 @@ describe("the seed 18 run, replayed", () => {
     expect(state.run.relics).toContain("late_hours");
     expect(screens.some((s) => s.includes("Choose a relic:"))).toBe(true);
   });
-  it("T1: a relic is narrated by name, a case's drawn relic as drawn (rule 100) and a chosen boss relic as itself", () => {
-    expect(narration).toContain("Relic, drawn at random (rule 100): Brass Knuckles.");
+  // The maintainer's ruling 23 (2026-12-04): "An elite's relic is a choice of two ... not one at random."
+  it("T1: a relic is narrated by name as it is taken, the elite's chosen of two (rule 100) as the boss's of three", () => {
+    expect(narration.filter((l) => l.startsWith("Relic: ")).length).toBeGreaterThanOrEqual(2);
+    expect(narration.filter((l) => l.startsWith("Relic, drawn at random"))).toEqual([]);
     expect(narration).toContain("Relic: Late Hours.");
     expect(narration.filter((l) => /^Relic[^:]*: [a-z_]+\.$/.test(l))).toEqual([]);
   });

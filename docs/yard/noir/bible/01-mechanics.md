@@ -182,7 +182,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 97. When an encounter ends, Exhausted cards and Habits return to your deck, and your Drunk, Block and statuses are cleared.
 98. Your HP carries over between encounters and cannot go above your max HP of 70.
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
-100. A case pays 15 gold, an elite case 30 gold and a relic drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
+100. A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
 102. Closing the Act 3 boss's case wins the run once you have taken its rewards (rule 96).
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
@@ -827,6 +827,16 @@ Twelve Dollars and a Watch, the School on Cable Street, Sorkin's Vault, the Roof
 ### 11.20 The check of the game run (2026-12-04)
 
 - **Rule 29** said "nothing at all went onto a step or was held this turn"; the engine counts only this turn's symbols and wilds, so held symbols a kill's open beat takes during your turn (rule 28) do not stop the Floor at that turn's end. The sentence now says so (`protocol/test/truth/held-floor.test.ts`: Sorkin's Vault, the Ragman put down with a boot held for the loft stairs, then a spend that places nothing gets its wild).
+
+### 11.21 The maintainer's rulings 16 to 29 (2026-12-04)
+
+- **Rule 28** (ruling 16): symbols are held for later steps only when the open beat had only a Defeat left before they were placed; otherwise what no open step takes is lost, as before ruling 10. A spend that fills a symbol step holds nothing, even when rule 33 carries its rest into a beat with only a Defeat left. Section 7's lines A, A2 and B rewritten from the engine; line C and the executable example unchanged.
+- **Rule 100** (ruling 23): an elite case pays your choice of 2 relics, drawn as the one relic was; the boss's choice of 3 (rule 101) is unchanged.
+- **Rule 179** (ruling 24): who a wave brings is fixed as its tell first shows, so a fill after it changes only the waves that follow, and the tell shows rule 55's cap where it can still cut the count.
+- **Ruling 18**, content: Sorkin's case passed by fighting also warns the Ragman (*ragman_warned*), the maintainer's choice, marked for the owner in the story bible.
+- **Ruling 20**, the engine: a trigger whose effect, and whatever it set off, changed nothing is not said to have fired (no `triggered` event, no "triggers." line).
+- **Ruling 26**: the drinking tooltip, the text game and the manual say that only rule 13's draw is marked (rule 169 unchanged).
+- **Ruling 27**, content: the trolley's car barn grows its step as the motorman's friend boards (his wave's own effect), not at the end of turn 3.
 
 ## 12. Referee
 

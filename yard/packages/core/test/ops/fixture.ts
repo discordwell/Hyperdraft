@@ -268,7 +268,7 @@ export function makeEs(opts: { enemies?: readonly EnemySpec[]; deck?: readonly s
       leads: [],
       offered: [],
       closed: [],
-      offDutyLeft: 4,
+      offDutyLeft: 4, actLog: { followed: 0, closed: 0, lastOffDuty: 0 },
       removals: 0,
       rarePity: -500,
       fenceVisits: 0,
