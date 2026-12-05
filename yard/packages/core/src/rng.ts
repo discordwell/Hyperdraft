@@ -184,10 +184,17 @@ export function rollWeighted(seed: Seed, key: RngKey, n: number, weights: readon
   throw new Error("unreachable: weighted roll past the end");
 }
 
+/** Each content object's hash, computed once: content is never mutated, and hashing it is a pass over all of it. */
+const hashes = new WeakMap<Content, string>();
+
 /** A stable hash of the content data, stored in every state and replay. */
 export function contentHash(content: Content): string {
+  const known = hashes.get(content);
+  if (known !== undefined) return known;
   const json = JSON.stringify(content);
   const a = fmix32(fnv(0x811c9dc5, json));
   const b = fmix32(fnv(0x01000193 ^ GOLDEN, json) ^ json.length);
-  return a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+  const h = a.toString(16).padStart(8, "0") + b.toString(16).padStart(8, "0");
+  hashes.set(content, h);
+  return h;
 }
