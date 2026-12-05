@@ -82,9 +82,11 @@ Per turn over 24 boards a case, the expert's own play: incoming shown as the tur
   Punch 7, Grab 3 and 2 Exposed; Ragpicker 18, Hook 6; Yard Bull 24, Club 11 (Lantern Up first still shows it a turn
   ahead); Mack 18, Razor 6; Buzzard 18, Bottle 6. The Sewer Rat is unchanged (5, Bite 2): the owner's wine cellar and its
   replay in part 1 section 7 are played with it.
-- Steps lengthened where the expert closed in two turns: Coffee's one step 3 -> 4, the Anchor's letter 4 -> 5, the
-  Truck's belt 2 -> 3, the Jungle's way out 3 -> 4, Ninth's take 2 -> 3, the Water Tower's mark 4 -> 5, Tar Street's
-  Find her 2 -> 3, Night Court's June 3 -> 4; Fulton's corner 3 -> 2 (a cold open the growing Mugger made cost 4.5).
+- Steps lengthened where the expert closed in two turns (as committed): Coffee's one step 3 -> 4, the Anchor's letter
+  4 -> 5, the Truck's belt 2 -> 3, the Jungle's way out 3 -> 5, Ninth's *Run them off* 4 -> 5, Tar Street's *Out the
+  window* 2 -> 3, Night Court's June 3 -> 4; Fulton's corner 3 -> 2 (a cold open the growing Mugger made cost 4.5).
+  Ninth's and Tar's +1 went on the last step, not the first (the first steps are what the wiki's worked examples and
+  section 7 replay). The Water Tower's mark went to 5 in v8 and back to 4 in v10 (11+ 24% at 5-8 with it at 5).
 - Fire 5 then 8 (was 4, 6); cold water 5 then 7 (was 4, 5).
 - Probe history (measured, bench): roster C alone (hallway numbers, no day sizing) by stage day 1 / 2-4 / 5-8 / 9-11:
   2.9 / 2.6 / 1.4 / 1.2 HP: the expert's grown deck shrugs off later cases, which is why the day must size them. A Goon
@@ -97,3 +99,17 @@ Per turn over 24 boards a case, the expert's own play: incoming shown as the tur
 - Whole runs on v7 (the old run policy, not refit; labelled so): expert dev[0..300) won 300, act damage 40.0 [38.2,
   41.7] (from 21.3), ordinary clean 33%, median 3, mean 3.7, P90 9, 11+ 6%, turns 3.2, deaths 0; Rest 0.06 a run (19 at
   HP 55.9); boss 14.1; lethal left standing 16% of turn ends (was 36%).
+- v9 (Coffee's day-9 bull to the last wave, Jungle 2 bulls -> bull and stoolie, the Water Tower's mark 5): clean 34%,
+  median 3, mean 3.9, P90 9, 11+ 7%, turns 3.4; by stage 2.3 / 3.6 / 4.2 / 4.7. v10 (`ta/p-v10.ts`: the Water Tower's
+  mark 4, Ninth's and the Dips' day-9 person a Pickpocket, Coffee's day-9 person a Goon on turn 2, the Jungle's way out
+  5): clean 34%, median 3, mean 4.0, P90 9, 11+ 8%, turns median 3 mean 3.4, one-turn 0%; by stage 2.3 / 3.4 / 4.2 /
+  5.0. Highest: Ninth 6.1 (P90 13), the Clean Pair of Hands 6.0, the Dips 5.5; lowest: Night Court 1.2 (79% clean: June's
+  plea, no enemies hit before turn 2), the cold opens 2.7 and 2.9. The draw's spread on one board: SD 1.7 to 3.4 within,
+  best to worst 3.3 to 6.3, a clean and a 5+ shuffle on the same board 23 to 43% (was 0 to 58%, mostly near 0).
+- Committed b094d3a4 = v10 with the Goon at 18 (lint 1), the wine cellar's people in its first and last waves (not a
+  turn-2 wave: section 7's coin is wave 0), last-wave Goons beside a Mugger made Pickpockets (lint 8's 18 for a wave
+  alone), the Jungle's last wave a bull and a Pickpocket, Anchor and Two Drunks' spots moved left (lint 20), and the
+  calendar's people shown with no cast name (the client's catalog has a bust only for named casts; they wear their own
+  art). Every lint passes, lint 25 included.
+- The refit begun on v10's snapshot was stopped at 50 min (it lacked the Goon at 18 and the wine cellar's layout) and
+  begun again on b0ad776e (`ta/fit2`), so the run-level numbers below are read on a table fit to the committed content.

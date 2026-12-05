@@ -255,7 +255,8 @@ describe("the pose rule a boss and every other enemy share with the stage", () =
   });
 
   it("shows a striking move in an attack pose, not the first move in the pattern", () => {
-    // The Mugger opens with Size Up (Grit) and strikes with Swing; the Ragman opens by calling a Debtor.
+    // The Mugger strikes with Swing (he opened with Size Up until tune-attrition, 2026-12-05); the Ragman opens by calling
+    // a Debtor.
     expect(poseLine(job("char/mugger/attack"))).toContain('"Swing"');
     expect(poseLine(job("char/ragman/attack1"))).toContain('"Hooked Pole"');
     expect(poseLine(job("char/ragman/attack2"))).toContain('"Foreclose"');
