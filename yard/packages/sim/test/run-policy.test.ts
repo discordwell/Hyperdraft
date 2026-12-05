@@ -251,6 +251,14 @@ describe("sim:fit", () => {
     expect(w["scry"]).toBe(0);
   });
 
+  // game2-check (2026-12-04): a break that made a case's enemy HP a benefit (SIGNS caseHp +1) passed every test, since the
+  // test above reads each weight against SIGNS itself. Bots-check D2: a lead must never score higher for the enemy HP it holds.
+  it("holds a lead's enemy HP at zero or below though the picks chase it", () => {
+    const rows = Array.from({ length: 40 }, (_, i) => ({ xs: [{ caseHp: 40 + (i % 5) }, { caseHp: 20 }, {}], chosen: 0 }));
+    const w = fitPicks(rows, PRIOR_WEIGHTS, 4, 0.01, ["caseHp"]);
+    expect(w["caseHp"] ?? 0).toBeLessThanOrEqual(0);
+  });
+
   it("reads a lead's case by every wave its enemies come in, the first and the later ones", () => {
     // Somebody's Been in Her Room: a Ragpicker (14), a second on turn 2, and a Ragpicker and a Mugger (26) last.
     const lead = Object.values(noir.content.leads).find((l) => l.target.kind === "case" && l.target.case === "somebodys_been_in_her_room");

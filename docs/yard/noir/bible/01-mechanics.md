@@ -64,7 +64,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 26. **Hunch:** if the cards you spend in a turn, Both cards included, show 4 different symbols in all, you get 1 wild, and if they show all 5 you get 2.
 27. The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.
 28. Symbols no open step takes are held for later steps, up to what those still need, and placed when the next beat opens; the rest are lost.
-29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and nothing at all went onto a step or was held this turn, you get 1 wild, which is placed on the case.
+29. **Floor:** if you spent 2 or more cards, or 1 while your spend limit is 1, Both cards included, and none of this turn's symbols or wilds went onto a step or was held, you get 1 wild, which is placed on the case; symbols held on an earlier turn and placed this turn as a beat opens are not this turn's.
 
 ### 2.4 The case
 
@@ -823,6 +823,10 @@ Twelve Dollars and a Watch, the School on Cable Street, Sorkin's Vault, the Roof
 - **Lints 1, 8 and 16 decided some first waves.** Sorkin's Vault is a heist, the Ragman out of sight until the tickets bring him down (or his guards are down, or turn 4 or 5 comes): its first wave is three Debtors and a rat, since encounter v2's two Debtors show 6 a turn under the boss band's 10, and with a picker in place of the rat a deck of only book closed it on fewer than half its seeds. Cable Street keeps three lookouts and brings the Professor up the steps on turn 2. Two Drunks is a big Mugger and a little Pickpocket, since two Muggers both open with Size Up. The Ragman's Cart pushes a Debtor with its picker (the picker alone shows 5, 0, 5). The cold water starts at 4, not encounter v2's 3.
 - **The street cases ask 7 symbols** (at encounter v2's 5 or 6 the expert closed them in a median of 2 turns and the Ragman's Cart in 1, since a late deck spends about 4 symbols a turn and rule 28 holds what one step has no room for); the elites keep section 3.3's 6 to 8 and the boss cases its 12 (the Roofs' last page of 5 is a page of 3 read together with the fire escape down, 2).
 - **Each street case keeps its own idea:** the shell man runs when his shells are watched; blocking the coal chute stops the rats (rule 139 on the Scene); the cab door lets the water in harder; the crowd outside the Anchor stands Augie a drink every other turn (rule 144); the wagon's men climb down from the wagon in the picture; the yard bull waits on the warehouse wall until the cart is clear; Old Tuesday answers before the camera turns to the new man's bindle; the trolley reaches the car barn on turn 3.
+
+### 11.20 The check of the game run (2026-12-04)
+
+- **Rule 29** said "nothing at all went onto a step or was held this turn"; the engine counts only this turn's symbols and wilds, so held symbols a kill's open beat takes during your turn (rule 28) do not stop the Floor at that turn's end. The sentence now says so (`protocol/test/truth/held-floor.test.ts`: Sorkin's Vault, the Ragman put down with a boot held for the loft stairs, then a spend that places nothing gets its wild).
 
 ## 12. Referee
 
