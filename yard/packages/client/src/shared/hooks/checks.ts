@@ -116,6 +116,8 @@ function offScreen(): string[] {
 function cut(): string[] {
   const out: string[] = [];
   for (const el of all("[data-enemy-uid], .enc-text, [role=tooltip]")) if (el.scrollHeight > el.clientHeight + 1) out.push(`"${(el as HTMLElement).innerText.slice(0, 40)}" runs past its box (${el.scrollHeight} > ${el.clientHeight})`);
+  // A card's name on its face (seams.spec's Fence, faces.spec's gallery): cut when it runs past its bar.
+  for (const el of all("[data-card-name]")) if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) out.push(`the card name "${(el as HTMLElement).innerText.slice(0, 30)}" is cut`);
   for (const c of all("[data-lead]")) {
     const body = c.querySelector<HTMLElement>(".lead-body");
     if (body === null) continue;
