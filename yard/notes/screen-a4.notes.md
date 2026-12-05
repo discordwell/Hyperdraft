@@ -52,3 +52,15 @@ Goal: put art top-ups 2 and 3 (frozen set B-frozen-1205c) on the YARD fight stag
 - Staging edits sit on step lines that also carry symbol counts (no number changed): cases.ts what_they_took, the_mark_by_matchlight, the_crates, the_silver_buyer, through_the_payday_crowd; street.ts watch_the_shells, which_cart, spot_the_dips, Pier Nine (the quay's comment, IN_THE_CAB, case `people`, the scene's `at` 0.75, the three step lines), the Paddy Wagon (case `people`, both step lines; beat 2 is now a beat object with `people`); spine.ts which_one_has_it. A conflict on one of these lines takes the other side's numbers and this side's `{ at, pose, faces, subject }`.
 - core/src/content.ts: `AugiePose` gains `"look"` (its doc comment too); no other core line.
 - tools/art/catalog.test.ts: the expected pose order lists `look` after `force` now that the client lists it.
+
+## Finish (2026-12-05)
+- e2e alone on 4831 with the frozen art: stage-v2, stage, verify-b, words, room, plan 99 + 1 (the face check, fixed, 4/4 rerun alone); acceptance, act1, audio, band, chips, faces, run-screens, screens, seams, skins (skin A too), stage-play, symbols, table, verify-fixes 119/119 (40 min); cases 3/3.
+- Shots: shots/v2/a4/<case>.png (27 first turns at 1440 by 900, stage.json), <case>-1280x720.png and -1024x768.png (the ten restaged cases), beats/ (every case played by a scratch player that moves each case on as little as it can, a still wherever the picture, the people or Augie's place change: 95 stills), beats-1280x720/ and beats-1024x768/ (the seven cases whose openings or staging changed), board-*.png (Study's tile) and two-drunks-pete-*.png (Sneaky Pete's card), at three sizes. The scratch specs were removed from e2e/.
+- Gates: `pnpm typecheck` 0; `pnpm test` 191 files, 3,140 passed; `pnpm lint` 20/20; `pnpm wiki:check` ok (342 pages); `pnpm client:build` with YARD_ART_OUT=…/B-frozen-1205c 0 (322 real, 27 drawn: the case scenes no art paints).
+
+## Left, and why
+- The five voices' painted figures are not stood in the picture: a voice speaks from out of it (encounter v2 §7) and its bust now shows at its line's head; standing them is a staging choice for a later pass.
+- A told wave of Debtors shows the hat glyph, not a face: which figure a Debtor is drawn as is fixed only as it comes in.
+- The LOG keeps lines as text, without faces.
+- The coal heap's told rats stand dark on the heap behind the first rat on the fight line, and the cellar's room rats in the drain's gap behind the rat standing on the drain: both openings are where fighters stand.
+- The art tool's own tests (`vitest --root tools/art`) fail 10 in this worktree before and after this run: they read this worktree's content (the runner, Sneaky Pete, the School's district plate), which differs from the main line's.
