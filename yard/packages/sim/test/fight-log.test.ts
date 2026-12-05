@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import type { Action, ActionKey, CaseDef, Game, GameState } from "@yard/core";
 import { SCHEMA, caseSteps, cloneState, contentHash, createLog, initialRun, observe, seed, startEncounter, step } from "@yard/core";
-import { FightLog, applyOverrides, fightTable, flat, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, rulingLines, seedsOf } from "../src/index.ts";
+import { FightLog, applyOverrides, caseLines, fightBuild, fightTable, flat, growthForDay, growthOf, lethalOnTheLast, makeBot, newStats, pairFights, playMeasuredRun, rulingLines, seedsOf } from "../src/index.ts";
 import { edit, enc, start } from "../../content-noir/test/verify/helpers.ts";
 import type { BotSpec, Decision, FightRow, FightRunRow, StepSeen, Stats } from "../src/index.ts";
 
@@ -415,6 +415,41 @@ describe("ordinary fights against the rulings' lines", () => {
     expect(l.thirds.map((t) => t.mean)).toEqual([10.5, 4.5, 0]);
     expect(l.passedByHome["boot"]).toEqual({ won: 2, passed: 2 });
     expect(l.passedByHome["lens"]).toEqual({ won: 3, passed: 0 });
+  });
+
+  // tune-attrition (2026-12-05): growth is ranked against the decks that met their fights on the same day.
+  it("ranks growth for the day: a deck is measured against the median growth of the fights met that day", () => {
+    const on = (day: number, growth: number, lost: number): FightRow => ({ ...ord(lost, 3, 0, "boot"), day, build: { cards: 10, upgraded: growth, relics: 0, home: "boot", added: 0, removed: 0 } });
+    // Day 2's decks grew 0, 1, 2 and day 9's 6, 7, 8: each day's least grown deck is the bottom of its day.
+    const fights = [on(2, 0, 9), on(2, 1, 3), on(2, 2, 0), on(9, 6, 9), on(9, 7, 3), on(9, 8, 0)];
+    const g = growthForDay(fights);
+    expect(fights.map((f) => g.get(f))).toEqual([-1, 0, 1, -1, 0, 1]);
+    // Ranked by growth alone, both of day 2's decks would sit below day 9's; for the day, each third holds one of each.
+    expect(rulingLines(fights)!.thirds.map((t) => t.mean)).toEqual([9, 3, 0]);
+    expect(caseLines(fights)[0]!.thirds.map((t) => t.mean)).toEqual([9, 3, 0]);
+  });
+
+  it("scores growth as cards gained, starting cards removed, upgrades and relics, a point each", () => {
+    expect(growthOf({ ...ord(0, 3, 0, "boot"), build: { cards: 11, upgraded: 2, relics: 1, home: null, added: 3, removed: 2 } })).toBe(8);
+    // A row written before the gains and removals were booked reads its cards past the starter's 10.
+    expect(growthOf({ ...ord(0, 3, 0, "boot"), build: { cards: 13, upgraded: 2, relics: 1, home: null } })).toBe(6);
+  });
+
+  it("reads each case against the rulings' lines: its spread, length, one- and two-turn closes, and cracked against passed", () => {
+    const fights = [ord(12, 4, 0, "boot", "passed"), ord(6, 2, 3, "lens"), ord(0, 1, 6, "lens"), ord(2, 3, 1, "boot", "cracked", "b")];
+    const [a, b] = caseLines(fights);
+    expect(a!.key).toBe("a");
+    expect(a!.fights).toBe(3);
+    expect(a!.clean).toBeCloseTo(1 / 3, 9);
+    expect(a!.hp).toEqual({ mean: 6, median: 6, p90: 12 });
+    expect(a!.eleven).toBeCloseTo(1 / 3, 9);
+    expect([a!.turnsMedian, a!.turnsMean]).toEqual([2, 7 / 3]);
+    expect([a!.oneTurn, a!.twoTurns]).toEqual([1 / 3, 2 / 3]);
+    expect(a!.passed).toBeCloseTo(1 / 3, 9);
+    expect([a!.hpCracked.mean, a!.hpPassed.mean]).toEqual([3, 12]);
+    expect(a!.thirds.map((t) => t.mean)).toEqual([12, 6, 0]);
+    expect(b!.key).toBe("b");
+    expect(b!.thirds.every((t) => Number.isNaN(t.mean))).toBe(true);
   });
 
   // Ruling 28 (2026-12-04): the share of spends that earn a Hunch by deck, and two-turn closes with and without one.

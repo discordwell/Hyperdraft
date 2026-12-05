@@ -23,6 +23,7 @@
     "sim:calibrate": "node packages/sim/bin/calibrate.ts",
     "sim:bench": "node packages/sim/bin/sim-bench.ts",
     "sim:spread": "node packages/sim/bin/sim-spread.ts",
+    "sim:cases": "node packages/sim/bin/sim-cases.ts",
     "wiki:build": "node packages/wiki/bin/build.ts",
     "wiki:check": "node packages/wiki/bin/check.ts",
     "wiki:manual": "node packages/wiki/bin/manual.ts",

@@ -138,23 +138,36 @@ export const LIFE_TURNS = 6;
  * A build as a fight meets it: the run's own cards, the upgraded ones among them, its relics, and its home symbol (the
  * one most of its cards' printed symbols are, wilds aside; null on a tie): what the deck has grown by that day.
  */
-export type FightBuild = { readonly cards: number; readonly upgraded: number; readonly relics: number; readonly home: string | null };
+export type FightBuild = {
+  readonly cards: number;
+  readonly upgraded: number;
+  readonly relics: number;
+  readonly home: string | null;
+  /** Cards gained since the run started (rewards, the Fence), and starting cards no longer in the deck (removed at the Fence); absent in rows written before 2026-12-05. */
+  readonly added?: number;
+  readonly removed?: number;
+};
 
-/** The build `run` holds (FightBuild). */
+/** The build `run` holds (FightBuild). A starting card's origin is its place in the starting deck, a number (rule 129). */
 export function fightBuild(game: Game, run: GameState["run"]): FightBuild {
   const counts = new Map<string, number>();
   let cards = 0;
   let upgraded = 0;
+  let added = 0;
+  let starting = 0;
   for (const c of Object.values(run.deck)) {
     const def = game.content.cards[c.card];
     if (c.lifetime !== "run" || def === undefined || def.type === "junk") continue;
     cards++;
+    if (c.origin.includes("/")) added++;
+    else starting++;
     if (c.upgraded) upgraded++;
     for (const s of def.symbols) if (s !== "wild") counts.set(s, (counts.get(s) ?? 0) + 1);
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   const home = ranked.length === 0 || (ranked.length > 1 && ranked[0]![1] === ranked[1]![1]) ? null : ranked[0]![0];
-  return { cards, upgraded, relics: run.relics.length, home };
+  const starter = game.content.starterDeck.filter((id) => game.content.cards[id]?.type !== "junk").length;
+  return { cards, upgraded, relics: run.relics.length, home, added, removed: Math.max(0, starter - starting) };
 }
 
 /** Rules 176-182 in one fight. */
