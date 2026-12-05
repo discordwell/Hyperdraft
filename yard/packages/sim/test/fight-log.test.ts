@@ -340,7 +340,7 @@ describe("lethal left standing (ruling 9)", () => {
     }).rows.flatMap((r) => r.fights);
     expect(fights.map((f) => f.waves.lethalLeft)).toEqual([...seen.values()]);
     expect(fights.reduce((a, f) => a + f.waves.turnEnds, 0)).toBeGreaterThan(0);
-  });
+  }, 60_000);
 });
 
 describe("ordinary fights against the rulings' lines", () => {

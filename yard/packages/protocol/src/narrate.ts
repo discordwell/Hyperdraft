@@ -237,7 +237,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
   let pool: PoolFrom = "spent";
   // A card that just joined the deck: its line waits for the move that puts it in a pile.
   const joined = new Map<number, { readonly at: number; readonly by: string; readonly leaves: string }>();
-  for (const { e, actor, within } of flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after))) {
+  const flat = flatten(playerEvents(events, before, after), "", [], [], actingNames(before, after));
+  for (const [at, { e, actor, within }] of flat.entries()) {
     if (e.e !== "cardMoved" || e.to !== "hand") flushDraws();
     if (marksDue && !within.includes("turnStart")) sayMarks();
     const by = actor === "" ? "" : `${actor}: `;
@@ -300,7 +301,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         lines.push(`${by}${e.cast ?? n.enemy(e.enemy)} arrives (HP ${e.hp}).`);
         break;
       case "waveIn":
-        lines.push(WAVE_IN[e.why]);
+        // A wave that brings no one (rule 55's cap, a slot its flag leaves out) is not said to come in: its enemies are
+        // the `arrived` events right after it (core waves.ts bringIn). The maintainer's ruling 20 (2026-12-04): "Words
+        // that say something happened when nothing did are a lie."
+        if (flat[at + 1]?.e.e === "arrived") lines.push(WAVE_IN[e.why]);
         break;
       case "beatOpened": {
         // Rule 183: the next steps open; the picture or who is in it may change with them (encounter v2 2.6).

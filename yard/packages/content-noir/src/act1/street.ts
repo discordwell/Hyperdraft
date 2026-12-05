@@ -271,7 +271,7 @@ const trolleyStop: Place = { plate: "bg/case/dips_on_the_trolley_act1", mirror: 
 /**
  * A step that grows at a story stop. Encounter v2 6.6, staged by hand (batch B4, 2026-12-04): the motorman calls the
  * next stop as it opens, a voice; two dips work the car, one to jostle and one to lift. On turn 3 the trolley reaches
- * the car barn and Before the next stop becomes Off at the car barn, 4 of key or book (the Scene's Rewrite, shown a turn
+ * the car barn and Before the next stop becomes Off at the car barn, 5 of key or book (the Scene's Rewrite, shown a turn
  * ahead: a story stop, not a clock, encounter v2 decision 11). The motorman's friend, a Goon, gets on at the barn as the
  * last wave on turn 4 or 5. Incoming 8, 0, 8.
  */
