@@ -210,8 +210,22 @@ export type ArtManifest = {
    * list of [x, y] shares of the unmirrored plate, which bystanders and waiting figures stand behind (ui-v2 D15; audit
    * 5.5's cuts). Empty until the art cuts them.
    */
-  readonly occluders: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>>;
+  readonly occluders: Readonly<Record<string, readonly Polygon[]>>;
+  /**
+   * Background key to its ways' openings by way id (the window's glass, the drain's gap, the cab's window), each a
+   * polygon in shares of the unmirrored plate, a wave's figures drawn inside it (ui-v2 D12; the screen's ask 1, painted by
+   * art top-up 2). Empty for a plate with none.
+   */
+  readonly ways: Readonly<Record<string, Readonly<Record<string, Polygon>>>>;
+  /**
+   * The figures a cast enemy is drawn as (art top-up 3): enemy kind to cast name to figure ids, in the order the screen
+   * takes them (resolve.ts `castFigure`).
+   */
+  readonly casts: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 };
+
+/** A polygon on a plate: [x, y] shares of the unmirrored picture. */
+export type Polygon = readonly (readonly [number, number])[];
 
 const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 
@@ -243,12 +257,31 @@ export function parseManifest(data: unknown): ArtManifest | null {
     people[id] = m;
   }
   const raining: Record<string, boolean> = {};
-  const occluders: Record<string, (readonly (readonly [number, number])[])[]> = {};
+  const occluders: Record<string, Polygon[]> = {};
+  const ways: Record<string, Record<string, Polygon>> = {};
   for (const [k, b] of Object.entries(bgs)) {
     raining[k] = b["raining"] === true;
-    const polys = Array.isArray(b["occluders"]) ? (b["occluders"] as unknown[]) : [];
-    const ok = polys.filter((p): p is [number, number][] => Array.isArray(p) && p.length >= 3 && p.every((q) => Array.isArray(q) && num(q[0]) && num(q[1])));
-    if (ok.length > 0) occluders[k] = ok.map((p) => p.map(([x, y]) => [x, y] as const));
+    const polys = (Array.isArray(b["occluders"]) ? (b["occluders"] as unknown[]) : []).map(polygonOf).filter((p) => p !== null);
+    if (polys.length > 0) occluders[k] = polys;
+    const w = b["ways"];
+    if (w !== null && typeof w === "object")
+      for (const [id, p] of Object.entries(w as Record<string, unknown>)) {
+        const poly = polygonOf(p);
+        if (poly !== null) (ways[k] ??= {})[id] = poly;
+      }
   }
-  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders };
+  const casts: Record<string, Record<string, string[]>> = {};
+  const c = d["casts"];
+  if (c !== null && typeof c === "object")
+    for (const [enemy, names] of Object.entries(c as Record<string, unknown>))
+      if (names !== null && typeof names === "object")
+        for (const [name, figs] of Object.entries(names as Record<string, unknown>))
+          if (Array.isArray(figs) && figs.every((f) => typeof f === "string" && f in characters)) (casts[enemy] ??= {})[name] = figs as string[];
+  return { spritePxPerUnit: stage["spritePxPerUnit"], characters, people, raining, occluders, ways, casts };
+}
+
+/** A polygon of three or more [x, y] points, or null. */
+function polygonOf(p: unknown): Polygon | null {
+  if (!Array.isArray(p) || p.length < 3 || !p.every((q) => Array.isArray(q) && num(q[0]) && num(q[1]))) return null;
+  return (p as [number, number][]).map(([x, y]) => [x, y] as const);
 }

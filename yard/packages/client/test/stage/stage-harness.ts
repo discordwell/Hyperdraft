@@ -33,8 +33,9 @@ export function sceneNow(store: Store, reduced = false): StageScene | null {
   const encounter = snap.encounter;
   const kindOf = (uid: number): string | null => encounter.enemies.find((e) => e.uid === uid)?.enemy ?? snap.knownEnemies.get(uid)?.enemy ?? null;
   const augie = augieOf(encounter, presented);
-  const layout = encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, presented.enemies.map((e) => kindOf(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
-  return sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, pose: augie.pose, faces: augie.faces, stage: snap.stage });
+  const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
+  const layout = encounterLayout(fit.frame, { ...figureCounts(store.game.content, snap.encounter.case.id, presented.enemies.map((e) => drawnAs(e.uid))), hand: 5, spendSlots: 2, augie: augie.at, pose: augie.pose });
+  return sceneOf({ layout, presented, enc: encounter, act: snap.obs.run.act, content: store.game.content, reducedMotion: reduced, kindOf, drawnAs, pose: augie.pose, faces: augie.faces, stage: snap.stage });
 }
 
 export type Mounted = {

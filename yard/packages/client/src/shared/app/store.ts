@@ -18,6 +18,7 @@ import type { Delivered } from "../timeline/cue.ts";
 import { Timeline } from "../timeline/timeline.ts";
 import type { PresentedStage } from "./stage.ts";
 import { stageAtReplay, stageOf, stageOnEvent } from "./stage.ts";
+import { castFigure } from "../assets/resolve.ts";
 
 export type ScreenKind = "title" | "newRun" | "intro" | "encounter" | "board" | "reward" | "fence" | "study" | "room9" | "over";
 
@@ -29,8 +30,12 @@ export type Staging = { readonly spend: readonly CardUid[]; readonly optionalFir
 export type EndGuard = "kills" | "ask";
 
 /** An enemy the session has shown: its plate's words and its max HP, kept while it dies off the newest observation. */
-/** `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. */
-export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string };
+/**
+ * `enemy`: its kind, which the stage sizes its figure by once the newest observation no longer names it. `figure`: the
+ * person a cast enemy is drawn as (art top-up 3: the Debtor as June Lacey or one of three yard men), fixed as it comes
+ * in (resolve.ts `castFigure`), or null for its own kind's art.
+ */
+export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string; readonly figure: string | null };
 
 /** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
 export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string } };
@@ -300,13 +305,22 @@ export class Store {
   private learnEnemies(...obs: readonly Observation[]): void {
     let fresh = false;
     for (const o of obs)
-      if (o.screen.view === "encounter")
-        for (const e of o.screen.enemies)
-          if (!this.enemies.has(e.uid) || this.enemies.get(e.uid)!.maxHp !== e.maxHp) {
-            this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy });
-            fresh = true;
-          }
+      if (o.screen.view === "encounter") {
+        const standing = o.screen.enemies.map((e) => e.uid);
+        // In the order they came in (uids rise as enemies arrive), so the first of three yard men takes the first figure.
+        for (const e of [...o.screen.enemies].sort((a, b) => a.uid - b.uid)) {
+          const had = this.enemies.get(e.uid);
+          if (had !== undefined && had.maxHp === e.maxHp) continue;
+          this.enemies.set(e.uid, { title: e.cast ?? e.name, name: e.name, cast: e.cast, maxHp: e.maxHp, enemy: e.enemy, figure: had?.figure ?? castFigure(e.enemy, e.cast, this.figuresOf(standing, e.uid)) });
+          fresh = true;
+        }
+      }
     if (fresh) this.known = new Map(this.enemies);
+  }
+
+  /** The figures the enemies `standing` are drawn as, `except` one of them. */
+  private figuresOf(standing: readonly number[], except: number): Set<string> {
+    return new Set(standing.flatMap((u) => (u === except ? [] : (this.enemies.get(u)?.figure ?? []))));
   }
 
   /**
@@ -314,14 +328,15 @@ export class Store {
    * beat as the Jungle's bull walks in). Its event says its kind, so it is named as the log names it ("Yard Bull 3"),
    * never "Enemy 3" (game2-check, 2026-12-04).
    */
-  private learnArrivals(events: readonly LogEntry[]): void {
+  private learnArrivals(events: readonly LogEntry[], after: Observation): void {
     let fresh = false;
+    const standing = after.screen.view === "encounter" ? after.screen.enemies.map((e) => e.uid) : [];
     const walk = (list: readonly LogEntry[]) => {
       for (const x of list) {
         if ("block" in x) walk(x.children);
         else if (x.e === "arrived" && !this.enemies.has(x.enemy)) {
           const name = this.game.content.enemies[x.def]?.name ?? x.def;
-          this.enemies.set(x.enemy, { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def });
+          this.enemies.set(x.enemy, { title: x.cast ?? name, name, cast: x.cast, maxHp: x.hp, enemy: x.def, figure: castFigure(x.def, x.cast, this.figuresOf(standing, x.enemy)) });
           fresh = true;
         }
       }
@@ -455,7 +470,7 @@ export class Store {
 
   private afterCommit(r: Committed): void {
     this.learnEnemies(r.before, r.after);
-    this.learnArrivals(r.replay.events);
+    this.learnArrivals(r.replay.events, r.after);
     this.before = r.before;
     this.shownObs = r.before;
     if (r.before.screen.view === "encounter") this.lastEncounterObs = r.before.screen;

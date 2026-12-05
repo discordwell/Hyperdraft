@@ -5,7 +5,7 @@
 // `resolveAsset`; nothing else builds an art path.
 
 import type { CardSymbol, Content } from "@yard/core";
-import type { ArtManifest, ArtStatus, CatalogRow, ManifestPerson } from "./catalog.ts";
+import type { ArtManifest, ArtStatus, CatalogRow, ManifestPerson, Polygon } from "./catalog.ts";
 import { parseManifest } from "./catalog.ts";
 import { CATALOG } from "./catalog.gen.ts";
 import { emblemSvg } from "./draw/emblem.ts";
@@ -105,8 +105,28 @@ export function rainsOn(key: string): boolean {
 }
 
 /** A background's occluders (the finals' manifest), as shares of the unmirrored plate; none until the art cuts them. */
-export function occludersOf(key: string): readonly (readonly (readonly [number, number])[])[] {
+export function occludersOf(key: string): readonly Polygon[] {
   return manifest?.occluders[key] ?? [];
+}
+
+/** A way's opening on a background (the finals' manifest `ways`), as shares of the unmirrored plate, or null. */
+export function wayOpening(key: string, way: string): Polygon | null {
+  return manifest?.ways[key]?.[way] ?? null;
+}
+
+/**
+ * The figure a cast enemy is drawn as (art top-up 3, 2026-12-05): an enemy shown under name `cast` takes the first
+ * figure the finals' manifest lists for it (`casts[enemy][cast]`) that no other standing enemy is drawn as (`taken`)
+ * and whose idle is on disk; null when there is none, and it is drawn as its own kind (the Debtor wears the Mugger's).
+ */
+export function castFigure(enemy: string, cast: string | null, taken: ReadonlySet<string>): string | null {
+  if (cast === null) return null;
+  return manifest?.casts[enemy]?.[cast]?.find((f) => !taken.has(f) && status.real[`char.${f}.idle`] !== undefined) ?? null;
+}
+
+/** Whether an enemy kind is drawn as the people it is cast as (the manifest lists figures for it): its own face is no one's. */
+export function castsFigures(enemy: string): boolean {
+  return manifest?.casts[enemy] !== undefined;
 }
 
 /** Where the real art came from (status.json `source`), for the test hooks. */

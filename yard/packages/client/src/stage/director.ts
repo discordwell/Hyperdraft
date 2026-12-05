@@ -236,8 +236,6 @@ export class Director {
   fx: Fx[] = [];
   private readonly env: DirectorEnv;
   private width = 1440;
-  /** Each enemy's kind from its arrival, which outlives the observation that named it. */
-  private readonly kinds = new Map<number, string>();
   /** Arrivals whose cue landed before the scene placed the enemy (the cue runs before React renders). */
   private readonly arrivals = new Map<number, { readonly t: number; readonly from: Mark | null }>();
   /** Who holds the lamp: Augie on his turn, each enemy in its act, nobody while the Scene acts. */
@@ -358,9 +356,9 @@ export class Director {
     if (r === undefined) {
       r = newRig(who, side);
       this.rigs.set(who, r);
-      // An enemy's kind never changes, and its arrival names it even when the newest
-      // observation no longer does (one that dies in the replay that brought it).
-      r.id = typeof who === "number" ? (this.kinds.get(who) ?? id) : id;
+      // The figure it is drawn as never changes; the store names it even when the newest observation no longer does
+      // (one that dies in the replay that brought it; store.ts `learnArrivals`).
+      r.id = id;
       r.role = role;
       r.height = height;
       r.feetY = y;
@@ -793,8 +791,7 @@ export class Director {
   }
 
   /** An enemy walks in from where it comes in (§8.5 `arrived`, its `from`), else the right edge. The cue lands before the scene places it. */
-  arrive(uid: number, kind: string, from: Mark | null, t: number): void {
-    this.kinds.set(uid, kind);
+  arrive(uid: number, from: Mark | null, t: number): void {
     const r = this.rigs.get(uid);
     if (r === undefined) {
       this.arrivals.set(uid, { t, from });

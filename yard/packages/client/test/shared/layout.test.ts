@@ -11,6 +11,7 @@
 
 import { skin } from "../../src/shared/theme/skin.ts";
 import { noir } from "@yard/content-noir";
+import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
@@ -330,8 +331,15 @@ describe("the whole-picture stage", () => {
     expect(problems).toEqual([]);
   });
 
-  it("stands a sewer rat knee-high to the detective, whatever the art's own height says (the task, 2026-12-04)", () => {
+  it("stands a sewer rat knee-high to the detective, as the finals' manifest sizes it, and without one (the task, 2026-12-04)", async () => {
     expect(enemyShare(noir.content, "sewer_rat")).toBeLessThanOrEqual(0.28);
+    const rat = { height: 0.105, canvas: [439, 260], baseline: 256, anchor: 207, poses: ["idle", "attack", "hit"] };
+    await initAssets(noir.content, async () => null, async () => ({ stage: { spritePxPerUnit: 1882 }, characters: { sewer_rat: rat }, people: {}, backgrounds: {} }));
+    try {
+      expect(enemyShare(noir.content, "sewer_rat")).toBeCloseTo(0.25, 6);
+    } finally {
+      await initAssets(noir.content, async () => null, async () => null);
+    }
   });
 
   it("stands a rat's chips over the rat, under the lane", () => {

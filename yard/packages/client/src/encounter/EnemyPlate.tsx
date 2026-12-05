@@ -13,7 +13,7 @@ import { Fragment } from "react";
 import { CAST } from "../assets/cast.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { ActionButton } from "../shared/ui/Button.tsx";
-import { PersonFace } from "../shared/ui/Face.tsx";
+import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { guideMarks } from "./guide.ts";
 import { aimChip } from "./chips.ts";
@@ -88,6 +88,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   const name = m.enemyName(uid);
   const cast = known?.cast ?? null;
   const person = cast === null ? null : (CAST[cast] ?? null);
+  // A cast with no portrait ("a yard man") shows the face of the figure it is drawn as (art top-up 3).
+  const figure = snap.knownEnemies.get(uid)?.figure ?? null;
   const title = cast === null || known === null ? name : `${name} · ${known.name}`;
   const tip = useTip({ title, line: `${e.hp} of ${max}${cut === undefined ? "" : `, ${cut} after this card`}. Click: what it does now, and its pattern.` }, { reduced: props.reduced, focusable: aim === undefined });
   if (r === undefined) return null;
@@ -108,7 +110,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
             {no}
           </span>
         )}
-        {person !== null && <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" />}
+        {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null && <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" />}
         {e.block > 0 && <BlockShield n={e.block} u={u} attr="data-enemy-block" reduced={props.reduced} />}
         <HpNumbers hp={e.hp} max={max} u={u} attr="data-enemy-hp">
           {cut !== undefined && (

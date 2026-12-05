@@ -39,7 +39,7 @@ export const stageEventCues: EventCueTable<StageCue | null> = {
   drunk: null,
   spendLimit: null,
   // An enemy walks in from where it comes in: its wave's spot or way, the room's own spot (the drain), else the right edge.
-  arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.def, e.from, t),
+  arrived: (e) => (dir, t) => dir.arrive(e.enemy, e.from, t),
   // A wave walks in from where it waited or its way in (ui-v2 section 9); a beat that moves the picture cuts to it.
   waveIn: (e) => (dir, t) => dir.waveIn(e.wave, t),
   beatOpened: (e) => (dir, t) => dir.beatOpened(e.place, t),

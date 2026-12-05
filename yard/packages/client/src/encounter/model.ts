@@ -62,6 +62,8 @@ export type EncounterModel = {
   readonly kindOf: (uid: number) => string | null;
   /** An enemy's fixed cast name (rule 146), or null. */
   readonly castOf: (uid: number) => string | null;
+  /** The figure an enemy is drawn as: the person its cast name shows (art top-up 3), else its kind; null when unknown. */
+  readonly drawnAs: (uid: number) => string | null;
   /** An enemy's max HP, a dying one's included. */
   readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
@@ -119,9 +121,10 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     const k = known(uid);
     return k === null ? null : k.cast;
   };
+  const drawnAs = (uid: number): string | null => snap.knownEnemies.get(uid)?.figure ?? kindOf(uid);
   const augie = augieOf(enc, pv);
   const layout = encounterLayout(frame, {
-    ...figureCounts(content, enc.case.id, pv.enemies.map((e) => kindOf(e.uid))),
+    ...figureCounts(content, enc.case.id, pv.enemies.map((e) => drawnAs(e.uid))),
     hand: hand.length,
     spendSlots: Math.max(enc.spendLimit, snap.staging.spend.length),
     augie: augie.at,
@@ -149,6 +152,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     enemyName: (uid) => names.get(uid) ?? `Enemy ${uid}`,
     kindOf,
     castOf,
+    drawnAs,
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },

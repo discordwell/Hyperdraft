@@ -85,7 +85,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const parked = m !== null && dragging !== null ? parkedAt(m, dragging, options, snap.staging.spend) : null;
   const reducedMotion = snap.settings.motion === "reduced" || (snap.settings.motion === "system" && reduced);
   const scene: StageScene | null = useMemo(
-    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage })),
+    () => (m === null ? null : sceneOf({ layout: m.layout, presented: m.pv, enc: m.enc, act: m.act, content: store.game.content, reducedMotion, kindOf: m.kindOf, drawnAs: m.drawnAs, pose: m.augie.pose, faces: m.augie.faces, stage: snap.stage })),
     [m?.act, m?.enc.case.id, m?.layout, m?.pv.enemies, m?.augie.pose, snap.stage, reducedMotion],
   );
   if (m === null || scene === null) return null;

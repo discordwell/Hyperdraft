@@ -15,7 +15,7 @@ import { UPSTAGE, markLift, markX, standAt } from "../shared/layout/stand.ts";
 
 export type StageActor = {
   readonly uid: number;
-  /** The catalog id: an enemy id, or "augie". */
+  /** The catalog id: the figure it is drawn as (an enemy id, or a cast figure's), or "augie". */
   readonly id: string;
   readonly role: string;
   readonly feet: Point;
@@ -70,6 +70,8 @@ export type SceneInput = {
   readonly reducedMotion: boolean;
   /** An enemy's kind (a dying one's included). */
   readonly kindOf: (uid: number) => string | null;
+  /** The figure it is drawn as: the person its cast shows (art top-up 3), else its kind (EncounterModel `drawnAs`). */
+  readonly drawnAs: (uid: number) => string | null;
   /** The pose of Augie's step as presented, and the way it faces (core StepView.faces). */
   readonly pose: AugiePose;
   readonly faces: Facing;
@@ -128,7 +130,7 @@ export function sceneOf(i: SceneInput): StageScene {
     enemies: presented.enemies.map((e, n) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
-      return { uid: e.uid, id: def ?? "goon", role, feet: layout.enemyFeet[n] ?? { x: 0, y: 0 }, height: layout.enemyHeights[n] ?? layout.augie.height, slotWidth: layout.enemySlots[n]?.w ?? 100 };
+      return { uid: e.uid, id: i.drawnAs(e.uid) ?? def ?? "goon", role, feet: layout.enemyFeet[n] ?? { x: 0, y: 0 }, height: layout.enemyHeights[n] ?? layout.augie.height, slotWidth: layout.enemySlots[n]?.w ?? 100 };
     }),
     people: standers.people,
     waiting: standers.waiting,

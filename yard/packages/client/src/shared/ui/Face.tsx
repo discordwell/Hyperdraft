@@ -5,7 +5,7 @@
 // the disc holds the hat glyph, so nothing is guessed from a drawing.
 
 import type { CSSProperties } from "react";
-import { artManifest, catalogRow, resolveAsset } from "../assets/resolve.ts";
+import { artManifest, castsFigures, catalogRow, resolveAsset } from "../assets/resolve.ts";
 import { Sym } from "./Sym.tsx";
 
 /**
@@ -19,7 +19,16 @@ const HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
   // wider cuts were 10 px blobs of hat.
   mugger: [0.295, 0.225, 0.06],
   goon: [0.46, 0.11, 0.08],
-  sewer_rat: [0.15, 0.5, 0.17],
+  // 2026-12-05: the rat's canvas cropped round its body (art top-up 2), and the Debtor's seven figures (top-up 3), each
+  // read off its idle on a 0.05 grid and drawn back as a disc (screen A4).
+  sewer_rat: [0.23, 0.51, 0.17],
+  debtor_june: [0.433, 0.125, 0.065],
+  debtor_leon: [0.43, 0.108, 0.062],
+  debtor_haller: [0.52, 0.115, 0.062],
+  debtor_stanley: [0.374, 0.11, 0.062],
+  debtor_yard_man_1: [0.28, 0.13, 0.065],
+  debtor_yard_man_2: [0.335, 0.135, 0.065],
+  debtor_yard_man_3: [0.32, 0.085, 0.062],
   peacoat: [0.4, 0.1, 0.07],
   pickpocket: [0.47, 0.11, 0.08],
   big_sal: [0.47, 0.13, 0.075],
@@ -29,11 +38,15 @@ const HEADS: Readonly<Record<string, readonly [number, number, number]>> = {
 
 const disc = (size: number, ring: string): CSSProperties => ({ width: size, height: size, flex: "none", borderRadius: "50%", border: `2px solid ${ring}`, background: "var(--paper)", overflow: "hidden", position: "relative", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "var(--on-paper)" });
 
-/** An enemy kind's face, `size` pixels across, ringed in `ring` (a token). */
+/**
+ * An enemy kind's face, or a cast figure's (`char/debtor_june`), `size` pixels across, ringed in `ring` (a token). A kind
+ * drawn as the people it is cast as (the Debtor, art top-up 3) has no face of its own until one of them comes in: its
+ * disc holds the hat glyph, a person not yet known, never the Mugger whose art it wore before.
+ */
 export function EnemyFace(props: { readonly enemy: string; readonly act: number; readonly size: number; readonly ring?: string; readonly style?: CSSProperties }) {
   const ring = props.ring ?? "var(--ink)";
   const key = `char/${props.enemy}/idle`;
-  const r = catalogRow(key) === null ? null : resolveAsset(key, props.act);
+  const r = catalogRow(key) === null || castsFigures(props.enemy) ? null : resolveAsset(key, props.act);
   // A derived enemy (the Debtor) wears its parent's painting, so its canvas is the parent's.
   const kind = r?.status === "real" && r.row.parent !== null ? (catalogRow(r.row.parent)?.contentId ?? props.enemy) : props.enemy;
   const art = artManifest()?.characters[kind];
