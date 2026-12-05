@@ -16,8 +16,6 @@
 // after its kill can close a case a wave has just come into), and compares
 // every tag with the real step of its play.
 
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EnemyUid, Game, GameEvent, GameState, IfClearedView, LogEntry } from "@yard/core";
 import { cardId, cardUid, legalActions, observe, step } from "@yard/core";
@@ -28,7 +26,9 @@ import { clearTags } from "../../src/encounter/targeting.ts";
 import type { ReferenceId } from "../../src/shared/hooks/reference.ts";
 import { referenceGame, referenceState } from "../../src/shared/hooks/reference.ts";
 
-const TOOLS = fileURLToPath(new URL("../../../../notes/screen-look-2-tools/", import.meta.url));
+/** The look's games (notes/screen-look-2-tools/keys-b.json and keys-s.json), to the turn the tag was read. */
+const LOOK_BOSS = ["play:1", "play:2:e2", "play:3:e2", "endTurn:4,5", "play:3:e3", "play:2:e2", "play:4", "endTurn:5", "play:3:e2", "play:2:e2", "play:4", "endTurn:5", "play:2:e2", "play:3:e2", "play:4", "endTurn:5"];
+const LOOK_SAL = ["play:1:e1", "play:10:e1", "play:9", "endTurn:7,8", "play:2:e1", "play:4", "play:12:e2", "endTurn:6", "play:8", "play:5:e2", "play:12:e4", "endTurn:9,13", "play:2:e4", "play:3", "play:4", "endTurn:", "play:1:e3", "play:12:e3", "play:10:e3", "endTurn:"];
 
 const flat = (entries: readonly LogEntry[]): GameEvent[] => entries.flatMap((x) => ("block" in x ? flat(x.children) : [x]));
 
@@ -109,11 +109,10 @@ function withThrow(s: GameState): GameState {
   return c;
 }
 
-/** The state after `n` of the look's keys from a reference start. */
-function replay(id: ReferenceId, keysFile: string, n: number): { game: Game; state: GameState } {
+/** The state after the look's keys from a reference start. */
+function replay(id: ReferenceId, keys: readonly string[]): { game: Game; state: GameState } {
   const game = referenceGame(id);
   let state = referenceState(id);
-  const keys = (JSON.parse(readFileSync(`${TOOLS}${keysFile}`, "utf8")) as string[]).slice(0, n);
   for (const k of keys) {
     const l = observe(game, state).legal.find((x) => x.key === k)!;
     const r = step(game, state, l.action, { events: false });
@@ -127,7 +126,7 @@ const fresh = (): Tally => ({ tagged: 0, untagged: 0, by: new Map(), bad: [] });
 
 describe("the aim tag is what the killing blow does", () => {
   it("the Ledger Cage, turn 5: the Ragman alone, three keys held; Double Cross's tag says the case is cracked, and it is", () => {
-    const { game, state } = replay("v2-boss", "keys-b.json", 16);
+    const { game, state } = replay("v2-boss", LOOK_BOSS);
     const v = observe(game, state).screen as EncounterView;
     expect(v.enemies.map((e) => [e.enemy, e.hp])).toEqual([[RAGMAN, 14]]);
     expect(v.held.symbols).toEqual(["key", "key", "key"]);
@@ -138,7 +137,7 @@ describe("the aim tag is what the killing blow does", () => {
   });
 
   it("Big Sal alone with the ledger read: the tag says the case is cracked, not that the Goon and the Mugger come in again", () => {
-    const { game, state } = replay("v2-sal", "keys-s.json", 20);
+    const { game, state } = replay("v2-sal", LOOK_SAL);
     const s = structuredClone(state);
     if (s.screen.screen !== "encounter") throw new Error("not an encounter");
     s.screen.enc.enemies = s.screen.enc.enemies.filter((e) => e.enemy === BIG_SAL);
