@@ -278,15 +278,17 @@ Act 1's spine now carries boot: every cold open has a Defeat-or-boot step, and t
 
 ### Act 1, the street
 
+Word gets around as the act goes on (mechanics rule 185, 2026-12-05): from day 5 the street knows a precinct man is asking after the Pruitt girl, and from day 9 the Ragman is paying for Augie's teeth. The ordinary cases bring one of their own harder men from then: Haller's friends in the Ashworths' cellar, a corner boy on Ninth, a second bull in the jungle, a razor man the Ragman pays.
+
 - **Sewer Rat.** Fat wet rat, low and wide. Acts 1 and 3. Bites for 2.
-- **Pickpocket.** Wiry young man in a newsboy cap and a too-long coat, one arm reaching: a diagonal. Jostle (4), then alternates Duck Away (6 Block) and Jostle.
-- **Mugger.** Knit cap, hunched, lead pipe raised high. Size Up (1 Grit), then 3 every turn.
-- **Goon.** Flat cap, upright wide stance, fists on hips: a triangle. Punch (5) or Grab (2, 2 Exposed on you), never Grab twice running.
+- **Pickpocket.** Wiry young man in a newsboy cap and a too-long coat, one arm reaching: a diagonal. Jostle (5), then alternates Duck Away (6 Block) and Jostle.
+- **Mugger.** Knit cap, hunched, lead pipe raised high. Swings for 3 every turn and gains 2 Grit each time, so each swing lands harder than the last.
+- **Goon.** Flat cap, upright wide stance, fists on hips: a triangle. Punch (7) or Grab (3, 2 Exposed on you), never Grab twice running.
 - **Nightbird.** Fox stole, cloche, cigarette held high. Character, not body. Never attacks. Whistle (a Mack arrives, up to 1), Distract (2 Exposed on you), Whistles Again (a Mack, up to 1); leaves on turn 4.
 - **Mack.** Pinstripes, pomade, razor held low, one shoulder forward. Razor (6, 2 Bleeding) alternating with Patience (8 Block).
-- **Jungle Buzzard.** Bearded heap of rags, broken bottle, crouched. Swig (2 Grit, and he passes you the bottle: a temporary Sneaky Pete, "Gain 2 energy. Drink 2. Exhaust.", lips) alternating with Bottle (5). The jungle pours for the stranger: drink with them for the energy, or spend the bottle's lips on proving you are not a bull (2026-12-04, drinking's third design: one Act 1 enemy pours a drink, as a choice and not a tax).
-- **Yard Bull.** Long slicker, lantern in one hand, club in the other. Lantern Up (8 Block) alternating with Club (8, 2 Shaken on you).
-- **Ragpicker.** Stooped under a bulging sack, hooked pole: a hump and a hook. Hook (5) alternating with Rags (a Bruise into your discard).
+- **Jungle Buzzard.** Bearded heap of rags, broken bottle, crouched. Swig (2 Grit, and he passes you the bottle: a temporary Sneaky Pete, "Gain 2 energy. Drink 2. Exhaust.", lips) alternating with Bottle (6). The jungle pours for the stranger: drink with them for the energy, or spend the bottle's lips on proving you are not a bull (2026-12-04, drinking's third design: one Act 1 enemy pours a drink, as a choice and not a tax).
+- **Yard Bull.** Long slicker, lantern in one hand, club in the other. Lantern Up (8 Block) alternating with Club (11, 2 Shaken on you).
+- **Ragpicker.** Stooped under a bulging sack, hooked pole: a hump and a hook. Hook (6) alternating with Rags (a Bruise into your discard).
 - **The Butler.** Tall, white-gloved, a tray of papers held toward a hearth. A rival. Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and the study's search asks for lens alone), then Feeds the Fire every turn.
 - **Debtor.** Another Act 1 sprite with a name and portrait inset: June, Leon, Haller or Stanley, whomever this run met (rule 146); otherwise "a yard man" on the Mugger. Shoves for 4. Leaves when *Read the debts* fills.
 

@@ -162,8 +162,9 @@ const BIG_ONE = "the big one";
  * Anchor, a big one (a Mugger) and a little one who ducks (a Pickpocket), swinging over a woman neither has met; the big
  * one's line opens it. The crowd is betting, and every other enemy turn it stands Augie a drink: a temporary Sneaky Pete
  * into his hand (rule 144), energy now and Drunk later (BRIEF 5.3: "pay, play now, pay later"), his to drink or not.
- * Its Survive way went with Survive steps (encounter v2 A1), and a lint 16 fix: two Muggers both open with Size Up, so
- * the little one jostles on turn 1. The crowd's champion, a Goon, is the last wave on turn 4 or 5. Incoming 4, 4, 8.
+ * Its Survive way went with Survive steps (encounter v2 A1). The crowd's champion, a Mugger, is the last wave on turn 4
+ * or 5 (tune-attrition, 2026-12-05: the Mugger swings from his first turn, so the big one and the little one both hit on
+ * turn 1).
  */
 export const twoDrunks: CaseDef = {
   id: TWO_DRUNKS, name: "Two Drunks Swinging", act: 1, tier: "normal", street: true,

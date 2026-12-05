@@ -214,3 +214,26 @@ The retuning's first step built the maintainer's rulings 16 to 29. The client co
 - **Days off are earned (rule 109, ruling 22).** `board.offDutyNot` is the board's sentence for a day when no off-duty action may be taken though some are left (for example "No day off until you have followed a lead this act", "No day off two days running"), and `board.offDutyUsable` how many of those left the act still leaves room for. `Board.tsx`'s disabled reason should read `offDutyNot` where it now only knows "No off-duty days left in this act." and "A lead must be followed today."
 - **The Drunk debuff's tooltip (ruling 26).** `drinking.tip` is its words, null with the debuff: "Each Attack card you draw as your turn starts has a 40% chance to miss, and each card a 20% chance that its symbols are dead. Cards you draw later in the turn come clean." Hover on the Drunk chip shows it.
 - **The Ragman warned (ruling 18).** Sorkin's case passed by fighting now sets *ragman_warned*, so the Roofs will be met far more often (the boss's third form).
+
+## tune-attrition: ordinary cases that can cost health (2026-12-05)
+
+The retuning's second step changed Act 1's regulars and every ordinary case's people. No client type changed; the client's
+unit tests were repaired where they pinned a number this changed (the S2 preview's -6 HP, a controls walk seed, a save walk
+seed). What the screen must know:
+- **Rule 185, word gets around.** As day 5 starts the run sets *word_out*, and as day 9 starts *ragman_paying* (a `flag`
+  event in the day's block, before any lead goes cold). Every ordinary lead with people now reads both, so `LeadView.text`
+  ends with the flag's sentence once it is set ("Word is out that a precinct man is asking after the Pruitt girl, and harder
+  men are turning up."). Nothing new to draw on the board beyond the longer text; a morning that sets a flag could show it
+  as the day starts (the log says "Flag set: *word_out*: ...").
+- **Rooms hold more people later in the act.** From day 5 a case's first and last waves each hold one more enemy, and from
+  day 9 a wave on turn 2 brings one more. Read with nothing killed, the largest rows are 7 in most cases and 8 or 9 where
+  rats swarm (the coal cellar, Coffee in the Jungle, the wine cellar), against 4 to 6 before day 5. The fight line's three
+  slots (0.62, 0.77, 0.92) need a layout for a row of up to 9 that keeps Augie's spot clear (lint 20 reads only the case
+  before day 5).
+- **Most cases now have a wave on turn 2 that is empty before day 9** (`CaseDef.waves[0]` with only a `ragman_paying`
+  slot). Before day 9 it sends a `waveIn` with no `arrived` (game2-check's empty wave: draw nothing), shows no tell, and
+  is passed over when the room is cleared. Wave indices in the cases that gained it moved up by one (coins in fixtures).
+- **The Mugger's intent** is one action now, "Swing: 3 damage and gains 2 Grit" (the attack part, then a Grit part on
+  himself); the number grows 2 a swing. Size Up is gone, so the client's pose map needs no entry for it.
+- **No new art.** The calendar's people are existing enemies with no cast (they wear their own art and show as "Goon",
+  "Pickpocket", ...); no cast name was added, so `client/src/assets/cast.ts` needs nothing.

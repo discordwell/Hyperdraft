@@ -309,9 +309,9 @@ Enemy HP counts every enemy over a typical case, every wave and arrival included
 
 | | Normal | Elite | Boss |
 |---|---|---|---|
-| Enemy HP on board | 18–35 in the first 3 cases, 28–53 later | 60–84 | 100–170 |
-| Incoming per turn | 4–8 | 9–14 | 10–16 |
-| Single hit | 2–8 | 8–14 | 10–16 |
+| Enemy HP on board | 18–50 in a first wave before day 5, a person more from day 5 and from day 9 (rule 185) | 60–84 | 100–170 |
+| Incoming per turn | 5–12 before day 5; at most 30 from day 5 and 45 from day 9, read with nothing killed (rule 185) | 9–20 | 10–16 |
+| Single hit | 2–11 | 8–14 | 10–16 |
 | Case | 4–7 symbols in 2–4 steps | 6–8 symbols + Defeat, 3–4 steps | 12–14 symbols + Defeat, 5 steps |
 | Last wave (rules 176 to 182) | turn 4 or 5, sooner if the room is cleared | turn 5 or 6, sooner if the room is cleared, and again each time it is cleared | when the room is cleared, and again each time |
 | Turns to close | 3 | 5–6 | 8–10 |
@@ -479,9 +479,9 @@ Gin Mill's 5 is read as turn 1 starts, before it drops to 4 (rules 13, 165), so 
 | Enemy | Act, role | HP | Pattern |
 |---|---|---|---|
 | Sewer Rat | 1, swarm | 5 | Always bites for 2. |
-| Mugger | 1, bruiser | 26 | Always opens with Size Up (gains 1 Grit). Then swings for 3 every turn. |
-| Pickpocket | 1, skirmisher | 14 | Opens with Jostle (4 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
-| Goon | 1 and 2, minion | 14 | Each turn it punches for 5 or grabs (2 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
+| Mugger | 1, bruiser | 32 | Swings every turn for 3 and gains 2 Grit each time, so each swing lands 2 harder than the last. |
+| Pickpocket | 1, skirmisher | 18 | Opens with Jostle (5 damage), then alternates Duck Away (gains 6 Block) and Jostle. |
+| Goon | 1 and 2, minion | 18 | Each turn it punches for 7 or grabs (3 damage and 2 Exposed on you) at even odds, but it never grabs twice in a row, so it punches about 2 turns in 3. |
 | Big Sal, Loan Shark | 1, elite | 36 | Always opens with Shakedown (8 damage). Then repeats in order: Call the Boys (a Goon arrives, up to 2 Goons), Count the Money (gains 10 Block and 1 Grit), Shakedown. |
 | The Butler | 1, rival | 18 | Opens with Feeds the Fire (Advance 1), then Turns Down the Lamps (Advance 1, and Rewrite *Search the study* to 4 of lens), then Feeds the Fire every turn. Never attacks. |
 | Chorister | 3, support | 34 | Opens with Hold the Note (every enemy gains 1 Grit), then alternates Hymnal (6 damage) and Hold the Note. |
@@ -491,22 +491,22 @@ The Goon applies 2 Exposed because Exposed on you loses a stack at the end of yo
 ### 6.5 Four encounters
 
 **Ninth Street Shakedown** (Act 1, combat). Lead: story A1-6. Hint boot. Open 4 days. 15 gold and a card. Cold: vanishes.
-- Enemies: Mugger, Pickpocket (40 HP). Their collector, a Mack shown as their collector, waits across the street by the telephone pole with a Mugger (rule 184); they are the last wave, on turn 4 or 5, or at once when the room is cleared (rules 178, 180). Scene: does nothing. Incoming over turns 1 to 3: 4, 4, 8.
-- Case, in order: (1) *What they took*: 2 of boot or lens. (2) *Run them off*: 4 of boot or lips. Every deck can spend to close it in about 3 turns, or beat all four to pass it (rule 181).
+- Enemies: Mugger, Pickpocket (50 HP). Their collector, a Mack shown as their collector, waits across the street by the telephone pole with a Mugger (rule 184); they are the last wave, on turn 4 or 5, or at once when the room is cleared (rules 178, 180). From day 5 a Goon leans on the stand with them and another comes with the collector; from day 9 a Pickpocket crosses over on turn 2 (rule 185). Scene: does nothing. Incoming over turns 1 to 3: 8, 5, 12, the Mugger's swings growing 3, 5, 7.
+- Case, in order: (1) *What they took*: 2 of boot or lens. (2) *Run them off*: 5 of boot or lips. Every deck can spend to close it in about 3 turns, or beat all four to pass it (rule 181).
 
 **Smoke Over Tar Street** (Act 1, clock). Lead: story A1-7. Hint boot. Open 2 days. 15 gold and a card. Cold: consequence, sets *fire_unanswered*, and the act's midpoint case gains a Goon.
-- Enemies: none, and no waves. Scene: "Fire: 4 damage to you" every turn, and "Fire: 6 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 4, 4, 4.
-- Case, in order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of boot or key. (3) *Out the window*: 2 of boot or key. Lottie Brandt stands in her doorway once the door is open (rule 184).
-- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 10 HP before Block.
+- Enemies: none, and no waves. Scene: "Fire: 5 damage to you" every turn, and "Fire: 8 damage to you" once *The jammed door* has filled, since the open door draws the fire (rule 139). Its number changes when something happens in the picture, never by the turn **[owner, BRIEF 5.4: "I don't want a timer."]**. Incoming over turns 1 to 3 while the door is shut: 5, 5, 5.
+- Case, in order: (1) *Find her*: 2 of lens or lips. (2) *The jammed door*: 3 of boot or key. (3) *Out the window*: 3 of boot or key. Lottie Brandt stands in her doorway once the door is open (rule 184).
+- With no enemies, cards that target an enemy cannot be played (rule 71) and are worth only their symbols, and each Duck blocks smoke but spends no key. Closed on turn 3 with the door open on turn 2, it costs 13 HP before Block.
 
 **Big Sal's Back Office** (Act 1, elite). Lead, red pencil: story A1-9. Open 4 days. 30 gold, a relic, a card at elite odds. Cold: sours.
-- Enemies: two Goons (28 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 10 a turn when they punch, and 14 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
+- Enemies: two Goons (36 HP). Big Sal (36 HP) waits behind his desk, a bystander (rule 184), and says the opening line (rule 175). He is wave 2: he comes in when *Talk terms* fills and calls him (rules 138, 176), or the moment the room is cleared (rule 180). The last wave, his collectors (a Goon and a Mugger), comes in on turn 5 or 6 (rule 178), and again each time the room is cleared (rule 182). Scene: nothing. Incoming over turns 1 to 3 with the Goons alone: 14 a turn when they punch, and 20 on the turn after a grab (rule 65); Sal's Shakedown adds 8 from the turn the talk is done, and his Call the Boys brings a Goon only after one has fallen.
 - Case: (1) *Talk terms*: 2 of lips or key; when it fills, the next wave comes in. Then together (rule 183), on the reverse shot of the office with the desk on Augie's side: (2) *The ledger*: 4 of lens or book, and (3) *Defeat Big Sal*.
 - Once the talk is done the ledger takes symbols while Sal still swings, so a spend is never wasted on the fight **[owner, BRIEF 1.4: "Elite encounters: defeat the elite and also resolve the symbols."]**.
 
 **The Ashworth Study** (Act 1, investigative). The house route of the wine cellar's split follow-up lead, story A1-2 (rule 147). Route hint key. Open 2 days. 15 gold and a card; closing it sets *letter_found* unless the letter burned. Cold: consequence, sets *letter_burned*.
 - The housekeeper's warning is the opening line, a voice: "Mr. Ashworth dines out Thursdays. You were never here." (rule 175).
-- Enemies: The Butler (rival, meter of 4), a Goon shown as the footman. The last wave, a Mugger shown as the Alderman's driver, comes in on turn 4 or 5, or at once when the room is cleared.
+- Enemies: The Butler (rival, meter of 4), a Goon shown as the footman. The last wave, a Mugger shown as the Alderman's driver and a Pickpocket, comes in on turn 4 or 5, or at once when the room is cleared. From day 5 a Pickpocket is in the study too and another comes with the driver; from day 9 a Goon comes up on turn 2 (rule 185).
 - Scene: does nothing. The Butler's second action turns the lamps down: Advance 1, and *Search the study* asks for 4 of lens, keeping what is on it **[owner, BRIEF 5.4: "I don't want a timer."]**.
 - Optional step: *Pocket the cufflink*: 1 of key. Reward: sets *cufflink*, which the Act 1 boss case reads.
 - Rival result: "The letter burns": Rewrite step 2 to 3 of book, and set *letter_burned*.
@@ -839,6 +839,15 @@ Twelve Dollars and a Watch, the School on Cable Street, Sorkin's Vault, the Roof
 - **Ruling 26**: the drinking tooltip, the text game and the manual say that only rule 13's draw is marked (rule 169 unchanged).
 - **Ruling 27**, content: the trolley's car barn grows its step as the motorman's friend boards (his wave's own effect), not at the end of turn 3.
 - **Rules 109 and 111** (ruling 22): days off are earned: none before a lead has been followed in the act, and none on the day after another, the cap of 4 kept; a day with no lead open and no day off allowed walks the beat. Chosen by measurement over one day off earned by every two cases closed, which leaves no room for a 4th in Act 1.
+
+### 11.22 Ordinary cases that can cost health (2026-12-05)
+
+The expert closed 75% of its ordinary fights for 0 or 1 HP: every first wave showed 3 to 6 a turn against one Block card, the case closed before turn 3's enemies acted, and nothing it held up grew. The retuning (`yard/notes/tune-attrition.notes.md`) answers it at those causes.
+
+- **Rule 185** (new), with rules 104 and 115: Act 1 sets *word_out* as day 5 starts and *ragman_paying* as day 9 starts; each ordinary case with people reads both, bringing one more person in its first wave and its last from day 5, and a harder one on turn 2, told a turn ahead, from day 9 (the maintainer's ruling 22: "a deck that waits meets harder people, not the same ones"). The leads show the flags' sentences (rule 105). The fire and the cold water have no people and are not sized by the day.
+- **Section 6.4**: the Mugger swings from his first turn and gains 2 Grit each swing (ruling 17's grower; Size Up is gone); the Pickpocket 18 HP and Jostle 5; the Goon 18 HP, Punch 7, Grab 3. Outside the samples: the Ragpicker 18 and Hook 6, the Yard Bull 24 and Club 11, the Mack 18 and Razor 6, the Jungle Buzzard 18 and Bottle 6. The Sewer Rat is unchanged, so section 7 replays as it stands.
+- **Section 3.3**: Act 1's ordinary band is 5 to 12 (was 4 to 8), with its own tops for the calendar's versions, and an elite's top 20 (was 14), moved by the regulars it calls.
+- **Section 6.5**: Ninth Street's last step 5 (was 4), Tar Street's window 3 (was 2) and its fire 5 and 8 (were 4 and 6); every last wave holds at least its first wave's HP (lint 25).
 
 ## 12. Referee
 

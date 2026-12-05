@@ -112,9 +112,9 @@ export const nightCourt: CaseDef = {
  * Encounter v2 6.6, staged by hand (batch B2, 2026-12-04): a cold open at the
  * starter's numbers on the shuttered street at sunrise, no one drawn but the
  * fight. Spotting the crew happened before the scuffle, so it is Augie's
- * opening line. Dot's old crew is a Pickpocket and a Mugger; the rest of the
- * crew, two Muggers, come down the street as the last wave on turn 4 or 5,
- * larger than the first. The way through by fighting is all four.
+ * opening line. Dot's old crew is a Pickpocket, a Mugger who comes back down
+ * the street on turn 2, and another Mugger and Pickpocket as the last wave on
+ * turn 4 or 5, larger than the first. The way through by fighting is all four.
  */
 export const fultonStreetAtDawn: CaseDef = {
   id: FULTON_STREET_AT_DAWN, name: "Fulton Street at Dawn", act: 1, tier: "normal", street: false,
@@ -160,7 +160,7 @@ const jungle: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: f
  * killing the two brings the bulls too, and a slow hand meets them on turn 4 or
  * 5. Every line meets the bulls. The two bulls come one at a time, the first
  * when the room clears and the second, the last wave, on turn 4 or 5: two bulls
- * together club for 16, over lint 8's 12 for a wave alone. fire_unanswered
+ * together club for 22, over lint 8's 18 for a wave alone. fire_unanswered
  * "adds a Goon to the Act 1 midpoint": a wave of its own between the bulls,
  * since beside a bull or in the first wave he puts a turn over the band. The way
  * through by fighting is the Buzzard, the kid and both bulls (and the Goon).
