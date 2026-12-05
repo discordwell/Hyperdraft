@@ -95,11 +95,12 @@ Each command runs from `yard/` and takes `--workers N`; its default is the machi
   content and bots, so an unchanged game costs nothing). Its states are real play by the named skills, in rounds
   until every needed item has one, and a small set of them is kept that covers: every value of the vocabulary above
   (each Act 1 case, beat, tier, choice, Drunk 0, 3, 5 and 10, hands of 3 to 10, 1 to 6 enemies, every screen, the
-  board with 2 to 5 leads); every Act 1 case's every beat (its first turn and a later one, a tell, a wave in, where
+  board with 2 to 5 leads; rows of 7 to 9 where real play shows them); every Act 1 case's every beat (its first turn and a later one, a tell, a wave in, where
   real play shows them); each screen between fights on an early, a middle and a late day. The report
   (`loops/.cache/frames-<hash>.report.txt`) names the frame each item got; the command fails when a vocabulary value
-  or a case's beat has none. `pnpm game:frames --seed N --every K [--skill S]` records one whole run instead, every
-  K-th state and the last.
+  or a case's beat has none. `pnpm game:frames --seed N --every K [--skill S] [--hard]` records one whole run instead, every
+  K-th state and the last (`--every 1`: every state between actions, every fight of the run move by move), to
+  `loops/.cache/run-<skill>-<seed>-every-<K>.jsonl` or `--out PATH`.
 
 ## Playing headless: the text game
 

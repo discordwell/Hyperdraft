@@ -243,3 +243,19 @@ packages/sim/test/trace.soak.test.ts	new	soak	19.3
 
 totals: trunk 397 file-s; game 49; soak 237
 ```
+
+## After the graphics builder finished (14:58; its notes: "the graphics loop finished")
+
+- A refit round on 6 workers (14:04:55 to 14:57:45): census 14 s, 40 runs' decisions 20 s, 769 label jobs (729
+  labels, 40 choices with no consequence), 3,169 s in all = 52.8 min. Load 15 at the start, 8 to 31 until 14:35,
+  then 30 to 320 (another project's typechecks). At load <= 31: 527 labels in 29.3 min, 18 a minute, 20 worker-s a
+  label (the trunk's round: 7,000 s for 729 on 4 workers, 38.4 worker-s a label). Held out: the fit loses 3.04 HP a
+  decision against the start table's 3.80 (random pick 8.00).
+- mechanics fast paths (checkVictory in place, defeatDoneKeys with nothing defeated, isolated with an empty stack):
+  trace gate identical; expert A/B against the trunk, three rounds at load 26 -> 12: base 1.121, 1.122, 1.110 s mean
+  (CPU 1.21); new 0.753, 0.743, 0.746 s (CPU 0.84): 0.89 -> 1.34 runs a second a thread.
+- game:frames at the default 8 workers: 26.5 s (load 8); rows of 7 to 9 enemies added as wanted items (the graphics
+  side's ask), all three covered by real play.
+- At the default 8 workers (load 10 to 13): pnpm game 18.7, 17.9, 18.0 s (median 18.0); pnpm game:soak 70.7, 69.4,
+  69.3 s (median 69.4).
+- 15:03 a refit round on the default 8 workers started (scratchpad fit-round-8).
