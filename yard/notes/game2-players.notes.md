@@ -171,3 +171,93 @@ before less 0, act damage +29.2 [26.7, 31.7], bench +0.2 [-1.8, 2.2]. All won ev
   see an elite cost 11 more HP than an ordinary case and its random relic (rule 100) earn nothing measurable later.
 - The newcomer's table refit again by its own command on the new rates, its pick fit holding the same signs (scry
   -0.15 free, 0 held): cards held-out -1.080, board -1.392 (both better than the -1.105 and -1.41 the test reads).
+
+## The picture of Act 1 as it stands (measured at 0104d348 from a snapshot, `gp/pic-*`, `gp/bench-*`, `gp/spread-expert.txt`)
+
+The expert (the refit table), dev[0..500) and confirm[0..200):
+- Survival 500 of 500 and 200 of 200. Act damage 15.1 [14.3, 15.9] (median 14, P90 27, worst 55) and 14.8 [13.5, 16.0].
+  HP as the boss starts 69.8 / 69.7. No deaths anywhere.
+- Days: Study on days 2 to 4 (3.00 a run, at HP 70), the Fence on day 4.8 (1.00, at HP 70), six leads on days 5 to 11;
+  Rest 0.00 (dev) and one Rest in 200 runs (confirm, at HP 61). It never Rests because it is never hurt: the boss
+  starts at 69.8 of 70.
+- Ordinary cases (3,483 fights): clean (0-1 HP) 85%; HP lost median 0, mean 0.6, P90 3; 11+ none; deaths none; turns
+  median 3, mean 2.8; one-turn closes 2%. Confirm: 84% clean, mean 0.6, P90 3. Against the rulings (clean 30-40%,
+  median near 2, mean about 4, P90 near 11, one in ten at 11+) and Spire's row (no damage 40%, P90 16% of the bar):
+  the length is Spire's, the cost a tenth of it.
+- Growth thirds: bottom 0.7 [0.6, 0.8], middle 0.5, top 0.5 HP a fight; by day, 5 to 8: 0.55, 9 to 11: 0.43 (no
+  ordinary case before day 5). The deck's growth decides almost nothing because nothing costs anything.
+- The draw's spread (60 runs, 360 followed cases, 8 shuffles each): 0.5 HP a shuffle; within a fight SD 0.9, best to
+  worst 2.2; between fights SD 0.5; a clean shuffle and a costly one (5+) in 18% of fights (the Water Tower 56%, A
+  Clean Pair 88%, Ninth Street and the Homburg 0%).
+- Cracked against passed: passed 2% (boot decks 19 of 829, key 5 of 811, lens 4 of 132). The last wave came in 405 of
+  3,483 ordinary fights (318 by a cleared room, 87 on its turn); lethal left standing 38% of turn ends.
+- Elites: 17 elite fights in 500 runs (0.03 a run). The safe route is the refit's choice. The risky route (the same
+  expert made to follow every elite lead, `--run elite=1000`, dev[0..200)): 1.98 elites a run, survival 194 of 200
+  (4 deaths at Big Sal on day 2 with the starter deck in 10 to 16 turns, 2 at Twelve Dollars), act damage 49.0 [45.4,
+  52.5] against 15.1, elite fights 18.4 HP (median 14, P90 42) over 6 turns (Big Sal 20.9, Twelve Dollars 15.9), Rest
+  1.02 a run (at HP 50.7, day 4.3), Study 2.18. Bench of its builds (3.0 relics, 4.9 upgrades): -11.4 [-14.2, -8.6]
+  against the safe route's -10.0 (1 relic, 6 upgrades); paired, risky less safe -5.4 [-13.9, 3.1]. The elite's random
+  relic (rule 100) does not repay the Study days and HP it costs; the boss relic, chosen of three, is worth +8.9 [6.8,
+  11.1] a bench fight (with less without, paired).
+- The boss: 10.7 HP (median 9, P90 20), 9.1 turns; the Ledger Cage 8.9 (280 fights), Sorkin's Vault 13.0 (212), the
+  Roofs 8.8 (8). Damage: Hooked Pole 5.9, Count It Twice 3.5, Debtors 1.0. Against the rulings (8 to 10 turns, 15 to
+  22 HP): the length is in band, the cost two thirds of it.
+- Drinking: turns read at Drunk 3+: ordinary 3% (in 6% of fights), boss 21% (48% of fights); never on a losing turn.
+- The build it leaves with: 15.3 cards and 6.0 upgrades at the boss, then the boss's relic and card; home symbol boot
+  159, key 151, none 137, lips 34, lens 18, book 1 of 500. Most taken: Fire Escape, Index Cards, Applejack, Inside Man,
+  Flurry, Coffee Royale, Cross-Reference; skips 208 of 3,997 offers. Bench value -10.0 (dev[200..240)) and -11.9
+  (dev[240..280)).
+- The bench separates builds: the starter -60.2; careless's leaving builds -27.6 [-31.7, -23.6] (33 of 60 runs left
+  alive; 20.4 cards, 0.9 upgraded, 2.6 relics); the expert's -10.0 to -11.9; the expert's without its boss relic
+  -20.8 (+8.9 [6.8, 11.1] with it).
+
+## The other presets, read after (dev[0..500); never the dial)
+
+| | expert | mid | newcomer (UNCALIBRATED) | careless |
+|---|---|---|---|---|
+| won | 500 (100%) | 481 (96.2%) | 382 (76.4%) | 241 (48.2%) |
+| act damage | 15.1 | 41.7 [40.1, 43.3] | 93.4 [91.2, 95.5] | 103.9 [101.8, 106.0] |
+| ordinary: clean / mean / P90 | 85% / 0.6 / 3 | 66% / 1.5 / 5 | 56% / 2.0 / 5 | 48% / 2.6 / 7 |
+| elite fights (deaths) | 17 (0) | 17 (0) | 842 (42) | 779 (152) |
+| boss HP lost (deaths) | 10.7 (0) | 30.3 (19) | 39.1 (76) | 43.6 (107) |
+| Study / Rest / Fence a run | 3 / 0 / 1 | 3 / 0.01 / 0.99 | 0.58 / 0.72 / 1.08 | 0.47 / 0.86 / 0.88 |
+
+Skill pays in the right order on every line (mid's ordinary mean is 2.5 times the expert's; act1-rulings ask half
+again). The newcomer's 76% sits in the first-timer band of 70 to 90%, but it is uncalibrated, so the number is no check.
+
+## Is the expert still the strongest? (measured, inferred where marked)
+
+- Against the presets: yes, on every line above.
+- Against my own play on the same seeds (the text game, manual and wiki rules read): seed 1000004, mine 47 HP over 10
+  fights, the refit expert 2 HP over 8 (it Studies on days 2 to 4, skips both elites, and closes Sorkin's Vault in 11
+  turns for nothing); seed 1000010, mine 77 over 9, the expert 23 over 8. Fight for fight I beat the expert once, the
+  run-1 boss against the old table's expert (7 against 13), with a defensive deck it had not built; the refit expert's
+  vault on that seed cost 0. I found no fight where it does what a competent player would not.
+- Its time a run: 3.15 s mean, P90 5.78, 253 of 500 runs over 2.5 s on a thread at load 20 to 120. The wave term costs
+  nothing measurable (89 against 91 ms a search over 60 positions, `gp/leafcost.ts`); not re-timed alone (D5 stands).
+
+## Where the expert has it easy, and why (inferred from the tables, with the measure behind each)
+
+1. Ordinary cases cost nothing (85% clean, mean 0.6, P90 3, none at 11+; Spire's P90 is 11). The expert meets its first
+   ordinary case on day 5, after three Studies on days 2 to 4 and the Fence on day 4.8, so a deck of 6 upgrades meets
+   enemies at the starter's numbers (each enemy 0.2 HP a fight or less; the Ragpicker's Hook 0.2 the most). Its Block
+   cards (Fire Escape, Index Cards, Inside Man and Walk It Off are four of its seven most-taken) cover two starter-tier
+   hits a turn. Its cases close in a median 3 turns, before the last wave's turn 4 or 5 (the last wave met in 12% of
+   fights, 79% of those pulled by a cleared room), and it keeps one weak enemy standing (lethal left standing 38%).
+   Ruling 10's held symbols took a quarter-turn off every fight (game2-rules). Spire's answer is the number on the
+   enemies: encounter v2's tough-C sizing (decision 5) has not been applied.
+2. The draw barely matters (0.5 HP a shuffle, SD 0.9 within a fight) because there is nothing to spread: a 5+ HP shuffle
+   comes in 18% of fights, and Ninth Street and the Homburg never have one.
+3. The deck's growth does not matter (thirds 0.7 / 0.5 / 0.5 HP): ordinary cases do not get harder through the act, and
+   the expert's first case comes after its growth.
+4. Elites are skipped, and rightly by the measure: the risky route costs 34 HP of Act 1 and 3% of runs (Big Sal on day 2
+   with the starter, 4 deaths) and leaves a build no better on the bench (-11.4 against -10.0), because an elite's relic
+   is drawn at random (rule 100) and the days it costs are the Study days that make the build. The boss relic, chosen
+   of three, is worth +8.9 a bench fight. act1-rulings: "If the safe route is as good, relics are too weak or elites too
+   cheap to skip: fix that." Here relics are too weak against what an elite costs.
+5. The boss costs two thirds of its band (10.7 HP over 9.1 turns against 15 to 22 over 8 to 10): the expert reaches it
+   at 69.8 HP with 6 upgrades, pre-loads the loft stairs with held symbols so the case closes the moment he falls,
+   reads the debts the turn he comes so his Debtors flee unhit, and drinks past 2 in 48% of boss fights for the burst.
+6. It never Rests (0 a run): it is never hurt (every off-duty day at HP 70). Rest has no job in this act for the expert.
+7. Drinking past 2 is rare where nothing is at stake (3% of ordinary turns) and common at the boss (21% of turns), never
+   on a turn it lost.
