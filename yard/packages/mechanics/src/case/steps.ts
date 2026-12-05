@@ -66,7 +66,8 @@ export function settle(es: EncSim): void {
 /** Rule 39: every step filled sets enc.outcome to "victory" (unless the player already lost, rule 69). */
 export function checkVictory(es: EncSim): void {
   if (es.enc.outcome !== null) return;
-  if (progressSteps(es.enc.progress).every((s) => s.filled)) es.enc.outcome = "victory";
+  for (const b of es.enc.progress.beats) for (const s of b.steps) if (!s.filled) return;
+  es.enc.outcome = "victory";
 }
 
 // ---------------------------------------------------------------------------
@@ -100,6 +101,12 @@ export function fireAtOnce(es: EncSim, event: HookEvent): void {
 }
 
 function isolated(es: EncSim, run: () => void): void {
+  // Most of the time nothing is waiting under it: no stack to set aside (every end of a searched turn comes here).
+  if (es.stack.length === 0) {
+    run();
+    es.stack.length = 0;
+    return;
+  }
   const saved = es.stack.splice(0, es.stack.length);
   run();
   es.stack.length = 0;
