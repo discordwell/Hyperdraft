@@ -112,7 +112,8 @@ export const DEBTOR_FIGURES: Readonly<Record<string, DebtorFigure>> = {
     look: "A lanky young man of about twenty who owes the rag yards money: big ears, a long neck and a thin, frightened face, bareheaded, with tousled sandy hair. A threadbare light grey overcoat too short in the sleeves and buttoned wrong, over a collarless white shirt, patched dark brown trousers, and worn black boots.",
     share: 1.03,
     why: "a lanky young man standing: a little taller than an ordinary adult",
-    idle: `standing awkwardly where he has been made to stand, his long arms hanging, his hands open and empty at his sides, his shoulders hunched up by his ears, his head turned to glance back over his shoulder, ${FACING}`,
+    // Top-up 3's look (2026-12-05): "his head turned to glance back over his shoulder" turned his face to screen-right.
+    idle: `standing awkwardly where he has been made to stand, his long arms hanging, his hands open and empty at his sides, his shoulders hunched up by his ears, his head ducked toward screen-left and his frightened eyes on screen-left, ${FACING}`,
     attack: `lurching forward to shove someone at screen-left with both long arms out stiff, his hands open, his face screwed up, off balance, ${FACING}`,
   },
 };
