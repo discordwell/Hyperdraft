@@ -152,8 +152,8 @@ export const truckOffThePier: CaseDef = {
     // In the room: Augie wrenches at the cab door against the water, the driver slumped in the cab's window at his right.
     together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the cab door", at: { x: 0.49, lift: 0.1 } } })),
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake,
-    // working it through the open door: the driver still in the cab, at his right.
-    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.4, pose: "key", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
+    // crouched in the water to reach in at the cab's window: the driver still in the cab, at his right.
+    { steps: [step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.4, pose: "lens", subject: { person: DRIVER } })], people: [{ who: DRIVER, at: IN_THE_CAB }] },
     // In the room: in the water by the iron ladder, Augie talks the half-drowned driver, out of the cab now, to it, the
     // driver at his right. Screen look 3, defect 7 (2026-12-05): with the driver at 0.14 the two were drawn as one figure.
     // Screen A4: art top-up 2 painted the ladder at 0.07, so Augie stands clear of it.

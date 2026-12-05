@@ -257,7 +257,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(screen(s).scene.intent?.text).toBe("Cold water: 4 damage to you");
     s = spendAll(s, [1, 2, 3]);
     expect(screen(s).scene.intent?.text).toBe("Cold water: 5 damage to you");
-    expect(augie(s)).toMatchObject({ at: 0.4, pose: "key", faces: "right" });
+    expect(augie(s)).toMatchObject({ at: 0.4, pose: "lens", faces: "right" });
     expect(people(s)).toEqual([["The driver", inTheCab]]);
     s = end(noir, s, [6, 7]);
     expect(open(s)).toEqual(["Up the ladder"]);
