@@ -509,6 +509,40 @@ test("the picture cuts to the reverse shot on the beat that moves it, through a 
   expect(errors).toEqual([]);
 });
 
+// Screen look 3, defect 1: the School on Cable Street cuts from the mirrored Flats to its unmirrored cellar school
+// inside one encounter, and the plate was drawn flipped about its left edge, off the screen, for the rest of the fight.
+test("a cut from a mirrored plate to an unmirrored one draws the new plate over the picture (the School on Cable Street)", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.setViewportSize(SIZES[0]);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.setSpeed("instant"));
+  await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.load({ firstTurn: "the_school_on_cable_street" }));
+  await hooks(page, (y) => y.settle());
+  const width = await page.locator("[data-region=app]").evaluate((el) => (el as HTMLElement).offsetWidth);
+  const covers = async (mirror: boolean) => {
+    await expect.poll(async () => (await probe(page))?.plate?.mirror).toBe(mirror);
+    const p = (await probe(page))!.plate!;
+    expect(p.x, `${p.key}: the plate's left edge`).toBeGreaterThanOrEqual(-1);
+    expect(p.x + p.w, `${p.key}: the plate's right edge`).toBeLessThanOrEqual(width + 1);
+    expect(p.w, `${p.key}: the plate's width`).toBeGreaterThan(width - 2);
+  };
+  expect(encOf(await hooks(page, (y) => y.observation())).stage.place.mirror).toBe(true);
+  await covers(true);
+  // Spend as much as each turn allows until the cellar door opens and the picture cuts to the school.
+  for (let turn = 0; turn < 6 && encOf(await hooks(page, (y) => y.observation())).stage.place.mirror; turn++) {
+    const legal = (await hooks(page, (y) => y.observation())).legal.filter((l) => l.action.t === "endTurn");
+    const key = legal.reduce((a, b) => ((b.action as { spend: readonly number[] }).spend.length > (a.action as { spend: readonly number[] }).spend.length ? b : a)).key;
+    await page.evaluate((k) => (window as unknown as { __yard: Yard }).__yard.act(k), key);
+    await hooks(page, (y) => y.settle());
+  }
+  const e = encOf(await hooks(page, (y) => y.observation()));
+  expect(e.stage.place).toMatchObject({ plate: "bg/case/the_school_on_cable_street", mirror: false });
+  await covers(false);
+  await snap(page, "cut-school", SIZES[0]);
+  expect(errors).toEqual([]);
+});
+
 test("a killing blow on the last one standing shows what it brings at the end of his bar, and a blow that leaves him up shows nothing (ui-v2 D13)", async ({ page }) => {
   for (const size of SIZES) {
     const errors = await open(page, "v2-aim", size, { freeze: false });

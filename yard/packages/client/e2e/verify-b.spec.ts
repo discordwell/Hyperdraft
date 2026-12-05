@@ -1,7 +1,7 @@
 // Regressions for the independent look at skin B (yard/VERIFY-client-b.md,
 // 2026-12-03), measured on the built site at the sizes they were found at:
 // what a plate, an enemy's intent chips, the Scene plaque, a Paired card and a step hold;
-// where the inspect panel, the margin note and END ANYWAY's label stand; and
+// where the inspect panel and END ANYWAY's label stand; and
 // Strand at Room 9's painted desk.
 
 import type { Page } from "@playwright/test";
@@ -214,24 +214,6 @@ for (const size of [SIZES[0]!, SIZES[2]!]) {
     expect(errors).toEqual([]);
   });
 }
-
-// At 1024 the margin note covered Augie's back and drew its pencil line through the Ragpicker plate's name.
-test("the first encounter's margin note stops short of Augie, its pencil line under the plates, at 1024 by 768", async ({ page }) => {
-  const errors = await open(page, SIZES[2]!, { newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, true);
-  const note = page.locator("[data-region=margin-note] > *").first();
-  await expect(note).toBeVisible();
-  const box = (await note.boundingBox())!;
-  const augie = (await figures(page)).find((f) => f.id === "augie")!;
-  // Augie's back: his idle reaches about a quarter of his height behind his feet (style B: 59 of 340 px at 1440).
-  expect(box.x + box.width).toBeLessThanOrEqual(augie.x - (augie.y - augie.top) * 0.16);
-  const z = await page.evaluate(() => {
-    const leader = document.querySelector("[data-teach-leader]") as HTMLElement;
-    const plate = document.querySelector("[data-enemy-uid]") as HTMLElement;
-    return { leader: Number(getComputedStyle(leader).zIndex), plate: Number(getComputedStyle(plate).zIndex) };
-  });
-  expect(z.leader).toBeLessThan(z.plate);
-  expect(errors).toEqual([]);
-});
 
 // END ANYWAY's label sat on the pennant's top edge.
 for (const size of [SIZES[0]!, SIZES[1]!]) {

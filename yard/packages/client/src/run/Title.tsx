@@ -103,11 +103,7 @@ export function Title() {
   const profile = snap.profile;
   const firstLaunch = save.kind === "none" && profile.runsPlayed === 0;
   const guided = (
-    <MenuButton key="guided" control="guided" primary={firstLaunch} onClick={() => {
-        // The guided cellar teaches spending itself, so the first run's spending note is not due (SPEC §11.2).
-        store.markNotesSeen(["spending"]);
-        store.load(guidedSession(store.pageGame, wineCellarExample));
-      }} note="5 minutes. The rules beside you.">
+    <MenuButton key="guided" control="guided" primary={firstLaunch} onClick={() => store.load(guidedSession(store.pageGame, wineCellarExample))} note="5 minutes. The rules beside you.">
       THE WINE CELLAR, GUIDED
     </MenuButton>
   );

@@ -4,7 +4,6 @@
 // every preview from the core run on a public sample.
 
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { drunkFree } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
@@ -13,7 +12,6 @@ import type { StageScene } from "../stage/scene.ts";
 import { sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
 import { stageFit } from "../stage/fit.ts";
-import type { NoteFacts } from "../run/teach/notes.ts";
 import { EncounterTeach, TEACH_CSS } from "../run/teach/Teach.tsx";
 import { CaseBand } from "./CaseBand.tsx";
 import { ChoiceBanner } from "./ChoiceBanner.tsx";
@@ -92,19 +90,6 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   );
   if (m === null || scene === null) return null;
   const spendable = store.spendable();
-  // What the margin notes read (SPEC §11.2): the staged spend's preview, its kinds, and the selected card's Drink.
-  const kinds = new Set<string>();
-  for (const u of snap.staging.spend) for (const sym of m.faceOf(u)?.symbols ?? []) if (sym !== "wild") kinds.add(sym);
-  for (const b of m.enc.bothSpends) for (const sym of b.symbols) if (sym !== "wild") kinds.add(sym);
-  const facts: NoteFacts | null = settled
-    ? {
-        obs: m.obs,
-        firstRun: snap.profile.runsPlayed === 0,
-        spend: plan === null ? null : { lost: plan.plan.landing.lost.symbols.length + plan.plan.landing.lost.wilds, floorWilds: plan.plan.landing.floor },
-        stagedKinds: kinds.size,
-        drinkPastFree: after !== null && after.drunk > m.pv.drunk && after.drunk > drunkFree(store.game.content.tuning),
-      }
-    : null;
   return (
     <div data-region="encounter" className={reducedMotion ? "enc-reduced" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{ENCOUNTER_CSS + TEACH_CSS}</style>
@@ -134,7 +119,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <FxLayer act={m.act} />
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
-      <EncounterTeach m={m} facts={facts} />
+      <EncounterTeach m={m} />
       <LabelLayer />
       <TipLayer />
     </div>

@@ -1,7 +1,11 @@
 // The teaching on screen (SPEC §11): the guided cellar's panel and its arrow
-// in the encounter, and margin notes in the encounter, on the board and on the
-// card reward. Neither blocks input: the panel and notes sit in the stage's
-// left margin (or a run screen's spare row) and only their links take presses.
+// in the encounter, and margin notes on the board and on the card reward.
+// Neither blocks input: the panel sits in the stage's left margin and a note
+// in a run screen's spare row, and only their links take presses. A played
+// encounter carries no margin note (screen look 3, defect 2, 2026-12-05): the
+// owner's word rule holds every settled screen of a fight to 30 words, and a
+// note put 35 to 57 there; what a note said is in the tooltips of what it was
+// about.
 
 import type { CSSProperties } from "react";
 import { useEffect } from "react";
@@ -16,55 +20,46 @@ import { guideMarks } from "../../encounter/guide.ts";
 import { guideText, nextInWords } from "./guided.ts";
 import type { NoteAnchor, NoteFacts } from "./notes.ts";
 import { dueNote, noteDef, noteTurn } from "./notes.ts";
-import { openKeys, stepsOf } from "../../encounter/beats.ts";
-import { domLocate } from "../../encounter/fx/fx.ts";
 
 export { TEACH_CSS } from "./style.ts";
 
 const wiki = (path: string): string => `${skin.wikiHref.replace(/index\.html$/, "")}${path}`;
 
-/**
- * One margin note: the sentences, the rules they quote, and the example and wiki links (SPEC §11.2). A
- * "strip" note runs the links on after the text, for a run screen's spare row.
- */
-export function NoteCard(props: { readonly id: string; readonly strip?: boolean | undefined; readonly style?: CSSProperties | undefined }) {
+/** One margin note on a run screen's spare row: the sentences, then the rules they quote and the example and wiki links (SPEC §11.2). */
+export function NoteCard(props: { readonly id: string; readonly style?: CSSProperties | undefined }) {
   const store = useStore();
   const def = noteDef(props.id);
   if (def === null) return null;
-  const links = (
-    <span className="teach-links" style={props.strip === true ? { display: "inline-flex", margin: "0 0 0 10px", fontSize: "var(--fs-xs)" } : undefined}>
-      <span>
-        {def.rules.length === 1 ? "RULE " : "RULES "}
-        {def.rules.map((n, i) => (
-          <span key={n}>
-            {i > 0 ? ", " : ""}
-            <a href={wiki(rulePage(n))} target="_blank" rel="noreferrer">
-              {n}
-            </a>
-          </span>
-        ))}
-      </span>
-      {/* SPEC §11.2's WATCH THE EXAMPLE plays it in a theatre over the stage; here it opens the wiki's page for the
-          example, which shows each action with the captions its checks write. */}
-      {def.example !== null && (
-        <a href={wiki(`examples/${def.example}.html`)} target="_blank" rel="noreferrer" data-note-example={def.example}>
-          SEE THE EXAMPLE ↗
-        </a>
-      )}
-    </span>
-  );
   return (
-    <aside className="teach-note paper margin-note" data-note={def.id} role="note" aria-label={`Margin note: ${def.text}`} style={{ ...(props.strip === true ? { fontSize: "var(--fs-xs)", padding: "3px 8px" } : {}), ...props.style }}>
+    <aside className="teach-note paper margin-note" data-note={def.id} role="note" aria-label={`Margin note: ${def.text}`} style={{ fontSize: "var(--fs-xs)", padding: "3px 8px", ...props.style }}>
       <div style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
         <span style={{ flex: 1 }}>
           {def.text}
-          {props.strip === true && links}
+          <span className="teach-links" style={{ display: "inline-flex", margin: "0 0 0 10px", fontSize: "var(--fs-xs)" }}>
+            <span>
+              {def.rules.length === 1 ? "RULE " : "RULES "}
+              {def.rules.map((n, i) => (
+                <span key={n}>
+                  {i > 0 ? ", " : ""}
+                  <a href={wiki(rulePage(n))} target="_blank" rel="noreferrer">
+                    {n}
+                  </a>
+                </span>
+              ))}
+            </span>
+            {/* SPEC §11.2's WATCH THE EXAMPLE plays it in a theatre over the stage; here it opens the wiki's page for the
+                example, which shows each action with the captions its checks write. */}
+            {def.example !== null && (
+              <a href={wiki(`examples/${def.example}.html`)} target="_blank" rel="noreferrer" data-note-example={def.example}>
+                SEE THE EXAMPLE ↗
+              </a>
+            )}
+          </span>
         </span>
         <button type="button" className="teach-close" data-control="close-note" aria-label="Close the note" onClick={() => store.closeNote()}>
           ×
         </button>
       </div>
-      {props.strip !== true && links}
     </aside>
   );
 }
@@ -90,107 +85,50 @@ export function useMarginNote(facts: NoteFacts | null): { readonly id: string; r
 /** The facts a run screen's notes read: nothing but the observation and the profile. */
 export function runFacts(snap: Snapshot): NoteFacts | null {
   if (snap.obs === null || snap.busy) return null;
-  return { obs: snap.obs, firstRun: snap.profile.runsPlayed === 0, spend: null, stagedKinds: 0, drinkPastFree: false };
+  return { obs: snap.obs };
 }
 
 /** A note on a run screen, in the row it is placed in. */
 export function RunNote(props: { readonly style?: CSSProperties | undefined }) {
   const note = useMarginNote(runFacts(useSnap()));
   if (note === null) return null;
-  return <NoteCard id={note.id} strip style={props.style} />;
+  return <NoteCard id={note.id} style={props.style} />;
 }
 
 // ---------------------------------------------------------------------------
 // The encounter
-
-/** Where a note's anchor is on the encounter screen. */
-function anchorRect(m: EncounterModel, a: NoteAnchor): Rect | null {
-  const l = m.layout;
-  switch (a.at) {
-    case "clip":
-      return l.clip;
-    case "current-step": {
-      // The first step that takes progress now (rule 183): its tile, laid out by the page; the band's panel before it is.
-      const key = stepsOf(m.enc.beats).find((s) => openKeys(m.enc.beats).has(s.key))?.key;
-      return (key === undefined ? null : domLocate(`[data-step-key="${key}"]`)) ?? l.band;
-    }
-    case "side":
-      // The optional step's tile or the rival's meter, at the band's end.
-      return domLocate("[data-optional=true]") ?? domLocate("[data-region=rival]") ?? l.band;
-    case "scene":
-      return l.scene;
-    case "window":
-      return l.leftColumn;
-    case "player":
-      return l.playerPlate;
-    case "hand": {
-      const i = m.hand.findIndex((h) => h.uid === a.uid);
-      return l.handCards[i] ?? null;
-    }
-    case "enemy": {
-      const i = m.pv.enemies.findIndex((e) => e.uid === a.uid);
-      return l.enemyPlates[i] ?? null;
-    }
-    default:
-      return null;
-  }
-}
 
 /** The nearest point of `r`'s edge to `p`. */
 function edgePoint(r: Rect, p: { readonly x: number; readonly y: number }): { x: number; y: number } {
   return { x: Math.max(r.x, Math.min(r.x + r.w, p.x)), y: Math.max(r.y, Math.min(r.y + r.h, p.y)) };
 }
 
-/**
- * A pencil line from a note to what it is about, taking no presses: the guided cellar's arrow over everything; a
- * margin note's line (`under`) under the plates, so it never runs through a name. Regression (2026-12-03,
- * VERIFY-client-b): at 1024 the first encounter's note drew its line through the Ragpicker plate's name.
- */
-function Leader(props: { readonly from: { readonly x: number; readonly y: number }; readonly to: Rect; readonly arrow?: boolean; readonly under?: boolean; readonly frame: Rect }) {
+/** The guided cellar's arrow, from the card to play to its target or the clip, over everything, taking no presses. */
+function Leader(props: { readonly from: { readonly x: number; readonly y: number }; readonly to: Rect; readonly frame: Rect }) {
   const end = edgePoint(props.to, props.from);
   const f = props.frame;
   const mx = (props.from.x + end.x) / 2;
   const my = Math.min(props.from.y, end.y) - 30;
   const d = `M${props.from.x} ${props.from.y} Q${mx} ${my} ${end.x} ${end.y}`;
   return (
-    <svg data-teach-leader="true" width={f.w} height={f.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: props.under === true ? "calc(var(--z-live) - 1)" : "var(--z-flight)", overflow: "visible" }} aria-hidden="true">
-      <path d={d} style={{ fill: "none", stroke: "var(--spot)", strokeWidth: props.arrow === true ? 3 : 2, strokeDasharray: "6 5" }} />
-      <circle cx={end.x} cy={end.y} r={props.arrow === true ? 6 : 4} style={{ fill: "var(--spot)" }} />
+    <svg data-teach-leader="true" width={f.w} height={f.h} style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none", zIndex: "var(--z-flight)", overflow: "visible" }} aria-hidden="true">
+      <path d={d} style={{ fill: "none", stroke: "var(--spot)", strokeWidth: 3, strokeDasharray: "6 5" }} />
+      <circle cx={end.x} cy={end.y} r={6} style={{ fill: "var(--spot)" }} />
     </svg>
   );
 }
 
-/** The stage's left margin, where the panel and the notes sit: beside Augie, above his plate. */
+/** The stage's left margin, where the guided panel sits: beside Augie, above his plate. */
 function marginRect(m: EncounterModel): Rect {
   const l = m.layout;
   const bottom = l.playerPlate.y - 8;
   return { x: l.inPlay.x, y: l.inPlay.y, w: l.inPlay.w, h: bottom - l.inPlay.y };
 }
 
-export function EncounterTeach(props: { readonly m: EncounterModel; readonly facts: NoteFacts | null }) {
+/** The encounter's teaching: the guided cellar's panel, and nothing in a run. */
+export function EncounterTeach(props: { readonly m: EncounterModel }) {
   const snap = useSnap();
-  if (snap.mode === "guided") return <GuidePanel m={props.m} />;
-  return <EncounterNote m={props.m} facts={props.facts} />;
-}
-
-function EncounterNote(props: { readonly m: EncounterModel; readonly facts: NoteFacts | null }) {
-  const note = useMarginNote(props.m.live ? props.facts : null);
-  if (note === null) return null;
-  // The note stops short of Augie's back, so it never covers him. Regression (2026-12-03, VERIFY-client-b): at 1024
-  // it covered about 25 px of his back.
-  const margin = marginRect(props.m);
-  const r = { ...margin, w: Math.min(margin.w, props.m.layout.augieBack - 8 - margin.x) };
-  const target = anchorRect(props.m, note.anchor);
-  const frame = { x: 0, y: 0, w: props.m.layout.runBar.w, h: props.m.layout.bottom.y + props.m.layout.bottom.h };
-  // The note stands on the margin's foot, so its top-right corner is where the pencil line starts.
-  return (
-    <>
-      <div data-region="margin-note" style={{ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", pointerEvents: "none", zIndex: "var(--z-preview)" }}>
-        <NoteCard id={note.id} />
-      </div>
-      {target !== null && <Leader from={{ x: r.x + r.w, y: r.y + r.h - 6 }} to={target} under frame={frame} />}
-    </>
-  );
+  return snap.mode === "guided" ? <GuidePanel m={props.m} /> : null;
 }
 
 /** Names for the caption's enemy labels, as the log says them ("Sewer Rat 2"), the departed included. */
@@ -249,7 +187,7 @@ function GuidePanel(props: { readonly m: EncounterModel }) {
           )}
         </aside>
       </div>
-      {from != null && to != null && !snap.busy && <Leader from={{ x: from.x + from.w * 0.7, y: from.y + 2 }} to={to} arrow frame={frame} />}
+      {from != null && to != null && !snap.busy && <Leader from={{ x: from.x + from.w * 0.7, y: from.y + 2 }} to={to} frame={frame} />}
     </>
   );
 }

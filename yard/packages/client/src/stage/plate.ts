@@ -6,6 +6,7 @@
 // drawn in code (1440 by 424, the old stage band) stands at the screen's width
 // with its own feet line on the picture's.
 
+import type { Sprite } from "pixi.js";
 import { Texture } from "pixi.js";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -40,6 +41,18 @@ export function fitPlate(size: { readonly w: number; readonly h: number }, statu
   const h = (picture.w * size.h) / size.w;
   const feet = status === "drawn" ? PLATE_FEET : STAGE.feet;
   return { x: picture.x, y: picture.y + STAGE.feet * picture.h - feet * h, w: picture.w, h };
+}
+
+/**
+ * Draws `sprite` over `r`, flipped left to right for a reverse shot (encounter v2 2.6). Every call sets the scale's
+ * sign afresh: Pixi's `setSize` keeps the sign the scale had, so an unmirrored plate after a mirrored one would be
+ * drawn flipped about its left edge, off the screen (screen look 3, defect 1: the School on Cable Street went black
+ * from its second beat).
+ */
+export function placePlate(sprite: Sprite, r: Rect, mirror: boolean): void {
+  sprite.setSize(r.w, r.h);
+  sprite.scale.x = (mirror ? -1 : 1) * Math.abs(sprite.scale.x);
+  sprite.position.set(mirror ? r.x + r.w : r.x, r.y);
 }
 
 const shades = new Map<string, Texture>();

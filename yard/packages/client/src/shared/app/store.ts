@@ -33,7 +33,7 @@ export type EndGuard = "kills" | "ask";
 export type KnownEnemy = { readonly title: string; readonly name: string; readonly cast: string | null; readonly maxHp: number; readonly enemy: string };
 
 /** A margin note on screen (SPEC §11.2): which, the turn it belongs to, and what it points at. */
-export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string; readonly uid?: number } };
+export type ShownNote = { readonly id: string; readonly turn: string; readonly anchor: { readonly at: string } };
 
 /** SPEC §6.8: an armed END TURN goes back after 3 seconds. */
 export const ARM_MS = 3000;
@@ -730,12 +730,6 @@ export class Store {
     this.note = note;
     this.noteTurn = note.turn;
     this.setSettings({ notesSeen: this.settings.notesSeen.includes(note.id) ? this.settings.notesSeen : [...this.settings.notesSeen, note.id] });
-  }
-
-  /** Marks notes seen without showing them: the guided cellar teaches spending itself. */
-  markNotesSeen(ids: readonly string[]): void {
-    const fresh = ids.filter((id) => !this.settings.notesSeen.includes(id));
-    if (fresh.length > 0) this.setSettings({ notesSeen: [...this.settings.notesSeen, ...fresh] });
   }
 
   closeNote(): void {

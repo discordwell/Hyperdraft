@@ -144,6 +144,61 @@ for (const c of PLAYED) {
 }
 
 /**
+ * A new player's first run (screen look 3, defect 2, 2026-12-05): every fixture session leaves the first-run teaching
+ * off, so no counted screen had ever shown a margin note, and a real run's very first screen held 56 words with a note
+ * over the landlady (49 in Sorkin's Vault, 46 in the Ledger Cage once their notes came due). Here the first case of a
+ * new run, as NEW RUN starts it (a run, saved, never finished before), is played to its end; every settled screen is
+ * counted, and at each turn's start every legal spend is staged in turn and counted too (a staged spend brought its own
+ * notes: the Floor and Hunch, a lost symbol).
+ */
+test(`a new player's first run: at most ${MAX_AT_REST} words at rest on every settled screen of its first case, every legal spend staged`, async ({ page }) => {
+  test.setTimeout(600_000);
+  const errors = watchErrors(page);
+  await page.setViewportSize(SIZES[0]);
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }, { save: true }));
+  await hooks(page, (y) => y.settle());
+  const over: string[] = [];
+  let screens = 0;
+  const count = async (at: string) => {
+    await page.waitForTimeout(60);
+    const w = await countWords(page);
+    screens++;
+    if (atRest(w) > MAX_AT_REST) over.push(`${at}: ${atRest(w)}: ${[...w.words.screen, "|", ...w.words.cards].join(" ")}`);
+    expect.soft(w.long, `${at}: blocks of five words or more`).toEqual([]);
+  };
+  let turn = 1;
+  let startOfTurn = true;
+  for (let i = 0; i < 120; i++) {
+    const o = await hooks(page, (y) => y.observation());
+    if (o.screen.view !== "encounter") break;
+    await count(`turn ${turn}, action ${i}`);
+    if (startOfTurn && o.screen.pending === null) {
+      for (const l of legalOf(o, "endTurn")) {
+        if (l.action.spend.length === 0) continue;
+        await page.evaluate((u) => (window as unknown as { __yard: { stage(u: readonly number[], f?: boolean): void } }).__yard.stage(u, false), l.action.spend);
+        await count(`turn ${turn} staged ${l.key}`);
+      }
+      await page.evaluate(() => (window as unknown as { __yard: { stage(u: readonly number[]): void } }).__yard.stage([]));
+      startOfTurn = false;
+    }
+    const pick = plain(o);
+    const done = await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<{ ok: boolean }> } }).__yard.act(k), pick.key);
+    expect(done.ok, pick.key).toBe(true);
+    await hooks(page, (y) => y.settle());
+    if (pick.action.t === "endTurn") {
+      turn++;
+      startOfTurn = true;
+    }
+  }
+  expect(screens, "settled screens counted").toBeGreaterThan(5);
+  expect(over).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+/**
  * With the keyboard's keycaps up (screen look 2, defect 8, 2026-12-04): D, X, S, Z and E were drawn as keycaps on every
  * screen once a key was pressed, five one-letter words (the cellar's third turn counted 31; the first case's first
  * screen would count 35), and words.spec had only ever counted a screen a mouse had last touched. A key that does

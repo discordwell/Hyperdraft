@@ -19,7 +19,7 @@ import type { Spot } from "./effects.ts";
 import { FxLayer, inkFill, paperFlash } from "./effects.ts";
 import type { RowFigure } from "../shared/layout/encounter.ts";
 import { rowFit } from "../shared/layout/encounter.ts";
-import { fitPlate, loadPlate, shadeTexture } from "./plate.ts";
+import { fitPlate, loadPlate, placePlate, shadeTexture } from "./plate.ts";
 import { shadeStops } from "./shade.ts";
 import { RainLayer } from "./rain.ts";
 import { sample } from "./rig.ts";
@@ -211,12 +211,8 @@ export class StageApp {
     const t = this.plate.texture;
     if (t === Texture.EMPTY || t.width === 0) return;
     const r = fitPlate({ w: t.width, h: t.height }, this.plateStatus, s.picture);
-    this.plate.setSize(r.w, r.h);
     // The reverse shot: the same plate flipped left to right, read as the camera turning round (encounter v2 2.6).
-    if (this.plateMirror) {
-      this.plate.scale.x = -Math.abs(this.plate.scale.x);
-      this.plate.position.set(r.x + r.w, r.y);
-    } else this.plate.position.set(r.x, r.y);
+    placePlate(this.plate, r, this.plateMirror);
     this.fitOccluder(r);
     const a = this.sceneArt.texture;
     if (this.sceneArt.visible && a.height > 0) {
@@ -338,11 +334,17 @@ export class StageApp {
       marks: this.fx.marks(),
       frameMs: [...this.frameMs],
       tickMs: [...this.tickMs],
-      plate: this.plate.texture === Texture.EMPTY ? null : { key: this.plateKey, mirror: this.plateMirror, x: Math.round(this.plateMirror ? this.plate.x - this.plate.width : this.plate.x), y: Math.round(this.plate.y), w: Math.round(this.plate.width), h: Math.round(this.plate.height) },
+      plate: this.plate.texture === Texture.EMPTY ? null : this.plateDrawn(),
       dip: d.dipAt(t),
       raining: this.raining,
       rain: this.rain.offset(),
     };
+  }
+
+  /** The plate as drawn: its bounds on the canvas, and whether it is flipped (read off the sprite, not intended). */
+  private plateDrawn(): NonNullable<StageProbe["plate"]> {
+    const b = this.plate.getBounds();
+    return { key: this.plateKey, mirror: this.plate.scale.x < 0, x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width), h: Math.round(b.height) };
   }
 
   destroy(): void {
