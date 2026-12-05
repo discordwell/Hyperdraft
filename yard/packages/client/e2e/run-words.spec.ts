@@ -6,7 +6,8 @@
 // 768 (the e2e player, every off-duty choice), and every settled screen between
 // fights is counted by words.ts's rule: at most its target (RUN_TARGETS) at rest,
 // the run bar's words included, a card's and a relic's own words apart. The
-// counts go to shots/v2/run-words.json.
+// counts go to shots/v2/run-words.json; the first of each screen in a run, and
+// the summary, are photographed into shots/v2/r4/.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
@@ -26,9 +27,18 @@ const PLAN: Plan = { offDuty: ["fence", "rest", "study", "fence"] };
 type Row = { readonly run: string; readonly at: string; readonly screen: string; readonly words: number; readonly target: number; readonly cards: number; readonly rules: number; readonly text: string };
 const rows: Row[] = [];
 
-/** Counts the settled screen against its target; returns a line for each screen over it. */
+const SHOTS = `${OUT}r4/`;
+const shotsTaken = new Set<string>();
+
+/** Counts the settled screen against its target, photographing the first of each kind in a run; returns a line for each screen over it. */
 async function count(page: Page, run: string, at: string, kind: RunScreenKind, leads: number): Promise<string | null> {
   await page.waitForTimeout(60);
+  const name = `run-${run.replace(" ", "-")}-${kind}`;
+  if (!shotsTaken.has(name) || kind === "over") {
+    shotsTaken.add(name);
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}${name}.png` });
+  }
   const w = await countWords(page);
   const n = runWords(w);
   const target = runTarget(kind, leads);

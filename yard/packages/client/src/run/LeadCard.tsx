@@ -65,7 +65,7 @@ export function pencilPath(w: number, h: number): string {
   ].join(" ");
 }
 
-/** The red pencil: a hand-drawn ring around the title, in the spot, sized to the title as it lays out. */
+/** The red pencil: a hand-drawn ring around the title, in the mark's red (BRIEF §1.4: "the red pencil"), sized to the title as it lays out. */
 function Pencil() {
   const ref = useRef<SVGSVGElement>(null);
   const [box, setBox] = useState<{ readonly w: number; readonly h: number } | null>(null);
@@ -81,7 +81,7 @@ function Pencil() {
   }, []);
   return (
     <svg ref={ref} className="pencil" viewBox={box === null ? undefined : `0 0 ${box.w} ${box.h}`} aria-hidden="true">
-      {box !== null && <path d={pencilPath(box.w, box.h)} fill="none" stroke="var(--spot)" strokeWidth={3} strokeLinecap="round" />}
+      {box !== null && <path d={pencilPath(box.w, box.h)} fill="none" stroke="var(--mark)" strokeWidth={3} strokeLinecap="round" />}
     </svg>
   );
 }
@@ -178,9 +178,9 @@ function Facts(props: { readonly lead: LeadView; readonly day: number }) {
       <span style={{ flex: 1 }} />
       {l.sameCase.length > 0 && <Fact sym="link" tip={{ title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} there too. A case is played once.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact sym="flee" tip={{ title: "Off the board tomorrow", line: "Tomorrow's new lead pushes it off if the board is still full." }} data={{ "pushed-out": "true" }} />}
-      {l.soured && <Fact sym="sour" tone="hot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
+      {l.soured && <Fact sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
       {c.cold === "vanishes" && <Fact sym="vanish" tip={{ title: "Goes cold", line: `After day ${l.lastDay} it leaves the board.` }} data={{ cold: "vanishes" }} />}
-      {c.cold === "sours" && <Fact sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it stays ${c.days} more days, harder, and pays no card.` }} data={{ cold: "sours" }} />}
+      {c.cold === "sours" && <Fact tone="spot" sym="sour" tip={{ title: "Goes sour", line: `After day ${l.lastDay} it stays ${c.days} more days, harder, and pays no card.` }} data={{ cold: "sours" }} />}
       {c.cold === "consequence" && (
         <Fact sym="consequence" tone="hot" tip={{ title: "If it goes cold", line: `${c.says}${c.cases.length > 0 ? ` (${c.cases.join(", ")})` : ""}` }} data={{ cold: "consequence" }} />
       )}

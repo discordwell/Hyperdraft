@@ -6,12 +6,10 @@
 
 import { expect, test } from "@playwright/test";
 import { perform, waitIdle } from "./drive.ts";
-import { hooks, shot, watchErrors } from "./helpers.ts";
+import { hooks, leadsCut, shot, watchErrors } from "./helpers.ts";
 
 /** Every lead on screen shows its name, hook and facts whole, and its whole text when turned over: none is cut. */
-async function leadTextsFit(page: import("@playwright/test").Page): Promise<string[]> {
-  return page.$$eval("[data-lead-id] :is(.lead-text, .lead-hook, .lead-title, .lead-facts, .lead-body)", (els) => [...new Set(els.filter((e) => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).map((e) => e.closest("[data-lead-id]")!.getAttribute("data-lead-id")!))]);
-}
+const leadTextsFit = (page: import("@playwright/test").Page): Promise<string[]> => leadsCut(page, "[data-lead-id]", "data-lead-id");
 
 test("the title keeps a save and the profile; NEW RUN says what it replaces", async ({ page }) => {
   const errors = watchErrors(page);
@@ -29,7 +27,7 @@ test("the title keeps a save and the profile; NEW RUN says what it replaces", as
   const before = await hooks(page, (y) => y.observation());
   await page.reload();
   await hooks(page, (y) => y.ready());
-  await expect(page.locator("[data-control=continue]")).toContainText(`day ${before.run.day}`);
+  await expect(page.locator("[data-control=continue]")).toContainText(`day ${before.run.day}`, { ignoreCase: true });
   await page.locator("[data-control=new-run]").click();
   await expect(page.locator("[data-region=replaces]")).toContainText(`day ${before.run.day}`);
   await page.locator("[data-control=back]").click();

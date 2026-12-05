@@ -7,7 +7,7 @@
 // inspect panel's 1.6 times, and each name, text and "+" must sit whole on its face.
 
 import { expect, test } from "@playwright/test";
-import { hooks, watchErrors } from "./helpers.ts";
+import { hooks, leadsCut, watchErrors } from "./helpers.ts";
 
 // Both skins: B's frame (name bar, 2:1 picture window, type tag) and A's (type by shape) give the text different room.
 for (const look of ["B", "A"] as const) test(`every card's name, text and + fit its face at every size the game draws it, skin ${look}`, async ({ page }) => {
@@ -80,13 +80,7 @@ for (const size of [
     await page.goto("index.html?hooks=1");
     await hooks(page, (y) => y.ready());
     await page.evaluate((lead) => (window as unknown as { __yard: { gallery(s: unknown[], l: unknown[]): Promise<void> } }).__yard.gallery([], [lead]), size.lead);
-    const cut = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("[data-gallery-lead]")].flatMap((c) => {
-        const over = (e: HTMLElement | null) => e !== null && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1);
-        const parts = [".lead-body", ".lead-text", ".lead-hook", ".lead-title", ".lead-facts"].map((q) => c.querySelector<HTMLElement>(q));
-        return parts.some(over) ? [c.dataset["galleryLead"]] : [];
-      }),
-    );
+    const cut = await leadsCut(page, "[data-gallery-lead]", "data-gallery-lead");
     expect(await page.locator("[data-gallery-lead]").count()).toBeGreaterThan(40);
     expect(await page.locator("[data-gallery-lead] [data-lead-text]").count()).toBeGreaterThan(20);
     expect(cut).toEqual([]);

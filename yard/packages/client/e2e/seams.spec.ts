@@ -19,7 +19,7 @@ test("every wiki link opens a page of the wiki beside the site", async ({ page }
   await hooks(page, (y) => y.ready());
   const hrefs = [await page.locator("[data-control=wiki]").getAttribute("href")];
   await page.locator("[data-control=new-run]").click();
-  hrefs.push(await page.locator("a", { hasText: "THE DIFFICULTY PAGE" }).getAttribute("href"));
+  hrefs.push(await page.locator('a[aria-label="The difficulty page"]').getAttribute("href"));
   await page.locator("[data-control=back]").click();
   await hooks(page, (y) => y.load({ newRun: { seed: 1, difficulty: "regular", coldOpen: "somebodys_been_in_her_room" } }));
   // S22: the Ragpicker's panel, then a card's.

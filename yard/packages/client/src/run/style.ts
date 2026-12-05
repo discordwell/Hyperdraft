@@ -39,6 +39,7 @@ export const RUN_CSS = `
 .fact-n { font-variant-numeric: tabular-nums; }
 .fact[data-tone="hot"] { color: var(--mark); }
 .fact[data-tone="spot"] { color: var(--spot-on-ink); --cut: var(--ink); }
+.lead-facts .fact[data-tone="spot"] { --cut: var(--paper); }
 .fact[data-tone="paper"] { color: var(--paper); --cut: var(--ground); }
 .fact[data-tone="dim"] { opacity: 0.5; }
 .fact:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -64,7 +65,7 @@ export const RUN_CSS = `
 .cal-day > .cal-thumb { width: 100%; height: auto; flex: 1; min-height: 0; }
 .cal-thumb[data-elite="true"] { border-color: var(--mark); box-shadow: 0 0 0 1px var(--mark); }
 .cal-thumb:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
-.cal[data-narrow="true"] .cal-thumb { width: 32px; height: 20px; }
+.cal[data-narrow="true"] .cal-thumb { width: 32px; height: 16px; }
 .cal[data-narrow="true"] .cal-day > .cal-thumb { width: 100%; height: auto; }
 
 /* A lead (SPEC §7.1, screen R4): its case's picture, its name, one hook line; its facts as symbols; FOLLOW. */

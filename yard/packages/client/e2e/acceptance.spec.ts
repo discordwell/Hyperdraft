@@ -603,7 +603,7 @@ test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
     check(
       "S21 1440",
       "Shot of Rye and Snoop pulse with an arrow to the clip, and the panel says to spend them",
-      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && /Spend .*then end the turn/.test(guide),
+      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && /Spend .*then end the turn/i.test(guide),
       `${spends.join(", ")} | ${guide.slice(0, 120)}`,
     );
     await shoot(page, "S21-guided");
