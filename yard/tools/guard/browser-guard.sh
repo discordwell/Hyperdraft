@@ -32,7 +32,7 @@ scan() {
   # Top-level browser processes (no --type=), held-browser drivers and the e2e server.
   while read -r pid ppid etime pcpu cmd; do
     case "$cmd" in
-      *chrome-headless-shell*--type=*|*Chromium*--type=*) continue;;
+      *--type=*|*crashpad*) continue;;  # a browser's own helpers: its main process stands for them
       *chrome-headless-shell*|*ms-playwright*chrom*|*driver.mjs*|*e2e/serve.ts*) ;;
       *) continue;;
     esac
