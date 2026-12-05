@@ -140,8 +140,8 @@ describe("the pulp blocks (packet B, owner 2026-12-03: less orange, an authentic
   });
 
   it("never ask for an orange or amber light, a violet shadow or outlines", () => {
-    // The packet's own negations, the one orange thing a scene names (Smoke over Tar Street's fire), and a brief's chalk outline of a body.
-    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline"];
+    // The packet's own negations, the one orange thing a scene names (Smoke over Tar Street's fire), a brief's chalk outline of a body, and Study's desk (top-up 3).
+    const negations = ["never orange or amber", "never tinted orange or violet by the light", "never beige, orange or brown", "No ink outlines", "the one orange ground in the act", "chalk outline", "never red or orange"];
     for (const j of all) {
       const rest = negations.reduce((p, a) => p.split(a).join(""), j.prompt);
       for (const sentence of rest.split(/(?<=[.;:])\s/)) {
@@ -543,6 +543,7 @@ describe("top-up 3 (2026-12-05): the detective facing left and watching, the Deb
   });
 
   it("draws each Debtor as a person facing screen-left in three poses: the idle from the bust, the attack and hit from the idle, never the Mugger", () => {
+    const amends = readAmendments(AMENDMENTS_PATH, "B");
     for (const [id, f] of Object.entries(DEBTOR_FIGURES)) {
       const idle = job(`char/${id}/idle`);
       expect(idle.refs ?? [], id).toEqual(f.bust === undefined ? [] : [expect.stringMatching(new RegExp(`/bust\\.${f.bust}\\.png$`))]);
@@ -555,7 +556,8 @@ describe("top-up 3 (2026-12-05): the detective facing left and watching, the Deb
       for (const pose of ["idle", "attack", "hit"]) {
         const j = job(`char/${id}/${pose}`);
         expect(j.transparent && j.size, `${id} ${pose}`).toEqual(job("char/mugger/idle").size);
-        expect(j.prompt, `${id} ${pose}`).toContain(f.look);
+        // An amendment's `replace` (a looker's reject, amendments.json) may change the look's words in one pose.
+        expect(j.prompt, `${id} ${pose}`).toContain((amends[`char/${id}/${pose}`]?.replace ?? []).reduce((l, r) => l.replace(r.from, r.to), f.look));
         expect(j.prompt, `${id} ${pose}`).toContain(DEBTOR_LINE);
         expect(poseLine(j), `${id} ${pose}`).toMatch(/facing screen-left/);
         expect(j.prompt, `${id} ${pose}`).not.toMatch(/lead pipe|crimson|mustard knit cap|razor held|straight razor, its/);

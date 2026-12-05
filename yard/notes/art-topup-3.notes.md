@@ -34,13 +34,9 @@ calls: codex_image.py batch -j 3, one batch at a time.
   and that closed neither the Anchor nor the School meets three yard men at once.
 
 ## Decisions
-
-## Progress
-- Asked of the Debtor screen (my reading, for the report): each Debtor is drawn as a person; a named one from that
-  person's bust (bust.june, bust.leon, bust.haller, bust.stanley in raw/B) so the figure is the face on its disc; the
-  attack and hit from the figure's own idle; three yard men, no two alike; one woman (June) and six men.
-
-## Decisions (made)
+- Each Debtor is drawn as a person: a named one from that person's bust (bust.june, bust.leon, bust.haller,
+  bust.stanley in raw/B) so the figure is the face on its disc; the attack and hit from the figure's own idle; three
+  yard men, no two alike; one woman (June) and six men.
 - Debtor figures (yard/tools/art/debtors.ts), seven, each `char/<figure>/<idle|attack|hit>` facing left, in the art's
   rows after the Debtor's own (which still show the Mugger's art until the screen draws the figures): debtor_june (the
   task's woman in a thin coat and cloche, her bag held up like a shield), debtor_leon (his slate pinstripes, hands up
@@ -60,7 +56,7 @@ calls: codex_image.py batch -j 3, one batch at a time.
   his sheet. `look`: standing, weight on one leg, hat brim low, eyes narrowed across the room, the far hand in his coat
   pocket and the near hand at his chin.
 
-## Progress (2)
+## Progress
 - Tests 76 -> 82 (6 new: the four poses' words, the Debtor cast coverage, the Debtor prompts, Study's tile, the finals'
   casts and Debtor geometry). `pnpm art:catalog B`: jobs.json differs from jobs.before-topup3.json by exactly the 26
   new keys, nothing else changed; sheets.json identical. Committed fc4d4726.
@@ -79,3 +75,47 @@ calls: codex_image.py batch -j 3, one batch at a time.
   four index cards on Prussian-blue felt; red+orange 24.1% (from 47.7), near-black 40.7 (the walnut and the felt, both
   plainly coloured, packet B ruling 4).
 - topup9 (5 jobs): 5 ok. PASS Stanley's and yard man 3's attack and hit, yard man 1's hit a2 (hat in his hand).
+- topup10 (1 job): 1 ok. REJECT duty/study a2 in place: right in content and colour, but half again as wide as tall,
+  so in the board's square Study tile it filled 60% of the height where Doc's and Rosa's busts fill 80 to 90%; asked
+  square (jobs.ts DUTY_FRAME). PASS a3: nearly square (1.15), the lamp, the felt board with four cards, the notebook and
+  the cup fill the tile as the busts do (looks/topup3/in_place/board_study_tile_2x.png); red+orange 12.4%.
+- In place (looks/topup3/in_place): look on the trolley stop (the two dips), the shell game (the shell man and the
+  muscle, the beat cop waiting), the payday crowd under the viaduct, Fulton Street and the Ragman's cart: a man
+  standing and watching the people across from him, at his idle's height. book.left in The Gray Homburg's reverse shot,
+  reading toward the crate of mirrors at his left. The new four beside their twins at game size
+  (augie_left_beside_right.png): hats level, heads alike. The Debtors (in_place/debtors): June, the Mugger and Leon
+  side by side in the vault with the Ragman, three yard men with the rat, Haller and Stanley in the ledger cage with
+  the Ragman, June on the Roofs in the rain, Stanley at the Ragman's cart; every one plainly not the Mugger, a person
+  made to stand there, legs clear of the teal, plum, indigo and bottle-green bands.
+- Drawn scale (finals.py drawn on probe finals; drawn_left.py for left poses): book.left 1.00 (vs book 1.01), lens.left
+  1.05 of lens, look 1.01, look.left 0.90 to 0.94; Debtor poses 0.86 (Stanley's lunge) to 1.07. None reaches the 15%
+  bar, so no DRAWN_SCALE entry. Augie's canvas stays 737x815, anchor 360: his twelve poses are byte for byte as before.
+- Hue (catalog/B/hue_topup3.py, looks/topup3/hue_topup3.json; red+orange % saturated / any lightness, near-black %):
+  Augie's new four 62.8 (his twelve 63.2); Debtor figures 31.5, near-black 28.9 (the Mugger, their art till now, 40.4;
+  set enemies 27.1); Study 12.4, near-black 48.3 (dark walnut and Prussian felt, both plainly coloured; a1 was 46.6);
+  whole set 34.3 -> 34.4, near-black 22.9 -> 23.2.
+- `pnpm art:catalog B`, `pnpm art:finals B` -> final/B: 327 finals. Against final_B_before.sha exactly the 26 new
+  files were added and manifest.json changed; nothing else. Manifest: `characters` gains the seven Debtor figures
+  (poses idle, attack, hit, facing left), `characters.augie.poses` gains book.left, lens.left, look, look.left, and a
+  new top-level `casts` ({"debtor": {cast name: [figure ids]}}). The screen's parseManifest (yard-screen catalog.ts)
+  reads it (24 characters); it does not read `casts` yet.
+- Sheets (sheets/act1-art-B; sheets.py taught the Debtor figures' plates and the duty tile): all seven kinds redrawn;
+  chars shows Augie's sixteen poses and each Debtor's three on its plate, every pose on the baseline and the onion
+  cell tight; busts ends with Study's tile.
+- qa/B/topup3.json: 26 verdicts, pass, with each redo's history. generated.json rebuilt: 327 ok, 327 pass; top-up calls
+  75 (31 this run, all ok; no image call failed). The one edge-gate failure is the Butler's attack, from before.
+- Tests: art 82/82 (76 before), client 165/165, `pnpm typecheck` exit 0.
+- Frozen: final/B copied whole (`cp -R`) to final/B-frozen-1205c, 328 files; its sha256 list equals final/B's
+  (looks/topup3/final_B_frozen_1205c.sha). final/B-frozen-1205 and review/ untouched.
+
+## Result
+- 26 pictures in final/B, all passed alone and in place, 31 image calls in 4 batches (topup7 to topup10), none failed.
+  Redone: Stanley's idle (faced right as his bust), the third yard man's idle (my words turned his face right), the
+  first yard man's hit (hat back on his head), Study's tile twice (led by brown and orange; then too wide for its
+  square).
+- For the screen: keys `char/augie/{book.left,lens.left,look,look.left}` (files char.augie.<pose>.webp, on
+  characters.augie's canvas); `char/debtor_<figure>/{idle,attack,hit}` for debtor_june, debtor_leon, debtor_haller,
+  debtor_stanley, debtor_yard_man_1, _2, _3, placed by characters[<figure>]; `casts.debtor`; `duty/study`
+  (duty.study.webp, a 1024 square, cut out, for the Study tile's face as `bust/doc` is Rest's).
+- Not asked of the art and left to the screen and content: which lens steps take `look` (core's AugiePose has no
+  `look` yet); the Debtor's disc for a yard man (EnemyFace's HEADS has no entry for the figures).

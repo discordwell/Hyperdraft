@@ -434,8 +434,10 @@ const IDLE_REFERENCE =
  * (yard-screen run/Board.tsx: `bust/doc`, `bust/rosa`), a subject cut out on a clear square, centred and filling most
  * of it, ended at the bottom by a straight horizontal cut, which the board shows on its paper-coloured tile.
  */
+// Top-up 3's look (2026-12-05): "filling about 80% of the canvas's width" came back half again as wide as tall, so on
+// the board's square it filled 60% of the height where the busts fill 80 to 90%; the still life is now asked square.
 const DUTY_FRAME =
-  "One still life for a small square game tile, cut out the way a head-and-shoulders portrait is: seen from the front and a little above, centred, filling about 80% of the canvas's width, with clear space above it and at both sides; the desk top runs across the picture and ends at the bottom in a straight horizontal cut.";
+  "One still life for a small square game tile, cut out the way a head-and-shoulders portrait is: seen from the front and a little above, centred, the whole still life about as tall as it is wide, filling about 85% of the canvas's height and width, with a little clear space above it and at both sides; the desk top runs across the picture and ends at the bottom in a straight horizontal cut.";
 
 /** What each off-duty tile's picture shows (rows.ts DUTY_TILES). */
 const DUTY: Readonly<Record<string, string>> = {
@@ -443,7 +445,7 @@ const DUTY: Readonly<Record<string, string>> = {
     // Top-up 3's look (2026-12-05): the first, on dark walnut with a brass lamp, a cork strip and a yellow pencil, came back
     // red-brown wood, orange-tan cork and brass, 48% of its pixels saturated red or orange (Rosa's bust 50, Doc's 35): a
     // picture led by brown and orange. The cork became Prussian-blue felt, the brass a grey nickel, the pencil black.
-    "Augie Sloane's desk at night, the near end of it, with nobody there: a desk top of dark, cool walnut brown, never red or orange, and on it, from left to right, a banker's lamp with a green glass shade on a plain nickel-grey stem and base, lit, its light falling white and pale cream on the desk top, never orange or amber; a small notebook lying open in the lamp's light, a black pencil across its pages and a rubber band pushed back off its cover; a plain white china cup of black coffee gone cold, with no steam. Behind them a narrow board covered in deep Prussian-blue felt stands upright along the back of the desk, with a row of four white index cards pinned across it with steel pins, each card with a few faint grey pencil lines and no readable writing.",
+    "Augie Sloane's desk at night, the near end of it, with nobody there: a desk top of dark, cool walnut brown, never red or orange, and on it, from left to right, a banker's lamp with a green glass shade on a plain nickel-grey stem and base, lit, its light falling white and pale cream on the desk top, never orange or amber; a small notebook lying open in the lamp's light, a black pencil across its pages and a rubber band pushed back off its cover; a plain white china cup of black coffee gone cold, with no steam. Behind them a board covered in deep Prussian-blue felt stands upright along the back of the desk, rising nearly as high as the lamp's shade, with a row of four white index cards pinned across it with steel pins, each card with a few faint grey pencil lines and no readable writing.",
 };
 
 /** A tile's picture is cut out with its desk, which the objects' background line ("no table, surface") would take away. */
