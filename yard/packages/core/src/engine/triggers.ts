@@ -170,10 +170,14 @@ export function staticTotal(es: EncSim, kind: "scryBonus" | "hunchBonus" | "draw
   return total;
 }
 
+const NO_SYMBOLS: readonly Sym[] = [];
+
 /** Symbols that count as wild now (Little Black Book). */
-export function wildSymbols(es: EncSim): Sym[] {
+export function wildSymbols(es: EncSim): readonly Sym[] {
+  // Asked for every card's symbols at every end of a searched turn, and almost always none is in force.
+  if (es.run.relics.length === 0 && es.enc.piles.habits.length === 0) return NO_SYMBOLS;
   const mods = staticsOf(es, "symbolIsWild");
-  if (mods.length === 0) return [];
+  if (mods.length === 0) return NO_SYMBOLS;
   const wild = new Set(mods.map((s) => s.symbol));
   return SYMBOLS.filter((s) => wild.has(s));
 }
