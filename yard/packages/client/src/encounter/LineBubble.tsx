@@ -1,7 +1,8 @@
 // A line of story over the one who says it (rule 175; ui-v2 D16; encounter
 // v2 2.6): the case's opening line, or the line of a beat as it opens, in
-// italic serif on paper, at most 12 words (lint 20). It is never a turn: it
-// shows until the next action, play goes on under it, and the log keeps it.
+// italic serif on paper, at most 12 words (lint 20), the speaker's face at its
+// head. It is never a turn: it shows until the next action, play goes on under
+// it, and the log keeps it.
 // Its tail ends at the speaker's face: Augie, a bystander, an enemy on the
 // board or one still waiting; a voice with no figure speaks from the picture's
 // left edge. It never covers anyone's face, a chip, the case band or a tab
@@ -17,8 +18,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useSnap } from "../shared/app/context.tsx";
 import { CHIP_H } from "../shared/layout/encounter.ts";
 import type { Rect } from "../shared/layout/screens.ts";
-import { bottom } from "../shared/layout/screens.ts";
+import { bottom, triangleMeetsRect } from "../shared/layout/screens.ts";
 import type { EncounterModel } from "./model.ts";
+import { CAST } from "../assets/cast.ts";
+import { EnemyFace, PersonFace } from "../shared/ui/Face.tsx";
 
 type Line = NonNullable<StageView["line"]>;
 
@@ -96,25 +99,22 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
       : (things.find((c) => c.x < head.x && c.x + c.w > head.x && c.y + c.h <= head.top + 0.1 * head.h && c.y + c.h > head.top - 2 * h) ?? null);
   const clampX = (x: number) => Math.max(8, Math.min(l.backdrop.w - 8 - w, x));
   const area = (r: Rect, of: readonly Rect[]) => of.reduce((a, c) => a + (overlaps(r, c) ? (Math.min(r.x + r.w, c.x + c.w) - Math.max(r.x, c.x)) * (Math.min(r.y + r.h, c.y + c.h) - Math.max(r.y, c.y)) : 0), 0);
-  // How much of the tail runs through a chip row, sampled along it: a tail through a chip reads as the line's (screen
-  // M3: the Peacoat's line over his tell, its tail through the door chip to his face).
-  const tailThrough = (p: BubblePlace): number => {
+  // Whether the tail, the whole wedge from its foot on the bubble to the face, crosses a chip row, the band or a tab: a
+  // tail through a chip reads as the line's (screen M3: the Peacoat's line over his tell, its tail through the door
+  // chip to his face), and through a number it splits it (the maintainer, 2026-12-05: Talk terms staged in Big Sal's
+  // office, the tail of Sal's line through his arrival chip, "12" read as "1 2"). Sampled along its middle with a
+  // price per sample, the tail lost to a bubble that covered a body, and slipped between two digits.
+  const tailCrosses = (p: BubblePlace): boolean => {
     const t = p.tail;
-    if (t === null) return 0;
-    const from = t.side === "bottom" ? { x: p.x + t.from, y: p.y + h } : { x: t.side === "left" ? p.x : p.x + w, y: p.y + t.from };
-    const to = { x: p.x + t.to.x, y: p.y + t.to.y };
-    let n = 0;
-    for (let i = 1; i < 12; i++) {
-      const q = { x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 };
-      if (things.some((c) => q.x > c.x && q.x < c.x + c.w && q.y > c.y && q.y < c.y + c.h)) n++;
-    }
-    return n;
+    if (t === null) return false;
+    const wedge = tailWedge(t, w, h, u).map((q) => ({ x: p.x + q.x, y: p.y + q.y }));
+    return things.some((c) => triangleMeetsRect(wedge, c));
   };
   const cost = (p: BubblePlace) => {
     const r = { x: p.x, y: p.y, w, h };
-    // A face covered is worst, then a chip, the band or a tab (or a tail through one), then someone's body; under the
-    // run bar always.
-    return (p.y < ceiling ? 1e9 : 0) + area(r, faces) * 100 + area(r, things) + tailThrough(p) * 600 * u * u + area(r, bodies) * 0.2;
+    // Under the run bar always, and no tail through a chip; then a face covered is worst, then a chip, the band or a
+    // tab, then someone's body.
+    return (p.y < ceiling ? 1e9 : 0) + (tailCrosses(p) ? 1e8 : 0) + area(r, faces) * 100 + area(r, things) + area(r, bodies) * 0.2;
   };
   const out: BubblePlace[] = [];
   // Over the head: centred, else slid along; lifted over whatever stands beside the speaker.
@@ -151,6 +151,14 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
   }
   if (out.length === 0) return { x: centred, y: Math.max(ceiling, lowest), tail: { from: head.x - centred, side: "bottom", to: { x: head.x - centred, y: head.top - Math.max(ceiling, lowest) } } };
   return out.reduce((best, p) => (cost(p) < cost(best) ? p : best));
+}
+
+/** The tail's wedge in the bubble's frame: its foot's two corners on the bubble's edge and its point on the face. */
+export function tailWedge(t: NonNullable<BubblePlace["tail"]>, w: number, h: number, u: number): readonly { readonly x: number; readonly y: number }[] {
+  const k = TAIL_W * u;
+  if (t.side === "bottom") return [{ x: t.from - k, y: h - 1 }, t.to, { x: t.from + k, y: h - 1 }];
+  if (t.side === "right") return [{ x: w - 1, y: t.from - k }, t.to, { x: w - 1, y: t.from + k }];
+  return [{ x: 1, y: t.from - k }, t.to, { x: 1, y: t.from + k }];
 }
 
 /** A chip row's half width at u = 1, as the bubble keeps clear of it. */
@@ -211,7 +219,7 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
   const p = bubblePlace(m, line, bw, bh, scene !== null, blocks);
   const t = p.tail;
   // The tail: a wedge from its foot on the bubble's edge to the point on the speaker's face.
-  const foot = t === null ? null : t.side === "bottom" ? [{ x: t.from - TAIL_W * u, y: bh - 1 }, { x: t.from + TAIL_W * u, y: bh - 1 }] : t.side === "right" ? [{ x: bw - 1, y: t.from - TAIL_W * u }, { x: bw - 1, y: t.from + TAIL_W * u }] : [{ x: 1, y: t.from - TAIL_W * u }, { x: 1, y: t.from + TAIL_W * u }];
+  const wedge = t === null ? null : tailWedge(t, bw, bh, u);
   return (
     <div
       ref={el}
@@ -224,12 +232,32 @@ export function LineBubble(props: { readonly m: EncounterModel }) {
       aria-label={`${line.name}: ${line.says}`}
       style={{ position: "absolute", left: p.x, top: p.y, width: "max-content", maxWidth: Math.min(MAX_W * u, m.layout.backdrop.w - 16), fontSize: 18 * u, zIndex: "var(--z-live)", pointerEvents: "none", visibility: measured ? "visible" : "hidden" }}
     >
-      {t !== null && foot !== null && (
+      {wedge !== null && (
         <svg aria-hidden="true" width={1} height={1} style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }}>
-          <polygon points={`${foot[0]!.x},${foot[0]!.y} ${t.to.x},${t.to.y} ${foot[1]!.x},${foot[1]!.y}`} style={{ fill: "var(--paper)", stroke: "var(--shadow)", strokeWidth: 1 }} />
+          <polygon data-tail="true" points={wedge.map((q) => `${q.x},${q.y}`).join(" ")} style={{ fill: "var(--paper)", stroke: "var(--shadow)", strokeWidth: 1 }} />
         </svg>
       )}
-      <span style={{ position: "relative" }}>{line.says}</span>
+      <span style={{ position: "relative", display: "flex", alignItems: "center", gap: 8 * u }}>
+        <SpeakerFace m={m} line={line} size={30 * u} />
+        <span>{line.says}</span>
+      </span>
     </div>
   );
+}
+
+/**
+ * The speaker's face at the line's head (art top-ups 2 and 3, 2026-12-05: "every spoken line shows its speaker's
+ * face"): a person's bust, the voices' with no figure in the picture among them; Augie's; an enemy's, as it is drawn
+ * (a cast with a portrait shows that person's bust, a Debtor the figure it is drawn as). No words: the name is the
+ * line's accessible name.
+ */
+function SpeakerFace(props: { readonly m: EncounterModel; readonly line: Line; readonly size: number }) {
+  const { m, line, size } = props;
+  const w = line.who;
+  if (w.by === "augie") return <PersonFace person="augie" act={m.act} size={size} ring="var(--on-paper)" />;
+  if (w.by === "person") return <PersonFace person={w.person} act={m.act} size={size} ring="var(--on-paper)" />;
+  const person = w.cast === undefined ? null : (CAST[w.cast] ?? null);
+  if (person !== null) return <PersonFace person={person} act={m.act} size={size} ring="var(--on-paper)" />;
+  const on = m.pv.enemies.find((e) => saysIt(m, line, e.uid));
+  return <EnemyFace enemy={(on === undefined ? null : m.drawnAs(on.uid)) ?? w.enemy} act={m.act} size={size} ring="var(--on-paper)" />;
 }

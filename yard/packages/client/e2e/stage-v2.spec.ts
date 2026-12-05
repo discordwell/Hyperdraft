@@ -16,6 +16,8 @@ import { expect, test } from "@playwright/test";
 import type { Mark, Observation } from "@yard/core";
 import type { ReferenceId } from "../src/shared/hooks/reference.ts";
 import { REFERENCES, STAGE_STATES } from "../src/shared/hooks/reference.ts";
+import { noir } from "@yard/content-noir";
+import { triangleMeetsRect } from "../src/shared/layout/screens.ts";
 import { hooks, watchErrors } from "./helpers.ts";
 import type { Measure } from "./palette.ts";
 import { GREY_PICTURES, measure, oneHue, skinOf } from "./palette.ts";
@@ -29,7 +31,14 @@ const SIZES = [
 type Size = (typeof SIZES)[number];
 
 type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
-type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean; readonly top: number };
+type Figure = { readonly who: string | number; readonly kind: string; readonly id: string; readonly pose: string; readonly x: number; readonly y: number; readonly value: number; readonly alpha: number; readonly rim: number; readonly box: Box | null; readonly leaving: boolean; readonly top: number; readonly clip: readonly { readonly x: number; readonly y: number }[] | null };
+
+/** Whether a point lies inside a figure's clip (an opening on the canvas): even-odd. */
+const insideClip = (poly: readonly { readonly x: number; readonly y: number }[], p: { readonly x: number; readonly y: number }): boolean =>
+  poly.reduce((inside, a, i) => {
+    const b = poly[(i + 1) % poly.length]!;
+    return a.y > p.y !== b.y > p.y && p.x < a.x + ((p.y - a.y) / (b.y - a.y)) * (b.x - a.x) ? !inside : inside;
+  }, false);
 type Probe = { readonly t: number; readonly figures: readonly Figure[]; readonly plate: { readonly key: string; readonly mirror: boolean; readonly x: number; readonly y: number; readonly w: number; readonly h: number } | null; readonly dip: number };
 
 type Yard = { load(x: unknown): Promise<void>; stage(u: readonly number[]): void; act(k: string): Promise<{ ok: boolean }>; settle(): Promise<void>; setSpeed(s: string): void; clock: { freeze(): void; advance(ms: number): Promise<void>; release(): void } };
@@ -69,6 +78,11 @@ const encOf = (o: Observation) => {
 const appScale = (page: Page) => page.locator("[data-region=app]").evaluate((el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth);
 
 const markX = (m: Mark) => (typeof m === "number" ? m : m.x);
+
+const ACT1 = Object.values(noir.content.cases)
+  .filter((c) => c.act === 1)
+  .map((c) => c.id)
+  .sort();
 const markLift = (m: Mark) => (typeof m === "number" ? 0 : m.lift);
 
 for (const ref of [...REFERENCES, ...STAGE_STATES]) {
@@ -117,7 +131,8 @@ for (const id of ["v2-crowd", "v2-first-turn", "v2-sal", "v2-cellar-open"] as co
       const augie = p.figures.find((f) => f.who === "augie")!;
       expect(Math.abs(augie.x - (plate.x + markX(e.stage.augie.at) * plate.w)), `${at}: Augie at his step's spot`).toBeLessThanOrEqual(1);
       expect(Math.abs(augie.y - feetAt(plate, e.stage.augie.at, false)), `${at}: Augie's feet`).toBeLessThanOrEqual(1.5);
-      expect(augie.pose).toBe(e.stage.augie.pose);
+      // His step's pose, painted facing left where the step faces left (art top-ups 2 and 3; resolve.ts drawnPose).
+      expect(augie.pose).toBe(e.stage.augie.faces === "left" ? `${e.stage.augie.pose}.left` : e.stage.augie.pose);
       const people = p.figures.filter((f) => f.kind === "person");
       expect(people.map((f) => f.id)).toEqual(e.stage.people.map((x) => x.who));
       e.stage.people.forEach((x, i) => {
@@ -125,11 +140,15 @@ for (const id of ["v2-crowd", "v2-first-turn", "v2-sal", "v2-cellar-open"] as co
         expect(Math.abs(people[i]!.x - (plate.x + markX(x.at) * plate.w)), `${at}: ${x.who} at her spot`).toBeLessThanOrEqual(2.5);
         expect(Math.abs(people[i]!.y - feetAt(plate, x.at, true)), `${at}: ${x.who}'s feet upstage`).toBeLessThanOrEqual(1.5);
       });
-      const waiting = p.figures.filter((f) => f.kind === "waiting");
+      // The waiting figures of rule 184 (`w:`), and a told wave's at its way's opening (`t:`, screen A4).
+      const waiting = p.figures.filter((f) => f.kind === "waiting" && String(f.who).startsWith("w:"));
       expect(waiting.map((f) => f.id).sort()).toEqual(e.stage.waiting.map((w) => w.enemy).sort());
       for (const w of waiting) {
         const mark = e.stage.waiting.find((x) => x.enemy === w.id)!.at;
-        expect(Math.abs(w.y - feetAt(plate, mark, true)), `${at}: ${w.id} waits on its spot`).toBeLessThanOrEqual(1.5);
+        // A wave that comes in by a way the art cut an opening for waits in the opening, clipped to it (ui-v2 D12): its
+        // head shows inside the opening. Otherwise on its spot.
+        if (w.clip !== null) expect(insideClip(w.clip, { x: w.x, y: w.top + 0.1 * (w.y - w.top) }), `${at}: ${w.id}'s head in its opening`).toBe(true);
+        else expect(Math.abs(w.y - feetAt(plate, mark, true)), `${at}: ${w.id} waits on its spot`).toBeLessThanOrEqual(1.5);
         expect(w.value, `${at}: ${w.id} is dark`).toBeLessThan(0.3);
         expect(w.rim, `${at}: ${w.id}'s rim lit only with its tell`).toBe(e.stage.waiting.find((x) => x.enemy === w.id)!.due ? 1 : 0);
       }
@@ -283,6 +302,61 @@ test("the opening line crosses no chip row with any legal spend staged before th
     }
   }
 });
+
+// The maintainer, 2026-12-05: in Big Sal's office with Talk terms staged before any play, the tail of Sal's line ran
+// through his arrival chip's number ("12" read as "1 2"). The test above held the bubble off every chip row but never
+// the tail, and bubblePlace priced a tail through a chip per sample along its middle, so a covered body cost more and a
+// tail between two digits cost nothing. Every Act 1 case's first turn, every legal spend staged: the tail's whole wedge
+// meets no chip row (an enemy's, an arrival's, the tell's, the room's), their numbers and marks included.
+for (const size of SIZES) {
+  test(`a line's tail crosses no chip row on any Act 1 case's first turn, every legal spend staged, at ${size.width} by ${size.height}`, async ({ page }) => {
+    test.setTimeout(900_000);
+    const errors = watchErrors(page);
+    await page.setViewportSize(size);
+    await page.goto("index.html?hooks=1");
+    await hooks(page, (y) => y.ready());
+    await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.setSpeed("instant"));
+    const k = await appScale(page);
+    const problems: string[] = [];
+    let lines = 0;
+    for (const id of ACT1) {
+      await page.evaluate((c) => (window as unknown as { __yard: Yard }).__yard.load({ firstTurn: c }), id);
+      await hooks(page, (y) => y.settle());
+      const spends = await page.evaluate(() => {
+        const o = (window as unknown as { __yard: { observation(): Observation } }).__yard.observation();
+        return [[], ...new Set(o.legal.flatMap((l) => (l.action.t === "endTurn" ? [JSON.stringify(l.action.spend)] : [])))].map((x) => (typeof x === "string" ? (JSON.parse(x) as number[]) : x));
+      });
+      for (const spend of spends) {
+        await page.evaluate((sp) => (window as unknown as { __yard: Yard }).__yard.stage(sp), spend);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        const parts = await page.evaluate((k) => {
+          const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+          const tail = document.querySelector("[data-line] svg polygon");
+          if (tail === null || getComputedStyle(document.querySelector("[data-line]")!).visibility === "hidden") return null;
+          const svg = (tail as SVGPolygonElement).ownerSVGElement!.getBoundingClientRect();
+          const wedge = [...(tail as SVGPolygonElement).points].map((q) => ({ x: (svg.x + q.x * k - app.x) / k, y: (svg.y + q.y * k - app.y) / k }));
+          const rows = [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].filter((el) => getComputedStyle(el).visibility !== "hidden");
+          return {
+            wedge,
+            parts: rows.flatMap((row) =>
+              [row, ...row.querySelectorAll("*")]
+                .map((e) => e.getBoundingClientRect())
+                .filter((r) => r.width > 0 && r.height > 0)
+                .map((r) => ({ what: row.getAttribute("data-arrival-of") ?? row.getAttribute("data-tell") ?? row.getAttribute("data-intent-of") ?? "room", r: { x: (r.x - app.x) / k, y: (r.y - app.y) / k, w: r.width / k, h: r.height / k } })),
+            ),
+          };
+        }, k);
+        if (parts === null) continue;
+        lines++;
+        for (const p of parts.parts) if (triangleMeetsRect(parts.wedge, p.r)) problems.push(`${id} with ${JSON.stringify(spend)} staged: the tail crosses ${p.what}`);
+      }
+      await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.stage([]));
+    }
+    expect(lines, "first turns with a line and a tail").toBeGreaterThan(20);
+    expect([...new Set(problems)].slice(0, 12)).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
 
 // Screen look 2, defect 6 (2026-12-04): on a Grab whose number counts a status by then, the by-then mark ("Exposed 2",
 // the status the number counts) sat half over the rider ("Exposed 2", the status the Grab puts on you), and at 1280 over
