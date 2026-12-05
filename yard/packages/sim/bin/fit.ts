@@ -2,17 +2,20 @@
 // the bots' card picks, relic buys and off-duty days follow the game as it is
 // now. Run it after any change to cards, relics, cases or the economy.
 //
-//   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 4] [--workers 4] [--dir DIR] [--write PATH]
+//   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 4] [--workers N] [--dir DIR] [--write PATH]
 //                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300,1000] [--passes 2]
-//                [--death 100] [--bench-acts 0] [--no-bench] [--la-beam N] [--la-nodes N] [--refit]
+//                [--death 100] [--bench-acts 0] [--bench] [--la-beam N] [--la-nodes N] [--refit]
 //                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
 //
 // Stages, each saved under --dir and skipped when its file is there, so a
-// stopped fit carries on where it stopped (rerun the same command):
+// stopped fit carries on where it stopped, a round from the labels it has (rerun the same command):
 //   census/I.json              the play rates: --census-runs whole runs played with events (seeds from --from + 2000)
-//   round-R/labels-I.json      labels: round R's runs (--runs gives each round's count, the last repeating;
-//                              seeds follow on from --from), each decision's options on --samples public
-//                              samples, played to the act's end
+//   round-R/decisions/S.json   the decisions of round R's run on seed S that labels value (--runs gives each round's
+//                              count, the last repeating; seeds follow on from --from): one play of the run
+//   round-R/labels/S-I.json    the label of the run's I-th action (null for a choice with no consequence): each
+//                              option on --samples public samples, played to the act's end. One job a decision, so
+//                              the workers stay busy to the round's end and a stopped round loses only the labels
+//                              in progress (loops-game, 2026-12-05; the jobs were two whole runs each)
 //   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
 // The last round's table is written to --write: by default policy/run-policy.json, which the bots load,
 // or, with any --content, --tuning or --hard, <dir>/table.json (load it with --policy).
@@ -20,12 +23,13 @@
 // Held out: every --holdout-th seed's labels are left out of the fit that picks lambda, and the fit is
 // read on them against the start table. --refit drops the fitted tables and fits again from the labels.
 // --bench-acts (fit time, default 0): an option's value adds this many acts (8 fights each) of the STAND-IN
-// bench's value of the build its act left (src/bench.ts, played by G1 on each sample at label time). Labels keep
-// the bench either way, so a refit at another weight needs no new labels. The default is measured
+// bench's value of the build its act left (src/bench.ts, played by G1 on each sample at label time). Labels carry
+// the bench with --bench, or any --bench-acts above 0 (a fifth of a label's time, so off by default since
+// loops-game, 2026-12-05; a refit at another weight from labels made with it needs no new labels). The default is measured
 // (game2-players, 2026-12-04): fitted on the same 745 decisions at 1, 0.25 and 0 and each table played by the T2
 // expert on dev[0..200) and its leaving builds on the T2-played bench, 0 did best on the act and no worse on the
 // bench (1: bench -3.6 [-6.7, -0.4] a fight; 0.25: act damage +5.1 [3.5, 6.8], bench -0.7 [-2.9, 1.5]): G1 is a
-// noisy and biased judge of a build, so the bench judges the fitted table instead. --no-bench labels without it.
+// noisy and biased judge of a build, so the bench judges the fitted table instead.
 // --hold (fit time, default rest,restLow): weights kept at their priors. T2's labels hold almost no hurt
 // board day, so the terms that scale with missing HP cannot be read from them; label a weaker player
 // (--skill mid) to fit them.
@@ -33,7 +37,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Agreement, CensusSums, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
+import type { Agreement, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
 import { FIT_DEFAULTS, NOIR, PRIOR_RATES, PRIOR_WEIGHTS, applyOverrides, boardVerdicts, cardVerdicts, chunk, describeSpec, fitWeights, loadGame, parseFlags, ratesOf, runJobs, seedsOf, tableOf, withBench } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -41,12 +45,12 @@ const own: Record<string, string> = {};
 const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--lambdas", "--passes", "--death", "--bench-acts", "--hold"];
 const rest: string[] = [];
 let refit = false;
-let noBench = false;
+let benchFlag = false;
 for (let i = 0; i < argv.length; i++) {
   const f = argv[i]!;
   if (OWN.includes(f)) own[f.slice(2)] = argv[++i] ?? "";
   else if (f === "--refit") refit = true;
-  else if (f === "--no-bench") noBench = true;
+  else if (f === "--bench") benchFlag = true;
   else rest.push(f);
 }
 // sim:runs's flags, with --runs and --samples read as the fit's (--samples is T2's own flag there).
@@ -65,13 +69,14 @@ const censusRuns = Number(own["census-runs"] ?? 40);
 const holdout = Number(own["holdout"] ?? 5);
 const lambdas = (own["lambdas"] ?? "3,10,30,100,300,1000").split(",").map(Number);
 const passes = Number(own["passes"] ?? 2);
-const benchActs = noBench ? 0 : Number(own["bench-acts"] ?? 0);
+const benchActs = Number(own["bench-acts"] ?? 0);
+const bench = benchFlag || benchActs > 0;
 const hold = (own["hold"] ?? "rest,restLow").split(",").filter((k) => k.length > 0);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${overridden ? "-overridden" : ""}`, import.meta.url)));
 const write = resolve(own["write"] ?? (overridden ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
 const la = flags.spec.lookahead?.rollout ?? {};
-const params: FitParams = { ...FIT_DEFAULTS, samples, bench: !noBench, death: Number(own["death"] ?? FIT_DEFAULTS.death), rollout: { ...(la.beam === undefined ? {} : { beam: la.beam }), ...(la.maxNodes === undefined ? {} : { maxNodes: la.maxNodes }) } };
+const params: FitParams = { ...FIT_DEFAULTS, samples, bench, death: Number(own["death"] ?? FIT_DEFAULTS.death), rollout: { ...(la.beam === undefined ? {} : { beam: la.beam }), ...(la.maxNodes === undefined ? {} : { maxNodes: la.maxNodes }) } };
 const workers = Math.max(1, flags.workers);
 const { lookahead: _la, ...spec } = flags.spec;
 
@@ -129,8 +134,11 @@ for (let r = 1; r <= rounds; r++) {
   const rdir = join(dir, `round-${r}`);
   const seeds = seedsOf(flags.pool, roundRuns(r), roundFrom(r));
   const tl = performance.now();
-  const parts = (await staged("fitLabels", chunk(seeds, 2).map((s) => ({ ...setup, spec, policy, seeds: s, params })), (i) => join(rdir, `labels-${i}.json`))) as FitLabel[][];
-  const got = parts.flat();
+  const job = { ...setup, spec, policy, params };
+  const decisions = ((await staged("fitDecisions", seeds.map((s) => ({ ...job, seeds: [s] })), (i) => join(rdir, "decisions", `${seeds[i]}.json`))) as FitDecisions[][]).flat();
+  const todo = decisions.flatMap((d) => d.at.map((at) => ({ seed: d.seed, at })));
+  const parts = (await staged("fitLabel", todo.map((t) => ({ ...job, ...t })), (i) => join(rdir, "labels", `${todo[i]!.seed}-${todo[i]!.at}.json`))) as (FitLabel | null)[];
+  const got = parts.filter((l): l is FitLabel => l !== null);
   labels.push(...got);
   log(`round ${r}: ${got.length} labeled decisions from ${seeds.length} runs (${((performance.now() - tl) / 1000).toFixed(0)} s this session)`);
   const tablePath = join(rdir, "table.json");
