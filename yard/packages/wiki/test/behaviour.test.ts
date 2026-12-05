@@ -20,7 +20,8 @@ const results = (b: Behaviour, tracks: readonly Track[]) => {
 
 describe("enemy sentences", () => {
   it("state fixed behaviour exactly", () => {
-    expect(text(MUGGER)).toBe("Always opens with Size Up: gains 1 Grit, then Swing 3 every turn.");
+    // tune-attrition (2026-12-05): he swings from his first turn and grows (ruling 17).
+    expect(text(MUGGER)).toBe("Every turn: Swing: 3 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       "Always opens with Shakedown 8, then repeats in order: Call the Boys: 1 Goon arrives, up to 2 Goons, then Count the Money: gains 10 Block and 1 Grit, then Shakedown 8.",
     );
@@ -30,7 +31,7 @@ describe("enemy sentences", () => {
   // the one every Goon shows and the only one 29% of them live to show, is an even chance.
   it("state random behaviour as rough odds with its never-twice rule, the first pick apart (section 6.4's Goon)", () => {
     expect(text(GOON)).toBe(
-      "On its first turn it picks at random: Punch 5 (about 50%) or Grab: 2 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch 5 (about 65%) or Grab: 2 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.",
+      "On its first turn it picks at random: Punch 7 (about 50%) or Grab: 3 damage and 2 Exposed on you (about 50%). After that, each turn it picks at random: Punch 7 (about 65%) or Grab: 3 damage and 2 Exposed on you (about 35%). It never uses Grab twice in a row.",
     );
   });
 

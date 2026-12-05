@@ -60,7 +60,8 @@ describe("previews", () => {
     const p = s.previewSpend([pick("Shot of Rye"), pick("Case File")], false);
     expect(p).not.toBeNull();
     expect(p!.fills).toBe(2);
-    expect(p!.hpLoss).toBe(5);
+    // The Ragpicker's Hook 6 (tune-attrition, 2026-12-05).
+    expect(p!.hpLoss).toBe(6);
     expect(p!.closes).toBe(false);
   });
 });

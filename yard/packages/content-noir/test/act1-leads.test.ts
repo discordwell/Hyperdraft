@@ -20,6 +20,7 @@ import * as L from "../src/act1/leads.ts";
 import * as S from "../src/act1/street.ts";
 import { SORKINS_VAULT, THE_ROOFS } from "../src/act1/spine.ts";
 import { attackCard, caseShape, enc, end, edit, play, skill, start, sym } from "./verify/helpers.ts";
+import { BAND as SECTION_BAND } from "./incoming.ts";
 
 // ---------------------------------------------------------------------------
 // The game: noir plus a few plain test cards.
@@ -139,7 +140,8 @@ function closeAndSkip(c: CaseId, symbol: Sym): GameState {
 // ---------------------------------------------------------------------------
 // Bands (part 1 section 3.3, Act 1)
 
-const BAND = { normal: { low: 4, high: 8 }, elite: { low: 9, high: 14 } } as const;
+// The re-derived bands (incoming.ts, tune-attrition 2026-12-05).
+const BAND = { normal: SECTION_BAND.normal, elite: SECTION_BAND.elite } as const;
 const SEEDS = Array.from({ length: 120 }, (_, i) => 1 + i);
 
 function bandCheck(c: CaseId): { max: number; mean: number; band: { low: number; high: number } } {
@@ -165,20 +167,21 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   const stated: [CaseId, number[]][] = [
-    [C.WATER_TOWER, [5, 8, 5]],
+    // tune-attrition (2026-12-05): the regulars at hallway numbers.
+    [C.WATER_TOWER, [6, 11, 6]],
     [C.GRAY_HOMBURG, [4, 6, 8]],
-    [C.CLEAN_HANDS, [5, 5, 5]],
-    [C.SORKIN, [5, 4, 5]],
-    [C.TWELVE_DOLLARS, [8, 14, 8]],
-    [C.CABLE_STREET_SCHOOL, [12, 8, 12]],
-    [S.SHELL_GAME, [4, 4, 8]],
+    [C.CLEAN_HANDS, [6, 6, 6]],
+    [C.SORKIN, [6, 5, 6]],
+    [C.TWELVE_DOLLARS, [10, 14, 10]],
+    [C.CABLE_STREET_SCHOOL, [15, 8, 15]],
+    [S.SHELL_GAME, [8, 5, 12]],
     [S.COAL_CELLAR, [6, 8, 8]],
-    [S.TRUCK_OFF_THE_PIER, [4, 4, 4]],
-    [S.TWO_DRUNKS, [4, 4, 8]],
-    [S.PADDY_WAGON, [4, 8, 4]],
-    [S.RAGMANS_CART, [8, 3, 8]],
-    [S.JUNGLE_COFFEE, [4, 7, 6]],
-    [S.TROLLEY_DIPS, [8, 0, 8]],
+    [S.TRUCK_OFF_THE_PIER, [5, 5, 5]],
+    [S.TWO_DRUNKS, [8, 5, 12]],
+    [S.PADDY_WAGON, [5, 11, 5]],
+    [S.RAGMANS_CART, [9, 3, 9]],
+    [S.JUNGLE_COFFEE, [5, 12, 9]],
+    [S.TROLLEY_DIPS, [10, 0, 10]],
   ];
   for (const [c, turns] of stated) {
     it(`${caseDef(content, c).name}: ${turns.join(", ")}, as its note says`, () => {
@@ -187,7 +190,7 @@ describe("lint 8: the first three turns of incoming sit in the Act 1 band", () =
   }
 
   // The samples are not this file's to tune; these record where they stand.
-  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal and the Anchor pass; the cellar, the owner's encounter, goes over the top", () => {
+  it("the samples, as tuned: Ninth Street, Tar Street, the Study, Big Sal and the Anchor pass; the cellar, the owner's encounter, reaches the top", () => {
     const at = (c: CaseId) => bandCheck(c);
     for (const c of [NINTH_STREET, TAR_STREET, ASHWORTH_STUDY, BIG_SAL_OFFICE, ANCHOR]) {
       const r = at(c);
@@ -258,9 +261,9 @@ describe("Chalk on the Water Tower (story A1-3)", () => {
 });
 
 describe("The Gray Homburg (story A1-4)", () => {
-  it("2 Sewer Rats start; 1 arrives each turn, up to 4; the Packard's driver is the last wave, on turn 4 or 5 (4 on this seed)", () => {
+  it("2 Sewer Rats start; 1 arrives each turn, up to 4; the Packard's driver is the last wave, on turn 4 or 5 (5 on this seed)", () => {
     expect(enemiesOf(begin(C.GRAY_HOMBURG, 1, STARTER))).toEqual(["sewer_rat", "sewer_rat"]);
-    expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 5, 5]);
+    expect(board(C.GRAY_HOMBURG, 4).map((b) => b.length)).toEqual([3, 4, 4, 5]);
   });
   it("the Scene's intent: the wiki prints the cap, the screen shows only what arrives (rule 155)", () => {
     expect(actionText({ game, combat: null }, C.grayHomburg.scene.pattern!.actions[0]!, "scene")).toBe("1 Sewer Rat arrives, up to 4 Sewer Rats");
@@ -412,8 +415,8 @@ describe("street cases", () => {
     expect(enemiesOf(s)).toEqual(["mugger"]);
   });
   // Encounter v2 6.6 (batch B4, 2026-12-04): the last wave, three rats out of the coal, fills the cellar up to 6.
-  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings it to 6 (turn 4 on this seed)", () => {
-    expect(board(S.COAL_CELLAR, 3).map((b) => b.length)).toEqual([4, 4, 6]);
+  it("Rats in the Coal Cellar: a rat up the chute each turn while fewer than 4 are out; the last wave brings it to 6 (turn 5 on this seed)", () => {
+    expect(board(S.COAL_CELLAR, 4).map((b) => b.length)).toEqual([4, 4, 4, 6]);
   });
   it("A Truck Off Pier Nine: no enemies, so attacks cannot be played; the glovebox pays 10 gold", () => {
     const s0 = start(game, { case: S.TRUCK_OFF_THE_PIER, deck: deckOf(plain("book"), plain("boot"), hit("boot"), plain("boot"), plain("boot")) });
@@ -457,15 +460,17 @@ describe("street cases", () => {
     s = play(game, s, 6, enc(s).enemies.find((x) => x.enemy === "ragpicker")!.uid);
     expect(won(s)).toBe(true);
   });
-  it("Coffee in the Jungle: a rat gets in as wave 2 on turn 3, and the last wave comes on turn 4 or 5 (4 on this seed); sharing the coffee heals 4", () => {
-    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([2, 3, 4]);
+  // tune-attrition (2026-12-05): two rats on turn 2 (was one on turn 3); the partner brings a jungle hand.
+  it("Coffee in the Jungle: two rats get in as wave 2 on turn 2, and the last wave comes on turn 4 or 5 (4 on this seed); sharing the coffee heals 4", () => {
+    expect(board(S.JUNGLE_COFFEE, 3).map((b) => b.length)).toEqual([4, 4, 6]);
     const s0 = start(game, { case: S.JUNGLE_COFFEE, deck: deckOf(plain("lips"), plain("boot"), plain("boot"), plain("boot"), plain("boot")), hp: 60 });
-    // Turn 1's Jostle lands 4 after the heal.
-    expect(end(game, s0, [1, 2], true).run.hp).toBe(60);
-    expect(end(game, s0, [1, 2], false).run.hp).toBe(56);
+    // Turn 1's Jostle lands 5 after the heal.
+    expect(end(game, s0, [1, 2], true).run.hp).toBe(59);
+    expect(end(game, s0, [1, 2], false).run.hp).toBe(55);
   });
-  it("Dips on the Trolley: on turn 3 the car barn Rewrites step 2 to 5 of key or book, keeping its progress", () => {
-    let s = start(game, { case: S.TROLLEY_DIPS, deck: deckOf(plain("lens"), plain("lens"), plain("lens"), plain("boot"), plain("boot"), plain("key"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
+  // Ruling 27: the car barn comes with the motorman's friend (the last wave, here on turn 4 by its coin), not on a turn.
+  it("Dips on the Trolley: as the motorman's friend boards the car barn Rewrites step 2 to 5 of key or book, keeping its progress", () => {
+    let s = start(game, { case: S.TROLLEY_DIPS, coins: [{ wave: 1, later: false }], deck: deckOf(plain("lens"), plain("lens"), plain("lens"), plain("boot"), plain("boot"), plain("key"), plain("boot"), plain("boot"), plain("boot"), plain("boot")) });
     s = end(game, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), [1, 2, 3]);
     s = end(game, s, [6]);
     expect(caseShape(s)).toEqual(["done", "1/4"]);
@@ -559,9 +564,9 @@ describe("engine text", () => {
   const tc = { game, combat: null };
   it("Scene intents", () => {
     const scene = (c: CaseDef, id: string) => actionText(tc, c.scene.pattern!.actions.find((a) => a.id === id)!, "scene");
-    expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 4 damage to you");
+    expect(scene(S.truckOffThePier, "cold_water")).toBe("Cold water: 5 damage to you");
     // Ruling 27 (2026-12-04): the car barn is the motorman's friend's wave's, not the Scene's.
-    expect(clauses(tc, S.trolleyDips.waves[0]!.onIn!)).toBe("Rewrite step 2 to 5 of key or book");
+    expect(clauses(tc, S.trolleyDips.waves[1]!.onIn!)).toBe("Rewrite step 2 to 5 of key or book");
   });
   it("on-fill, on-close and optional rewards", () => {
     expect(clauses(withVoice(tc, "it"), S.shellGame.beats[0].steps[0].onFill)).toBe("the shell man flees");

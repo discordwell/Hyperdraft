@@ -220,18 +220,18 @@ describe("narration", () => {
   });
 
   // Regression (game2-b2, 2026-12-04, found playing Night Court in the text game): an enemy shown under a cast name acted
-  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Goon.
+  // under its type, "Mugger: you take 4." while the screen listed "the lawyer's man 3". The Anchor's Haller is a Mugger
+  // (tune-attrition, 2026-12-05), who swings for 3 on his first turn.
   it("names an acting enemy as the screen does, by its cast name", () => {
     const deck = Array.from({ length: 10 }, (_, i) => ({ label: `d${i}`, card: cardId("sweet_talk"), upgraded: false }));
     const state = buildExampleState(noir, {
-      case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 },
-      picks: [{ actor: "Haller", turn: 1, action: "punch" as never }],
+      case: caseId("closing_time_at_the_anchor"), difficulty: "regular", hp: 70, gold: 99, deck, relics: [], flags: [], shuffles: [], enemies: { Haller: 1 }, picks: [],
     });
     const r = step(noir, state, { t: "endTurn", spend: [], optionalFirst: false });
     if (!r.ok) throw new Error("rejected");
     const lines = narrate(r.events, observe(noir, state), observe(noir, r.state));
-    expect(lines).toContain("Fritz Haller: you take 5.");
-    expect(lines.some((l) => l.startsWith("Goon:"))).toBe(false);
+    expect(lines).toContain("Fritz Haller: you take 3.");
+    expect(lines.some((l) => l.startsWith("Mugger:"))).toBe(false);
   });
 });
 

@@ -409,6 +409,12 @@ export type ActDef = {
   readonly pool: readonly LeadId[];
   /** Rules 111, 149: drawn when the pool runs out, and when walking the beat. */
   readonly street: NonEmpty<LeadId>;
+  /**
+   * Rule 185, word gets around: flags the act sets as a day starts, from that day on (rule 115's order). Ordinary
+   * cases read them to bring harder people later in the act (the maintainer's ruling 22, 2026-12-04: "a deck that
+   * waits meets harder people, not the same ones"), and rule 105 shows each on the leads that read it.
+   */
+  readonly calendar?: readonly { readonly from: number; readonly flag: FlagId }[];
 };
 
 export type FlagDef = { readonly id: FlagId; readonly meaning: string };

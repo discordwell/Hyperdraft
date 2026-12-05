@@ -5,9 +5,9 @@
 import type { BossDef, CaseDef, CaseStepDef, EnemySlot, NonEmpty, Place } from "@yard/core";
 import { caseId, stepKey, wayId } from "@yard/core";
 import { DESK_SERGEANT, JUNE, LANDLADY, TUESDAY } from "../people.ts";
-import { FIRE_UNANSWERED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../flags.ts";
-import { LAST_WAVE_TURN, call, defeat, fleeAll, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
-import { GOON, JUNGLE_BUZZARD, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
+import { FIRE_UNANSWERED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT, WORD_OUT } from "../flags.ts";
+import { LAST_WAVE_TURN, call, defeat, fleeAll, later, setFlag, inOrder, step, together, symbols, wave } from "../dsl.ts";
+import { GOON, JUNGLE_BUZZARD, MACK, MUGGER, NIGHTBIRD, PICKPOCKET, RAGPICKER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { DEBTOR, DEBTOR_FACES, NIGHT_COURT, RAGMAN, READ_THE_DEBTS } from "./boss.ts";
 
 export { NIGHT_COURT };
@@ -100,7 +100,8 @@ export const nightCourt: CaseDef = {
   // him, and the leaving comes last.
   beats: [
     // In the room: Augie leans on the rail and gets June talking while the Nightbird's people go for him.
-    together(step("junes_story", "June's story", [symbols(3, "lens", "lips")], { at: 0.26, pose: "lips" })),
+    // tune-attrition (2026-12-05): 4 (was 3): the cold open cost the starting deck 0.9 HP a fight.
+    together(step("junes_story", "June's story", [symbols(4, "lens", "lips")], { at: 0.26, pose: "lips" })),
     // In the room: June slips out by the side door, and Augie shoulders it open after her before the lawyer comes.
     { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.1, pose: "force" })], people: [] },
   ],
@@ -120,8 +121,11 @@ export const fultonStreetAtDawn: CaseDef = {
   place: { plate: "bg/case/fulton_street_at_dawn", mirror: false, ways: [] },
   opening: { who: { by: "augie" }, says: "Dot's old crew. One of them is carrying something of hers." },
   people: [],
-  enemies: [slot(PICKPOCKET), slot(MUGGER)],
-  waves: [wave([slot(MUGGER), slot(MUGGER)], LAST_WAVE_TURN.normal)],
+  // tune-attrition (2026-12-05): a cold open met by the starting deck. The Mugger now swings from his first turn and grows
+  // (enemies.ts), so he comes back down the street on turn 2, shown a turn ahead, and the rest of the crew are another
+  // Mugger and a Pickpocket, who both hit as they come.
+  enemies: [slot(PICKPOCKET)],
+  waves: [wave([slot(MUGGER)], 2), wave([slot(MUGGER), slot(PICKPOCKET)], LAST_WAVE_TURN.normal)],
   scene: { name: "Fulton Street", pattern: null },
   // In order: you cannot corner the one who has it until you know which one it is, nor ask what Dot took until he is
   // cornered (encounter v2 6.6).
@@ -129,7 +133,8 @@ export const fultonStreetAtDawn: CaseDef = {
     // In the room: Augie watches the two of them to see whose coat sags.
     step("which_one_has_it", "Which one has it", [symbols(2, "lens", "lips")], { at: 0.22, pose: "lens" }),
     // In the room: Augie pins that one against the shutters, his mate swinging at him.
-    step("corner_him", "Corner him", [symbols(3, "boot", "key")], { at: 0.36, pose: "boot" }),
+    // tune-attrition (2026-12-05): 2 (was 3): with the Mugger growing, four turns cost the starting deck 4.5 HP a fight.
+    step("corner_him", "Corner him", [symbols(2, "boot", "key")], { at: 0.36, pose: "boot" }),
     // In the room: with him pinned, Augie makes him say what Dot took and who has it now.
     step("what_dot_took", "What Dot took", [symbols(2, "lips", "book")], { at: 0.3, pose: "lips" }),
   ),
@@ -167,11 +172,16 @@ export const theJungleUnderTheViaduct: CaseDef = {
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: TUESDAY, at: 0.06 }],
-  enemies: [slot(JUNGLE_BUZZARD), { enemy: PICKPOCKET, cast: { cast: "fixed", name: "the road kid" }, ownStep: null }],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 another road kid squares up too (Not a bull sends him off with the
+  // rest) and the second bull comes through with the last wave; from day 9 a razor man the Ragman pays comes on turn 2,
+  // shown a turn ahead, and Not a bull does not send him off. The last wave is a bull and his stoolie (ruling 25: more
+  // than the first); two bulls together club for 22, over lint 8's ceiling of 18 for a wave alone before day 5.
+  enemies: [slot(JUNGLE_BUZZARD), { enemy: PICKPOCKET, cast: { cast: "fixed", name: "the road kid" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)],
   waves: [
+    wave([later(RAGMAN_PAYING, MACK)], 2),
     wave([slot(YARD_BULL)], null, undefined, { via: ARCH }),
     wave([{ ...slot(GOON), ifFlag: FIRE_UNANSWERED }], null),
-    wave([slot(YARD_BULL)], LAST_WAVE_TURN.normal, undefined, { via: ARCH }),
+    wave([slot(YARD_BULL), slot(PICKPOCKET), later(WORD_OUT, YARD_BULL)], LAST_WAVE_TURN.normal, undefined, { via: ARCH }),
   ],
   scene: { name: "The Jungle", pattern: null },
   beats: [
@@ -182,7 +192,9 @@ export const theJungleUnderTheViaduct: CaseDef = {
     {
       steps: [
         step("dots_bedroll", "Dot's bedroll", [symbols(2, "lens", "book")], { at: 0.18, pose: "lens" }),
-        step("out_past_the_bulls", "Out past the bulls", [symbols(3, "lips", "key")], { at: 0.36, pose: "lips" }),
+        // tune-attrition (2026-12-05): 5 (was 3): the expert closed the midpoint in two turns in 30% of its fights, and
+        // the set piece cost it 4.2 HP with a P90 of 9 at 4: at 5 the bulls are met (5.2, P90 10).
+        step("out_past_the_bulls", "Out past the bulls", [symbols(5, "lips", "key")], { at: 0.36, pose: "lips" }),
       ],
       line: { who: { by: "person", person: TUESDAY }, says: "Hers is the third roll from the fire." },
     },

@@ -212,6 +212,7 @@
         113,
         114,
         115,
+        185,
         116,
         117,
         118,
@@ -1185,10 +1186,12 @@
     {
       "n": 104,
       "section": "2.10",
-      "text": "Flags are set by closing a case, filling an optional step, a rival's result or a lead going cold, as each one says.",
+      "text": "Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.",
       "order": false,
       "terms": [],
-      "cites": []
+      "cites": [
+        185
+      ]
     },
     {
       "n": 105,
@@ -1279,10 +1282,12 @@
     {
       "n": 115,
       "section": "2.11",
-      "text": "Each day from day 3 starts in this order: leads past their last day go cold, and then the day's new lead arrives.",
+      "text": "Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.",
       "order": true,
       "terms": [],
-      "cites": []
+      "cites": [
+        185
+      ]
     },
     {
       "n": 116,
@@ -1899,6 +1904,14 @@
       "terms": [
         "Bystanders"
       ],
+      "cites": []
+    },
+    {
+      "n": 185,
+      "section": "2.11",
+      "text": "Day 5 of Act 1 sets *word_out* and day 9 *ragman_paying*, and the ordinary cases that read them bring harder people.",
+      "order": false,
+      "terms": [],
       "cites": []
     }
   ]

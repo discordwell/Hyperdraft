@@ -12,7 +12,8 @@ import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, render, s1, tagsWith, uidOf } from "./helpers.ts";
 
 describe("the spend clip", () => {
-  it("says what S2's end of turn does: fills 2 steps, -5 HP, the rest of the hand discarded", async () => {
+  // The Ragpicker's Hook is 6 since tune-attrition (2026-12-05).
+  it("says what S2's end of turn does: fills 2 steps, -6 HP, the rest of the hand discarded", async () => {
     await assets();
     const { store } = s1();
     store.stage(uidOf(store, "Shot of Rye"));
@@ -20,7 +21,7 @@ describe("the spend clip", () => {
     const staged = store.getSnapshot().staging.spend;
     const p = store.currentSession()!.previewSpend(staged, false)!;
     const f = forecast(p, enc(store), staged);
-    expect(endTurnLine(f, enc(store))).toBe("fills 2 steps · -5 HP");
+    expect(endTurnLine(f, enc(store))).toBe("fills 2 steps · -6 HP");
     expect(f.fills).toEqual(["1 Who sent you", "2 The loose floorboard"]);
     // The rest of seed 1's opening hand, in hand order (dealt by rule 129's keyed shuffle since 2026-12-03).
     expect(f.discards).toEqual(["Jab", "Jab", "Duck"]);
@@ -28,7 +29,7 @@ describe("the spend clip", () => {
     expect(f.summary.hunchWilds).toBe(0);
     expect(f.summary.floorWilds).toBe(0);
     const markup = render(store);
-    expect(markup).toContain("fills 2 steps · -5 HP");
+    expect(markup).toContain("fills 2 steps · -6 HP");
     expect(markup).toContain("3 DISCARDED");
     expect(markup).toContain("2 OF 2 SPENDS");
     // Both staged cards sit in the clip, and their hand slots stay, saying where they went.

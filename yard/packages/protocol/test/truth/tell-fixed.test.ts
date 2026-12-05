@@ -28,7 +28,8 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     s = edit(s, (c) => {
       const e = enc(c);
       e.enemies = e.enemies.slice(0, 2);
-      e.waves[0]!.due = 3;
+      // Wave 1 is the rats (wave 0 the picker the calendar brings from day 9, rule 185).
+      e.waves[1]!.due = 3;
     });
     // Turn 1 ends with nothing spent: two rats bite, the Scene brings a third, and the wave's tell shows for turn 2.
     s = end(noir, s);
@@ -45,10 +46,10 @@ describe("rule 179: the tell names who comes, fixed as it first shows", () => {
     expect(tell.text).toBe("3 Sewer Rats come in, up to 6 Sewer Rats on the board");
     // Block the chute with the last boot: the Scene's rat does not come, and the wave brings the three it named.
     const blocked = act(noir, s, { t: "endTurn", spend: [enc(s).piles.hand[0]!.uid], optionalFirst: false });
-    expect(arrivedAfterWave(blocked.events, 0)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat"]);
+    expect(arrivedAfterWave(blocked.events, 1)).toEqual(["sewer_rat", "sewer_rat", "sewer_rat"]);
     // Spend nothing: the Scene's rat comes first and the cap stops the wave at six on the board.
     const open = act(noir, s, { t: "endTurn", spend: [], optionalFirst: false });
-    expect(arrivedAfterWave(open.events, 0)).toEqual(["sewer_rat", "sewer_rat"]);
+    expect(arrivedAfterWave(open.events, 1)).toEqual(["sewer_rat", "sewer_rat"]);
     expect(enc(open.state).enemies.filter((e) => e.enemy === "sewer_rat")).toHaveLength(6);
   });
 

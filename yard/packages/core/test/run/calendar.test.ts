@@ -125,6 +125,30 @@ describe("going cold and arrivals (rules 115-118)", () => {
     expect(kinds).toEqual(["leadGone:p1", "leadArrived:p1", "leadGone:p4", "leadArrived:mid"]);
   });
 
+  // Rule 185 (tune-attrition, 2026-12-05): word gets around.
+  it("rule 185: the act's calendar sets each flag as its day starts, before leads go cold, and from then on", () => {
+    const g = poolWorld([2, 4]);
+    const act = { ...g.content.acts[0], calendar: [{ from: 5, flag: F("word_out") }, { from: 9, flag: F("ragman_paying") }] };
+    const game = { ...g, content: { ...g.content, acts: [act] as typeof g.content.acts } };
+    const s = sim(game);
+    onDay(s, 4, [open("p1", 3)]);
+    startDay(s);
+    expect(s.state.run.flags).toEqual([]);
+    onDay(s, 5, [open("p2", 4)]);
+    const at = s.log.events.length;
+    startDay(s);
+    expect(s.state.run.flags).toEqual(["word_out"]);
+    const order = s.log.events.slice(at).filter((e) => e.e === "flag" || e.e === "leadGone").map((e) => e.e);
+    expect(order).toEqual(["flag", "leadGone"]);
+    // A day reached past both, as a run that skipped ahead would: each flag set once, in the calendar's order.
+    const t = sim(game);
+    onDay(t, 10, []);
+    startDay(t);
+    startDay(t);
+    expect(t.state.run.flags).toEqual(["word_out", "ragman_paying"]);
+    expect(t.log.events.filter((e) => e.e === "flag")).toHaveLength(2);
+  });
+
   it("rule 116: a new lead on a board of 4 evicts the earliest last day, the older lead on a tie", () => {
     const s = sim(poolWorld([4, 4, 4, 4, 4]));
     s.state.run.offered = ["p1", "p2", "p3", "p4"].map(L);

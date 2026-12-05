@@ -199,16 +199,17 @@ describe("The Roofs (encounter v2 6.6, the boss with ragman_warned)", () => {
 
 describe("the street cases (encounter v2 6.6, batch B4)", () => {
   it("The Shell Game: the shell man's patter opens it; the beat cop leans on the lamp post, drawn and no target; watching the shells sends the shell man off", () => {
-    let s = start(noir, { case: "shell_game_act1", deck: ["snoop", "gumshoe", ...ducks(18)], coins: [{ wave: 0, later: false }] });
+    let s = start(noir, { case: "shell_game_act1", deck: ["snoop", "gumshoe", ...ducks(18)], coins: [{ wave: 1, later: false }] });
     expect(screen(s).stage.line).toMatchObject({ name: "the shell man", says: "Find the pea, mister. Two bits a look." });
     expect(onBoard(s)).toEqual(["the shell man", "the muscle"]);
-    expect(screen(s).stage.waiting.map((w) => [w.cast, w.at])).toEqual([["the beat cop", 0.07]]);
+    // tune-attrition (2026-12-05): a Mugger, the bookie's man, waits with the cop (ruling 25: the last wave more than the first).
+    expect(screen(s).stage.waiting.map((w) => [w.cast ?? w.name, w.at])).toEqual([["the beat cop", 0.07], ["Mugger", 0.07]]);
     expect(targets(s)).toEqual(uids(s));
     s = end(noir, s, [1, 2]);
     expect(onBoard(s)).toEqual(["the muscle"]);
     expect(open(s)).toEqual(["The crowd's money"]);
     for (let t = 2; t < 4; t++) s = end(noir, s, []);
-    expect(onBoard(s)).toEqual(["the muscle", "the beat cop"]);
+    expect(onBoard(s)).toEqual(["the muscle", "the beat cop", "mugger"]);
   });
 
   it("Rats in the Coal Cellar: the super's voice opens it; a rat up the chute each turn, until the chute is blocked", () => {
@@ -228,14 +229,15 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
   });
 
   it("A Truck Off Pier Nine: the driver is in the cab, out of the fight; the water comes in harder once the cab door is open, and he comes up the ladder with Augie", () => {
-    // Three Ducks [key] for the door; Snoop [lens] and Sweet Talk [lips] for the belt on turn 2.
-    let s = start(noir, { case: "a_truck_off_pier_nine_act1", deck: [...ducks(5), "snoop", "sweet_talk", ...ducks(8)] });
+    // Three Ducks [key] for the door; Snoop [lens], Sweet Talk [lips] and Snoop for the belt's 3 on turn 2 (tune-attrition,
+    // 2026-12-05: the water 5, then 7; the belt 3).
+    let s = start(noir, { case: "a_truck_off_pier_nine_act1", deck: [...ducks(5), "snoop", "sweet_talk", "snoop", ...ducks(8)] });
     expect(people(s)).toEqual([["The driver", { x: 0.56, lift: 0.16 }]]);
-    expect(screen(s).scene.intent?.text).toBe("Cold water: 4 damage to you");
-    s = spendAll(s, [1, 2, 3]);
     expect(screen(s).scene.intent?.text).toBe("Cold water: 5 damage to you");
+    s = spendAll(s, [1, 2, 3]);
+    expect(screen(s).scene.intent?.text).toBe("Cold water: 7 damage to you");
     expect(augie(s)).toMatchObject({ at: 0.52, pose: "lens" });
-    s = end(noir, s, [6, 7]);
+    s = end(noir, edit(s, (c) => { enc(c).turnState.spendDelta = 1; }), [6, 7, 8]);
     expect(open(s)).toEqual(["Up the ladder"]);
     expect(people(s)).toEqual([["The driver", 0.14]]);
     expect(augie(s)).toMatchObject({ at: 0.08, pose: "force" });
@@ -245,7 +247,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     let s = start(noir, { case: "two_drunks_swinging_act1", deck: ducks(20) });
     expect(screen(s).stage.line).toMatchObject({ name: "the big one", says: "Nobody talks about Rosie like that. Nobody!" });
     expect(onBoard(s)).toEqual(["the big one", "the little one"]);
-    expect(intents(s)).toEqual(["Size Up: gains 1 Grit", "Jostle 4"]);
+    expect(intents(s)).toEqual(["Swing: 3 damage and gains 2 Grit", "Jostle 5"]);
     expect(screen(s).scene.intent?.text).toBe("A Round: adds a temporary Sneaky Pete to your hand");
     s = end(noir, s, []);
     expect(enc(s).piles.hand.map((h) => s.run.deck[h.uid]!.card)).toContain("sneaky_pete");
@@ -253,7 +255,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
   });
 
   it("The Paddy Wagon: the drifter's line, the drifter against the wall out of the fight; the wagon's men climb down by its back door", () => {
-    let s = start(noir, { case: "the_paddy_wagon_act1", deck: ducks(20), coins: [{ wave: 0, later: false }] });
+    let s = start(noir, { case: "the_paddy_wagon_act1", deck: ducks(20), coins: [{ wave: 1, later: false }] });
     expect(screen(s).stage.line).toMatchObject({ name: "The drifter", says: "Sloane! From the Fourth! Tell him I'm all right!" });
     expect(people(s)).toEqual([["The drifter", 0.12]]);
     expect(onBoard(s)).toEqual(["yard_bull", "the stoolie"]);
@@ -266,7 +268,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
   it("The Ragman's Cart: the yard bull leans on the warehouse wall; put the picker down early and the coat is done when its beat opens, the Debtor holding the bull off", () => {
     let s = start(noir, { case: "the_ragmans_cart_act1", deck: ["jab", "snoop", "case_file", "case_file", ...ducks(11)] });
     expect(screen(s).stage.line).toMatchObject({ name: "Ragpicker", says: "Finders keepers, mister. Dead man don't need a coat." });
-    expect(screen(s).stage.waiting.map((w) => [w.cast, w.at])).toEqual([["the yard bull", 0.9]]);
+    expect(screen(s).stage.waiting.map((w) => [w.cast ?? w.name, w.at])).toEqual([["the yard bull", 0.9], ["Pickpocket", 0.9]]);
     s = fell(s, 0);
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["debtor"]);
     // Snoop [lens] and two Case Files [lens, book]: Which cart's 5 of lens or book.
@@ -276,12 +278,13 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
   });
 
   it("Coffee in the Jungle: Old Tuesday's line from his fire; after asking him, the camera turns round to the lean-tos and he is out of the picture", () => {
-    let s = start(noir, { case: "coffee_in_the_jungle_act1", deck: ["sweet_talk", "case_file", "shot_of_rye", ...ducks(12)] });
+    // Sweet Talk [lips], Case File [book], Shot of Rye [lips], Case File [book]: the 4 of lips or book (tune-attrition, 2026-12-05).
+    let s = start(noir, { case: "coffee_in_the_jungle_act1", deck: ["sweet_talk", "case_file", "shot_of_rye", "case_file", ...ducks(12)] });
     expect(screen(s).stage.line).toMatchObject({ name: "Old Tuesday", says: "Won't share his fire. Won't give a name. Coffee's short." });
     expect(people(s)).toEqual([["Old Tuesday", 0.07]]);
     expect(onBoard(s)).toEqual(["the new man", "the road kid"]);
     expect(augie(s)).toMatchObject({ at: 0.16, pose: "lips" });
-    s = spendAll(s, [1, 2, 3]);
+    s = spendAll(s, [1, 2, 3, 4]);
     expect(open(s)).toEqual(["Off his bindle"]);
     expect(screen(s).stage.place).toMatchObject({ plate: "bg/case/coffee_in_the_jungle_act1", mirror: true });
     expect(people(s)).toEqual([]);
@@ -300,7 +303,7 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     expect(size(s)).toBe(4);
     // The friend's tell says the stop with him, and as he boards the step grows.
     while (screen(s).scene.tell === null) s = end(noir, s, []);
-    expect(screen(s).scene.tell!.text).toBe("1 Goon comes in; then Rewrite step 2 to 5 of key or book");
+    expect(screen(s).scene.tell!.text).toBe("1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book");
     s = end(noir, s, []);
     expect(onBoard(s)).toContain("the motorman's friend");
     expect(size(s)).toBe(5);
@@ -311,9 +314,9 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
       const e = enc(c);
       e.enemies = [{ ...e.enemies[0]!, hp: 1 }];
     });
-    expect(screen(s).ifCleared?.text).toBe("1 Goon comes in; then Rewrite step 2 to 5 of key or book");
+    expect(screen(s).ifCleared?.text).toBe("1 Goon and 1 Pickpocket come in; then Rewrite step 2 to 5 of key or book");
     const after = play(noir, s, 1, enc(s).enemies[0]!.uid);
-    expect(onBoard(after)).toEqual(["the motorman's friend"]);
+    expect(onBoard(after)).toEqual(["the motorman's friend", "pickpocket"]);
     expect(screen(after).beats[1]!.steps[0]!.size).toBe(5);
   });
 });

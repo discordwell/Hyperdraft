@@ -31,10 +31,10 @@ describe("the bench's fights", () => {
       });
     }
     // A Goon (a regular) and Big Sal (an elite): HP and each punch times their scale, rounded up.
-    expect(bench.content.enemies["goon" as never]!.hp).toBe(Math.ceil(14 * BENCH_SCALE.regular.hp));
+    expect(bench.content.enemies["goon" as never]!.hp).toBe(Math.ceil(18 * BENCH_SCALE.regular.hp));
     expect(bench.content.enemies["big_sal" as never]!.hp).toBe(Math.ceil(36 * BENCH_SCALE.elite.hp));
     const punch = bench.content.enemies["goon" as never]!.pattern.actions.find((a) => a.id === "punch")!.effect[0]!;
-    expect(punch.op === "attack" ? punch.amount : null).toBe(Math.ceil(5 * BENCH_SCALE.regular.hits));
+    expect(punch.op === "attack" ? punch.amount : null).toBe(Math.ceil(7 * BENCH_SCALE.regular.hits));
   });
 
   it("separates builds: the starter deck scores below the same deck with every card upgraded", () => {

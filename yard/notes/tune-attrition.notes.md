@@ -1,0 +1,99 @@
+# tune-attrition: ordinary cases that can cost health (retuning step 2)
+
+Task (2026-12-05, retuning step 2): say why the expert has its ordinary cases clean, case by case, from traced fights;
+add to the fight-by-fight tool what it lacks (HP by thirds of growth for the day, the draw spread, closed in one and in
+two turns, cracked against passed, per case); then give every ordinary Act 1 case (cold opens, pool, street) the spread
+the rulings describe with levers a player can see and answer, the expert first and the mid, newcomer and careless
+presets after; size ordinary cases by the day they are met (ruling 22) and make lint 25 pass; then the whole act at
+every preset on 300 dev seeds paired with the starting commit. Labels: measured, inferred, guess.
+
+## Progress
+
+- (start, base fdab558c = 2c5754fe's code plus notes) Read worker.md, BRIEF 5.2 to 5.4, rulings 1 to 29 (the main
+  line's copy is the same as this branch's), encounter-v2 sections 2 to 3, game2-players and tune-rules notes,
+  act1-rulings, the README's commands. The baseline outputs of step 1 (`tr/f3-*.txt|json` in the session scratchpad,
+  HEAD 2c5754fe) are this step's "before": fdab558c changed only the notes.
+- Work dir for scratch: the session scratchpad's `ta/`.
+
+## Instruments (committed 3696c173)
+
+- `sim:fights` prints each ordinary case against the rulings' lines: fights, clean, median, mean, P90, 11+, deaths,
+  turns median and mean, closed in one turn and in two or fewer, passed (of won), HP cracked and HP passed, and the
+  growth thirds. Growth is scored as a point each for a card gained, a starting card removed (the Fence), an upgrade and
+  a relic (FightBuild.added/removed, new); "for the day" ranks a fight by its growth less the median growth of every
+  ordinary fight met on that act and day, so a case met on day 4 is ranked against day 4's decks. The pooled growth
+  thirds use the same ranking. Tests: fight-log.test.ts (three new).
+- `sim:cases` (src/case-bench.ts): harvests every ordinary case's board from a preset's runs (the state it was
+  followed from and the follow; a cold open as its seed), then plays each board again on K shuffles (run seed changed
+  before the follow) under any content overrides, every replay booked by the fight log; prints the lines above per
+  case and the draw's spread per board (SD within, best to worst, between, a clean and a 5+ shuffle on one board).
+  `--a/--b` pairs two arms by board and shuffle. Tests: case-bench.test.ts.
+- The bench reproduces the whole-run baseline: expert, dev[0..300) boards (2,098), 60 a case, 4 shuffles: 74% clean,
+  mean 1.1, P90 4, turns 3.1 (the runs: 75%, 1.1, 4, 3.0). A full pass of every case takes 2.5 min at 4 workers.
+- Scratch: `ta/boards-expert.json` (the base boards), `ta/probe.ts` (a probe module's content overrides on chosen
+  boards, paired against a saved base), `ta/diag.ts` (per case and turn: incoming, Block as the turn ends, HP lost),
+  `ta/trace.ts` (one fight turn by turn).
+
+## Why the expert has its ordinary cases clean (measured, base fdab558c, `ta/diag-base-expert.txt`, traces)
+
+Per turn over 24 boards a case, the expert's own play: incoming shown as the turn starts / Block as it ends / HP lost.
+
+- Every first wave shows 3 to 6 incoming on turns 1 and 2: one or two enemies hitting 2 to 5 (Rat 2, Pickpocket 4,
+  Mugger 0 on turn 1 then 4, Goon 5 or 2, Ragpicker 5 then a Bruise, Yard Bull 8 every other turn behind 8 Block). One
+  Block card (Duck 5, Gumshoe+ 6, Fire Escape, Index Cards, Sleeve Card) covers it; the expert ends turns 1 and 2 with
+  2.5 to 5 Block and is hit on 4 to 40% of them for 1 to 2 HP.
+- The case closes in the player's turn 3 (median 3 turns), so the enemies act twice. Turn 3's incoming is never met.
+- The expert kills one 14-HP first-wave enemy on turn 1 or 2 (Rough Up+ and a Jab are 15) and holds the other, which
+  hits for 4 behind one Block card (ruling 17: after a kill was left, 0.2 HP an enemy turn). Nothing it holds grows:
+  the Mugger's Size Up is one Grit once, the Buzzard's Swig every other turn. The last wave is met in 12% of fights.
+- The fire and the cold water (Tar Street, the Truck) burn 4 a turn, then 6 and 5, against the same one Block card.
+- Traced: Ninth Street on day 6 (seed 1000010): t1 Mugger Size Up (0) and Pickpocket Jostle 4 against Gumshoe+'s 6
+  Block, the Pickpocket killed by Gumshoe+ and Cheap Shot+; t2 Mugger Swing 4 against Duck; closed on t3. 0 HP.
+  The wine cellar on day 4 (seed 1000003): 3 rats biting 2 each (6), then 4 rats (8); Gumshoe+ and two Ducks; 4 HP.
+- Because nothing costs much, the deck's growth and the draw decide little: growth thirds 1.1 / 1.0 / 1.1, the draw's
+  spread within a board SD 0.7 to 2.2, a clean shuffle and a 5+ one on the same board in 0 to 58% of boards.
+- Probes on the bench (expert, 30 boards a case x 4 shuffles, paired with the base):
+  - every regular at twice its HP and twice its hits (encounter v2's tough C): clean 34%, median 4, mean 5.0, P90 13,
+    11+ 16%, turns 3.2; +3.9 [3.7, 4.1] a fight. By case from 1.2 (the Truck: no enemies) to 9.8 (the Water Tower).
+    The growth thirds stay flat (4.8 / 5.3 / 4.9).
+  - hits about 1.4 times (Rat 3, Jostle 6, Punch 7, Hook 6, Club 10, Razor 6, Bottle 6), HP up a sixth, the Mugger
+    gaining a Grit each Swing (roster A): mean 1.7, clean 65%, P90 5: +0.6 [0.5, 0.7]. The expert answers bigger hits
+    with the Block it holds; what costs it is enemies that stay up and keep hitting.
+  - roster A with about 1.6 times the HP (roster B): mean 2.5, clean 54%, P90 7, 11+ 3%; Fulton (a cold open) 6.4.
+  - Reading (inferred): the cost is enemy turns times the enemies standing, more than the size of one hit; the length
+    is the case's symbols and moved by at most 0.1 turn in every probe.
+
+## The design (built in the working tree; probes measured on the bench, expert boards, 40 a case x 3 shuffles)
+
+- How the day sizes a case: rule 185, word gets around. Act 1's calendar sets *word_out* from day 5 and
+  *ragman_paying* from day 9 (ActDef.calendar, set as the day starts, before leads go cold; rule 115's order). Every
+  ordinary case with people reads both through `ifFlag` slots (the engine's existing rule 105/139 machinery): from day
+  5 one more person in its first wave and one in its last wave (lint 25 holds by construction), from day 9 a harder
+  person on turn 2, shown a turn ahead by the tell. Rule 105 shows each flag's sentence on the leads that read it, so
+  it is on the lead ("Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning
+  up."), in the tell and in the intents. Who comes is each case's own (Haller's two friends down the cellar stairs, the
+  corner boy, the second footman, the Ragman's picker, a razor man in the jungle, a harbor cop, ...). The fire and the
+  cold water have no people and are not sized by the day (the expert's late decks pay the same there: 1.9/1.8/1.8 by
+  stage at the old numbers).
+- Lint 6's model reads the calendar apart from its search (its flags come by the day, which the model does not play;
+  with them in the search the model ran out of memory). Rule 185, 104 and 115 written in the bible.
+- The regulars (enemies.ts): Pickpocket 18 HP, Jostle 5; Mugger 32 HP, swings from turn 1 for 3 and gains 2 Grit each
+  swing (3, 5, 7, 9: ruling 17's grower; Size Up is gone, it made every arriving Mugger harmless for a turn); Goon 18 (20 failed lint 1 at Big Sal for a deck of one symbol),
+  Punch 7, Grab 3 and 2 Exposed; Ragpicker 18, Hook 6; Yard Bull 24, Club 11 (Lantern Up first still shows it a turn
+  ahead); Mack 18, Razor 6; Buzzard 18, Bottle 6. The Sewer Rat is unchanged (5, Bite 2): the owner's wine cellar and its
+  replay in part 1 section 7 are played with it.
+- Steps lengthened where the expert closed in two turns: Coffee's one step 3 -> 4, the Anchor's letter 4 -> 5, the
+  Truck's belt 2 -> 3, the Jungle's way out 3 -> 4, Ninth's take 2 -> 3, the Water Tower's mark 4 -> 5, Tar Street's
+  Find her 2 -> 3, Night Court's June 3 -> 4; Fulton's corner 3 -> 2 (a cold open the growing Mugger made cost 4.5).
+- Fire 5 then 8 (was 4, 6); cold water 5 then 7 (was 4, 5).
+- Probe history (measured, bench): roster C alone (hallway numbers, no day sizing) by stage day 1 / 2-4 / 5-8 / 9-11:
+  2.9 / 2.6 / 1.4 / 1.2 HP: the expert's grown deck shrugs off later cases, which is why the day must size them. A Goon
+  added from day 5 adds 2.7 at 5-8; a Yard Bull from day 9 another 3.6 (too much): calibration (`pr-g1`). v2 to v7 moved
+  people case by case; v5 (the Yard Bull clubbing first) put the Paddy Wagon at 10.3 and the Water Tower at 9.2:
+  reverted. v7 on its own boards: clean 36%, median 3, mean 3.8, P90 9, 11+ 6%, turns 3.2; by stage 2.2 / 2.9 / 4.1 /
+  4.9. v8 (Mugger +2 Grit a swing, Haller a Mugger, four steps +1): clean 33%, mean 4.1, P90 9, 11+ 8%, turns 3.5; by
+  stage 2.3 / 3.6 / 4.3 / 5.2. Coffee in the Jungle at 7.5 (P90 25) with the day-9 bull on turn 2: moved to its last
+  wave.
+- Whole runs on v7 (the old run policy, not refit; labelled so): expert dev[0..300) won 300, act damage 40.0 [38.2,
+  41.7] (from 21.3), ordinary clean 33%, median 3, mean 3.7, P90 9, 11+ 6%, turns 3.2, deaths 0; Rest 0.06 a run (19 at
+  HP 55.9); boss 14.1; lethal left standing 16% of turn ends (was 36%).

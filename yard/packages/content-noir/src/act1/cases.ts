@@ -13,8 +13,8 @@
 import type { CaseDef, EnemyId, EnemySlot, Place } from "@yard/core";
 import { caseId, leadId, stepKey, wayId } from "@yard/core";
 import { BRAKEMAN, DOC, HOUSEKEEPER, LOTTIE, SORKIN_PERSON } from "../people.ts";
-import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
-import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_WARNED, SORKIN_TICKETS } from "../flags.ts";
+import { LAST_WAVE_TURN, action, call, cycle, damage, defeat, fleeCast, later, player, rewrite, rewritten, setFlag, inOrder, step, together, summon, symbols, wave } from "../dsl.ts";
+import { CUFFLINK, JOE_NAMED, LETTER_BURNED, LETTER_FOUND, MARK_COPIED, RAGMAN_PAYING, RAGMAN_WARNED, SORKIN_TICKETS, WORD_OUT } from "../flags.ts";
 import { BUTLER, GOON, JUNGLE_BUZZARD, MACK, MUGGER, PICKPOCKET, RAGPICKER, RUNNER, SEWER_RAT, YARD_BULL } from "./enemies.ts";
 import { BIG_SAL, PEACOAT, PROFESSOR } from "./elites.ts";
 
@@ -67,8 +67,13 @@ const ninthStreetPlate: Place = { plate: "bg/case/ninth_street_shakedown", mirro
 export const ninthStreet: CaseDef = {
   id: NINTH_STREET, name: "Ninth Street Shakedown", act: 1, tier: "normal", street: false,
   place: ninthStreetPlate, opening: null, people: [],
-  enemies: [slot(MUGGER), slot(PICKPOCKET)],
-  waves: [wave([{ enemy: MACK, cast: { cast: "fixed", name: "their collector" }, ownStep: null }, slot(MUGGER)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 })],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a corner boy leans on the stand with them and another comes with
+  // the collector; from day 9 the collector's runner crosses over on turn 2, shown a turn ahead.
+  enemies: [slot(MUGGER), slot(PICKPOCKET), later(WORD_OUT, GOON)],
+  waves: [
+    wave([later(RAGMAN_PAYING, PICKPOCKET)], 2),
+    wave([{ enemy: MACK, cast: { cast: "fixed", name: "their collector" }, ownStep: null }, slot(MUGGER), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { waits: 0.93 }),
+  ],
   scene: { name: "Ninth Street", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: find what they took off the vendor before you run them
@@ -77,7 +82,8 @@ export const ninthStreet: CaseDef = {
     // In the room: the hoods lean on the stand, and Augie spots the vendor's Friday money on one of them.
     step("what_they_took", "What they took", [symbols(2, "boot", "lens")], { at: 0.24, pose: "lens" }),
     // In the room: Augie runs them off the corner, by talk or by boot, while their collector watches from the pole.
-    step("run_them_off", "Run them off", [symbols(4, "boot", "lips")], { at: 0.34, pose: "boot" }),
+    // tune-attrition (2026-12-05): 5 (was 4): the expert closed it in two turns in 20% of its fights.
+    step("run_them_off", "Run them off", [symbols(5, "boot", "lips")], { at: 0.34, pose: "boot" }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -88,11 +94,13 @@ export const ninthStreet: CaseDef = {
  * (lint 19), and cards that target an enemy cannot be played (rule 71). The owner, 2026-12-02 (BRIEF 1.4):
  * "Sometimes there are no enemies and a clock instead: a burning building that deals damage until the symbols are
  * done." The owner, 2026-12-04 (BRIEF 5.4): "I don't want a timer." So the fire burns every enemy turn and its number
- * changes only when something happens in the picture: 4, then 6 from the moment the door is open, since the open
+ * changes only when something happens in the picture: 5, then 8 from the moment the door is open, since the open
  * door draws the fire (rule 139). It no longer grows with the turn's number.
  */
-const fire = action("fire", "Fire", [damage(4, { target: player })], "flame");
-const fireThroughTheDoor = action("fire_through_the_door", "Fire", [damage(6, { target: player })], "flame");
+// tune-attrition (2026-12-05): 5, then 8 through the door (were 4 and 6), so a hand without Block pays; no person in it,
+// so the calendar (rule 185) does not size it.
+const fire = action("fire", "Fire", [damage(5, { target: player })], "flame");
+const fireThroughTheDoor = action("fire_through_the_door", "Fire", [damage(8, { target: player })], "flame");
 
 export const tarStreet: CaseDef = {
   id: TAR_STREET, name: "Smoke Over Tar Street", act: 1, tier: "normal", street: false,
@@ -110,7 +118,8 @@ export const tarStreet: CaseDef = {
     // step on an object (the maintainer's ruling 4).
     together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force" })),
     // Lottie in the doorway, coughing, then out the window with him.
-    { steps: [step("out_the_window", "Out the window", [symbols(2, "boot", "key")], { at: 0.7, pose: "force" })], people: [{ who: LOTTIE, at: 0.86 }] },
+    // tune-attrition (2026-12-05): 3 (was 2), so the fire burns a turn longer.
+    { steps: [step("out_the_window", "Out the window", [symbols(3, "boot", "key")], { at: 0.7, pose: "force" })], people: [{ who: LOTTIE, at: 0.86 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -181,8 +190,14 @@ export const ashworthStudy: CaseDef = {
   place: study,
   opening: { who: { by: "person", person: HOUSEKEEPER }, says: "Mr. Ashworth dines out Thursdays. You were never here." },
   people: [],
-  enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }],
-  waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Alderman's driver" }, ownStep: null }], LAST_WAVE_TURN.normal)],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 the second footman is in the study too, and the boot boy comes
+  // up with the driver; from day 9 the houseman comes up on turn 2. The driver brings the Alderman's man, so the last
+  // wave is more than the first (ruling 25).
+  enemies: [slot(BUTLER), { enemy: GOON, cast: { cast: "fixed", name: "the footman" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)],
+  waves: [
+    wave([later(RAGMAN_PAYING, GOON)], 2),
+    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Alderman's driver" }, ownStep: null }, slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal),
+  ],
   scene: { name: "The Study", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the search finds where the letter is kept, and then the
@@ -225,20 +240,29 @@ const HALLER = "Fritz Haller";
 export const anchor: CaseDef = {
   id: ANCHOR, name: "Closing Time at the Anchor", act: 1, tier: "normal", street: false,
   place: { plate: "bg/case/closing_time_at_the_anchor", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: GOON, cast: HALLER }, says: "Bridget sent you? She owes me eleven." },
+  opening: { who: { by: "enemy", enemy: MUGGER, cast: HALLER }, says: "Bridget sent you? She owes me eleven." },
   people: [],
-  enemies: [{ enemy: GOON, cast: { cast: "fixed", name: HALLER }, ownStep: null }],
-  waves: [wave([slot(MUGGER), slot(MUGGER)], LAST_WAVE_TURN.normal)],
+  // tune-attrition (2026-12-05): Haller drinks "with two friends until they close the place around him" (the lead), so
+  // one sits with him from the start and, from day 5 (rule 185), the other; from day 9 the barman comes over the bar on
+  // turn 2. At closing the dockers come in. Haller alone closed in one turn in 11% of the expert's fights.
+  // Haller is a Mugger (he was a Goon): 32 HP, so the Defeat way is a fight and not a turn's work.
+  enemies: [{ enemy: MUGGER, cast: { cast: "fixed", name: HALLER }, ownStep: null }, slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)],
+  waves: [
+    wave([later(RAGMAN_PAYING, MUGGER)], 2),
+    wave([slot(MUGGER), slot(PICKPOCKET), later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal),
+  ],
   scene: { name: "The Anchor", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: he is cornered before anyone says who wants the letter.
   beats: inOrder(
     // In the room: Augie backs Haller into the end of the bar, by talk or by fist, or puts him down.
-    step("corner_haller", "Corner Haller", [defeat({ cast: HALLER }), symbols(3, "boot", "lips")], { at: 0.46, pose: "boot", names: { cast: HALLER } }),
+    // tune-attrition (2026-12-05): his friends stand with him, so Augie works it at 0.34 (was 0.46), clear of a row of four (lint 20).
+    step("corner_haller", "Corner Haller", [defeat({ cast: HALLER }), symbols(3, "boot", "lips")], { at: 0.34, pose: "boot", names: { cast: HALLER } }),
     // In the room: Haller, or the friends back at closing time, are made to say who wants the Alderman's letter.
     // 4, not encounter v2's 3: with 3, Haller put down on turn 1 and his friends asked in the same spend closed the case in
     // one turn in 21% of the expert's fights, before his friends had acted (measured, game2-b2 notes).
-    step("who_wants_the_letter", "Who wants the letter", [symbols(4, "boot", "lips")], { at: 0.4, pose: "lips" }),
+    // tune-attrition (2026-12-05): 5 (was 4), so the case is not cracked in two turns.
+    step("who_wants_the_letter", "Who wants the letter", [symbols(5, "boot", "lips")], { at: 0.32, pose: "lips" }),
   ),
   optional: null, rival: null,
   onClose: [setFlag(LETTER_FOUND)],
@@ -271,8 +295,13 @@ export const waterTower: CaseDef = {
   place: yards,
   opening: { who: { by: "person", person: BRAKEMAN }, says: "Didn't see nothing. A gentleman. Buy me another." },
   people: [],
-  enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER)],
-  waves: [wave([slot(YARD_BULL), { enemy: MUGGER, cast: { cast: "fixed", name: "the yard boss" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a yard man is at the fence and another comes with the boss; from
+  // day 9 the Ragman's picker comes along the tracks on turn 2.
+  enemies: [{ enemy: YARD_BULL, cast: { cast: "fixed", name: GATE_BULL }, ownStep: null }, slot(RAGPICKER), later(WORD_OUT, PICKPOCKET)],
+  waves: [
+    wave([later(RAGMAN_PAYING, RAGPICKER)], 2),
+    wave([slot(YARD_BULL), { enemy: MUGGER, cast: { cast: "fixed", name: "the yard boss" }, ownStep: null }, later(WORD_OUT, PICKPOCKET)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE }),
+  ],
   scene: { name: "The Yard Office", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the mark is what he came to read, and the fence is the
@@ -311,10 +340,15 @@ const warehouse: Place = { plate: "bg/case/the_gray_homburg", mirror: true, ways
 export const grayHomburg: CaseDef = {
   id: GRAY_HOMBURG, name: "The Gray Homburg", act: 1, tier: "normal", street: false,
   place: pierWall, opening: null, people: [],
-  enemies: [slot(E.sewerRat), slot(E.sewerRat)],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 the Packard's lookout is under the pier and his partner comes with
+  // the driver; from day 9 a dock walloper comes down on turn 2.
+  enemies: [slot(E.sewerRat), slot(E.sewerRat), later(WORD_OUT, GOON)],
   // A Mugger, not encounter v2's Goon: with two rats and a 14-HP Goon to beat, the expert passed it by fighting on turn 1,
   // before the Scene's rats had come (measured, game2-b2 notes).
-  waves: [wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }], LAST_WAVE_TURN.normal, undefined, { via: WAREHOUSE_DOOR })],
+  waves: [
+    wave([later(RAGMAN_PAYING, MUGGER)], 2),
+    wave([{ enemy: MUGGER, cast: { cast: "fixed", name: "the Packard's driver" }, ownStep: null }, later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { via: WAREHOUSE_DOOR }),
+  ],
   scene: { name: "Under the Pier", pattern: cycle([], [action("rats", "Rats", [summon(E.sewerRat, 1, 4)])]) },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the door before the room behind it, and the bill of
@@ -349,8 +383,13 @@ export const cleanHands: CaseDef = {
   place: morgue,
   opening: { who: { by: "person", person: DOC }, says: "Coal door's open. You didn't get it from me." },
   people: [],
-  enemies: [slot(E.ragpicker)],
-  waves: [wave([slot(E.ragpicker)], 2, undefined, { via: COAL_HATCH }), wave([slot(E.ragpicker), slot(E.ragpicker)], LAST_WAVE_TURN.normal, undefined, { via: COAL_HATCH })],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a body snatcher is already in the morgue and another comes down the
+  // hatch with the last pickers; from day 9 the Ragman's man comes down with the second picker.
+  enemies: [slot(E.ragpicker), later(WORD_OUT, GOON)],
+  waves: [
+    wave([slot(E.ragpicker), later(RAGMAN_PAYING, MUGGER)], 2, undefined, { via: COAL_HATCH }),
+    wave([slot(E.ragpicker), slot(E.ragpicker), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal, undefined, { via: COAL_HATCH }),
+  ],
   scene: { name: "The Morgue", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: what is sewn into the lining is what tells him who the
@@ -392,8 +431,13 @@ export const sorkin: CaseDef = {
   // The owner, 2026-12-04 (BRIEF 5.4): "If someone's mentioned in the background ... they should have slight
   // animation ... while still being clear that they're not interactable with."
   people: [{ who: SORKIN_PERSON, at: 0.54 }],
-  enemies: [slot(E.ragpicker), slot(RUNNER)],
-  waves: [wave([slot(E.pickpocket)], 2), wave([slot(E.ragpicker), slot(E.ragpicker)], LAST_WAVE_TURN.normal)],
+  // Rule 185 (tune-attrition, 2026-12-05): from day 5 a picker's muscle is in the back room and another comes with the
+  // last pickers; from day 9 the Ragman's collector comes in with the Pickpocket on turn 2.
+  enemies: [slot(E.ragpicker), slot(RUNNER), later(WORD_OUT, GOON)],
+  waves: [
+    wave([slot(E.pickpocket), later(RAGMAN_PAYING, MUGGER)], 2),
+    wave([slot(E.ragpicker), slot(E.ragpicker), later(WORD_OUT, GOON)], LAST_WAVE_TURN.normal),
+  ],
   scene: { name: "The Back Room", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the silver buyer's name is in the tickets.

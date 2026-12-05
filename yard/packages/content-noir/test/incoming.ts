@@ -25,12 +25,30 @@
 import type { CaseDef, CaseTier, Content, Effect, EnemyUid, FlagId, Game, GameState, Goal } from "@yard/core";
 import { SCHEMA, caseSlots, cloneState, contentHash, createLog, encSim, finishEncounter, initialRun, observe, openSteps, opsIn, runEffect, seed, startEncounter, step } from "@yard/core";
 
-/** Part 1 section 3.3's incoming bands, Act 1. */
+/**
+ * Part 1 section 3.3's incoming bands, Act 1, re-derived by tune-attrition (2026-12-05) from the expert's measured cost
+ * (rulings 17 and 22): an ordinary case's first three turns at 5 to 12 (was 4 to 8, which kept every hit under one
+ * Block card), and an elite's top at 20 (was 14), moved by the regulars it calls (the Goon's Punch 7); its elites'
+ * own sizes are the next step's.
+ */
 export const BAND: Record<CaseTier, { readonly low: number; readonly high: number }> = {
-  normal: { low: 4, high: 8 },
-  elite: { low: 9, high: 14 },
+  normal: { low: 5, high: 12 },
+  elite: { low: 9, high: 20 },
   boss: { low: 10, high: 16 },
 };
+
+/**
+ * Rule 185: the top an ordinary case's first three turns may reach once the act's calendar has brought its people, by
+ * the latest calendar flag the version holds (tune-attrition, 2026-12-05). These are lint 8's idle reading (the starting
+ * deck, nothing killed, every Mugger growing), so they sit far above what a deck of day 5 or day 9 meets.
+ */
+export const CALENDAR_TOP: Readonly<Record<string, number>> = { word_out: 30, ragman_paying: 45 };
+
+/** Lint 8's band for a case version: the tier's, or the calendar's top for a version that holds its flags (no floor then). */
+export function bandOf(c: CaseDef, flags: readonly FlagId[]): { readonly low: number | null; readonly high: number } {
+  const tops = flags.map((f) => CALENDAR_TOP[f]).filter((x): x is number => x !== undefined);
+  return tops.length === 0 ? BAND[c.tier] : { low: null, high: Math.max(...tops) };
+}
 
 /** Lint 8's seeds. */
 export const SEEDS: readonly number[] = Array.from({ length: 120 }, (_, i) => 1 + i);
@@ -186,9 +204,19 @@ export function startFlags(content: Content, c: CaseDef): FlagId[] {
   return [...flags];
 }
 
-/** Each case, and each version a start flag makes. */
+/**
+ * Each case, and each version a start flag makes. The act's calendar flags (rule 185) come one after another, so their
+ * versions are cumulative: from day 5 the first, from day 9 both.
+ */
 export function caseVersions(content: Content): (readonly [CaseDef, readonly FlagId[]])[] {
-  return Object.values(content.cases).flatMap((c) => [[c, [] as FlagId[]] as const, ...startFlags(content, c).map((f) => [c, [f]] as const)]);
+  const calendar = content.acts.flatMap((a) => (a.calendar ?? []).map((x) => x.flag));
+  return Object.values(content.cases).flatMap((c) => {
+    const flags = startFlags(content, c);
+    const own = flags.filter((f) => !calendar.includes(f)).map((f) => [c, [f]] as const);
+    const read = calendar.filter((f) => flags.includes(f));
+    const days = read.map((_, i) => [c, read.slice(0, i + 1)] as const);
+    return [[c, [] as FlagId[]] as const, ...own, ...days];
+  });
 }
 
 export type IncomingRow = {
@@ -215,6 +243,6 @@ export function incomingTable(game: Game, versions: readonly (readonly [CaseDef,
       });
       still = Math.max(still, ...incomingStill(game, c, sd, flags));
     }
-    return { version: `${c.id}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, tier: c.tier, top: BAND[c.tier].high, still, fast, turn };
+    return { version: `${c.id}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, tier: c.tier, top: bandOf(c, flags).high, still, fast, turn };
   });
 }

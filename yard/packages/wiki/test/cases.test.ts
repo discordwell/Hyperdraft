@@ -25,7 +25,8 @@ describe("Scene sentences", () => {
 
   it("say what a wave does the first time it comes in (ruling 27: the car barn as the motorman's friend boards)", () => {
     const facts = caseFacts(noir).find((c) => c.def.id === "dips_on_the_trolley_act1")!;
-    expect(facts.waves[0]).toContain("The first time it comes in, Rewrite step 2 to 5 of key or book.");
+    // Wave 1: wave 0 is the conductor the calendar brings from day 9 (rule 185).
+    expect(facts.waves[1]).toContain("The first time it comes in, Rewrite step 2 to 5 of key or book.");
   });
 
   it("word a repeating Scene and a swap into doing nothing", () => {
@@ -60,15 +61,18 @@ describe("wave sentences (rules 176-182)", () => {
       "Turn 2, or sooner if the room is cleared (rule 180): 1 Ragpicker comes in.",
       "Turn 4 or 5, by a coin tossed as turn 3's intents show (rule 178), or sooner if the room is cleared (rule 180): 1 Ragpicker and 1 Mugger come in. It is the last wave: clear the room after it and the case is passed (rule 181).",
     ]);
-    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats come in, none once 6 of its kind stand (rule 55).");
+    // Rule 185 (tune-attrition, 2026-12-05): Haller's men from days 5 and 9, by their day.
+    expect(waves("wine_cellar")[0]).toContain("3 Sewer Rats and 2 Goons come in, none once 6 of its kind stand (rule 55) (the Goon from day 5 (rule 185); the Goon from day 9 (rule 185)).");
     // Rule 176: Talk terms calls the next wave, and Big Sal, one of a kind, is named alone.
     expect(waves("big_sals_back_office")).toEqual([
       "When the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): Big Sal comes in.",
       "Turn 5 or 6, by a coin tossed as turn 4's intents show (rule 178), or sooner if the room is cleared (rule 180) or a step calls the next wave (“Talk terms”, rule 176): 1 Goon and 1 Mugger come in. It is the last wave, and it comes in again each time the room is cleared (rule 182).",
     ]);
     expect(waves("the_ledger_cage")).toEqual(["When the room is cleared (rule 180): 2 Ragpickers come in. It is the last wave, and it comes in again each time the room is cleared (rule 182)."]);
-    // Encounter v2 batch B2: the bulls one at a time, and the Goon a wave of his own between them.
-    expect(waves("the_jungle_under_the_viaduct")[1]).toBe("When the room is cleared (rule 180): 1 Goon comes in (the Goon only if nobody answered the fire on Tar Street).");
+    // Encounter v2 batch B2: the bulls one at a time, and the Goon a wave of his own between them (wave 0 the razor man
+    // the calendar brings from day 9, rule 185).
+    expect(waves("the_jungle_under_the_viaduct")[0]).toBe("Turn 2, or sooner if the room is cleared (rule 180): 1 Mack comes in (the Mack from day 9 (rule 185)).");
+    expect(waves("the_jungle_under_the_viaduct")[2]).toBe("When the room is cleared (rule 180): 1 Goon comes in (the Goon only if nobody answered the fire on Tar Street).");
     expect(waves("smoke_over_tar_street")).toEqual([]);
   });
 });
@@ -81,7 +85,7 @@ describe("on-fill sentences", () => {
 
   it("are the screen's, swaps included", () => {
     expect(steps("the_ledger_cage").find((s) => s.name === "Read the debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call in a Debt becomes Count It Twice and the Ragman's Foreclose becomes Hooked Pole.");
-    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Fire: 6 damage to you” instead of “Fire: 4 damage to you”.");
+    expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Scene does “Fire: 8 damage to you” instead of “Fire: 5 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");
   });

@@ -38,14 +38,15 @@ const land = (n: number, x: Executed) => Math.floor((n + x.before.grit) * (x.bef
 
 type Want = { hits?: number[]; per?: (x: Executed) => number[]; status?: Record<string, number>; block?: number; grit?: number; arrive?: { enemy: string; upTo: number | null }; flee?: boolean; card?: string; meter?: number };
 const WANT: Record<string, Want> = {
-  Shakedown: { hits: [8] }, Punch: { hits: [5] }, Bite: { hits: [2] }, Shove: { hits: [3] }, Swing: { hits: [3] }, Jostle: { hits: [4] }, Hook: { hits: [5] }, Bottle: { hits: [5] },
+  // tune-attrition (2026-12-05): the regulars at hallway numbers; the Mugger gains 2 Grit with each Swing (ruling 17).
+  Shakedown: { hits: [8] }, Punch: { hits: [7] }, Bite: { hits: [2] }, Shove: { hits: [3] }, Swing: { hits: [3], grit: 2 }, Jostle: { hits: [5] }, Hook: { hits: [6] }, Bottle: { hits: [6] },
   "Hooked Pole": { hits: [10] }, "Two Swings": { hits: [7, 7] },
-  Razor: { hits: [5], status: { bleeding: 2 } }, Grab: { hits: [2], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [8], status: { shaken: 2 } },
+  Razor: { hits: [6], status: { bleeding: 2 } }, Grab: { hits: [3], status: { exposed: 2 } }, "Rap the Knuckles": { hits: [8], status: { shaken: 2 } }, Club: { hits: [11], status: { shaken: 2 } },
   Distract: { hits: [], status: { exposed: 2 } },
   Foreclose: { per: (x) => Array(x.before.debtors).fill(4) },
   "Count the Money": { hits: [], block: 10, grit: 1 }, "Duck Away": { hits: [], block: 6 }, Patience: { hits: [], block: 8 }, "Laugh It Off": { hits: [], block: 12, grit: 2 },
   "Hold Forth": { hits: [], block: 12, grit: 1 }, "Lantern Up": { hits: [], block: 8 }, "Count It Twice": { hits: [7, 7], grit: 1 },
-  Swig: { hits: [], grit: 2, card: "sneaky_pete" }, "Size Up": { hits: [], grit: 1 },
+  Swig: { hits: [], grit: 2, card: "sneaky_pete" },
   "Call the Boys": { hits: [], arrive: { enemy: "goon", upTo: 2 } }, Whistle: { hits: [], arrive: { enemy: "mack", upTo: 1 } },
   "Class Is in Session": { hits: [], arrive: { enemy: "pickpocket", upTo: 2 } }, "Open the Ledger": { hits: [], arrive: { enemy: "debtor", upTo: 3 } },
   "Call in a Debt": { hits: [], arrive: { enemy: "debtor", upTo: 2 }, grit: 1 },
@@ -103,13 +104,13 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     // enemy, wiki sentence, opener, cycle, HP regular/hard
     ["sewer_rat", "Every turn: Bite 2.", [], ["Bite"], ["regular:5", "hard:5"]],
     ["debtor", "Every turn: Shove 3.", [], ["Shove"], ["regular:8", "hard:8"]],
-    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and Bottle 5, starting with Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand.", [], ["Swig", "Bottle"], ["regular:12", "hard:12"]],
-    ["mack", "Alternates Razor: 5 damage and 2 Bleeding on you and Patience: gains 8 Block, starting with Razor.", [], ["Razor", "Patience"], ["regular:12", "hard:12"]],
-    ["mugger", "Always opens with Size Up: gains 1 Grit, then Swing 3 every turn.", ["Size Up"], ["Swing"], ["regular:26", "hard:26"]],
-    ["pickpocket", "Always opens with Jostle 4, then alternates Duck Away: gains 6 Block and Jostle 4.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:14", "hard:14"]],
-    ["ragpicker", "Alternates Hook 5 and Rags: adds a Bruise to your discard pile, starting with Hook 5.", [], ["Hook", "Rags"], ["regular:14", "hard:14"]],
+    ["jungle_buzzard", "Alternates Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand and Bottle 6, starting with Swig: gains 2 Grit and adds a temporary Sneaky Pete to your hand.", [], ["Swig", "Bottle"], ["regular:18", "hard:18"]],
+    ["mack", "Alternates Razor: 6 damage and 2 Bleeding on you and Patience: gains 8 Block, starting with Razor.", [], ["Razor", "Patience"], ["regular:18", "hard:18"]],
+    ["mugger", "Every turn: Swing: 3 damage and gains 2 Grit.", [], ["Swing"], ["regular:32", "hard:32"]],
+    ["pickpocket", "Always opens with Jostle 5, then alternates Duck Away: gains 6 Block and Jostle 5.", ["Jostle"], ["Duck Away", "Jostle"], ["regular:18", "hard:18"]],
+    ["ragpicker", "Alternates Hook 6 and Rags: adds a Bruise to your discard pile, starting with Hook 6.", [], ["Hook", "Rags"], ["regular:18", "hard:18"]],
     ["butler", "Always opens with Feeds the Fire: Advance 1, then Turns Down the Lamps: Advance 1 and Rewrite step 1 to 4 of lens, then Feeds the Fire: Advance 1 every turn.", ["Feeds the Fire", "Turns Down the Lamps"], ["Feeds the Fire"], ["regular:18", "hard:18"]],
-    ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 8 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:16", "hard:16"]],
+    ["yard_bull", "Alternates Lantern Up: gains 8 Block and Club: 11 damage and 2 Shaken on you, starting with Lantern Up.", [], ["Lantern Up", "Club"], ["regular:24", "hard:24"]],
     ["nightbird", "Always opens with Whistle: 1 Mack arrives, up to 1 Mack, then Distract: 2 Exposed on you, then Whistles Again: 1 Mack arrives, up to 1 Mack, then Leave: flees.", ["Whistle", "Distract", "Whistles Again", "Leave"], ["(gone)"], ["regular:8", "hard:8"]],
     ["big_sal", "Always opens with Shakedown 8, then repeats in order: Call the Boys, Count the Money, Shakedown 8.", ["Shakedown"], ["Call the Boys", "Count the Money", "Shakedown"], ["regular:36", "hard:40"]],
     // The maintainer's ruling 2 (act1-rulings.md, 2026-12-04): "The Peacoat at 42 HP".
@@ -128,8 +129,9 @@ describe("Act 1 enemies against their wiki sentences, 400 fights each", () => {
     });
   }
 
-  it('goon: "Each turn it picks at random: Punch 5 (about 65%) or Grab (about 35%). It never uses Grab twice in a row."', () => {
-    const fs = fights("goon");
+  // Most cases bring their Goon only once the calendar has set its flags (rule 185), so these fights hold them.
+  it('goon: "Each turn it picks at random: Punch 7 (about 65%) or Grab (about 35%). It never uses Grab twice in a row."', () => {
+    const fs = fights("goon", () => ["word_out", "ragman_paying"]);
     const seqs = seqsOf(fs, "goon");
     const twice = seqs.filter((s) => s.some((a, i) => i > 0 && a === "Grab" && s[i - 1] === "Grab"));
     expect(twice.length).toBe(0);

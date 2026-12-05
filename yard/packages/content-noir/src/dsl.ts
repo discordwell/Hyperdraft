@@ -162,6 +162,15 @@ export function wave(enemies: NonEmpty<EnemySlot>, turn: WaveTurn, upTo?: number
 }
 
 /**
+ * Rule 185's people (tune-attrition, 2026-12-05): an enemy in a wave only once the act's calendar has set `flag`
+ * (word_out from day 5, ragman_paying from day 9). The maintainer's ruling 22: "a deck that waits meets harder people,
+ * not the same ones."
+ */
+export function later(flag: FlagId, enemy: EnemyId): EnemySlot {
+  return { enemy, cast: null, ownStep: null, ifFlag: flag };
+}
+
+/**
  * Encounter v2 2.2: the last wave's turn by tier. An ordinary case's is in the room on turn 4 or 5 and an elite's on
  * turn 5 or 6 (rule 178's coin); a boss's comes only when his room is cleared. The owner, 2026-12-04: "Maybe around
  * turn 5, more or harder enemies show up." and "I don't think a hard 5-turn clock is the correct approach necessarily."

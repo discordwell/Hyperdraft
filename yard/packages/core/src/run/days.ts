@@ -7,7 +7,7 @@ import type { GameState, RunState } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
 import { deckCards, leadDef } from "../engine/lookup.ts";
-import { runCondition } from "./flags.ts";
+import { runCondition, setFlag } from "./flags.ts";
 import {
   actDef,
   caseIsPlayable,
@@ -49,6 +49,8 @@ export function startDay(sim: Sim): void {
   const lastDay = game.content.economy.daysPerAct;
   sim.log.open("day", `act ${run.act} day ${run.day}`);
   sim.log.emit({ e: "day", act: run.act, day: run.day });
+  // Rule 185: from its day on, so a run that reaches a later day by any road holds every flag before it.
+  for (const c of actDef(game, run).calendar ?? []) if (run.day >= c.from) setFlag(sim, c.flag);
   if (run.day >= 3) leadsGoCold(sim);
   if (run.day === 2) openingLeads(sim);
   // Rule 114: one new lead on each of days 3 to 10, the last two free days having none.

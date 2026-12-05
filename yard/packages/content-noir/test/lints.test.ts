@@ -24,7 +24,7 @@ import { FIRE_UNANSWERED } from "../src/flags.ts";
 import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
-import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
+import { BAND, SEEDS, bandOf, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
 import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
@@ -32,9 +32,9 @@ const cases = Object.values(content.cases);
 
 /**
  * The owner's encounter (story A1-1: "exactly as mechanics section 7 plays
- * it") is lint 2's stated exception, and lint 8's too: its Scene brings 1 or 2
- * rats a turn, so turn 3 can show 6 rats biting for 12. Changing it would
- * change the bible's own replay.
+ * it") is lint 2's stated exception. It was lint 8's too, its Scene bringing 1
+ * or 2 rats a turn so turn 3 can show 6 rats biting for 12; the band
+ * re-derived on 2026-12-05 (tune-attrition) holds it.
  */
 const OWNERS_ENCOUNTER: CaseId = "wine_cellar" as CaseId;
 
@@ -43,8 +43,7 @@ const incoming = (c: CaseDef, runSeed: number, flags: readonly FlagId[]) => inco
 describe("lint 8: over the first 3 turns, incoming never exceeds the top of its band and averages at least its bottom", () => {
   const versions = caseVersions(content);
   it.each(versions.map(([c, flags]) => [`${c.name}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""}`, c, flags] as const))("%s", (_name, c, flags) => {
-    if (c.id === OWNERS_ENCOUNTER) return;
-    const band = BAND[c.tier];
+    const band = bandOf(c, flags);
     let max = 0;
     let sum = 0;
     for (const sd of SEEDS) {
@@ -53,13 +52,14 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
       sum += turns.reduce((a, b) => a + b, 0) / turns.length;
     }
     expect(max, "top").toBeLessThanOrEqual(band.high);
-    // A flag may make a case easier than its band (rule 139: cufflink's Hesitate is earned), never harder.
-    if (flags.length === 0) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
+    // A flag may make a case easier than its band (rule 139: cufflink's Hesitate is earned), never harder; the calendar's
+    // (rule 185) make it harder by design, up to their own top.
+    if (flags.length === 0 && band.low !== null) expect(sum / SEEDS.length, "average").toBeGreaterThanOrEqual(band.low);
   });
 
-  it("the owner's encounter is the one exception, and still needs it", () => {
+  it("the owner's encounter reaches the top of the band: its 6 rats biting for 12 on turn 3", () => {
     const c = content.cases[OWNERS_ENCOUNTER]!;
-    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBeGreaterThan(BAND.normal.high);
+    expect(Math.max(...SEEDS.flatMap((sd) => incoming(c, sd, [])))).toBe(BAND.normal.high);
   });
 
   it("the midpoint's fire_unanswered version is among those measured", () => {
@@ -67,8 +67,8 @@ describe("lint 8: over the first 3 turns, incoming never exceeds the top of its 
   });
 });
 
-/** Lint 8's ceiling for a wave on its own and for a wave brought early (encounter v2 3.4): half above the band's top. */
-const ceiling = (c: CaseDef) => BAND[c.tier].high * 1.5;
+/** Lint 8's ceiling for a wave on its own and for a wave brought early (encounter v2 3.4): half above the band's top (the version's, rule 185). */
+const ceiling = (c: CaseDef, flags: readonly FlagId[] = []) => bandOf(c, flags).high * 1.5;
 
 /**
  * Lint 8 read with fast fills (incoming.ts `incomingFast`, 2026-12-03, for the
@@ -98,7 +98,8 @@ describe("lint 8 with fast fills: incoming over the first 3 turns when every ste
     const report = process.env["YARD_LINT_REPORT"];
     if (report !== undefined) writeFileSync(report, JSON.stringify(rows, null, 1));
     // Encounter v2 6.4 (B1): Talk terms filled on turn 1 calls Sal beside the Goons (2 + 7 + 12 after a grab), at the ceiling.
-    expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(21);
+    // tune-attrition (2026-12-05): 25 with the Goons' Punch 7, under the elite ceiling of 30.
+    expect(rows.find((r) => r.version === BIG_SAL_OFFICE)?.fast).toBe(25);
     expect(Object.fromEntries(rows.filter((r) => r.fast > r.top * 1.5).map((r) => [r.version, r.fast]))).toEqual({});
   }, 300_000);
 });
@@ -121,7 +122,7 @@ function wavesOverTheCeiling(game: typeof noir, seeds: readonly number[]): strin
       const alone = waveAlone(c, i);
       const g = { ...game, content: { ...game.content, cases: { ...game.content.cases, [c.id]: alone } } };
       const most = Math.max(0, ...seeds.flatMap((sd) => incomingStill(g, alone, sd, flags)));
-      if (most > ceiling(c)) out.push(`lint 8: ${c.id} wave ${i + 2}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""} shows ${most} on its own, over ${ceiling(c)}`);
+      if (most > ceiling(c, flags)) out.push(`lint 8: ${c.id} wave ${i + 2}${flags.length > 0 ? ` with ${flags.join(", ")}` : ""} shows ${most} on its own, over ${ceiling(c, flags)}`);
     });
   }
   return out;
@@ -132,7 +133,8 @@ describe("lint 8, each later wave on its own: at most half above the band's top"
     const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
     const heavy: CaseDef = { ...anchor, waves: [{ enemies: [{ enemy: YARD_BULL, cast: null, ownStep: null }, { enemy: YARD_BULL, cast: null, ownStep: null }], turn: [4, 5] }] };
     const game = { ...noir, content: { ...content, cases: { [heavy.id]: heavy } } };
-    expect(wavesOverTheCeiling(game, SEEDS.slice(0, 5))).toEqual(["lint 8: closing_time_at_the_anchor wave 2 shows 16 on its own, over 12"]);
+    // Only before the calendar's day 5 (rule 185): the versions with its people have their own top.
+    expect(wavesOverTheCeiling(game, SEEDS.slice(0, 5))).toEqual(["lint 8: closing_time_at_the_anchor wave 2 shows 22 on its own, over 18"]);
   });
 });
 
@@ -165,30 +167,18 @@ function lastWavesWeaker(game: typeof noir, seeds: readonly number[]): string[] 
   return out;
 }
 
-/**
- * The six game2-check named (its design question 3), allowed to fail until the retuning's next step resizes them
- * (ruling 25: "written now and allowed to fail on the six cases game2-check names"), and a seventh the lint found that
- * the check's reading missed: the Shell Game's beat cop (16 HP, 2.7 a turn) against the shell man and his muscle (40
- * HP, 5.3 a turn). A case leaves this list when it passes; a case not on it fails the lint.
- */
-const LINT_25_WAITING: ReadonlySet<string> = new Set([
-  "the_jungle_under_the_viaduct", "ashworth_study", "two_drunks_swinging_act1", "the_ragmans_cart_act1", "coffee_in_the_jungle_act1", "dips_on_the_trolley_act1",
-  "shell_game_act1",
-]);
-
 describe("lint 25: an ordinary case's last wave has at least the first wave's HP or hits harder", () => {
   it("catches a last wave smaller and no harder than the first", () => {
     const anchor = content.cases[caseId("closing_time_at_the_anchor")]!;
     const small: CaseDef = { ...anchor, waves: [{ enemies: [{ enemy: enemyId("sewer_rat"), cast: null, ownStep: null }], turn: [4, 5] }] };
     const game = { ...noir, content: { ...content, cases: { [small.id]: small } } };
-    expect(lastWavesWeaker(game, SEEDS.slice(0, 5))).toHaveLength(1);
+    // Each version: before day 5, with word_out, and with both of the calendar's flags (rule 185).
+    expect(lastWavesWeaker(game, SEEDS.slice(0, 5))).toHaveLength(caseVersions(game.content).length);
   });
 
-  it("holds for every ordinary case but the six waiting for the next step, and each of those still fails it", () => {
-    const failing = lastWavesWeaker(noir, SEEDS.slice(0, 20));
-    const cases = new Set(failing.map((f) => f.split(":")[1]!.trim().split(" ")[0]!));
-    expect([...cases].filter((c) => !LINT_25_WAITING.has(c))).toEqual([]);
-    expect([...LINT_25_WAITING].filter((c) => !cases.has(c))).toEqual([]);
+  // The seven cases game2-check and the lint named (ruling 25) were resized by tune-attrition (2026-12-05).
+  it("holds for every ordinary case, each version of its flags", () => {
+    expect(lastWavesWeaker(noir, SEEDS.slice(0, 20))).toEqual([]);
   }, 120_000);
 });
 
@@ -503,8 +493,10 @@ describe("lint 20, Augie's spots: left of the case's largest row of enemies by h
     return rows.get(c.id)!;
   };
 
-  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's five, Her Room's four, the fire's none", () => {
-    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 5, 4, 0]);
+  // Big Sal's was five before tune-attrition (2026-12-05); with his Goons punching 7 the idle starting deck is down before
+  // the fifth comes in.
+  it("reads the largest row a case can hold: the cellar's six rats, Big Sal's four, Her Room's four, the fire's none", () => {
+    expect([WINE_CELLAR, BIG_SAL_OFFICE, SOMEBODYS_BEEN_IN_HER_ROOM, TAR_STREET].map((id) => rowOf(content.cases[id]!))).toEqual([6, 4, 4, 0]);
   }, 60_000);
 
   it("finds inside it only the spots waiting for the redraw", () => {

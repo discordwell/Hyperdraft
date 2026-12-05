@@ -13,6 +13,11 @@ export const MARK_COPIED = flagId("mark_copied");
 export const JOE_NAMED = flagId("joe_named");
 export const SORKIN_TICKETS = flagId("sorkin_tickets");
 export const RAGMAN_WARNED = flagId("ragman_warned");
+// Rule 185, word gets around (tune-attrition, 2026-12-05): Act 1's calendar sets these as days 5 and 9 start, and the
+// ordinary cases read them to bring harder people (the maintainer's ruling 22, 2026-12-04: "a deck that waits meets
+// harder people, not the same ones").
+export const WORD_OUT = flagId("word_out");
+export const RAGMAN_PAYING = flagId("ragman_paying");
 
 export const flags: readonly FlagDef[] = [
   { id: LETTER_BURNED, meaning: "The Ashworth butler burned the Alderman's papers." },
@@ -26,5 +31,7 @@ export const flags: readonly FlagDef[] = [
   { id: JOE_NAMED, meaning: "The floater in Doc Hennessy's morgue has a name: Whistling Joe Mercer." },
   { id: SORKIN_TICKETS, meaning: "Augie read Abe Sorkin's pawn tickets." },
   // Ruling 18 (2026-12-04, the maintainer's choice, flagged for the owner): the brawl at Sorkin's warns him too.
+  { id: WORD_OUT, meaning: "Word is out that a precinct man is asking after the Pruitt girl, and harder men are turning up." },
+  { id: RAGMAN_PAYING, meaning: "The Ragman is paying for Augie Sloane's teeth, and every hard case on the waterfront wants the money." },
   { id: RAGMAN_WARNED, meaning: "Word reached the Ragman first: his runner got out of Sorkin's, or the brawl there was heard uptown." },
 ];

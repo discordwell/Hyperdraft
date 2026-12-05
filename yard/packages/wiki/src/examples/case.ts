@@ -17,7 +17,8 @@ export const defeatStep: RunExample = {
   // Encounter v2 batch B4 (2026-12-04): a man who owes the Ragman pushes the cart and the yard bull waits on the wall;
   // Which cart asks 5, so Double Shift lets three cards be spent.
   setup: inCase("the_ragmans_cart_act1", {
-    deck: [card("Haymaker", "haymaker"), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file")],
+    // An upgraded Haymaker (20) puts the Ragpicker (18 HP since tune-attrition, 2026-12-05) down in one hit.
+    deck: [card("Haymaker", "haymaker", true), card("CaseFile", "case_file"), card("Snoop", "snoop"), card("Shift", "double_shift", true), card("CaseFileB", "case_file")],
     shuffles: [["Haymaker", "CaseFile", "Snoop", "Shift", "CaseFileB"]],
     enemies: { Ragpicker: 1, Debtor: 2 },
   }),
@@ -49,9 +50,11 @@ export const lastHit: RunExample = {
     play("JabA", "Ragpicker"),
     play("Shift"),
     endTurn("CaseFile", "Snoop", "CaseFileB"),
-    after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
-    play("JabB", "Ragpicker"),
-    expect({ check: "enemyHp", enemy: "Ragpicker", is: 2 }),
+    after({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 12 }),
+    // Shot of Rye's energy pays for Rough Up and Dragnet (tune-attrition, 2026-12-05: the Ragpicker holds 18 HP).
+    play("Shot"),
+    play("RoughUp", "Ragpicker"),
+    expect({ check: "enemyHp", enemy: "Ragpicker", is: 3 }),
     // Dragnet's hit on the Ragpicker fills The good coat's Defeat way, so the Debtor is never hit and nothing is scried.
     play("Dragnet"),
     expect({ check: "ended", result: "victory" }, { check: "turn", is: 2 }),
@@ -75,24 +78,28 @@ export const onFillAndSwap: RunExample = {
       ["CaseFile", "Snoop", "SweetTalk", "Shot", "Duck"],
       ["SweetTalk", "Shot", "CaseFile", "Snoop", "Duck"],
       ["Duck", "SweetTalk", "Shot", "CaseFile", "Snoop"],
+      ["Shot", "SweetTalk", "Duck", "CaseFile", "Snoop"],
     ],
-    // The last wave, the second bull, comes on turn 5 by its coin, so this case closes before it.
-    coins: [{ wave: 2, later: true }],
+    // The last wave, a bull and his stoolie, comes on turn 5 by its coin (wave 3: wave 0 is the razor man the calendar
+    // brings from day 9, rule 185, and brings no one here).
+    coins: [{ wave: 3, later: true }],
     enemies: { Buzzard: 1, Kid: 2, BullA: 3, BullB: 4 },
   }),
   script: [
     expect({ check: "enemies", are: ["Buzzard", "Kid"] }),
     // Not a bull fills: the Buzzard and the kid flee, the room is cleared and the first yard bull comes in at once on Lantern Up (rules 138, 180).
     endTurn("SweetTalk", "Shot"),
-    after({ check: "case", steps: ["done", [0, 2], [0, 3]] }, { check: "enemies", are: ["BullA"] }, { check: "hp", is: 70 }),
+    after({ check: "case", steps: ["done", [0, 2], [0, 5]] }, { check: "enemies", are: ["BullA"] }, { check: "hp", is: 70 }),
     endTurnOptionalFirst("CaseFile", "Snoop"),
-    // The bull clubs for 8.
-    after({ check: "hp", is: 62 }),
-    expect({ check: "case", steps: ["done", "done", [0, 3]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    // The bull clubs for 11.
+    after({ check: "hp", is: 59 }),
+    expect({ check: "case", steps: ["done", "done", [0, 5]] }, { check: "turn", is: 3 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     endTurn("SweetTalk", "Shot"),
     endTurn("Duck", "SweetTalk"),
-    // Closed on turn 4 before the bull clubs again, and healed 5 (rule 96).
-    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 4 }, { check: "hp", is: 67 }, { check: "flags", are: [flagId("tuesday_taught")] }),
+    // The way out asks 5 (tune-attrition, 2026-12-05); the bull clubs again as turn 4 ends, and his stoolie and the last
+    // bull come in. Closed on turn 5 before they act, and healed 5 (rule 96).
+    endTurn("Shot", "SweetTalk"),
+    expect({ check: "ended", result: "victory", way: "cracked" }, { check: "turn", is: 5 }, { check: "hp", is: 53 }, { check: "flags", are: [flagId("tuesday_taught")] }),
     act({ do: "skipCard" }),
     expect({ check: "day", is: 4 }, { check: "flags", are: [flagId("tuesday_taught")] }),
   ],
@@ -107,25 +114,20 @@ export const castNames: RunExample = {
   setup: inCase("closing_time_at_the_anchor", {
     deck: [card("Duck", "duck"), card("Snoop", "snoop"), card("SweetTalk", "sweet_talk"), card("CaseFile", "case_file"), card("Gumshoe", "gumshoe")],
     shuffles: [["Duck", "Snoop", "SweetTalk", "CaseFile", "Gumshoe"]],
-    picks: [
-      { actor: "Haller", turn: 1, action: punch },
-      { actor: "Haller", turn: 2, action: punch },
-      { actor: "Haller", turn: 3, action: punch },
-      { actor: "Haller", turn: 4, action: punch },
-    ],
     // Closing time, the last wave, is due on turn 4 or 5; its coin falls on 4, tossed as turn 3's intents show (rule 178).
-    coins: [{ wave: 0, later: false }],
-    enemies: { Haller: 1, G2: 2, G3: 3 },
+    // It is wave 1: wave 0 is the barman the calendar brings from day 9 (rule 185), who brings no one here.
+    coins: [{ wave: 1, later: false }],
+    enemies: { Haller: 1, Friend: 2, G3: 3, G4: 4 },
   }),
   script: [
-    expect({ check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "tell", is: null }),
+    expect({ check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "cast", enemy: "Friend", is: null }, { check: "tell", is: null }),
     endTurn(),
     endTurn(),
-    // Encounter v2 batch B2 (2026-12-04): his two friends at closing time are stevedores.
-    expect({ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "none" }, { check: "tell", is: "2 Muggers come in" }),
+    // tune-attrition (2026-12-05): the dockers at closing time, a Mugger and a Pickpocket.
+    expect({ check: "turn", is: 3 }, { check: "intent", actor: "scene", is: "none" }, { check: "tell", is: "1 Mugger and 1 Pickpocket come in" }),
     endTurn(),
-    after({ check: "enemies", are: ["Haller", "G2", "G3"] }),
-    expect({ check: "turn", is: 4 }, { check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "cast", enemy: "G2", is: null }, { check: "cast", enemy: "G3", is: null }),
+    after({ check: "enemies", are: ["Haller", "Friend", "G3", "G4"] }),
+    expect({ check: "turn", is: 4 }, { check: "cast", enemy: "Haller", is: "Fritz Haller" }, { check: "cast", enemy: "G3", is: null }, { check: "cast", enemy: "G4", is: null }),
   ],
 };
 
@@ -209,9 +211,9 @@ export const partsInOrder: RunExample = {
   }),
   script: [
     play("SuckerPunch", "Pickpocket"),
-    expect({ check: "status", unit: "Pickpocket", status: "exposed", is: 1 }, { check: "enemyHp", enemy: "Pickpocket", is: 6 }),
+    expect({ check: "status", unit: "Pickpocket", status: "exposed", is: 1 }, { check: "enemyHp", enemy: "Pickpocket", is: 10 }),
     play("BarBrawl"),
-    expect({ check: "enemies", are: ["Mugger"] }, { check: "enemyHp", enemy: "Mugger", is: 18 }),
+    expect({ check: "enemies", are: ["Mugger"] }, { check: "enemyHp", enemy: "Mugger", is: 24 }),
   ],
 };
 
@@ -251,10 +253,10 @@ export const hardCase: RunExample = {
     enemies: { Goon: 1, Goon2: 2, Sal: 3 },
   }),
   script: [
-    expect({ check: "enemyHp", enemy: "Goon", is: 14 }),
+    expect({ check: "enemyHp", enemy: "Goon", is: 18 }),
     // Two keys fill Talk terms, and Big Sal stands from behind his desk (rule 176).
     endTurn("Duck", "Gumshoe"),
-    expect({ check: "enemyHp", enemy: "Sal", is: 40 }, { check: "enemyHp", enemy: "Goon", is: 14 }),
+    expect({ check: "enemyHp", enemy: "Sal", is: 40 }, { check: "enemyHp", enemy: "Goon", is: 18 }),
   ],
 };
 
@@ -377,7 +379,7 @@ export const hardWaves: RunExample = {
     expect({ check: "turn", is: 1 }, { check: "tell", is: "1 Ragpicker comes in" }),
     endTurn(),
     // It came in at the end of enemy turn 1, and its first intent shows with the others (rule 177).
-    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "intent", actor: "Second", is: "Hook 5" }, { check: "tell", is: "1 Ragpicker and 1 Mugger come in" }),
+    expect({ check: "turn", is: 2 }, { check: "enemies", are: ["Picker", "Second"] }, { check: "intent", actor: "Second", is: "Hook 6" }, { check: "tell", is: "1 Ragpicker and 1 Mugger come in" }),
     endTurn(),
     expect({ check: "turn", is: 3 }, { check: "enemies", are: ["Picker", "Second", "LastPicker", "YardMan"] }, { check: "tell", is: null }),
   ],
@@ -395,7 +397,7 @@ export const lastHp: RunExample = {
     shuffles: [["Duck", "Jab", "Snoop", "SweetTalk", "Gumshoe"]],
     enemies: { Mugger: 1, Pickpocket: 2 },
   }),
-  script: [expect({ check: "incoming", is: 4 }), endTurn(), expect({ check: "hp", is: 0 }, { check: "screen", is: "lost" })],
+  script: [expect({ check: "incoming", is: 8 }), endTurn(), expect({ check: "hp", is: 0 }, { check: "screen", is: "lost" })],
 };
 
 

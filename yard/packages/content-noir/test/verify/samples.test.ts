@@ -390,19 +390,20 @@ describe("section 6.4 enemies", () => {
     expect(log.map((l) => l.hp)).toEqual([70, 68, 66]);
     expect(log.map((l) => l.intents[0])).toEqual(["Bite 2", "Bite 2", "Bite 2"]);
   });
-  it("Mugger: 26 HP, opens with Size Up (1 Grit), then swings for 3 plus its Grit", () => {
+  // tune-attrition (2026-12-05), the maintainer's ruling 17: he grows each time he swings.
+  it("Mugger: 32 HP, swings for 3 plus its Grit and gains 2 Grit each time", () => {
     const { log, s } = fight(["mugger"], 4);
-    expect(log.map((l) => l.intents[0])).toEqual(["Size Up: gains 1 Grit", "Swing 4", "Swing 4", "Swing 4"]);
-    expect(log.map((l) => l.hp)).toEqual([70, 70, 66, 62]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(26);
+    expect(log.map((l) => l.intents[0])).toEqual(["Swing: 3 damage and gains 2 Grit", "Swing: 5 damage and gains 2 Grit", "Swing: 7 damage and gains 2 Grit", "Swing: 9 damage and gains 2 Grit"]);
+    expect(log.map((l) => l.hp)).toEqual([70, 67, 62, 55]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(32);
   });
-  it("Pickpocket: 14 HP, Jostle 4, then Duck Away (6 Block) and Jostle in turn", () => {
+  it("Pickpocket: 18 HP, Jostle 5, then Duck Away (6 Block) and Jostle in turn", () => {
     const { log, s } = fight(["pickpocket"], 5);
-    expect(log.map((l) => l.intents[0])).toEqual(["Jostle 4", "Duck Away: gains 6 Block", "Jostle 4", "Duck Away: gains 6 Block", "Jostle 4"]);
-    expect(log.map((l) => l.hp)).toEqual([70, 66, 66, 62, 62]);
-    expect(enc(s).enemies[0]!.maxHp).toBe(14);
+    expect(log.map((l) => l.intents[0])).toEqual(["Jostle 5", "Duck Away: gains 6 Block", "Jostle 5", "Duck Away: gains 6 Block", "Jostle 5"]);
+    expect(log.map((l) => l.hp)).toEqual([70, 65, 65, 60, 60]);
+    expect(enc(s).enemies[0]!.maxHp).toBe(18);
   });
-  it("Goon: 14 HP; punches or grabs at even odds, never grabbing twice in a row (odds.test.ts holds the shares); a grab is 2 damage and 2 Exposed on you", () => {
+  it("Goon: 18 HP; punches or grabs at even odds, never grabbing twice in a row (odds.test.ts holds the shares); a grab is 3 damage and 2 Exposed on you", () => {
     for (let seedN = 0; seedN < 40; seedN++) {
       const c = caseOf("v_goon", { enemies: ["goon" as never], steps: [{ key: "big", goals: [symbolsGoal(40, ...ALL)] as never }] });
       const ge = gameWith({ cases: [c] });
@@ -417,8 +418,8 @@ describe("section 6.4 enemies", () => {
       }
     }
     const { log } = fight(["goon"], 3, [{ actor: 1, turn: 1, action: "grab" }, { actor: 1, turn: 2, action: "punch" }]);
-    // Grab: 2 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 5 x 1.5 = 7.
-    expect(log.map((l) => l.hp)).toEqual([70, 68, 61]);
+    // Grab: 3 damage; Exposed 2 drops to 1 at the end of your turn, so the punch is 7 x 1.5 = 10.
+    expect(log.map((l) => l.hp)).toEqual([70, 67, 57]);
   });
   it("Big Sal: 36 HP (the maintainer's ruling 3); Shakedown 8, then Call the Boys (a Goon, up to 2), Count the Money (10 Block, 1 Grit), Shakedown", () => {
     const { log, s } = fight(["big_sal"], 6, [{ actor: 2, turn: 3, action: "punch" }, { actor: 2, turn: 4, action: "punch" }, { actor: 2, turn: 5, action: "punch" }]);
@@ -497,10 +498,10 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
   });
 
   // Encounter v2 6.3 (2026-12-04; the owner: "I don't want a timer."): the fire's number changes when the door opens, never by the turn.
-  it("Smoke Over Tar Street: 'Fire: 4 damage to you', and 'Fire: 6 damage to you' once the door is open; in the fight 4, 4, 4 while it is shut", () => {
+  it("Smoke Over Tar Street: 'Fire: 5 damage to you', and 'Fire: 8 damage to you' once the door is open; in the fight 5, 5, 5 while it is shut", () => {
     const fire = caseDef(g.content, caseId("smoke_over_tar_street")).scene.pattern;
-    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 4 damage to you");
-    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Fire: 6 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire"), "scene")).toBe("Fire: 5 damage to you");
+    expect(actionText(outOfFight, actionOf(fire, "fire_through_the_door"), "scene")).toBe("Fire: 8 damage to you");
     let s = start(g, { case: "smoke_over_tar_street", deck });
     const shown: (string | undefined)[] = [];
     for (let t = 1; t <= 3; t++) {
@@ -509,6 +510,6 @@ describe("sections 6.4 and 6.5 text, as the bible prints it", () => {
       shown.push(o.screen.scene.intent?.text);
       s = end(g, s, []);
     }
-    expect(shown).toEqual(["Fire: 4 damage to you", "Fire: 4 damage to you", "Fire: 4 damage to you"]);
+    expect(shown).toEqual(["Fire: 5 damage to you", "Fire: 5 damage to you", "Fire: 5 damage to you"]);
   });
 });

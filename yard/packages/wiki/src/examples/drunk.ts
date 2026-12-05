@@ -62,12 +62,12 @@ export const nightAfter: RunExample = {
     ),
     // The miss: no damage, and the rest of its text happens.
     play("NeedleBeer", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 26 }, { check: "energy", is: 3 }, { check: "drunk", is: 5 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 32 }, { check: "energy", is: 3 }, { check: "drunk", is: 5 }),
     // A card with dead symbols can still be played, and the cards it draws are never marked.
     play("CaseFile"),
     expect({ check: "hand", is: ["Jab", "Snoop", "Haymaker", "DuckB", "DuckC"] }, { check: "misses", are: [] }, { check: "dead", are: [] }),
     play("Jab", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 20 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 26 }),
     endTurn("Snoop", "DuckB"),
     // Turn 3 reads the 5 that Needle Beer brought back, and drops it to 4.
     expect({ check: "turn", is: 3 }, { check: "drunk", is: 4 }),
@@ -101,7 +101,7 @@ export const burstAndGone: RunExample = {
     play("JabA", "Ragpicker"),
     play("Shift"),
     endTurn("Snoop", "CaseFile", "CaseFileB"),
-    expect({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 8 }),
+    expect({ check: "case", steps: ["done", [0, 2]] }, { check: "enemyHp", enemy: "Ragpicker", is: 12 }),
     // Two drinks pay for the burst: 8 energy, and Drunk 3, which the next turn would read.
     play("Gin"),
     play("Bourbon"),
@@ -170,9 +170,9 @@ export const watchersAfter: RunExample = {
     play("MeanDrunk"),
     play("NeedleBeer", "Mugger"),
     // Needle Beer's 7 lands before Mean Drunk's Grit, which comes once its text has finished.
-    expect({ check: "enemyHp", enemy: "Mugger", is: 19 }, { check: "status", unit: "player", status: "grit", is: 1 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 25 }, { check: "status", unit: "player", status: "grit", is: 1 }),
     play("Jab", "Mugger"),
-    expect({ check: "enemyHp", enemy: "Mugger", is: 12 }),
+    expect({ check: "enemyHp", enemy: "Mugger", is: 18 }),
   ],
 };
 

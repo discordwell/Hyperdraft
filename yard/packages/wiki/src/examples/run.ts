@@ -103,12 +103,12 @@ export const fence: RunExample = {
   ],
 };
 
-/** A morning: leads past their last day go cold and do what they showed, then the day's new lead arrives from the leads not yet offered. */
+/** A morning: the act's calendar sets its flag, leads past their last day go cold and do what they showed, then the day's new lead arrives from the leads not yet offered. */
 export const morning: RunExample = {
   kind: "run",
   id: "a-morning",
   title: "Leads going cold, and a new lead",
-  teaches: [104, 105, 112, 113, 115, 118, 149],
+  teaches: [104, 105, 112, 113, 115, 118, 149, 185],
   setup: {
     difficulty: "regular",
     seed: 1,
@@ -119,7 +119,8 @@ export const morning: RunExample = {
   script: [
     expect(
       { check: "board", leads: [L.midpoint, L.sal, L.sorkin] },
-      { check: "flags", are: [flagId("fire_unanswered")] },
+      // Day 5: word is out (rule 185), set first; then Tar Street goes cold.
+      { check: "flags", are: [flagId("word_out"), flagId("fire_unanswered")] },
       // Talk terms' second way, "or put Sal down" (ruling 12), names boot by rule 113, so boot is named by two steps.
       { check: "lead", lead: L.sal, soured: true, lastDay: 6, reward: "30 gold and a relic", cold: "vanishes", redPencil: true, hints: ["boot"] },
       { check: "lead", lead: L.sorkin, lastDay: 8, reward: "15 gold and a card", cold: "vanishes", redPencil: false, hints: ["book"] },
@@ -154,7 +155,8 @@ export const fullBoard: RunExample = {
     board: [open(L.sal, 6), open(L.wine, 7), open(L.chalk, 8), open(L.midpoint, 11), open(L.homburg, 9)],
     unoffered: [L.sorkin],
   },
-  script: [expect({ check: "board", leads: [L.wine, L.chalk, L.midpoint, L.homburg, L.sorkin] }, { check: "flags", are: [] })],
+  // Day 6: word is out since day 5 (rule 185); the pushed-out lead sets nothing.
+  script: [expect({ check: "board", leads: [L.wine, L.chalk, L.midpoint, L.homburg, L.sorkin] }, { check: "flags", are: [flagId("word_out")] })],
 };
 
 /** Closing a case: its follow-up joins open for its full lifespan, a lead to the same case leaves, and a split lead's route closes the other. */

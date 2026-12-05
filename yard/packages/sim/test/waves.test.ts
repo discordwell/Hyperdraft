@@ -191,8 +191,9 @@ describe("rule 177: one wave a turn, on Hard with a soured lead", () => {
 describe("rule 178: the coin's result is not on the screen before its tell", () => {
   it("both falls of the coin show the same screen until the intents of the turn before the first, and then only the earlier one shows its tell", () => {
     const start = encounterState(noir, setup("closing_time_at_the_anchor", Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }))), 1);
-    let early = withCoin(start, 0, 0);
-    let late = withCoin(start, 0, 1);
+    // Wave 1 is the dockers at closing (wave 0 the barman the calendar brings from day 9, rule 185).
+    let early = withCoin(start, 1, 0);
+    let late = withCoin(start, 1, 1);
     const shown: [EncounterView, EncounterView][] = [];
     for (let t = 1; t <= 4; t++) {
       shown.push([view(early), view(late)]);
@@ -205,19 +206,19 @@ describe("rule 178: the coin's result is not on the screen before its tell", () 
       expect(a.scene.tell).toBeNull();
     }
     // Turn 3: the coin was tossed as its intents showed. Heads (turn 4) tells; tails (turn 5) shows nothing.
-    expect(shown[2]![0].scene.tell?.text).toBe("2 Muggers come in");
+    expect(shown[2]![0].scene.tell?.text).toBe("1 Mugger and 1 Pickpocket come in");
     expect(shown[2]![1].scene.tell).toBeNull();
-    // Turn 4: heads is in the room; tails tells now.
-    expect(shown[3]![0].enemies).toHaveLength(3);
-    expect(shown[3]![1].scene.tell?.text).toBe("2 Muggers come in");
+    // Turn 4: heads is in the room (Haller, his friend and the two dockers); tails tells now.
+    expect(shown[3]![0].enemies).toHaveLength(4);
+    expect(shown[3]![1].scene.tell?.text).toBe("1 Mugger and 1 Pickpocket come in");
   });
 
   // Found by the check (core2-check.md): tossing the coin a turn early changed nothing a test read, since the screen
   // never shows a wave's turn, but a bot's sample of the state would have carried the result a turn before its tell.
   it("a bot's public sample is the same whichever way the coin will fall, until the coin is tossed as the intents of the turn before the first show", () => {
     const start = encounterState(noir, setup("closing_time_at_the_anchor", Array.from({ length: 10 }, () => ({ card: cardId("duck"), upgraded: false }))), 1);
-    let early = withCoin(start, 0, 0);
-    let late = withCoin(start, 0, 1);
+    let early = withCoin(start, 1, 0);
+    let late = withCoin(start, 1, 1);
     const sample = (s: GameState) => JSON.stringify(publicSample(noir, s, seed(7)));
     // Turns 1 and 2: the coin of a wave due on turn 4 or 5 is not tossed yet.
     for (let t = 1; t <= 2; t++) {

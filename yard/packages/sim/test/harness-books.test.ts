@@ -68,8 +68,9 @@ describe("the harness books each fight", () => {
   // row.bossHp stayed null. It now books by the encounterStarted and
   // encounterEnded events.
   it("R23/R39: when a day-11 case and the boss share one step, the boss gets its own row and its start HP", () => {
-    // Dev seed 1000010 with SteerBot: twelve_dollars_and_a_watch (soured) closes on day 11 and sorkins_vault starts in the same step.
-    const { row, stats, steps } = playOne(1_000_010, new SteerBot(), [], NO_ELITE_RELIC);
+    // Dev seed 1000009 with SteerBot: twelve_dollars_and_a_watch (soured) closes on day 11 and the_roofs starts in the same
+    // step (found again by its finder after tune-attrition, 2026-12-05, moved the runs: it was 1000010).
+    const { row, stats, steps } = playOne(1_000_009, new SteerBot(), [], NO_ELITE_RELIC);
     const events = steps.flatMap((s) => flat(s.events));
     const chained = steps.filter((s) => s.before.screen.screen === "encounter" && s.after.screen.screen === "encounter" && s.after.screen.enc.key !== s.before.screen.enc.key);
     expect(chained.length).toBe(1);
@@ -92,14 +93,14 @@ describe("the harness books each fight", () => {
   // R23: bot.ts playRun counted an encounter only on a step from another
   // screen into one, so the chained boss was missing from its count and list.
   it("R23: playRun counts the boss that starts in the day-11 case's closing step", () => {
-    const { steps } = playOne(1_000_010, new SteerBot(), [], NO_ELITE_RELIC);
+    const { steps } = playOne(1_000_009, new SteerBot(), [], NO_ELITE_RELIC);
     const keys = steps.map((s) => s.decision.key);
     let i = 0;
     const replay: Policy = (_r, legal) => {
       const key = keys[i++];
       return legal.find((l) => l.key === key)!;
     };
-    const run = playRun(NO_ELITE_RELIC, 1_000_010, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
+    const run = playRun(NO_ELITE_RELIC, 1_000_009, "regular", rand(1), { cap: keys.length + 1, deep: false, policy: replay });
     expect(run.result).not.toBe("capped");
     const started = 1 + steps.flatMap((s) => flat(s.events)).filter((e) => e.e === "encounterStarted").length;
     expect(run.encounters).toBe(started);
