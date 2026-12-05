@@ -11,9 +11,10 @@
 measure: each job is {"raw", "alpha", "matte"?, "work"?}. An alpha job is matted first (PROBE.md recipe 3):
 its existing matte when one is at "matte" and is no older than the raw, else codex_image.matte(raw, work),
 never over the raw file (recipe 8). It reports the image's size and, for an alpha job, the alpha box
-[left, top, right, bottom) and feet_x, the middle of the alpha in the box's bottom 6% of rows (the same
-rule the client's stage used, stage/actors.ts), plus the matte's components and whether the box touches
-the canvas edge (a figure the generator cut).
+[left, top, right, bottom), feet_x, the middle of the alpha in the box's bottom 6% of rows (the same
+rule the client's stage used, stage/actors.ts), and body_x, the middle of all the alpha (the anchor of a
+figure on all fours, finals.ts HEIGHTS), plus the matte's components and whether the box touches the
+canvas edge (a figure the generator cut).
 
 drawn: matches SIFT features between each pose's final and its idle's (inside the alpha) and fits a
 similarity (scale, turn, shift) with RANSAC over 15 seeds; the ratio is the median scale of the fits within
@@ -53,6 +54,17 @@ def feet_x(alpha, box):
     return left + sum((x + 0.5) * c for x, c in enumerate(cols)) / total
 
 
+def body_x(alpha, box):
+    """The middle of all the alpha in the box, weighted by coverage, in image pixels."""
+    from PIL import Image
+    left, top, right, bottom = box
+    cols = list(alpha.crop(box).resize((right - left, 1), Image.BOX).tobytes())
+    total = sum(cols)
+    if total == 0:
+        return (left + right) / 2
+    return left + sum((x + 0.5) * c for x, c in enumerate(cols)) / total
+
+
 def measure(job):
     from PIL import Image
     raw = Path(job["raw"])
@@ -75,7 +87,7 @@ def measure(job):
         w, h = im.size
     if box is None:
         return {"src": str(src), "size": [w, h], "box": None, **out}
-    out.update(src=str(src), size=[w, h], box=list(box), feet_x=round(feet_x(alpha, box), 2),
+    out.update(src=str(src), size=[w, h], box=list(box), feet_x=round(feet_x(alpha, box), 2), body_x=round(body_x(alpha, box), 2),
                cut=[side for side, hit in (("left", box[0] == 0), ("top", box[1] == 0), ("right", box[2] == w), ("bottom", box[3] == h)) if hit])
     return out
 

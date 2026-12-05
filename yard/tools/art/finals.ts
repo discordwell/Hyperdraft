@@ -55,6 +55,8 @@ import type { ArtKind, ArtRow } from "./rows.ts";
 import { artRows } from "./rows.ts";
 import type { Scene } from "./scenes.ts";
 import { PLATE_SCENES } from "./scenes.ts";
+import type { Polygon, StageCut } from "./cuts.ts";
+import { STAGE_CUTS } from "./cuts.ts";
 
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
 export type Size = readonly [width: number, height: number];
@@ -96,9 +98,10 @@ export const SQUARE_SIDE: Readonly<Record<"bust" | "relic", number>> = { bust: S
  * body is said so, and its share keeps the head the size of a standing adult's
  * (checked by eye on the style B poses, notes/art-finals.notes.md).
  */
-export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly why: string }>> = {
+export const HEIGHTS: Readonly<Record<string, { readonly share: number; readonly why: string; readonly anchor?: "body" }>> = {
   augie: { share: 1, why: "§2: tall and badly stooped; the unit every other share is of" },
-  sewer_rat: { share: 0.4, why: "§10: a fat wet rat, low and wide: small" },
+  // Top-up 2 (the screen's ask 3, 2026-12-04): at 0.4 the rat stood hip-high to the detective; the task after screen look 1: "a big rat is knee-high at most".
+  sewer_rat: { share: 0.25, anchor: "body", why: "§10: a fat wet rat, low and wide: knee-high at most (screen look 1); anchored at its body's middle, not under its hind feet, so the plate and the aim's ring stand under the whole rat" },
   pickpocket: { share: 1, why: "§10: a wiry young man, an ordinary adult" },
   mugger: { share: 1, why: "§10: hunched, lead pipe raised high; the box includes the raised pipe, so the hunched head stands lower" },
   goon: { share: 1, why: "§10: upright wide stance, an ordinary adult" },
@@ -152,8 +155,9 @@ export const RAINING_OVERRIDE = "raining.override.json";
 // and pastes it at `at` on a clear canvas of `canvas`.
 
 /**
- * Where a figure sits in its matted source: the alpha box and the middle of its feet, and for a pose drawn at
- * another scale than the idle, that scale over the idle's (DRAWN_SCALE; 1 when absent).
+ * Where a figure sits in its matted source: the alpha box and the middle of its feet (for a character anchored at
+ * its body, HEIGHTS `anchor`, the middle of all its alpha), and for a pose drawn at another scale than the idle,
+ * that scale over the idle's (DRAWN_SCALE; 1 when absent).
  */
 export type Figure = { readonly box: Box; readonly feetX: number; readonly drawn?: number };
 
@@ -241,6 +245,15 @@ export type PersonEntry = {
   readonly facing: Facing;
 };
 
+/** A background's entry: its weather, and the stage cuts measured on its picture (cuts.ts), where there are any. */
+export type BackgroundEntry = {
+  readonly raining: boolean;
+  /** The plate's foreground pieces, each a polygon of [x, y] shares of the unmirrored plate, drawn over every upstage figure. */
+  readonly occluders?: readonly Polygon[];
+  /** Each way's opening by content's way id, a polygon the way's figures are drawn inside and clipped to. */
+  readonly ways?: Readonly<Record<string, Polygon>>;
+};
+
 export type Manifest = {
   readonly style: string;
   readonly stage: {
@@ -255,7 +268,7 @@ export type Manifest = {
   readonly characters: Readonly<Record<string, CharacterEntry>>;
   /** The bystanders (people.ts) that have a final. */
   readonly people: Readonly<Record<string, PersonEntry>>;
-  readonly backgrounds: Readonly<Record<string, { readonly raining: boolean }>>;
+  readonly backgrounds: Readonly<Record<string, BackgroundEntry>>;
 };
 
 /**
@@ -263,18 +276,37 @@ export type Manifest = {
  * another's picture (a case staged on its district) the picture's, then its
  * scene's field, else false.
  */
-export function backgroundsOf(rows: readonly ArtRow[], scenes: Readonly<Record<string, Scene>>, override: Readonly<Record<string, boolean>> = {}): Record<string, { readonly raining: boolean }> {
+export function backgroundsOf(
+  rows: readonly ArtRow[],
+  scenes: Readonly<Record<string, Scene>>,
+  override: Readonly<Record<string, boolean>> = {},
+  cuts: Readonly<Record<string, StageCut>> = {},
+): Record<string, BackgroundEntry> {
   const bg = rows.filter((r) => BACKGROUND.has(r.kind));
   const keys = new Set(bg.map((r) => r.key));
   for (const k of Object.keys(override)) if (!keys.has(k)) throw new Error(`${RAINING_OVERRIDE} names ${k}, which is no background key in the catalog`);
   const byKey = new Map(bg.map((r) => [r.key, r]));
-  const raining = (key: string): boolean => {
-    const o = override[key];
-    if (o !== undefined) return o;
+  /** The key whose picture a key shows: its own, or for a case staged on its district the district's. */
+  const picture = (key: string): string => {
     const parent = byKey.get(key)?.parent ?? null;
-    return parent !== null ? raining(parent) : (scenes[key]?.raining ?? false);
+    return parent !== null ? picture(parent) : key;
   };
-  return Object.fromEntries(bg.map((r) => [r.key, { raining: raining(r.key) }]));
+  const raining = (key: string): boolean => override[key] ?? (picture(key) === key ? (scenes[key]?.raining ?? false) : raining(byKey.get(key)!.parent!));
+  return Object.fromEntries(
+    bg.map((r) => {
+      const c = cuts[picture(r.key)];
+      const occluders = c?.occluders === undefined ? [] : Object.values(c.occluders);
+      const ways = c?.ways ?? {};
+      return [r.key, { raining: raining(r.key), ...(occluders.length > 0 ? { occluders } : {}), ...(Object.keys(ways).length > 0 ? { ways } : {}) }];
+    }),
+  );
+}
+
+/** Why a polygon cannot be drawn: fewer than three points, or a point outside the plate; null when it can. */
+export function polygonFault(p: Polygon): string | null {
+  if (p.length < 3) return `${p.length} points, not 3 or more`;
+  const out = p.find(([x, y]) => !(x >= 0 && x <= 1 && y >= 0 && y <= 1));
+  return out === undefined ? null : `point [${out.join(", ")}] is outside the plate`;
 }
 
 function readOverride(path: string): Record<string, boolean> {
@@ -293,7 +325,7 @@ function readOverride(path: string): Record<string, boolean> {
 // The command.
 
 type MeasureJob = { readonly raw: string; readonly alpha: boolean; readonly matte?: string; readonly work?: string };
-type Measured = { readonly src: string; readonly size: Size; readonly box?: Box | null; readonly feet_x?: number; readonly matte?: "existing" | "made"; readonly cut?: readonly string[] };
+type Measured = { readonly src: string; readonly size: Size; readonly box?: Box | null; readonly feet_x?: number; readonly body_x?: number; readonly matte?: "existing" | "made"; readonly cut?: readonly string[] };
 type RenderOp = Placement & { readonly src: string; readonly out: string; readonly alpha: boolean };
 type Rendered = { readonly file: string; readonly bytes: number; readonly size: Size };
 
@@ -338,6 +370,8 @@ export function makeFinals(o: {
   readonly scenes?: Readonly<Record<string, Scene>>;
   /** Poses drawn at another scale than their idle; the style's DRAWN_SCALE when absent. */
   readonly drawnScale?: Readonly<Record<string, DrawnScale>>;
+  /** The plates' stage cuts; the style's STAGE_CUTS when absent. */
+  readonly cuts?: Readonly<Record<string, StageCut>>;
 }): Report {
   const scenes = o.scenes ?? PLATE_SCENES;
   const rows = artRows(buildCatalog(noir.content), (r) => existsSync(join(o.from, `${r.file}.png`)));
@@ -346,6 +380,15 @@ export function makeFinals(o: {
   for (const key of Object.keys(drawnScale)) {
     const r = rows.find((x) => x.key === key);
     if (r === undefined || r.kind !== "char" || r.parent !== null || r.pose === "idle") throw new Error(`DRAWN_SCALE names ${key}: it must be a character's pose other than the idle, with an image of its own`);
+  }
+  const allCuts = o.cuts ?? STAGE_CUTS[o.style] ?? {};
+  for (const [key, c] of Object.entries(allCuts)) {
+    const r = rows.find((x) => x.key === key);
+    if (r === undefined || !BACKGROUND.has(r.kind) || r.parent !== null) throw new Error(`STAGE_CUTS names ${key}: it must be a background with a picture of its own`);
+    for (const [name, p] of [...Object.entries(c.occluders ?? {}), ...Object.entries(c.ways ?? {})]) {
+      const fault = polygonFault(p);
+      if (fault !== null) throw new Error(`STAGE_CUTS ${key} ${name}: ${fault}`);
+    }
   }
   const matteDir = matteDirOf(o.from);
   const warnings: string[] = [];
@@ -376,14 +419,15 @@ export function makeFinals(o: {
         return null;
       }
       if (x.cut !== undefined && x.cut.length > 0) warnings.push(`${r.key}: the figure touches its raw canvas's ${x.cut.join(" and ")} edge (cut by the generator?)`);
+      const feetX = r.kind === "char" && HEIGHTS[r.contentId]?.anchor === "body" && x.body_x !== undefined ? x.body_x : x.feet_x;
       const d = drawnScale[r.key];
-      if (d === undefined) return { box: x.box, feetX: x.feet_x };
+      if (d === undefined) return { box: x.box, feetX };
       const sha = createHash("sha256").update(readFileSync(join(o.from, `${r.file}.png`))).digest("hex");
       if (!sha.startsWith(d.raw)) {
         warnings.push(`${r.key}: DRAWN_SCALE's ratio ${d.ratio} was measured on raw ${d.raw}, not this ${sha.slice(0, 12)}; left at the idle's scale, measure it again (finals.py drawn)`);
-        return { box: x.box, feetX: x.feet_x };
+        return { box: x.box, feetX };
       }
-      return { box: x.box, feetX: x.feet_x, drawn: d.ratio };
+      return { box: x.box, feetX, drawn: d.ratio };
     };
 
     const characters: Record<string, CharacterEntry> = {};
@@ -449,12 +493,22 @@ export function makeFinals(o: {
     const removed = readdirSync(o.out).filter((f) => finalName.has(f) && !keep.has(f));
     for (const f of removed) rmSync(join(o.out, f));
 
+    // A plate's cuts stand only on the picture they were measured on.
+    const cuts: Record<string, StageCut> = {};
+    for (const [key, c] of Object.entries(allCuts)) {
+      const r = rows.find((x) => x.key === key)!;
+      const raw = join(o.from, `${r.file}.png`);
+      if (!existsSync(raw)) continue;
+      const sha = createHash("sha256").update(readFileSync(raw)).digest("hex");
+      if (sha.startsWith(c.raw)) cuts[key] = c;
+      else warnings.push(`${key}: STAGE_CUTS were measured on raw ${c.raw}, not this ${sha.slice(0, 12)}; left out of the manifest, measure them again`);
+    }
     const manifest: Manifest = {
       style: o.style,
       stage: { unit: "the background's height", head: STAGE.head, feet: STAGE.feet, detectiveX: STAGE.detectiveX, enemyX: STAGE.enemyX, spritePxPerUnit: SPRITE_PX_PER_UNIT },
       characters: sortKeys(characters),
       people: sortKeys(people),
-      backgrounds: backgroundsOf(rows, scenes, readOverride(join(o.out, RAINING_OVERRIDE))),
+      backgrounds: backgroundsOf(rows, scenes, readOverride(join(o.out, RAINING_OVERRIDE)), cuts),
     };
     writeFileSync(join(o.out, MANIFEST), `${JSON.stringify(manifest, null, 1)}\n`);
     const have = new Set(written.map((w) => w.file.replace(/\.(webp|png)$/, "")));
@@ -508,6 +562,8 @@ function main(argv: readonly string[]): number {
   for (const [id, c] of Object.entries(rep.manifest.people)) console.log(`  person ${id.padEnd(8)} height ${c.height.toFixed(3)}  canvas ${c.canvas.join("x")}  baseline ${c.baseline}  anchor ${c.anchor}  faces ${c.facing}`);
   const rain = Object.entries(rep.manifest.backgrounds).filter(([, b]) => b.raining).map(([k]) => k);
   console.log(`  raining: ${rain.length === 0 ? "none" : rain.join(", ")}${existsSync(join(out, RAINING_OVERRIDE)) ? ` (with ${RAINING_OVERRIDE})` : ""}`);
+  const cut = Object.entries(rep.manifest.backgrounds).filter(([, b]) => b.occluders !== undefined || b.ways !== undefined);
+  console.log(`  stage cuts: ${cut.length === 0 ? "none" : cut.map(([k, b]) => `${k} (${b.occluders?.length ?? 0} occluders${b.ways === undefined ? "" : `, ways ${Object.keys(b.ways).join(" ")}`})`).join("; ")}`);
   if (rep.removed.length > 0) console.log(`  removed (no raw image now): ${rep.removed.join(", ")}`);
   for (const w of rep.warnings) console.log(`  warning: ${w}`);
   const act1 = rep.missing.filter(inAct1);

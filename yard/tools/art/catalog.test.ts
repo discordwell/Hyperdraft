@@ -415,9 +415,9 @@ describe("plates on the whole-picture stage (maintainer's ruling 2026-12-03)", (
   });
 
   it("paints a plate again from its earlier picture, passed by path from the rejected images, so the place stays the same place", () => {
-    // Top-up 2 (2026-12-04): Dot's room gains the doorway the landlady stands in; the truck goes off the end of Pier Nine.
+    // Top-up 2 (2026-12-04): Dot's room gains the doorway the landlady stands in; the truck goes off the end of Pier Nine; the Flats gain the school's cellar door.
     const again = Object.entries(PLATE_SCENES).filter(([, s]) => s.repaint !== undefined);
-    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/somebodys_been_in_her_room"]);
+    expect(again.map(([k]) => k).sort()).toEqual(["bg/case/a_truck_off_pier_nine_act1", "bg/case/somebodys_been_in_her_room", "bg/district/flats"]);
     for (const [key, s] of again) {
       const j = job(key);
       expect(j.refs, key).toEqual([expect.stringMatching(new RegExp(`/rejected/${s.repaint!.from.replace(/\./g, "\\.")}$`))]);

@@ -47,5 +47,68 @@ yard-core2 and yard-screen worktrees. Image calls: codex_image.py batch -j 3, on
   shoes (seven rows), amendments.json (Sneaky Pete passes sheet.jungle_buzzard). Tests 70/70 (2 new).
 - `pnpm art:catalog B`: jobs.json differs from before (jobs.before-topup2.json) in exactly 18 new keys and the two
   repainted plates' prompt and refs; sheets.json identical.
-- Batch topup4 (14 jobs: 3 left poses, 7 busts, the card, the driver, 2 plates) started; the six figures drawn from
-  the new busts wait for it (topup5).
+- topup4 (04:25:08Z-04:29:29Z, 4:21): 13 ok, 1 failed: char/augie/boot.left refused by moderation ("violence",
+  request 34e85535-a8e6-41f8-b484-bce4de1d192f); the same prompt passed on its retry in topup5.
+- Matte (matte_gate.py jobs.json): every new sprite real alpha, components 1, edge_px 1 (fringe 2 or 3, the known
+  gouache ring; packet B gates on edge_px).
+- Looks, alone (looks/topup2/alone) and in place (looks/topup2/*):
+  - PASS the seven busts: landlady (hair net, sage print, apron, hand at collar: her figure's face), drifter (green
+    cap, wet grey greatcoat, stubble), desk sergeant (navy cap with a silver badge, grey walrus moustache, pale blue
+    shirtsleeves, chevrons, braces, pencil at the ear), brakeman (hickory cap, oil-brown jacket, striped overalls),
+    motorman (grey cap and uniform, clipped moustache, changer strap), super (bald, undershirt, braces, scared),
+    housekeeper (iron-grey bun, high white collar, keys; weakest: the black dress came out navy-black, as the
+    Butler's first tailcoat did). In the screen's face disc (PersonFace's crop) at 56 and 112 px every face reads
+    and none is another's (looks/topup2/face_chips.png).
+  - PASS lips.left, force.left, boot.left: taped left hand near, brass button on the far edge, face lit from the upper
+    left, the likeness of the other nine; at game size beside their right-facing twins the hats stand level and the
+    heads match (looks/topup2/augie_left_in_place.png). finals.py drawn cannot fit a figure turned the other way (4
+    inliers); drawn_left.py (the final flipped for the measurement only) gives lips.left 1.01-1.02, boot.left
+    0.95-1.01, force.left 1.04 against the idle: no DRAWN_SCALE entry (the bar is 15%). Weakest: lips.left leans in
+    less than lips. In place: Calm her (wine cellar, Bridget behind the barrels at his left) and Down the stairs
+    (Dot's room, shouldering out by the new doorway) both read.
+  - PASS card/sneaky_pete: the Jungle Buzzard of his sheet (wild white hair and beard, red blanket, blue-grey rags),
+    grinning, holding out a squat green bottle with its label half torn, fingerless grey glove, on a deep blue (the
+    brief's Prussian came out ultramarine, #032C5A, L* 18 C* 33: plainly blue, packet B ruling 4). In a hand of drink
+    cards at 138 and 276 px it reads and is unlike Rotgut (looks/topup2/card_in_hand.png).
+  - PASS person/driver: heavy young man in wet baker's whites, teal neckerchief, one arm limp, the other hand closed
+    at shoulder height, head lolling. In place on the repainted pier: at 0.14 by the ladder he reads; at 0.56 lift
+    0.16 (beats 1, 2) he stands small on the pier's top, not in the cab (see the truck below).
+  - PASS bg/case/somebodys_been_in_her_room: the same room (edge fit of the bed and the window: shift 0, 0), an open
+    door at the left edge (leaf 0-0.044, opening 0.048-0.135, lintel 0.405) with a stair rail going down beyond. The
+    landlady at 0.04 stands in front of the open door at the doorway's side and reads as in the doorway.
+  - REJECT bg/case/a_truck_off_pier_nine_act1 try 2, keep try 1: try 1 (the earlier quay plate passed as reference)
+    hung the truck nose-down down the pier's teal face into the water, ladder at the left, crane, ship, lamp and rain
+    kept; its cab window is at x 0.47-0.52, y 0.60-0.67. The driver is staged in the cab at 0.56 lift 0.16, and a
+    staged figure's head stays on the 40% line whatever its lift (yard-screen stand.ts), so no standing figure can be
+    in a window that low. Try 2 asked for open water and the window at head height; it came back with the wall, the
+    truck flatter and the window still at 62-70%. Premise checked and dropped: a cab half under water at the floor's
+    edge cannot hold its window at head height. Try 1 restored (rejected/B/log.md), its prompt the prompt of record.
+- topup5 (04:34:02Z-04:37:05Z, 3:03): 8 ok (six figures from the new busts, boot.left's retry, the truck's try 2).
+  - PASS drifter (hands up open at the shoulders, bindle at his feet, faces right; on the paddy wagon's stoop),
+    brakeman, motorman (calling down the car, hand cupped, controller with a brass crank), super (dead match held
+    up, thumb in a brace), housekeeper (navy-black dress as her bust). Each stood on its case's plate beside the
+    detective and the enemies reads at its size (looks/topup2/voices/_grid.png).
+  - REJECT desk_sergeant try 1: head and eyes turned to screen-right as his bust faces, though asked left (manifest
+    says left). Amended (amendments.json pose).
+- The Flats have no cellar door where the School on Cable Street's Professor comes in (0.08, bg/district/flats):
+  brick wall only. Painted from its own picture like Dot's room (scenes.ts repaint; old plate rejected/B a1).
+- topup6 (2 jobs): 2 ok. PASS bg/district/flats (cellar doorway at 0.022-0.129, 0.535-0.848, plank door open, steps;
+  viaduct, tenements and lamp unmoved: edge fit shift 0, 0, correlation 0.99). PASS desk_sergeant try 2 (head and
+  eyes to screen-left, the bust's likeness).
+- Finals tool: `HEIGHTS.sewer_rat` 0.25 (0.105 of the plate) with `anchor: "body"`; finals.py measures body_x (the
+  alpha's middle) and the finals anchor such a character there (rat canvas 439x260, anchor 207). cuts.ts holds the
+  plates' occluders and ways, each pinned to its raw plate's sha; finals write `backgrounds[key].occluders` (a list
+  of polygons) and `ways` (by way id), and drop a plate's cuts with a warning when its raw image changed. Tests 76/76.
+- Cuts measured on 2x to 5x crops with a grid (crop_grid.py, levels stretched in the dark bands), drawn back over each
+  case with its figures (stage_look.py --outline --fit; looks/topup2/drawback, looks/topup2/cuts/_checks.png): 14
+  plates. Occluders: Big Sal's desk, the barrels (screen T2's, checked), the bed (head, mattress, foot) and the torn
+  blind, the paddy wagon's and the shell game's lamp posts, Ninth Street's telephone pole. Ways: window, drain, arch,
+  yard_office (the office's window), warehouse_door, coal_hatch, cellar_door, chute (the coal bin), coal (the heap),
+  wagon (its rear door), trolley_door, and cab_window (not a content way). No cut where nothing stands in front:
+  June (night court: the bar rail is behind her), Tuesday (both jungles), Lottie, Sorkin (his own counter beside the
+  plate's desk), the Peacoat (above the stair rail), the Ragman's cart's bull, Bridget on the stairs.
+- Hue (hue_topup2.py, looks/topup2/hue_topup2.json, red+orange % of pixels saturated / any lightness, near-black %):
+  new busts 31.1/31.6 (set 42.8/44.2), new people 15.3/21.5 (top-up 1's 28.7/32.4), Augie left 61.9 (his nine
+  63.7), Sneaky Pete 26.8 (cards 36.9), repainted plates 17.2 (their earlier pictures 16.3); whole set 34.5 -> 34.3.
+  Near-black (L* < 20) rises only on coloured darks (Sneaky Pete's blue ground, black_C 27; the sergeant's walnut
+  desk, 24) and the housekeeper's black dress; whole set 22.8 -> 22.9.
