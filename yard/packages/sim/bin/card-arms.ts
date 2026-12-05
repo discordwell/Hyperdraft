@@ -3,7 +3,7 @@
 // base configuration, then for each card one arm that always takes it when
 // offered (--prefer) and one that never does (--omit), all on the same seeds.
 //
-//   node packages/sim/bin/card-arms.ts --cards a,b,c [--runs 500] [--seeds dev] [--workers 6] [--out PATH] [base flags of sim:runs]
+//   node packages/sim/bin/card-arms.ts --cards a,b,c [--runs 500] [--seeds dev] [--workers N] [--out PATH] [base flags of sim:runs]
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -32,7 +32,7 @@ const chunks = chunk(seeds, flags.taskSize);
 const tasks: Task[] = arms.flatMap((arm) => chunks.map((s) => ({ game: NOIR, spec: arm.spec, seeds: s, difficulty: flags.difficulty, overrides: flags.overrides })));
 const t0 = performance.now();
 let done = 0;
-const results = await runPool(tasks, Math.min(6, flags.workers), () => {
+const results = await runPool(tasks, flags.workers, () => {
   done++;
   process.stderr.write(`\r${done}/${tasks.length} tasks`);
 });

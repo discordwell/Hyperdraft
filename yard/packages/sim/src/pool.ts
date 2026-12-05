@@ -5,15 +5,37 @@
 
 import { Worker } from "node:worker_threads";
 import { availableParallelism } from "node:os";
+import { execFileSync } from "node:child_process";
 import type { Job, JobKind, JobMap } from "./jobs.ts";
 import type { Task, TaskResult } from "./task.ts";
 
 type Envelope = { readonly index: number; readonly job: Job };
 type Reply = { readonly index: number; readonly ok: true; readonly result: unknown } | { readonly index: number; readonly ok: false; readonly error: string };
 
-/** Workers to use by default: every core but one, at least 1. */
+let fast: number | null = null;
+
+/** The machine's fast cores: on Apple silicon its performance cores (sysctl hw.perflevel0), elsewhere every core. */
+export function fastCores(): number {
+  if (fast !== null) return fast;
+  let n = 0;
+  if (process.platform === "darwin") {
+    try {
+      n = Number(execFileSync("sysctl", ["-n", "hw.perflevel0.physicalcpu"], { encoding: "utf8" }).trim());
+    } catch {
+      n = 0;
+    }
+  }
+  fast = Number.isInteger(n) && n > 0 ? n : availableParallelism();
+  return fast;
+}
+
+/**
+ * Workers every sim tool, `pnpm game` and `pnpm game:soak` use by default (loops-game, 2026-12-05): the fast cores
+ * less 4, left for the rest of the machine's work (the machine is shared; a job that took every core pushed its load
+ * past 100), at least 1. On this machine's 12 performance cores, 8. `--workers N` sets another.
+ */
 export function defaultWorkers(): number {
-  return Math.max(1, availableParallelism() - 1);
+  return Math.max(1, fastCores() - 4);
 }
 
 /**

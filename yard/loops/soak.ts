@@ -1,8 +1,27 @@
-// `pnpm game:soak`: the gameplay loop's slow tier, run before a step is called done (BRIEF 5.6). Owned by the
-// gameplay side (README.md). A skeleton until its builder fills it: it says what it will do and fails.
+// `pnpm game:soak`: the gameplay loop's slow tier, run before a step is called done (BRIEF 5.6). Owned by the gameplay
+// side (README.md). With no browser, side by side:
+//   - the slow tests (vitest's `soak` project, `*.soak.test.ts`): whole runs, thousands of encounters and searches,
+//     and the trace gate (packages/sim/src/trace.ts), on its own 3 threads;
+//   - the fire census at a small size (packages/sim/bin/coverage.ts 300 30 20): random and greedy encounters and runs
+//     and T2 runs under Tier 0's deep checks; it fails on a crash, a broken invariant or a run that never ends.
+// The fast tier is `pnpm game`.
+//
+//   pnpm game:soak [--workers N]     (default: the machine's fast cores less 4; at least 5 is best)
 
-console.error(`pnpm game:soak: not built yet. It will, with no browser:
-  - run the slow tests that play whole runs (the simulated players' runs, the sims' ladders and fight logs, the
-    content's whole-run checks), moved here from pnpm game with the reason for each;
-  - before a step is called done, never after every change.`);
-process.exit(1);
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { finish, runStep, vitest, workersOf } from "./steps.ts";
+import type { Step } from "./steps.ts";
+
+const workers = workersOf(process.argv.slice(2));
+const t0 = performance.now();
+// The trace gate's own threads and the census's main thread, out of the vitest workers.
+const trace = Math.max(1, Math.min(3, workers - 2));
+const census = join(tmpdir(), `yard-soak-census-${process.pid}.json`);
+console.log(`pnpm game:soak: ${workers} workers (tests ${Math.max(1, workers - trace - 1)}, the trace gate ${trace}, the census 1)`);
+
+const steps: Step[] = [
+  vitest("slow tests", "soak", Math.max(1, workers - trace - 1), { YARD_TRACE_WORKERS: String(trace) }),
+  { name: "fire census (small)", cmd: "node", args: ["packages/sim/bin/coverage.ts", "300", "30", "20", "--workers", "1", "--out", census] },
+];
+process.exit(finish("pnpm game:soak", t0, await Promise.all(steps.map(runStep))));

@@ -76,7 +76,7 @@ describe("bots read only public information", () => {
       checked++;
     }
     expect(checked).toBeGreaterThan(20);
-  }, 60_000);
+  }, 600_000);
 
   it("decide the same when enemy intents are hidden (V34f) and differ", () => {
     let checked = 0;
@@ -108,7 +108,7 @@ describe("bots read only public information", () => {
     }
     expect(checked).toBeGreaterThan(20);
     expect(changed).toBeGreaterThan(10);
-  }, 60_000);
+  }, 600_000);
 
   it("P4's lookahead decides the same on twins, on the board, rewards and the Fence", () => {
     // Small numbers keep it quick; the samples, not their count, are what could leak.
@@ -132,7 +132,7 @@ describe("bots read only public information", () => {
       state = res.state;
     }
     expect(checked).toBe(6);
-  }, 120_000);
+  }, 600_000);
 
   it("decide the same through a whole run when the seed is swapped at every decision", () => {
     const t2 = new SearchBot(noir);
@@ -152,7 +152,7 @@ describe("bots read only public information", () => {
       decisions++;
     }
     expect(decisions).toBeGreaterThan(100);
-  }, 60_000);
+  }, 600_000);
 
   it("under hidden intents (V34f), a sample never shows a Goon grabbing twice in a row", () => {
     // The Goon's pick (part 1 §6.4): punch or grab at even odds, never two grabs. A sample rolls the
