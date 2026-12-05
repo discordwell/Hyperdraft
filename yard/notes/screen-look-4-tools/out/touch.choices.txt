@@ -1,0 +1,11 @@
+touch-043-board	board	offDuty:study	hp 65/70
+touch-044-study	study	upgrade:1	hp 65/70
+touch-045-study	study	upgrade:2	hp 65/70
+touch-046-board	board	follow:a1_4_gray_homburg	hp 65/70
+touch-055-reward	reward	takeCard:telegraphed	hp 67/70
+touch-056-board	board	follow:street_jungle_coffee_act1	hp 67/70
+touch-063-reward	reward	takeCard:under_the_table	hp 70/70
+touch-064-board	board	follow:a1_1_wine_cellar	hp 70/70
+touch-073-reward	reward	takeCard:haymaker	hp 70/70
+touch-074-board	board	follow:a1_midpoint_the_jungle_under_the_viaduct	hp 70/70
+touch-081-reward	reward	takeCard:spit_on_your_hands	hp 70/70
