@@ -36,7 +36,7 @@ const staged: CaseDef = {
   waves: [{ enemies: [{ enemy: BITER, cast: null, ownStep: null }], turn: 3, waits: atWindow, via: wayId("window") }],
   beats: [
     { steps: [{ ...base.beats[0].steps[0], at: 0.4, pose: "lips" }, { ...base.beats[1]!.steps[0], at: 0.36, pose: "lens" }] },
-    { steps: [{ ...base.beats[2]!.steps[0], at: { x: 0.12, lift: 0.1 }, pose: "force" }], place: reverse, people: [], line: { who: { by: "augie" }, says: "Down we go." } },
+    { steps: [{ ...base.beats[2]!.steps[0], at: { x: 0.12, lift: 0.1 }, pose: "force", faces: "left" }], place: reverse, people: [], line: { who: { by: "augie" }, says: "Down we go." } },
   ],
 };
 
@@ -66,10 +66,10 @@ describe("rule 175: the opening line", () => {
 describe("encounter v2 2.6: Augie stands where the step is", () => {
   it("starts at the open beat's first step, and goes to the step he puts symbols on", () => {
     const s = opened();
-    expect(screen(g, s).stage.augie).toEqual({ step: stepKey("who_sent_you"), at: 0.4, pose: "lips" });
+    expect(screen(g, s).stage.augie).toEqual({ step: stepKey("who_sent_you"), at: 0.4, pose: "lips", faces: "right" });
     const r = endTurn(s, [1]);
     expect(events(r, "stepWorked")).toEqual([{ e: "stepWorked", step: stepKey("the_board") }]);
-    expect(screen(g, r.state).stage.augie).toEqual({ step: stepKey("the_board"), at: 0.36, pose: "lens" });
+    expect(screen(g, r.state).stage.augie).toEqual({ step: stepKey("the_board"), at: 0.36, pose: "lens", faces: "right" });
   });
 
   it("a beat that opens moves him to its first step, turns the camera round, sends the landlady off and says its line, which stays until your next action", () => {
@@ -81,7 +81,7 @@ describe("encounter v2 2.6: Augie stands where the step is", () => {
     ]);
     const v = screen(g, r.state);
     expect(v.beats.map((b) => b.state)).toEqual(["done", "open"]);
-    expect(v.stage.augie).toEqual({ step: stepKey("the_stairs"), at: { x: 0.12, lift: 0.1 }, pose: "force" });
+    expect(v.stage.augie).toEqual({ step: stepKey("the_stairs"), at: { x: 0.12, lift: 0.1 }, pose: "force", faces: "left" });
     expect(v.stage.place.mirror).toBe(true);
     expect(v.stage.people).toEqual([]);
     expect(v.stage.line).toEqual({ who: { by: "augie" }, name: "Augie", says: "Down we go." });

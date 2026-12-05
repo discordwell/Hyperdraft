@@ -3,8 +3,8 @@
 // with its first N stated shuffles and then empty ends of turn. Fixture
 // sessions never write the save unless asked.
 
-import type { Action, Example, Game, GameState, RunExample } from "@yard/core";
-import { actionKey, buildExampleState, cloneState, observe, runRunExample, step } from "@yard/core";
+import type { Action, CaseId, Example, Game, GameState, RunExample } from "@yard/core";
+import { SCHEMA, actionKey, buildExampleState, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, observe, runRunExample, seed, startEncounter, step } from "@yard/core";
 import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
@@ -28,6 +28,8 @@ export type FixtureSpec =
       readonly order?: readonly number[];
     }
   | { readonly cellar: { readonly shuffles: number; readonly emptyTurns: number } }
+  /** An Act 1 case on its first turn (firstTurnSession): screen M3's picture of every case. */
+  | { readonly firstTurn: string }
   /** One of the combat screen's reference states (reference.ts), on the cases as content stages them. */
   | { readonly reference: ReferenceId };
 
@@ -110,6 +112,24 @@ export function exampleSession(game: Game, id: string, at: "start" | "end" | num
   enc.enemies = order.map((uid) => enc.enemies.find((e) => e.uid === uid)!);
   return new Session(game, moved, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
 }
+
+/**
+ * An Act 1 case on its first turn as a run meets it: the starter deck at full HP, a street case on day 2, and Night
+ * Court closed, so the Ragman's Debtors wear faces the run has met (rule 146) as a run that reaches him has. Built by
+ * the engine's own run and encounter start, so everything on the screen is the engine's (screen M3's pictures).
+ */
+export function firstTurnSession(game: Game, id: string, seedValue = 1): Session {
+  const caseId = id as CaseId;
+  const run = initialRun(game, { seed: seed(seedValue), difficulty: "regular", forced: {}, hp: game.content.economy.maxHp, gold: 99, relics: [], flags: [] });
+  run.closed = [NIGHT_COURT];
+  const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run, screen: { screen: "board" } };
+  const sim = { game, state, log: createLog(false) };
+  startEncounter(sim, { caseId, soured: false, street: caseDef(game.content, caseId).street ? { act: run.act, day: 2 } : null });
+  finishEndedEncounters(sim);
+  return new Session(game, state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE });
+}
+
+const NIGHT_COURT = "night_court" as CaseId;
 
 /** A reference state (reference.ts) as a fixture session, on the staged game, so the screen reads the staged cases. */
 export function referenceSession(id: ReferenceId): Session {

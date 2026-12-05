@@ -73,3 +73,15 @@ The maintainer's rulings on items 1 to 4, and what was built (core, content and 
 - A lint for the content (beside lint 20): a step whose subject is a person stands its spot on the side the pose faces (the person to its right for a right-facing pose), and a `force` step's spot has an object at its pushing side in the plate (the content names it, as `Place.ways` names a way).
 
 The screen draws nothing of this until the field and the art land: a facing it does not have would be a guess.
+
+## Answered (screen M3, 2026-12-04)
+
+- **Item 7, built.** `CaseStepDef.faces` (right when left out) and `CaseStepDef.subject` (a person of the picture, or
+  a thing the plate paints, named, at its spot), observed as `StepView.faces` and `stage.augie.faces`. Lint 20's facing
+  clause (`content-noir/test/encounter-lints.ts facingFaults`): a step worked on a person (by name or otherwise) or a
+  force step names its subject and faces it; a step worked with an enemy faces right. Every Act 1 step whose subject is
+  on his left faces left: *Calm her* and *Get her out* (Bridget), *Ask Tuesday about him*, *The drifter's story* and
+  *Get him clear*, *Down the stairs* (the door off the left edge), *Down the fire escape*, *Over the fence* (the
+  reverse shot), *Block the chute*, *Up the ladder*, *The bill of lading* (the crate of mirrors). *Down the stairs* is
+  boot at 0.12, as item 7 proposed, until the doorway is painted. The client turns him only where the manifest lists
+  the pose painted facing left; the frozen finals (B-frozen-1205) list none, so he is drawn as before.

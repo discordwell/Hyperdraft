@@ -202,7 +202,7 @@ export function encounterObservation(): Observation {
       },
       stage: {
         place: { plate: "bg/case/wine_cellar", mirror: false, ways: [] },
-        augie: { step: stepKey("find_the_bottle"), at: 0.17, pose: "lens" },
+        augie: { step: stepKey("find_the_bottle"), at: 0.17, pose: "lens", faces: "right" },
         people: [],
         waiting: [],
         line: null,
@@ -210,10 +210,10 @@ export function encounterObservation(): Observation {
       ifCleared: { then: "next", comes: [{ enemy: RAT, name: "Sewer Rat", count: 3 }], text: "3 Sewer Rats come in" },
       fightThrough: null,
       beats: [
-        { state: "done", steps: [{ key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], at: 0.17, pose: "lips", placed: 1, size: 1, filled: true, onFill: null, onFillParts: [] }] },
+        { state: "done", steps: [{ key: stepKey("calm_her"), name: "Calm her", text: "1 of lips", goals: [{ goal: "symbols", accepts: ["lips"], count: 1 }], at: 0.17, pose: "lips", faces: "left", placed: 1, size: 1, filled: true, onFill: null, onFillParts: [] }] },
         {
           state: "open",
-          steps: [{ key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", goals: [{ goal: "symbols", accepts: ["lens", "book"], count: 2 }], at: 0.17, pose: "lens", placed: 1, size: 2, filled: false, onFill: null, onFillParts: [] }],
+          steps: [{ key: stepKey("find_the_bottle"), name: "Find the bottle", text: "2 of lens or book", goals: [{ goal: "symbols", accepts: ["lens", "book"], count: 2 }], at: 0.17, pose: "lens", faces: "right", placed: 1, size: 2, filled: false, onFill: null, onFillParts: [] }],
         },
       ],
       held: { symbols: [], wilds: 0 },

@@ -109,9 +109,9 @@ export const tarStreet: CaseDef = {
     together(step("find_her", "Find her", [symbols(2, "lens", "lips")], { at: 0.12, pose: "lens" })),
     // Encounter v2 6.3 asks 3 (it was 2): the expert's median goes from 2 turns to 3. His shoulder to the door, a boot
     // step on an object (the maintainer's ruling 4).
-    together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force" })),
+    together(step("the_jammed_door", "The jammed door", [symbols(3, "boot", "key")], { at: 0.8, pose: "force", subject: { thing: "Lottie's door", at: 0.9 } })),
     // Lottie in the doorway, coughing, then out the window with him.
-    { steps: [step("out_the_window", "Out the window", [symbols(2, "boot", "key")], { at: 0.7, pose: "force" })], people: [{ who: LOTTIE, at: 0.86 }] },
+    { steps: [step("out_the_window", "Out the window", [symbols(2, "boot", "key")], { at: 0.7, pose: "force", subject: { thing: "the window", at: { x: 0.74, lift: 0.4 } } })], people: [{ who: LOTTIE, at: 0.86 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -284,7 +284,8 @@ export const waterTower: CaseDef = {
     // in one turn in 22% of the expert's fights, and in two in 58% (measured, game2-b2 notes).
     together(step("the_mark_by_matchlight", "The mark, by matchlight", [symbols(4, "lens", "book")], { at: 0.3, pose: "lens" })),
     // In the room: the camera turns round to the fence, and Augie goes over it, or through the gate bull.
-    { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force" })], place: { ...yards, mirror: true, ways: [] } },
+    // The reverse shot puts the fence at his left: over it he faces left; through the gate bull is his Defeat way.
+    { steps: [step("over_the_fence", "Over the fence", [defeat({ cast: GATE_BULL }), symbols(3, "boot", "key")], { at: 0.3, pose: "force", faces: "left", subject: { thing: "the fence", at: 0.15 } })], place: { ...yards, mirror: true, ways: [] } },
   ],
   optional: { key: stepKey("copy_it_into_the_notebook"), name: "Copy it into the notebook", goal: symbols(1, "book"), reward: [setFlag(MARK_COPIED)] },
   rival: null, onClose: [], followUps: [A1_4],
@@ -328,7 +329,7 @@ export const grayHomburg: CaseDef = {
     // In the room: inside the warehouse, Augie prises the crates open and finds silver plate and hand mirrors.
     { steps: [step("the_crates", "The crates", [symbols(3, "lens", "book")], { at: 0.16, pose: "lens" })], place: warehouse },
     // In the room: in the crate with the mirrors he reads the bill of lading: "C.I.L., by hand".
-    together(step("the_bill_of_lading", "The bill of lading", [symbols(2, "book")], { at: 0.24, pose: "book" })),
+    together(step("the_bill_of_lading", "The bill of lading", [symbols(2, "book")], { at: 0.24, pose: "book", faces: "left", subject: { thing: "the crate of mirrors", at: { x: 0.12, lift: 0.4 } } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [A1_5],
 };
@@ -455,9 +456,13 @@ export const twelveDollars: CaseDef = {
 
 /** Stanley Kowalczyk, the Pickpocket the School on Cable Street's step names (rule 146's fixed cast). */
 const STANLEY = "Stanley Kowalczyk";
-/** Cable Street in the Flats: the area steps down to the school's cellar door at the foot of the brick front at the left. */
+/**
+ * Cable Street in the Flats, mirrored: the brick front with the area steps down to the school's cellar door at the right,
+ * behind the lookouts who keep it, so the Professor comes up behind his class and never crosses Augie (game2-check: at
+ * 0.08 on the unmirrored plate he came in at the left edge and walked across him).
+ */
 const CELLAR_DOOR = wayId("cellar_door");
-const cableStreet: Place = { plate: "bg/district/flats", mirror: false, ways: [{ id: CELLAR_DOOR, at: 0.08 }] };
+const cableStreet: Place = { plate: "bg/district/flats", mirror: true, ways: [{ id: CELLAR_DOOR, at: 0.9 }] };
 /** The school: the barred window and the lamp at the left, the coat hung with bells over the bench, the blackboard at the right. */
 const school: Place = { plate: "bg/case/the_school_on_cable_street", mirror: false, ways: [] };
 
@@ -490,7 +495,7 @@ export const cableStreetSchool: CaseDef = {
   waves: [wave([slot(E.professor)], 2, undefined, { via: CELLAR_DOOR }), wave([slot(E.pickpocket), slot(E.pickpocket)], LAST_WAVE_TURN.elite, 3)],
   scene: { name: "The Cellar School", pattern: null },
   beats: [
-    // In the room: the lookouts go for Augie at the top of the area steps, and he talks his way past them or slips the
+    // In the room: the lookouts between Augie and the area steps go for him, and he talks his way past them or slips the
     // cellar door's lock. In order: the boy and the teacher are below, through that door.
     together(step("past_the_lookouts", "Past the lookouts", [symbols(3, "lips", "key")], { at: 0.2, pose: "lips" })),
     // In the room: the cellar school, the coat hung with bells over the bench, the Professor at his blackboard and the

@@ -21,11 +21,11 @@ import { MUGGER, YARD_BULL } from "../src/act1/enemies.ts";
 import { BIG_SAL } from "../src/act1/elites.ts";
 import { BRIDGET } from "../src/people.ts";
 import { FIRE_UNANSWERED } from "../src/flags.ts";
-import { BIG_SAL_OFFICE, TAR_STREET } from "../src/act1/cases.ts";
+import { BIG_SAL_OFFICE, E, TAR_STREET } from "../src/act1/cases.ts";
 import { SOMEBODYS_BEEN_IN_HER_ROOM, THE_LEDGER_CAGE } from "../src/act1/spine.ts";
 import { WINE_CELLAR } from "../src/act1/wine-cellar.ts";
 import { BAND, SEEDS, caseVersions, fastPace, incomingStill, incomingTable, largestRow } from "./incoming.ts";
-import { eliteNotGrowing, emptyRoomsThatDoNotBurn, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
+import { eliteNotGrowing, emptyRoomsThatDoNotBurn, facingFaults, harmlessEnemies, metersNotByEnemies, namedButNotDrawn, namedWithNoSecondWay, quietFirstTurns, spotsInTheRow, stepShapeFaults, uncappedGrowth } from "./encounter-lints.ts";
 
 const content = noir.content;
 const cases = Object.values(content.cases);
@@ -311,6 +311,7 @@ function encounterFaults(): string[] {
     ...eliteNotGrowing(content).map((f) => `lint 17: ${f}`),
     ...emptyRoomsThatDoNotBurn(content).map((f) => `lint 19: ${f}`),
     ...cases.flatMap((c) => namedButNotDrawn(content, c)).map((f) => `lint 20: ${f}`),
+    ...cases.flatMap((c) => facingFaults(content, c)).map((f) => `lint 20: ${f}`),
     ...cases.flatMap((c) => namedWithNoSecondWay(content, c)).map((f) => `lint 21: ${f}`),
   ];
 }
@@ -412,6 +413,19 @@ describe("encounter v2's lints catch what they are for", () => {
       "smoke_over_tar_street: no enemies but 1 later waves",
       "smoke_over_tar_street: its Scene can pass an enemy turn without dealing you damage",
     ]);
+  });
+
+  it("lint 20: a step that faces away from its subject, names a person it is not worked on, pushes nothing, or turns from an enemy", () => {
+    const calm = cellar.beats[0]!.steps[0]!;
+    const turned: CaseDef = { ...cellar, beats: [{ ...cellar.beats[0]!, steps: [{ ...calm, faces: "right" }] }, ...cellar.beats.slice(1)] as unknown as CaseDef["beats"] };
+    expect(facingFaults(content, turned)).toEqual(["wine_cellar calm_her: faces right, and bridget is on his left"]);
+    const away: CaseDef = { ...cellar, beats: [together(step("ask_bridget", "Ask Bridget", [symbols(1, "lips")], { at: 0.15, pose: "lips" })), ...cellar.beats.slice(1)] as unknown as CaseDef["beats"] };
+    expect(facingFaults(content, away)).toEqual(["wine_cellar ask_bridget: names Bridget, who is not its subject"]);
+    const shove: CaseDef = { ...cellar, beats: [together(step("shove", "Shove", [symbols(1, "boot")], { at: 0.15, pose: "force" })), ...cellar.beats.slice(1)] as unknown as CaseDef["beats"] };
+    expect(facingFaults(content, shove)).toEqual(["wine_cellar shove: a force step names no thing it pushes"]);
+    const rats: CaseDef = { ...cellar, beats: [together(step("stamp", "Stamp", [symbols(1, "boot")], { at: 0.15, pose: "boot", faces: "left", names: E.sewerRat })), ...cellar.beats.slice(1)] as unknown as CaseDef["beats"] };
+    expect(facingFaults(content, rats)).toEqual(["wine_cellar stamp: worked with an enemy, and faces left"]);
+    expect(facingFaults(content, cellar)).toEqual([]);
   });
 
   it("lint 20: a step that names a person the picture leaves out", () => {

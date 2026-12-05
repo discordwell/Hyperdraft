@@ -8,7 +8,7 @@
 // another card: hand order decides Pairs (rule 91), so it stays put and
 // readable.
 
-import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
+import type { AugiePose, CardUid, CardView, Content, EncounterView, EnemyUid, Facing, HandCardView, Mark, Observation, StepKey, View } from "@yard/core";
 import type { Snapshot } from "../shared/app/store.ts";
 import { legalOf } from "../shared/app/legal.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
@@ -72,7 +72,7 @@ export type EncounterModel = {
    * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
    * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
    */
-  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose };
+  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
   /** The bystanders and the waiting figures as presented, where the stage stands them. */
   readonly extras: readonly Extra[];
 };
@@ -162,7 +162,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
  */
 export function augieOf(enc: EncounterView, pv: Presented): EncounterModel["augie"] {
   const worked = stepsOf(enc.beats).find((s) => s.key === pv.augie);
-  return worked === undefined ? enc.stage.augie : { step: worked.key, at: worked.at, pose: worked.pose };
+  return worked === undefined ? enc.stage.augie : { step: worked.key, at: worked.at, pose: worked.pose, faces: worked.faces };
 }
 
 function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, content: Content): Extra[] {

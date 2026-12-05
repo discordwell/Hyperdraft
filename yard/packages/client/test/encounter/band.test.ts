@@ -29,6 +29,7 @@ import { encounterCues } from "../../src/encounter/cues.ts";
 import type { Delivered } from "../../src/shared/timeline/cue.ts";
 import { testStore } from "../shared/store-runs.ts";
 import { assets, enc, frameAt, render, tagsWith } from "./helpers.ts";
+import { edit, enc as enc0, start } from "../../../protocol/test/truth/helpers.ts";
 
 const isBlock = (x: LogEntry): x is EventBlock => "block" in x && "children" in x;
 
@@ -238,6 +239,29 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tagsWith(band, { "data-pips": `0/${way?.goal === "symbols" ? way.count : -1}` })).toHaveLength(1);
     expect(band).toContain(`>${coat.name}</div>`);
     expect(tagsWith(band, { "data-tip": `${coat.name} · either way` })).toHaveLength(1);
+  });
+
+  // The game check (2026-12-04): the Water Tower's fence, "Defeat the gate bull, or 3 of boot or key", read "0 of 3"
+  // beside its ticked burst while the gate bull lay on the floor, until its beat opened. The step needs nothing more
+  // (rule 35: it fills as its beat opens), and symbols spent for it are lost, not held: its symbol way is not drawn.
+  it("draws a locked two-way step whose enemy is already down as the ticked burst alone, with no pips still to fill", async () => {
+    const s0 = edit(start(noir, { case: "chalk_on_the_water_tower", deck: Array<string>(10).fill("jab") }), (c) => {
+      const bull = enc0(c).enemies.find((x) => x.cast === "the gate bull")!;
+      bull.hp = 1;
+      bull.block = 0;
+    });
+    const bull = enc0(s0).enemies.find((x) => x.cast === "the gate bull")!.uid;
+    const r = step(noir, s0, { t: "play", card: 1 as never, target: bull });
+    if (!r.ok) throw new Error("the Jab was refused");
+    const { band, e } = await bandMarkup(new RunSession(noir, r.state, { mode: "fixture", store: null, profile: NEW_CLIENT_PROFILE }));
+    const fence = e.beats[1]!.steps[0]!;
+    expect([e.beats[1]!.state, fence.key, fence.goals.map((g) => (g.goal === "defeat" ? g.done : g.count))]).toEqual(["locked", "over_the_fence", [true, 3]]);
+    const tile = band.slice(band.indexOf(`data-step-key="${fence.key}"`));
+    const end = tile.indexOf("data-step-key=", 20);
+    const own = end === -1 ? tile : tile.slice(0, end);
+    expect(tagsWith(own, { "data-defeat": "yard_bull", "data-done": "true" })).toHaveLength(1);
+    expect(own).not.toContain("data-pips");
+    expect(own).not.toContain("enc-way-or");
   });
 
   it("draws the rival's meter as the runner's face, its boxes (the one his Advance fills dashed) and a clue at its end", async () => {

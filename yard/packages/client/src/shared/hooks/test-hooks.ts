@@ -10,7 +10,7 @@ import type { Speed } from "../timeline/durations.ts";
 import { legalOf } from "../app/legal.ts";
 import { assetErrors } from "../assets/resolve.ts";
 import type { FixtureSpec } from "./fixtures.ts";
-import { cellarSession, exampleSession, referenceSession } from "./fixtures.ts";
+import { cellarSession, exampleSession, firstTurnSession, referenceSession } from "./fixtures.ts";
 import { cueRow } from "./cue-rows.ts";
 import type { GallerySize } from "./gallery.tsx";
 import { mountGallery } from "./gallery.tsx";
@@ -115,6 +115,7 @@ export function installHooks(store: Store, clock: BrowserClock, ready: Promise<v
     load: async (spec, opts = {}) => {
       if ("newRun" in spec) store.newRun(spec.newRun.difficulty, { seed: spec.newRun.seed, mode: opts.save === true ? "run" : "fixture", ...(spec.newRun.coldOpen === undefined ? {} : { coldOpen: spec.newRun.coldOpen }) });
       else if ("cellar" in spec) store.load(cellarSession(store.pageGame, spec.cellar));
+      else if ("firstTurn" in spec) store.load(firstTurnSession(store.pageGame, spec.firstTurn));
       else if ("reference" in spec) store.load(referenceSession(spec.reference));
       else store.load(exampleSession(store.pageGame, spec.example, spec.at, spec.order));
       await untilIdle();

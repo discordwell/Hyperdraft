@@ -238,11 +238,29 @@ export type Speaker = { readonly by: "augie" } | { readonly by: "person"; readon
 /** A line of story, said over the picture, at most 12 words (lint 20). It is never a turn (rule 175). */
 export type Line = { readonly who: Speaker; readonly says: string };
 
+/** Which way Augie faces as he works a step. */
+export type Facing = "left" | "right";
+
+/**
+ * What a step is worked on, which its pose faces (encounter v2 2.6; ui-v2 D14): a person of the picture (rule 184), or a
+ * thing the plate paints, named, at its spot (the chute's mouth, the cab door, the door off the left edge at x 0). A
+ * step worked with an enemy says so in `names`; enemies stand at his right (lint 20).
+ */
+export type StepSubject = { readonly person: PersonId } | { readonly thing: string; readonly at: Mark };
+
 export type CaseStepDef = StepDef & {
   readonly key: StepKey;
   /** Where Augie works it, and how he stands there (encounter v2 2.6); a Rewrite keeps both, as it keeps the key. */
   readonly at: Mark;
   readonly pose: AugiePose;
+  /**
+   * The way he faces there, toward the step's subject: right when left out. Every pose is painted facing right, and
+   * nothing is mirrored (the maintainer's ruling, 2026-12-03), so the screen turns him only where the art paints the
+   * pose facing left (screen-core-asks item 7; the owner, 2026-12-04: "it should still make sense").
+   */
+  readonly faces?: Facing;
+  /** What he works there, which `faces` faces (lint 20's facing clause); every step on a person and every force step says it. */
+  readonly subject?: StepSubject;
   /**
    * Lint 21 (the maintainer's ruling 12, 2026-12-04: "A step that names a person fills only while that person is there,
    * or has a second way"): the enemy the step is worked with, such as Big Sal for "Talk terms". No rule reads it; the

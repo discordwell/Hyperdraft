@@ -55,7 +55,7 @@ describe("the reference states", () => {
     // At the window, the content's way in.
     expect(e.scene.tell?.at).toEqual(e.stage.place.ways.find((w) => w.id === "window")!.at);
     expect(e.beats.map((b) => b.state)).toEqual(["done", "open"]);
-    expect(e.stage.augie.pose).toBe("force");
+    expect([e.stage.augie.pose, e.stage.augie.faces]).toEqual(["boot", "left"]);
     expect(e.fightThrough).toBeNull();
   });
 

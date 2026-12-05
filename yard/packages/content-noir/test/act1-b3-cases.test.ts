@@ -92,7 +92,8 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
   it("the trailing is Augie's opening line; three of the pack keep watch on Cable Street, one of them Stanley", () => {
     const s = cable(ducks(10));
     expect(screen(s).stage.line).toMatchObject({ name: "Augie", says: "Bantamweight, glass jaw. That's Stanley, keeping the Professor's door." });
-    expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/flats", mirror: false });
+    // Mirrored (screen M3): the area steps and the cellar door are at the right, behind the lookouts.
+    expect(screen(s).stage.place).toMatchObject({ plate: "bg/district/flats", mirror: true });
     expect(onBoard(s)).toEqual([STANLEY, "pickpocket", "pickpocket"]);
     expect(beats(s)).toEqual([["open", ["Past the lookouts: 3 of lips or key"]], ["locked", ["Talk Stanley out: Defeat Stanley Kowalczyk, or 3 of lips", "Defeat the Professor: Defeat the Professor"]]]);
     expect(augie(s)).toMatchObject({ at: 0.2, pose: "lips" });
@@ -100,7 +101,8 @@ describe("The School on Cable Street (encounter v2 6.6, the Hard elite)", () => 
 
   it("the Professor comes up the area steps by the cellar door on turn 2, told there, with his ruler, while his lookouts duck", () => {
     let s = cable(ducks(15));
-    expect(screen(s).scene.tell).toMatchObject({ text: "The Professor comes in", at: 0.08 });
+    // Told at the cellar door, right of the lookouts: he comes up behind his class and never crosses Augie.
+    expect(screen(s).scene.tell).toMatchObject({ text: "The Professor comes in", at: 0.9 });
     s = end(noir, s, []);
     expect(onBoard(s)).toEqual([STANLEY, "pickpocket", "pickpocket", "professor"]);
     expect(intents(s)).toEqual(["Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Duck Away: gains 6 Block", "Rap the Knuckles: 8 damage and 2 Shaken on you"]);
@@ -202,7 +204,8 @@ describe("the street cases (encounter v2 6.6, batch B4)", () => {
     let s = start(noir, { case: "shell_game_act1", deck: ["snoop", "gumshoe", ...ducks(18)], coins: [{ wave: 0, later: false }] });
     expect(screen(s).stage.line).toMatchObject({ name: "the shell man", says: "Find the pea, mister. Two bits a look." });
     expect(onBoard(s)).toEqual(["the shell man", "the muscle"]);
-    expect(screen(s).stage.waiting.map((w) => [w.cast, w.at])).toEqual([["the beat cop", 0.07]]);
+    // The plate mirrored (screen M3): his lamp post is at the right end of the corner, so he steps in without crossing Augie.
+    expect(screen(s).stage.waiting.map((w) => [w.cast, w.at])).toEqual([["the beat cop", 0.93]]);
     expect(targets(s)).toEqual(uids(s));
     s = end(noir, s, [1, 2]);
     expect(onBoard(s)).toEqual(["the muscle"]);

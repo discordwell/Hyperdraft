@@ -55,7 +55,8 @@ export const wineCellar: CaseDef = {
   // stairs. The picture holds; only the people move, because they are leaving the room.
   beats: [
     ...inOrder(
-      step("calm_her", "Calm her", [symbols(1, "lips")], { at: 0.15, pose: "lips" }),
+      // Faces left, to Bridget among the barrels at his left (screen look 2, defect 5).
+      step("calm_her", "Calm her", [symbols(1, "lips")], { at: 0.15, pose: "lips", faces: "left", subject: { person: BRIDGET } }),
       // The maintainer's ruling 3 (2026-12-04) asks 3, not the owner's 2. The owner, 2026-12-02 (BRIEF 1.4): "Then two
       // Investigation or Knowledge (either works) to find the wine."; and of that example, 2026-12-04 (BRIEF 5.2): "it's
       // way too easy to just blitz through resolving fights, like if you just resolve it in a couple turns". Measured
@@ -65,7 +66,8 @@ export const wineCellar: CaseDef = {
     // Bridget follows him to the stair foot, then up the stairs behind him.
     { steps: [step("the_locked_door", "The locked door", [symbols(2, "key")], { at: theDoor, pose: "key" })], people: [bridget({ x: 0.42, lift: 0.04 })] },
     // His hand out to her (the lips pose), whether a boot or a talk fills it.
-    { steps: [step("get_her_out", "Get her out", [symbols(1, "boot", "lips")], { at: theDoor, pose: "lips" })], people: [bridget({ x: 0.48, lift: 0.22 })] },
+    // His hand out to her on the stairs below him, at his left.
+    { steps: [step("get_her_out", "Get her out", [symbols(1, "boot", "lips")], { at: theDoor, pose: "lips", faces: "left", subject: { person: BRIDGET } })], people: [bridget({ x: 0.48, lift: 0.22 })] },
   ],
   optional: null,
   rival: null,

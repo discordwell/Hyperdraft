@@ -65,7 +65,10 @@ export const somebodysBeenInHerRoom: CaseDef = {
       step("who_sent_you", "Who sent you", [symbols(1, "boot", "lips")], { at: 0.38, pose: "lips" }),
       step("the_loose_floorboard", "The loose floorboard", [symbols(2, "lens", "book")], { at: 0.36, pose: "lens" }),
     ),
-    { steps: [step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, pose: "force" })], people: [] },
+    // Out the door at the room's left edge and down: facing left, stepping out (boot). The plate paints no doorway yet
+    // (screen-art-asks item 4), and every pose is painted facing right, so until the left-facing boot is painted he
+    // stands at the room's edge in the boot pose, not shouldering the bed in the force pose (screen fix 2, defect 5).
+    { steps: [step("down_the_stairs", "Down the stairs", [symbols(3, "boot", "key")], { at: 0.12, pose: "boot", faces: "left", subject: { thing: "the door", at: 0 } })], people: [] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -100,9 +103,9 @@ export const nightCourt: CaseDef = {
   // him, and the leaving comes last.
   beats: [
     // In the room: Augie leans on the rail and gets June talking while the Nightbird's people go for him.
-    together(step("junes_story", "June's story", [symbols(3, "lens", "lips")], { at: 0.26, pose: "lips" })),
+    together(step("junes_story", "June's story", [symbols(3, "lens", "lips")], { at: 0.26, pose: "lips", subject: { person: JUNE } })),
     // In the room: June slips out by the side door, and Augie shoulders it open after her before the lawyer comes.
-    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.1, pose: "force" })], people: [] },
+    { steps: [step("out_before_the_lawyer", "Out before the lawyer", [symbols(3, "boot", "book")], { at: 0.1, pose: "force", subject: { thing: "the gate in the rail", at: 0.13 } })], people: [] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -285,7 +288,7 @@ export const theRoofs: CaseDef = {
   // talked bare.
   beats: [
     // In the room: over the pigeon loft after him in the rain, his Debtor in the way.
-    together(step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(4, "boot", "key")], { at: 0.3, pose: "force" })),
+    together(step("across_the_pigeon_lofts", "Across the pigeon lofts", [symbols(4, "boot", "key")], { at: 0.3, pose: "force", subject: { thing: "the pigeon loft", at: { x: 0.45, lift: 0.35 } } })),
     // In the room: across the lofts, cornered by the chimneys. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and
     // also resolve the symbols." Together: talk his Debtors away first, or put him down first.
     { steps: [readTheDebts(0.3), defeatTheRagman(0.36)], place: { ...roofs, mirror: true } },
@@ -293,7 +296,8 @@ export const theRoofs: CaseDef = {
     // over the roofs. Together: two jobs in one place, done in either order.
     together(
       step("the_ledgers_last_page", "The ledger's last page", [symbols(3, "lens", "book")], { at: 0.2, pose: "book" }),
-      step("down_the_fire_escape", "Down the fire escape", [symbols(2, "boot", "key")], { at: 0.08, pose: "force" }),
+      // The fire escape goes down off the roof's left edge.
+      step("down_the_fire_escape", "Down the fire escape", [symbols(2, "boot", "key")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the fire escape", at: 0 } }),
     ),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
@@ -327,7 +331,7 @@ export const theLedgerCage: CaseDef = {
       defeatTheRagman(0.3),
     ),
     // A kick at the hatch in the cage floor: a boot step on an object (the maintainer's ruling 4).
-    together(step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")], { at: 0.16, pose: "force" })),
+    together(step("out_the_rag_chute", "Out the rag chute", [symbols(3, "boot", "key")], { at: 0.16, pose: "force", subject: { thing: "the hatch in the cage floor", at: 0.22 } })),
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };

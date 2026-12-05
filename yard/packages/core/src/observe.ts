@@ -4,7 +4,7 @@
 // text. Unit: protocol (U7).
 
 import type { ActionId, CardId, CardUid, CaseId, EnemyId, EnemyUid, FlagId, LeadId, PersonId, RelicId, StepKey } from "./ids.ts";
-import type { ActNo, AugiePose, CardType, Difficulty, Line, Mark, Place, Speaker } from "./content.ts";
+import type { ActNo, AugiePose, CardType, Difficulty, Facing, Line, Mark, Place, Speaker } from "./content.ts";
 import type { CardSymbol, Sym } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
 import type { Statuses } from "./statuses.ts";
@@ -136,9 +136,10 @@ export type StepView = {
   readonly text: string;
   /** Rule 37: its ways, either of which fills it. */
   readonly goals: readonly GoalView[];
-  /** Where Augie works it, and how he stands there (encounter v2 2.6). */
+  /** Where Augie works it, how he stands there, and which way he faces (encounter v2 2.6; screen-core-asks item 7). */
   readonly at: Mark;
   readonly pose: AugiePose;
+  readonly faces: Facing;
   readonly placed: number;
   /** The symbol goal's count, or null for a step without one. */
   readonly size: number | null;
@@ -154,7 +155,7 @@ export type StepView = {
  * reward for the log; `rewardParts` the same as data, as it would be paid if it filled now (the coin and "+10", the
  * clue): the glyph after its tile.
  */
-export type OptionalStepView = Omit<StepView, "at" | "pose"> & { readonly reward: string; readonly rewardParts: readonly PartView[] };
+export type OptionalStepView = Omit<StepView, "at" | "pose" | "faces"> & { readonly reward: string; readonly rewardParts: readonly PartView[] };
 
 /**
  * Rules 60-61: the rival's meter. `result` is its printed result for the log ("Rewrite step 3 to 3 of book, and set
@@ -182,7 +183,7 @@ export type StageView = {
   /** The plate, mirrored for a reverse shot, and its ways in. */
   readonly place: Place;
   /** The step whose spot and pose Augie holds: the one he last put symbols on, or the first of the beat that opened since. */
-  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose };
+  readonly augie: { readonly step: StepKey; readonly at: Mark; readonly pose: AugiePose; readonly faces: Facing };
   /** Rule 184: the bystanders, with the name their hover shows. */
   readonly people: readonly { readonly who: PersonId; readonly name: string; readonly at: Mark }[];
   readonly waiting: readonly WaitingView[];
@@ -492,7 +493,7 @@ function stageView(es: EncSim): StageView {
   ).map((w) => ({ wave: w.wave, enemy: w.enemy, name: enemyDef(game.content, w.enemy).name, cast: w.cast, at: w.at, due: told === w.wave }));
   return {
     place: placeAt(kase, open),
-    augie: { step: augie, at: spot.at, pose: spot.pose },
+    augie: { step: augie, at: spot.at, pose: spot.pose, faces: spot.faces ?? "right" },
     people: peopleAt(kase, open).map((p) => ({ who: p.who, name: personName(game, p.who), at: p.at })),
     waiting,
     line: lineView(game, enc.stage.line === null ? null : enc.stage.line === "opening" ? kase.opening : beatLine(kase, enc.stage.line)),
@@ -696,6 +697,7 @@ function encounterView(es: EncSim, legal: readonly LegalAction[]): EncounterView
         goals: goalsOf(es, s.def),
         at: spot.at,
         pose: spot.pose,
+        faces: spot.faces ?? "right",
         placed: s.placed,
         size: stepSize(s.def),
         filled: s.filled,

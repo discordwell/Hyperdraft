@@ -115,8 +115,8 @@ describe("Somebody's Been in Her Room (encounter v2 6.2)", () => {
     s = end(noir, s, [1, 2]);
     expect(open(s)).toEqual(["Down the stairs"]);
     expect(people(s)).toEqual([]);
-    // His shoulder to the door: a boot step on an object (the maintainer's ruling 4).
-    expect(augie(s)).toMatchObject({ at: 0.12, pose: "force" });
+    // Out the door at the room's left edge: facing left, stepping out (screen fix 2, defect 5); not shouldering the bed.
+    expect(augie(s)).toMatchObject({ at: 0.12, pose: "boot", faces: "left" });
   });
 
   it("the second picker waits dark at the window, lit while told, and climbs in on turn 2; the last wave comes up the fire escape on its coin turn", () => {

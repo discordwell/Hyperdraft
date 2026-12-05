@@ -80,6 +80,23 @@ export function personEntry(who: string): ManifestPerson | undefined {
   return as === undefined ? undefined : manifest?.characters[as];
 }
 
+/**
+ * Augie's pose painted facing left, as the finals' manifest lists it (`characters.augie.poses` holds "lips.left") and
+ * its file is on disk (`char.augie.lips.left`): its URL, or null. Nothing is mirrored (the maintainer's ruling,
+ * 2026-12-03: B's light comes from the upper left), so a step that faces left (core `StepView.faces`) turns him only
+ * where this is painted, and draws the pose facing right as it always has where it is not (screen-core-asks item 7).
+ */
+export function leftFacing(pose: string): string | null {
+  if (manifest?.characters["augie"]?.poses.includes(`${pose}.left`) !== true) return null;
+  const file = status.real[`char.augie.${pose}.left`];
+  return file === undefined ? null : `${artBase()}${file}`;
+}
+
+/** The pose the stage draws for Augie at a step: the left-facing one where the art has it and the step faces left. */
+export function drawnPose(pose: string, faces: "left" | "right"): string {
+  return faces === "left" && leftFacing(pose) !== null ? `${pose}.left` : pose;
+}
+
 /** The background an encounter stands on: its case's own picture, or its act's. */
 export function plateKeyOf(caseId: string, act: number): string {
   return rows.has(`bg/case/${caseId}`) ? `bg/case/${caseId}` : `bg/act/${act}`;

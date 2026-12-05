@@ -198,6 +198,51 @@ export function namedButNotDrawn(content: Content, c: CaseDef): string[] {
 }
 
 // ---------------------------------------------------------------------------
+// Lint 20's facing clause (screen-core-asks item 7, 2026-12-04): a step's pose faces its subject
+
+const markX = (m: Mark): number => (typeof m === "number" ? m : m.x);
+
+/**
+ * Lint 20's facing clause: Augie faces what he works (ui-v2 D14; the owner, 2026-12-04: "it should still make sense").
+ * A step names its subject (`subject`) when it is worked on a person of the picture (by name, as lint 20's first clause
+ * reads one, or otherwise) or is a force step, whose shoulder must have something to push; it faces the side that
+ * subject stands on (`faces`, right when left out); a person it is worked on stands in the picture in its beat; and a
+ * step worked with an enemy (`names`, or a Defeat way) faces right, where every enemy stands (lint 20's spots).
+ */
+export function facingFaults(content: Content, c: CaseDef): string[] {
+  const out: string[] = [];
+  const people = Object.values(content.people);
+  c.beats.forEach((b, i) => {
+    const drawn = peopleAt(c, i);
+    for (const s of b.steps) {
+      const at = `${c.id} ${s.key}`;
+      const faces = s.faces ?? "right";
+      const named = people.find((p) => namesOf(p.name).test(s.name));
+      const subject = s.subject;
+      if (named !== undefined && (subject === undefined || !("person" in subject) || subject.person !== named.id)) out.push(`${at}: names ${named.name}, who is not its subject`);
+      if (s.pose === "force" && (subject === undefined || !("thing" in subject))) out.push(`${at}: a force step names no thing it pushes`);
+      // A Defeat step is worked on its enemy; a two-way step's pose is its symbol way's (the fence, not the gate bull).
+      const enemy = s.names !== undefined || s.goals.every((g) => g.goal === "defeat");
+      if (enemy && faces !== "right") out.push(`${at}: worked with an enemy, and faces ${faces}`);
+      if (subject === undefined) continue;
+      let where: Mark;
+      if ("person" in subject) {
+        const p = drawn.find((x) => x.who === subject.person);
+        if (p === undefined) {
+          out.push(`${at}: worked on ${subject.person}, who is not in the picture`);
+          continue;
+        }
+        where = p.at;
+      } else where = subject.at;
+      const dx = markX(where) - markX(s.at);
+      const side = dx < 0 ? "left" : "right";
+      if (Math.abs(dx) > 0.005 && side !== faces) out.push(`${at}: faces ${faces}, and ${"person" in subject ? subject.person : subject.thing} is on his ${side}`);
+    }
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------
 // Lint 21: a step worked with someone in the fight never waits on them once they are gone
 
 /**

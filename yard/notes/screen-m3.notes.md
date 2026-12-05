@@ -66,3 +66,31 @@ do and every case makes sense to the eye.
   changed by a spend and capped all met, no mismatch); client test: the chute blocked in the staged spend draws 3,
   nothing staged draws 2 with "up to 6" in its words. No engine rule changed.
 - Full suite 185 files, 3115 passed.
+
+## Step 3: a step's facing
+- Core: `Facing`, `StepSubject` (a person, or a named thing at a spot), `CaseStepDef.faces`/`subject`; observed as
+  `StepView.faces` and `stage.augie.faces`. Lint 20's facing clause (`facingFaults`): a step on a person (named, or
+  declared) or a force step names its subject and faces it; a step worked with an enemy (`names`, Defeat-only) faces
+  right. Its test catches a turned Calm her, a person named but not the subject, a force step pushing nothing, and a
+  Defeat step facing left.
+- Faces left (11): Calm her, Get her out, Ask Tuesday about him, The drifter's story, Get him clear, Down the stairs
+  (boot at 0.12, the door off the left edge, as screen-fix2 proposed), Down the fire escape, Over the fence (reverse
+  shot; its Defeat way is the gate bull's), Block the chute, Up the ladder, The bill of lading. Subjects, facing right:
+  June's story, the driver's belt, the rail gate, the pigeon loft, the rag chute's hatch, Lottie's door, the window,
+  the furnace, the cab door.
+- Client: `leftFacing(pose)` reads the manifest's `characters.augie.poses` ("lips.left") and status.real; `drawnPose`
+  turns him only then; sync-art copies the listed left files (no catalog row, so the art catalog test is untouched);
+  the frozen finals list none, so nothing changes on screen today. facing.test proves both ways.
+
+## Step 4: the check's table, the stage's lines
+- The Professor: Cable Street's Flats plate mirrored (the brick front and its area steps at the right), the cellar door
+  way at 0.9, behind the lookouts: he comes up behind his class, never across Augie. The step comment follows.
+- The beat cop: the Shell Game's plate mirrored (no lettering: the shop sign is blank), his lamp post at the right end,
+  `waits` 0.93; the crate with the shells then stands by the shell man.
+- The Water Tower's "0 of 3": the engine is right (the fence's Defeat way is done; symbols spent for it are lost, not
+  held: probed). The screen drew a way the step no longer needs; band.ts drops a settled two-way step's symbol way, so
+  the tile is the ticked burst alone. band.test fails on the old band.
+- Debtors on the Mugger's art as "a yard man": by design (story §10: the Debtor wears the Mugger's art; a yard man is
+  one); with a face (June, Leon, Haller, Stanley) the plate wears the bust disc. Who a Debtor's faces are drawn from is
+  content (`DEBTOR_FACES`); the first-turn fixture closes Night Court, as a run that reaches the Ragman has.
+- Full suite 186 files, 3119 passed.

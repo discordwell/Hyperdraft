@@ -140,8 +140,15 @@ function defeatWho(enc: EncounterView, enemy: EnemyId, cast: string | null): str
   return on === undefined ? null : on.name.replace(/^The /, "the ");
 }
 
+/**
+ * A step's ways as its tile draws them. Once its Defeat way is done (rule 35: the enemy is down, before or after the
+ * step opens) the step needs nothing more and fills as its beat opens, so its symbol way is not drawn: the Water Tower's
+ * fence read "0 of 3" beside the ticked burst while the gate bull lay on the floor (game2-check), and its symbols are
+ * lost, not held, if spent for it (rule 28).
+ */
 function ways(goals: StepView["goals"], placed: number, after: number | undefined): Way[] {
-  return goals.map((g): Way => {
+  const settled = goals.some((g) => g.goal === "defeat" && g.done);
+  return goals.filter((g) => !(settled && g.goal === "symbols")).map((g): Way => {
     if (g.goal === "defeat") return { way: "defeat", enemy: g.enemy, cast: g.cast, done: g.done };
     const ghost = after === undefined ? 0 : Math.max(0, Math.min(g.count, after) - placed);
     return { way: "symbols", accepts: g.accepts, count: g.count, placed: Math.min(placed, g.count), ghost };

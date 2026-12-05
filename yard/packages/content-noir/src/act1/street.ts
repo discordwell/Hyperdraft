@@ -49,7 +49,13 @@ const SHELL_MAN = "the shell man";
  * or not the man is standing) and the shell man runs, leaving the muscle; then the crowd's money back off him, by talk
  * or by the lock on the cash box. Incoming 4, 4, 8. The way through by fighting is all three.
  */
-const shellCorner: Place = { plate: "bg/case/shell_game_act1", mirror: false, ways: [] };
+const shellCorner: Place = { plate: "bg/case/shell_game_act1", mirror: true, ways: [] };
+/**
+ * The plate mirrored, so the lamp post the beat cop leans on is at the right end of the corner, behind the crowd, and he
+ * steps into the fight from there; leaning on it at 0.07 he walked the whole stage across Augie (game2-check). The
+ * crate with the shells then stands by the shell man.
+ */
+const AT_THE_LAMP_POST: Mark = 0.93;
 
 export const shellGame: CaseDef = {
   id: SHELL_GAME, name: "The Shell Game", act: 1, tier: "normal", street: true,
@@ -57,7 +63,7 @@ export const shellGame: CaseDef = {
   opening: { who: { by: "enemy", enemy: E.pickpocket, cast: SHELL_MAN }, says: "Find the pea, mister. Two bits a look." },
   people: [],
   enemies: [cast(E.pickpocket, SHELL_MAN), cast(MUGGER, "the muscle")],
-  waves: [wave([cast(E.yardBull, "the beat cop")], LAST_WAVE_TURN.normal, undefined, { waits: 0.07 })],
+  waves: [wave([cast(E.yardBull, "the beat cop")], LAST_WAVE_TURN.normal, undefined, { waits: AT_THE_LAMP_POST })],
   scene: { name: "Cable and Ninth", pattern: null },
   // The owner, 2026-12-04 (BRIEF 5.4): "For each case you have to decide also whether the actions need to be done
   // concurrently or they can be done in parallel." In order: the game is shown crooked before the crowd will take its
@@ -102,9 +108,10 @@ export const coalCellar: CaseDef = {
   // In order: no more come up once the chute is blocked, and then the furnace can be lit with the rats that are left.
   beats: inOrder(
     // In the room: rats boil out of the chute while Augie shoulders the coal bin's boards across its mouth.
-    step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.1, pose: "force" }),
+    // The coal bin's chute is at his left (the plate is mirrored): he shoulders its boards across the mouth.
+    step("block_the_chute", "Block the chute", [symbols(4, "boot", "key")], { at: 0.1, pose: "force", faces: "left", subject: { thing: "the chute", at: CHUTE_MOUTH } }),
     // In the room: the chute boarded, Augie kicks the furnace's grate free and lights it among what is left of them.
-    step("the_furnace", "The furnace", [symbols(3, "boot", "key")], { at: 0.26, pose: "force" }),
+    step("the_furnace", "The furnace", [symbols(3, "boot", "key")], { at: 0.26, pose: "force", subject: { thing: "the furnace", at: 0.33 } }),
   ),
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -132,11 +139,12 @@ export const truckOffThePier: CaseDef = {
   // In order: the door before the man inside it, and the man before the ladder.
   beats: [
     // In the room: Augie wrenches at the cab door against the water.
-    together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.48, pose: "force" })),
+    together(step("the_cab_door", "The cab door", [symbols(3, "boot", "key")], { at: 0.48, pose: "force", subject: { thing: "the cab door", at: { x: 0.54, lift: 0.15 } } })),
     // In the room: the cab flooding, Augie finds the jammed belt buckle on the driver by feel and talks him awake.
-    together(step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens" })),
+    together(step("the_drivers_belt", "The driver's belt", [symbols(2, "lens", "lips")], { at: 0.52, pose: "lens", subject: { person: DRIVER } })),
     // In the room: the driver over his shoulder, up the pier's iron ladder at the lamp.
-    { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.08, pose: "force" })], people: [{ who: DRIVER, at: 0.14 }] },
+    // The iron ladder is at the lamp, at his left.
+    { steps: [step("up_the_ladder", "Up the ladder", [symbols(2, "boot", "book")], { at: 0.08, pose: "force", faces: "left", subject: { thing: "the ladder", at: 0.03 } })], people: [{ who: DRIVER, at: 0.14 }] },
   ],
   optional: { key: stepKey("the_glovebox"), name: "The glovebox", goal: symbols(1, "book"), reward: [{ op: "reward", grant: { grant: "gold", amount: 10 } }] },
   rival: null, onClose: [], followUps: [],
@@ -198,9 +206,10 @@ export const paddyWagon: CaseDef = {
   // In order: he is heard out before Augie vouches for him and takes him off.
   beats: [
     // In the room: Augie between the drifter and the bull, hearing who he is while the bull lanterns him.
-    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.22, pose: "lips" })),
+    // The drifter stands at his left, by the lamp.
+    together(step("the_drifters_story", "The drifter's story", [symbols(3, "lens", "lips")], { at: 0.22, pose: "lips", faces: "left", subject: { person: DRIFTER } })),
     // In the room: Augie works the bull's cuffs off the drifter and gets him moving up the street.
-    { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.16, pose: "key" })], people: [{ who: DRIFTER, at: 0.06 }] },
+    { steps: [step("get_him_clear", "Get him clear", [symbols(4, "boot", "key")], { at: 0.16, pose: "key", faces: "left", subject: { person: DRIFTER } })], people: [{ who: DRIFTER, at: 0.06 }] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -260,7 +269,8 @@ export const jungleCoffee: CaseDef = {
   // In order: Tuesday says which bindle is the new man's before Augie goes through it.
   beats: [
     // In the room: by Tuesday's fire, Augie asks after the new man while he and his kid square up.
-    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(3, "lips", "book")], { at: 0.16, pose: "lips" })),
+    // Tuesday is at his fire, at his left.
+    together(step("ask_tuesday_about_him", "Ask Tuesday about him", [symbols(3, "lips", "book")], { at: 0.16, pose: "lips", faces: "left", subject: { person: TUESDAY } })),
     // In the room: the camera turns round to the lean-tos, and Augie goes through the new man's bindle for the coffee.
     { steps: [step("off_his_bindle", "Off his bindle", [symbols(4, "boot", "lens")], { at: 0.24, pose: "lens" })], place: { ...morningJungle, mirror: true }, people: [] },
   ],

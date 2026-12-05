@@ -19,7 +19,8 @@ type Look = { readonly pose?: string; readonly person?: boolean; readonly value?
 function Figure(props: { readonly id: string; readonly role: string; readonly act: number; readonly x: number; readonly y: number; readonly height: number; readonly slot: number | null; readonly look?: Look }) {
   const { x, y } = props;
   const look = props.look ?? {};
-  const key = look.person === true ? `person/${props.id}` : `char/${props.id}/${look.pose ?? "idle"}`;
+  // The DOM stage draws a left-facing pose ("lips.left") as the pose itself: it has no raster of its own to load.
+  const key = look.person === true ? `person/${props.id}` : `char/${props.id}/${(look.pose ?? "idle").replace(/\.left$/, "")}`;
   const real = resolveAsset(key, props.act)?.status === "real";
   const entry = !real ? undefined : look.person === true ? personEntry(props.id) : artManifest()?.characters[props.id];
   const m = artManifest();

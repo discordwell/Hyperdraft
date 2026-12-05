@@ -5,9 +5,9 @@
 // in the canvas's pixels, which are the design box's (the canvas is the whole
 // screen).
 
-import type { AugiePose, Content, EncounterView, EnemyId, View } from "@yard/core";
+import type { AugiePose, Content, EncounterView, EnemyId, Facing, View } from "@yard/core";
 import type { PresentedStage } from "../shared/app/stage.ts";
-import { catalogRow, plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
+import { catalogRow, drawnPose, plateKeyOf, rainsOn } from "../shared/assets/resolve.ts";
 import type { EncounterLayout } from "../shared/layout/encounter.ts";
 import { enemyShare, personShare } from "../shared/layout/figures.ts";
 import type { Point, Rect } from "../shared/layout/screens.ts";
@@ -53,7 +53,8 @@ export type StageScene = {
   /** The fight line the enemies' feet stand on. */
   readonly floor: number;
   /** Augie at the spot of the step he last worked, in its pose (encounter v2 2.6; ui-v2 D14). */
-  readonly augie: { readonly feet: Point; readonly height: number; readonly pose: AugiePose };
+  /** His pose as drawn: the step's, or its left-facing painting ("lips.left") where the step faces left and the art has it. */
+  readonly augie: { readonly feet: Point; readonly height: number; readonly pose: string };
   readonly enemies: readonly StageActor[];
   readonly people: readonly StagePerson[];
   readonly waiting: readonly StageWaiting[];
@@ -69,8 +70,9 @@ export type SceneInput = {
   readonly reducedMotion: boolean;
   /** An enemy's kind (a dying one's included). */
   readonly kindOf: (uid: number) => string | null;
-  /** The pose of Augie's step as presented. */
+  /** The pose of Augie's step as presented, and the way it faces (core StepView.faces). */
   readonly pose: AugiePose;
+  readonly faces: Facing;
   /** The stage as presented (shared/app/stage.ts); null before an encounter's first observation. */
   readonly stage: PresentedStage | null;
 };
@@ -122,7 +124,7 @@ export function sceneOf(i: SceneInput): StageScene {
     unit: layout.unit,
     bandTop: layout.bottom.y,
     floor: layout.floor,
-    augie: { feet: layout.augie.feet, height: layout.augie.height, pose: i.pose },
+    augie: { feet: layout.augie.feet, height: layout.augie.height, pose: drawnPose(i.pose, i.faces) },
     enemies: presented.enemies.map((e, n) => {
       const def = i.kindOf(e.uid);
       const role = def === null ? "minion" : (content.enemies[def as EnemyId]?.role ?? "minion");
