@@ -59,8 +59,10 @@ export const SYMBOLS = {
   },
   knife: {
     family: "attack",
-    // 2026-12-04 (screen look 1, defect 10): a dagger, its blade up and right over a crossguard and a grip, so it never reads as the club's one stroke.
-    svg: `<path d="M9.4 11.4C12.8 7.6 17.2 4.2 21.8 2.2 20 6.8 16.6 11.2 12.6 14.6Z"/><path d="M6.2 10.4 13.6 17.8" ${S} stroke-width="2.8"/><path d="M9.6 14.4 4.6 19.4" ${S} stroke-width="3.4"/><circle cx="3.6" cy="20.4" r="2"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a dagger, its blade up and right, so it never reads as the club's one stroke.
+    // 2026-12-04 (screen look 2, defect 4): a broad knife with a cut between blade and grip and no crossguard; the guard read
+    // as a strike line at 15 px, so the dagger looked like the struck punch, and with the club's ticks the two were alike.
+    svg: `<g transform="rotate(-45 12 12)"><rect x="-1" y="10" width="8.6" height="4" rx="1.6"/><path d="M8.6 9h8.8c3.2 0 6 1.2 7.4 3-2 2-6 3.2-10.6 3.2H8.6Z"/><path d="M8.1 9.4v5.4" ${CUT(1.2)}/></g>`,
     name: "Blade",
     title: "Blade {n}",
     line: "{n} damage to you, before your Block.",
@@ -68,7 +70,9 @@ export const SYMBOLS = {
   club: {
     family: "attack",
     // 2026-12-04 (screen look 1, defect 10): a cudgel thick at its head, swung down from the upper left, crossing the dagger's line.
-    svg: `<path d="M21.9 20.1 8 3.2A3.4 3.4 0 0 0 3.2 8L20.1 21.9Z"/><circle cx="21.6" cy="21.6" r="2"/><path d="M11.6 2.2l1 2.4M2.2 11.6l2.4 1" ${S} stroke-width="1.8"/>`,
+    // 2026-12-04 (screen look 2, defect 4): a heavy barrel on a thin grip and no whack ticks, which read as the knife's cross
+    // mark; a slim tapered bat was still taken for the knife at 15 px, and a round head on a stick for the lens.
+    svg: `<g transform="rotate(45 12 12)"><path d="M2.2 7.8h8.8L16 10.6v2.8L11 16.2H2.2a4.2 4.2 0 0 1 0-8.4Z"/><path d="M15.6 10.7h6.4v2.6h-6.4Z"/><circle cx="23" cy="12" r="1.9"/></g>`,
     name: "Club",
     title: "Club {n}",
     line: "{n} damage to you, before your Block.",
@@ -152,7 +156,9 @@ export const SYMBOLS = {
   grit: {
     family: "status",
     // 2026-12-04 (screen look 1, defect 10): a flexed arm, the strength it adds to every hit, never a bone.
-    svg: `<rect x="2" y="15.6" width="20.4" height="6.6" rx="3.3"/><ellipse cx="14.6" cy="15.4" rx="6.2" ry="5.4"/><path d="M2.4 19.4 3.4 8.2h5.6l.4 11.2Z"/><rect x="1.6" y="1.4" width="8.8" height="7.6" rx="3"/><path d="M3.6 5.2h4.8M9.6 11.4v6.4" ${CUT(1.3)}/>`,
+    // 2026-12-04 (screen look 2, defect 4): a strongman flexing both arms; the one arm was an L, the boot's shape, and
+    // Sal's and the Mugger's Grit chips read as "boot +1".
+    svg: `<circle cx="12" cy="6.4" r="3.4"/><path d="M7.6 11.4h8.8l-1.2 10.8H8.8Z"/><path d="M2.6 13.6h18.8" ${S} stroke-width="4.2"/><ellipse cx="6.4" cy="11.4" rx="3.2" ry="2.6"/><ellipse cx="17.6" cy="11.4" rx="3.2" ry="2.6"/><path d="M2.6 13.6V5.4M21.4 13.6V5.4" ${S} stroke-width="3.6"/><circle cx="2.6" cy="3.6" r="2.4"/><circle cx="21.4" cy="3.6" r="2.4"/>`,
     name: "Grit",
     title: "Grit {n}",
     line: "+{n} damage on each hit of its attacks. Lasts the whole fight.",
@@ -168,7 +174,9 @@ export const SYMBOLS = {
   miss: {
     family: "drinking",
     // 2026-12-04 (screen look 1, defect 10): the punch struck out, an Attack that lands nothing this turn.
-    svg: `<path d="M3.6 10.2a2.3 2.3 0 0 1 4.6-.3V8.6a2.3 2.3 0 0 1 4.6 0v.1a2.3 2.3 0 0 1 4.6.2v.7a2.3 2.3 0 0 1 4.4 1v4.6c0 3.4-2.4 5.8-5.8 5.8H9.7c-3.5 0-6.1-2.6-6.1-6.1Z"/><path d="M3 3.4 21 20.6" stroke="var(--cut)" stroke-width="4.6" stroke-linecap="round"/><path d="M3 3.4 21 20.6" ${S} stroke-width="2.4"/>`,
+    // 2026-12-04 (screen look 2, defect 4): a swing that goes wide over its mark (ui-v2's own brief). At 15 px the struck
+    // punch read as a struck eye or box, beside the refused glass's struck ring, and a strike is the does-nothing chip's mark.
+    svg: `<path d="M3.2 17.4C4.6 7.6 15 4.6 19.6 12.4" ${S} stroke-width="2.8"/><path d="M22.2 15.6 20.6 9.8l-5.4 3.2Z"/><circle cx="12" cy="19.4" r="2.6" ${S} stroke-width="2.2"/>`,
     name: "Misses",
     title: "Misses this turn",
     line: "This Attack deals no damage this turn. You can still spend it.",
@@ -185,7 +193,9 @@ export const SYMBOLS = {
   },
   refused: {
     family: "drinking",
-    svg: `<path fill-rule="evenodd" d="${TUMBLER}" opacity=".55"/><path d="M3 21 21 3" ${S} stroke-width="3"/>`,
+    // 2026-12-04 (screen look 2, defect 4): the glass inside the round "no" sign; the struck tumbler and the card with its
+    // band crossed (dead) were both a struck shape on a red-rimmed chip and swapped at 15 px.
+    svg: `<g transform="translate(12 12) scale(.56) translate(-12 -12.2)"><path fill-rule="evenodd" d="${TUMBLER}"/></g><circle cx="12" cy="12" r="9.6" ${S} stroke-width="2.6"/><path d="M5.2 5.2 18.8 18.8" ${S} stroke-width="2.6"/>`,
     name: "He refuses",
     title: "He refuses",
     line: "Ten drinks in, he won't take another.",
@@ -265,8 +275,10 @@ export const SYMBOLS = {
   },
   rewrite: {
     family: "case",
-    // 2026-12-04 (screen look 1, defect 10): a pencil lying level over the line it writes, so it never points the dagger's or the club's way.
-    svg: `<path d="M7.2 9.2h11.4a2 2 0 0 1 2 2v1.6a2 2 0 0 1-2 2H7.2L2.2 12Z"/><path d="M7.6 9.4v5.2M16.8 9.4v5.2" ${CUT(1.3)}/><path d="M2.6 18.4h9.4" ${S} stroke-width="1.8"/>`,
+    // 2026-12-04 (screen look 1, defect 10): a pencil, so it never points the dagger's or the club's way.
+    // 2026-12-04 (screen look 2, defect 4): standing on its point over the line it writes; lying level it was the bullet's
+    // horizontal capsule at 15 px.
+    svg: `<path d="M9.2 1.6h5.6v13.2L12 19.6l-2.8-4.8Z"/><path d="M9.4 5h5.2M9.6 14.4h4.8" ${CUT(1.3)}/><path d="M3 22.2h18" ${S} stroke-width="2"/>`,
     name: "Rewrite",
     title: "Rewrite",
     line: "{step} becomes {to}. Progress on it stays.",
@@ -444,7 +456,9 @@ export const SYMBOLS = {
   pipOn: { family: "step", svg: `<circle cx="12" cy="12" r="8.8"/>`, name: "Placed", title: "{placed} of {count}", line: "One pip for each symbol this step needs." },
   pipGhost: {
     family: "step",
-    svg: `<circle cx="12" cy="12" r="7.6" ${S} stroke-width="2.4" stroke-dasharray="3 2.8"/><circle cx="12" cy="12" r="4.6"/>`,
+    // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the disc coming into it; a dashed ring round a disc
+    // read as a gear, four arcs as a gear, a sun or a lifebuoy, and a smaller disc alone as a placed pip.
+    svg: `<circle cx="12" cy="12" r="7.6" ${S} stroke-width="2.6"/><circle cx="12" cy="12" r="3.6"/>`,
     name: "Placed if you end now",
     title: "+{n} if you end now",
     line: "Your staged spend puts these here at the end of your turn.",

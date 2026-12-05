@@ -169,7 +169,7 @@ export function HeartTag(props: { readonly loss: number; readonly causes?: React
 
 /**
  * A step's pips (ui-v2 D9): placed, the ghosts the staged spend will place after them, and those still to place. A
- * placed pip is the pip colour in a ring of the pip ring's colour, a ghost a dashed ring round a smaller disc, one still
+ * placed pip is the pip colour in a ring of the pip ring's colour, a ghost the empty ring with a smaller disc in it, one still
  * to place an empty ring in the colour it sits on, so each reads on cream, slate and yellow alike. Each pip carries
  * its index, where the effects layer lands a flying symbol (fx.ts `[data-ring-index]`).
  */
@@ -185,9 +185,11 @@ export function Pips(props: { readonly count: number; readonly placed: number; r
           <svg key={i} data-ring-index={i} data-pip={kind} width={px} height={px} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none", overflow: "visible" }}>
             {kind === "on" && <circle cx="12" cy="12" r="9" style={{ fill: "var(--pip-on)", stroke: "var(--pip-ring)", strokeWidth: 3 }} />}
             {kind === "ghost" && (
+              // 2026-12-04 (screen look 2, defect 4): the empty pip's ring with the staged disc coming into it; a dashed ring
+              // round a disc read as a gear, and a smaller disc alone as a placed pip.
               <>
-                <circle cx="12" cy="12" r="9" style={{ fill: "none", stroke: "var(--pip-ring)", strokeWidth: 2.6, strokeDasharray: "3.4 3" }} />
-                <circle cx="12" cy="12" r="6.2" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.4 }} />
+                <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />
+                <circle cx="12" cy="12" r="4.8" style={{ fill: "var(--pip-ghost)", stroke: "var(--pip-ring)", strokeWidth: 1.6 }} />
               </>
             )}
             {kind === "empty" && <circle cx="12" cy="12" r="8.4" style={{ fill: "none", stroke: "currentColor", strokeWidth: 3 }} />}

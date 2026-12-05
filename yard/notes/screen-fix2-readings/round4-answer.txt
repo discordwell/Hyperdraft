@@ -1,0 +1,93 @@
+Warning: no stdin data received in 3s, proceeding without it. If piping from a slow command, redirect stdin explicitly: < /dev/null to skip, or wait longer.
+I read the sheet at the size it is shown and did not crop or enlarge it. Where I'm unsure of an object, the line says so.
+
+**Icons**
+
+1. A J-shaped hook, like a fishhook. A hook punch, or a hook that pulls or snags an enemy.
+2. Two arrows pointing opposite ways. Swap, such as switching targets, positions or cards.
+3. A figure with both arms up, flexing or lifting a bar. A strength or power buff.
+4. A spiky starburst. An impact or a heavy hit, or stun.
+5. A clenched fist. A punch, the basic melee attack.
+6. A plus sign. Gain or add something, or a small heal.
+7. A shield. Block or defence.
+8. An empty ring. An empty slot or unused point; the meaning isn't clear.
+9. Two arrows in a circle. Redraw, reshuffle or repeat.
+10. A check mark. Done, ready, or the hit landed.
+11. A tilted card or ticket with a check on it. A card or clue confirmed, or a card that was played.
+12. A single right chevron (>). Next, advance, or end the turn.
+13. A clipboard with lines on it. Case notes or the dossier, or an enemy's plan.
+14. A ring with a dot in the middle, like a bullseye. Target, mark or focus.
+15. A running figure. Flee, dodge or speed.
+16. A figure or head in waves, like a swimmer. Going under: drowning, overwhelmed or knocked down. I'm unsure of this one.
+17. A bottle with a label, probably whiskey. Booze, drinking or drunk.
+18. A person's head and shoulders. A character: you, an ally or an enemy.
+19. A grid of four squares, one of them different. Choose among options or cards.
+20. A crosshair with a diamond in the centre. Aim, a precise shot or a critical hit.
+21. A double chevron (>>). Fast forward, an extra action or skip.
+22. A large filled dot. An action or energy point, or one stack.
+23. A card with a small drop or suit mark. A card in general, or playing a card.
+24. A heart with a plus. Heal or gain health.
+25. An eye. Spot something, reveal an enemy's intent, or perception.
+26. Two linked chain rings. A combo or link, or bound or chained.
+27. A card with a sparkle beside it. Draw a card, a new card, or an upgraded card.
+28. An open book. The case journal, knowledge or lore.
+29. A key. Unlock or open.
+30. A dial or gauge, an arc above a small circle. A pressure, tension or heat meter. I'm unsure of this one.
+31. A boot. A kick or stomp, or moving.
+32. A card with an X on it. Discard, exhaust or cancel a card.
+33. A pause sign (two bars). Skip a turn, wait, or stunned.
+34. A bullet with speed lines. A gunshot or ranged attack.
+35. An arrow going into a door frame. Exit, retreat or escape.
+36. A heart. Health (HP).
+37. A flame. Burn or fire damage.
+38. A single diagonal stroke. A slash or cut. I'm unsure of this one.
+39. A question mark. An unknown or hidden intent.
+40. An arrow rising out of a box. Take out, eject or remove.
+41. A coin with a dollar sign. Money, a bribe or a payoff.
+42. A curved arrow turning back to the left. Undo, return or take back.
+43. A small stack of cards. The deck, or copy a card.
+44. A circle with a slash through it over a small object. Banned or blocked: you can't play this, or disarmed.
+45. Lips. Talk, taunt, persuade or a kiss.
+46. An arrow pointing up to a bar. Put a card on top of the deck, or raise to the maximum.
+47. A mouth with fangs. A bite, as from a rat.
+48. An arrow going toward a flag. Reach the goal, an objective, or move to the end.
+49. A glass or mug with a plus. Another drink, or a refill.
+50. A box or jar with an X on it. Poison, or destroy or trash. I'm unsure of this one.
+51. A drop. Bleeding or blood.
+52. A round face with eyes, maybe a skull or a shocked face. Fear, dazed, or lethal. I'm unsure of this one.
+53. A diagonal blade or syringe. A knife stab.
+54. A diagonal club or bat with a rounded end. A blunt weapon, such as a club or sap.
+55. A small upright object on a base; on the chip it reads as "!". A warning or alert. I can't tell what the object is.
+56. A glass with liquid in it. Take a drink.
+57. A magnifying glass. Investigate, search or find a clue.
+58. A small filled dot. A small point or pip.
+59. Two cards fanned out. Your hand, or draw two.
+
+**Pairs you could take for one another, strongest first**
+
+1. **22 and 58:** the same black dot on the same white chip; only the size differs.
+2. **8 and 22, and 8 and 58:** a ring and a dot on the same white chip.
+3. **37 and 51:** a flame and a drop, both teardrop shapes on red chips.
+4. **27 and 32:** a tilted card on a black chip; only the tiny sparkle or X differs.
+5. **43 and 59:** cards on grey chips.
+6. **24 and 36:** a heart with a plus and a heart, both on red chips.
+7. **53 and 54:** a diagonal weapon on a red chip, blade and club.
+8. **10 and 11:** a check and a checked card, both on yellow.
+9. **25 and 26:** an eye and a chain link, both flat ovals on grey chips.
+10. **50, 56 and 17:** small containers (a jar with an X, a glass, a bottle), all on red chips.
+11. **44 and 52:** round icons on red-bordered chips.
+12. **35 and 48:** an arrow going right into an upright shape, a door or a flag.
+13. **40 and 46:** an up arrow, rising from a box or meeting a bar.
+14. **12 and 21:** one chevron and two.
+15. **14 and 20, and 8 and 14:** a ring, a bullseye and a crosshair.
+16. **45 and 47:** lips and a fanged mouth.
+17. **23, 27 and 43:** single cards with a tiny mark.
+18. **9 and 42, and 2 and 9:** curved or paired arrows on light chips.
+19. **49 and 56:** a glass with a plus and a glass.
+20. **3 and 5:** a strongman and a fist, both on red.
+21. **38 and 53:** a bare diagonal stroke and a diagonal blade.
+22. **39 and 55, and 1 and 39:** a "?" and a "!", and a hook shaped like a "?".
+23. **54 and 57:** a round head on a diagonal handle, as a club or a magnifier.
+24. **15 and 18:** a running figure and a standing figure.
+25. **14 and 30:** round icons on red-bordered chips.
+26. **6 and 24, and 6 and 49:** a plus sign alone and a small plus added to another icon.

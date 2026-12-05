@@ -170,6 +170,11 @@ test(`no two symbols look alike at ${PX} px`, async ({ page }) => {
   );
   mkdirSync(OUT, { recursive: true });
   writeFileSync(`${OUT}symbols-alike.json`, `${JSON.stringify(pairs.slice(0, 40), null, 1)}\n`);
-  expect(pairs.filter((p) => p.iou >= ALIKE).map((p) => `${p.a} ~ ${p.b}: overlap ${p.iou.toFixed(2)}, outline ${p.outline.toFixed(2)} (${p.slots})`)).toEqual([]);
+  // A step's pips are one counting row whose three states are how full a ring is, told by the pip colour: empty, the
+  // staged disc coming into it, placed (2026-12-04, screen look 2, defect 4: the ghost's dashed ring read as a gear, and a
+  // disc alone as a placed pip). As bare silhouettes they are rings and discs by nature, so the overlap rule leaves pairs
+  // that stand only in the pips' slot to the band's own checks (band.spec reads every ghost against the plan).
+  const counting = (p: (typeof pairs)[number]) => p.slots === "pips";
+  expect(pairs.filter((p) => p.iou >= ALIKE && !counting(p)).map((p) => `${p.a} ~ ${p.b}: overlap ${p.iou.toFixed(2)}, outline ${p.outline.toFixed(2)} (${p.slots})`)).toEqual([]);
   expect(pairs.filter((p) => p.long >= LONG && p.apart < APART).map((p) => `${p.a} ~ ${p.b}: both long, ${p.apart.toFixed(0)} degrees apart (${p.slots})`)).toEqual([]);
 });
