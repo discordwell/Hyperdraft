@@ -206,10 +206,12 @@ const AUGIE_REACH = { left: 0.041, right: 0.056 } as const;
 
 /**
  * How far each pose reaches ahead of his feet, toward the enemies, as a share of the width at the ruling's height:
- * measured 2026-12-05 on style B's finals (B-frozen-1205), each pose's alpha from the anchor at the idle's scale (the
- * idle's 172 texture px is AUGIE_REACH's 0.056). The force pose's shove and the boot's kick reach furthest.
+ * measured 2026-12-05 on style B's finals (B-frozen-1205, `look` on B-frozen-1205c), each pose's alpha from the anchor
+ * at the idle's scale (the idle's 172 texture px is AUGIE_REACH's 0.056). The force pose's shove and the boot's kick
+ * reach furthest. A pose painted facing left reaches right no further than its twin (lips.left 0.075, force.left
+ * 0.092, boot.left 0.084, book.left 0.055, lens.left 0.075), but look.left 0.064, which `look` carries.
  */
-export const AUGIE_AHEAD: Readonly<Record<AugiePose, number>> = { idle: 0.056, boot: 0.096, lens: 0.075, lips: 0.092, key: 0.095, book: 0.055, drink: 0.066, hurt: 0.079, force: 0.121 };
+export const AUGIE_AHEAD: Readonly<Record<AugiePose, number>> = { idle: 0.056, boot: 0.096, lens: 0.075, look: 0.064, lips: 0.092, key: 0.095, book: 0.055, drink: 0.066, hurt: 0.079, force: 0.121 };
 
 /**
  * How far the first enemy reaches toward Augie, as a share of the detective's height (times the enemy's own height

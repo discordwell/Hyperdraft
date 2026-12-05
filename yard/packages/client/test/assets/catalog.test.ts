@@ -12,7 +12,7 @@ import { buildCatalog } from "../../src/shared/assets/catalog.ts";
 import { initAssets, resolveAsset } from "../../src/shared/assets/resolve.ts";
 import { hashId } from "../../src/shared/assets/draw/seed.ts";
 import { personBustSvg, personFigureSvg } from "../../src/assets/busts.ts";
-import { CAST, FIGURES, FIGURE_STANDS_AS, PEOPLE, VOICES } from "../../src/assets/cast.ts";
+import { CAST, CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS, VOICES } from "../../src/assets/cast.ts";
 import { AUGIE_POSES } from "../../src/shared/theme/poses.ts";
 import { DRAWN_CHARACTERS, figureSvg } from "../../src/assets/figures.ts";
 import { casePlateSvg, districtPlateSvg } from "../../src/assets/plates.ts";
@@ -81,13 +81,36 @@ describe("content names no character the catalog lacks", () => {
       expect(content.people[p as keyof typeof content.people], p).toBeDefined();
       expect(keys.has(`person/${p}`), p).toBe(true);
     }
-    // A person not painted yet stands as a painted figure's idle, never as nothing (the drifter as the Jungle Buzzard).
-    for (const [p, as] of Object.entries(FIGURE_STANDS_AS)) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBe(`char/${as}/idle`);
+    // Every figure is painted now (art top-up 2): none stands as another figure's art.
+    for (const p of FIGURES) expect(rows.find((r) => r.key === `person/${p}`)?.parent, p).toBeNull();
   });
 
-  it("has every pose core gives the detective, the ninth (force) included", () => {
+  it("has a bust for everyone who speaks a line, so a line shows its speaker's face (art top-up 2)", () => {
+    const speakers = new Set<string>();
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) return v.forEach(walk);
+      if (v === null || typeof v !== "object") return;
+      const o = v as Record<string, unknown>;
+      if (o["by"] === "person" && typeof o["person"] === "string") speakers.add(o["person"]);
+      Object.values(o).forEach(walk);
+    };
+    walk(content.cases);
+    expect(speakers.size).toBeGreaterThan(5);
+    for (const p of speakers) expect(keys.has(`bust/${p}`), p).toBe(true);
+    for (const p of SPEAKERS) expect(PEOPLE as readonly string[], p).not.toContain(p);
+  });
+
+  it("has the Debtor's own figures (art top-up 3), each with every enemy pose, after the Debtor's rows", () => {
+    const at = rows.map((r) => r.key);
+    const last = at.lastIndexOf("char/debtor/hit");
+    expect(at.slice(last + 1, last + 1 + CAST_FIGURES.length * 3)).toEqual(CAST_FIGURES.flatMap((f) => ["idle", "attack", "hit"].map((p) => `char/${f}/${p}`)));
+    expect(keys.has("duty/study")).toBe(true);
+  });
+
+  it("has every pose core gives the detective, the ninth (force) and the tenth (look) included", () => {
     for (const pose of AUGIE_POSES) expect(keys.has(`char/augie/${pose}`), pose).toBe(true);
     expect(AUGIE_POSES).toContain("force");
+    expect(AUGIE_POSES).toContain("look");
   });
 
   it("stages every case, with a plate for it and for its district", () => {
@@ -114,7 +137,7 @@ describe("the drawn stand-ins", () => {
 
   it("draws a different bust for every person", () => {
     const seen = new Map<number, string>();
-    for (const p of PEOPLE) {
+    for (const p of [...PEOPLE, ...SPEAKERS]) {
       const h = hashId(personBustSvg(p, 1));
       expect(seen.get(h), `${p} draws like ${seen.get(h)}`).toBeUndefined();
       seen.set(h, p);

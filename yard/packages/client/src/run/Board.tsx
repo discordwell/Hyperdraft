@@ -107,7 +107,7 @@ export function Board(props: { readonly frame: Frame }) {
       {/* A margin note (SPEC §11.2) rides the deck strip's empty right side, between the leads and the off-duty tiles it is about. */}
       <RunNote style={{ position: "absolute", right: props.frame.size.w - l.deckStrip.x - l.deckStrip.w, top: l.deckStrip.y + l.deckStrip.h / 2, transform: "translateY(-50%)", width: l.deckStrip.w - (narrow ? 330 : 400), zIndex: 2 }} />
       <div data-region="off-duty" style={pos(l.offDuty)}>
-        <OffDuty narrow={narrow} />
+        <OffDuty />
       </div>
       {snap.resting && <Rest />}
     </div>
@@ -123,7 +123,7 @@ const restPreviews = new WeakMap<Observation, { readonly heal: number; readonly 
  * day that rested. Regression (2026-12-03, VERIFY-client-b): the REST tile under the morgue panel read the next
  * state's heal while the run bar still said the HP before it.
  */
-function OffDuty(props: { readonly narrow: boolean }) {
+function OffDuty() {
   const store = useStore();
   const snap = useSnap();
   const obs = snap.shown ?? snap.obs!;
@@ -137,25 +137,19 @@ function OffDuty(props: { readonly narrow: boolean }) {
     {
       what: "rest" as const,
       title: "REST",
-      bust: "bust/doc",
+      face: "bust/doc",
       say: restKey === null ? "Heal at the morgue." : rest === null || rest.heal === 0 ? "You are at full HP." : `Heal ${rest.heal}, to ${rest.after} of ${obs.run.maxHp}.`,
     },
-    { what: "study" as const, title: "STUDY", bust: null, say: "Upgrade cards." },
-    { what: "fence" as const, title: "THE FENCE", bust: "bust/rosa", say: `Buy cards and relics, or remove a card. GOLD ${obs.run.gold}` },
+    { what: "study" as const, title: "STUDY", face: "duty/study", say: "Upgrade cards." },
+    { what: "fence" as const, title: "THE FENCE", face: "bust/rosa", say: `Buy cards and relics, or remove a card. GOLD ${obs.run.gold}` },
   ];
   return (
     <div className="duty-row">
       {tiles.map((t) => (
         <ActionButton key={t.what} actionKey={keyOf(obs, "offDuty", (a) => a.what === t.what)} className="duty" reason={reason}>
-          {t.bust !== null ? (
-            <span className="duty-face">
-              <Art assetKey={t.bust} act={obs.run.act} />
-            </span>
-          ) : (
-            <span className="duty-face" style={{ display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
-              <BookMark size={props.narrow ? 40 : 56} />
-            </span>
-          )}
+          <span className="duty-face">
+            <Art assetKey={t.face} act={obs.run.act} />
+          </span>
           <span className="txt">
             <span className="ttl">{t.title}</span>
             <span className="say">{t.say}</span>
@@ -164,15 +158,5 @@ function OffDuty(props: { readonly narrow: boolean }) {
         </ActionButton>
       ))}
     </div>
-  );
-}
-
-/** Study's tile mark: an open book under a lamp, drawn in code. */
-function BookMark(props: { readonly size: number }) {
-  return (
-    <svg width={props.size} height={props.size} viewBox="0 0 48 48" aria-hidden="true">
-      <path d="M24 4 v6 M14 16 a10 6 0 0 1 20 0 z" stroke="currentColor" strokeWidth={2} fill="currentColor" />
-      <path d="M23 26 C 18 22, 10 21, 4 22 V 42 C 10 41, 18 42, 23 45 Z M25 26 C 30 22, 38 21, 44 22 V 42 C 38 41, 30 42, 25 45 Z" fill="currentColor" />
-    </svg>
   );
 }

@@ -489,7 +489,7 @@ describe("bystanders (encounter v2 §2.6, §7: people a step names, in the pictu
     expect(force.refs).toEqual([expect.stringMatching(/sheet\.augie\.png$/)]);
     expect(poseLine(force)).toMatch(/^Pose: forcing a stuck door .*driving his right shoulder .*coat flaring .*braced.*, three-quarter view facing screen-right\.$/);
     expect(force.size).toEqual(job("char/augie/boot").size);
-    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look", "look.left"]);
+    expect(cat.jobs.filter((j) => j.key.startsWith("char/augie/")).map((j) => j.key.slice("char/augie/".length))).toEqual(["idle", "boot", "lens", "lips", "key", "book", "drink", "hurt", "force", "look", "lips.left", "force.left", "boot.left", "book.left", "lens.left", "look.left"]);
   });
 
   it("paints a bust for every person whose line shows a face and the client has none: first and the figure from it, or from the figure that came first", () => {

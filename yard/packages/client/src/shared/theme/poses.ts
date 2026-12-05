@@ -11,9 +11,10 @@ export type { AugiePose };
 
 /**
  * Every pose core names (content.ts `AugiePose`), the ninth, `force`, his shoulder to a door for a boot step on an
- * object (the maintainer's ruling 4, 2026-12-04). The record makes a pose core adds fail the typecheck here.
+ * object (the maintainer's ruling 4, 2026-12-04), the tenth, `look`, standing and watching (art top-up 3). The record
+ * makes a pose core adds fail the typecheck here.
  */
-const POSE_ORDER: { readonly [P in AugiePose]: number } = { idle: 0, boot: 1, lens: 2, lips: 3, key: 4, book: 5, drink: 6, hurt: 7, force: 8 };
+const POSE_ORDER: { readonly [P in AugiePose]: number } = { idle: 0, boot: 1, lens: 2, lips: 3, key: 4, book: 5, drink: 6, hurt: 7, force: 8, look: 9 };
 export const AUGIE_POSES: readonly AugiePose[] = (Object.keys(POSE_ORDER) as AugiePose[]).sort((a, b) => POSE_ORDER[a] - POSE_ORDER[b]);
 
 /** The pose a played card shows (SPEC §8.2's first five rows). */

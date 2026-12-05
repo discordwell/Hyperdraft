@@ -8,12 +8,15 @@
 // loads at start-up. A key with no file is drawn in code (draw/).
 
 import type { AugiePose, Content, EnemyDef } from "@yard/core";
-import { FIGURES, FIGURE_STANDS_AS, PEOPLE } from "../../assets/cast.ts";
+import { CAST_FIGURES, FIGURES, PEOPLE, SPEAKERS } from "../../assets/cast.ts";
 import { DISTRICTS, settingOf } from "../../assets/settings.ts";
 import { AUGIE_POSES } from "../theme/poses.ts";
 
-/** `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. */
-export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel";
+/**
+ * `person`: a bystander's full figure (rule 184), one image, standing in the picture and never in the fight. `duty`: an
+ * off-duty tile's picture on the board (art top-up 3: Study's desk, as Rest and the Fence show a bust).
+ */
+export type AssetKind = "char" | "person" | "bust" | "bgDistrict" | "bgCase" | "bgAct" | "scene" | "card" | "relic" | "panel" | "duty";
 
 export type Facing = "left" | "right";
 
@@ -55,6 +58,8 @@ export const BOSS_POSES = ["idle", "attack1", "attack2", "hit", "defeat"] as con
 /** The story's speaking characters with a bust (SPEC §10, story §13). */
 export const BUSTS = PEOPLE;
 export const PANELS = ["room9", "ball", "ending"] as const;
+/** The off-duty tiles with a picture of their own (Rest and the Fence show `bust/doc` and `bust/rosa`). */
+export const DUTIES = ["study"] as const;
 
 /** Skin A's stand-ins for Augie's poses (SPEC §8.2). */
 const AUGIE_STANDIN: { readonly [P in AugiePose]: string } = {
@@ -62,6 +67,7 @@ const AUGIE_STANDIN: { readonly [P in AugiePose]: string } = {
   boot: "detective_punch",
   force: "detective_punch",
   lens: "detective_examine",
+  look: "detective_idle",
   lips: "detective_idle",
   key: "detective_examine",
   book: "detective_examine",
@@ -103,8 +109,8 @@ const row = (r: Omit<CatalogRow, "standinFacing" | "pose" | "parent"> & { readon
   standinFacing: r.standinFacing ?? (r.kind === "char" ? standinFacing(r.standin) : r.facing),
 });
 
-/** Which way each bystander's figure faces: toward the room from where its case stands it (tools/art/people.ts). */
-const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left", drifter: "left", driver: "left" };
+/** Which way each bystander's figure faces, as painted (the finals' manifest `people[<id>].facing`; tools/art/people.ts). */
+const FIGURE_FACING: { readonly [P in (typeof FIGURES)[number]]: Facing } = { bridget: "right", landlady: "right", lottie: "left", june: "left", tuesday: "right", sorkin: "left", drifter: "right", driver: "left" };
 
 /** Packet A's alley stands in for a case played out on a street; every other place is drawn (assets/plates.ts). */
 function casePlateStandin(caseId: string, act: number): string | null {
@@ -124,13 +130,12 @@ export function buildCatalog(content: Content): CatalogRow[] {
       const from = DERIVED_ENEMY[def.id];
       rows.push(row({ key: `char/${def.id}/${pose}`, kind: "char", contentId: def.id, pose, file: `char.${def.id}.${pose}`, parent: from === undefined ? null : `char/${from}/${pose}`, standin: enemyStandin(def, pose), facing: "left", poseScale: 1, role: def.role, act: def.acts[0] ?? 1 }));
     }
+    // The Debtor's own figures, one per person it is shown as (cast.ts CAST_FIGURES; art top-up 3), drawn only where
+    // their art is on disk (stage/casting.ts); with none, the Debtor wears the Mugger's art as before.
+    if (def.id === "debtor") for (const fig of CAST_FIGURES) for (const pose of ENEMY_POSES) rows.push(row({ key: `char/${fig}/${pose}`, kind: "char", contentId: fig, pose, file: `char.${fig}.${pose}`, standin: null, facing: "left", poseScale: 1, role: null, act: null }));
   }
-  for (const p of FIGURES) {
-    // A person not painted yet stands as a painted figure's idle (cast.ts FIGURE_STANDS_AS), as the Debtor wears the Mugger's art.
-    const as = FIGURE_STANDS_AS[p];
-    rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, parent: as === undefined ? null : `char/${as}/idle`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
-  }
-  for (const b of BUSTS) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const p of FIGURES) rows.push(row({ key: `person/${p}`, kind: "person", contentId: p, file: `person.${p}`, standin: null, facing: FIGURE_FACING[p], poseScale: 1, role: null, act: null }));
+  for (const b of [...BUSTS, ...SPEAKERS]) rows.push(row({ key: `bust/${b}`, kind: "bust", contentId: b, file: `bust.${b}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const d of DISTRICTS) rows.push(row({ key: `bg/district/${d}`, kind: "bgDistrict", contentId: d, file: `bg.district.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   const cases = Object.values(content.cases).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const c of cases) {
@@ -144,6 +149,7 @@ export function buildCatalog(content: Content): CatalogRow[] {
   const relics = Object.values(content.relics).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of relics) rows.push(row({ key: `relic/${r.id}`, kind: "relic", contentId: r.id, file: `relic.${r.id}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   for (const p of PANELS) rows.push(row({ key: `panel/${p}`, kind: "panel", contentId: p, file: `panel.${p}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
+  for (const d of DUTIES) rows.push(row({ key: `duty/${d}`, kind: "duty", contentId: d, file: `duty.${d}`, standin: null, facing: "right", poseScale: 1, role: null, act: null }));
   return rows;
 }
 

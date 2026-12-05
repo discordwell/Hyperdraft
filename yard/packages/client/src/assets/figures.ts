@@ -12,7 +12,7 @@ import { at, circle, cut, ellipse, inksFor, limb, line, path, poly, rect, rot, s
 export type Drawn = { readonly w: number; readonly h: number; readonly body: string };
 
 export type Face = 1 | -1;
-type Pose = "idle" | "attack" | "hit" | "attack1" | "attack2" | "defeat" | "boot" | "force" | "lens" | "lips" | "key" | "book" | "drink" | "hurt";
+type Pose = "idle" | "attack" | "hit" | "attack1" | "attack2" | "defeat" | "boot" | "force" | "lens" | "look" | "lips" | "key" | "book" | "drink" | "hurt";
 
 // ---------------------------------------------------------------------------
 // Parts
@@ -641,6 +641,11 @@ const augie: Figure = (pose, k) => {
       right = arm([66, 62], fwd(f, 70), 26, fwd(f, -40), 22, 9, k, 5);
       left = arm([56, 62], fwd(f, 80), 26, fwd(f, -30), 22, 9, k, 5);
       prop = rect(right.hand[0] - 6, right.hand[1] - 16, 15, 20, k.paper, ` stroke="${k.ink}" stroke-width="2" transform="rotate(-14 ${right.hand[0]} ${right.hand[1]})"`) + line([[right.hand[0] - 6, right.hand[1] - 8], [right.hand[0] + 9, right.hand[1] - 10]], 1.4, k.ink);
+      break;
+    case "look":
+      // Standing, watching across the room (art top-up 3): the near hand at his chin, the far one in his coat pocket.
+      right = arm([66, 62], fwd(f, 80), 26, fwd(f, -105), 22, 9, k, 5.5);
+      left = arm([56, 62], fwd(f, 95), 30, fwd(f, 80), 18, 9, k, 5.5);
       break;
     case "drink":
       right = arm([66, 62], -40, 24, fwd(f, 200), 22, 9, k, 5.5);

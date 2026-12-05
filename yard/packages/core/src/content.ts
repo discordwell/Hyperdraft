@@ -210,9 +210,12 @@ export type Place = { readonly plate: PlateKey; readonly mirror: boolean; readon
 /**
  * Augie's poses as the art manifest lists them, and the ninth, `force`, his
  * shoulder to a door, for a boot step on an object (the maintainer's ruling
- * 4, 2026-12-04); the jab (`boot`) stays for a step on a person.
+ * 4, 2026-12-04); the jab (`boot`) stays for a step on a person. The tenth,
+ * `look`, stands and watches across the room, hand at his chin (art top-up 3,
+ * 2026-12-05): a lens step that watches people or reads a room, where `lens`,
+ * the crouch, searches something low.
  */
-export type AugiePose = "idle" | "boot" | "force" | "lens" | "lips" | "key" | "book" | "drink" | "hurt";
+export type AugiePose = "idle" | "boot" | "force" | "lens" | "look" | "lips" | "key" | "book" | "drink" | "hurt";
 
 /**
  * Someone drawn in the picture who is never in the fight (rule 184): the
