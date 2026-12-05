@@ -47,3 +47,8 @@ Goal: put art top-ups 2 and 3 (frozen set B-frozen-1205c) on the YARD fight stag
 - Palette (stage-v2 "the stage's interface stays in the skin's palette", shots/v2/palette-stage.json, interface pixels with pictures grey): blue-slate 86 to 88%, red 9 to 11%, yellow 2 to 4%, orange 0.2%, near-black 1.2 to 1.9%.
 - e2e at this head (4831, alone): stage-v2, stage, verify-b, words, room, plan: 99 passed, 1 failed (v2-first-turn's face check, fixed above, rerun alone: 4 passed); cases.spec 3 passed.
 - Gates so far: `pnpm typecheck` 0, `pnpm lint` 20/20, `pnpm wiki:check` ok (342 pages), `pnpm test` 191 files 3,140 passed.
+
+## For the merge with yard-core2
+- Staging edits sit on step lines that also carry symbol counts (no number changed): cases.ts what_they_took, the_mark_by_matchlight, the_crates, the_silver_buyer, through_the_payday_crowd; street.ts watch_the_shells, which_cart, spot_the_dips, Pier Nine (the quay's comment, IN_THE_CAB, case `people`, the scene's `at` 0.75, the three step lines), the Paddy Wagon (case `people`, both step lines; beat 2 is now a beat object with `people`); spine.ts which_one_has_it. A conflict on one of these lines takes the other side's numbers and this side's `{ at, pose, faces, subject }`.
+- core/src/content.ts: `AugiePose` gains `"look"` (its doc comment too); no other core line.
+- tools/art/catalog.test.ts: the expected pose order lists `look` after `force` now that the client lists it.
