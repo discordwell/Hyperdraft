@@ -107,7 +107,6 @@ export type CaseLine = {
   readonly day: number;
   readonly name: string;
   readonly result: "closed" | "lost";
-  readonly turn: number | null;
   /** HP entering the case, HP when it closed (or ended the run), and HP after its rewards healed `healed`. */
   readonly hpIn: number | null;
   readonly hpClose: number | null;
@@ -134,8 +133,8 @@ type MutCase = { -readonly [K in keyof CaseLine]: CaseLine[K] };
 type MutOff = { -readonly [K in keyof OffLine]: OffLine[K] };
 
 /**
- * The run as days: each case worked, in order, with the turn it ended on, the
- * HP it was entered and closed with, and what its rewards healed; and each
+ * The run as days: each case worked, in order (never the turn it ended on: the
+ * owner, 2026-12-04, "I don't want a timer"), the HP it was entered and closed with, and what its rewards healed; and each
  * off-duty day with what it bought. The last case of a lost run is
  * the one that ended it.
  */
@@ -148,12 +147,11 @@ export function runAccount(journal: readonly JournalEntry[], opts: { readonly st
   for (const e of journal) {
     if (e.caseName !== null) {
       if (open === null || open.name !== e.caseName) {
-        open = { kind: "case", act: e.act, day: e.day, name: e.caseName, result: "closed", turn: null, hpIn: hp, hpClose: null, healed: 0, hpOut: null, beat };
+        open = { kind: "case", act: e.act, day: e.day, name: e.caseName, result: "closed", hpIn: hp, hpClose: null, healed: 0, hpOut: null, beat };
         out.push(open);
         off = null;
         beat = false;
       }
-      open.turn = e.turn ?? open.turn;
       open.hpOut = e.hp ?? null;
       open.healed = e.closeHeal ?? 0;
       open.hpClose = e.hp === undefined ? null : e.hp - open.healed;

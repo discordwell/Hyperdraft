@@ -743,6 +743,7 @@ export class Store {
 
   markRoom9(scene: string): void {
     this.session?.markRoom9(scene);
+    this.emit();
   }
 
   private clearUi(): void {

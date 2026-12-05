@@ -1,6 +1,6 @@
 // The end of a run (SPEC §7.8): the result, then a short account from the
-// journal: the act and day reached and, for a loss, the case and turn that
-// ended it; each day's case with the turn it closed on and the HP it was
+// journal: the act and day reached and, for a loss, the case that ended it;
+// each day's case with how it ended (never its turn) and the HP it was
 // entered and left with, and each off-duty day; the deck and the relics as
 // they stood; the seed with COPY. AGAIN, FROM THE FOUR DOLLARS starts a new
 // run at the same difficulty; a won run offers NEW RUN.

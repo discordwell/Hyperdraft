@@ -36,7 +36,6 @@ describe("the run's account", () => {
       // A closed case's HP at closing is its HP after, less what its rewards healed (the receipt's heal).
       for (const c of lines) if (c.kind === "case" && c.hpOut !== null) expect(c.hpClose).toBe(c.hpOut - c.healed);
       const cases = lines.filter((l) => l.kind === "case");
-      for (const c of cases) expect(c.turn, `${c.name} has a turn`).toBeGreaterThan(0);
       const last = cases.at(-1)!;
       expect(last.result).toBe(over.result === "lost" ? "lost" : "closed");
       if (over.result === "lost") expect(last.hpClose).toBe(0);
