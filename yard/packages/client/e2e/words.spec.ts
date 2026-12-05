@@ -143,6 +143,57 @@ for (const c of PLAYED) {
   });
 }
 
+/**
+ * Every pending choice's screen (screen look 2, defect 3, 2026-12-04): Snoop's scry on the cellar's first turn read 47
+ * to 54 words at rest, its two instruction lines untagged as prompts, and no counted encounter had opened a choice, so
+ * nothing held a choice's screen to the count. Each choice the rules have is opened here: the scry, a card put on top
+ * of the draw pile (Tip-Off), and cards Exhausted from the hand (Process of Elimination).
+ */
+const CHOICES: readonly { readonly name: string; readonly fixture: unknown; readonly play?: string; readonly choice: string }[] = [
+  { name: "Snoop's scry, the cellar's first turn", fixture: { reference: "v2-cellar-open" }, play: "Snoop", choice: "scryPlace" },
+  { name: "Tip-Off: put two on top of the draw pile", fixture: { example: "client-topdeck", at: "end" }, choice: "topdeck" },
+  { name: "Process of Elimination: Exhaust up to two", fixture: { example: "client-exhaust", at: "end" }, choice: "exhaustFromHand" },
+];
+
+for (const c of CHOICES) {
+  test(`a pending choice, ${c.name}: at most ${MAX_AT_REST} words at rest, its prompt the one sentence`, async ({ page }) => {
+    for (const size of SIZES) {
+      const errors = watchErrors(page);
+      await page.setViewportSize(size);
+      await page.goto("index.html?hooks=1");
+      await hooks(page, (y) => y.ready());
+      await hooks(page, (y) => y.setSpeed("instant"));
+      await page.evaluate((f) => (window as unknown as { __yard: { load(x: unknown): Promise<void> } }).__yard.load(f), c.fixture);
+      await hooks(page, (y) => y.settle());
+      if (c.play !== undefined) {
+        const key = await page.evaluate((name) => {
+          const o = (window as unknown as { __yard: { observation(): Observation } }).__yard.observation();
+          if (o.screen.view !== "encounter") return null;
+          const h = o.screen.hand.find((x) => x.name === name);
+          return o.legal.find((l) => l.action.t === "play" && l.action.card === h?.uid)?.key ?? null;
+        }, c.play);
+        expect(key, `${c.name}: ${c.play} playable`).not.toBeNull();
+        await page.evaluate((k) => (window as unknown as { __yard: { act(k: string): Promise<unknown> } }).__yard.act(k), key!);
+        await hooks(page, (y) => y.settle());
+      }
+      const o = await hooks(page, (y) => y.observation());
+      expect(o.screen.view === "encounter" ? o.screen.pending?.choice : null, c.name).toBe(c.choice);
+      await page.evaluate(() => document.fonts.ready);
+      await hooks(page, (y) => y.clock.freeze());
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: `${OUT}choice-${c.choice}-${size.width}x${size.height}.png` });
+      const w = await countWords(page);
+      const at = `${c.name} at ${size.width}`;
+      expect.soft(atRest(w), `${at}: words at rest (screen ${w.words.screen.length} + cards ${w.words.cards.length}): ${w.words.screen.join(" ")}`).toBeLessThanOrEqual(MAX_AT_REST);
+      expect.soft(w.long, `${at}: blocks of five words or more`).toEqual([]);
+      // One prompt, the action asked for now (ui-v2 D20), and nothing else in sentences.
+      expect.soft(w.words.prompt.length, `${at}: the prompt: ${w.words.prompt.join(" ")}`).toBeGreaterThan(0);
+      expect.soft(w.words.prompt.length, `${at}: the prompt: ${w.words.prompt.join(" ")}`).toBeLessThanOrEqual(9);
+      expect(errors).toEqual([]);
+    }
+  });
+}
+
 test("no turn number, no Heat and no data-turn on any turn of a whole scripted encounter", async ({ page }) => {
   const errors = await open(page, "v2-first-turn", SIZES[0]);
   const seen: string[] = [];

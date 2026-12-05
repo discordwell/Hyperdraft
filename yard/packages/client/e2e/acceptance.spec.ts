@@ -335,7 +335,7 @@ for (const size of [NARROW, WIDE]) {
         check(s5, "The scry tray covers the left column and the hand, with the revealed card at reading size", tray !== null && lc !== null && hand !== null && tray.x <= lc.x + 1 && tray.x + tray.width >= hand.x + hand.width - 1, JSON.stringify(tray));
         const remaining = await page.locator("[data-remaining]").getAttribute("data-remaining");
         check(s5, "Its count equals the observation's pending.remaining", o5.pending?.choice === "scryPlace" && remaining === String(o5.pending.remaining), `${remaining}`);
-        check(s5, "Gaps before, between and after the window's cards, with a DISCARD bin at the end", (await text(page, "[data-region=scry-tray]")).includes("DISCARD"));
+        check(s5, "Gaps before, between and after the window's cards, with the discard pile's glyph at the end", (await page.locator("[data-region=scry-tray] [data-scry-at=discard] button [data-sym=discard], [data-region=scry-tray] [data-scry-at=discard] button svg").count()) > 0 && (await page.locator("[data-region=scry-tray] [data-scry-at]").count()) === enc(await obs(page)).window.length + 2);
         const endTurn = page.locator("[data-region=end-turn] button").first();
         check(s5, 'END TURN is disabled and its title says "Finish the choice first."', (await endTurn.isDisabled()) && (await endTurn.getAttribute("title")) === "Finish the choice first.");
         await shoot(page, "S5-encounter-scry");

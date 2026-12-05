@@ -1,7 +1,9 @@
 // The hand choices (SPEC §6.6): "PUT A CARD ON TOP OF YOUR DRAW PILE" and
-// "EXHAUST UP TO N CARDS" across the top of the hand in a heavy spot frame,
+// "EXHAUST UP TO N CARDS" in a heavy spot frame over the spend slots (which a
+// choice cannot use), clear of the cards' names and the plates over the hand,
 // with DONE for an Exhaust when finishing early is legal. Each hand card shows
-// CHOOSE in place of its spend band while the banner is up.
+// the choice's glyph in place of its spend band while the banner is up (ui-v2
+// D20: the prompt that asks for an action now is the one sentence kept).
 
 import { keyOf } from "../shared/app/legal.ts";
 import { ActionButton } from "../shared/ui/Button.tsx";
@@ -15,10 +17,10 @@ export function ChoiceBanner(props: { readonly m: EncounterModel }) {
   const done = keyOf(obs, "doneChoosing");
   const text = p.choice === "topdeck" ? `PUT ${p.remaining === 1 ? "A CARD" : `${p.remaining} CARDS`} ON TOP OF YOUR DRAW PILE` : `EXHAUST UP TO ${p.remaining} CARD${p.remaining === 1 ? "" : "S"}`;
   return (
-    <div data-region="choice-banner" data-words="prompt" role="dialog" aria-label={text} className="paper display" style={at({ x: layout.hand.x, y: layout.hand.y - 10, w: layout.hand.w, h: 44 }, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "0 4px 0 10px", fontSize: "var(--fs-lg)" })}>
-      <span>{text} · PRESS CHOOSE ON A CARD, OR ITS NUMBER</span>
+    <div data-region="choice-banner" data-words="prompt" role="dialog" aria-label={text} className="paper display" style={at({ x: layout.clip.x + 4, y: layout.clip.y + 4, w: layout.clip.w - 8, h: layout.endTurn.y - layout.clip.y - 12 }, { zIndex: "var(--z-dialog)", border: "var(--stroke-heavy) solid var(--spot)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: "4px 10px", textAlign: "center", fontSize: "var(--fs-lg)", lineHeight: 1.1 })}>
+      <span>{text}</span>
       {done !== null && (
-        <ActionButton actionKey={done} style={{ minHeight: 36, height: 36, padding: "0 16px" }}>
+        <ActionButton actionKey={done} style={{ minHeight: 36, height: 36, padding: "0 16px", flex: "none" }}>
           DONE
         </ActionButton>
       )}

@@ -228,4 +228,30 @@ const rosasTabNight = drunkNight("client-drunk-rosas-tab", "Drunk 5 under Rosa's
   { check: "canSpend", card: "CaseFile", is: true },
 ]);
 
-export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, jungleGoon, twoWay, peacoat, ironLiverNight, rosasTabNight];
+/**
+ * The two hand choices (SPEC §6.6) as a played card leaves them, so the word count reads every pending choice's screen
+ * (screen look 2, defect 3: the scry screen held 54 words, and no counted encounter opened a choice). Tip-Off puts two
+ * cards on top of the draw pile; Process of Elimination Exhausts up to two.
+ */
+const choice = (id: string, title: string, label: string, cardIdOf: string): Example => ({
+  id,
+  title,
+  teaches: [],
+  setup: {
+    difficulty: "regular",
+    hp: 70,
+    gold: 99,
+    relics: [],
+    flags: [],
+    case: caseId("ninth_street_shakedown"),
+    deck: [card(label, cardIdOf), card("Jab", "jab"), card("Duck", "duck"), card("Snoop", "snoop"), card("CaseFile", "case_file")],
+    shuffles: [[label, "Jab", "Duck", "Snoop", "CaseFile"]],
+    picks: [],
+    enemies: { Mugger: 1, Pickpocket: 2 },
+  },
+  script: [{ act: { do: "play", card: label, target: null } }],
+});
+const topdeckChoice = choice("client-topdeck", "Tip-Off played: put two cards on top of the draw pile", "TipOff", "tip_off");
+const exhaustChoice = choice("client-exhaust", "Process of Elimination played: Exhaust up to two cards", "Process", "process_of_elimination");
+
+export const clientExamples: readonly (Example | RunExample)[] = [spendCut, pierNine, markedGoon, sorkinRunner, viaductFilled, jungleGoon, twoWay, peacoat, ironLiverNight, rosasTabNight, topdeckChoice, exhaustChoice];

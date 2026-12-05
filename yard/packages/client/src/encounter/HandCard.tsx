@@ -2,7 +2,7 @@
 // (PLAY ON one target, or AIM) and SPEND stand on the half the press did not
 // land on; press its spend band to stage it in one press; or drag it up to
 // the stage to play it, or right to the clip or the case to spend it. A
-// staged card leaves an empty dashed place. During a hand choice each card shows CHOOSE instead. A drawn
+// staged card leaves an empty dashed place. During a hand choice each card shows the choice's glyph instead. A drawn
 // card slides in from the pile as its draw cue plays.
 //
 // owner 2026-12-02, BRIEF §5: a card is played for its effect or spent for its
@@ -16,6 +16,7 @@ import type { Rect } from "../shared/layout/screens.ts";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { CardMarks } from "../shared/ui/card/Card.tsx";
 import { Card } from "../shared/ui/card/Card.tsx";
+import { Sym } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { dragOf, startPress } from "./drag.ts";
 import { ease, fxOf, lerpRect } from "./fx/fx.ts";
@@ -54,6 +55,23 @@ function StagedPlace(props: { readonly uid: CardUid; readonly name: string; read
         {slotKey(props.index)}
       </span>
     </button>
+  );
+}
+
+/**
+ * A hand choice's button on a card (SPEC §6.6): the glyph of what the choice does to it, the draw pile for "put on
+ * top", the Exhaust card for "Exhaust", and its number as a keycap; the words are its tooltip and the prompt over the
+ * hand. Screen look 2, defect 3 (2026-12-04): every card printed CHOOSE, four or five words a screen.
+ */
+function ChooseButton(props: { readonly actionKey: string | null; readonly choice: "topdeck" | "exhaustFromHand"; readonly name: string; readonly index: number; readonly size: number }) {
+  const tip = useTip(props.choice === "topdeck" ? { title: `Put ${props.name} on top`, line: "On top of your draw pile, so you draw it again." } : { title: `Exhaust ${props.name}`, line: "Gone until the case ends." });
+  return (
+    <ActionButton tip={tip} actionKey={props.actionKey} style={{ width: "100%", height: "100%", minHeight: 0, borderWidth: "var(--stroke)", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+      <Sym name={props.choice === "topdeck" ? "deck" : "exhaust"} size={props.size} />
+      <span className="keycap" aria-hidden="true" style={{ position: "static" }}>
+        {slotKey(props.index)}
+      </span>
+    </ActionButton>
   );
 }
 
@@ -151,12 +169,10 @@ export function HandCard(props: { readonly m: EncounterModel; readonly slot: Han
           )}
         </div>
       )}
-      {choosing && (
-        // CHOOSE sits on the spend band, which a choice cannot use; the rest of the card presses it too.
+      {choosing && m.enc.pending !== null && m.enc.pending.choice !== "scryPlace" && (
+        // The choice's button sits on the spend band, which a choice cannot use; the rest of the card presses it too.
         <div style={{ position: "absolute", bottom: 3, left: 3, right: 3, height: r.w < 136 ? 30 : 34, zIndex: 1 }}>
-          <ActionButton actionKey={chooseKey} style={{ width: "100%", height: "100%", minHeight: 0, borderWidth: "var(--stroke)", fontSize: "var(--fs-md)" }}>
-            CHOOSE {slotKey(index)}
-          </ActionButton>
+          <ChooseButton actionKey={chooseKey} choice={m.enc.pending.choice} name={raw.name} index={index} size={r.w < 136 ? 20 : 24} />
         </div>
       )}
       <div
