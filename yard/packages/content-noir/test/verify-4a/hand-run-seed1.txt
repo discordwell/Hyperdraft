@@ -1,0 +1,141 @@
+play Duck #3
+play Jab #1 -> Ragpicker 1
+play Jab #2 -> Ragpicker 1
+spend Shot of Rye #8 + Case File #9
+play Gumshoe #10 -> Ragpicker 1
+play Snoop #6
+play Jab #2 -> Ragpicker 2
+spend Duck #4 + Rough Up #5
+spend Jab #1
+take Sucker Punch
+follow Smoke Over Tar Street
+play Duck #4
+spend Sweet Talk #7 + Gumshoe #10
+play Case File #9
+play Duck #3
+play Shot of Rye #8
+play Snoop #6
+scry: window 0
+scry: window 0
+scry: discard
+spend Jab #1 + Jab #2
+spend Duck #4 + Rough Up #5
+take Index Cards
+study
+upgrade Index Cards #12
+upgrade Gumshoe #10
+follow The Cigar Box
+play Rough Up #5 -> Pickpocket 2
+play Jab #2 -> Pickpocket 2
+spend Case File #9 + Index Cards+ #12
+spend Jab #1 + Shot of Rye #8
+take Sacramental Wine
+study
+upgrade Duck #3
+upgrade Duck #4
+follow Coffee in the Jungle
+play Sucker Punch #11 -> the new man 1
+play Jab #2 -> the new man 1
+play Duck+ #4
+spend Duck+ #3 + Rough Up #5
+play Case File #9
+play Snoop #6
+scry: window 0
+spend Gumshoe+ #10 + Index Cards+ #12
+take Haymaker
+fence
+remove Sweet Talk #7 for 75
+buy Fire Escape for 50
+leave the fence
+follow The Brakeman's Tab
+play Haymaker #14 -> the gate bull 1
+play Jab #2 -> the gate bull 1
+spend Duck+ #3 + Index Cards+ #12, optional step first
+play Sacramental Wine #13
+spend Sucker Punch #11
+take Cross-Reference
+follow Twelve Dollars and a Watch
+play Snoop #6
+scry: discard
+scry: window 0
+scry: discard
+play Haymaker #14 -> Pickpocket 1
+spend Gumshoe+ #10 + Index Cards+ #12
+play Sacramental Wine #13
+play Case File #9
+play Sucker Punch #11 -> The Peacoat 3
+play Rough Up #5 -> The Peacoat 3
+play Shot of Rye #8
+play Jab #2 -> The Peacoat 3
+end turn
+play Rough Up #5 -> The Peacoat 3
+take Index Box
+take Pick the Lock
+rest
+follow The Jungle Under the Viaduct
+play Sacramental Wine #13
+play Snoop #6
+scry: window 0
+scry: window 0
+scry: window 1
+play Cross-Reference #16
+spend Gumshoe+ #10 + Index Cards+ #12
+take Inside Man
+play Sacramental Wine #13
+play Pick the Lock #17
+play Rough Up #5 -> The Ragman 2
+play Snoop #6
+scry: discard
+scry: discard
+scry: discard
+play Jab #1 -> The Ragman 2
+spend Gumshoe+ #10 + Index Cards+ #12
+play Case File #9
+play Sucker Punch #11 -> a yard man 3
+play Inside Man #18
+play Fire Escape #15
+spend Haymaker #14 + Cross-Reference #16
+play Sucker Punch #11 -> The Ragman 2
+play Pick the Lock #17
+play Inside Man #18
+play Haymaker #14 -> The Ragman 2
+end turn
+play Cross-Reference #16
+play Gumshoe+ #10 -> The Ragman 2
+play Index Cards+ #12
+end turn
+play Jab #1 -> The Ragman 2
+play Inside Man #18
+play Shot of Rye #8
+play Case File #9
+play Snoop #6
+scry: discard
+scry: discard
+scry: discard
+play Sucker Punch #11 -> The Ragman 2
+end turn
+play Cross-Reference #16
+play Gumshoe+ #10 -> The Ragman 2
+play Inside Man #18
+play Jab #2 -> The Ragman 2
+end turn
+play Sucker Punch #11 -> The Ragman 2
+play Snoop #6
+scry: discard
+scry: discard
+scry: window 0
+play Pick the Lock #17
+play Jab #1 -> The Ragman 2
+end turn
+play Index Cards+ #12
+play Jab #1 -> The Ragman 2
+play Jab #2 -> The Ragman 2
+end turn
+play Sucker Punch #11 -> The Ragman 2
+play Haymaker #14 -> The Ragman 2
+play Shot of Rye #8
+play Fire Escape #15
+end turn
+play Gumshoe+ #10 -> The Ragman 2
+take Late Hours
+take Everybody Freeze

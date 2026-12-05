@@ -1,4 +1,4 @@
-// A whole run (seed 18, Regular, verify-4a/hand-run-seed18.txt) replayed through
+// A whole run (seed 1, Regular, verify-4a/hand-run-seed1.txt) replayed through
 // step, narration and the text screen: the text defects the verifier's
 // hand-played run found (T1-T4), rule 101 after the boss (D3), and the screen
 // additions for its surprises. Rule 129's keyed draws (2026-12-03, review R3
@@ -7,7 +7,9 @@
 // sim/bin/record-hand-run.ts, a T2 steered into the same situations, and is
 // recorded again the same way when the rules move the deals. Naming a gained
 // card by its origin (rule 129) moved them again: seed 1 no longer met every
-// situation, seed 18 is the first that does.
+// situation, seed 18 was the first that did; the maintainer's rulings 16 to 29
+// (2026-12-04: days off earned, an elite's relic chosen of two) moved them
+// again, and seed 1 is the first that does.
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -16,10 +18,10 @@ import { newRun, observe, seed, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { actionNames, narrate, parseCommand, renderObservation } from "../src/index.ts";
 
-const file = new URL("../../content-noir/test/verify-4a/hand-run-seed18.txt", import.meta.url);
+const file = new URL("../../content-noir/test/verify-4a/hand-run-seed1.txt", import.meta.url);
 
 function replay(): { narration: string[]; screens: string[]; state: GameState } {
-  let state = newRun(noir, { seed: seed(18), difficulty: "regular" });
+  let state = newRun(noir, { seed: seed(1), difficulty: "regular" });
   const narration: string[] = [];
   const screens: string[] = [renderObservation(observe(noir, state))];
   for (const cmd of readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter((l) => l !== "")) {
@@ -36,7 +38,7 @@ function replay(): { narration: string[]; screens: string[]; state: GameState } 
   return { narration, screens, state };
 }
 
-describe("the seed 18 run, replayed", () => {
+describe("the seed 1 run, replayed", () => {
   const { narration, screens, state } = replay();
 
   it("is won, after a boss relic choice (D3)", () => {
@@ -74,7 +76,7 @@ describe("the seed 18 run, replayed", () => {
     expect(study).toContain("Rough Up+ #5 (2) [boot]: Deal 11 damage. Apply 2 Exposed.");
   });
   it("after a Both card, the screen lists what it will spend at the end of the turn", () => {
-    expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Smoking Gun #17 (1) [boot, lens]."))).toBe(true);
+    expect(screens.some((s) => s.includes("Spent at the end of the turn (Both): Cross-Reference #16 (1) [lens, key, book]."))).toBe(true);
   });
   it("an open beat whose steps take no symbols says spent symbols are lost (rules 28, 33, 183)", () => {
     expect(screens.some((s) => s.includes("No open step takes symbols: symbols spent now are lost"))).toBe(true);

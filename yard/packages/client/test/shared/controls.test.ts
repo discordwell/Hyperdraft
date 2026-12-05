@@ -53,8 +53,10 @@ describe("controls", () => {
     const problems: string[] = [];
     for (let seed = 1; seed <= 40; seed++) {
       walkStore(seed, 400, (store, i) => {
-        if (i % 3 !== 0) return;
         const obs = store.getSnapshot().obs!;
+        // Every third encounter step, and every step on another screen: since days off are earned (rule 109, ruling 22,
+        // 2026-12-04) a random walk reaches Study on fewer days, and every Study screen it reaches is checked.
+        if (i % 3 !== 0 && obs.screen.view === "encounter") return;
         views.set(obs.screen.view, (views.get(obs.screen.view) ?? 0) + 1);
         resetUi(store);
         const legal = new Set(obs.legal.map((l) => l.key as string));

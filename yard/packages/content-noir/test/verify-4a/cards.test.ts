@@ -537,9 +537,10 @@ describe("cards from the random third", () => {
     expect(hp(s, 1)).toBe(188);
     expect(hp(play(begin("v4_post", ["paper_trail"]), 1, 1), 1)).toBe(200);
   });
-  it("Sacramental Wine: 1 energy, Fill 2, Drunk 2, Exhausted", () => {
+  // The maintainer's ruling 21 (2026-12-04): Drink 1.
+  it("Sacramental Wine: 1 energy, Fill 2, Drunk 1, Exhausted", () => {
     const s = play(begin("v4_steps", ["sacramental_wine"]), 1);
-    expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 2, "done", "done", 0, true]);
+    expect([energy(s), drunk(s), ...placed(s), exhausted(s).includes(1)]).toEqual([4, 1, "done", "done", 0, true]);
   });
   it("Sacramental Wine+ gives 2 energy", () => {
     expect(energy(play(begin("v4_steps", [up("sacramental_wine")]), 1))).toBe(5);

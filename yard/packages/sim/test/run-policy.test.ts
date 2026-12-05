@@ -36,7 +36,8 @@ function statesWhere(s: number, want: (obs: Observation) => boolean, game: Game 
 }
 
 const SEED = seedsOf("dev", 1, 4000)[0]!;
-const offDutyBoard = (obs: Observation) => obs.screen.view === "board" && obs.screen.offDutyLeft > 0 && obs.screen.mustFollow === null;
+// A board that offers the off-duty actions (since ruling 22, 2026-12-04, not every day with some left: rule 109).
+const offDutyBoard = (obs: Observation) => obs.screen.view === "board" && obs.legal.some((l) => l.action.t === "offDuty") && obs.screen.mustFollow === null;
 const board = statesWhere(SEED, offDutyBoard)[0]!;
 const boardObs = observe(noir, board);
 
