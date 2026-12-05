@@ -45,3 +45,25 @@ Progress for `game2-check.md`. Started at b7d74886 (2026-12-04). Scratch tools a
      The narrator now names an arrival by its kind from any screen of the step (waiting figures, ifCleared, the tell).
   4. DEFECT (fixed): held symbols placed when a kill opens the next beat were said as a Fill ("Fill: 3 on Out the rag
      chute (3).", the Ledger Cage), and held symbols lost then as "Fill wilds". Now "Held: 3 on ...".
+- Deliberate breaks (`g2c/mutants.json`, 52 breaks of this run's code: drinking, held symbols and the Floor, one wave a
+  turn, the Fence, lead drawing, bounded relics, lints 16/17/21/22, the batch cases, the players' leaf and fight log):
+  51 caught by a test, 1 SURVIVED: placing held symbols as a beat opens counting for the Floor (placeHeld's
+  `turnState.placed = counted`). Read against rule 29: its sentence ("nothing at all went onto a step or was held this
+  turn") says the opposite of the code when a kill opens a beat mid-turn and the held symbols go onto it: by the words no
+  Floor that turn, by the code the Floor still comes. Text defect; to fix with a test and the sentence.
+- Hand runs (my own play in the text game, `g2c/hand/r1.txt(.log)`, `r2.txt(.log)`; `hp.ts` replays the commands):
+  - dev-range seed 1000007: 9 fights, act damage 60. Ordinary 0 HP in all six (Fulton 3 turns, Tar Street 3, the Water
+    Tower 2, the cellar 2, the Anchor 3, the Jungle 2); Big Sal day 4, 8 HP over 5 turns (relic Umbrella, 8 Block every
+    encounter start); Twelve Dollars day 8, 12 over 4 (Typewriter); the Ledger Cage 40 over 7. Study x2, Fence x1.
+  - seed 1000015: 10 fights, act damage 61. Ordinary 15 HP over seven (4, 1, 4, 0, 3, 3, 0; 2 to 4 turns); Big Sal 12
+    over 6 (Rosa's Tab); Twelve Dollars 9 over 3 (Flashlight); Sorkin's Vault 25 over 11. Study x1, Fence x1.
+  - The expert preset on the same seeds (`g2c/expert1.ts`, measured): 1000007 act damage 11 (Sorkin's Vault 8; the
+    Anchor closed in ONE turn), 1000015 act damage 17 (the Ledger Cage 17; the Gray Homburg passed in 2 turns). It
+    Studies days 2 to 4, Fences day 5 and takes no elite on either seed. It beats me on both seeds by 43 to 50 HP; my
+    elites cost 8 to 12 each and my bosses 25 and 40 against its 8 and 17.
+  - What made it easy (inferred from the logs): Hunch on 3-symbol cards (Index Cards, Cross-Reference) gave 1 to 2
+    wilds a spend and closed 7-symbol cases in 2 turns (Ragman's Cart, the Jungle, Twelve Dollars' both symbol steps on
+    turn 1); held symbols pre-loaded later beats, so the Jungle's bull, Big Sal's collectors and the boss's pickers
+    never acted (the closing spend or kill filled everything at once); Umbrella's 8 Block covered whole turns.
+  - Seed note: dev[i] is 1,000,003 + 7i, so 1000007 and 1000015 are not dev-pool seeds; they are fresh seeds of the
+    dev range, used for hand play only.
