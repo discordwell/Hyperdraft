@@ -569,6 +569,51 @@ test("a card dragged at a target stands lifted in its place, the line runs to th
   }
 });
 
+// Screen look 2, defect 10 (2026-12-04): while an aimed card was dragged, the SPEND ON THE CASE frame round the band's
+// whole strip ran through Big Sal's Block and Grit chips, and PLAY ON A TARGET sat under them. The drag test above held
+// the dragged card off the target's parts, never the zones' frames and labels off the chips. Here a Jab is dragged at
+// Big Sal (his chips stand in the band's strip) and at a Goon in the crowd of five, at three sizes: no zone's frame edge
+// and no zone label crosses a chip row.
+test("while an aimed card is dragged, no drop zone's frame or label crosses a chip row, at three sizes", async ({ page }) => {
+  for (const [id, who] of [["v2-crowd5", "big_sal"], ["v2-crowd5", "goon"]] as const) {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size, { freeze: false });
+      const e = encOf(await hooks(page, (y) => y.observation()));
+      const target = e.enemies.find((x) => x.enemy === who)!.uid;
+      const uid = e.hand.find((h) => h.card === "jab")!.uid;
+      const from = (await page.locator(`[data-hand-uid="${uid}"]`).boundingBox())!;
+      const body = (await page.locator(`[data-enemy-hit="${target}"]`).boundingBox())!;
+      await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(from.x + from.width / 2, from.y - 40, { steps: 4 });
+      await page.mouse.move(body.x + body.width / 2, body.y + body.height * 0.6, { steps: 8 });
+      await expect(page.locator(`[data-aim-ring="${target}"][data-aim-solid=true]`)).toHaveCount(1);
+      const found = await page.evaluate(() => {
+        const rows = [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].map((x) => x.getBoundingClientRect());
+        const cross = (a: DOMRect | { left: number; top: number; right: number; bottom: number }, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const out: string[] = [];
+        for (const z of document.querySelectorAll(".enc-zone")) {
+          const r = z.getBoundingClientRect();
+          const bw = parseFloat(getComputedStyle(z).borderTopWidth) + 1;
+          const edges = [
+            { left: r.left, top: r.top, right: r.right, bottom: r.top + bw },
+            { left: r.left, top: r.bottom - bw, right: r.right, bottom: r.bottom },
+            { left: r.left, top: r.top, right: r.left + bw, bottom: r.bottom },
+            { left: r.right - bw, top: r.top, right: r.right, bottom: r.bottom },
+          ];
+          for (const row of rows) if (edges.some((ed) => cross(ed, row))) out.push(`the ${z.getAttribute("data-zone")} zone's frame crosses a chip row`);
+        }
+        for (const lab of document.querySelectorAll(".enc-zone-label")) for (const row of rows) if (cross(lab.getBoundingClientRect(), row)) out.push(`"${lab.textContent}" crosses a chip row`);
+        return out;
+      });
+      expect([...new Set(found)], `${id} at ${size.width}, aiming at ${who}`).toEqual([]);
+      await snap(page, `aim-zones-${who}`, size);
+      await page.mouse.up();
+      expect(errors).toEqual([]);
+    }
+  }
+});
+
 // ui-v2 section 10 (e2e/palette.ts): the whole interface over the stage, pictures grey, with the line, the tell at its
 // way in and the aim preview's tag on screen, stays in the skin's palette (slate first, red for harm, yellow for the
 // case), not orange and black. Written to shots/v2/palette-stage.json.

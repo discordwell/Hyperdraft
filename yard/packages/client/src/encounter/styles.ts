@@ -41,7 +41,7 @@ export const ENCOUNTER_CSS = `
   font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: var(--track-display);
   border: var(--stroke) solid var(--paper);
 }
-.enc-zone[data-hot="true"] .enc-zone-label { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
+.enc-zone[data-hot="true"] .enc-zone-label, .enc-zone-label[data-hot="true"] { background: var(--spot); color: var(--on-spot); border-color: var(--spot); }
 /* The case band (ui-v2 D9 to D11; final/tools/screen.css #band): one panel of tiles at the picture's top left, every
    size a multiple of the screen's u (--u, set on the panel). A tray holds a beat of steps open together. */
 .enc-case { display: flex; align-items: flex-start; gap: calc(6 * var(--u)); padding: calc(7 * var(--u)); background: var(--step-band); border-radius: calc(8 * var(--u)); box-shadow: var(--shadow-hard); white-space: nowrap; color: var(--on-step-wait); }

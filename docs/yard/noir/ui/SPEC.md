@@ -543,7 +543,7 @@ A card has two halves, one per use: the play on top and the spend band at the bo
 2. **Press** the upper part of a card to select it. It lifts whole and two buttons appear above it **(owner)**:
    - PLAY, for a card with no target. PLAY ON RAGPICKER, when exactly one target is legal. AIM, when two or more are (§6.2). Disabled with a reason under it when no `play` action names the card (request K5; until then "You cannot play this now.").
    - SPEND, which stages the card (§6.3). Absent on Junk.
-3. **Drag** a card, and two drop zones light at once: the stage, labelled PLAY, and the clip with the case band, labelled SPEND.
+3. **Drag** a card, and two drop zones light at once: the stage, labelled PLAY, and the clip with the case band, labelled SPEND. A card that names a target draws no PLAY frame: the aim's rings under every enemy it can reach are its zone. The band's frame goes round its panel, its SPEND label beside it clear of any chip row (screen look 2, defect 10).
    - A card with no target plays when dropped anywhere on the stage.
    - A targeted card plays when dropped on a legal enemy: its sprite, plate or bubble, with 24 px of slop. Dropped on the empty stage it plays when exactly one target is legal, and otherwise returns with "Pick a target."
    - A card that cannot be played returns to the hand with a short shake and the reason.
