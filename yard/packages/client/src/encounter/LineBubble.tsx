@@ -8,7 +8,9 @@
 // (screen look 1, defect 11: in a crowd Big Sal's line stood on his Goon's
 // jaw, and the Ragman's tail ended on his own chip): over the head where that
 // is clear, else beside the face on either side, else over the speaker's own
-// chips with its tail run down beside them to the face.
+// chips with its tail run down beside them to the face. The chip rows it keeps
+// clear of are measured on the page, an arrival's that a staged spend brings
+// in among them (screen look 2, defect 2).
 
 import type { StageView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -53,7 +55,7 @@ export type BubblePlace = { readonly x: number; readonly y: number; readonly tai
 /**
  * Over the speaker's head where that covers nothing, its tail short and straight down; else beside the face on either
  * side; else over the speaker's own chips, its tail run down beside them to the cheek; else wherever it covers least.
- * Never above the run bar, never on the case band's panel or a tab (`blocks`, measured by the page in design pixels).
+ * Never above the run bar, never on the case band's panel, a tab or a chip row (`blocks`, measured by the page in design pixels).
  */
 export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number, sceneChips: boolean, blocks: readonly Rect[] = []): BubblePlace {
   const l = m.layout;
@@ -129,18 +131,35 @@ export function bubblePlace(m: EncounterModel, line: Line, w: number, h: number,
 const CHIP_HALF = 58;
 const MARK_UP = 16;
 
-/** The case band's panel and its tabs, in design pixels: a bubble stands on neither. */
+/**
+ * What the page draws that a bubble stands on none of, in design pixels: the case band's panel and its tabs, and every
+ * chip row on the stage as it is drawn, with what stands out of it (a by-then mark over a number's corner, a rider):
+ * the enemies', the room's, the tell's, and an arrival's that a staged spend brings in. Screen look 2, defect 2
+ * (2026-12-04): Talk terms staged before any play stood Big Sal's arrival chip under his opening line, because the
+ * line kept clear of the layout's enemy rows and the room's slot only, and an arrival's row is the plan's, not the
+ * layout's. Measured, so a row of any kind added later is kept clear of too.
+ */
 function measuredBlocks(): Rect[] {
   if (typeof document === "undefined") return [];
   const app = document.querySelector<HTMLElement>("[data-region=app]");
   if (app === null) return [];
   const a = app.getBoundingClientRect();
   const k = app.offsetWidth === 0 ? 1 : a.width / app.offsetWidth;
-  return [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => {
-    const r = e.getBoundingClientRect();
-    return { x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k };
+  const rect = (rs: readonly DOMRect[]): Rect => {
+    const x0 = Math.min(...rs.map((r) => r.left));
+    const y0 = Math.min(...rs.map((r) => r.top));
+    return { x: (x0 - a.left) / k, y: (y0 - a.top) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k };
+  };
+  const band = [...document.querySelectorAll("[data-band], [data-band] .enc-tab")].map((e) => rect([e.getBoundingClientRect()]));
+  const rows = [...new Set(document.querySelectorAll(ROWS))].flatMap((e) => {
+    const rs = [e, ...e.querySelectorAll("*")].map((x) => x.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    return rs.length === 0 ? [] : [rect(rs)];
   });
+  return [...band, ...rows];
 }
+
+/** Every chip row the stage draws: an enemy's, an arrival's, the tell's and the room's. */
+const ROWS = "[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]";
 
 export function LineBubble(props: { readonly m: EncounterModel }) {
   const snap = useSnap();

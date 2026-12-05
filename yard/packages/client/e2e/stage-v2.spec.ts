@@ -223,6 +223,67 @@ test("a crowded row: every chip row over its own enemy's head, the line's tail a
   }
 });
 
+// Screen look 2, defect 2 (2026-12-04): on Big Sal's first turn, Talk terms staged before any play called Sal in, and
+// his arrival chip, fist 12 with its Exposed 2 mark, stood under the opening line (two thirds covered at 1440, nearly
+// all at 1280). The line stays until the first action and staging is not one; the line kept clear of the enemies' rows
+// and the room's slot only, laid out before any arrival's row existed. The crowded-row test above reads the screen at
+// rest, so no staged spend ever put an arrival's row, or a tell, beside the line. Here every legal spend is staged in
+// turn on each state that opens with a line, and the line must cross no chip row: the enemies', an arrival's, the
+// tell's or the room's, by-then marks and riders included.
+test("the opening line crosses no chip row with any legal spend staged before the first action: an arrival's, the tell's and the room's included", async ({ page }) => {
+  for (const id of ["v2-sal", "v2-crowd5", "v2-first-turn", "v2-boss", "v2-cellar-open"] as const) {
+    for (const size of SIZES) {
+      const errors = await open(page, id, size);
+      const at = `${id} at ${size.width}`;
+      const k = await appScale(page);
+      const spends = await page.evaluate(() => {
+        const o = (window as unknown as { __yard: { observation(): Observation } }).__yard.observation();
+        return [...new Set(o.legal.flatMap((l) => (l.action.t === "endTurn" ? [JSON.stringify(l.action.spend)] : [])))].map((x) => JSON.parse(x) as number[]);
+      });
+      const problems: string[] = [];
+      let arrivals = 0;
+      let calling: number[] | null = null;
+      for (const spend of spends) {
+        await page.evaluate((sp) => (window as unknown as { __yard: Yard }).__yard.stage(sp), spend);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        const parts = await page.evaluate((k) => {
+          const app = document.querySelector("[data-region=app]")!.getBoundingClientRect();
+          // A row's box with everything drawn out of it (a by-then mark over a number's corner, a rider).
+          const box = (el: Element) => {
+            const rs = [el, ...el.querySelectorAll("*")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+            const x0 = Math.min(...rs.map((r) => r.left));
+            const y0 = Math.min(...rs.map((r) => r.top));
+            return { x: (x0 - app.x) / k, y: (y0 - app.y) / k, w: (Math.max(...rs.map((r) => r.right)) - x0) / k, h: (Math.max(...rs.map((r) => r.bottom)) - y0) / k };
+          };
+          const visible = (el: Element) => getComputedStyle(el).visibility !== "hidden";
+          const line = document.querySelector("[data-line]");
+          const rows = [...document.querySelectorAll("[data-intent-of], [data-arrival-of], [data-tell], [data-scene-chips]")].filter(visible);
+          const lr = line === null ? null : line.getBoundingClientRect();
+          return {
+            line: lr === null ? null : { x: (lr.x - app.x) / k, y: (lr.y - app.y) / k, w: lr.width / k, h: lr.height / k },
+            rows: rows.map((el) => ({ what: el.getAttribute("data-arrival-of") !== null ? `the arrival ${el.getAttribute("data-arrival-of")}` : el.getAttribute("data-tell") !== null ? "the tell" : el.hasAttribute("data-scene-chips") ? "the room's chips" : `the chips of ${el.getAttribute("data-intent-of")}`, arrival: el.hasAttribute("data-arrival-of"), r: box(el) })),
+          };
+        }, k);
+        expect(parts.line, `${at}: the line went with ${JSON.stringify(spend)} staged`).not.toBeNull();
+        arrivals += parts.rows.filter((r) => r.arrival).length;
+        if (calling === null && parts.rows.some((r) => r.arrival)) calling = spend;
+        for (const r of parts.rows) if (cross(parts.line!, r.r)) problems.push(`${JSON.stringify(spend)} staged: the line crosses ${r.what}`);
+        if (id === "v2-sal" && parts.rows.some((r) => r.arrival) && !(await page.locator("[data-arrival-of] [data-chip-n]").first().isVisible())) problems.push("Sal's arrival chip is not visible");
+      }
+      if (calling !== null) {
+        await page.evaluate((sp) => (window as unknown as { __yard: Yard }).__yard.stage(sp), calling);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+        await snap(page, `line-staged-${id}`, size);
+      }
+      await page.evaluate(() => (window as unknown as { __yard: Yard }).__yard.stage([]));
+      // Talk terms calls Big Sal: his chips are drawn over his waiting figure while it is staged.
+      if (id === "v2-sal") expect(arrivals, at).toBeGreaterThan(0);
+      expect([...new Set(problems)].slice(0, 8), at).toEqual([]);
+      expect(errors).toEqual([]);
+    }
+  }
+});
+
 // 2026-12-04 (the task after screen look 1): "a sewer rat stands as high as the detective's hip in the cellar ... a big
 // rat is knee-high at most". The manifest drew the rat at 0.4 of Augie; no test compared a figure's size with the room.
 test("a sewer rat stands knee-high to the detective, at three sizes", async ({ page }) => {
