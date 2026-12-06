@@ -5,9 +5,10 @@
 // run's Room 9, its row of days and AGAIN. Each fails on any console error.
 
 import { expect, test } from "@playwright/test";
+import type { BoardView } from "@yard/core";
 import { observe } from "@yard/core";
 import { noir } from "@yard/content-noir";
-import { frameWhere, loadFrame } from "./frames.ts";
+import { frameObs, frameWhere, loadFrame } from "./frames.ts";
 import { perform, waitIdle } from "../../e2e/drive.ts";
 import { hooks, leadsCut, shot, watchErrors } from "../../e2e/helpers.ts";
 
@@ -131,5 +132,44 @@ test("Study marks what an upgrade changes on the card, upgrades the card pressed
   await expect(page.locator(`[data-region=study] .study-slot[data-done="true"][data-card-uid="${up.uid}"] .plus-stamp`)).toBeVisible();
   await expect(page.locator("[data-region=study] [data-left]")).toHaveAttribute("data-left", String(obs.screen.left - 1));
   await shot(page, "run-study");
+  expect(errors).toEqual([]);
+});
+
+// Screen look 5, defect 1 (2026-12-05): the tooltip layer was mounted on the fight alone, so between fights no symbol,
+// pip, closed tile or ware ever said its words, though each carried them.
+test("between fights a symbol's words open: a hover at 1440, a long press with a finger at 1024", async ({ page }) => {
+  const errors = watchErrors(page);
+  const tip = page.locator("[role=tooltip][data-tip-open]");
+  const press = async (sel: string) => {
+    const el = page.locator(sel).first();
+    const b = (await el.boundingBox())!;
+    await el.dispatchEvent("pointerdown", { pointerType: "touch", isPrimary: true, clientX: b.x + b.width / 2, clientY: b.y + b.height / 2 });
+    await page.waitForTimeout(450);
+    await el.dispatchEvent("pointerup", { pointerType: "touch", isPrimary: true });
+  };
+  await page.goto("index.html?hooks=1");
+  await hooks(page, (y) => y.ready());
+  await hooks(page, (y) => y.setSpeed("instant"));
+  // The board: a lead's pay and the days off left, with the mouse.
+  await loadFrame(page, [frameObs(["screen:board"], (o) => o.screen.view === "board" && o.screen.leads.length > 0 && o.legal.some((l) => l.action.t === "offDuty")).id]);
+  await page.locator("[data-region=leads] [data-pay-gold]").first().hover();
+  await expect(tip).toHaveAttribute("data-tip-open", /gold$/);
+  await page.locator("[data-off-duty-left]").hover();
+  await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
+  await page.mouse.move(2, 2);
+  await expect(tip).toHaveCount(0);
+  // The Fence: a ware the player cannot pay for says how much more it needs.
+  await loadFrame(page, [frameObs(["screen:fence"], (o) => o.screen.view === "fence" && o.screen.relics.some((r) => r.price > o.run.gold)).id]);
+  await page.locator("[data-region=fence] [data-cannot=true]").first().hover();
+  await expect(tip).toContainText(/You need \d+ more/);
+  // A closed day off at 1024, with a finger: why it is closed, pinned until the next tap.
+  await page.setViewportSize({ width: 1024, height: 768 });
+  const closed = frameObs(["screen:board"], (o) => o.screen.view === "board" && o.screen.offDutyNot !== null);
+  await loadFrame(page, [closed.id]);
+  await press("[data-duty-closed]");
+  await expect(tip).toHaveAttribute("data-pinned", "true");
+  await expect(tip).toContainText((observe(noir, closed.save).screen as BoardView).offDutyNot!);
+  await press("[data-off-duty-left]");
+  await expect(tip).toHaveAttribute("data-tip-open", /days? off left$/);
   expect(errors).toEqual([]);
 });

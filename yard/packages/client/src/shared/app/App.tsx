@@ -11,6 +11,7 @@ import { frameFor } from "../layout/screens.ts";
 import { setSpotAct } from "../theme/css.ts";
 import { plainLine } from "../ui/flags.ts";
 import { LiveRegion } from "../ui/LiveRegion.tsx";
+import { TipLayer } from "../ui/Tip.tsx";
 import { EncounterScreen } from "../../encounter/EncounterScreen.tsx";
 import { encounterKey } from "../../encounter/keys.ts";
 import { Board } from "../../run/Board.tsx";
@@ -153,6 +154,8 @@ export function App() {
       <Screen frame={f} />
       {snap.intro !== null && <IntroCard intro={snap.intro} />}
       {snap.drawer !== null && <Drawers kind={snap.drawer} />}
+      {/* One tooltip layer for every screen: mounted on the fight alone, no symbol between fights ever said its words (screen look 5, defect 1). */}
+      <TipLayer />
       <LiveRegion lines={snap.announce.map((l) => plainLine(l, snap.obs?.run.flagMeanings ?? {}))} status={snap.status} />
     </div>
   );

@@ -31,5 +31,5 @@ const t0 = performance.now();
 run("client build", "pnpm", ["client:build"], true);
 // The frames the tests open (gfx/input/frames.ts): the gameplay loop's file (pnpm game:frames) and the client's own.
 run("client frames", "node", ["packages/client/gfx/client-frames.ts"], true);
-run("input", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project", "input", ...process.argv.slice(2)]);
+run("input", "pnpm", ["--filter", "@yard/client", "exec", "playwright", "test", "-c", "gfx/playwright.config.ts", "--project=input", ...process.argv.slice(2)]);
 console.log(`pnpm gfx:input: green in ${((performance.now() - t0) / 1000).toFixed(1)} s`);
