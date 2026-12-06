@@ -6,6 +6,9 @@ import type { GameState } from "../state.ts";
 import type { Observation } from "../observe.ts";
 import { observe } from "../observe.ts";
 import { step } from "../engine/step.ts";
+import { cloneState } from "../engine/clone.ts";
+import { createLog } from "../engine/log.ts";
+import { boardAction } from "./days.ts";
 
 /**
  * Rule 110: what Study or the Fence shows on entering, without entering. It is the observation entering would give,
@@ -16,4 +19,19 @@ import { step } from "../engine/step.ts";
 export function lookOffDuty(game: Game, state: GameState, what: "study" | "fence"): Observation | null {
   const r = step(game, state, { t: "offDuty", what }, { events: false });
   return r.ok ? observe(game, r.state) : null;
+}
+
+/**
+ * Rule 110 on a day no day off may be taken: what Study or the Fence would show if one could be, so Study's upgrades
+ * and the Fence's next stock can be read before a day off is free (peek look, defect 11). Its legal actions are what
+ * the place would allow, none of them legal today. The Fence shows the stock of the next visit, which is the stock a
+ * visit shows while the act lasts (rule 129 rolls it by act and visit). Null off the board, or when the day off can be
+ * taken today (lookOffDuty then).
+ */
+export function lookClosedOffDuty(game: Game, state: GameState, what: "study" | "fence"): Observation | null {
+  if (state.screen.screen !== "board" || lookOffDuty(game, state, what) !== null) return null;
+  const copy = cloneState(state);
+  copy.run.offDutyLeft = Math.max(1, copy.run.offDutyLeft);
+  boardAction({ game, state: copy, log: createLog(false) }, { t: "offDuty", what });
+  return observe(game, copy);
 }

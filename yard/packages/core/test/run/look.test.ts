@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../src/index.ts";
 import { cardId, cardUid } from "../../src/ids.ts";
-import { lookOffDuty } from "../../src/run/look.ts";
+import { lookClosedOffDuty, lookOffDuty } from "../../src/run/look.ts";
 import { observe } from "../../src/observe.ts";
 import { step } from "../../src/engine/step.ts";
 import { sim, world } from "./world.ts";
@@ -58,6 +58,23 @@ describe("a day off looked at first (rule 110)", () => {
     state.run.offDutyLeft = 0;
     expect(lookOffDuty(game, state, "fence")).toBeNull();
     expect(lookOffDuty(game, state, "study")).toBeNull();
+  });
+
+  it("on a closed day the closed look shows Study's upgrades and the Fence's next stock, and changes nothing (peek look, defect 11)", () => {
+    const { game, state } = board();
+    // The open day's looks, then the same run with no day off left.
+    const study = lookOffDuty(game, state, "study")!;
+    const fence = lookOffDuty(game, state, "fence")!;
+    expect(lookClosedOffDuty(game, state, "study")).toBeNull();
+    state.run.offDutyLeft = 0;
+    const before = JSON.stringify(state);
+    const closedStudy = lookClosedOffDuty(game, state, "study")!;
+    const closedFence = lookClosedOffDuty(game, state, "fence")!;
+    expect(JSON.stringify(state)).toBe(before);
+    expect(closedStudy.screen).toEqual(study.screen);
+    expect(closedFence.screen).toEqual(fence.screen);
+    // Nothing in it is legal today: the run's own legal actions hold no offDuty.
+    expect(observe(game, state).legal.some((l) => l.action.t === "offDuty")).toBe(false);
   });
 });
 

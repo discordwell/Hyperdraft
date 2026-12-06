@@ -522,9 +522,29 @@ function combatCardView(es: EncSim, uid: CardUid, where: "hand" | "habits" | "el
   const inst = es.run.deck[uid]!;
   const def = cardDef(es.game.content, inst.card);
   const symbols = effectiveSymbols(es, uid);
-  if (where === "hand") return { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.upgraded, symbols, handCardText(es, uid)) };
+  const text = (s: EncSim): string => (where === "hand" ? handCardText(s, uid) : cardText(combatTextCtx(s, uid, def, where), def, s.run.deck[uid]!.upgraded));
+  const view = { uid, ...faceViewOf({ game: es.game, combat: null }, def, inst.upgraded, symbols, text(es)) };
+  if (view.upgrade === null) return view;
+  // Rule 11 in an encounter: the upgrade read the way this card reads now, before and after, so the peek's struck
+  // numbers are the card's own (peek look, defect 1: a Strength-boosted Jab read 7 in hand and 6 struck in its peek).
+  const up = upgradedCopy(es, uid);
+  const handCost = (s: EncSim) => playCost(s, uid, faceOf(s.game, s.run, uid)!);
+  return {
+    ...view,
+    upgrade: where === "hand" ? { from: { cost: handCost(es), text: view.text }, to: { cost: handCost(up), text: text(up) } } : { from: { cost: view.cost, text: view.text }, to: { cost: faceCost(def, true), text: text(up) } },
+  };
+}
+
+function combatTextCtx(es: EncSim, uid: CardUid, def: CardDef, where: "habits" | "elsewhere"): TextCtx {
   const ctx: EffectCtx = { source: { src: "card", card: uid, attack: def.type === "attack" }, target: null, subject: null, paired: false };
-  return cardViewOf({ game: es.game, combat: { es, ctx, countsUnknown: where === "elsewhere" } }, uid, def, inst.upgraded, symbols);
+  return { game: es.game, combat: { es, ctx, countsUnknown: where === "elsewhere" } };
+}
+
+/** The encounter as it stands with `uid` upgraded: only the deck entry is new, so reading it is as cheap as reading `es`. */
+function upgradedCopy(es: EncSim, uid: CardUid): EncSim {
+  const run = es.state.run;
+  const state: GameState = { ...es.state, run: { ...run, deck: { ...run.deck, [uid]: { ...run.deck[uid]!, upgraded: true } } } };
+  return encSim({ game: es.game, state, log: quietLog });
 }
 
 // ---------------------------------------------------------------------------
