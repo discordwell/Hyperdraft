@@ -1,9 +1,11 @@
 /**
  * What the front door remembers about a returning visitor: the last door
- * taken, and whether a roguelike on the shelf holds a run in progress. Both
- * live in this browser's localStorage; every read survives a blocked or
- * missing store by answering "nothing remembered".
+ * taken, and whether a roguelike on the shelf holds a run in progress that
+ * its game will continue. Both live in this browser's localStorage (the second
+ * checked against the served build's save format); every read survives a
+ * blocked or missing store by answering "nothing remembered".
  */
+import { useEffect, useState } from 'react';
 import type { Roguelike } from './shelf';
 
 export type Door = 'draft' | 'roguelike';
@@ -35,12 +37,73 @@ export function rememberDoor(door: Door): void {
   }
 }
 
-/** Whether the game's client has a run in progress saved in this browser. */
-export function hasRunInProgress(game: Roguelike): boolean {
+/**
+ * The save format a YARD build publishes beside its page (yard/packages/client/src/shared/session/save-format.ts):
+ * where it keeps the run, and the envelope fields its `readSave` checks before it loads one.
+ */
+interface SaveFormat {
+  key: string;
+  v: number;
+  schema: number;
+  contentHash: string;
+}
+
+function isSaveFormat(x: unknown): x is SaveFormat {
+  const f = x as Partial<SaveFormat> | null;
+  return typeof f?.key === 'string' && typeof f.v === 'number' && typeof f.schema === 'number' && typeof f.contentHash === 'string';
+}
+
+/**
+ * Whether the text saved under the format's key is a run the game will continue: written by this build (the game
+ * refuses a save from another build, which every content change makes), with a run that is not over.
+ */
+export function continuable(saved: string, format: SaveFormat): boolean {
   try {
-    const saved = store()?.getItem(game.saveKey) ?? null;
-    return saved !== null && game.runInProgress(saved);
+    const env = JSON.parse(saved) as {
+      v?: unknown;
+      schema?: unknown;
+      contentHash?: unknown;
+      state?: { run?: unknown; screen?: { screen?: unknown } };
+    } | null;
+    return (
+      env?.v === format.v &&
+      env.schema === format.schema &&
+      env.contentHash === format.contentHash &&
+      env.state?.run != null &&
+      env.state.screen?.screen !== 'over'
+    );
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether the game holds a run in progress in this browser that it will continue. Asks the served build for its save
+ * format, so a deploy that changed the game's content stops the promise along with the game. Any failure (no build
+ * served, no network, no storage) answers false: the shelf then offers Play, which is never wrong.
+ */
+export async function hasRunInProgress(game: Roguelike, signal?: AbortSignal): Promise<boolean> {
+  try {
+    const res = await fetch(`${game.href}save-format.json`, { cache: 'no-cache', signal });
+    if (!res.ok) return false;
+    const format: unknown = await res.json();
+    if (!isSaveFormat(format)) return false;
+    const saved = store()?.getItem(format.key) ?? null;
+    return saved !== null && continuable(saved, format);
+  } catch {
+    return false;
+  }
+}
+
+/** The games on `games` with a run in progress, filled in once their builds answer (empty until then). */
+export function useRunsInProgress(games: readonly Roguelike[]): ReadonlySet<string> {
+  const [ids, setIds] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    const abort = new AbortController();
+    void Promise.all(games.map(async (g) => ((await hasRunInProgress(g, abort.signal)) ? g.id : null))).then((found) => {
+      if (!abort.signal.aborted) setIds(new Set(found.filter((id): id is string => id !== null)));
+    });
+    return () => abort.abort();
+  }, [games]);
+  return ids;
 }

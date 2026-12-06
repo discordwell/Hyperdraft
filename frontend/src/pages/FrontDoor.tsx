@@ -17,7 +17,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { LAB_ENGINES } from '../components/lab/engineMeta';
 import { SHELF } from '../roguelike/shelf';
-import { hasRunInProgress, lastDoor, rememberDoor, type Door } from '../roguelike/visit';
+import { lastDoor, rememberDoor, useRunsInProgress, type Door } from '../roguelike/visit';
 import { DRAFT, ROGUELIKE } from '../routes';
 import './door.css';
 
@@ -105,7 +105,8 @@ function DoorPlate({
 export function FrontDoor() {
   // Read once per visit: the marks describe how the visitor arrived.
   const last = useMemo(() => lastDoor(), []);
-  const inProgress = useMemo(() => SHELF.find((g) => hasRunInProgress(g)) ?? null, []);
+  const runs = useRunsInProgress(SHELF);
+  const inProgress = SHELF.find((g) => runs.has(g.id)) ?? null;
   const newest = SHELF[0];
   const gamesOnRack = LAB_ENGINES.length;
   const gamesOnShelf = SHELF.length;

@@ -7,15 +7,13 @@
  * game. We're going to make more games too by the way."
  */
 
-import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { SHELF, type Roguelike } from '../roguelike/shelf';
-import { hasRunInProgress } from '../roguelike/visit';
+import { useRunsInProgress } from '../roguelike/visit';
 import { DOOR } from '../routes';
 import './door.css';
 
-function ShelfRow({ game, num }: { game: Roguelike; num: number }) {
-  const inProgress = useMemo(() => hasRunInProgress(game), [game]);
+function ShelfRow({ game, num, inProgress }: { game: Roguelike; num: number; inProgress: boolean }) {
   return (
     <article className="shelf-row" data-testid={`shelf-${game.id}`}>
       <a className="shelf-cover" href={game.href} tabIndex={-1} aria-hidden="true">
@@ -46,6 +44,7 @@ function ShelfRow({ game, num }: { game: Roguelike; num: number }) {
 }
 
 export function Shelf() {
+  const runs = useRunsInProgress(SHELF);
   return (
     <div className="door-page">
       <main className="door-main">
@@ -70,7 +69,7 @@ export function Shelf() {
 
         <div className="shelf-list">
           {SHELF.map((game, i) => (
-            <ShelfRow key={game.id} game={game} num={i + 1} />
+            <ShelfRow key={game.id} game={game} num={i + 1} inProgress={runs.has(game.id)} />
           ))}
           <div className="shelf-next">More are on the workbench. They land here when they can be played.</div>
         </div>

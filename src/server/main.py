@@ -19,6 +19,7 @@ from .routes import (
     admin_router,
 )
 from . import auto_repair, spectator, strategy_doc
+from .cache_headers import NO_CACHE, HashedFiles
 from .roguelike import mount_roguelikes
 
 # Directories
@@ -319,12 +320,12 @@ async def health_check_legacy():
 # Serve frontend if built
 if FRONTEND_DIR.exists():
     # Mount frontend assets
-    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIR / "assets")), name="frontend-assets")
+    app.mount("/assets", HashedFiles(directory=str(FRONTEND_DIR / "assets")), name="frontend-assets")
 
     @app.get("/")
     async def serve_spa_root():
         """Serve the SPA index.html for root."""
-        return FileResponse(FRONTEND_DIR / "index.html")
+        return FileResponse(FRONTEND_DIR / "index.html", headers=NO_CACHE)
 
     @app.get("/{full_path:path}")
     async def serve_spa(request: Request, full_path: str):
@@ -338,10 +339,10 @@ if FRONTEND_DIR.exists():
         # Check if it's a static file
         static_file = FRONTEND_DIR / full_path
         if static_file.exists() and static_file.is_file():
-            return FileResponse(static_file)
+            return FileResponse(static_file, headers=NO_CACHE if static_file.suffix == ".html" else None)
 
         # Return index.html for SPA routing
-        return FileResponse(FRONTEND_DIR / "index.html")
+        return FileResponse(FRONTEND_DIR / "index.html", headers=NO_CACHE)
 else:
     @app.get("/")
     async def root():

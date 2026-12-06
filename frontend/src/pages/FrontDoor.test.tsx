@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LAB_ENGINES } from '../components/lab/engineMeta';
 import { SHELF } from '../roguelike/shelf';
@@ -9,10 +9,24 @@ import { Shelf } from './Shelf';
 
 const fourDollars = SHELF.find((g) => g.id === 'four-dollars')!;
 
+/** What the served build publishes as save-format.json (yard/packages/client/scripts/save-format.ts). */
+const FORMAT = { key: 'yard.noir.save', v: 1, schema: 9, contentHash: '8b1b53b9e7b215a3' };
+
 /** A YARD save as the client writes it (save.ts Envelope), trimmed to what the shelf reads. */
-function yardSave(screenName: string): string {
-  return JSON.stringify({ v: 1, state: { run: { day: 3, hp: 40 }, screen: { screen: screenName } } });
+function yardSave(screenName: string, contentHash = FORMAT.contentHash): string {
+  return JSON.stringify({
+    v: 1,
+    schema: FORMAT.schema,
+    contentHash,
+    state: { run: { day: 3, hp: 40 }, screen: { screen: screenName } },
+  });
 }
+
+let served: Record<string, unknown> = {};
+const fetchMock = vi.fn(async (url: RequestInfo | URL) => {
+  const body = served[String(url)];
+  return body === undefined ? new Response('not found', { status: 404 }) : Response.json(body);
+});
 
 function renderAt(path: string) {
   return render(
@@ -44,6 +58,13 @@ beforeEach(() => {
     },
   };
   Object.defineProperty(window, 'localStorage', { value: shim, configurable: true, writable: true });
+  served = { [`${fourDollars.href}save-format.json`]: FORMAT };
+  fetchMock.mockClear();
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('FrontDoor', () => {
@@ -82,20 +103,40 @@ describe('FrontDoor', () => {
     expect(screen.getByTestId('door-roguelike-last')).toBeInTheDocument();
   });
 
-  it('says a run is in progress only while the saved run is not over', () => {
-    window.localStorage.setItem(fourDollars.saveKey, yardSave('board'));
+  it('says a run is in progress only while the saved run is not over', async () => {
+    window.localStorage.setItem(FORMAT.key, yardSave('board'));
     const { unmount } = renderAt('/');
-    expect(screen.getByTestId('door-roguelike-note').textContent).toMatch(/four dollars: run in progress/i);
+    expect((await screen.findByTestId('door-roguelike-note')).textContent).toMatch(/four dollars: run in progress/i);
     unmount();
 
-    window.localStorage.setItem(fourDollars.saveKey, yardSave('over'));
+    window.localStorage.setItem(FORMAT.key, yardSave('over'));
     renderAt('/');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
   });
 
-  it('ignores a save it cannot read', () => {
-    window.localStorage.setItem(fourDollars.saveKey, '{not json');
+  // The look (docs/design/front-door-look.md, defect 1): after a deploy that changed the game's content, the door
+  // promised a run the game then refused as "from another build".
+  it('promises no run the served build will refuse', async () => {
+    window.localStorage.setItem(FORMAT.key, yardSave('board', 'the-build-before'));
     renderAt('/');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
+  });
+
+  it('ignores a save it cannot read, and a game whose build is not served', async () => {
+    window.localStorage.setItem(FORMAT.key, '{not json');
+    const { unmount } = renderAt('/');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
+    unmount();
+
+    window.localStorage.setItem(FORMAT.key, yardSave('board'));
+    served = {};
+    renderAt('/');
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 0));
     expect(screen.queryByTestId('door-roguelike-note')).toBeNull();
   });
 });
@@ -112,12 +153,20 @@ describe('Shelf', () => {
     }
   });
 
-  it('offers to continue a run in progress', () => {
-    renderAt('/roguelike');
+  it('offers to continue a run in progress, and only one this build will load', async () => {
+    const { unmount } = renderAt('/roguelike');
     expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);
+    unmount();
 
-    window.localStorage.setItem(fourDollars.saveKey, yardSave('encounter'));
+    window.localStorage.setItem(FORMAT.key, yardSave('encounter'));
+    const second = renderAt('/roguelike');
+    await waitFor(() => expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/continue/i));
+    second.unmount();
+
+    window.localStorage.setItem(FORMAT.key, yardSave('encounter', 'the-build-before'));
     renderAt('/roguelike');
-    expect(screen.getAllByTestId('shelf-four-dollars-play')[1].textContent).toMatch(/continue/i);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByTestId('shelf-four-dollars-play').textContent).toMatch(/^play/i);
   });
 });

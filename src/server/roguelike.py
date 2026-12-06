@@ -13,6 +13,12 @@ written here from what is on disk at request time, the way the client's own
 ``scripts/sync-art.ts`` writes it at build time: real art by flat file name,
 WebP before PNG, and stand-ins from ``standin/``. Without the mount the folder
 holds no images and every picture is drawn in code.
+
+Pages and JSON are revalidated on every load and the hashed ``assets/`` kept
+for a year (cache_headers.py), so a redeploy never leaves a visitor on a page
+whose scripts are gone. A folder URL typed without its slash is redirected by
+path alone: the absolute URL Starlette would write says ``http://``, the
+scheme it sees behind the TLS proxy.
 """
 
 from __future__ import annotations
@@ -23,8 +29,12 @@ from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.datastructures import URL
+from starlette.responses import Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
+
+from .cache_headers import FOREVER, NO_CACHE, REVALIDATE
 
 IMAGE = re.compile(r"^(.*)\.(png|webp)$")
 ART_STATUS = re.compile(r"^art/([A-Za-z0-9_-]+)/status\.json$")
@@ -51,12 +61,25 @@ def art_status(art_dir: Path, style: str) -> dict:
 class RoguelikeFiles(StaticFiles):
     """One game's build, with its art status read from disk."""
 
-    async def get_response(self, path: str, scope: Scope):
+    async def get_response(self, path: str, scope: Scope) -> Response:
         m = ART_STATUS.match(path.replace(os.sep, "/"))
         if m:
             status = art_status(Path(str(self.directory)) / "art" / m.group(1), m.group(1))
-            return JSONResponse(status, headers={"Cache-Control": "no-cache"})
-        return await super().get_response(path, scope)
+            return JSONResponse(status, headers=NO_CACHE)
+        response = await super().get_response(path, scope)
+        if isinstance(response, RedirectResponse):
+            to = URL(response.headers["location"])
+            response.headers["location"] = to.path + (f"?{to.query}" if to.query else "")
+        return response
+
+    def file_response(self, full_path: str | os.PathLike[str], stat_result: os.stat_result, scope: Scope, status_code: int = 200) -> Response:
+        response = super().file_response(full_path, stat_result, scope, status_code)
+        served = Path(full_path)
+        if served.suffix in (".html", ".json"):
+            response.headers["Cache-Control"] = REVALIDATE
+        elif served.parent == Path(str(self.directory)) / "assets":
+            response.headers["Cache-Control"] = FOREVER
+        return response
 
 
 def mount_roguelikes(app: FastAPI, root: Path) -> list[str]:

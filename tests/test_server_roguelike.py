@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 from fastapi.testclient import TestClient
 
+from src.server.cache_headers import HashedFiles
 from src.server.roguelike import mount_roguelikes
 
 
@@ -19,6 +20,9 @@ def _game(root: Path) -> Path:
     (game / "assets").mkdir(parents=True)
     (game / "index.html").write_text('<script src="./assets/index.js"></script>')
     (game / "assets" / "index.js").write_text("console.log('yard')")
+    (game / "save-format.json").write_text('{"key":"yard.noir.save","v":1,"schema":9,"contentHash":"abc"}')
+    (game / "wiki").mkdir()
+    (game / "wiki" / "index.html").write_text("wiki")
     (game / "art" / "B" / "standin").mkdir(parents=True)
     # What the build's own sync-art wrote with no art on hand.
     (game / "art" / "B" / "status.json").write_text('{"style":"B","source":null,"real":{},"standins":{}}')
@@ -82,3 +86,37 @@ def test_no_builds_no_routes(tmp_path):
     assert mount_roguelikes(FastAPI(), tmp_path / "missing") == []
     (tmp_path / "half-built").mkdir()
     assert mount_roguelikes(FastAPI(), tmp_path) == []
+
+
+# The look (docs/design/front-door-look.md, defect 2): index.html had no Cache-Control, so a browser could reuse an old
+# page after a redeploy and ask for a script the new build no longer has.
+def test_pages_revalidate_and_hashed_assets_keep(tmp_path):
+    _game(tmp_path)
+    client = _app(tmp_path)
+
+    assert client.get("/roguelike/four-dollars/").headers["cache-control"] == "no-cache"
+    assert client.get("/roguelike/four-dollars/index.html").headers["cache-control"] == "no-cache"
+    assert client.get("/roguelike/four-dollars/save-format.json").headers["cache-control"] == "no-cache"
+    assert client.get("/roguelike/four-dollars/assets/index.js").headers["cache-control"] == "public, max-age=31536000, immutable"
+
+    page = client.get("/roguelike/four-dollars/")
+    again = client.get("/roguelike/four-dollars/", headers={"if-none-match": page.headers["etag"]})
+    assert again.status_code == 304
+
+
+# The look, defect 9: behind Caddy the server sees http://, so an absolute redirect sent visitors to http.
+def test_a_folder_without_its_slash_redirects_by_path(tmp_path):
+    _game(tmp_path)
+    client = _app(tmp_path)
+
+    wiki = client.get("/roguelike/four-dollars/wiki?x=1", follow_redirects=False)
+    assert wiki.status_code in (307, 308)
+    assert wiki.headers["location"] == "/roguelike/four-dollars/wiki/?x=1"
+    assert client.get("/roguelike/four-dollars/wiki/").text == "wiki"
+
+
+def test_hashed_files_keep_for_a_year(tmp_path):
+    (tmp_path / "index-abc.js").write_text("x")
+    app = FastAPI()
+    app.mount("/assets", HashedFiles(directory=str(tmp_path)))
+    assert TestClient(app).get("/assets/index-abc.js").headers["cache-control"] == "public, max-age=31536000, immutable"
