@@ -365,5 +365,5 @@ case defect 3 describes, now stopping the build. The retry built
 3. `make seed-yard-art` (after the deploy, which brings the script and
    `.lfsconfig`). No restart needed. Idempotent.
 4. `curl -s https://hyperdraft.discordwell.com/roguelike/four-dollars/art/B/status.json | head -c 120`
-   shows `"source": "art/B"`; `curl -sI -H 'Accept-Encoding: gzip' https://hyperdraft.discordwell.com/ | grep -i content-encoding`
-   shows gzip once Caddy reloads.
+   shows `"source": "art/B"`; `curl -s -o /dev/null -D - -H 'Accept-Encoding: gzip' https://hyperdraft.discordwell.com/roguelike/four-dollars/ | grep -i content-encoding`
+   shows gzip once Caddy reloads (a HEAD on the SPA's routes is a 405, as before).
