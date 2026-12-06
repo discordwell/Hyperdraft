@@ -39,9 +39,12 @@ export function fillStep(es: EncSim, key: StepKey, optional: boolean): void {
   s.filled = true;
   es.log.open("caseStep", s.def.name);
   es.log.emit({ e: "stepFilled", step: key, optional: false });
+  // Rule 140: only an enemy that stood as the step filled reacts; one its on-fill brought in did not see it (the Ball's
+  // Guest from Below, called by Serve the subpoena, would otherwise walk out of the mirror and straight back in).
+  const stood = new Set(es.enc.enemies.map((e) => e.uid));
   resolveAtOnce(es, s.def.onFill, { src: "step", step: key });
   if (es.enc.outcome === null && openSteps(es.enc.progress).length > 0) {
-    fireAtOnce(es, { on: "anyStepFilled" });
+    fireAtOnce(es, { on: "anyStepFilled" }, (source) => source.src !== "enemy" || stood.has(source.enemy));
     // V26: the player's reactions come after the enemies' (rule 140).
     fireAtOnce(es, { on: "playerStepFilled", optional: false });
     if (es.enc.outcome === null) refreshSwappedIntents(es);
@@ -92,10 +95,10 @@ export function runAtOnce(es: EncSim, effect: Effect, ctx: EffectCtx): void {
 }
 
 /** Fires a hook and runs every trigger it pushes to completion now, on an isolated stack. */
-export function fireAtOnce(es: EncSim, event: HookEvent): void {
+export function fireAtOnce(es: EncSim, event: HookEvent, only?: Parameters<typeof fireHook>[2]): void {
   if (es.enc.outcome !== null) return;
   isolated(es, () => {
-    fireHook(es, event);
+    fireHook(es, event, only);
     drive(es);
   });
 }

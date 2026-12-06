@@ -77,6 +77,17 @@ describe("rule 145 (run-whole.md R7): one act-long Chalked Palm a case", () => {
   });
 });
 
+describe("rule 140: an enemy reacts to a step that filled while it stood", () => {
+  // Found playing the text game (acts-build, 2026-12-06): the Guest from Below that Serve the subpoena calls out of the
+  // mirror left at once, by its own "when any step fills", reacting to the step that brought it.
+  it("the Ball's rupture: the Guest from Below that serving the subpoena calls stays in the room", () => {
+    const s0 = start(noir, { case: "the_civic_improvement_ball", deck: Array<string>(12).fill("sweet_talk"), flags: ["lapel_lamp"] });
+    const s = end(noir, s0, [1, 2]);
+    expect(enc(s).progress.beats[0]!.steps[0]!.filled).toBe(true);
+    expect(enc(s).enemies.map((e) => e.enemy)).toContain("guest_from_below");
+  });
+});
+
 describe("the ending (act3-staged.md section 3.10, run-whole.md R9)", () => {
   const run = (flags: string[]): RunState => ({ ...initialRun(noir, { seed: seed(1), difficulty: "regular", forced: {} }), flags: flags as FlagId[] });
 

@@ -184,7 +184,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 99. When your HP reaches 0 the run is lost, and the next run starts from the beginning.
 100. A case pays 15 gold, an elite case 30 gold and your choice of 2 relics drawn evenly from the common, uncommon and rare relics you do not own (soured or not), and a boss case 100 gold.
 101. After the Act 1 and Act 2 bosses you also heal 75% of your missing HP, rounded down, choose 1 of 3 boss relics, and choose your card from 3 rares.
-102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards (rule 96).
+102. Closing the last act's boss case wins the run, paying nothing; an earlier act's ends its act after its rewards.
 103. A **flag** is a named fact about the run, such as "the letter burned", and it lasts until the run ends.
 104. Flags are set by closing a case, filling an optional step, a rival's result, a lead going cold or a day (rule 185), as each one says.
 105. A lead or case that reads a flag shows the change on the lead before you choose it, or, for a cold open or a boss, when the encounter starts.
@@ -201,7 +201,7 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 113. A lead's hint symbol is the symbol named by the most steps of its case, where a step names each of its symbols once, a Defeat step or way names boot, an optional step does not count, and a tie goes to the symbol named earliest along the case and then to the first in symbol order.
 114. Three leads are on the board on day 2, and one new lead arrives on each of days 3 to 10.
 115. **(order)** Each day from day 3 starts in this order: its flags are set (rule 185), leads past their last day go cold, and then the day's new lead arrives.
-185. Each act's calendar sets a flag on day 5 and another on day 9, and the ordinary cases that read them bring harder people.
+185. Each act sets a calendar flag on days 5 and 9, and the ordinary cases that read them bring harder people.
 116. The board never holds more than 4 leads that are not follow-ups, so when another one arrives, the one of them with the earliest last day (the older on a tie, never the midpoint or Hard's first elite) is pushed out first, and a lead pushed out vanishes, never souring or setting a flag.
 117. Follow-up leads join the board whatever its size, never count toward the 4, and stay open for their full lifespan, their last day being the day they join plus their lifespan.
 118. A lead that goes cold leaves the board and does what it showed: it **vanishes**; it **sours** into a harder version, open for 2 days, that pays gold but no card and vanishes if it goes cold in turn; or it has a **consequence**, which sets a flag that changes a named later case, after which the lead's own case can no longer be played. A consequence whose flag no case still to come reads vanishes instead, and the lead shows that it vanishes.
@@ -241,12 +241,12 @@ Each rule is one sentence the wiki prints as written. **(order)** marks a timing
 
 138. **(order)** A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).
 139. A pattern can swap one action for another from the moment a named step fills, or for the whole encounter if a named flag is set as it starts, and a shown intent of the old action changes to the new one at once.
-140. **(order)** An enemy whose text says "when any step fills" does that after each step's own on-fill effect.
+140. **(order)** An enemy whose text says "when any step fills" does that after each step's own on-fill effect, if present as it filled.
 141. A step can start the encounter with symbols on it, up to its size, for each named flag that is set.
-142. An enemy's Rewrite aimed at "its case's step" aims at the step its case names for that enemy, and may only ask more, perhaps adding its enemy's defeat as a way; an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.
+142. An enemy's Rewrite aimed at "its case's step" aims at the step its case names for that enemy, and may only ask more, perhaps adding its enemy's defeat; an enemy that arrives during the encounter takes the step named for its case's first enemy of that type.
 143. Some enemy intents add Drunk to you, never taking it above 10, and your next turn reads it like any other Drunk.
 144. Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full; it is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the encounter ends.
-145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes; an encounter's second and later are temporary (rule 144).
+145. A Junk card that leaves at the end of the act stays in your deck through every encounter until the act's boss case closes; an encounter's second and later are temporary.
 146. A case can show one of its own enemies under a character's name and portrait, either fixed or chosen by a roll among the listed cases closed this run with a fallback, an enemy that arrives later shows no such name, unless its arrival names one, and the name never changes what the enemy does. A roll never chooses a name an enemy standing already shows: a person is one person.
 147. A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.
 148. The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step (as rule 136 picks it) asking for 1 more symbol, on top of any Hard changes.

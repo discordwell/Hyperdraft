@@ -85,12 +85,12 @@ function subjectOf(event: HookEvent): Subject | null {
  * frame starts, so it sees what the triggers before it did (Union Card's draw
  * completes the hand Index Box looks at).
  */
-export function fireHook(es: EncSim, event: HookEvent): void {
+export function fireHook(es: EncSim, event: HookEvent, only?: (source: TriggerSource) => boolean): void {
   if (es.enc.outcome !== null) return;
   const subject = subjectOf(event);
   const firing: { readonly trigger: Trigger; readonly source: TriggerSource; readonly ctx: EffectCtx }[] = [];
   for (const { trigger, source } of activeTriggers(es)) {
-    if (!matches(trigger, source, event)) continue;
+    if (!matches(trigger, source, event) || (only !== undefined && !only(source))) continue;
     // V19: a `paired` condition on a spent card reads whether it was Paired as it left the hand.
     firing.push({ trigger, source, ctx: { source, target: event.on === "cardMissed" ? event.target : null, subject, paired: event.on === "cardSpent" && event.paired } });
   }
