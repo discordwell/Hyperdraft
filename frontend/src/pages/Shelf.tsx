@@ -37,6 +37,9 @@ function ShelfRow({ game, num }: { game: Roguelike; num: number }) {
           </a>
         </div>
         <span className="door-eyebrow">Plays in your browser · saves on this device</span>
+        <span className="door-eyebrow" data-testid={`shelf-${game.id}-screen`} style={{ color: 'var(--ink-2)' }}>
+          {game.screen}
+        </span>
       </div>
     </article>
   );

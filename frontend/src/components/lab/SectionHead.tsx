@@ -24,6 +24,7 @@ interface SectionHeadProps {
 export function SectionHead({ num, title, meta, metaMaxWidth }: SectionHeadProps) {
   return (
     <div
+      className="lab-section-head"
       style={{
         display: 'grid',
         gridTemplateColumns: '160px 1fr',

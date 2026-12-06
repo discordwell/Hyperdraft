@@ -239,8 +239,9 @@
   box-shadow: 0 10px 22px -14px rgba(20, 24, 40, .45);
   transform-origin: 50% 120%;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
+  padding-top: 24%;
 }
 
 .door-card::before {

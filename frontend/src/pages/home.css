@@ -1,0 +1,39 @@
+/*
+ * The Draft page (Home.tsx) at phone width. Its layout is inline styles, so
+ * these rules override them; above 760px nothing here applies. The front
+ * door sends phone visitors here, so the rack, the match button and the
+ * library have to fit a 390px screen with a 16px side gutter.
+ */
+@media (max-width: 760px) {
+  .home-rail {
+    display: none;
+  }
+
+  .home-main {
+    padding: 20px 16px 96px !important;
+  }
+
+  .home-mast {
+    grid-template-columns: 1fr !important;
+    row-gap: 8px;
+  }
+
+  .home-mast > span:last-child {
+    text-align: left !important;
+  }
+
+  .home-hero,
+  .home-builder-grid,
+  .home-duels {
+    grid-template-columns: 1fr !important;
+  }
+
+  .home-library {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .lab-section-head {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+}

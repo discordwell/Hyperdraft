@@ -107,6 +107,7 @@ describe('Shelf', () => {
       const row = screen.getByTestId(`shelf-${game.id}`);
       expect(row.textContent).toContain(game.title);
       expect(row.textContent).toContain(game.state);
+      expect(screen.getByTestId(`shelf-${game.id}-screen`).textContent).toBe(game.screen);
       expect(screen.getByTestId(`shelf-${game.id}-play`).getAttribute('href')).toBe(game.href);
     }
   });
