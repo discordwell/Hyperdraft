@@ -351,6 +351,9 @@ A garment's colour in light and shade together, as the character's line under Ch
 | The men in the forms | the grey wet concrete they stand in | `#9A9A96` | the timber form's front | `#7A5A3A` | mixed |
 | Dot Pruitt in the League's coat | dark stockings under a pallid lilac coat to the shins | `#3A2F2E` | black shoes | `#161414` | lilac |
 | The night foreman | the dark walnut wicket before him | `#4A3226` | hidden by the wicket | `#4A3226` | ink blue |
+| Doc Lyle Hennessy | a black rubber apron to the shins over dark grey trousers | `#2A2A2E` | black shoes | `#171515` | black |
+| Ida Pruitt | thick tan cotton stockings under a faded slate-blue housedress | `#A88C70` | worn black lace-up shoes | `#1C1A1A` | blue |
+| The newsstand man | one leg in mid-grey trousers, the other pinned at the knee | `#7E7A74` | a black boot | `#1E1C1B` | navy blue |
 
 ## Character colours
 

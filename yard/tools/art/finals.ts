@@ -62,6 +62,9 @@ import type { Scene } from "./scenes.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 import type { Polygon, StageCut } from "./cuts.ts";
 import { STAGE_CUTS } from "./cuts.ts";
+import { HUB, OFFICE_SIZE } from "./hub.ts";
+import type { HubSpots } from "./hubspots.ts";
+import { HUB_SPOTS, readDesign } from "./hubspots.ts";
 
 export type Box = readonly [left: number, top: number, right: number, bottom: number];
 export type Size = readonly [width: number, height: number];
@@ -234,6 +237,15 @@ export function layoutCrop(box: Box, maxHeight: number): Placement {
   return { box, size, canvas: size, at: [0, 0] };
 }
 
+/** A picture cut from its middle to the shape of `size`, then resized to it (a window view to its pane box). */
+export function layoutFit(raw: Size, size: Size): Placement {
+  const want = size[0] / size[1];
+  const [w, h] = raw[0] / raw[1] > want ? [Math.round(raw[1] * want), raw[1]] : [raw[0], Math.round(raw[0] / want)];
+  const x = Math.floor((raw[0] - w) / 2);
+  const y = Math.floor((raw[1] - h) / 2);
+  return { box: [x, y, x + w, y + h], size, canvas: size, at: [0, 0] };
+}
+
 /** A whole picture at the catalog's width (never wider than its own) and its own aspect: no crop. */
 export function layoutFlat(raw: Size, catalog: Size): Placement {
   const w = Math.min(raw[0], catalog[0]);
@@ -299,6 +311,12 @@ export type Manifest = {
    * its figures no other standing Debtor is drawn as. Only figures with an idle final are listed.
    */
   readonly casts: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /**
+   * The screens between cases (hub.ts, hubspots.ts): for each hub picture whose hotspots were measured on the raw
+   * image in place, its hotspots as the hub design names them (polygons of [x, y] shares of the picture), and the
+   * keys drawn with it. Absent while none is measured.
+   */
+  readonly hub?: Readonly<Record<string, unknown>>;
 };
 
 /**
@@ -424,12 +442,15 @@ export function makeFinals(o: {
   const warnings: string[] = [];
   const work = mkdtempSync(join(tmpdir(), "yard-finals-"));
   try {
-    const inputs = rows.filter((r) => r.parent === null && MADE.has(r.kind) && existsSync(join(o.from, `${r.file}.png`)));
+    const inputs = rows.filter((r) => r.parent === null && (MADE.has(r.kind) || HUB[r.key] !== undefined) && existsSync(join(o.from, `${r.file}.png`)));
     const measured = python<Measured>(
       "measure",
       inputs.map((r): MeasureJob => {
         const raw = join(o.from, `${r.file}.png`);
-        if (!ALPHA.has(r.kind)) return { raw, alpha: false };
+        // A hub picture is matted only when it is a cut-out (`crop`); a `whole` one keeps the alpha hub.py made.
+        const hub = HUB[r.key];
+        if (hub !== undefined && hub.final.kind !== "crop") return { raw, alpha: false };
+        if (hub === undefined && !ALPHA.has(r.kind)) return { raw, alpha: false };
         return { raw, alpha: true, work: join(work, "matte", `${r.file}.png`), ...(matteDir === null ? {} : { matte: join(matteDir, `${r.file}.png`) }) };
       }),
       work,
@@ -439,7 +460,8 @@ export function makeFinals(o: {
     const ops: RenderOp[] = [];
     const opKind: ArtKind[] = [];
     const push = (r: ArtRow, p: Placement): void => {
-      ops.push({ ...p, src: m.get(r.key)!.src, out: join(o.out, r.file), alpha: ALPHA.has(r.kind) });
+      const hub = HUB[r.key];
+      ops.push({ ...p, src: m.get(r.key)!.src, out: join(o.out, r.file), alpha: hub === undefined ? ALPHA.has(r.kind) : hub.transparent || hub.final.kind === "whole" });
       opKind.push(r.kind);
     };
     const figure = (r: ArtRow): Figure | null => {
@@ -502,8 +524,26 @@ export function makeFinals(o: {
       people[r.contentId] = { height: round4(p.share * DETECTIVE_HEIGHT), canvas: lay.canvas, baseline: lay.baseline, anchor: lay.anchor, facing: r.facing };
     }
 
+    const spots: HubSpots = HUB_SPOTS[o.style] ?? {};
     for (const r of inputs) {
       if (r.kind === "person") continue;
+      const hub = HUB[r.key];
+      if (hub !== undefined) {
+        const x = m.get(r.key)!;
+        const f = hub.final;
+        if (f.kind === "crop") {
+          const fig = figure(r);
+          if (fig !== null) push(r, layoutCrop(fig.box, f.max));
+        } else if (f.kind === "whole") push(r, { box: null, size: x.size, canvas: x.size, at: [0, 0] });
+        else if (f.kind === "flat") push(r, layoutFlat(x.size, f.size));
+        else {
+          // A window view fills the window's measured box at the office's finished size (hubspots.ts), else its own size.
+          const w = spots["office/base"]?.window;
+          const size: Size = w === undefined ? f.size : [Math.round(w[2] * OFFICE_SIZE[0]), Math.round(w[3] * OFFICE_SIZE[1])];
+          push(r, layoutFit(x.size, size));
+        }
+        continue;
+      }
       if (r.kind === "bust" || r.kind === "duty" || r.kind === "relic") {
         const f = figure(r);
         if (f !== null) push(r, layoutSquare(f.box, SQUARE_SIDE[r.kind]));
@@ -536,6 +576,7 @@ export function makeFinals(o: {
       if (sha.startsWith(c.raw)) cuts[key] = c;
       else warnings.push(`${key}: STAGE_CUTS were measured on raw ${c.raw}, not this ${sha.slice(0, 12)}; left out of the manifest, measure them again`);
     }
+    const hub = hubManifest(o.from, spots, warnings);
     const manifest: Manifest = {
       style: o.style,
       stage: { unit: "the background's height", head: STAGE.head, feet: STAGE.feet, detectiveX: STAGE.detectiveX, enemyX: STAGE.enemyX, spritePxPerUnit: SPRITE_PX_PER_UNIT },
@@ -543,6 +584,7 @@ export function makeFinals(o: {
       people: sortKeys(people),
       backgrounds: backgroundsOf(rows, scenes, readOverride(join(o.out, RAINING_OVERRIDE)), cuts),
       casts: casts(characters),
+      ...(Object.keys(hub).length === 0 ? {} : { hub }),
     };
     writeFileSync(join(o.out, MANIFEST), `${JSON.stringify(manifest, null, 1)}\n`);
     const have = new Set(written.map((w) => w.file.replace(/\.(webp|png)$/, "")));
@@ -552,6 +594,44 @@ export function makeFinals(o: {
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+}
+
+/**
+ * The manifest's `hub`: each measured hub picture's hotspots (hubspots.ts), only while its raw image is the one they
+ * were measured on, with what the screens draw with it: the map's lights per act and the design's station slots, the
+ * office's window views, door-glass visitors and arrival props.
+ */
+export function hubManifest(from: string, spots: HubSpots, warnings: string[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  const design = readDesign();
+  const keys = Object.keys(HUB);
+  const under = (prefix: string): Record<string, string> => Object.fromEntries(keys.filter((k) => k.startsWith(prefix)).map((k) => [k.slice(prefix.length), k]));
+  const current = (key: string, raw: string): boolean => {
+    const file = join(from, `${key.replace(/\//g, ".")}.png`);
+    if (!existsSync(file)) return false;
+    const sha = createHash("sha256").update(readFileSync(file)).digest("hex");
+    if (sha.startsWith(raw)) return true;
+    warnings.push(`${key}: its hotspots were measured on raw ${raw}, not this ${sha.slice(0, 12)}; left out of the manifest, measure them again`);
+    return false;
+  };
+  const map = spots["map/harrow"];
+  if (map !== undefined && current("map/harrow", map.raw)) {
+    const { raw: _raw, ...rest } = map;
+    out["map/harrow"] = { ...rest, safe: design["map/harrow"].safe, lights: under("map/lights."), stations: design["district/stations"] };
+  }
+  const office = spots["office/base"];
+  if (office !== undefined && current("office/base", office.raw)) {
+    const { raw: _raw, ...rest } = office;
+    out["office/base"] = { ...rest, windows: under("office/window."), glass: under("office/glass/"), arrivals: under("office/prop/") };
+  }
+  for (const shop of ["shop/pawnshop", "shop/gilded_bell"] as const) {
+    const s = spots[shop];
+    if (s !== undefined && current(shop, s.raw)) {
+      const { raw: _raw, ...rest } = s;
+      out[shop] = rest;
+    }
+  }
+  return out;
 }
 
 /** The manifest's `casts`: the Debtor's figures that have an idle final; none while none is painted. */
@@ -565,6 +645,7 @@ const sortKeys = <T>(o: Readonly<Record<string, T>>): Record<string, T> => Objec
 
 /** Whether an art row is played in Act 1: its character's, case's or act's act, a bystander's cases, or every bust, card, relic and district. */
 function inAct1(r: ArtRow): boolean {
+  if (HUB[r.key] !== undefined) return r.act === 1;
   if (r.kind === "char") return r.contentId === "augie" || DEBTOR_FIGURES[r.contentId] !== undefined || (noir.content.enemies[r.contentId as keyof typeof noir.content.enemies]?.acts.includes(1) ?? false);
   if (r.kind === "person") return PEOPLE[r.contentId]?.cases.some((c) => noir.content.cases[c as keyof typeof noir.content.cases]?.act === 1) ?? false;
   if (r.kind === "bgCase" || r.kind === "bgAct") return r.act === 1;
