@@ -1,0 +1,400 @@
+// The discovery loop: hand it a game and a reference player, and it reports what a strong player would learn. Every
+// stage is a paired measurement in the lab or in whole runs; every claim that is flagged is measured again on fights
+// the search never saw.
+
+import type { CardDef, Difficulty, Game } from "@yard/core";
+import type { BotSpec, GameRef } from "@yard/sim";
+import { loadGame } from "./game.ts";
+import { Lab, add, buildKey, copies, describe, distinct } from "./arms.ts";
+import type { RunRecord } from "./harvest.ts";
+import { startOf } from "./harvest.ts";
+import { Pool } from "./pool.ts";
+import type { Bounds, Scored } from "./search.ts";
+import { searchBuilds } from "./search.ts";
+import type { ModeRow, PairRow, RelicRow, Summary, UpgradeRow, Value } from "./stages.ts";
+import { COPIES, allPairs, damageCurve, hpValue, modes, pairs, relicsIn, rewardPool, summary, upgradesIn, upgradesOne, valuesIn, valuesOut } from "./stages.ts";
+import type { Est } from "./stats.ts";
+import { estimate, median, paired, quantile, sign } from "./stats.ts";
+import { cardTags, hasSpentText, relicTags, tagCounts } from "./tags.ts";
+import type { Build, Fight, Gauntlet, Mask, Pilot } from "./types.ts";
+import type { RunsReport } from "./runs.ts";
+import { gauntletFrom, boundsFrom, runsStage, harvest } from "./runs.ts";
+import type { RegretReport } from "./regret.ts";
+import { regretStage } from "./regret.ts";
+
+export type Budget = {
+  /** Shuffles of each fight in the working gauntlet, and in the held-out gauntlet claims are confirmed on. */
+  readonly shuffles: number;
+  readonly confirm: number;
+  /**
+   * Pairs: every pair when the pool holds at most `pairsPool` cards; else among the `pairsTop` best single cards and
+   * the best card of each tag, at most `pairsPool` cards. All are tried on the quick fights, the `pairsKeep` most
+   * promising on the working fights.
+   */
+  readonly pairsTop: number;
+  readonly pairsPool: number;
+  readonly pairsKeep: number;
+  readonly population: number;
+  readonly generations: number;
+  readonly children: number;
+  /** Shuffles of a search child's first look. */
+  readonly quick: number;
+  /** Uses are switched off for every card with a text on being spent, and for this many of the best and of the worst other cards. */
+  readonly modesTop: number;
+  /** Whole runs of the reference player that the gauntlet, the bounds and the gap are read from. */
+  readonly harvest: number;
+  /** Whole runs of each forced arm between fights. */
+  readonly armRuns: number;
+  /** Turn-start positions the pilot's regret is measured on; 0 skips it. */
+  readonly regret: number;
+};
+
+export const BUDGETS = {
+  small: { shuffles: 6, confirm: 8, pairsTop: 6, pairsPool: 14, pairsKeep: 24, population: 8, generations: 4, children: 12, quick: 2, modesTop: 3, harvest: 60, armRuns: 60, regret: 0 },
+  full: { shuffles: 8, confirm: 16, pairsTop: 12, pairsPool: 24, pairsKeep: 40, population: 12, generations: 8, children: 24, quick: 3, modesTop: 10, harvest: 200, armRuns: 150, regret: 120 },
+} as const satisfies Record<string, Budget>;
+
+export type Config = {
+  readonly game: GameRef;
+  readonly difficulty: Difficulty;
+  readonly act: number;
+  /** The shipped strongest preset: the reference the gap is read against, and the first pilot. */
+  readonly reference: BotSpec;
+  readonly workers: number;
+  readonly budget: Budget;
+  readonly seed: number;
+  /** Fights to use instead of the ones the reference player's runs point at (a game with no run to play). */
+  readonly fights?: readonly Fight[];
+  readonly bounds?: Bounds;
+  /** Every enemy's HP times this in the lab: the stand-in for later acts when the game has only this one. */
+  readonly stress?: number;
+  readonly log?: (line: string) => void;
+};
+
+export type FindingKind = "card-high" | "card-low" | "pair" | "spend" | "never-play" | "upgrade" | "upgrade-null" | "relic-high" | "action-high" | "action-low";
+
+/** One flagged claim: measured on the working fights, measured again on held-out fights. It holds when both intervals lie on the claim's side. */
+export type Finding = { readonly kind: FindingKind; readonly subject: readonly string[]; readonly claim: string; readonly est: Est; readonly confirm: Est | null; readonly holds: boolean };
+
+export type CardRow = {
+  readonly card: string;
+  readonly tags: readonly string[];
+  /** COPIES of it added to the shell. */
+  readonly weak: Est;
+  /** One copy added to the best build (null when the build holds it), and one copy taken out of it (null when it does not). */
+  readonly strongIn: Est | null;
+  readonly strongOut: Est | null;
+  readonly upgrade: Est | null;
+  readonly mode: ModeRow | null;
+};
+
+export type BuildRow = { readonly build: Build; readonly text: string; readonly search: Est; readonly confirm: Summary; readonly tags: Readonly<Record<string, number>> };
+
+export type Report = {
+  readonly game: string;
+  readonly difficulty: Difficulty;
+  readonly act: number;
+  readonly pilot: Pilot;
+  readonly gauntlet: Gauntlet;
+  readonly confirmGauntlet: Gauntlet;
+  readonly stress: number;
+  readonly bounds: Bounds;
+  readonly start: { readonly build: Build; readonly working: Summary; readonly confirm: Summary };
+  /** The deck every card, upgrade, pair and relic is first read in. */
+  readonly shell: { readonly build: Build; readonly working: Summary };
+  readonly cards: readonly CardRow[];
+  readonly startUpgrades: readonly UpgradeRow[];
+  readonly pairs: readonly PairRow[];
+  readonly relics: readonly { readonly relic: string; readonly tags: readonly string[]; readonly weak: Est; readonly strong: Est | null }[];
+  readonly builds: readonly BuildRow[];
+  /** How often each card and tag is in the best tenth of the builds the search looked at, against all of them. */
+  readonly enriched: readonly { readonly what: string; readonly top: number; readonly all: number }[];
+  readonly searched: number;
+  readonly best: {
+    readonly build: Build;
+    readonly out: readonly Value[];
+    readonly upgradeEach: readonly UpgradeRow[];
+    readonly upgradeAll: Est;
+    readonly hp10: Est;
+    readonly curve: readonly number[];
+    readonly startCurve: readonly number[];
+    readonly modes: readonly ModeRow[];
+  };
+  readonly findings: readonly Finding[];
+  readonly runs: RunsReport | null;
+  readonly regret: RegretReport | null;
+  readonly cost: { readonly wallSeconds: number; readonly threadSeconds: number; readonly fights: number; readonly workers: number; readonly byStage: Readonly<Record<string, number>> };
+};
+
+function robustZ(xs: readonly number[]): (x: number) => number {
+  const med = median(xs);
+  const mad = median(xs.map((x) => Math.abs(x - med))) * 1.4826;
+  return (x) => (mad === 0 ? 0 : (x - med) / mad);
+}
+
+/** Runs the whole loop. The caller owns nothing: the pool is made and closed here. */
+export async function discover(cfg: Config): Promise<Report> {
+  const t0 = performance.now();
+  const log = cfg.log ?? (() => {});
+  const game: Game = await loadGame(cfg.game);
+  const pool = new Pool(cfg.workers);
+  const byStage: Record<string, number> = {};
+  let counted = 0;
+  const stage = (name: string): void => {
+    const now = pool.threadSeconds();
+    byStage[name] = (byStage[name] ?? 0) + now - counted;
+    counted = now;
+    log(`[${((performance.now() - t0) / 1000).toFixed(0)} s] ${name} done (${pool.fights} fights so far)`);
+  };
+  try {
+    const B = cfg.budget;
+    const stress = cfg.stress ?? 1;
+    const start = startOf(game, cfg.difficulty);
+    const death = Math.round(0.4 * start.hp);
+    const pilot: Pilot = { bot: cfg.reference, rules: [] };
+
+    // The reference player's own runs: where it fights and dies, what a run can hold, how it uses and picks cards.
+    let records: RunRecord[] = [];
+    if (cfg.fights === undefined) {
+      records = await harvest(pool, cfg, Array.from({ length: B.harvest }, (_, i) => cfg.seed * 100_000 + i), [], null, true);
+      stage("reference runs");
+    }
+    const fights = cfg.fights ?? gauntletFrom(records, cfg.difficulty);
+    if (fights.length === 0) throw new Error("no fights to play: the reference player met none");
+    const bounds = cfg.bounds ?? boundsFrom(game, cfg.difficulty, records);
+    const gauntlet: Gauntlet = { fights, shuffles: B.shuffles, seedBase: 71_000_000 + cfg.seed * 1_000_000, death };
+    const confirmG: Gauntlet = { fights, shuffles: B.confirm, seedBase: 83_000_000 + cfg.seed * 1_000_000, death };
+    const lab = new Lab(pool, cfg.game, gauntlet, pilot, stress);
+    const shape = { masks: [] as Mask[], stress };
+
+    const cards = rewardPool(game);
+    const startCards = distinct(start.build).filter((c) => (game.content.cards as Record<string, CardDef>)[c]?.type !== "junk");
+    log(`game ${game.content.name}: ${cards.length} reward cards, ${Object.keys(game.content.relics).length} relics; gauntlet ${fights.map((f) => `${f.case}@${f.hp}`).join(", ")} x ${B.shuffles} shuffles; bounds ${JSON.stringify(bounds)}`);
+
+    // The shell every card is first read in: the start deck, unless it loses most of these fights (nothing shows in a
+    // deck that always dies); then the reference player's median build.
+    const startWorking = await summary(lab, start.build);
+    let shell = start.build;
+    if (startWorking.wins < 0.25 && records.length > 0) {
+      const refs = records.filter((r) => r.survived && r.fights.length > 0).slice(0, 12).map((r) => r.fights[r.fights.length - 1]!.build);
+      const scored = await Promise.all(refs.map(async (b) => ({ b, v: (await summary(lab, b)).value.mean })));
+      scored.sort((a, b) => a.v - b.v);
+      if (scored.length > 0) shell = scored[scored.length >> 1]!.b;
+    }
+    const shellWorking = await summary(lab, shell);
+    log(`shell: ${describe(shell)}; value ${shellWorking.value.mean.toFixed(1)}, wins ${Math.round(100 * shellWorking.wins)}% (start deck wins ${Math.round(100 * startWorking.wins)}%)`);
+    stage("the shell");
+
+    // 1. Every card alone, in the shell.
+    const weak = await valuesIn(lab, shell, cards);
+    stage("card values in the shell");
+
+    // 2. Every upgrade, in the shell.
+    const upWeak = await upgradesIn(lab, shell, cards);
+    const upStart = await upgradesIn(lab, shell, startCards);
+    stage("upgrade values");
+
+    // 3. Uses: every card with a text on being spent, and the best and worst of the rest.
+    const defs = game.content.cards as Record<string, CardDef>;
+    const ranked = [...weak].sort((a, b) => b.est.mean - a.est.mean);
+    const modeCards = [...new Set([...cards.filter((c) => hasSpentText(defs[c]!)), ...ranked.slice(0, B.modesTop).map((v) => v.card), ...ranked.slice(-B.modesTop).map((v) => v.card)])];
+    const modeWeak = await modes(lab, game, shell, modeCards);
+    stage("uses");
+
+    // 4. Pairs: all of them on a few fights, the most promising on the working fights.
+    let pairCards = cards;
+    if (cards.length > B.pairsPool) {
+      const reps = new Map<string, string>();
+      for (const v of ranked) for (const t of cardTags(game, v.card, false)) if (!reps.has(t)) reps.set(t, v.card);
+      pairCards = [...new Set([...ranked.slice(0, B.pairsTop).map((v) => v.card), ...reps.values()])].slice(0, B.pairsPool);
+    }
+    const quickG: Gauntlet = { ...gauntlet, shuffles: B.quick };
+    const lead = (p: PairRow): number => Math.max(p.beyond.mean / (p.beyond.se || 1), p.dealtBeyond.mean / (p.dealtBeyond.se || 1));
+    let candidates = allPairs(pairCards);
+    if (candidates.length > B.pairsKeep) {
+      const first = await pairs(lab, shell, candidates, quickG);
+      candidates = [...first].sort((x, y) => lead(y) - lead(x)).slice(0, B.pairsKeep).map((p) => [p.a, p.b] as [string, string]);
+    }
+    const pairRows = await pairs(lab, shell, candidates);
+    stage("pairs");
+
+    // 5. Relics alone.
+    const relicIds = Object.keys(game.content.relics);
+    const relicWeak = bounds.relics > 0 ? await relicsIn(lab, shell, relicIds) : [];
+    stage("relics in the shell");
+
+    // 6. Build search, started from the best singles and pairs and the reference player's own builds.
+    const prior: Record<string, number> = Object.fromEntries(weak.map((v) => [v.card, v.est.mean]));
+    const relicPrior: Record<string, number> = Object.fromEntries(relicWeak.map((v) => [v.relic, v.est.mean]));
+    const seeds: Build[] = [];
+    for (const n of [Math.ceil(bounds.adds / 2), bounds.adds]) {
+      let b = start.build;
+      for (let i = 0; i < n; i++) b = add(b, ranked[Math.floor(i / Math.max(1, Math.min(COPIES, bounds.copies))) % ranked.length]!.card);
+      seeds.push(b);
+    }
+    seeds.push(shell);
+    for (const p of [...pairRows].sort((a, b) => b.together.mean - a.together.mean).slice(0, 4)) seeds.push(add(add(start.build, p.a, Math.min(COPIES, bounds.copies)), p.b, Math.min(COPIES, bounds.copies)));
+    const refBuilds = records.filter((r) => r.survived && r.fights.length > 0).map((r) => r.fights[r.fights.length - 1]!.build);
+    seeds.push(...refBuilds.slice(0, 6));
+    const searched: Scored[] = await searchBuilds(lab, {
+      start: start.build,
+      bounds,
+      cards: prior,
+      relics: relicPrior,
+      seeds,
+      population: B.population,
+      generations: B.generations,
+      children: B.children,
+      seed: cfg.seed,
+      quick: quickG,
+      full: gauntlet,
+      log,
+    });
+    stage("build search");
+
+    // 7. The best builds again, on fights the search never saw.
+    const topBuilds = searched.slice(0, 5);
+    const buildRows: BuildRow[] = await Promise.all(
+      topBuilds.map(async (s) => ({ build: s.build, text: describe(s.build), search: s.est, confirm: await summary(lab, s.build, confirmG), tags: Object.fromEntries(tagCounts(game, s.build.deck)) })),
+    );
+    const startConfirm = await summary(lab, start.build, confirmG);
+    const best = [...buildRows].sort((a, b) => b.confirm.value.mean - a.confirm.value.mean)[0]!.build;
+    stage("best builds confirmed");
+
+    // 8. The best build taken apart: each card out, each other card in, each upgrade, each relic, HP.
+    const strongOut = await valuesOut(lab, best);
+    const others = cards.filter((c) => copies(best, c) === 0);
+    const strongIn = await valuesIn(lab, best, others, 1);
+    const up = await upgradesOne(lab, best);
+    const relicStrong = bounds.relics > 0 ? await relicsIn(lab, best, relicIds) : [];
+    const hp10 = await hpValue(lab, best, 10, gauntlet);
+    const bestModes = await modes(lab, game, best, distinct(best).filter((c) => defs[c] !== undefined && defs[c]!.type !== "junk" && (hasSpentText(defs[c]!) || modeCards.includes(c))));
+    const curve = await damageCurve(lab, best);
+    const startCurve = await damageCurve(lab, start.build);
+    stage("the best build taken apart");
+
+    // 9. Findings: what stands far from its peers, each measured again on the held-out fights.
+    const findings: Finding[] = [];
+    const again = async (kind: FindingKind, subject: string[], claim: string, est: Est, side: 1 | -1, redo: () => Promise<Est>): Promise<void> => {
+      const c = await redo();
+      findings.push({ kind, subject, claim, est, confirm: c, holds: sign(c) === side });
+    };
+    const zCard = robustZ(weak.map((v) => v.est.mean));
+    const q3 = quantile(weak.map((v) => v.est.mean), 0.75);
+    const jobs: Promise<void>[] = [];
+    for (const v of weak) {
+      const inStrong = strongIn.find((x) => x.card === v.card)?.est ?? strongOut.find((x) => x.card === v.card)?.est ?? null;
+      if (v.est.lo > q3 && zCard(v.est.mean) > 3) {
+        jobs.push(again("card-high", [v.card], `worth far more than its peers (${COPIES} copies in the shell)`, v.est, 1, async () => (await valuesIn(lab, shell, [v.card], COPIES, confirmG))[0]!.est));
+      }
+      if (v.est.hi < 0 && inStrong !== null && inStrong.hi < 0) {
+        jobs.push(again("card-low", [v.card], "makes the shell and the best build worse: nobody should take it", v.est, -1, async () => (await valuesIn(lab, shell, [v.card], COPIES, confirmG))[0]!.est));
+      }
+    }
+    const zUp = robustZ([...upWeak, ...upStart].map((u) => u.est.mean / u.copies));
+    for (const u of [...upWeak, ...upStart]) {
+      if (u.est.lo > 0 && zUp(u.est.mean / u.copies) > 3) {
+        jobs.push(again("upgrade", [u.card], "its upgrade is worth far more than other upgrades", u.est, 1, async () => (await upgradesIn(lab, shell, [u.card], confirmG))[0]!.est));
+      }
+    }
+    for (const m of [...modeWeak, ...bestModes.filter((b) => !modeWeak.some((w) => w.card === b.card))]) {
+      const where = modeWeak.includes(m) ? shell : best;
+      if (m.spent !== null && m.spent.lo > 0 && m.spent.mean > Math.max(0, m.play.mean)) {
+        jobs.push(again("spend", [m.card], "being spent is worth more than its play: its second use is the card", m.spent, 1, async () => (await modes(lab, game, where, [m.card], confirmG))[0]!.spent!));
+      }
+      if (m.play.hi < 0) {
+        jobs.push(again("never-play", [m.card], "the pilot loses by playing it: never play it", m.play, -1, async () => (await modes(lab, game, where, [m.card], confirmG))[0]!.play));
+      }
+    }
+    // A pair is flagged when what it adds beyond its two cards stands far from the other pairs', by the outcome or by damage a turn.
+    const zPair = robustZ(pairRows.map((p) => p.beyond.mean));
+    const zDealt = robustZ(pairRows.map((p) => p.dealtBeyond.mean));
+    for (const p of pairRows) {
+      if (p.beyond.lo > 0 && zPair(p.beyond.mean) > 3) {
+        jobs.push(again("pair", [p.a, p.b], "worth far more together than their two values (HP left)", p.beyond, 1, async () => (await pairs(lab, shell, [[p.a, p.b]], confirmG))[0]!.beyond));
+      } else if (p.dealtBeyond.lo > 0 && zDealt(p.dealtBeyond.mean) > 3) {
+        jobs.push(again("pair", [p.a, p.b], "deal far more damage a turn together than their two gains (they multiply)", p.dealtBeyond, 1, async () => (await pairs(lab, shell, [[p.a, p.b]], confirmG))[0]!.dealtBeyond));
+      }
+    }
+    const zRelic = robustZ(relicWeak.map((r) => r.est.mean));
+    for (const r of relicWeak) {
+      if (r.est.lo > 0 && zRelic(r.est.mean) > 3) {
+        jobs.push(again("relic-high", [r.relic], "worth far more than other relics", r.est, 1, async () => (await relicsIn(lab, shell, [r.relic], confirmG))[0]!.est));
+      }
+    }
+    await Promise.all(jobs);
+    for (const u of [...upWeak, ...upStart]) {
+      const def = defs[u.card];
+      if (def !== undefined && def.type !== "junk" && JSON.stringify(def.base) === JSON.stringify(def.upgraded)) findings.push({ kind: "upgrade-null", subject: [u.card], claim: "its upgrade changes nothing", est: u.est, confirm: null, holds: true });
+    }
+    stage("findings confirmed");
+
+    // 10. Whole runs: what each action between fights is worth, the guided line against the reference, the gap.
+    let runs: RunsReport | null = null;
+    if (cfg.fights === undefined) {
+      runs = await runsStage({ pool, cfg, game, lab, records, best, weak, strongIn, strongOut, upgradeEach: up.rows, upWeak, relicWeak, relicStrong, modeRows: [...modeWeak, ...bestModes], findings, confirmG, log });
+      stage("whole runs");
+    }
+
+    // 11. The pilot's regret against a much deeper search.
+    let regret: RegretReport | null = null;
+    if (B.regret > 0) {
+      regret = await regretStage({ pool, game: cfg.game, shape, pilot, build: best, gauntlet, positions: B.regret, log });
+      stage("regret");
+    }
+
+    // The report.
+    const upOf = new Map(upWeak.map((u) => [u.card, u.est]));
+    const modeOf = new Map(modeWeak.map((m) => [m.card, m]));
+    const cardRows: CardRow[] = weak.map((v) => ({
+      card: v.card,
+      tags: cardTags(game, v.card, false),
+      weak: v.est,
+      strongIn: strongIn.find((x) => x.card === v.card)?.est ?? null,
+      strongOut: strongOut.find((x) => x.card === v.card)?.est ?? null,
+      upgrade: upOf.get(v.card) ?? null,
+      mode: modeOf.get(v.card) ?? null,
+    }));
+    const tenth = searched.slice(0, Math.max(3, Math.ceil(searched.length / 10)));
+    const freq = (set: readonly Scored[]): Map<string, number> => {
+      const m = new Map<string, number>();
+      for (const s of set) {
+        for (const c of distinct(s.build)) m.set(`card ${c}`, (m.get(`card ${c}`) ?? 0) + 1 / set.length);
+        for (const r of s.build.relics) m.set(`relic ${r}`, (m.get(`relic ${r}`) ?? 0) + 1 / set.length);
+        for (const [t, n] of tagCounts(game, s.build.deck)) m.set(`tag ${t}`, (m.get(`tag ${t}`) ?? 0) + n / set.length);
+      }
+      return m;
+    };
+    const fTop = freq(tenth);
+    const fAll = freq(searched);
+    const enriched = [...fTop].map(([what, t]) => ({ what, top: t, all: fAll.get(what) ?? 0 })).sort((a, b) => b.top - b.all - (a.top - a.all)).slice(0, 24);
+    return {
+      game: game.content.name,
+      difficulty: cfg.difficulty,
+      act: cfg.act,
+      pilot,
+      gauntlet,
+      confirmGauntlet: confirmG,
+      stress,
+      bounds,
+      start: { build: start.build, working: startWorking, confirm: startConfirm },
+      cards: cardRows,
+      startUpgrades: upStart,
+      shell: { build: shell, working: shellWorking },
+      pairs: [...pairRows].sort((a, b) => b.dealtBeyond.mean - a.dealtBeyond.mean),
+      relics: relicWeak.map((r) => ({ relic: r.relic, tags: relicTags(game, r.relic), weak: r.est, strong: relicStrong.find((x) => x.relic === r.relic)?.est ?? null })),
+      builds: buildRows,
+      enriched,
+      searched: searched.length,
+      best: { build: best, out: strongOut, upgradeEach: up.rows, upgradeAll: up.all, hp10, curve, startCurve, modes: bestModes },
+      findings,
+      runs,
+      regret,
+      cost: { wallSeconds: (performance.now() - t0) / 1000, threadSeconds: pool.threadSeconds(), fights: pool.fights, workers: cfg.workers, byStage },
+    };
+  } finally {
+    await pool.close();
+  }
+}
+
+export { buildKey, estimate, paired };

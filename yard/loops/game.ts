@@ -19,7 +19,7 @@ console.log(`pnpm game: ${YARD} on ${workers} workers`);
 const steps: Step[] = [
   vitest("fast tests", "game", Math.max(1, workers - 1)),
   { name: "wiki:check", cmd: "node", args: ["packages/wiki/bin/check.ts"] },
-  ...["core", "mechanics", "content-noir", "protocol", "sim", "players", "wiki"].map((p) => tsc(`packages/${p}`)),
+  ...["core", "mechanics", "content-noir", "content-plant", "protocol", "sim", "discover", "players", "wiki"].map((p) => tsc(`packages/${p}`)),
   tsc("tsconfig.test.json"),
   tsc("loops"),
   { ...tsc("packages/client"), name: "tsc packages/client (the contract)" },

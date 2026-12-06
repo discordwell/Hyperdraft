@@ -1,0 +1,8 @@
+{
+  "name": "@yard/discover",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "dependencies": { "@yard/core": "workspace:*", "@yard/sim": "workspace:*" },
+  "devDependencies": { "@yard/content-noir": "workspace:*", "@yard/content-plant": "workspace:*" }
+}

@@ -1,0 +1,157 @@
+// The report as Markdown: what was found, each claim with its paired numbers and interval.
+
+import { describe } from "./arms.ts";
+import type { Finding, Report } from "./discover.ts";
+import type { ArmEst } from "./runs.ts";
+import type { Est } from "./stats.ts";
+import { COPIES } from "./stages.ts";
+
+const f1 = (x: number): string => (Number.isFinite(x) ? x.toFixed(1) : "?");
+const est = (e: Est | null): string => (e === null ? "" : `${e.mean >= 0 ? "+" : ""}${f1(e.mean)} [${f1(e.lo)}, ${f1(e.hi)}]`);
+const pct = (x: number): string => `${Math.round(100 * x)}%`;
+const table = (head: readonly string[], rows: readonly (readonly string[])[]): string => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+const arm = (a: ArmEst | null): string[] => (a === null ? ["", "", ""] : [est(a.survive), est(a.hp), est(a.later)]);
+
+function findingLine(f: Finding): string {
+  return `| ${f.kind} | ${f.subject.join(" + ")} | ${f.claim} | ${est(f.est)} | ${est(f.confirm)} | ${f.holds ? "yes" : "no"} |`;
+}
+
+export function renderReport(r: Report): string {
+  const out: string[] = [];
+  const g = r.gauntlet;
+  const n = g.fights.length * g.shuffles;
+  out.push(`# What a strong player would learn: ${r.game}, act ${r.act}, ${r.difficulty}`);
+  out.push("");
+  out.push(`Unit: HP left as a gauntlet fight ends; a lost fight counts ${-g.death}. Every difference is paired on the same fights and shuffles, with its 95% interval. Working gauntlet: ${g.fights.map((f) => `${f.case} (entered at ${f.hp} HP)`).join(", ")}, ${g.shuffles} shuffles each (${n} fights an arm). Claims are confirmed on ${r.confirmGauntlet.shuffles} other shuffles of the same fights (${g.fights.length * r.confirmGauntlet.shuffles} fights)${r.stress === 1 ? "" : `. Every enemy's HP is times ${r.stress}`}. Pilot: ${JSON.stringify(r.pilot.bot)}.`);
+  out.push("");
+  out.push(`A build a run can reach (from the reference player's runs): at most ${r.bounds.adds} cards added, ${r.bounds.removals} start cards removed, ${r.bounds.upgrades} upgrades, ${r.bounds.relics} relics, ${r.bounds.copies} copies of a card.`);
+  out.push("");
+
+  out.push("## Findings");
+  out.push("");
+  if (r.findings.length === 0) out.push("Nothing stands far from its peers.");
+  else {
+    out.push("| kind | subject | claim | working | confirm | holds |");
+    out.push("|---|---|---|---|---|---|");
+    for (const f of [...r.findings].sort((a, b) => Number(b.holds) - Number(a.holds) || a.kind.localeCompare(b.kind))) out.push(findingLine(f));
+  }
+  out.push("");
+
+  out.push("## (a) The strongest builds");
+  out.push("");
+  out.push(`Start deck: ${describe(r.start.build)}. On the confirm fights it is worth ${f1(r.start.confirm.value.mean)} and wins ${pct(r.start.confirm.wins)}. The search looked at ${r.searched} builds in full.`);
+  out.push("");
+  out.push(table(["build", "search value", "confirm value", "wins", "turns"], r.builds.map((b) => [b.text, f1(b.search.mean), `${f1(b.confirm.value.mean)} [${f1(b.confirm.value.lo)}, ${f1(b.confirm.value.hi)}]`, pct(b.confirm.wins), f1(b.confirm.turns)])));
+  out.push("");
+  const bestRow = r.builds.find((b) => b.build === r.best.build) ?? r.builds[0]!;
+  out.push(`What the best build is made of (cards carrying each tag): ${Object.entries(bestRow.tags).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${t} ${k}`).join("; ")}.`);
+  out.push("");
+  out.push("In the best tenth of the builds searched, against all of them (share of builds holding a card or relic; cards carrying a tag):");
+  out.push("");
+  out.push(table(["what", "best tenth", "all"], r.enriched.map((e) => [e.what, e.top.toFixed(2), e.all.toFixed(2)])));
+  out.push("");
+  out.push(`Damage dealt by turn, best build: ${r.best.curve.map((x) => x.toFixed(0)).join(", ")}. Start deck: ${r.best.startCurve.map((x) => x.toFixed(0)).join(", ")}.`);
+  out.push("");
+  out.push("The best build, one copy of each card taken out:");
+  out.push("");
+  out.push(table(["card out", "the copy is worth"], [...r.best.out].sort((a, b) => b.est.mean - a.est.mean).map((v) => [v.card, est(v.est)])));
+  out.push("");
+
+  out.push("## (b) Every card");
+  out.push("");
+  out.push(`The shell (the deck each card is first read in): ${describe(r.shell.build)}; worth ${f1(r.shell.working.value.mean)}, wins ${pct(r.shell.working.wins)}.`);
+  out.push("");
+  out.push(`In: ${COPIES} copies added to the shell. Best build: one copy added to it (or, in brackets, one copy taken out). Upgrade: ${COPIES} copies upgraded against not. Play: as printed against never played. Spent text: as printed against the card without it. Shares are of the times it was drawn.`);
+  out.push("");
+  out.push(
+    table(
+      ["card", "in", "best build", "upgrade", "play", "spent text", "played", "spent", "does"],
+      [...r.cards].sort((a, b) => b.weak.mean - a.weak.mean).map((c) => [
+        c.card,
+        est(c.weak),
+        c.strongIn !== null ? est(c.strongIn) : c.strongOut !== null ? `(${est(c.strongOut)})` : "",
+        est(c.upgrade),
+        c.mode === null ? "" : est(c.mode.play),
+        c.mode === null || c.mode.spent === null ? "" : est(c.mode.spent),
+        c.mode === null ? "" : pct(c.mode.played),
+        c.mode === null ? "" : pct(c.mode.spentShare),
+        c.tags.join(", "),
+      ]),
+    ),
+  );
+  out.push("");
+  if (r.best.modes.length > 0) {
+    out.push("Uses inside the best build:");
+    out.push("");
+    out.push(table(["card", "play", "spent text", "played", "spent"], r.best.modes.map((m) => [m.card, est(m.play), est(m.spent), pct(m.played), pct(m.spentShare)])));
+    out.push("");
+  }
+  out.push(`Pairs (${COPIES} copies of each in the shell): what the two add together, and how much of it is beyond their two values, in HP left and in damage a turn. ${r.pairs.length} pairs were read on the working fights; the 12 that multiply most:`);
+  out.push("");
+  out.push(table(["pair", "together, HP left", "beyond their sum", "together, damage a turn", "beyond their sum"], r.pairs.slice(0, 12).map((p) => [`${p.a} + ${p.b}`, est(p.together), est(p.beyond), est(p.dealtTogether), est(p.dealtBeyond)])));
+  out.push("");
+  if (r.relics.length > 0) {
+    out.push("Relics (added to the shell; to the best build):");
+    out.push("");
+    out.push(table(["relic", "shell", "best build", "does"], [...r.relics].sort((a, b) => b.weak.mean - a.weak.mean).map((x) => [x.relic, est(x.weak), est(x.strong), x.tags.join(", ")])));
+    out.push("");
+  }
+
+  out.push("## (c) Between fights");
+  out.push("");
+  out.push(`In the lab, on the best build with no upgrades: every card upgraded is worth ${est(r.best.upgradeAll)} a fight; 10 more HP going into each fight is worth ${est(r.best.hp10)}.`);
+  out.push("");
+  out.push(table(["one upgrade of", "worth a fight"], [...r.best.upgradeEach].sort((a, b) => b.est.mean - a.est.mean).map((u) => [u.card, est(u.est)])));
+  out.push("");
+  out.push("Start cards upgraded (every copy) in the shell:");
+  out.push("");
+  out.push(table(["card", "copies", "worth a fight"], [...r.startUpgrades].sort((a, b) => b.est.mean - a.est.mean).map((u) => [u.card, String(u.copies), est(u.est)])));
+  out.push("");
+  if (r.runs !== null) {
+    const ru = r.runs;
+    out.push(`Whole runs. The reference player survives the act in ${pct(ru.reference.survive)} of ${ru.reference.runs} runs (deaths: ${Object.entries(ru.reference.deaths).map(([c, k]) => `${c} ${k}`).join(", ") || "none"}). Each kind of action below was forced always or never on the same seeds. Later value: the build the run leaves, on the gauntlet with every enemy's HP times ${ru.laterStress}; a dead run counts ${-g.death}.`);
+    out.push("");
+    out.push(
+      table(
+        ["action", "on offer", "reference takes", "always: survival", "HP at the end", "later value", "never: survival", "HP at the end", "later value"],
+        ru.actions.map((a) => [a.kind, String(a.offered), pct(a.taken), ...arm(a.always), ...arm(a.never)]),
+      ),
+    );
+    out.push("");
+  }
+
+  if (r.runs !== null) {
+    const ru = r.runs;
+    out.push("## (e) The reference player against the strongest line");
+    out.push("");
+    out.push(`In the lab the reference player's median build (of ${ru.reference.builds.n}, as it enters its last fight) is worth ${f1(ru.reference.builds.median)} a fight; the best build found is worth ${f1(ru.reference.builds.best)}.`);
+    out.push("");
+    if (ru.guided !== null) {
+      const gd = ru.guided;
+      out.push(`The tool's line as a whole-run player (its card, relic and upgrade values in place of the reference's draft; rules: ${gd.rules.map((m) => `${m.card} ${m.mode}`).join(", ") || "none"}; forced: ${gd.force.map((x) => `${x.mode} ${x.kind}`).join(", ") || "nothing"}) on ${gd.est.runs} seeds neither saw: survival ${pct(gd.survive)} against ${pct(gd.referenceSurvive)} (${est(gd.est.survive)} points), HP at the end ${est(gd.est.hp)}, later value ${est(gd.est.later)}.`);
+      out.push("");
+    }
+    out.push(table(["decision", "the reference", "the strongest line", "worth"], ru.gap.map((x) => [x.where, x.reference, x.strongest, x.worth])));
+    out.push("");
+  }
+
+  if (r.regret !== null) {
+    const x = r.regret;
+    out.push("## The pilot's regret");
+    out.push("");
+    out.push(`${x.positions} turn-start positions from the best build's gauntlet fights. Judge: the pilot's search with ${x.judge.beamTimes} times the beam and ${x.judge.nodesTimes} times the nodes; its ${x.judge.candidates} best different plans and the pilot's own each played to the end of the fight on ${x.judge.rollouts} re-drawn worlds, chosen on half and read on the other half. Mean regret ${est(x.mean)} HP a turn; the judge chose another plan at ${x.changed} positions; ${x.over3} positions over 3.`);
+    out.push("");
+    out.push(table(["cards in hand carry", "mean regret"], x.byTag.slice(0, 10).map((t) => [t.tag, est(t.est)])));
+    out.push("");
+    if (x.differs.length > 0) {
+      out.push(table(["the better plan", "positions", "mean lead"], x.differs.map((d) => [d.what, String(d.positions), f1(d.mean)])));
+      out.push("");
+    }
+  }
+
+  out.push("## Cost");
+  out.push("");
+  out.push(`${f1(r.cost.wallSeconds / 60)} minutes on ${r.cost.workers} workers; ${f1(r.cost.threadSeconds / 60)} thread-minutes; ${r.cost.fights} lab fights. By stage (thread-minutes): ${Object.entries(r.cost.byStage).map(([k, v]) => `${k} ${f1(v / 60)}`).join("; ")}.`);
+  out.push("");
+  return out.join("\n");
+}

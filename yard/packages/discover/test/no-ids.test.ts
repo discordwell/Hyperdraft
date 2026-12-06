@@ -1,0 +1,70 @@
+// The tool must not know the game it plays: no id or name of a card, relic, enemy, status, case, lead, flag or person
+// of any content package appears anywhere in its code, comments included.
+
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { Content } from "@yard/core";
+import { STATUSES } from "@yard/core";
+import { noir } from "@yard/content-noir";
+import { plantGame } from "@yard/content-plant";
+
+const ROOT = join(import.meta.dirname, "..");
+
+function sourceFiles(): string[] {
+  return ["src", "bin"].flatMap((dir) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".ts")).map((f) => join(ROOT, dir, f)));
+}
+
+/** Every id and display name the content defines, lower case. */
+function contentWords(content: Content): string[] {
+  const out = new Set<string>();
+  for (const table of [content.cards, content.relics, content.enemies, content.cases, content.leads, content.flags, content.people]) {
+    for (const def of Object.values(table) as { id: string; name?: string }[]) {
+      out.add(def.id.toLowerCase());
+      if (def.name !== undefined) out.add(def.name.toLowerCase());
+    }
+  }
+  for (const c of Object.values(content.cases)) for (const e of c.enemies) if (e.cast !== null && e.cast.cast === "fixed") out.add(e.cast.name.toLowerCase());
+  return [...out];
+}
+
+function found(words: readonly string[], text: string): string[] {
+  const lower = text.toLowerCase();
+  return words.filter((w) => new RegExp(`(?<![a-z0-9_])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9_])`).test(lower));
+}
+
+describe("the discovery tool knows no game", () => {
+  const files = sourceFiles();
+  const texts = files.map((f) => ({ f, text: readFileSync(f, "utf8") }));
+
+  it("reads its own source", () => {
+    expect(files.length).toBeGreaterThan(10);
+  });
+
+  it("names no card, relic, enemy, case, lead, flag or person of the noir game", () => {
+    const words = contentWords(noir.content);
+    expect(words.length).toBeGreaterThan(300);
+    for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
+  });
+
+  it("names no status", () => {
+    for (const { f, text } of texts) expect(found(STATUSES, text), f).toEqual([]);
+  });
+
+  it("names nothing of the planted game", () => {
+    const words = contentWords(plantGame(1).game.content);
+    for (const { f, text } of texts) expect(found(words, text), f).toEqual([]);
+  });
+
+  it("the check itself catches a planted name", () => {
+    const words = contentWords(noir.content);
+    const card = Object.values(noir.content.cards)[0]!;
+    expect(found(words, `const x = "${card.id}";`)).toContain(card.id);
+    expect(found(words, `// ${card.name} is strong`)).toContain(card.name.toLowerCase());
+    expect(found(STATUSES, `weights.${STATUSES[0]} = 2`)).toEqual([STATUSES[0]]);
+  });
+
+  it("imports no content package", () => {
+    for (const { f, text } of texts) expect(/from "@yard\/content-/.test(text), f).toBe(false);
+  });
+});

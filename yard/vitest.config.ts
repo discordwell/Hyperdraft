@@ -7,7 +7,7 @@ import { defineConfig } from "vitest/config";
 //   client the client's tests (`pnpm client:test`), the graphics side's.
 // A test that plays runs carries its own timeout; the tiers' defaults are long so that a loaded machine slows a test
 // and never fails it.
-const GAMEPLAY = ["core", "mechanics", "content-noir", "protocol", "sim", "players", "wiki"];
+const GAMEPLAY = ["core", "mechanics", "content-noir", "content-plant", "protocol", "sim", "discover", "players", "wiki"];
 
 export default defineConfig({
   test: {
